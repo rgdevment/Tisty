@@ -816,11 +816,33 @@ pub async fn doc_share_card(
     session: tauri::State<'_, Mutex<Session>>,
     id: String,
 ) -> Answer<Option<Card>> {
-    let home = held(&session).paths.private();
+    share_card_on(&session, &id, private_host_apart).await
+}
+
+// Folio's host is asked for only once the row has a link to show: a document never shared sends nothing anywhere.
+pub(super) async fn share_card_on<Asked>(
+    session: &Mutex<Session>,
+    id: &str,
+    host_of: impl FnOnce(std::path::PathBuf) -> Asked,
+) -> Answer<Option<Card>>
+where
+    Asked: std::future::Future<Output = Answer<String>>,
+{
+    let home = {
+        let session = held(session);
+        let file = file_of(&session, id)?;
+        let linked = tisty_sharing::remembered(&session.state)
+            .get(&file)
+            .is_some_and(|was| was.link_key.is_some());
+        if !linked {
+            return Ok(None);
+        }
+        session.paths.private()
+    };
     let maker = folio_limits::maker(&home);
-    let host = private_host_apart(home.clone()).await?;
-    let session = held(&session);
-    let file = file_of(&session, &id)?;
+    let host = host_of(home.clone()).await?;
+    let session = held(session);
+    let file = file_of(&session, id)?;
     let shelf = tisty_sharing::remembered(&session.state);
     let signed = &session.state.signed;
     Ok(shelf

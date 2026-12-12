@@ -1659,3 +1659,95 @@ fn a_review_a_revoked_machine_signed_is_signed_again_and_the_others_stay() {
     assert_eq!(current[1], reviews[1]);
     assert!(signed_current(&new, "anclaDoc", &reviews, &BTreeSet::new()).is_none());
 }
+
+fn shelved(
+    room: &std::path::Path,
+    shared: Option<Option<&str>>,
+) -> (std::sync::Mutex<crate::Session>, String) {
+    let paths = tisty_core::Paths::new(room.join("data"), room.join("config"));
+    std::fs::create_dir_all(paths.docs()).unwrap();
+    let mut session = crate::Session::at(paths).unwrap();
+    let id = ulid::Ulid::generate();
+    session
+        .commit(tisty_core::Op::DocAdd {
+            id,
+            d: tisty_core::event::DocAdd {
+                file: "plan.md".to_owned(),
+                order: "a".to_owned(),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    if let Some(key) = shared {
+        session
+            .state
+            .sharing
+            .insert("plan.md".to_owned(), remembered(key, None));
+    }
+    (std::sync::Mutex::new(session), id.to_string())
+}
+
+fn card_asking_the_host(
+    session: &std::sync::Mutex<crate::Session>,
+    id: &str,
+) -> (crate::Answer<Option<Card>>, Vec<String>) {
+    let asked = std::sync::Mutex::new(Vec::new());
+    let heard = &asked;
+    let card =
+        tauri::async_runtime::block_on(super::share_card_on(session, id, |home| async move {
+            Ok(tisty_carrier::folio_hosts::private(&home, |url| {
+                heard.lock().unwrap().push(url.to_owned());
+                None
+            }))
+        }));
+    (card, asked.into_inner().unwrap())
+}
+
+#[test]
+fn a_document_never_shared_asks_folio_for_no_host() {
+    let room = tempfile::tempdir().unwrap();
+    let (session, id) = shelved(room.path(), None);
+
+    let (card, asked) = card_asking_the_host(&session, &id);
+
+    assert!(card.unwrap().is_none());
+    assert!(asked.is_empty(), "{asked:?}");
+}
+
+#[test]
+fn a_document_on_the_shelf_without_a_link_asks_folio_for_no_host() {
+    let room = tempfile::tempdir().unwrap();
+    let (session, id) = shelved(room.path(), Some(None));
+
+    let (card, asked) = card_asking_the_host(&session, &id);
+
+    assert!(card.unwrap().is_none());
+    assert!(asked.is_empty(), "{asked:?}");
+}
+
+#[test]
+fn a_shared_document_asks_folio_for_its_host_and_reads_on_it() {
+    let room = tempfile::tempdir().unwrap();
+    let (session, id) = shelved(room.path(), Some(Some("key")));
+
+    let (card, asked) = card_asking_the_host(&session, &id);
+
+    let card = card.unwrap().unwrap();
+    assert!(card.read.contains("tisty.cl"), "{}", card.read);
+    assert!(!asked.is_empty());
+    assert!(
+        asked.iter().all(|url| url.ends_with("domains/hosts.json")),
+        "{asked:?}"
+    );
+}
+
+#[test]
+fn an_unknown_document_is_refused_before_folio_is_asked_for_a_host() {
+    let room = tempfile::tempdir().unwrap();
+    let (session, _) = shelved(room.path(), Some(Some("key")));
+
+    let (card, asked) = card_asking_the_host(&session, &ulid::Ulid::generate().to_string());
+
+    assert_eq!(card.unwrap_err().code, "noSuchDoc");
+    assert!(asked.is_empty(), "{asked:?}");
+}
