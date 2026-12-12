@@ -1,6 +1,7 @@
 use std::sync::Mutex;
 
 mod admitting;
+mod afar;
 mod answers;
 mod asked;
 mod awaiting;
