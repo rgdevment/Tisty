@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, priority and tags change on any open task when asked; null clears a date, `priority` or `part_of`. Returns what changed and, in `was`, what it replaced.",
+  "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, reminders, priority and tags change on any open task when asked; null clears a date, `priority` or `part_of`. Returns what changed and, in `was`, what it replaced.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -47,7 +47,7 @@ expression: tool
         "type": "string"
       },
       "for": {
-        "description": "person: hand yours to them; agent: ask for theirs",
+        "description": "person: hand this whole task to them, with `body` (some steps only: `task_edit_steps` `to_person`); agent: ask for theirs",
         "enum": [
           "person",
           "agent"

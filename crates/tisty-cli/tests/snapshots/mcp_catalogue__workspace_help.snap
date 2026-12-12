@@ -30,7 +30,7 @@ expression: tool
         "type": "string"
       },
       "topic": {
-        "description": "From the index: basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, handoff, tidy), a `tisty-*` skill, or all",
+        "description": "Basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, tidy), a `tisty-*` skill or its short name (handoff), or all",
         "type": "string"
       }
     },

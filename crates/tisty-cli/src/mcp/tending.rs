@@ -245,11 +245,17 @@ impl Asked {
         let labels =
             self.priority.is_some() || !self.add_tags.is_empty() || !self.remove_tags.is_empty();
         if labels && !super::owning::plans_reach(state, task) {
+            let tags = !self.add_tags.is_empty() || !self.remove_tags.is_empty();
+            let asked = match (self.priority.is_some(), tags) {
+                (true, true) => "priority and tags",
+                (true, false) => "priority",
+                _ => "tags",
+            };
             return Err(Refused::Tool(format!(
-                "{:?} was written by the person, so its priority and tags are theirs to set in \
-                 Tisty for now; nothing changed. Tell them what you would set, or leave it in a \
-                 `task_note`.",
-                task.title
+                "{:?} was written by the person, and setting its {asked} opens on {}; nothing \
+                 changed. Tell them what you would set, or leave it in a `task_note`.",
+                task.title,
+                super::when(tisty_core::AGENTS_WIDER_FROM)
             )));
         }
         if let Some(priority) = self.priority {

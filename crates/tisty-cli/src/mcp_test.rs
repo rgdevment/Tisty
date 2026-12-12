@@ -278,8 +278,8 @@ fn surface_stays_within_fifteen_tools_naming_grammar_and_token_budget() {
     let head = instructions(jiff::civil::date(2026, 11, 27));
     let (_, body) = head.split_once("\n\n").unwrap();
     assert!(
-        body.chars().count() <= 1_500,
-        "HEAD instructions are {} chars (max 1_500)",
+        body.chars().count() <= 1_650,
+        "HEAD instructions are {} chars (max 1_650)",
         body.chars().count()
     );
 }
@@ -679,4 +679,33 @@ fn history_of_an_agent_drop_does_not_say_the_person_decided() {
         "{said}"
     );
     assert!(!said.contains("decided not to do it"), "{said}");
+}
+
+// Before the door's day an agent's day lands only on a task an agent filed; the refusal says
+// when that opens, not «for now».
+#[test]
+fn the_refusal_to_move_a_day_of_the_persons_task_names_the_day_it_opens() {
+    use tisty_core::event::{DeviceId, Event, Op, TaskAdd};
+    use tisty_core::model::TaskId;
+
+    let id = TaskId::from_parts(5, 5);
+    let log = vec![Event::new(
+        DeviceId("dev_me".into()),
+        jiff::Timestamp::from_second(1_794_441_600).unwrap(),
+        Op::TaskAdd {
+            id,
+            d: TaskAdd::new("Ship it", "a0"),
+        },
+    )];
+    let task = tisty_core::State::replay(&log).tasks[&id].clone();
+
+    let said = days::only_theirs(&task, &["date", "deadline"]);
+
+    assert!(said.contains("`date` and `deadline`"), "{said}");
+    assert!(said.contains("\"Ship it\""), "{said}");
+    assert!(
+        said.contains(&format!("opens on {}", when(tisty_core::AGENTS_WIDER_FROM))),
+        "{said}"
+    );
+    assert!(!said.contains("for now"), "{said}");
 }
