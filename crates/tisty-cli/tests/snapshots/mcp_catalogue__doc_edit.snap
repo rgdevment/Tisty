@@ -41,7 +41,7 @@ expression: tool
         "type": "boolean"
       },
       "mode": {
-        "description": "`digest_task_notes`: compact task-page notes",
+        "description": "`digest_task_notes`: replaces every assistant's notes on the task's page with `content`: read them whole first",
         "enum": [
           "patch",
           "append",

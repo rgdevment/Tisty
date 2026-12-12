@@ -58,6 +58,56 @@ impl Served {
         serde_json::from_str(String::from_utf8_lossy(&out.stdout).trim()).unwrap()
     }
 
+    // Calls one after the other through a single server process, as one client's conversation.
+    fn session(&self, calls: &[(&str, Value)]) -> Vec<Value> {
+        let root = self.home.path();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
+            .env("TISTY_DATA", root.join("data"))
+            .env("TISTY_CONFIG", root.join("config"))
+            .env("TISTY_CACHE", root.join("cache"))
+            .env("TZ", "America/Santiago")
+            .env("NO_COLOR", "1")
+            .env("LANG", "en_US.UTF-8")
+            .env_remove("LC_ALL")
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut pipe = child.stdin.take().unwrap();
+        for (at, (name, args)) in calls.iter().enumerate() {
+            let asked = json!({
+                "jsonrpc": "2.0", "id": at + 1, "method": "tools/call",
+                "params": { "name": name, "arguments": args },
+            });
+            writeln!(pipe, "{asked}").unwrap();
+        }
+        drop(pipe);
+        let out = child.wait_with_output().unwrap();
+        let said: Vec<Value> = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect();
+        (1..=calls.len())
+            .map(|id| said.iter().find(|one| one["id"] == id).unwrap().clone())
+            .collect()
+    }
+
+    // A digest as a real client sends it: the page read whole first, in the same conversation.
+    fn digests(&self, args: Value) -> Value {
+        let task = args["doc"].as_str().unwrap().to_string();
+        let file = self.task(&task)["document"]["file"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let mut said = self.session(&[
+            ("workspace_read", json!({ "doc": file })),
+            ("doc_edit", args),
+        ]);
+        said.pop().unwrap()
+    }
+
     fn filed(&self, title: &str) -> String {
         said(&self.call("task_create", json!({ "for": "agent", "title": title })))["id"]
             .as_str()
@@ -835,10 +885,7 @@ fn the_assistants_notes_are_written_again_whole_and_can_be_put_back() {
         json!({ "mode": "append", "doc": &task, "content": "Tried B." }),
     ));
 
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest: A and B ruled out.\n- [ ] still open" }),
-    ));
+    went(&served.digests(json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest: A and B ruled out.\n- [ ] still open" })));
     let read = served.task(&task);
     let page = read["document"].to_string();
     assert!(page.contains("Digest"), "{page}");
@@ -1028,10 +1075,7 @@ fn digested(served: &Served) -> String {
         "doc_edit",
         json!({ "mode": "append", "doc": &task, "content": "Tried B." }),
     ));
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest: A and B ruled out." }),
-    ));
+    went(&served.digests(json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest: A and B ruled out." })));
     task
 }
 
@@ -1052,10 +1096,7 @@ fn a_digest_says_how_much_it_folded_and_whose_notes_they_were() {
         json!({ "mode": "append", "doc": &task, "content": "Tried B." }),
     ));
 
-    let done = served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest: A and B ruled out." }),
-    );
+    let done = served.digests(json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest: A and B ruled out." }));
 
     went(&done);
     let told = said(&done);
@@ -1130,10 +1171,9 @@ fn a_digest_never_writes_over_notes_no_assistant_signed() {
     );
     served.person().saves_doc(file, &body);
 
-    let over = refused(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest." }),
-    ));
+    let over = refused(
+        &served.digests(json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest." })),
+    );
 
     assert!(over.contains("no assistant wrote"), "{over}");
     assert!(over.contains("«My own words.»"), "{over}");
@@ -1159,19 +1199,15 @@ fn a_line_the_person_added_under_an_assistant_s_note_is_found_and_passes_once_ca
         json!({ "mode": "append", "doc": &task, "content": "Tried B." }),
     ));
 
-    let over = refused(&served.call(
-        "doc_edit",
+    let over = refused(&served.digests(
         json!({ "mode": "digest_task_notes", "doc": &task, "content": "Digest: A ruled out." }),
     ));
     assert!(over.contains("«The client wants v1 kept.»"), "{over}");
 
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes",
-            "doc": &task,
-            "content": "Digest: A ruled out.\nThe client wants v1 kept.",
-        }),
-    ));
+    went(&served.digests(json!({ "mode": "digest_task_notes",
+        "doc": &task,
+        "content": "Digest: A ruled out.\nThe client wants v1 kept.",
+    })));
     assert!(page_of(&served, &task).contains("The client wants v1 kept."));
 }
 
@@ -1184,13 +1220,235 @@ fn a_digest_longer_than_the_notes_should_ever_be_is_refused() {
         json!({ "mode": "append", "doc": &task, "content": "Tried A." }),
     ));
 
-    let long = refused(&served.call(
-        "doc_edit",
+    let long = refused(&served.digests(
         json!({ "mode": "digest_task_notes", "doc": &task, "content": "x".repeat(6_001) }),
     ));
 
     assert!(long.contains("at most 6000 characters"), "{long}");
     assert!(page_of(&served, &task).contains("Tried A."));
+}
+
+// One server process kept open, so what a call reads is still known to the next.
+struct Conversation {
+    child: std::process::Child,
+    out: std::io::BufReader<std::process::ChildStdout>,
+    asked: u64,
+}
+
+impl Conversation {
+    fn ask(&mut self, name: &str, args: Value) -> Value {
+        use std::io::BufRead;
+        self.asked += 1;
+        let asked = json!({
+            "jsonrpc": "2.0", "id": self.asked, "method": "tools/call",
+            "params": { "name": name, "arguments": args },
+        });
+        writeln!(self.child.stdin.as_mut().unwrap(), "{asked}").unwrap();
+        let mut line = String::new();
+        self.out.read_line(&mut line).unwrap();
+        serde_json::from_str(line.trim()).unwrap()
+    }
+}
+
+impl Drop for Conversation {
+    fn drop(&mut self) {
+        drop(self.child.stdin.take());
+        let _ = self.child.wait();
+    }
+}
+
+impl Served {
+    fn conversation(&self) -> Conversation {
+        let root = self.home.path();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
+            .env("TISTY_DATA", root.join("data"))
+            .env("TISTY_CONFIG", root.join("config"))
+            .env("TISTY_CACHE", root.join("cache"))
+            .env("TZ", "America/Santiago")
+            .env("NO_COLOR", "1")
+            .env("LANG", "en_US.UTF-8")
+            .env_remove("LC_ALL")
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let out = std::io::BufReader::new(child.stdout.take().unwrap());
+        Conversation {
+            child,
+            out,
+            asked: 0,
+        }
+    }
+
+    fn page_file(&self, task: &str) -> String {
+        self.task(task)["document"]["file"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    fn with_two_notes(&self) -> String {
+        let task = self.filed("Login work");
+        for note in ["Tried A.", "Tried B."] {
+            went(&self.call(
+                "doc_edit",
+                json!({ "mode": "append", "doc": &task, "content": note }),
+            ));
+        }
+        task
+    }
+}
+
+fn digest_of(task: &str, content: &str) -> Value {
+    json!({ "mode": "digest_task_notes", "doc": task, "content": content })
+}
+
+#[test]
+fn a_digest_with_no_read_is_refused_naming_the_read_and_writes_nothing() {
+    let served = Served::new();
+    let task = served.with_two_notes();
+    let file = served.page_file(&task);
+    let before = page_of(&served, &task);
+
+    let over = refused(&served.call("doc_edit", digest_of(&task, "Digest: A and B ruled out.")));
+
+    assert!(over.contains("workspace_read"), "{over}");
+    assert!(over.contains(&file), "{over}");
+    assert!(over.contains("They hold"), "{over}");
+    assert!(over.contains("this digest would leave"), "{over}");
+    assert!(over.contains("in 2 dated entries"), "{over}");
+    assert!(
+        !over.contains("in parts"),
+        "a short page comes whole: {over}"
+    );
+    assert_eq!(page_of(&served, &task), before);
+}
+
+#[test]
+fn a_digest_after_reading_the_page_whole_writes_and_counts_the_other_hands() {
+    let served = Served::new();
+    let task = served.with_two_notes();
+    let file = served.page_file(&task);
+    let mut talk = served.conversation();
+    went(&talk.ask("workspace_read", json!({ "doc": &file })));
+
+    let done = talk.ask("doc_edit", digest_of(&task, "Digest: A and B ruled out."));
+
+    went(&done);
+    let told = said(&done);
+    assert_eq!(told["folded"], 2, "{told}");
+    assert!(told["before"].as_u64().unwrap() > 0, "{told}");
+    assert!(told["after"].as_u64().unwrap() > 0, "{told}");
+    assert!(told["others"].is_u64(), "{told}");
+    assert!(page_of(&served, &task).contains("Digest: A and B"));
+}
+
+#[test]
+fn a_digest_is_refused_when_the_page_changed_after_it_was_read() {
+    let served = Served::new();
+    let task = served.with_two_notes();
+    let file = served.page_file(&task);
+    let mut talk = served.conversation();
+    went(&talk.ask("workspace_read", json!({ "doc": &file })));
+    went(&talk.ask(
+        "doc_edit",
+        json!({ "mode": "append", "doc": &task, "content": "Tried C." }),
+    ));
+
+    let over = refused(&talk.ask("doc_edit", digest_of(&task, "Digest: A and B ruled out.")));
+
+    assert!(over.contains("written since"), "{over}");
+    assert!(over.contains("workspace_read"), "{over}");
+    assert!(page_of(&served, &task).contains("Tried C."));
+    assert!(!page_of(&served, &task).contains("Digest"));
+}
+
+#[test]
+fn a_print_taken_from_the_task_s_index_proves_no_read() {
+    let served = Served::new();
+    let task = served.with_two_notes();
+    let print = served.task(&task)["document"]["print"].clone();
+    assert!(print.is_string(), "the task read carries a print");
+
+    let over = refused(&served.call(
+        "doc_edit",
+        json!({ "mode": "digest_task_notes", "doc": &task, "print": print, "content": "Digest." }),
+    ));
+
+    assert!(over.contains("proves no read"), "{over}");
+    assert!(page_of(&served, &task).contains("Tried A."));
+
+    let stale = refused(&served.call(
+        "doc_edit",
+        json!({ "mode": "digest_task_notes", "doc": &task, "print": "e3b0c442", "content": "Digest." }),
+    ));
+    assert!(
+        stale.contains("written since the `print` you sent"),
+        "{stale}"
+    );
+}
+
+#[test]
+fn reading_with_the_current_print_answers_unchanged_and_does_not_count() {
+    let served = Served::new();
+    let task = served.with_two_notes();
+    let file = served.page_file(&task);
+    let print = said(&served.call("workspace_read", json!({ "doc": &file })))["print"].clone();
+    let mut talk = served.conversation();
+    let again = talk.ask("workspace_read", json!({ "doc": &file, "print": print }));
+    assert_eq!(said(&again)["unchanged"], true, "{again}");
+
+    let over = refused(&talk.ask("doc_edit", digest_of(&task, "Digest: A and B ruled out.")));
+
+    assert!(over.contains("has not read the page whole"), "{over}");
+    assert!(page_of(&served, &task).contains("Tried A."));
+}
+
+#[test]
+fn a_long_page_is_read_in_parts_before_a_digest_and_the_refusal_says_so() {
+    let served = Served::new();
+    let task = served.filed("Login work");
+    for week in 1..=10 {
+        let words = format!(
+            "Week {week}: the webhook retries with the old signature.
+"
+        )
+        .repeat(30)
+        .replace('\n', " ");
+        went(&served.call(
+            "doc_edit",
+            json!({ "mode": "append", "doc": &task, "content": words }),
+        ));
+    }
+    let file = served.page_file(&task);
+    let over = refused(&served.call("doc_edit", digest_of(&task, "Digest: weeks 1 to 10.")));
+    assert!(over.contains("comes in parts"), "{over}");
+    assert!(
+        over.contains("`chars`") && over.contains("`cursor`"),
+        "{over}"
+    );
+
+    let mut talk = served.conversation();
+    let mut got = talk.ask("workspace_read", json!({ "doc": &file, "chars": 4000 }));
+    let print = said(&got)["print"].as_str().unwrap().to_string();
+    let mut reads = 1;
+    // Reading only the first part is not enough.
+    let partly = refused(&talk.ask("doc_edit", digest_of(&task, "Digest: weeks 1 to 10.")));
+    assert!(partly.contains("still unread"), "{partly}");
+    while let Some(next) = said(&got)["next"].as_u64() {
+        got = talk.ask(
+            "workspace_read",
+            json!({ "doc": &file, "chars": 4000, "cursor": next, "print": &print }),
+        );
+        went(&got);
+        reads += 1;
+    }
+    assert!(reads > 1, "the page came in parts");
+
+    went(&talk.ask("doc_edit", digest_of(&task, "Digest: weeks 1 to 10.")));
+    assert!(page_of(&served, &task).contains("Digest: weeks 1 to 10."));
 }
 
 #[test]

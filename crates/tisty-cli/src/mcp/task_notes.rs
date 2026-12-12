@@ -26,7 +26,7 @@ pub(super) fn noted_on_page(
     id: TaskId,
     body: &str,
     under: Option<&str>,
-    replace: bool,
+    (replace, print): (bool, Option<&str>),
 ) -> Result<Value, Refused> {
     let Some(task) = state.tasks.get(&id) else {
         return Err(Refused::Tool("that task is not here any more.".into()));
@@ -51,7 +51,17 @@ pub(super) fn noted_on_page(
         tisty_core::assistant_notes::signed_by(&assistant(), &jiff::ZonedDateTime::now(), body);
     let page = tisty_core::task_docs::of(state, owner).map(|kept| kept.file.clone());
     let folded = match replace {
-        true => folding(paths, page.as_deref(), &title, body, &note, lang)?,
+        true => folding(
+            paths,
+            Digest {
+                page: page.as_deref(),
+                title: &title,
+                digest: body,
+                note: &note,
+                lang,
+                print,
+            },
+        )?,
         false => None,
     };
     if let (Some(was), Some(file)) = (&folded, &page) {
@@ -85,12 +95,20 @@ pub(super) fn noted_on_page(
                 kept["after"] = json!(note.chars().count());
                 kept["folded"] = json!(was.by.len());
                 kept["by"] = json!(was.by.iter().collect::<std::collections::BTreeSet<_>>());
+                let own = assistant();
+                let others = was.by.iter().filter(|hand| **hand != own).count();
+                kept["others"] = json!(others);
+                let theirs = match others {
+                    0 => String::new(),
+                    1 => ", one of them through another client".to_string(),
+                    n => format!(", {n} of them through another client"),
+                };
                 format!(
                     "Wrote the assistant's notes on {title:?}'s page again as one digest, from \
-                     {before} to {} characters, folding {} dated entries by {}; the rest of the \
-                     page is as it was. While the digest heads the notes, `doc_edit` (`mode: \
-                     \"restore\"`) with the task's id puts back the notes it replaced, even after \
-                     later ticks and notes.{elsewhere}",
+                     {before} to {} characters, folding {} dated entries by {}{theirs}; the rest \
+                     of the page is as it was. While the digest heads the notes, `doc_edit` \
+                     (`mode: \"restore\"`) with the task's id puts back the notes it replaced, \
+                     even after later ticks and notes.{elsewhere}",
                     note.chars().count(),
                     was.by.len(),
                     named_hands(&was.by)
@@ -135,14 +153,24 @@ struct Folded {
     by: Vec<String>,
 }
 
-fn folding(
-    paths: &Paths,
-    page: Option<&str>,
-    title: &str,
-    digest: &str,
-    note: &str,
-    lang: &str,
-) -> Result<Option<Folded>, Refused> {
+struct Digest<'a> {
+    page: Option<&'a str>,
+    title: &'a str,
+    digest: &'a str,
+    note: &'a str,
+    lang: &'a str,
+    print: Option<&'a str>,
+}
+
+fn folding(paths: &Paths, asked: Digest) -> Result<Option<Folded>, Refused> {
+    let Digest {
+        page,
+        title,
+        digest,
+        note,
+        lang,
+        print,
+    } = asked;
     let length = digest.trim().chars().count();
     if length > DIGEST_AT_MOST {
         return Err(Refused::Tool(format!(
@@ -162,6 +190,9 @@ fn folding(
     let Some(words) = tisty_core::assistant_notes::section(&body) else {
         return Ok(None);
     };
+    if !words.trim().is_empty() {
+        read_first(file, &body, words, (title, print, note.chars().count()))?;
+    }
     let left = tisty_core::docs::read_notes_left(paths.data(), file);
     let theirs: Vec<String> = tisty_core::assistant_notes::foreign(words, left.as_deref())
         .into_iter()
@@ -187,6 +218,78 @@ fn folding(
         },
         by: tisty_core::assistant_notes::signed(words),
     }))
+}
+
+// The notes a digest writes over are all of them, so they are read whole first: no loss goes unseen.
+fn read_first(
+    file: &str,
+    body: &str,
+    words: &str,
+    (title, print, after): (&str, Option<&str>, usize),
+) -> Result<(), Refused> {
+    let now = tisty_core::attach::printed(body.as_bytes());
+    let sent_stale = print.is_some_and(|one| !super::papers::same_print(one, &now));
+    let read = super::held_prints::read_of(file, &now);
+    if !sent_stale && matches!(read, super::held_prints::Read::Whole(_)) {
+        return Ok(());
+    }
+    let why = match (&read, sent_stale, print.is_some()) {
+        (_, true, _) => "the page was written since the `print` you sent".to_string(),
+        (super::held_prints::Read::Partly(gaps), _, _) => format!(
+            "this conversation read only parts of the page as it stands: {} still unread",
+            runs(gaps)
+        ),
+        (super::held_prints::Read::Before, _, _) => {
+            "the page was written since this conversation read it, or the read is over 15 \
+             minutes old"
+                .to_string()
+        }
+        (_, _, true) => "no read of the page's words is known here for the `print` you sent: \
+                         the task's index gives one without them, so a print proves no read"
+            .to_string(),
+        _ => "this conversation has not read the page whole".to_string(),
+    };
+    let entries = tisty_core::assistant_notes::signed(words);
+    let mut by = std::collections::BTreeMap::<&str, usize>::new();
+    entries
+        .iter()
+        .for_each(|hand| *by.entry(hand.as_str()).or_default() += 1);
+    let hands = match entries.len() {
+        0 => String::new(),
+        n => format!(
+            " in {n} dated entries ({})",
+            by.iter()
+                .map(|(hand, count)| format!("{count} by {hand}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    };
+    let size = body.chars().count();
+    let how = match size > super::WHOLE_UP_TO {
+        true => format!(
+            ": at {size} characters it comes in parts, so ask with `chars` and follow each `next` \
+             as `cursor` with the `print` it came with until none is left, or by `from` and `to`"
+        ),
+        false => " and no part or `print`: it comes whole".to_string(),
+    };
+    Err(Refused::Tool(format!(
+        "a digest writes over every assistant's notes on {title:?}'s page, and {why}, so nothing \
+         was written. They hold {} characters{hands}; this digest would leave {after}. Read \
+         the page with `workspace_read` (`doc` {file:?}){how}. Then send the digest again, \
+         carrying what still holds from each entry and saying who found it.",
+        words.trim().chars().count(),
+    )))
+}
+
+fn runs(gaps: &[(usize, usize)]) -> String {
+    let said: Vec<String> = gaps
+        .iter()
+        .map(|(from, to)| match from == to {
+            true => format!("line {from}"),
+            false => format!("lines {from} to {to}"),
+        })
+        .collect();
+    said.join(", ")
 }
 
 fn quoted(lines: &[String]) -> String {
