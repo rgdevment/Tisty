@@ -31,6 +31,7 @@
   "layerOpenPending_one": "{{count}} pending item",
   "layerOpenPending_other": "{{count}} pending items",
   "layerImportant": "Important",
+  "layerUnmark": "take the mark off",
   "layerLinkedNoStage": "linked, no stage recorded",
   "layerLinkedOnly_one": "{{count}} linked in its notes",
   "layerLinkedOnly_other": "{{count}} linked in its notes",

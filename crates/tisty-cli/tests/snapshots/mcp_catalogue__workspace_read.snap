@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Read one task or doc by an ID from `workspace_search` or `workspace_resume`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records and latest notes; `ref` opens one step or record, `full` every page and the trail (far larger). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
+  "description": "Read one task or doc by an ID from `workspace_search` or `workspace_resume`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records and latest notes; `ref` opens one step, record or note, `full` every page and the trail (far larger). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -51,8 +51,15 @@ expression: tool
         "type": "string"
       },
       "notes": {
-        "description": "Latest notes; 0: all, whole",
+        "description": "Latest notes; 0: all, whole, to 40,000 chars",
         "type": "integer"
+      },
+      "only": {
+        "description": "With `view: \"trail\"`: what was set right",
+        "enum": [
+          "corrections"
+        ],
+        "type": "string"
       },
       "print": {
         "description": "Your last `print`: `unchanged` if same",

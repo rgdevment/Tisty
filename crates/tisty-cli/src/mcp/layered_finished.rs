@@ -136,9 +136,9 @@ impl Reading<'_> {
                     "\nDelivered ({}): {body}{}",
                     when(word.at),
                     if cut {
-                        " (cut; `notes` 0 brings it whole)"
+                        format!(" (cut; `ref` {:?} brings it whole)", word.id.to_string())
                     } else {
-                        ""
+                        String::new()
                     }
                 ));
                 delivered["body"] = json!(body);

@@ -975,18 +975,28 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         None => None,
     };
 
+    let important = args.get("important").and_then(Value::as_bool) == Some(true);
     let zone = jiff::tz::TimeZone::system();
     let noted = Ulid::generate();
-    store
-        .append(Op::TaskLog {
+    let mut ops = vec![Op::TaskLog {
+        id,
+        d: LogAdd::new(noted, body)
+            .in_zone(zone.iana_name().map(str::to_string))
+            .replacing(replaces)
+            .on_step(step.map(|one| one.id)),
+    }];
+    // Written with the note in one batch, so the mark never lands on a note not there yet.
+    if important {
+        ops.push(Op::TaskMark {
             id,
-            d: LogAdd::new(noted, body)
-                .in_zone(zone.iana_name().map(str::to_string))
-                .replacing(replaces)
-                .on_step(step.map(|one| one.id)),
-        })
-        .map_err(hitch)?;
+            d: tisty_core::event::Mark::new(noted, true),
+        });
+    }
+    store.append_batch(ops).map_err(hitch)?;
     let mut kept = json!({ "id": id.to_string(), "title": task.title, "note": noted.to_string() });
+    if important {
+        kept["important"] = json!(true);
+    }
     if let Some(step) = step {
         kept["step"] = json!(super::layer_refs::Refs::of(task).of_id(step.id));
     }
@@ -1004,6 +1014,12 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let said = match step {
         Some(step) => format!("{said} It is on the step {:?}.", step.text),
         None => said,
+    };
+    let said = match important {
+        true => format!(
+            "{said} Marked important: the index lists it under «Marked important» by its first line."
+        ),
+        false => said,
     };
     Ok(told(said, kept))
 }

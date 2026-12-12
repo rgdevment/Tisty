@@ -94,6 +94,29 @@ impl Tale {
         });
     }
 
+    /// A note written and marked important at once, as `task_note` with `important` does.
+    fn key_note(&mut self, body: &str, step: Option<Ulid>) -> Ulid {
+        let note = Ulid::generate();
+        self.push(Op::TaskLog {
+            id: self.id,
+            d: LogAdd::new(note, body).on_step(step),
+        });
+        self.mark(note);
+        note
+    }
+
+    fn replacing(&mut self, old: Ulid, body: &str) -> Ulid {
+        let newer = Ulid::generate();
+        self.push(Op::TaskLog {
+            id: self.id,
+            d: LogAdd {
+                replaces: Some(old),
+                ..LogAdd::new(newer, body)
+            },
+        });
+        newer
+    }
+
     fn describe(&mut self, body: &str) {
         self.push(Op::TaskDescribe {
             id: self.id,
@@ -195,7 +218,11 @@ impl Tale {
         for (file, body) in &self.files {
             tisty_core::docs::create_named(&paths.docs(), file, body).unwrap();
         }
-        let store = Store::open(paths.store(), DeviceId("dev_me".into())).unwrap();
+        let mut store = Store::open(paths.store(), DeviceId("dev_me".into())).unwrap();
+        // The trail and the corrections read the log from the store, so it holds the tale too.
+        for one in &self.log {
+            store.append_event(one).unwrap();
+        }
         let state = State::replay(&self.log);
         assert_eq!(state.tasks[&self.id].layered, layered);
         Room {
@@ -238,6 +265,8 @@ impl Room {
                 jiff::civil::date(2026, 12, 7),
             ),
             asked,
+            log: Default::default(),
+            story: Default::default(),
         };
         read(&reading, &args, wanted)
     }
@@ -492,6 +521,153 @@ fn what_is_marked_important_is_listed_and_flagged_on_its_line() {
     assert!(line(&whole, "Plain one").get("important").is_none());
     assert_eq!(whole["prs"][0]["important"], true);
     assert!(told.contains("Marked important:"), "{told}");
+}
+
+#[test]
+fn a_marked_note_is_listed_by_its_id_and_first_line_with_when_and_who() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let note = tale.key_note("\n Decided: keep the cache\nbecause it is cheap", None);
+    tale.note("a plain one", None);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let listed = whole["important"].as_array().unwrap();
+    assert_eq!(listed.len(), 1, "{whole}");
+    assert_eq!(listed[0]["note"], note.to_string(), "{whole}");
+    assert_eq!(listed[0]["text"], "Decided: keep the cache", "{whole}");
+    assert!(listed[0]["at"].is_string(), "{whole}");
+    assert!(listed[0].get("replaced").is_none(), "{whole}");
+    assert!(listed[0].get("ref").is_none(), "{whole}");
+    assert!(told.contains("Marked important:"), "{told}");
+    assert!(
+        told.contains(&format!("- note {note} «Decided: keep the cache» (")),
+        "{told}"
+    );
+    let marked = told.split("Marked important:").nth(1).unwrap();
+    let marked = marked
+        .split("(`ref` with a note's id opens it whole.)")
+        .next();
+    assert!(!marked.unwrap().contains("because it is cheap"), "{told}");
+    assert!(
+        told.contains("(`ref` with a note's id opens it whole.)"),
+        "{told}"
+    );
+}
+
+#[test]
+fn a_marked_note_first_line_is_cut_at_two_hundred_characters() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    tale.key_note(&"w".repeat(500), None);
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    let text = whole["important"][0]["text"].as_str().unwrap();
+    assert!(
+        text.chars().count() <= 205,
+        "{} chars",
+        text.chars().count()
+    );
+    assert!(text.starts_with(&"w".repeat(190)), "{text}");
+}
+
+#[test]
+fn with_no_marked_note_the_index_offers_no_ref_hint() {
+    let mut tale = Tale::new();
+    let step = tale.step("Plan it");
+    tale.mark(step);
+    tale.note("plain", None);
+    let room = tale.room();
+
+    let (told, _) = room.index();
+
+    assert!(told.contains("Marked important:"), "{told}");
+    assert!(!told.contains("opens it whole"), "{told}");
+}
+
+#[test]
+fn a_marked_note_replaced_since_is_listed_by_the_note_that_replaced_it() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let old = tale.key_note("Blocked on the schema", None);
+    let newer = tale.replacing(old, "Unblocked: schema landed\nrest");
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let listed = whole["important"].as_array().unwrap();
+    assert_eq!(listed.len(), 1, "{whole}");
+    assert_eq!(listed[0]["note"], newer.to_string(), "{whole}");
+    assert_eq!(listed[0]["text"], "Unblocked: schema landed", "{whole}");
+    assert_eq!(listed[0]["replaced"], old.to_string(), "{whole}");
+    assert!(
+        told.contains(&format!("- note {newer} «Unblocked: schema landed» (")),
+        "{told}"
+    );
+    assert!(
+        told.contains(&format!("replaced; it marked note {old}")),
+        "{told}"
+    );
+    assert!(!told.contains("Blocked on the schema"), "{told}");
+}
+
+#[test]
+fn a_marked_note_older_than_fifteen_later_notes_still_shows_in_the_index() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let key = tale.key_note("Decided: ship on friday", None);
+    for n in 0..15 {
+        tale.note(&format!("noise {n}"), None);
+    }
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["important"][0]["note"], key.to_string(), "{whole}");
+    assert!(told.contains("Decided: ship on friday"), "{told}");
+    let listed = told
+        .split("Marked important:")
+        .nth(1)
+        .expect("a marked list");
+    assert!(listed.contains(&format!("note {key}")), "{told}");
+}
+
+#[test]
+fn a_step_line_counts_the_marked_notes_on_it_as_key() {
+    let mut tale = Tale::new();
+    let step = tale.step("Build it");
+    tale.step("Plain one");
+    tale.key_note("Decided: split it", Some(step));
+    tale.key_note("Blocked: no key", Some(step));
+    tale.note("just a note", Some(step));
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let one = line(&whole, "Build it");
+    assert_eq!(one["notes"], 3, "{whole}");
+    assert_eq!(one["key"], 2, "{whole}");
+    assert!(line(&whole, "Plain one").get("key").is_none(), "{whole}");
+    assert!(told.contains("2 key"), "{told}");
+}
+
+#[test]
+fn a_marked_note_never_moves_up_next_nor_makes_a_step_important() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    tale.step("Two");
+    tale.key_note("Decided", None);
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    assert_eq!(whole["up_next"]["text"], "One", "{whole}");
+    assert_eq!(whole["up_next"]["why"], "todo", "{whole}");
+    assert!(line(&whole, "One").get("important").is_none(), "{whole}");
+    assert!(line(&whole, "Two").get("important").is_none(), "{whole}");
 }
 
 #[test]
@@ -1217,6 +1393,9 @@ fn a_closed_layered_task_has_no_up_next() {
 #[path = "layered_mother_test.rs"]
 mod mother;
 
+#[path = "layered_corrections_test.rs"]
+mod corrections;
+
 fn linking(tale: &mut Tale, repo: &str, from: u64, to: u64) {
     let body: Vec<String> = (from..=to)
         .map(|n| format!("https://github.com/{repo}/pull/{n}"))
@@ -1368,4 +1547,96 @@ fn the_index_foot_points_to_ref_and_trail_and_warns_that_full_is_larger() {
     assert!(said.contains("`ref`") && said.contains("view: \"trail\""));
     assert!(said.contains("several times this index"));
     assert!(size(&index).0 < size(&full).0);
+}
+
+fn note_ids(room: &Room) -> Vec<Ulid> {
+    room.task().log.iter().map(|one| one.id).collect()
+}
+
+fn long_note_room() -> (Room, Ulid, String) {
+    let mut tale = Tale::new();
+    let long = format!("{}END-OF-NOTE", "n".repeat(3_500));
+    tale.note(&long, None);
+    for n in 0..9 {
+        tale.note(&format!("later {n}"), None);
+    }
+    let room = tale.room();
+    let first = note_ids(&room)[0];
+    (room, first, long)
+}
+
+#[test]
+fn a_ref_with_a_notes_id_brings_that_note_whole_and_in_any_case() {
+    let (room, first, long) = long_note_room();
+
+    let cut = room.index();
+    assert!(!cut.0.contains("END-OF-NOTE"), "{}", cut.0);
+
+    for said in [first.to_string(), first.to_string().to_lowercase()] {
+        let (told, whole) = room.read(Wanted::Ref(&said));
+        assert!(told.contains(&format!("note {first} (")), "{told}");
+        assert!(told.ends_with(&long), "{told}");
+        assert_eq!(whole["body"], long, "{whole}");
+        assert_eq!(whole["note"], first.to_string());
+        assert!(whole["at"].is_string(), "{whole}");
+        assert!(!told.contains("later 0"), "{told}");
+    }
+}
+
+#[test]
+fn a_note_of_a_step_says_on_step_and_a_replaced_one_says_replaced_since() {
+    let mut tale = Tale::new();
+    let step = tale.step("Plan it");
+    tale.note("about the step", Some(step));
+    let (old, newer, id) = (Ulid::generate(), Ulid::generate(), tale.id);
+    tale.push(Op::TaskLog {
+        id,
+        d: LogAdd::new(old, "first take"),
+    });
+    tale.push(Op::TaskLog {
+        id,
+        d: LogAdd {
+            replaces: Some(old),
+            ..LogAdd::new(newer, "second take")
+        },
+    });
+    let room = tale.room();
+    let refs = Refs::of(room.task());
+    let ids = note_ids(&room);
+
+    let (told, whole) = room.read(Wanted::Ref(&ids[0].to_string()));
+    assert!(
+        told.contains(&format!("on step {}", refs.of_id(step))),
+        "{told}"
+    );
+    assert_eq!(whole["step"], refs.of_id(step));
+
+    let (told, whole) = room.read(Wanted::Ref(&old.to_string()));
+    assert!(told.contains("replaced since"), "{told}");
+    assert_eq!(whole["replaced"], true, "{whole}");
+    let (told, whole) = room.read(Wanted::Ref(&newer.to_string()));
+    assert!(told.contains(&format!("replaces note {old}")), "{told}");
+    assert_eq!(whole["replaces"], old.to_string());
+}
+
+#[test]
+fn an_unknown_ref_says_step_record_or_note() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let room = tale.room();
+
+    let said = room.refused(Wanted::Ref("01ARZ3NDEKTSV4RRFFQ69G5FAV"));
+
+    assert!(said.contains("no step, record or note of"), "{said}");
+}
+
+#[test]
+fn a_note_id_is_no_ref_for_a_mark() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    tale.note("a note", None);
+    let room = tale.room();
+    let note = note_ids(&room)[0].to_string();
+
+    assert!(Refs::of(room.task()).find(room.task(), &note).is_none());
 }

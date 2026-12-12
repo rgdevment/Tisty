@@ -234,6 +234,13 @@ impl Asked {
     }
 
     fn patched(&self, state: &State, task: &Task) -> Result<TaskPatch, Refused> {
+        if self.lead == Some(true) && !state.agents_own(task) {
+            return Err(Refused::Tool(format!(
+                "{:?} is the person's, and a task of theirs has no agent lead; nothing changed. \
+                 Leave what you did with `task_note`, or ask for it with `for: \"agent\"`.",
+                task.title
+            )));
+        }
         let mut patch = TaskPatch::default();
         let labels =
             self.priority.is_some() || !self.add_tags.is_empty() || !self.remove_tags.is_empty();
@@ -401,15 +408,16 @@ fn listed<'a>(all: impl Iterator<Item = impl Into<String> + 'a>) -> String {
     }
 }
 
-pub(super) fn lead_noted(id: TaskId, lead: bool) -> Op {
+pub(super) fn lead_noted(id: TaskId, lead: bool, from_another: bool) -> Op {
     let zone = jiff::tz::TimeZone::system();
     Op::TaskLog {
         id,
         d: LogAdd::new(
             Ulid::generate(),
-            match lead {
-                true => "This session took the lead.",
-                false => "This session let go of the lead.",
+            match (lead, from_another) {
+                (true, true) => "This session took the lead from another session still open.",
+                (true, false) => "This session took the lead.",
+                (false, _) => "This session let go of the lead.",
             },
         )
         .in_zone(zone.iana_name().map(str::to_string)),

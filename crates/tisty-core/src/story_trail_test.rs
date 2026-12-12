@@ -469,6 +469,61 @@ fn a_mark_on_a_record_is_told_by_its_title() {
 }
 
 #[test]
+fn a_mark_on_a_note_is_told_by_its_first_line_and_belongs_to_the_notes_step() {
+    let (id, step, note) = (Ulid::generate(), Ulid::generate(), Ulid::generate());
+    let mark = |seconds, on| {
+        event(
+            seconds,
+            Op::TaskMark {
+                id,
+                d: Mark::new(note, on),
+            },
+        )
+    };
+    let log = vec![
+        born(id, "ship it"),
+        step_added(1, id, step, "write it"),
+        event(
+            2,
+            Op::TaskLog {
+                id,
+                d: LogAdd {
+                    step: Some(step),
+                    ..LogAdd::new(note, "\n  Decided: keep the cache\nbecause it is cheap")
+                },
+            },
+        ),
+        mark(3, true),
+        mark(4, false),
+    ];
+
+    let told = story(&log, id);
+
+    let marks: Vec<&Page> = told
+        .pages
+        .iter()
+        .filter(|page| matches!(page.chapter, Chapter::Marked { .. }))
+        .collect();
+    assert_eq!(marks.len(), 2, "{:?}", told.pages);
+    assert_eq!(
+        marks[0].chapter,
+        Chapter::Marked {
+            text: "Decided: keep the cache".into(),
+            on: true
+        }
+    );
+    assert_eq!(
+        marks[1].chapter,
+        Chapter::Marked {
+            text: "Decided: keep the cache".into(),
+            on: false
+        }
+    );
+    assert_eq!(marks[0].step, Some(step));
+    assert_eq!(marks[0].record, None);
+}
+
+#[test]
 fn one_steps_trail_holds_only_its_pages_and_the_task_keeps_the_rest() {
     let (id, one, two, record) = (
         Ulid::generate(),

@@ -584,9 +584,188 @@ fn marking_an_unknown_ref_important_is_refused() {
     );
 
     assert!(
-        said.contains("is not a step or a record of this task."),
+        said.contains("is not a step, a record or a note of this task"),
         "{said}"
     );
+}
+
+#[test]
+fn a_notes_id_opens_the_note_on_a_read_and_is_a_ref_for_nothing_but_a_mark() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    served
+        .person()
+        .notes(id, &format!("{}END", "n".repeat(3_000)));
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": note }));
+    assert!(told(&read).contains("END"), "{read}");
+    assert_eq!(shown(&read)["note"], note, "{read}");
+
+    for action in ["discard", "undiscard"] {
+        let said = talk.refused(
+            "task_edit_steps",
+            json!({ "action": action, "task": task, "steps": [note], "why": "no" }),
+        );
+        assert!(!said.is_empty());
+    }
+    assert!(served.person().state().tasks[&id].marks.is_empty());
+}
+
+fn marked_notes(served: &Served, task: &str) -> Vec<tisty_core::model::LogEntry> {
+    let state = served.person().state();
+    let one = &state.tasks[&person::task(task)];
+    one.log
+        .iter()
+        .filter(|note| one.important(note.id).is_some())
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn a_note_added_important_is_written_and_marked_in_one_go_and_the_reply_says_so() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+
+    let said = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Decided: keep the cache\nIt is cheap", "important": true }),
+    );
+
+    assert_eq!(shown(&said)["important"], true, "{said}");
+    assert!(told(&said).contains("Marked important:"), "{said}");
+    let kept = marked_notes(&served, &task);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(
+        kept[0].id.to_string(),
+        shown(&said)["note"].as_str().unwrap()
+    );
+    let state = served.person().state();
+    assert!(state.tasks[&id].important(kept[0].id).is_some());
+
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert_eq!(shown(&read)["important"][0]["note"], kept[0].id.to_string());
+    assert_eq!(
+        shown(&read)["important"][0]["text"],
+        "Decided: keep the cache"
+    );
+    assert!(told(&read).contains("Marked important:"), "{read}");
+}
+
+#[test]
+fn a_note_added_plain_or_with_important_false_is_not_marked() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let plain = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "plain" }),
+    );
+    let off = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "off", "important": false }),
+    );
+
+    for said in [&plain, &off] {
+        assert!(shown(said).get("important").is_none(), "{said}");
+        assert!(!told(said).contains("Marked important"), "{said}");
+    }
+    assert!(marked_notes(&served, &task).is_empty());
+}
+
+#[test]
+fn important_does_not_go_with_a_reword_nor_with_a_record() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    served.person().notes(id, "first take");
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
+    let said = talk.refused(
+        "task_note",
+        json!({ "action": "reword", "task": task, "note": note, "body": "second take", "important": true }),
+    );
+    assert!(
+        said.contains("`important` goes with `action: \"add\"`"),
+        "{said}"
+    );
+    assert!(said.contains("task_edit_steps"), "{said}");
+
+    let said = talk.refused(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Export the data", "important": true,
+            "record": { "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export", "commit": SHA },
+        }),
+    );
+    assert!(said.contains("`important` goes on a plain note"), "{said}");
+    assert!(said.contains("Nothing was written."), "{said}");
+
+    let state = served.person().state();
+    assert_eq!(state.tasks[&id].log.len(), 1);
+    assert!(state.tasks[&id].records.is_empty());
+    assert!(state.tasks[&id].marks.is_empty());
+}
+
+#[test]
+fn a_note_kept_is_marked_by_its_whole_id_and_unmarked_the_same_way() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    served.person().notes(id, "Blocked: waiting on the review");
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": [note] }),
+    );
+    assert!(told(&said).contains(&format!("note {note}")), "{said}");
+    assert_eq!(marked_notes(&served, &task).len(), 1);
+
+    let again = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": [note] }),
+    );
+    assert!(told(&again).contains("Nothing new marked"), "{again}");
+    assert_eq!(marked_notes(&served, &task).len(), 1);
+
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert_eq!(shown(&read)["important"][0]["note"], note, "{read}");
+
+    let off = talk.call(
+        "task_edit_steps",
+        json!({ "action": "unimportant", "task": task, "steps": [note.to_lowercase()] }),
+    );
+    assert!(told(&off).contains(&format!("note {note}")), "{off}");
+    assert!(marked_notes(&served, &task).is_empty());
+}
+
+#[test]
+fn marking_a_step_a_record_and_a_note_together_names_each_by_its_own_name() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let record = files_a_pr(&mut talk, &task);
+    served.person().notes(id, "Decided: go");
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": ["one", record, note] }),
+    );
+
+    let text = told(&said);
+    assert!(text.contains(&format!("note {note}")), "{text}");
+    assert!(text.contains(&record), "{text}");
+    assert_eq!(served.person().state().tasks[&id].marks.len(), 3);
 }
 
 #[test]
@@ -3116,4 +3295,168 @@ fn a_mothers_index_tells_a_parts_branch_as_a_branch() {
     assert!(text.contains("branch pr-"), "{text}");
     assert!(text.contains("[branch, no PR]"), "{text}");
     assert!(!text.contains("PR pr-"), "{text}");
+}
+
+fn sets_things_right(talk: &mut Connection, task: &str) {
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "reword", "task": task, "step": "one", "text": "one, better" }),
+    );
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "two" }),
+    );
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "untick", "task": task, "step": "two" }),
+    );
+    let record = files_a_pr(talk, task);
+    for stage in ["failed", "fixed"] {
+        talk.call(
+            "task_note",
+            record_args(task, "Moved", json!({ "stage": stage, "ref": record })),
+        );
+    }
+}
+
+#[test]
+fn the_index_says_what_was_set_right_and_the_trail_lists_only_that() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    sets_things_right(&mut talk, &task);
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+
+    let text = told(&said);
+    assert!(
+        text.contains(
+            "Corrected: 1 step(s) reworded, 1 step(s) reopened, \
+             1 record(s) failed, discarded or reopened, its page 1 earlier version(s). \
+             `workspace_read` with `view: \"trail\"` and `only: \"corrections\"` lists those on its trail; \
+             `view: \"versions\"` lists its page's versions."
+        ),
+        "{text}"
+    );
+    assert_eq!(
+        shown(&said)["corrections"],
+        json!({ "reworded": 1, "reopened": 1, "records_turned": 1, "page_versions": 1 }),
+        "{said}"
+    );
+    assert!(text.contains("Written by: you "), "{text}");
+    assert!(shown(&said)["by"]["you"].as_u64().unwrap() >= 6, "{said}");
+    assert!(text.contains("(reworded)"), "{text}");
+    assert!(text.contains("(reopened)"), "{text}");
+
+    let only = trail_of(&mut talk, &task, json!({ "only": "corrections" }));
+
+    assert_eq!(shown(&only)["only"], "corrections", "{only}");
+    let chapters: Vec<&str> = shown(&only)["trail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["chapter"].as_str().unwrap())
+        .collect();
+    assert_eq!(chapters.len(), 3, "{chapters:?}");
+    for plain in ["born", "planned", "ticked", "recorded"] {
+        assert!(!chapters.contains(&plain), "{chapters:?}");
+    }
+    assert!(
+        told(&only).contains("its corrections only"),
+        "{}",
+        told(&only)
+    );
+
+    let by_ref = step_ref(&served, &task, 1);
+    let step = trail_of(
+        &mut talk,
+        &task,
+        json!({ "only": "corrections", "ref": by_ref }),
+    );
+    let on_step = shown(&step)["trail"].as_array().unwrap();
+    assert_eq!(on_step.len(), 1, "{step}");
+    assert_eq!(on_step[0]["chapter"], "unticked", "{step}");
+}
+
+#[test]
+fn a_task_with_nothing_set_right_has_no_corrected_line_and_its_trail_says_so() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "one" }),
+    );
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+    assert!(!told(&said).contains("Corrected:"), "{}", told(&said));
+    assert!(shown(&said).get("corrections").is_none(), "{said}");
+
+    let only = trail_of(&mut talk, &task, json!({ "only": "corrections" }));
+    assert!(
+        told(&only).contains("No corrections on its trail"),
+        "{}",
+        told(&only)
+    );
+    assert_eq!(shown(&only)["corrections"], 0, "{only}");
+    assert_eq!(shown(&only)["only"], "corrections", "{only}");
+}
+
+#[test]
+fn only_takes_corrections_and_only_with_a_trail() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let other = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "view": "trail", "only": "x" }),
+    );
+    assert!(other.contains("\"corrections\" alone"), "{other}");
+
+    let bare = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "only": "corrections" }),
+    );
+    assert!(bare.contains("`only` filters a task's trail"), "{bare}");
+}
+
+#[test]
+fn the_written_by_line_tells_the_person_apart_from_the_agent() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    served
+        .person()
+        .adds_step(person::task(&task), "Added by hand");
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+
+    let by = shown(&said)["by"].as_object().unwrap();
+    assert_eq!(by["the person"], 1, "{said}");
+    assert!(by["you"].as_u64().unwrap() >= 1, "{said}");
+    assert!(told(&said).contains("the person 1"), "{}", told(&said));
+}
+
+#[test]
+fn a_mother_counts_its_parts_corrections_and_each_part_line_its_own() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "reword", "task": part, "step": "write", "text": "write it down" }),
+    );
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    assert_eq!(shown(&said)["parts"][0]["corrections"], 1, "{said}");
+    assert_eq!(shown(&said)["parts_corrections"], 1, "{said}");
+    let text = told(&said);
+    assert!(text.contains("1 correction(s)"), "{text}");
+    assert!(
+        text.contains("Its parts: 1 correction(s) over 1 part(s)"),
+        "{text}"
+    );
+    assert!(!text.contains("Corrected:"), "{text}");
 }

@@ -135,6 +135,8 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
             task,
             brief: whole,
             asked: &asked,
+            log: Default::default(),
+            story: Default::default(),
         };
         let (plainly, whole) = layered_reading::read(&reading, args, asked_for)?;
         return answered(&state, task, args, plainly, whole);
@@ -821,7 +823,7 @@ const NEWEST_AT_CATCH_UP: usize = 3;
 
 const TAGS_AT_A_GLANCE: usize = 40;
 const AT_A_GLANCE: usize = 30;
-const READ_FIELDS: [&str; 32] = [
+const READ_FIELDS: [&str; 33] = [
     "id",
     "title",
     "status",
@@ -854,6 +856,7 @@ const READ_FIELDS: [&str; 32] = [
     "prs",
     "issues",
     "said",
+    "corrections",
 ];
 
 /// The tombstone knows: what the person erased is said to be erased, not merely missing.

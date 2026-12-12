@@ -31,6 +31,7 @@
   "layerOpenPending_one": "{{count}} point en attente",
   "layerOpenPending_other": "{{count}} points en attente",
   "layerImportant": "Important",
+  "layerUnmark": "retirer la marque",
   "layerLinkedNoStage": "lié, sans étape enregistrée",
   "layerLinkedOnly_one": "{{count}} lié dans ses notes",
   "layerLinkedOnly_other": "{{count}} liés dans ses notes",

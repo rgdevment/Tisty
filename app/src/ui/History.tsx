@@ -2,6 +2,7 @@ import type { Task } from "../core";
 import { useSigning } from "../crediting";
 import { wroteAt } from "../format";
 import { perCount, t } from "../locales";
+import { NoteMark } from "./LayerBits";
 import Signature from "./Signature";
 import Written from "./Written";
 
@@ -10,6 +11,7 @@ interface Props {
   onError?: (problem: unknown) => void;
   onDoc?: (id: string) => void;
   onTask?: (id: string) => void;
+  onUnmark?: (note: string) => void;
 }
 
 const noted = (task: Task) => (task.log ?? []).filter((entry) => entry.body.trim());
@@ -42,7 +44,7 @@ export function JournalLink({ task }: { task: Task }) {
   );
 }
 
-export default function History({ task, onError, onDoc, onTask }: Readonly<Props>) {
+export default function History({ task, onError, onDoc, onTask, onUnmark }: Readonly<Props>) {
   const signing = useSigning("inside");
   const kept = noted(task);
   if (kept.length === 0) return null;
@@ -59,6 +61,7 @@ export default function History({ task, onError, onDoc, onTask }: Readonly<Props
               {wroteAt(entry.at, entry.tz)}
               <Signature by={entry.by} via={entry.via} signing={signing} />
               {replaced.has(entry.id) && <span>· {t("historyReplaced")}</span>}
+              {task.marks?.[entry.id] && <NoteMark note={entry.id} onUnmark={onUnmark} />}
             </span>
             <Written
               label={t("history")}

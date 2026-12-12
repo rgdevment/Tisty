@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde_json::{Map, Value, json};
 use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
 use tisty_core::mother::{PartLine, Unpublished, Waiting};
@@ -10,6 +12,8 @@ const WAITING: &str = "waiting on the person";
 // A part's pull requests read from its mother, open ones first, within one allowance that narrows with the records.
 const PART_PRS_SHOWN: usize = 5;
 const PARTS_PRS_SHOWN: usize = 8;
+// A part's next step is named on its line up to this many characters.
+const PART_NEXT_UP_TO: usize = 60;
 // The parts ready to be said done named beside up next; the rest are counted.
 const READY_NAMED: usize = 5;
 
@@ -60,7 +64,22 @@ fn waiting_word(waiting: Waiting) -> &'static str {
     }
 }
 
-fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
+/// What an open part's line adds from the part itself, read once per index: the first line of its
+/// state, whether that state is older than what moved since, and its own step up next.
+#[derive(Default)]
+pub(super) struct More {
+    state: Option<String>,
+    old: bool,
+    next: Option<(String, String)>,
+    corrections: Option<usize>,
+}
+
+fn part_line(
+    line: &PartLine,
+    more: Option<&More>,
+    shown: Shown,
+    room: &mut usize,
+) -> (String, Value) {
     let part = line.part;
     let stage = step_stage(line.stage);
     let mut kept = json!({
@@ -98,6 +117,7 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
         ("failed", line.failed, "failed PR(s)"),
         ("issues", line.issues, "open issue(s)"),
         ("important", line.important, "marked important"),
+        ("key", line.key, "key note(s)"),
     ] {
         if n > 0 {
             kept[key] = json!(n);
@@ -113,6 +133,30 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
             true => WAITING.to_string(),
             false => format!("{}, {WAITING}", waiting_word(waiting)),
         });
+    }
+    if let Some(more) = more {
+        let old = if more.old { " (old)" } else { "" };
+        if more.old {
+            kept["state_old"] = json!(true);
+        }
+        match (&more.state, shown.part_state_up_to) {
+            (Some(state), up_to) if up_to > 0 => {
+                let (state, _) = super::clipped(state, up_to);
+                said.push(format!("state{old}: «{state}»"));
+                kept["state"] = json!(state);
+            }
+            (Some(_), _) if more.old => said.push("state (old)".into()),
+            _ => {}
+        }
+        if let Some((at, text)) = more.next.as_ref().filter(|_| shown.part_next) {
+            let (text, _) = super::clipped(text, PART_NEXT_UP_TO);
+            said.push(format!("next: {at} {text:?}"));
+            kept["next"] = json!({ "ref": at, "text": text });
+        }
+        if let Some(n) = more.corrections.filter(|n| *n > 0) {
+            said.push(format!("{n} correction(s)"));
+            kept["corrections"] = json!(n);
+        }
     }
     let mut told = format!("\n- part {} [{stage}] {}", part.id, part.title);
     if !said.is_empty() {
@@ -133,10 +177,54 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
 }
 
 impl Reading<'_> {
+    /// Read once per index, since the narrowing reads the parts again on every turn, and only for
+    /// the parts that can be listed: the alerting ones, the one up next, one said done but not
+    /// published, and the open rest up to the most the lines ever hold.
+    pub(super) fn parts_more(
+        &self,
+        lines: &[PartLine],
+        fixed: &BTreeMap<TaskId, usize>,
+        named: Option<TaskId>,
+        most: usize,
+    ) -> BTreeMap<TaskId, More> {
+        let mut quiet = 0;
+        lines
+            .iter()
+            .filter(|line| line.part.is_open())
+            .filter(|line| {
+                if line.alert() || named == Some(line.part.id) || line.unpublished.any() {
+                    return true;
+                }
+                quiet += 1;
+                quiet <= most
+            })
+            .map(|line| {
+                let part = line.part;
+                let state = tisty_core::task_state::first_line(self.paths, self.state, part);
+                let old = state.is_some()
+                    && tisty_core::task_state::since(self.state, part)
+                        .is_some_and(tisty_core::task_state::Since::old);
+                let next = tisty_core::up_next::up_next_step(self.state, part)
+                    .map(|step| (Refs::of(part).of_id(step.id), step.text.trim().to_string()));
+                let corrections = fixed.get(&part.id).copied();
+                (
+                    part.id,
+                    More {
+                        state,
+                        old,
+                        next,
+                        corrections,
+                    },
+                )
+            })
+            .collect()
+    }
+
     // Alerting parts, the one up next and a part said done but not published always come; the open rest fill what the steps left.
     pub(super) fn parts(
         &self,
         lines: &[PartLine],
+        more: &BTreeMap<TaskId, More>,
         named: Option<TaskId>,
         shown: Shown,
         room: usize,
@@ -181,7 +269,7 @@ impl Reading<'_> {
                 }
             };
             if listed {
-                let (said, one) = part_line(line, &mut prs_room);
+                let (said, one) = part_line(line, more.get(&line.part.id), shown, &mut prs_room);
                 told.text.push_str(&said);
                 kept.push(one);
             }

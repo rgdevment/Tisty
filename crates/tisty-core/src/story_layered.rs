@@ -102,7 +102,13 @@ fn about(op: &Op, task: Option<&Task>) -> About {
         Op::RecordStage { d, .. } => record(d.record, None),
         Op::TaskMark { d, .. } => match task.and_then(|one| one.step(d.target)) {
             Some(_) => step(d.target),
-            None => record(d.target, None),
+            None => match task.and_then(|one| one.entry(d.target)) {
+                Some(note) => About {
+                    step: note.step,
+                    record: None,
+                },
+                None => record(d.target, None),
+            },
         },
         Op::TaskPaged { d, .. } => About {
             step: crate::paged::step_in(&d.section),
@@ -139,11 +145,13 @@ pub(super) fn chapter(op: &Op, before: &Before, now: Option<&Task>) -> Option<Ch
                 let record = now?.record(d.target).or(before.record.as_ref())?;
                 Some(record.title.clone())
             };
+            let note = || Some(crate::mother::first_line_of(&now?.entry(d.target)?.body));
+            let named = match now.and_then(|one| one.entry(d.target)) {
+                Some(_) => note(),
+                None => step.map(|one| one.text.clone()).or_else(title),
+            };
             (on != before.marked).then(|| Chapter::Marked {
-                text: step
-                    .map(|one| one.text.clone())
-                    .or_else(title)
-                    .unwrap_or_default(),
+                text: named.unwrap_or_default(),
                 on,
             })
         }

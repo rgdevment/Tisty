@@ -16,6 +16,7 @@ interface Props {
   step: string;
   onGo: (layer: Layer) => void;
   onStepsSaid?: (keep: boolean, steps: string[]) => unknown;
+  onUnmark?: (note: string) => void;
   onDoc?: (id: string) => void;
   onTask?: (id: string) => void;
   onError?: (problem: unknown) => void;
@@ -71,6 +72,7 @@ export default function LayerStep({
   step,
   onGo,
   onStepsSaid,
+  onUnmark,
   onDoc,
   onTask,
   onError,
@@ -146,7 +148,15 @@ export default function LayerStep({
       {notes.length > 0 && (
         <>
           <Section label={t("layerLog")} />
-          <Notes notes={notes} steps={names} onError={onError} onDoc={onDoc} onTask={onTask} />
+          <Notes
+            notes={notes}
+            steps={names}
+            marks={task.marks}
+            onUnmark={onUnmark}
+            onError={onError}
+            onDoc={onDoc}
+            onTask={onTask}
+          />
         </>
       )}
       {prs.length > 0 && (

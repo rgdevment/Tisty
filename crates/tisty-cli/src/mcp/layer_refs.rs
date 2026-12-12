@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use tisty_core::model::{Record, RecordKind, Step, Task};
+use tisty_core::model::{LogEntry, Record, RecordKind, Step, Task};
 use ulid::Ulid;
 
 // Ids made in the same instant differ at their end, since the generator counts up from there.
@@ -11,6 +11,8 @@ const ID_LETTERS: usize = 26;
 pub(super) enum Held<'a> {
     Step(&'a Step),
     Record(&'a Record),
+    /// Only a mark reaches a note this way: `Refs::find` names steps and records alone.
+    Note(&'a LogEntry),
 }
 
 pub(super) struct Refs {
@@ -78,9 +80,16 @@ impl Refs {
     pub(super) fn step<'a>(&self, task: &'a Task, said: &str) -> Option<&'a Step> {
         match self.find(task, said)? {
             Held::Step(one) => Some(one),
-            Held::Record(_) => None,
+            Held::Record(_) | Held::Note(_) => None,
         }
     }
+}
+
+/// A journal note named by its whole id, as the index prints it. Only a reading opens one: no
+/// write takes a note as a `ref`.
+pub(super) fn note<'a>(task: &'a Task, said: &str) -> Option<&'a LogEntry> {
+    let id = said.trim().to_ascii_uppercase().parse::<Ulid>().ok()?;
+    task.entry(id).filter(|one| !one.body.trim().is_empty())
 }
 
 /// A line repeated names its one open copy; with two open, only a `ref` tells which is meant.

@@ -772,6 +772,77 @@ fn a_mark_lands_only_on_a_step_or_a_record_of_the_task() {
     assert!(State::replay(&log).tasks[&id].marks.is_empty());
 }
 
+fn note_by(n: i64, id: TaskId, note: Ulid, body: &str) -> Event {
+    by(
+        "dev_me",
+        n,
+        Op::TaskLog {
+            id,
+            d: LogAdd::new(note, body),
+        },
+    )
+}
+
+fn mark_by(n: i64, id: TaskId, target: Ulid, on: bool) -> Event {
+    by(
+        "dev_me",
+        n,
+        Op::TaskMark {
+            id,
+            d: Mark::new(target, on),
+        },
+    )
+}
+
+#[test]
+fn a_note_of_the_journal_is_marked_and_unmarked_like_a_step() {
+    let (mut log, id, _) = with_a_step();
+    let note = Ulid::generate();
+    log.push(note_by(3, id, note, "Decided: keep the cache"));
+    log.push(mark_by(4, id, note, true));
+
+    let state = State::replay(&log);
+    let marked = state.tasks[&id].important(note).unwrap();
+    assert_eq!((marked.at, marked.by.0.as_str()), (stamp(4), "dev_me"));
+
+    log.push(mark_by(5, id, note, false));
+    assert!(State::replay(&log).tasks[&id].marks.is_empty());
+}
+
+#[test]
+fn a_mark_on_an_id_nothing_holds_nor_a_blank_note_is_ignored() {
+    let (mut log, id, step) = with_a_step();
+    let blank = Ulid::generate();
+    log.push(note_by(3, id, blank, "  \n "));
+    log.push(mark_by(4, id, blank, true));
+    log.push(mark_by(5, id, Ulid::generate(), true));
+    assert!(State::replay(&log).tasks[&id].marks.is_empty());
+
+    let note = Ulid::generate();
+    log.push(note_by(6, id, note, "Block: waiting on review"));
+    log.push(mark_by(7, id, note, true));
+    log.push(mark_by(8, id, step, true));
+    let state = State::replay(&log);
+    assert_eq!(state.tasks[&id].marks.len(), 2);
+    assert!(state.tasks[&id].important(blank).is_none());
+}
+
+#[test]
+fn a_mark_on_a_note_comes_back_from_the_cache() {
+    let (mut log, id, _) = with_a_step();
+    let note = Ulid::generate();
+    log.push(note_by(3, id, note, "Decided"));
+    log.push(mark_by(4, id, note, true));
+
+    let state = State::replay(&log);
+    let dir = tempfile::tempdir().unwrap();
+    let mut cache = crate::cache::Cache::open(dir.path()).unwrap().unwrap();
+    cache.store(&state, "fp").unwrap();
+
+    let whole = cache.load("fp", true).unwrap();
+    assert!(whole.tasks[&id].important(note).is_some());
+}
+
 #[test]
 fn a_drops_reason_is_found_as_a_step_and_a_records_as_a_record() {
     let (mut log, id, step) = with_a_step();
