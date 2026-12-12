@@ -24,25 +24,30 @@ expression: tool
         "type": "string"
       },
       "body": {
-        "description": "In the person's language",
+        "description": "`flag`: what makes it old and how you know, in the person's language",
         "type": "string"
       },
       "docs": {
+        "description": "Doc IDs, or `sheet#heading` for an idea; one for `summarize`",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "folder": {
+        "description": "`archive`/`unarchive`: also file it in this folder",
         "type": "string"
       },
       "instead": {
+        "description": "`flag`: the doc that holds it now",
         "type": "string"
       },
       "notes": {
+        "description": "`summarize`: what the next agent should know about it",
         "type": "string"
       },
       "reason": {
+        "description": "`flag`: why it should go",
         "enum": [
           "duplicate_of",
           "moved",
@@ -54,6 +59,7 @@ expression: tool
         "type": "string"
       },
       "summary": {
+        "description": "`summarize`: what the doc says, <=2,000 chars",
         "type": "string"
       }
     },

@@ -2894,6 +2894,60 @@ fn a_task_from_a_machine_that_synced_late_is_still_heard() {
 }
 
 #[test]
+fn a_note_is_reworded_only_through_the_client_that_wrote_it() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let through = |name: &str, call: &str| {
+        let greeting = format!(
+            r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"2025-06-18","capabilities":{{}},"clientInfo":{{"name":"{name}","version":"1"}}}}}}"#
+        );
+        served.talk(&[&greeting, call]).remove(1)
+    };
+    let made = through(
+        "codex",
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"task_create","arguments":{ "for": "agent", "title":"pasar biome"}}}"#,
+    );
+    let id = made["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let noted = through(
+        "codex",
+        &format!(
+            r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"name":"task_note","arguments":{{"action":"add","task":"{id}","body":"biome 2 rompe el formato"}}}}}}"#
+        ),
+    );
+    let note = noted["result"]["structuredContent"]["note"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let reword = |body: &str| {
+        format!(
+            r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"name":"task_note","arguments":{{"action":"reword","task":"{id}","note":"{note}","body":"{body}"}}}}}}"#
+        )
+    };
+
+    let other = through("claude-code", &reword("otra cosa"));
+    assert_eq!(other["result"]["isError"], true, "{other}");
+    let said = other["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        said.contains("Codex") && said.contains("replaces"),
+        "{said}"
+    );
+    assert_eq!(
+        read_back(&served, &id)["journal"][0]["body"],
+        "biome 2 rompe el formato"
+    );
+
+    let same = through("codex-mcp-client", &reword("biome 2 cambia el formato"));
+    assert!(same["result"]["isError"].is_null(), "{same}");
+    assert_eq!(
+        read_back(&served, &id)["journal"][0]["body"],
+        "biome 2 cambia el formato"
+    );
+}
+
+#[test]
 fn a_client_that_names_itself_another_way_is_still_the_same_hand() {
     let served = Served::new();
     served.person().lets_the_agent_in();
@@ -7747,6 +7801,10 @@ fn the_persons_task_is_mended_but_its_ticked_steps_and_its_notes_stay_whole() {
             "task_note",
             serde_json::json!({ "action": "reword", "task": &id, "note": &note, "body": " " }),
         ),
+        (
+            "task_note",
+            serde_json::json!({ "action": "reword", "task": &id, "note": &note, "body": "asked for the yearly quote" }),
+        ),
     ] {
         let refused = served.call(tool, args);
         assert_eq!(refused["result"]["isError"], true, "{tool}: {refused}");
@@ -7763,10 +7821,6 @@ fn the_persons_task_is_mended_but_its_ticked_steps_and_its_notes_stay_whole() {
             "task_edit_steps",
             serde_json::json!({ "action": "reword", "task": &id, "step": "keep the receipt", "text": "keep the PDF" }),
         ),
-        (
-            "task_note",
-            serde_json::json!({ "action": "reword", "task": &id, "note": &note, "body": "asked for the yearly quote" }),
-        ),
     ] {
         let done = served.call(tool, args);
         assert!(done["result"]["isError"].is_null(), "{tool}: {done}");
@@ -7774,7 +7828,7 @@ fn the_persons_task_is_mended_but_its_ticked_steps_and_its_notes_stay_whole() {
     let read = read_back(&served, &id);
     assert_eq!(read["title"], "renamed");
     assert_eq!(step_texts(&read), ["pay", "keep the PDF"]);
-    assert_eq!(read["journal"][0]["body"], "asked for the yearly quote");
+    assert_eq!(read["journal"][0]["body"], "asked for the quote");
 
     let unplanned = served.call(
         "task_edit_steps",
@@ -8843,7 +8897,7 @@ fn a_note_rewritten_may_shrink_but_not_grow_past_the_note_limit() {
     let id = agents_task(&served, "move payments to v2");
     served
         .person()
-        .notes(id.parse().unwrap(), &"z".repeat(4_500));
+        .notes_as_the_agent(id.parse().unwrap(), &"z".repeat(4_500));
     let note = first_note_of(&served, &id);
 
     let shorter = served.call(

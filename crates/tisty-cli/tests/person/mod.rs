@@ -320,6 +320,20 @@ impl Person {
             .unwrap();
     }
 
+    // A note an agent wrote before notes had a limit (an older build), so it runs past it.
+    pub fn notes_as_the_agent(&self, id: TaskId, body: &str) {
+        let agent = tisty_core::agent::registered(&self.paths)
+            .unwrap()
+            .expect("the agent is let in");
+        Store::open(self.paths.store(), agent)
+            .unwrap()
+            .append(Op::TaskLog {
+                id,
+                d: LogAdd::new(Ulid::generate(), body.to_string()),
+            })
+            .unwrap();
+    }
+
     pub fn hides(&self, id: TaskId) {
         self.wrote(vec![Op::TaskHide { id }]);
     }

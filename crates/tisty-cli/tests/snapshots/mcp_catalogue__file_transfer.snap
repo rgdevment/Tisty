@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Copy files between Tisty and this computer: the only tool for local paths, and only under Downloads, Documents, Pictures, Desktop or temp. `attach` copies a file (<=650 MB) onto a task's journal or a doc's end. `import_doc` makes a doc from a `.md` (title: `title`, else its heading, else the file name; refused if the subject exists unless `anyway`); an exported task page replaces its task's page. `export_doc` writes a doc, its pages and files into a new subfolder of `path`, never over one. Returns what went where. Text you hold: `doc_create`.",
+  "description": "Copy files between Tisty and this computer: the only tool for local paths, and only under Downloads, Documents, Pictures, Desktop or temp. Use it when a file on disk is the source or the target; text you already hold goes in with `doc_create` or `doc_edit`. `attach` copies any file (<=650 MB) onto an open task's journal, as a note, or onto a doc's end. `import_doc` makes a doc from one `.md` file and the local files it links (title: `title`, else its heading, else the file name); an exported task page instead replaces its task's page. `export_doc` copies a doc, its pages and files into a new subfolder of `path` named after it, and changes nothing in Tisty. Refused, writing nothing: a path outside those folders or missing; `attach` with both or neither of `task` and `doc`, on a closed task, a locked or put-away doc, or a file whose bytes belie its extension; `import_doc` of a file that is not UTF-8 markdown or is too long, or whose subject a doc already has, unless `anyway`; `export_doc` into a folder that already holds that subfolder. Returns what went where: the note or doc, the file's label, or the folder written.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -22,29 +22,35 @@ expression: tool
         "type": "string"
       },
       "anyway": {
+        "description": "`import_doc`: import even if a doc has the subject",
         "type": "boolean"
       },
       "doc": {
+        "description": "`attach`: doc whose end keeps the file; `export_doc`: the doc to copy out",
         "type": "string"
       },
       "folder": {
+        "description": "`import_doc`: folder the new doc goes in",
         "type": "string"
       },
       "label": {
+        "description": "`attach`: the name it shows; the file name if left out",
         "type": "string"
       },
       "page_of": {
-        "description": "Parent doc ID",
+        "description": "`import_doc`: parent doc ID, to make it one of its pages",
         "type": "string"
       },
       "path": {
-        "description": "Absolute file, or folder to export into",
+        "description": "Absolute path: the file to attach or import, or the folder to export into",
         "type": "string"
       },
       "task": {
+        "description": "`attach`: task ID whose journal keeps the file",
         "type": "string"
       },
       "title": {
+        "description": "`import_doc`: the new doc's title, over the file's heading",
         "type": "string"
       }
     },

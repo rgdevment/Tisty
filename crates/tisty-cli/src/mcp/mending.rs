@@ -346,6 +346,9 @@ pub(super) fn reword_note(paths: &Paths, args: &Value) -> Result<Value, Refused>
             task.title
         )));
     };
+    if let Some(why) = not_yours(&state, store.device(), task, note) {
+        return Err(why);
+    }
     let (entry, was) = (note.id, note.body.clone());
     if super::chores::note_length(&body) > super::chores::note_length(&was)
         && let Some(why) = super::chores::too_long_a_note(&state, task, &body, true)
@@ -383,6 +386,42 @@ pub(super) fn reword_note(paths: &Paths, args: &Value) -> Result<Value, Refused>
         format!("Reworded a note on {:?}.", task.title),
         json!({ "id": id.to_string(), "title": task.title, "note": entry.to_string() }),
     ))
+}
+
+// A note is reworded only by whoever wrote it: this agent, through this same client.
+fn not_yours(
+    state: &State,
+    me: &tisty_core::DeviceId,
+    task: &Task,
+    note: &tisty_core::model::LogEntry,
+) -> Option<Refused> {
+    let on = super::when(note.at);
+    let title = &task.title;
+    let by_an_agent = note
+        .by
+        .as_ref()
+        .is_some_and(|by| state.assistants.contains(by));
+    if !by_an_agent {
+        return Some(Refused::Tool(format!(
+            "the note of {on} on {title:?} is the person's, and rewording it is theirs; nothing \
+             was written. `task_note` (`action: \"add\"`) what you found, and tell them."
+        )));
+    }
+    let hand = super::resuming::hand;
+    let mine = hand(super::jsonrpc::speaking_through().as_deref());
+    if note.by.as_ref() == Some(me) && hand(note.via.as_deref()) == mine {
+        return None;
+    }
+    let who = note
+        .via
+        .as_deref()
+        .map(tisty_core::agent::client_named)
+        .unwrap_or_else(|| "another assistant".to_string());
+    Some(Refused::Tool(format!(
+        "the note of {on} on {title:?} was written by {who}, not through this connection, and \
+         only its writer rewords it; nothing was written. To set it right, `task_note` \
+         (`action: \"add\"`) with `replaces` and its id."
+    )))
 }
 
 fn unsteady(now: &Task) -> bool {

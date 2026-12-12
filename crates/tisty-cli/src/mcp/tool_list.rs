@@ -50,7 +50,7 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_resume",
             "title": "Resume workspace state and changes",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks you worked on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
+            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks you worked on, and a `cursor`. Writes nothing but your seen-mark. `since` instead replays what moved after an earlier `cursor`, instant or day, your own changes too, and leaves the seen-mark where it was. Refused for a `since` that is not a cursor, an instant with its offset or a day. Open items with `workspace_read`; find others with `workspace_search`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "since": { "type": "string", "description": "Earlier `cursor`, RFC 3339 time or YYYY-MM-DD day" }
@@ -137,27 +137,27 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_create",
             "title": "Create one or more tasks",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). `date` is the planned day (the start, with a hard `deadline`); `list` an existing list, or a new one with `new_list` when the person asks; `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; `again` redoes a closed one. Returns each ID, its list and a link for the person; tags it #agent. Lasting reference: `doc_create`; existing tasks: `task_update`.",
+            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting reference goes in `doc_create`, and a task that exists changes through `task_update`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past or an unknown list without `new_list`; more than 32 `tasks` writes none. Returns each ID, its list (the inbox if none) and a link for the person; tags it #agent.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "title": { "type": "string" },
+                    "title": { "type": "string", "description": "Short name of the task" },
                     "for": { "type": "string", "enum": ["agent", "person"], "description": "Required: \"agent\" or \"person\"" },
-                    "tasks": { "type": "array", "items": task_item(items), "description": "Each with this call's fields" },
+                    "tasks": { "type": "array", "items": task_item(items), "description": "Up to 32 tasks, each with this call's fields; nothing else goes beside it" },
                     "parts": { "type": "array", "items": part_item(items), "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's" },
-                    "part_of": { "type": "string" },
-                    "description": { "type": "string" },
-                    "date": { "type": "string", "description": "YYYY-MM-DD" },
-                    "deadline": { "type": "string", "description": "YYYY-MM-DD" },
-                    "remind": { "type": "array", "items": { "type": "string" }, "description": "YYYY-MM-DD HH:MM" },
-                    "priority": { "type": "string", "enum": ["do", "decide", "delegate", "minor"], "description": "Eisenhower quadrant" },
-                    "list": { "type": "string" },
-                    "new_list": { "type": "boolean" },
-                    "tags": { "type": "array", "items": { "type": "string" } },
-                    "steps": { "type": "array", "items": { "type": "string" }, "description": "<=100 chars each" },
-                    "source": { "type": "string" },
-                    "again": { "type": "boolean" },
+                    "part_of": { "type": "string", "description": "ID of the open task this becomes a part of" },
+                    "description": { "type": "string", "description": "Details, in Markdown" },
+                    "date": { "type": "string", "description": "Planned day, YYYY-MM-DD" },
+                    "deadline": { "type": "string", "description": "Hard due day, YYYY-MM-DD, not before `date`" },
+                    "remind": { "type": "array", "items": { "type": "string" }, "description": "Future local times to ring, YYYY-MM-DD HH:MM; a day alone rings at 09:00" },
+                    "priority": { "type": "string", "enum": ["do", "decide", "delegate", "minor"], "description": "Eisenhower quadrant; leave out if nobody said" },
+                    "list": { "type": "string", "description": "Name of an existing list; a part goes in its parent's list by default" },
+                    "new_list": { "type": "boolean", "description": "Create `list` when the person asked for a new list" },
+                    "tags": { "type": "array", "items": { "type": "string" }, "description": "Tags to add; #agent is always added" },
+                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Checklist, in order, <=100 chars each" },
+                    "source": { "type": "string", "description": "What it came from (message ID, URL); one task per source" },
+                    "again": { "type": "boolean", "description": "Create it even if the task from `source` is closed, dropped or erased, or a dropped one is alike" },
                     "repeat": { "type": "string", "description": "`week`, `2 weeks` or `month after done`" },
-                    "until": { "type": "string" }
+                    "until": { "type": "string", "description": "With `repeat`: last day, YYYY-MM-DD" }
                 }
             }))
         }),
@@ -191,20 +191,20 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_edit_steps",
             "title": "Manage task steps and state",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-            "description": "Add, tick, untick, reword, discard, mark important, move, or remove/hand off steps on an open task, or set its page `state`; its metadata goes through `task_update`, notes through `task_note`. Fields by action: `add` `steps` (+`before`/`after`), `reword` `step`+`text`, `discard` `why`, `move` `step`+`before`/`after`, `remove` `to` or `to_person`. On `person` tasks `tick` is your word for them to confirm. Returns the steps left and the next call.",
+            "description": "Work an open task's checklist as you go: add, tick, untick, reword, discard, mark important, move, or remove/hand off steps, or write its page `state`. Use it for progress; the task's title, dates or owner go through `task_update`, a decision or finding through `task_note`, and ending it through `task_resolve`. Fields by action: `add` `steps` (+`before`/`after`), `tick` `steps` (+`state`), `set_state` `state` alone, `reword` `step`+`text`, `discard` `steps`+`why`, `move` `step`+`before`/`after`, `remove` `steps` and `to` or `to_person`. On `person` tasks `tick` is your word for them to confirm. Writing `state` makes this session the task's lead. Refused, changing nothing: a closed task or one already said done; `before`/`after` or `why` on another action; rewording a ticked step; removing a step with notes, records or a page (discard it); ticking or writing `state` while another session leads it. A `tick` whose `state` cannot be written keeps its ticks. Returns the steps left and the next call.",
             "inputSchema": on_a_task(
                 json!({
-                    "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant", "move"] },
-                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Refs or texts (<=100 chars to add); a note's ID to mark it" },
-                    "step": { "type": "string", "description": "Ref or text" },
-                    "before": { "type": "string" },
-                    "after": { "type": "string" },
-                    "why": { "type": "string" },
-                    "text": { "type": "string" },
-                    "to": { "type": "string", "description": "Task ID that takes them" },
-                    "to_person": { "type": "boolean", "description": "`to_person: true` hands them to the person" },
-                    "title": { "type": "string", "description": "Its title, if made" },
-                    "state": { "type": "string" }
+                    "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant", "move"], "description": "What to do to the steps, or `set_state` for the state alone" },
+                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Step refs or texts as `workspace_read` shows them; new texts to `add` (<=100 chars); for `important`, also a record ref or note ID" },
+                    "step": { "type": "string", "description": "One step ref or text; `reword` and `move` take it" },
+                    "before": { "type": "string", "description": "`add`/`move`: the step it goes before" },
+                    "after": { "type": "string", "description": "`add`/`move`: the step it goes after" },
+                    "why": { "type": "string", "description": "`discard`: why it will not go on, kept on it" },
+                    "text": { "type": "string", "description": "`reword`: the step's new text" },
+                    "to": { "type": "string", "description": "`remove`: ID of the open task that takes the steps" },
+                    "to_person": { "type": "boolean", "description": "`remove`: `to_person: true` hands the steps to the person's task, made if none" },
+                    "title": { "type": "string", "description": "With `to_person`: the person's task title, if one is made" },
+                    "state": { "type": "string", "description": "Where the task stands, written on its page for the next reader" }
                 }),
                 &["action"],
             )
@@ -213,15 +213,15 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_note",
             "title": "Add or reword a task journal note",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-            "description": "Add a dated note to an open task's journal: a decision, blocker, ruled-out path or fact learnt (<=4,000 chars), optionally about one `step`; `reword` replaces one of your notes by ID. `record` also files or updates a PR, issue or pending item. Returns the note ID. Not for progress (`state` via `task_edit_steps`) nor long drafts or tables (the task page, via `doc_edit`).",
+            "description": "Write in an open task's journal what a later reader must know: a decision, blocker, ruled-out path or fact learnt, as a dated note. Use it while working; progress goes in `state` via `task_edit_steps`, long drafts or tables on the task page via `doc_edit`, and the end of a task via `task_resolve`. `add` appends a note, optionally on one `step`, marked `important`, or superseding an older one with `replaces` (the old one stays, read as replaced). With `record`, `add` also files a PR, issue or pending item, or moves one on. `reword` overwrites one of your notes in place, by its `note` ID, keeping its step and mark: the journal then shows only the new text, and the earlier wording stays in the task's trail (`workspace_read`, `view: \"trail\"`), cut at 300 chars. Refused, writing nothing: a note past 4,000 chars; a closed task, unless a `record` it has, still open, moves on; `reword` of a note the person or another client wrote, on a task already said done, or with `step`, `record` or `important`; `important` with `record`; a `replaces` naming a note already replaced, the person's, or the one proposing the end. Returns the note ID, or the record's `ref` with `record`.",
             "inputSchema": on_a_task(
                 json!({
-                    "action": { "type": "string", "enum": ["add", "reword"] },
-                    "body": { "type": "string" },
-                    "replaces": { "type": "string", "description": "ID of your note this supersedes" },
-                    "note": { "type": "string" },
-                    "step": { "type": "string" },
-                    "important": { "type": "boolean", "description": "A decision, block or must-know: the index lists it" },
+                    "action": { "type": "string", "enum": ["add", "reword"], "description": "`add` a new note; `reword` an existing one in place" },
+                    "body": { "type": "string", "description": "The note, <=4,000 chars; with a new `record`, its first line is the title unless `record.title` is sent" },
+                    "replaces": { "type": "string", "description": "`add`: ID of an earlier agent note this supersedes" },
+                    "note": { "type": "string", "description": "`reword`: ID of a note you wrote through this client, from `workspace_read`" },
+                    "step": { "type": "string", "description": "`add`: ref or text of the step it is about" },
+                    "important": { "type": "boolean", "description": "`add`: a decision, block or must-know; the task's index lists it" },
                     "record": record_field()
                 }),
                 &["action", "body"],
@@ -231,15 +231,14 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_resolve",
             "title": "Propose task completion or cancellation",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Propose how an open task ends, for the person to confirm in the window: `done`, `not_doing`, or `reopen` for a closed one; `withdraw` takes back your proposal they have not seen. It never closes, deletes or reopens: it files `body` as proof and marks the task said done, still open, until they decide. Refused, writing nothing, while a step is neither ticked nor discarded, an agent part is open (listed), a pending item is open or a PR failed, or if already proposed. Returns the mark, what waits on them and, first, what is not published. Later findings: `task_note`.",
+            "description": "Propose how a task ends, for the person to confirm in the window. Use it once your work on a task is finished or should stop; a finding that does not end it goes in `task_note`, and a change to the task in `task_update`. `done` and `not_doing` file `body` as a journal note and mark the open task said done, still open until they decide; `reopen` asks them to reopen a closed task (on an open one you marked, it takes the mark back); `withdraw` takes back your own mark while the task is open, keeping `body` as a note. It never closes, deletes or reopens anything itself. Refused, writing nothing: `done` or `not_doing` while a mark already waits on it or another session leads it; `done` while a step is neither ticked nor discarded, an agent part is open, a pending item is open or a PR failed; `done` the first time local git shows a record's work unpublished (send `why` to go on); `not_doing` on a repeating task; `reopen` on a repeating or dropped task, or one asked already; `withdraw` with no mark of yours. Returns its `open` state and, but on `withdraw`, a link for the person; on `done` also what is not published yet, with the git labels read.",
             "inputSchema": on_a_task(
                 json!({
-                    "task": { "type": "string" },
-                    "outcome": { "type": "string", "enum": ["done", "not_doing", "reopen", "withdraw"] },
-                    "body": { "type": "string" },
-                    "branch": { "type": "string" },
-                    "pr": { "type": "string" },
-                    "why": { "type": "string", "description": "With done: why what local git shows unpublished is not this task's" }
+                    "outcome": { "type": "string", "enum": ["done", "not_doing", "reopen", "withdraw"], "description": "`done` finished; `not_doing` should not be done; `reopen` a closed one fell short; `withdraw` take back your mark" },
+                    "body": { "type": "string", "description": "The proof: what you did and how you know it holds, why not, or what was not met" },
+                    "branch": { "type": "string", "description": "`done`: branch the work is on, one line" },
+                    "pr": { "type": "string", "description": "`done`: number or link of the PR where it landed" },
+                    "why": { "type": "string", "description": "`done`, after the unpublished-git refusal: why it is not this task's, <=500 chars; added to the proof" }
                 }),
                 &["outcome", "body"],
             )
@@ -270,22 +269,22 @@ fn doc_tools() -> Vec<Value> {
             "name": "doc_edit",
             "title": "Edit, append, compact, or restore a doc",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-            "description": "Change the text of an existing doc or task page. `patch` replaces one passage, by unique `old` text or by `section`/`from`+`to`; `append` adds at the end or under a heading; `rewrite` replaces the body and `compact` shortens it; `restore` undoes the last write or returns to `version`. Positional patches, rewrites and compacts need the `print` you read. Each write keeps the prior text and returns the new `print`. Not for tables (`doc_edit_table`), journal notes (`task_note`) or new docs (`doc_create`).",
+            "description": "Change the text of an existing doc or task page. `patch` replaces one passage, by unique `old` text or by `section`/`from`+`to`; `append` adds at the end or under a heading; `rewrite` replaces the body and `compact` shortens it; `restore` undoes the last write or returns to `version`. Positional patches, rewrites and compacts need the `print` you read. Each write keeps the prior text and returns the new `print`; `echo` adds the lines around a patch or append. Not for tables (`doc_edit_table`), journal notes (`task_note`) or new docs (`doc_create`). Refused, writing nothing: a locked or put-away doc, or one whose compaction waits on the person; an `old` not found, found twice or the whole doc; a positional patch or rewrite without the `print`; a rewrite that cuts much without `even_if_shorter`; a restore over newer edits without `even_if_more`; compacting a doc the person began without `person_asked`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "doc": { "type": "string", "description": "Doc, task-page or task ID" },
                     "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "`digest_task_notes`: compact task-page notes" },
                     "content": { "type": "string", "description": "The text `patch`, `append` and `rewrite` write" },
-                    "old": { "type": "string" },
+                    "old": { "type": "string", "description": "`patch`: the exact passage to replace, found once" },
                     "section": { "type": ["integer", "string"], "description": "Heading's `at` or title; a patch replaces what is under it, sub-headings too" },
-                    "from": { "type": "integer" },
-                    "to": { "type": "integer" },
-                    "under": { "type": "string" },
-                    "print": { "type": "string" },
-                    "version": { "type": "string" },
+                    "from": { "type": "integer", "description": "`patch`: first line to replace, from 1" },
+                    "to": { "type": "integer", "description": "`patch`: last line to replace" },
+                    "under": { "type": "string", "description": "`append`: heading to add under; the end if left out" },
+                    "print": { "type": "string", "description": "The `print` your last read or write returned" },
+                    "version": { "type": "string", "description": "`restore`: one from `view: \"versions\"`" },
                     "even_if_more": { "type": "boolean", "description": "To `restore`: undo newer edits too" },
                     "even_if_shorter": { "type": "boolean", "description": "To `rewrite`: allow big cuts; to a `section` patch: drop its sub-headings" },
-                    "echo": { "type": "boolean" },
+                    "echo": { "type": "boolean", "description": "Also return the lines around the change" },
                     "person_asked": { "type": "boolean", "description": "To `compact` a doc the person began" },
                     "keep_compaction": kept_compaction_field()
                 },
@@ -346,13 +345,13 @@ fn doc_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "action": { "type": "string", "enum": ["archive", "unarchive", "flag", "unflag", "summarize"] },
-                    "docs": { "type": "array", "items": { "type": "string" } },
-                    "folder": { "type": "string" },
-                    "reason": { "type": "string", "enum": ["duplicate_of", "moved", "superseded", "wrong", "obsolete", "scratch"] },
-                    "instead": { "type": "string" },
-                    "body": { "type": "string", "description": "In the person's language" },
-                    "summary": { "type": "string" },
-                    "notes": { "type": "string" }
+                    "docs": { "type": "array", "items": { "type": "string" }, "description": "Doc IDs, or `sheet#heading` for an idea; one for `summarize`" },
+                    "folder": { "type": "string", "description": "`archive`/`unarchive`: also file it in this folder" },
+                    "reason": { "type": "string", "enum": ["duplicate_of", "moved", "superseded", "wrong", "obsolete", "scratch"], "description": "`flag`: why it should go" },
+                    "instead": { "type": "string", "description": "`flag`: the doc that holds it now" },
+                    "body": { "type": "string", "description": "`flag`: what makes it old and how you know, in the person's language" },
+                    "summary": { "type": "string", "description": "`summarize`: what the doc says, <=2,000 chars" },
+                    "notes": { "type": "string", "description": "`summarize`: what the next agent should know about it" }
                 },
                 "required": ["action", "docs"]
             }))
@@ -365,18 +364,18 @@ fn file_tools() -> Vec<Value> {
         "name": "file_transfer",
         "title": "Attach, import, or export local files",
         "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-        "description": "Copy files between Tisty and this computer: the only tool for local paths, and only under Downloads, Documents, Pictures, Desktop or temp. `attach` copies a file (<=650 MB) onto a task's journal or a doc's end. `import_doc` makes a doc from a `.md` (title: `title`, else its heading, else the file name; refused if the subject exists unless `anyway`); an exported task page replaces its task's page. `export_doc` writes a doc, its pages and files into a new subfolder of `path`, never over one. Returns what went where. Text you hold: `doc_create`.",
+        "description": "Copy files between Tisty and this computer: the only tool for local paths, and only under Downloads, Documents, Pictures, Desktop or temp. Use it when a file on disk is the source or the target; text you already hold goes in with `doc_create` or `doc_edit`. `attach` copies any file (<=650 MB) onto an open task's journal, as a note, or onto a doc's end. `import_doc` makes a doc from one `.md` file and the local files it links (title: `title`, else its heading, else the file name); an exported task page instead replaces its task's page. `export_doc` copies a doc, its pages and files into a new subfolder of `path` named after it, and changes nothing in Tisty. Refused, writing nothing: a path outside those folders or missing; `attach` with both or neither of `task` and `doc`, on a closed task, a locked or put-away doc, or a file whose bytes belie its extension; `import_doc` of a file that is not UTF-8 markdown or is too long, or whose subject a doc already has, unless `anyway`; `export_doc` into a folder that already holds that subfolder. Returns what went where: the note or doc, the file's label, or the folder written.",
         "inputSchema": shaped(json!({
             "properties": {
                 "action": { "type": "string", "enum": ["attach", "import_doc", "export_doc"] },
-                "path": { "type": "string", "description": "Absolute file, or folder to export into" },
-                "task": { "type": "string" },
-                "doc": { "type": "string" },
-                "label": { "type": "string" },
-                "title": { "type": "string" },
-                "folder": { "type": "string" },
-                "page_of": { "type": "string", "description": "Parent doc ID" },
-                "anyway": { "type": "boolean" }
+                "path": { "type": "string", "description": "Absolute path: the file to attach or import, or the folder to export into" },
+                "task": { "type": "string", "description": "`attach`: task ID whose journal keeps the file" },
+                "doc": { "type": "string", "description": "`attach`: doc whose end keeps the file; `export_doc`: the doc to copy out" },
+                "label": { "type": "string", "description": "`attach`: the name it shows; the file name if left out" },
+                "title": { "type": "string", "description": "`import_doc`: the new doc's title, over the file's heading" },
+                "folder": { "type": "string", "description": "`import_doc`: folder the new doc goes in" },
+                "page_of": { "type": "string", "description": "`import_doc`: parent doc ID, to make it one of its pages" },
+                "anyway": { "type": "boolean", "description": "`import_doc`: import even if a doc has the subject" }
             },
             "required": ["action", "path"]
         }))
@@ -456,19 +455,23 @@ fn task_item(items: Items) -> Value {
 }
 
 fn record_field() -> Value {
-    shaped(json!({
+    let mut record = shaped(json!({
         "properties": {
-            "kind": { "type": "string", "enum": ["pr", "issue", "pending"] },
+            "kind": { "type": "string", "enum": ["pr", "issue", "pending"], "description": "Needed to file a new one" },
             "stage": { "type": "string", "enum": ["open", "failed", "fixed", "merged", "solved", "discarded"], "description": "failed, fixed, merged: PRs; solved: the rest" },
             "title": { "type": "string" },
-            "url": { "type": "string" },
+            "url": { "type": "string", "description": "Its PR or issue link" },
             "ref": { "type": "string", "description": "To update one without `url`" },
             "repo": { "type": "string", "description": "`host/owner/name`, without `url`" },
-            "branch": { "type": "string" },
+            "branch": { "type": "string", "description": "A PR's branch; without `url`, a branch with no PR yet" },
             "commit": { "type": "string", "description": "Full hash" }
         },
         "required": ["stage"]
-    }))
+    }));
+    record["description"] = json!(
+        "`add`: a PR, issue or pending item to file, or one to move on by `url` or `ref`; the note is its why"
+    );
+    record
 }
 
 fn table_ref_field() -> Value {
@@ -484,7 +487,10 @@ fn kept_compaction_field() -> Value {
 
 fn on_a_task(fields: Value, also_required: &[&str]) -> Value {
     let mut properties = serde_json::Map::new();
-    properties.insert("task".into(), json!({ "type": "string" }));
+    properties.insert(
+        "task".into(),
+        json!({ "type": "string", "description": "Task ID, or its title if it is the only task so named and still open" }),
+    );
     if let Value::Object(more) = fields {
         properties.extend(more);
     }

@@ -97,6 +97,7 @@ expression: tool
         "type": "array"
       },
       "task": {
+        "description": "Task ID, or its title if it is the only task so named and still open",
         "type": "string"
       },
       "title": {

@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Change the text of an existing doc or task page. `patch` replaces one passage, by unique `old` text or by `section`/`from`+`to`; `append` adds at the end or under a heading; `rewrite` replaces the body and `compact` shortens it; `restore` undoes the last write or returns to `version`. Positional patches, rewrites and compacts need the `print` you read. Each write keeps the prior text and returns the new `print`. Not for tables (`doc_edit_table`), journal notes (`task_note`) or new docs (`doc_create`).",
+  "description": "Change the text of an existing doc or task page. `patch` replaces one passage, by unique `old` text or by `section`/`from`+`to`; `append` adds at the end or under a heading; `rewrite` replaces the body and `compact` shortens it; `restore` undoes the last write or returns to `version`. Positional patches, rewrites and compacts need the `print` you read. Each write keeps the prior text and returns the new `print`; `echo` adds the lines around a patch or append. Not for tables (`doc_edit_table`), journal notes (`task_note`) or new docs (`doc_create`). Refused, writing nothing: a locked or put-away doc, or one whose compaction waits on the person; an `old` not found, found twice or the whole doc; a positional patch or rewrite without the `print`; a rewrite that cuts much without `even_if_shorter`; a restore over newer edits without `even_if_more`; compacting a doc the person began without `person_asked`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -22,6 +22,7 @@ expression: tool
         "type": "string"
       },
       "echo": {
+        "description": "Also return the lines around the change",
         "type": "boolean"
       },
       "even_if_more": {
@@ -33,6 +34,7 @@ expression: tool
         "type": "boolean"
       },
       "from": {
+        "description": "`patch`: first line to replace, from 1",
         "type": "integer"
       },
       "keep_compaction": {
@@ -51,6 +53,7 @@ expression: tool
         "type": "string"
       },
       "old": {
+        "description": "`patch`: the exact passage to replace, found once",
         "type": "string"
       },
       "person_asked": {
@@ -58,6 +61,7 @@ expression: tool
         "type": "boolean"
       },
       "print": {
+        "description": "The `print` your last read or write returned",
         "type": "string"
       },
       "section": {
@@ -68,12 +72,15 @@ expression: tool
         ]
       },
       "to": {
+        "description": "`patch`: last line to replace",
         "type": "integer"
       },
       "under": {
+        "description": "`append`: heading to add under; the end if left out",
         "type": "string"
       },
       "version": {
+        "description": "`restore`: one from `view: \"versions\"`",
         "type": "string"
       }
     },

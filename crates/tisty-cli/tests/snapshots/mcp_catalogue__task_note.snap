@@ -9,11 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Add a dated note to an open task's journal: a decision, blocker, ruled-out path or fact learnt (<=4,000 chars), optionally about one `step`; `reword` replaces one of your notes by ID. `record` also files or updates a PR, issue or pending item. Returns the note ID. Not for progress (`state` via `task_edit_steps`) nor long drafts or tables (the task page, via `doc_edit`).",
+  "description": "Write in an open task's journal what a later reader must know: a decision, blocker, ruled-out path or fact learnt, as a dated note. Use it while working; progress goes in `state` via `task_edit_steps`, long drafts or tables on the task page via `doc_edit`, and the end of a task via `task_resolve`. `add` appends a note, optionally on one `step`, marked `important`, or superseding an older one with `replaces` (the old one stays, read as replaced). With `record`, `add` also files a PR, issue or pending item, or moves one on. `reword` overwrites one of your notes in place, by its `note` ID, keeping its step and mark: the journal then shows only the new text, and the earlier wording stays in the task's trail (`workspace_read`, `view: \"trail\"`), cut at 300 chars. Refused, writing nothing: a note past 4,000 chars; a closed task, unless a `record` it has, still open, moves on; `reword` of a note the person or another client wrote, on a task already said done, or with `step`, `record` or `important`; `important` with `record`; a `replaces` naming a note already replaced, the person's, or the one proposing the end. Returns the note ID, or the record's `ref` with `record`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
+        "description": "`add` a new note; `reword` an existing one in place",
         "enum": [
           "add",
           "reword"
@@ -21,19 +22,23 @@ expression: tool
         "type": "string"
       },
       "body": {
+        "description": "The note, <=4,000 chars; with a new `record`, its first line is the title unless `record.title` is sent",
         "type": "string"
       },
       "important": {
-        "description": "A decision, block or must-know: the index lists it",
+        "description": "`add`: a decision, block or must-know; the task's index lists it",
         "type": "boolean"
       },
       "note": {
+        "description": "`reword`: ID of a note you wrote through this client, from `workspace_read`",
         "type": "string"
       },
       "record": {
         "additionalProperties": false,
+        "description": "`add`: a PR, issue or pending item to file, or one to move on by `url` or `ref`; the note is its why",
         "properties": {
           "branch": {
+            "description": "A PR's branch; without `url`, a branch with no PR yet",
             "type": "string"
           },
           "commit": {
@@ -41,6 +46,7 @@ expression: tool
             "type": "string"
           },
           "kind": {
+            "description": "Needed to file a new one",
             "enum": [
               "pr",
               "issue",
@@ -72,6 +78,7 @@ expression: tool
             "type": "string"
           },
           "url": {
+            "description": "Its PR or issue link",
             "type": "string"
           }
         },
@@ -81,13 +88,15 @@ expression: tool
         "type": "object"
       },
       "replaces": {
-        "description": "ID of your note this supersedes",
+        "description": "`add`: ID of an earlier agent note this supersedes",
         "type": "string"
       },
       "step": {
+        "description": "`add`: ref or text of the step it is about",
         "type": "string"
       },
       "task": {
+        "description": "Task ID, or its title if it is the only task so named and still open",
         "type": "string"
       }
     },
