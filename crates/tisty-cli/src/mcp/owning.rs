@@ -200,8 +200,17 @@ pub(super) fn own_word_open(paths: &Paths, args: &Value) -> bool {
             && task
                 .resolved
                 .as_ref()
-                .is_some_and(|w| &w.by == store.device())
+                .is_some_and(|w| own_word(w, store.device()))
     })
+}
+
+// A word is this agent's only when this device gave it through this same client, aliases as one.
+// A word kept with no client named says only its device, so that device's agents may take it back.
+pub(super) fn own_word(word: &tisty_core::model::Resolved, me: &tisty_core::DeviceId) -> bool {
+    let hand = super::resuming::hand;
+    &word.by == me
+        && (word.via.is_none()
+            || hand(word.via.as_deref()) == hand(super::jsonrpc::speaking_through().as_deref()))
 }
 
 pub(super) fn withdraw(paths: &Paths, args: &Value) -> Result<Value, Refused> {
@@ -228,10 +237,17 @@ pub(super) fn withdraw(paths: &Paths, args: &Value) -> Result<Value, Refused> {
              `task_resolve` (`outcome: \"not_doing\"`, `body`: why), and the person confirms it."
         )));
     };
-    if word.by != me {
+    if !own_word(word, &me) {
+        let who = match &word.via {
+            Some(via) if word.by == me => format!(
+                "{}, not through this connection",
+                tisty_core::agent::client_named(via)
+            ),
+            _ => "another agent".to_string(),
+        };
         return Err(Refused::Tool(format!(
-            "the word on {title:?} is another agent's: only it takes it back. Say what you \
-             found with `task_note`."
+            "the word on {title:?} was given by {who}: only it takes it back, and nothing \
+             changed. Say what you found with `task_note`."
         )));
     }
     let body = text(args, "body");
@@ -244,7 +260,7 @@ pub(super) fn withdraw(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         .append_batch_unless(ops, |events| {
             let held = State::replay(events);
             held.tasks.get(&id).is_none_or(|now| {
-                !now.is_open() || now.resolved.as_ref().is_none_or(|w| w.by != me)
+                !now.is_open() || now.resolved.as_ref().is_none_or(|w| !own_word(w, &me))
             })
         })
         .map_err(hitch)?;

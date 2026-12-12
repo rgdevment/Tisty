@@ -54,6 +54,16 @@ impl Home {
     // What the person hears after the call: the hook's context, or nothing.
     fn after_resolving(&self, outcome: &str, response: Value, cwd: &Path) -> String {
         let task = self.person().id_of("algo mio").to_string();
+        self.after_resolving_named(outcome, &task, response, cwd)
+    }
+
+    fn after_resolving_named(
+        &self,
+        outcome: &str,
+        task: &str,
+        response: Value,
+        cwd: &Path,
+    ) -> String {
         let heard = json!({
             "session_id": "s-done", "cwd": cwd.to_str().unwrap(),
             "tool_name": "mcp__tisty__task_resolve",
@@ -175,6 +185,31 @@ fn a_done_on_a_branch_with_commits_the_task_does_not_record_says_so() {
         "{said}"
     );
     assert!(said.contains("`task_note`"), "{said}");
+}
+
+#[test]
+fn a_done_naming_the_task_by_its_title_says_so_too() {
+    let home = Home::new();
+    let work = Work::new().on_a_branch_with_two_commits();
+
+    let said = home.after_resolving_named("done", "algo mio", fine(), &work.at);
+
+    assert!(
+        said.contains("\"algo mio\" records no branch or pull request"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_title_two_tasks_share_hears_nothing() {
+    let home = Home::new();
+    home.person().begins("algo mio");
+    let work = Work::new().on_a_branch_with_two_commits();
+
+    assert_eq!(
+        home.after_resolving_named("done", "algo mio", fine(), &work.at),
+        ""
+    );
 }
 
 #[test]

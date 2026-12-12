@@ -672,6 +672,11 @@ fn unticked(task: &Task, own: bool) -> Option<Refused> {
     )))
 }
 
+/// The task a write names by its title, as a call reads it: the one task so titled, while open.
+pub(crate) fn open_task_titled(state: &State, said: &str) -> Option<tisty_core::model::TaskId> {
+    lenient::only_one_called(state, said, false)
+}
+
 /// A record handed on with no step left has no step open to say it: the task names it instead.
 pub(crate) fn records_open(task: &Task) -> String {
     let open: Vec<String> = task
