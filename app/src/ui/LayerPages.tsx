@@ -55,6 +55,7 @@ export const layerOf = (layers: Layers | undefined, step: string): StepLayer | u
 export const countsOf = (layer: StepLayer | undefined): string =>
   [
     layer?.prs ? perCount("layerOpenPrs", layer.prs) : "",
+    layer?.branches ? perCount("leftOpenBranches", layer.branches) : "",
     layer?.issues ? perCount("layerOpenIssues", layer.issues) : "",
     layer?.pending ? perCount("layerOpenPending", layer.pending) : "",
   ]

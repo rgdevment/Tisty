@@ -15,6 +15,8 @@ pub struct StepLayer {
     pub id: String,
     pub stage: StepStage,
     pub prs: usize,
+    /// Its open branches with no pull request yet, told apart from `prs`.
+    pub branches: usize,
     pub issues: usize,
     pub pending: usize,
     pub notes: usize,
@@ -195,6 +197,11 @@ pub fn layers_of(state: &State, id: TaskId) -> Option<Layers> {
             id: step.id.to_string(),
             stage: task.stage_of(step),
             prs: open_of(task, step.id, RecordKind::Pr),
+            branches: task
+                .records
+                .iter()
+                .filter(|one| one.step == Some(step.id) && one.stage.open() && one.is_branch())
+                .count(),
             issues: open_of(task, step.id, RecordKind::Issue),
             pending: open_of(task, step.id, RecordKind::Pending),
             notes: task

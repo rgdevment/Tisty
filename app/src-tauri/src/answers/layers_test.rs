@@ -158,7 +158,8 @@ fn a_branch_with_no_pull_request_is_not_counted_as_an_open_one() {
     ];
     let layers = layers_of(&State::replay(&log), id).unwrap();
 
-    assert_eq!(layer(&layers, busy).prs, 1);
+    let one = layer(&layers, busy);
+    assert_eq!((one.prs, one.branches), (1, 2));
 }
 
 #[test]

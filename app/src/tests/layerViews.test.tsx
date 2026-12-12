@@ -9,7 +9,7 @@ import Detail from "../ui/Detail";
 import { Notes } from "../ui/LayerBits";
 import LayerHistory, { TaskLog } from "../ui/LayerHistory";
 import { aheadOf, Finished, PrSection, StepStages, UpNext } from "../ui/LayerMother";
-import { LayerFacts, useLayers } from "../ui/LayerPages";
+import { countsOf, LayerFacts, useLayers } from "../ui/LayerPages";
 import LayerPr, { Mergeable } from "../ui/LayerPr";
 import LayerStep from "../ui/LayerStep";
 import { recordStageWord } from "../ui/layerWords";
@@ -233,21 +233,18 @@ describe("PrSection", () => {
     expect(rows[3]).toContain("title-gone");
   });
 
-  it("counts as open what is not merged or discarded, and the branch apart", () => {
+  it("counts as open what is not merged or discarded, and leaves a discarded branch out", () => {
     render(<PrSection task={task} onGo={go} />);
 
-    expect(
-      screen.getByText(
-        `${perCount("layerOpenOf", 2, { other: "3" })} · ${perCount("leftOpenBranches", 1)}`,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(perCount("layerOpenOf", 2, { other: "3" }))).toBeTruthy();
   });
 
-  it("still says a branch that has ended with no pull request", () => {
+  it("says nothing is open when its only records are branches that have ended", () => {
     const ended = base({ records: [rec("branch", "pr", "merged", { branch: "feat/x" })] });
     render(<PrSection task={ended} onGo={go} />);
 
-    expect(screen.getByText(perCount("leftOpenBranches", 1))).toBeTruthy();
+    expect(screen.getByText(perCount("layerOpenOf", 0, { other: "1" }))).toBeTruthy();
+    expect(screen.queryByText(perCount("leftOpenBranches", 1), { exact: false })).toBeNull();
   });
 
   it("says an open branch apart from the pull requests instead of counting it as one", () => {
@@ -303,6 +300,22 @@ describe("PrSection", () => {
     } finally {
       adopt("en");
     }
+  });
+
+  it("tells a step's open branches apart from its open pull requests", () => {
+    const step = {
+      id: "s2",
+      stage: "doing",
+      prs: 1,
+      branches: 2,
+      issues: 0,
+      pending: 0,
+      notes: 0,
+    } as const;
+
+    expect(countsOf(step)).toBe(
+      `${perCount("layerOpenPrs", 1)} · ${perCount("leftOpenBranches", 2)}`,
+    );
   });
 
   it("leaves a branch out of the pull requests it carries", () => {
@@ -414,11 +427,7 @@ describe("PrSection", () => {
     const linked = [{ url: "https://x.test/o/r/pull/9", repo: "x.test/o/r", number: 9 }];
     render(<PrSection task={task} layers={{ steps: [], linked }} onGo={go} />);
 
-    expect(
-      screen.getByText(
-        `${perCount("layerOpenOf", 2, { other: "3" })} · ${perCount("leftOpenBranches", 1)}`,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(perCount("layerOpenOf", 2, { other: "3" }))).toBeTruthy();
     expect(screen.getByText(t("layerLinkedPrs"))).toBeTruthy();
     expect(screen.getByRole("button", { name: "#9" })).toBeTruthy();
     expect(screen.getByText(/^title-failed/)).toBeTruthy();
