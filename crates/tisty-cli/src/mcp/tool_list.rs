@@ -123,7 +123,7 @@ fn workspace_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Default `rules`" },
-                    "topic": { "type": "string", "description": "From the index: basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, handoff, tidy), a `tisty-*` skill, or all" },
+                    "topic": { "type": "string", "description": "Basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, tidy), a `tisty-*` skill or its short name (handoff), or all" },
                     "lang": { "type": "string", "enum": ["en", "es"] }
                 }
             }))
@@ -165,7 +165,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_update",
             "title": "Update open task metadata",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false },
-            "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, priority and tags change on any open task when asked; null clears a date, `priority` or `part_of`. Returns what changed and, in `was`, what it replaced.",
+            "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, reminders, priority and tags change on any open task when asked; null clears a date, `priority` or `part_of`. Returns what changed and, in `was`, what it replaced.",
             "inputSchema": on_a_task(
                 json!({
                     "title": { "type": "string" },
@@ -181,7 +181,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "new_list": { "type": "boolean" },
                     "part_of": { "type": ["string", "null"] },
                     "lead": { "type": "boolean", "description": "true: you lead it; false: let it go" },
-                    "for": { "type": "string", "enum": ["person", "agent"], "description": "person: hand yours to them; agent: ask for theirs" },
+                    "for": { "type": "string", "enum": ["person", "agent"], "description": "person: hand this whole task to them, with `body` (some steps only: `task_edit_steps` `to_person`); agent: ask for theirs" },
                     "body": { "type": "string", "description": "With `for`: why, for the person" }
                 }),
                 &[],
@@ -273,7 +273,7 @@ fn doc_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "doc": { "type": "string", "description": "Doc, task-page or task ID" },
-                    "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "`digest_task_notes`: compact task-page notes" },
+                    "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "`digest_task_notes`: replaces every assistant's notes on the task's page with `content`: read them whole first" },
                     "content": { "type": "string", "description": "The text `patch`, `append` and `rewrite` write" },
                     "old": { "type": "string", "description": "`patch`: the exact passage to replace, found once" },
                     "section": { "type": ["integer", "string"], "description": "Heading's `at` or title; a patch replaces what is under it, sub-headings too" },

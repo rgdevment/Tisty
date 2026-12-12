@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::afar;
+
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(6);
 /// A head is at the top of the page: past this the rest is body we would only throw away.
 const READS: usize = 256 * 1024;
@@ -101,12 +103,17 @@ pub fn worldly(at: &str) -> bool {
     at.starts_with("http://") || at.starts_with("https://")
 }
 
+fn reachable(at: &str) -> bool {
+    worldly(at) && reqwest::Url::parse(at).is_ok_and(|address| afar::reaches_outside(&address))
+}
+
 pub fn fetch(at: &str) -> Option<Glimpse> {
-    if !worldly(at) {
+    if !reachable(at) {
         return None;
     }
     let client = reqwest::blocking::Client::builder()
         .timeout(PATIENCE)
+        .redirect(afar::redirects())
         .user_agent(concat!("tisty/", env!("CARGO_PKG_VERSION")))
         .build()
         .ok()?;
@@ -117,6 +124,7 @@ pub fn fetch(at: &str) -> Option<Glimpse> {
     }
     // Read to the cap rather than reading it all and cutting: how much of our memory a page
     // takes is not the page's decision. Lossy because a cut lands mid-character sooner or later.
+    let landed = page.url().to_string();
     let head = &held(page, READS)?;
 
     let mut one = Glimpse {
@@ -127,13 +135,13 @@ pub fn fetch(at: &str) -> Option<Glimpse> {
         shot: None,
     };
     if let Some(shot) = named(head, "og:image").or_else(|| named(head, "twitter:image")) {
-        one.shot = pictured(&client, &whole(at, &shot));
+        one.shot = pictured(&client, &whole(&landed, &shot));
     }
     (!one.bare()).then_some(one)
 }
 
 fn pictured(client: &reqwest::blocking::Client, at: &str) -> Option<String> {
-    if !worldly(at) {
+    if !reachable(at) {
         return None;
     }
     let asked = client.get(at).send().ok()?;

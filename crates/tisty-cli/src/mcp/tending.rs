@@ -245,11 +245,11 @@ impl Asked {
         let labels =
             self.priority.is_some() || !self.add_tags.is_empty() || !self.remove_tags.is_empty();
         if labels && !super::owning::plans_reach(state, task) {
-            return Err(Refused::Tool(format!(
-                "{:?} was written by the person, so its priority and tags are theirs to set in \
-                 Tisty for now; nothing changed. Tell them what you would set, or leave it in a \
-                 `task_note`.",
-                task.title
+            let tags = !self.add_tags.is_empty() || !self.remove_tags.is_empty();
+            return Err(Refused::Tool(labels_not_yet(
+                task,
+                self.priority.is_some(),
+                tags,
             )));
         }
         if let Some(priority) = self.priority {
@@ -422,4 +422,19 @@ pub(super) fn lead_noted(id: TaskId, lead: bool, from_another: bool) -> Op {
         )
         .in_zone(zone.iana_name().map(str::to_string)),
     }
+}
+
+// Before the agents' door day, the priority and tags of a task the person wrote stay theirs.
+pub(super) fn labels_not_yet(task: &Task, priority: bool, tags: bool) -> String {
+    let asked = match (priority, tags) {
+        (true, true) => "priority and tags",
+        (true, false) => "priority",
+        _ => "tags",
+    };
+    format!(
+        "{:?} was written by the person, and setting its {asked} opens on {}; nothing changed. \
+         Tell them what you would set, or leave it in a `task_note`.",
+        task.title,
+        super::when(tisty_core::AGENTS_WIDER_FROM)
+    )
 }

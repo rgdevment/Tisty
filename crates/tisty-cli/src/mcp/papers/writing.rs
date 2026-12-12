@@ -550,7 +550,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
             task,
             &body,
             under.as_deref(),
-            replace,
+            (replace, text(args, "print").as_deref()),
         )?;
         let filed = super::super::ideas::filed_off(paths, &state, &mut store, &said, &which);
         return Ok(super::super::ideas::filed_too(noted, filed));

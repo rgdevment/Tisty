@@ -77,6 +77,63 @@ impl Served {
             .unwrap()
     }
 
+    // Calls one after the other through a single server process, as one client's conversation.
+    fn session(&self, client: &str, calls: &[(&str, Value)]) -> Vec<Value> {
+        let root = self.home.path();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
+            .env("TISTY_DATA", root.join("data"))
+            .env("TISTY_CONFIG", root.join("config"))
+            .env("TISTY_CACHE", root.join("cache"))
+            .env("TZ", "America/Santiago")
+            .env("NO_COLOR", "1")
+            .env("LANG", "en_US.UTF-8")
+            .env_remove("LC_ALL")
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut pipe = child.stdin.take().unwrap();
+        let hello = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
+                        "clientInfo": { "name": client, "version": "1" } },
+        });
+        writeln!(pipe, "{hello}").unwrap();
+        for (at, (name, args)) in calls.iter().enumerate() {
+            let asked = json!({
+                "jsonrpc": "2.0", "id": at + 2, "method": "tools/call",
+                "params": { "name": name, "arguments": args },
+            });
+            writeln!(pipe, "{asked}").unwrap();
+        }
+        drop(pipe);
+        let out = child.wait_with_output().unwrap();
+        let said: Vec<Value> = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect();
+        (0..calls.len())
+            .map(|at| said.iter().find(|one| one["id"] == at + 2).unwrap()["result"].clone())
+            .collect()
+    }
+
+    // A digest as a real client sends it: the page read whole first, in the same conversation.
+    fn digests(&self, task: &str, page: &str, content: &str) -> Value {
+        let mut said = self.session(
+            CLAUDE,
+            &[
+                ("workspace_read", json!({ "doc": page })),
+                (
+                    "doc_edit",
+                    json!({ "mode": "digest_task_notes", "doc": task, "content": content }),
+                ),
+            ],
+        );
+        said.pop().unwrap()
+    }
+
     fn wrote(&self, body: &str) -> String {
         let made = self.call("doc_create", json!({ "body": body, "anyway": true }));
         made["structuredContent"]["doc"]
@@ -815,13 +872,41 @@ fn a_tasks_id_lists_and_reads_the_versions_of_its_page() {
 }
 
 #[test]
+fn a_digest_counts_the_entries_that_came_through_another_client() {
+    let served = Served::new();
+    let (task, page) = served.task_with_a_page();
+
+    let by_claude = served.digests(&task, &page, "Resumen: uno y dos descartadas.");
+    went(&by_claude);
+    assert_eq!(by_claude["structuredContent"]["folded"], 2, "{by_claude}");
+    assert_eq!(by_claude["structuredContent"]["others"], 1, "{by_claude}");
+    assert!(
+        words(&by_claude).contains("one of them through another client"),
+        "{}",
+        words(&by_claude)
+    );
+
+    let (task, page) = served.task_with_a_page();
+    let mut said = served.session(
+        CODEX,
+        &[
+            ("workspace_read", json!({ "doc": page })),
+            (
+                "doc_edit",
+                json!({ "mode": "digest_task_notes", "doc": task, "content": "Resumen: dos." }),
+            ),
+        ],
+    );
+    let by_codex = said.pop().unwrap();
+    went(&by_codex);
+    assert_eq!(by_codex["structuredContent"]["others"], 1, "{by_codex}");
+}
+
+#[test]
 fn going_back_uncut_on_a_page_with_a_digest_still_undoes_and_redoes_itself() {
     let served = Served::new();
     let (task, page) = served.task_with_a_page();
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": task, "content": "Resumen: uno y dos descartadas." }),
-    ));
+    went(&served.digests(&task, &page, "Resumen: uno y dos descartadas."));
     went(&served.call(
         "doc_edit",
         json!({ "mode": "append", "doc": task, "content": "Nota tres." }),
@@ -850,10 +935,7 @@ fn going_back_uncut_on_a_page_with_a_digest_still_undoes_and_redoes_itself() {
 fn going_back_on_a_page_with_a_digest_is_undone_before_the_digest_is_swapped() {
     let served = Served::new();
     let (task, page) = served.task_with_a_page();
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": task, "content": "Resumen: uno y dos descartadas." }),
-    ));
+    went(&served.digests(&task, &page, "Resumen: uno y dos descartadas."));
     went(&served.call_as(
         CODEX,
         "doc_edit",
@@ -970,10 +1052,7 @@ fn going_back_by_the_pages_own_name_takes_the_whole_page_back() {
 fn a_going_back_by_the_pages_name_its_task_refuses_leaves_the_digest_swap_alone() {
     let served = Served::new();
     let (task, page) = served.task_with_a_page();
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": task, "content": "Resumen: uno y dos descartadas." }),
-    ));
+    went(&served.digests(&task, &page, "Resumen: uno y dos descartadas."));
     let digest = served.body_of(&page);
     went(&served.call_as(
         CODEX,
@@ -1004,10 +1083,7 @@ fn a_going_back_by_the_pages_name_its_task_refuses_leaves_the_digest_swap_alone(
 fn undoing_a_whole_page_going_back_leaves_the_digest_to_swap_by_the_tasks_id() {
     let served = Served::new();
     let (task, page) = served.task_with_a_page();
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": task, "content": "Resumen: uno y dos descartadas." }),
-    ));
+    went(&served.digests(&task, &page, "Resumen: uno y dos descartadas."));
     let digest = served.body_of(&page);
     served.person().rewrites_its_page(
         person::task(&task),
@@ -1046,10 +1122,7 @@ fn a_digest_written_after_a_going_back_is_still_swapped_out_and_back_in() {
         json!({ "mode": "restore", "doc": task, "version": first_note }),
     ));
     let gone_back = served.body_of(&page);
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": task, "content": "Resumen: la nota uno." }),
-    ));
+    went(&served.digests(&task, &page, "Resumen: la nota uno."));
     let digest = served.body_of(&page);
 
     let out = served.call("doc_edit", json!({ "mode": "restore", "doc": task }));
@@ -1292,10 +1365,7 @@ fn a_version_sent_empty_is_a_field_left_out_like_every_other() {
 fn a_digest_is_still_swapped_back_after_another_write_on_the_page() {
     let served = Served::new();
     let (task, page) = served.task_with_a_page();
-    went(&served.call(
-        "doc_edit",
-        json!({ "mode": "digest_task_notes", "doc": task, "content": "Resumen: uno y dos descartadas." }),
-    ));
+    went(&served.digests(&task, &page, "Resumen: uno y dos descartadas."));
     went(&served.call(
         "doc_edit",
         json!({ "mode": "patch", "doc": page, "old": "Pedir hora.", "content": "Pedir hora y llevar la foto." }),

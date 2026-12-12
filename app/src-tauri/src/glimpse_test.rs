@@ -140,3 +140,71 @@ fn a_glimpse_written_down_is_read_back_the_same() {
     assert_eq!(kept(room.path(), "https://ejemplo.org"), Some(one));
     assert_eq!(kept(room.path(), "https://otra.example"), None);
 }
+
+fn listening(on: &str) -> Option<(std::net::TcpListener, u16)> {
+    let listener = std::net::TcpListener::bind(on).ok()?;
+    listener.set_nonblocking(true).ok()?;
+    let port = listener.local_addr().ok()?.port();
+    Some((listener, port))
+}
+
+fn nothing_connected(listener: &std::net::TcpListener) -> bool {
+    matches!(
+        listener.accept(),
+        Err(ref why) if why.kind() == std::io::ErrorKind::WouldBlock
+    )
+}
+
+#[test]
+fn a_link_to_a_server_on_this_machine_is_never_connected_to() {
+    let (listener, port) = listening("127.0.0.1:0").unwrap();
+
+    assert_eq!(fetch(&format!("http://127.0.0.1:{port}/")), None);
+    assert!(nothing_connected(&listener));
+    assert_eq!(fetch(&format!("http://localhost:{port}/")), None);
+    assert!(nothing_connected(&listener));
+}
+
+#[test]
+fn a_link_to_a_server_on_this_machine_over_ipv6_is_never_connected_to() {
+    let Some((listener, port)) = listening("[::1]:0") else {
+        return;
+    };
+
+    assert_eq!(fetch(&format!("http://[::1]:{port}/")), None);
+    assert!(nothing_connected(&listener));
+}
+
+#[test]
+fn a_link_into_the_local_network_is_refused_without_trying_to_connect() {
+    for inside in [
+        "http://10.0.0.1/",
+        "http://192.168.1.1/",
+        "http://169.254.169.254/",
+    ] {
+        let started = std::time::Instant::now();
+
+        assert_eq!(fetch(inside), None, "{inside}");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(2),
+            "{inside} took {:?}",
+            started.elapsed()
+        );
+    }
+}
+
+#[test]
+fn a_picture_on_this_machine_is_never_asked_for() {
+    let (listener, port) = listening("127.0.0.1:0").unwrap();
+    let client = reqwest::blocking::Client::new();
+
+    assert_eq!(
+        pictured(&client, &format!("http://127.0.0.1:{port}/cover.png")),
+        None
+    );
+    assert_eq!(
+        pictured(&client, &format!("http://localhost:{port}/cover.png")),
+        None
+    );
+    assert!(nothing_connected(&listener));
+}

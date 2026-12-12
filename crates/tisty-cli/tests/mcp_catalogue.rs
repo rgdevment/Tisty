@@ -299,8 +299,11 @@ fn every_recipe_the_topic_description_lists_answers_its_recipe() {
     let (_, listed) = topic.split_once("a recipe (").unwrap();
     let listed: Vec<&str> = listed.split(')').next().unwrap().split(", ").collect();
 
-    assert_eq!(listed, ["plan", "catch-up", "handoff", "tidy"], "{topic}");
-    assert!(topic.contains("a `tisty-*` skill"), "{topic}");
+    assert_eq!(listed, ["plan", "catch-up", "tidy"], "{topic}");
+    assert!(
+        topic.contains("a `tisty-*` skill or its short name"),
+        "{topic}"
+    );
     for recipe in listed {
         let said = rules(Some(recipe));
         assert!(!said.contains("No topic is called"), "{recipe}: {said}");
@@ -444,6 +447,34 @@ fn the_instructions_name_the_plan_recipe() {
     let text = said[0]["result"]["instructions"].as_str().unwrap();
 
     assert!(text.contains("recipes `plan`"), "{text}");
+}
+
+#[test]
+fn the_instructions_name_the_three_ways_to_give_a_task_to_the_person() {
+    let said = ask(&[request("server/discover", &json!({}))]);
+    let text = said[0]["result"]["instructions"].as_str().unwrap();
+    let owner = text
+        .lines()
+        .find(|line| line.contains("**Single owner**"))
+        .unwrap();
+
+    for way in [
+        "task_create(for: \"person\")",
+        "task_edit_steps(remove, to_person)",
+        "task_update(for)",
+    ] {
+        assert!(owner.contains(way), "{way}: {owner}");
+    }
+}
+
+#[test]
+fn the_instructions_list_the_skill_and_not_a_handoff_recipe() {
+    let said = ask(&[request("server/discover", &json!({}))]);
+    let text = said[0]["result"]["instructions"].as_str().unwrap();
+
+    assert!(!text.contains("`handoff`"), "{text}");
+    assert!(text.contains("`tisty-handoff`"), "{text}");
+    assert!(text.contains("priority and tags"), "{text}");
 }
 
 #[test]

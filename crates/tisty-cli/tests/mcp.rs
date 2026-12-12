@@ -8377,6 +8377,24 @@ fn notes_past_what_a_page_should_hold_ask_to_be_compacted() {
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let said = text_of(&read);
     assert!(said.contains("compact them when you leave off"), "{said}");
+    let file = read["result"]["structuredContent"]["document"]["file"]
+        .as_str()
+        .unwrap();
+    assert!(said.contains("in 5 dated entries"), "{said}");
+    assert!(
+        said.contains(&format!("`workspace_read` with `doc` {file:?}")),
+        "{said}"
+    );
+    let by = &read["result"]["structuredContent"]["document"]["notes_by"];
+    assert_eq!(
+        by.as_object()
+            .unwrap()
+            .values()
+            .map(|n| n.as_u64().unwrap())
+            .sum::<u64>(),
+        5,
+        "{by}"
+    );
     assert!(
         read["result"]["structuredContent"]["document"]["notes_to_compact"]
             .as_u64()
@@ -8705,10 +8723,27 @@ fn digested_at_length(served: &Served) -> String {
         "State: the client is switched. ".repeat(170)
     );
     assert!(digest.chars().count() > 5_000);
-    served.call(
-        "doc_edit",
-        serde_json::json!({ "mode": "digest_task_notes", "doc": &id, "content": digest }),
-    );
+    let file = page_said(served, &id)["file"].as_str().unwrap().to_string();
+    // The page read whole first, in the same conversation, as a digest needs.
+    let asked: Vec<String> = [
+        ("workspace_read", serde_json::json!({ "doc": file })),
+        (
+            "doc_edit",
+            serde_json::json!({ "mode": "digest_task_notes", "doc": &id, "content": digest }),
+        ),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(at, (name, args))| {
+        serde_json::json!({
+            "jsonrpc": "2.0", "id": at + 1, "method": "tools/call",
+            "params": { "name": name, "arguments": args },
+        })
+        .to_string()
+    })
+    .collect();
+    let said = served.talk(&asked.iter().map(String::as_str).collect::<Vec<_>>());
+    assert!(said[1]["result"]["isError"].is_null(), "{said:?}");
     id
 }
 
