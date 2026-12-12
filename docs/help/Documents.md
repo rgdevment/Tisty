@@ -175,7 +175,7 @@ Beside Ideas, the Library shows how many ideas are still waiting.
 **Ideas is an ordinary document**
 
 - It is pinned at the top of the Library. It is there from the first time you open Tisty, even before you have any idea.
-- Opening it makes it, and so does jotting your first idea from quick capture.
+- Opening it makes it, and so does the first idea you jot from quick capture or your agent jots.
 - If you do not use it, hide it from its menu (right click or Shift+F10), just like **Diary**.
 - In the sidebar it is always called **Ideas** and wears a light bulb, whatever its title says. That way you never mistake it for **Brainsty**, just above.
 - If you made it back when it was called «Brainstorm», its title stays the same inside. Only the way the sidebar names it changes.

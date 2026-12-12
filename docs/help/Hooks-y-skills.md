@@ -106,7 +106,7 @@ El agente recibe un resumen de unos 2.000 caracteres. Le llega aunque no llame a
 - lo que se movió desde entonces y lo que apremia;
 - un aviso si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones. Así otro agente, u otra cuenta, puede seguir aunque el turno se haya cortado.
 
-No recibe cómo está git ni lo que dejó otro equipo: el **Relevo entre tus equipos**, que hacía eso, está apagado en esta versión.
+Al empezar no recibe cómo está git ni lo que dejó otro equipo: el **Relevo entre tus equipos**, que hacía eso, está apagado en esta versión.
 
 **Al terminar un turno que editó archivos y no escribió nada en Tisty**
 
@@ -123,6 +123,9 @@ Si el agente escribió en una tarea en esa sesión, o el pull request ya está a
 
 - En Claude Code, Devin Desktop y OpenCode pregunta en el acto.
 - En los demás agentes, al terminar el turno, en un solo mensaje para todos.
+
+**Después de que dice que una tarea está hecha**
+En Claude Code, Devin Desktop y OpenCode: si la sesión trabaja en una rama que no es main, con commits que main no tiene según el último `git fetch`, y ni la tarea, ni su madre ni sus partes anotan una rama o un pull request, Tisty se lo dice al agente y le pide anotarla.
 
 **Antes de guardar notas en un archivo propio**
 Le pregunta una vez si eso va en Tisty. Pasa en dos casos:
@@ -831,7 +834,7 @@ Lo que ve en Tisty por el camino, la fila de la tarea, su estado y **Por confirm
 - En Claude Code y Gemini CLI lee además los registros del plugin o de la extensión: con el sí de las skills o el de Agentes, o después de tu primer clic en ese agente.
 - Lo que anotan de cada sesión, y la hora del último inicio de sesión, queda en la caché de este equipo y no se sincroniza.
 - Lo que le entregan al agente al empezar, como los títulos de algunas tareas, viaja adonde viaje ese agente.
-- No leen git ni envían nada a tus otros equipos: el **Relevo entre tus equipos** está apagado en esta versión.
+- Leen git solo en este equipo, nunca por la red, y no envían nada a tus otros equipos: el **Relevo entre tus equipos** está apagado en esta versión.
 
 **Las skills:**
 

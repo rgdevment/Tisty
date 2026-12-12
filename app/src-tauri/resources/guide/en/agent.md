@@ -93,6 +93,7 @@ They work from the agent's next session on, while the door is open:
 - If a turn left every step of its task ticked without saying it's done, they also hand it back once. That never happens on a task of yours.
 - After a `git push`, a `gh pr create` or a `gh pr merge`, they say which one happened and ask to record the pull request on its task, or the branch while it has no pull request. In Claude Code, Devin Desktop and OpenCode, they ask at once. In the others, when the turn ends.
   If that task has open parts, they name the part instead or, with several, ask which one and list them.
+- After it says a task is done, if it works on a branch with commits main lacks, as of the last `git fetch`, and neither the task, its parent nor its parts records a branch or a pull request, they ask it to record it. In Claude Code, Devin Desktop and OpenCode.
 
 To add the hooks, take them out or pause them:
 
@@ -180,7 +181,7 @@ Yisset connects Claude Code and leaves its hooks and the skills ticked.
   Another day, in Codex, Yisset names the task by its title. Codex reads the state and the note right there.
 - If the plan runs out halfway through a turn, Yisset opens Codex in the same folder.
   Codex already gets that task and whether its state is older than the last edits.
-- Codex isn't told how git stands. Yisset commits and pushes before moving to another computer.
+- Codex isn't told how git stands when it starts. Yisset commits and pushes before moving to another computer.
 
 **Switching agents mid-task.**
 When an agent runs out of plan halfway, or you move to another account or computer:
@@ -243,7 +244,8 @@ A task kept in layers comes as its index, with what comes next on top. The agent
 Tisty works it out, never the agent: first what matters, then the step under way, then the first one not begun.
 What matters is a step you or the agent marked important, or one with a failed pull request or an open issue, until it is fixed, solved or discarded.
 A part of the agent's can come next too, at its own level, after the task's own steps of that level; yours never does.
-A task with parts lists them, each with its stage, its steps done, what alerts on it and its pull requests.
+A task with parts lists them, each with its stage, its steps done, the first line of its state, what comes next in it, what alerts on it and its pull requests. It counts how many are closed and names the ones with every step ticked, ready to be said done.
+The notes marked important come listed apart, by their first line. So does what was corrected on the task: a step reworded or reopened, a note replaced, a failed pull request.
 A routine comes as its open turn, with a line of its turns; a state it did not write yet says it is from an earlier turn.
 A finished task comes as it ended: what it delivered, its steps and what was left open.
 
@@ -254,7 +256,7 @@ It's the same network you see drawn in **Brainsty: everything joined**, a page o
 
 **Picking up a task**
 The first thing it gets is its **State**, the one you see on its page, and only the notes written after it.
-If the steps changed or notes arrived after the state, Tisty tells it the state is old.
+If the steps changed or notes arrived after the state, Tisty tells it the state is old. A parent's state ages the same when its parts move.
 Every call, with an excerpt of what Tisty answers, is in [how an agent works](https://www.tisty.app/docs/how-an-agent-works/).
 
 ## What it can do
@@ -266,13 +268,16 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   In the same call, it leaves the task's **State** on its page: what is done, what is left, what was decided and what was ruled out.
   You read it too, and the next session starts from there.
   Only the session that leads the task ticks and writes its state. Another session working a step for it leaves notes and records on that step.
+  A session can take the lead over, and Tisty tells it which session had it.
 - Discard a step that will not be done, saying why.
   It stays in sight, set aside with its reason, and it can bring it back.
   A step with notes, records or a page of its own is never taken off: it is discarded instead.
 - Mark a step or a record as important, so it comes first in what is next, and take the mark off.
+  It also marks a note that the next session must see: a decision or a block. You see **Important** on the note, and **take the mark off** removes it.
 - Note a task's pull requests, issues and pending items, each on its step.
   A pull request goes in when it opens, with its link, its branch and its last commit. Then, as the agent sees it: failed, fixed, merged or discarded with why.
-  A branch with no pull request yet goes in the same way, with its repo, branch and commit. It takes its link when the pull request opens, and stays one record.
+  A branch with no pull request yet goes in the same way, with its repo, branch and commit. Until the pull request opens, it reads **branch, no PR**. Then it takes its link and stays one record.
+  An open one says how it stands in this computer's git, as of its last fetch: pushed, merged into main or commits not pushed.
   It keeps the link and the repo as they read on the web, never a folder of your computer.
 - Work any task as it works a document, yours too: its description, its page, its title, its list and its open steps.
 - Change the day, the deadline, the reminders, the priority and the tags of any open task, yours too, when you ask.
@@ -286,11 +291,15 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
 - Write documents, add to one, correct a passage or a table, and file them into folders and pages.
 - Name a task or a document by its exact title in quotes.
   Tisty turns it into a link, as when you do it, and hands back what is doubtful for it to decide.
+  A Tisty link it pastes becomes a link too, named by its title when it came bare.
 - Jot ideas in Ideas when you ask, and sort them out with you.
   An idea it turns into a task or files in a document leaves the sheet, as it does when you do it.
 - Mark a document or an idea that had its day, saying why.
   You delete it, put it away or take the mark off.
 - Say that a task or a step is done.
+  Not while a step is neither ticked nor discarded, a part of its own is open, something pending is open or a pull request failed.
+  What isn't published yet, such as a branch with no pull request or commits not pushed, it says first.
+  If this computer's git shows the work not pushed or not committed, Tisty holds its first try. It pushes, or says why, and that why stays beside its proof.
   The task stays in **To confirm** until you finish it or send it back with **Still to do**.
   The steps wait for you with **Tick them** or **Not yet**. Meanwhile the list counts them apart, with a ◆: **1/3 ◆1**.
   In each list, its tasks sit under **The agent does it**, apart from **Yours to do**, with the first lines of its proof and the branch or pull request.
@@ -326,9 +335,11 @@ For the task list and for inside a task, pick whether it shows its name, «by an
   [This guide's cover](tisty:guide) tells it, under **Going back to what it said before**.
 - Read a task you hid.
   One you dropped it sees only as your decision not to do it, with its title, the day and the reason noted. It doesn't propose it again unless you ask.
+  One an agent dropped in an earlier version, it sees as dropped by an agent, not by you.
   Where you linked either, it reads only «a task out of sight».
-- Create lists, or end or change a routine.
-  Without one of your lists, what it files lands in the inbox.
+- End or change a routine, or create a list you didn't ask for.
+  Without a list that fits, what it files lands in the inbox. A part goes in its parent's list.
+- Reword a note you or another agent wrote. It adds its own beside it.
 - Write over what you changed while it was thinking. It's asked to read again.
 - See your Diary while it reads **Only you**, or change what you wrote in it once you open it.
 

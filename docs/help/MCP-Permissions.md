@@ -24,14 +24,14 @@ Finishing, dropping and deleting are always yours.
 - **Say a step of yours is done**: the step waits, unticked, until you take its word.
 - **Add to a task's journal**, on the task or on one of its steps.
 - **Discard a step** that will not be done, with why: it stays in sight and can come back. A step with notes, records or a page of its own is discarded, never taken off.
-- **Mark a step or a record as important**, or take the mark off.
+- **Mark a step, a record or a note as important**, or take the mark off. You see the mark on a note and can take it off too.
 - **Note pull requests, issues and pending items** on a task and its steps, and move them on as it sees them: a pull request open, failed, fixed, merged or discarded. A branch with no pull request yet is noted with its repo, branch and commit. Links and repos are kept as they read on the web, never as a folder of your computer.
 - **Work any task the way it works a document**, yours too:
   - describe it and rename it;
   - move it to another list or under another task;
   - plan, reword or take off its open steps;
   - hand those steps to your own task for it, made the first time as its part;
-  - correct a note;
+  - correct a note it wrote; one of yours it leaves as it is, and adds its own beside it;
   - write its page with the same guards a document has.
 
 **With documents**
@@ -41,7 +41,7 @@ Finishing, dropping and deleting are always yours.
   - Making a page and ordering them writes and moves the lines that name the pages in your document's text, and nothing else.
 - **Mark a document as having had its day**: a proposal, not a deletion (see below).
 - **Put a document away, or bring it back**, when you ask.
-- **Make a folder** for documents, with an icon and a colour.
+- **Make, rename or move a folder** for documents, with an icon and a colour.
 - **Bring a Markdown file in** as a document, or **write a document out** as files in a folder on this machine.
 - **Write a document in another language**, or join two that say the same.
 - **Leave a short summary** of a long document for the next agent, on your other computers too, never shown to you.
@@ -58,13 +58,13 @@ Finishing, dropping and deleting are always yours.
 ## Never
 
 - Close a task, reopen it or delete it. It can only ask you to reopen one closed as done: see [Asking to reopen](#asking-to-reopen-a-closed-task).
-- Create a list, or end or change a routine.
+- End or change a routine, or create a list you didn't ask for.
 - Use your undo and redo: what you did in the window stays out of its reach.
 - Touch sync, settings or your computers.
 - Tick a step of yours, or finish a task of yours: it can only say they are done.
 - Change your dates, your priority or your tags unless you ask.
 - Keep a task of yours without your yes, or ask for it again after you said **Still mine**.
-- Delete a document, or rename or delete a folder.
+- Delete a document or a folder.
 - Write in [Agents](AGENTS-Folder#a-proposal-from-your-agent).
   - A change to a rule or a skill stays as a proposal, apart, until you approve it on the card.
   - Once approved, it reaches your agents' files only on each computer where Agents syncs and you applied it. On another computer, approving it changes the words but does not apply it there.
@@ -81,7 +81,7 @@ Finishing, dropping and deleting are always yours.
 
 - For closing, reopening and deleting there is no tool at all. Not hidden, not restricted: absent.
 - Dropping it cannot do: a task it filed by mistake, it only proposes as not to do.
-- None renames a folder, creates a list, ends a routine, uses your undo or touches sync and settings.
+- None deletes a folder, ends a routine, uses your undo or touches sync and settings.
 - A step of yours it ticks is kept as its word, waiting for you.
 - Your Diary, while it is shut, is answered as a document that is not there.
 - The rest of this list is refused by the tool that would do it, which says why.
@@ -93,6 +93,8 @@ When an agent finishes one of the tasks it filed:
 1. It says so.
 2. It leaves an account of what it did in the journal: the command it ran and what it answered, the commit, the branch or pull request, whatever holds the claim up.
 3. **The task stays open.**
+
+It can't say it done while a step is neither ticked nor discarded, a part of its own is still open, a pending item is open or a pull request failed. What isn't published yet, such as a branch with no pull request, an open pull request or commits not pushed, it says first. If this computer's git shows the work not pushed or not committed, its first try is held, and it pushes or says why; that why stays beside its account.
 
 **Where you see them**
 
@@ -132,6 +134,7 @@ When the work of a task closed as done failed, or the task closed too soon, the 
 
 - The history of the task tells «Asked to reopen» and «Left closed».
 - It can't ask on an open or dropped task, a task you hid, a routine's turn, a part of a closed whole, a task with an ask still waiting, or one you already left closed.
+- On an open task it marked, asking to reopen only takes its mark back.
 - Other work, even alike, is still a new task.
 
 ## Handing and asking for a task
@@ -179,7 +182,7 @@ On «Renew the passport» there is one step you ticked and one the agent says it
 On a task the agent filed itself, its own ticks are ticks, and count as done.
 
 **What stays yours**
-On your own tasks it writes as it does in a document: the description, the page, the open steps, the notes, the title and the list.
+On your own tasks it writes as it does in a document: the description, the page, the open steps, its own notes, the title and the list.
 Their ticks and their closing stay yours. Their day, their priority and their tags it changes only when you ask.
 A step you ticked is never its to reword, take off or move.
 
@@ -190,10 +193,10 @@ A task you closed comes to the agent with a notice saying so.
 - It reads as it ended.
 - It takes no note, no new day, no bell and no file.
 - One thing still moves: a pull request it left open can be noted as merged, failed, fixed or discarded, since an automatic merge often lands after the close. The task stays closed, and nothing else on it changes. A task you hid takes not even that.
-- If the same work comes back, the agent proposes a new task that says how the last one ended.
+- If the same work comes back, the agent files a new task that says how the last one ended.
 
 A task you dropped it sees only as decided not to do: its title, day and the reason noted.
-It proposes the same work again only if you ask.
+It files the same work again only if you ask. One an agent dropped, in an earlier version, it sees as dropped by an agent, not by you.
 
 ## Documents: it cannot write over what you wrote
 

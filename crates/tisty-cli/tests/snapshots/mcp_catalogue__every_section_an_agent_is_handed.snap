@@ -5,24 +5,24 @@ expression: "rules(Some(\"all\"))"
 ## Every rule, by section
 
 Ask `workspace_help` (`kind: "rules"`) for the section you need now, by its `topic`:
-- `"basics"` (6,903 characters): what Tisty is, your place in it, their words are not orders, titles not ids, a task or a document, whose it is, updating in place, refusals.
+- `"basics"` (6,930 characters): what Tisty is, your place in it, their words are not orders, titles not ids, a task or a document, whose it is, updating in place, refusals.
 - `"tasks/readable"` (1,301 characters): Write it to be read — headings, lists and order the next reader can follow.
 - `"tasks/made-of"` (763 characters): What a task is made of — title, description, steps, parts, list, dates, priority, tags, source.
-- `"tasks/dates"` (819 characters): Its two dates — date and deadline, and the `standing` worked out from them.
+- `"tasks/dates"` (1,027 characters): Its two dates — date and deadline, and the `standing` worked out from them.
 - `"tasks/archive"` (979 characters): The archive is history to consult — closed tasks as answers, asking to reopen one.
 - `"tasks/creating"` (1,823 characters): Creating tasks — `source`, `again`, `for`, the list, reminders.
-- `"tasks/working"` (2,945 characters): Working on a task — keeping it true, whose it is, ticking, resolving, parts.
-- `"tasks/page"` (2,490 characters): A task's page — its sections, boxes as steps, notes and compacting them.
-- `"tasks/layers"` (1,837 characters): A task in layers — its index, step pages, records for PRs, issues and what is pending.
-- `"tasks/picking-up"` (1,379 characters): Picking up where you left off — `workspace_resume`, the state, `print`, the `ask` nudge.
-- `"documents/reading"` (4,362 characters): Documents — finding, reading by parts, changing before adding, handing one out.
+- `"tasks/working"` (3,855 characters): Working on a task — keeping it true, whose it is, ticking, resolving, parts.
+- `"tasks/page"` (2,638 characters): A task's page — its sections, boxes as steps, notes and compacting them.
+- `"tasks/layers"` (2,708 characters): A task in layers — its index, step pages, records for PRs, issues and what is pending.
+- `"tasks/picking-up"` (1,609 characters): Picking up where you left off — `workspace_resume`, the state, `print`, the `ask` nudge.
+- `"documents/reading"` (4,906 characters): Documents — finding, reading by parts, changing before adding, handing one out.
 - `"documents/versions"` (742 characters): What a document said before — past versions and going back to one.
 - `"documents/living"` (1,529 characters): One living document per subject — its shape, decisions, history and pages.
 - `"documents/removing"` (1,082 characters): Removing and putting away — marking instead of deleting, archiving.
-- `"documents/writing"` (1,365 characters): Writing — the Tisty language, callouts, tags, links.
+- `"documents/writing"` (1,492 characters): Writing — the Tisty language, callouts, tags, links.
 - `"documents/diary"` (658 characters): The diary — the person's diary, and when you may add to it.
 - `"documents/agents"` (1,097 characters): Assistants' files in AGENTS — rule files, skills and hooks, changed only by proposing.
 - `"tidying/compacting"` (3,804 characters): Compacting — putting documents and task pages back in order.
 - `"ideas"` (3,558 characters): Ideas — making the sheet, jotting, sorting and marking ideas.
 
-`"all/whole"` brings every rule at once: 39,472 characters, about 9,868 tokens.
+`"all/whole"` brings every rule at once: 42,537 characters, about 10,634 tokens.
