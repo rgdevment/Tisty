@@ -10,7 +10,7 @@ memory.</strong></p>
 
 <p>Local Markdown notes, documents and tasks for Windows and macOS, with a
 local MCP server — and it works just as well without an agent.<br/>
-<strong>No accounts. No subscriptions. No telemetry. No server.</strong></p>
+<strong>No accounts. No subscriptions. No telemetry.</strong></p>
 
 **English** · [Español](https://www.tisty.app/es/)
 

@@ -118,33 +118,34 @@ visible instead of making it for you.
   your tasks, documents, assistants' notes and proposals, so the window and
   assistants read them fast. It is rebuilt from your log, is not encrypted, and
   is never synced, backed up, put in a parcel or shared by link.
-- **Where your repositories are, and their commits** — so a pull request kept
-  on a task can show its commits, Tisty reads them from the git already on this
+- **Where your repositories are, and their commits** — so a pull request kept on
+  a task can show its commits, Tisty reads them from the git already on this
   computer: the commits of its branch, with their author, date, message and the
-  files they change, and the repository's `origin`, as your git settings
-  rewrite it. It never asks GitHub, GitLab or any other host, never asks git to
-  fetch, and keeps nothing of what it reads. It runs git by its absolute path,
-  the first one in an absolute folder of your `PATH`, so a git inside a
-  repository never runs in its place, and it never changes your git settings:
-  for a repository another user owns, it shows you the command that allows
-  that folder alone, and you decide. With a git older than 2.44, a
-  partial clone that left trees out may still fetch them from its host when
-  those files are listed; Tisty asks git not to, and newer versions obey. To
-  know which folder holds each repository, each computer keeps its own index,
-  `repos.json`, in Tisty's cache: the repository's normalized address and the
-  folders you chose for it, written only when you choose one, and only if that
-  folder's `origin` is that repository. It is never synced, backed up, put in a
-  parcel or shared by link. The window does that reading when you open the
-  page of a pull request on a task kept in layers, and there it also says
-  whether its branch can be merged: git works the merge out in a temporary
-  folder of Tisty's own, deleted when it is done, so your repository is never
-  written. `tisty mcp` reads git too, for an assistant, when it reads a task,
-  files or moves a pull request or branch record, or says a task done: whether
-  that branch has commits not pushed or changes not committed, was pushed, is
-  merged or is gone from the remote, as of the last `git fetch`. It never
-  fetches and never writes, and of your git settings it reads only the
-  `origin` address. On a Mac without the developer tools, Tisty never starts
-  Apple's own `git`, so Apple's installer never comes up.
+  files they change, and the repository's `origin`, as your git settings rewrite
+  it. It never asks GitHub, GitLab or any other host, never asks git to fetch,
+  and keeps nothing of what it reads. It runs git by its absolute path, the
+  first one in an absolute folder of your `PATH`, so a git inside a repository
+  never runs in its place, and it never changes your git settings: for a
+  repository another user owns, it shows you the command that allows that folder
+  alone, and you decide. With a git older than 2.44, a partial clone that left
+  trees out may still fetch them from its host when those files are listed;
+  Tisty asks git not to, and newer versions obey. To know which folder holds
+  each repository, each computer keeps its own index, `repos.json`, in Tisty's
+  cache: the repository's normalized address and its folders. A folder is
+  written there when you choose it, and when an agent pushes or opens a pull
+  request from it while Tisty's hooks are on, each time only if that folder's
+  `origin` is that repository. It is never synced, backed up, put in a parcel or
+  shared by link. The window does that reading when you open the page of a pull
+  request on a task kept in layers, and there it also says whether its branch
+  can be merged: git works the merge out in a temporary folder of Tisty's own,
+  deleted when it is done, so your repository is never written. `tisty mcp`
+  reads git too, for an assistant, when it reads a task, files or moves a pull
+  request or branch record, or says a task done: whether that branch has commits
+  not pushed or changes not committed, was pushed, is merged or is gone from the
+  remote, as of the last `git fetch`. It never fetches and never writes, and of
+  your git settings it reads only the `origin` address. On a Mac without the
+  developer tools, Tisty never starts Apple's own `git`, so Apple's installer
+  never comes up.
 - **Earlier versions of your documents** — plain Markdown files, one per
   version, in a `history` folder beside the documents, with a small marker per
   document saying who wrote last and which version undoes the last change. Each
@@ -265,14 +266,14 @@ visible instead of making it for you.
   and, on the owner's side, the key of each one left out, which no version
   carries, so it can be reviewed again from any of your computers. They travel
   with the log to the folder or cloud you sync through, so whoever can read the
-  log can open that link, and the languages left out of it. They are not put in
-  a parcel. The limits Folio last published and the terms you accepted stay in
-  `private/`, and so do the waits that pace sharing: when you pressed Sync on
-  each share, until when Folio asked this computer to wait, for a document, for
-  your network or for the rest of the day, which documents were shared for the
-  first time today, counted by the day as Folio counts them, and when this
-  computer last asked Folio after the languages others added to a document.
-  None of those leaves this computer.
+  log can open that link, and the languages left out of it. A backup zip carries
+  them with the log. They are not put in a parcel. The limits Folio last
+  published and the terms you accepted stay in `private/`, and so do the waits
+  that pace sharing: when you pressed Sync on each share, until when Folio asked
+  this computer to wait, for a document, for your network or for the rest of the
+  day, which documents were shared for the first time today, counted by the day
+  as Folio counts them, and when this computer last asked Folio after the
+  languages others added to a document. None of those leaves this computer.
 - **The languages others added to what you share** — since 1.46, `private/`
   also keeps, by document identifier, the highest word of a document's owner
   this computer has seen (`folio-reviewed.json`), so an older word served again
@@ -462,20 +463,21 @@ says whether the machine is Apple Silicon or Intel — as a
 download made by hand from the releases page would. Nothing about you, nothing
 about what you have written.
 
-This is the one place where an address that arrived over the network is opened,
-which is why it is fenced twice. The address has to be where this project's
-releases live, or nothing is downloaded at all. And what does arrive is checked
-against a key compiled into the copy you already have, before a single byte is
-run or written to disk.
+The installer's address arrives over the network, which is why it is fenced
+twice. Its host has to be one where this project's releases live, or nothing is
+downloaded at all; the host is what is checked, not the rest of the address. And
+what does arrive is checked against a key compiled into the copy you already
+have, before a single byte is run or written to disk.
 
 **If you turned on Install updates automatically** (off until you do, and not
 offered on the Store's copy), the same requests go out on their own once the
 version check finds a newer version, with the same fences: the address must be
-where this project's releases live, and the installer is checked against the key
-in your copy before it is written to disk. It then waits in Tisty's cache, in
-`update/`, and installs when you quit or open Tisty, never while you work. If
-that install fails, *Help and about* says so and offers **Download from the
-website**, which only opens the releases page in your browser.
+on a host where this project's releases live, and the installer is checked
+against the key in your copy before it is written to disk. It then waits in
+Tisty's cache, in `update/`, and installs when you quit or open Tisty, never
+while you work. If that install fails, *Help and about* says so and offers
+**Download from the website**, which only opens the releases page in your
+browser.
 
 On macOS, if the application sits somewhere your account cannot write, the
 system asks for an administrator password to put the new copy in place. You can
@@ -529,10 +531,11 @@ checks nothing over the network, it only opens the page if you press it.
 A link left alone in its own paragraph is drawn as a card, and that card is made
 of the address itself: the site's name and the words you wrote. Nothing is
 fetched to draw it. If you press **Bring the preview**, Tisty asks that page
-once for its title, its description and the picture it offers — and that request
-is like any other visit: the site learns an address to answer to and the time of
-day. It refuses an address that leads to this computer or to your own network,
-and checks again on a redirect, as the viewer does. Tisty reads its
+once for its title and its description, and then asks for the picture the page
+names, which can sit on another site — and each request is like any other
+visit: the site learns an address to answer to and the time of day. It refuses
+an address that leads to this computer or to your own network, and checks again
+on a redirect, as the viewer does. Tisty reads its
 answer up to 256 KiB and the picture it offers up to
 400 KiB, and stops there — read to the limit off the wire, so a page cannot
 decide how much of your machine it takes. What comes back is kept here, so the
@@ -563,7 +566,7 @@ megabytes in all, over HTTPS with the same user agent, and they are kept in
 Tisty's cache on this computer. Until then each picture is named where it would
 be, and nothing is asked for.
 
-**Nothing is downloaded or installed unless you ask for it**: by pressing the
+**No installer is downloaded or installed unless you ask for it**: by pressing the
 button, or by turning on **Install updates automatically** once. What the daily
 check brings back is a line of text you can ignore. If a newer version exists, a
 line appears in *Help and about*, and what it offers depends on how this copy was
@@ -705,8 +708,8 @@ above.
 ## Your assistants' files, in Agents
 
 The Agents folder (`AGENTS` through MCP and on disk) keeps your assistants'
-rules, skills and memory as documents — for Claude Code, Codex, GitHub
-Copilot, Gemini CLI, Cursor and DeepSeek Harness. It has two ways of working,
+rules, skills and memory as documents, for agents such as Claude Code, Codex,
+GitHub Copilot, Gemini CLI, Cursor and DeepSeek Harness. It has two ways of working,
 and you choose:
 **Bring** copies the files you tick into Tisty and writes nothing back;
 **Bring and sync** also writes, underneath, the files each assistant reads.
@@ -838,7 +841,7 @@ distro no longer gets, above. The help page
 
 ## Tisty's own skills
 
-Tisty ships eight skills that teach your agents to work with it: `tisty-idea`,
+Tisty ships skills that teach your agents to work with it: `tisty-idea`,
 `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`,
 `tisty-handoff` and `tisty-consolidate`. They live inside the app, not in
 your store.
@@ -907,17 +910,19 @@ this computer and sending nothing:
   `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/config/hooks.json`,
   `~/.gemini/settings.json`, `~/.copilot/hooks/tisty.json`,
   `~/.qwen/settings.json`, `~/.factory/hooks.json`, Devin Desktop's
-  `config.json` and `~/.config/opencode/plugins/tisty.js`; for Factory Droid,
+  `~/.config/devin/config.json` (`%APPDATA%\devin\config.json` on Windows)
+  and `~/.config/opencode/plugins/tisty.js`; for Factory Droid,
   also `~/.factory/settings.json` and the old `~/.factory/hooks/hooks.json`, to
   tell whether its hooks would leave yours without effect. To find other
   Copilot folders, such as `~/.copilot-work`, it lists the names in your user
   folder and reads the same two files in each one. It looks only for
   Tisty's own entry and Tisty's own hooks, and at whether the program they
   name is there and is this Tisty, to tell you when one of them can no longer
-  find it. **It writes
-  nothing in them until you click.** It never reads a WSL distro's files this
-  way: those, only when you press **Look in** that distro or, once you did, the
-  **Connected** tab.
+  find it. **It writes in them when you click.** One write needs no click: when
+  the window opens with the door open, Tisty brings up to date its own hooks
+  that an older Tisty wrote there, and tells you which agents. It never reads a
+  WSL distro's files this way: those, only when you press **Look in** that
+  distro or, once you did, the **Connected** tab.
 - **With the door closed**, that reading does not happen. Two that were already
   there do: Settings › Agents reads the same files each time you open it, to
   show how each agent stands; and, until you answer the offer to connect your
@@ -1071,8 +1076,8 @@ happens on its own:
   someone else will read.
   - To do that, they read on this computer the step the agent takes: the tool
     it calls and the file or command it uses. They do not read the
-    conversation or keep what it does, and they only leave marks. The one
-    exception is measuring skills, below: in Codex and Copilot CLI they look
+    conversation or keep what it does. The exception to the conversation is
+    measuring skills, below: in Codex and Copilot CLI they look
     at each message you send only to find a skill's name.
   - Before a terminal command, they look at where it writes a text file and
     at which file it hands `git` or `gh` as a message or body (`-F`,
@@ -1082,9 +1087,14 @@ happens on its own:
     `origin`, its branch and its last commit from the git on this computer, and
     the pull request's link from the command or what it printed, so the agent can
     record it on its task. They also look at which file it handed `git` or
-    `gh`, to take it off the list of loose files. Of that they keep only marks:
+    `gh`, to take it off the list of loose files. Of that they keep marks:
     one that it was said, so it is not said twice, the notice the agent has not
-    received yet, until it gets it, and which loose file was handed over.
+    received yet, until it gets it, and which loose file was handed over; and
+    the folder, in `repos.json`, as *Where your repositories are* says.
+  - After an agent says a task done through Tisty's MCP, they read, from the
+    git on this computer, the branch of the folder it works in and how many of
+    its commits are not on main, to tell the agent when the task records no
+    branch or pull request. They keep nothing of it.
   - When a session starts, they look only at which repository the agent's
     folder belongs to, to know what was touched there before: never at its
     branch, its commits or what is not committed.
@@ -1119,7 +1129,7 @@ happens on its own:
   - In Claude Code and Qwen Code, `UserPromptExpansion` also runs with slash
     commands you wrote yourself, so their name can be noted the same as a
     skill's. The window only shows the skills in your Agents folder.
-  - Tisty sees the use only in those six agents. In any other, such as Cursor
+  - Tisty sees the use only in the agents above. In any other, such as Cursor
     or Antigravity, a read with the agent's own file tool leaves nothing, and
     the skill's card says Tisty cannot see its use there. Tisty does not read
     your agents' conversations to find out.

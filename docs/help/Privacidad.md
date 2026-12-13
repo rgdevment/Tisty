@@ -23,7 +23,7 @@ Casi todo vive en una carpeta de tu disco, en formatos que puedes leer sin Tisty
 - **Documentos, tu diario y la carpeta Agentes**: archivos Markdown. Las versiones anteriores de un documento se quedan en este equipo, en su carpeta `history`.
 - **Adjuntos**: los archivos tal cual.
 
-Junto a ellos, solo en este equipo, Tisty guarda cachés que puede rehacer, su propio log sin texto tuyo y la llave de firma de este equipo. Las llaves de lo que compartes por link viven en el registro y viajan con tu sincronización, así que quien lea una copia sin cifrar puede abrir esos links. Una carpeta `private/` nunca sale del equipo.
+Junto a ellos, solo en este equipo, Tisty guarda cachés que puede rehacer, su propio log sin texto tuyo y la llave de firma de este equipo. Las llaves de lo que compartes por link viven en el registro y viajan con tu sincronización y tus respaldos, así que quien lea una copia sin cifrar puede abrir esos links. Una carpeta `private/` nunca sale del equipo.
 
 **Nada en tu equipo está cifrado en reposo**: la protección son los permisos de tu sistema operativo. Lo que Tisty guarda en una nube a la que llega directo se puede cifrar con tu frase ([cómo funciona](Sincronizar-y-respaldar#cifrar-tu-nube)).
 
@@ -51,7 +51,7 @@ Depende de dónde guardes tus cosas:
 
 ## Las peticiones de red que hace Tisty
 
-**Por su cuenta**, Tisty revisa si hay una versión nueva, y solo dice qué versión usa. Sincronizar con una nube que conectas, y un documento que tiene link, suman revisiones propias. Ninguna de esas revisiones lleva tus tareas ni tus documentos.
+**Por su cuenta**, Tisty revisa si hay una versión nueva, y solo dice qué versión usa. Sincronizar con una nube que conectas, y un documento que tiene link, suman revisiones propias. La revisión de versión no lleva nada tuyo; sincronizar lleva tu almacén a la nube que elegiste.
 
 **Todo lo demás espera por ti**: **Actualizar** (o la descarga que sigue sola si activas **Instalar actualizaciones automáticamente**), la vista previa de un link, la guía de Markdown, las imágenes de la ayuda, las imágenes de un archivo abierto desde fuera y compartir por link.
 
@@ -67,13 +67,13 @@ Tu documento se cifra en este equipo antes de salir, y la llave que lo abre viaj
 
 ## Tus agentes en la carpeta Agentes
 
-La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como documentos. **Traer** solo copia los archivos que marcas; **Sincronizar** además escribe, en este equipo, los archivos que lee cada agente, y cada agente envía lo que lee al servicio con el que trabaja. No hace ninguna petición de red, deja fuera los archivos de ajustes de tus agentes (salvo uno que una skill lleve en su propia carpeta) y todo archivo de credenciales, y nunca escribe encima de un cambio hecho fuera.
+La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como documentos. **Traer** solo copia los archivos que marcas; **Sincronizar** además escribe, en este equipo, los archivos que lee cada agente, y cada agente envía lo que lee al servicio con el que trabaja. No hace ninguna petición de red, deja fuera los archivos de ajustes de tus agentes (salvo uno que una skill lleve en su propia carpeta) y los archivos de credenciales que reconoce por su nombre o su forma, y nunca escribe encima de un cambio hecho fuera.
 
 [Qué lee, cuándo y qué viaja](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#your-assistants-files-in-agents) · [Cómo usarla](Carpeta-AGENTS).
 
 ## Los agentes que conectas
 
-**Configuración › Agentes › Conectados** lee los archivos de ajustes de tus agentes en este equipo, para mostrar cómo está cada uno, y escribe la entrada y los hooks de Tisty solo cuando haces clic. Los hooks de Tisty leen el paso que da un agente, no la conversación: en Codex y Copilot CLI miran cada mensaje que envías solo para buscar el nombre de una skill. Guardan en este equipo marcas y las líneas que miden tus hooks y skills, hasta 30 días.
+**Configuración › Agentes › Conectados** lee los archivos de ajustes de tus agentes en este equipo, para mostrar cómo está cada uno, y escribe la entrada y los hooks de Tisty cuando haces clic. Al abrir la ventana con la puerta abierta, también pone al día los hooks que escribió un Tisty anterior, y te dice en qué agentes. Los hooks de Tisty leen el paso que da un agente, no la conversación: en Codex y Copilot CLI miran cada mensaje que envías solo para buscar el nombre de una skill. Guardan en este equipo marcas y las líneas que miden tus hooks y skills, hasta 30 días, y la carpeta de un repositorio desde el que un agente hizo push.
 
 [Qué archivos, cuándo y para qué](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-agents-you-connect) · [La puerta que le abres a un agente](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-door-you-can-open-for-an-assistant).
 

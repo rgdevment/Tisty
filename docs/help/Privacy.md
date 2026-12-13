@@ -23,7 +23,7 @@ Almost everything lives in one folder on your disk, in formats you can read with
 - **Documents, your diary and the Agents folder**: plain Markdown files. Earlier versions of a document stay on this computer, in its `history` folder.
 - **Attachments**: the files themselves, unmodified.
 
-Beside them, on this computer only, Tisty keeps caches it can rebuild, its own log with no text of yours and this machine's signing key. The keys of what you share by link live in the log and travel with your sync, so whoever reads an unencrypted copy can open those links. A `private/` folder never leaves the machine.
+Beside them, on this computer only, Tisty keeps caches it can rebuild, its own log with no text of yours and this machine's signing key. The keys of what you share by link live in the log and travel with your sync and your backups, so whoever reads an unencrypted copy can open those links. A `private/` folder never leaves the machine.
 
 **Nothing on your computer is encrypted at rest**: your operating system's permissions are the protection. What Tisty keeps in a cloud it reaches directly can be encrypted with your phrase ([how it works](Sync-and-Backup#encrypting-your-cloud)).
 
@@ -51,7 +51,7 @@ It depends on where you keep your things:
 
 ## The network requests Tisty makes
 
-**On its own**, Tisty checks whether a newer version exists, saying only which version it runs. Syncing with a cloud you connect, and a document that has a link, add checks of their own. None of these checks carries your tasks or documents.
+**On its own**, Tisty checks whether a newer version exists, saying only which version it runs. Syncing with a cloud you connect, and a document that has a link, add checks of their own. The version check carries nothing of yours; syncing carries your store to the cloud you chose.
 
 **Everything else waits for you**: **Update** (or the download that follows by itself once you turn on **Install updates automatically**), a link's preview, the Markdown guide, the help's pictures, the pictures of a file opened from outside, and sharing by link.
 
@@ -67,13 +67,13 @@ Your document is encrypted on this computer before it leaves, and the key that o
 
 ## Your agents in the Agents folder
 
-The **Agents** folder keeps your agents' rules, skills and memory as documents. **Bring** only copies the files you tick; **Sync** also writes, on this computer, the files each agent reads, and each agent sends what it reads to the service it works with. It makes no network request, leaves out your agents' settings files (but one a skill carries in its own folder) and every credentials file, and never writes over a change made outside.
+The **Agents** folder keeps your agents' rules, skills and memory as documents. **Bring** only copies the files you tick; **Sync** also writes, on this computer, the files each agent reads, and each agent sends what it reads to the service it works with. It makes no network request, leaves out your agents' settings files (but one a skill carries in its own folder) and the credentials files it knows by name or shape, and never writes over a change made outside.
 
 [What it reads, when, and what travels](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#your-assistants-files-in-agents) · [How to use it](AGENTS-Folder).
 
 ## The agents you connect
 
-**Settings › Agents › Connected** reads your agents' settings files on this computer, to show how each one stands, and writes Tisty's own entry and hooks only when you click. Tisty's hooks read the step an agent takes, not the conversation: in Codex and Copilot CLI they look at each message you send only to find a skill's name. They keep, on this computer, marks and the lines that measure your hooks and skills, for up to 30 days.
+**Settings › Agents › Connected** reads your agents' settings files on this computer, to show how each one stands, and writes Tisty's own entry and hooks when you click. When the window opens with the door open, it also brings up to date the hooks an older Tisty wrote, and tells you which agents. Tisty's hooks read the step an agent takes, not the conversation: in Codex and Copilot CLI they look at each message you send only to find a skill's name. They keep, on this computer, marks and the lines that measure your hooks and skills, for up to 30 days, and the folder of a repository an agent pushed from.
 
 [Which files, when and what for](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-agents-you-connect) · [The door you open for an agent](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-door-you-can-open-for-an-assistant).
 
