@@ -7,16 +7,22 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export const CLI = process.env.TISTY_E2E_CLI ?? join(root, "target", "debug", "tisty.exe");
 
-// The same folders `profile()` gave the app, so the door and the window share one store.
+// The folders the app's `e2e` profile set aside, named whole: the CLI beside the debug window is the
+// release sidecar `tauri build` copies there, and a release build ignores TISTY_PROFILE.
 export const envOf = (home) => ({
-  TISTY_PROFILE: "e2e",
-  TISTY_DATA: join(home, "data"),
-  TISTY_CONFIG: join(home, "config"),
-  TISTY_CACHE: join(home, "cache"),
+  TISTY_DATA: join(home, "data", "sandboxes", "e2e"),
+  TISTY_CONFIG: join(home, "config", "sandboxes", "e2e"),
+  TISTY_CACHE: join(home, "cache", "sandboxes", "e2e"),
 });
 
+// A debug CLI would set the folders aside a second time under a profile, so none reaches it.
+const unprofiled = () => {
+  const { TISTY_PROFILE: _, ...rest } = process.env;
+  return rest;
+};
+
 export const agentOn = (env) => {
-  const child = spawn(CLI, ["mcp"], { env: { ...process.env, ...env }, stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn(CLI, ["mcp"], { env: { ...unprofiled(), ...env }, stdio: ["pipe", "pipe", "ignore"] });
   const waiting = new Map();
   let buffer = "";
   let next = 0;

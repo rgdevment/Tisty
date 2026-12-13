@@ -16,6 +16,15 @@ const toTask = async () => {
   await (await run.browser.$$(`//*[text()="${TITLE}"]`))[0].click();
 };
 
+// Back into the description, at the end of what it holds: a dialog that was answered took the focus away.
+const toTheEnd = () =>
+  inSheet(run.browser, async () => {
+    const words = await run.browser.$(`//*[contains(text(), "${LATER}")]`);
+    await words.waitForClickable({ timeout: SLOW });
+    await words.click();
+    await run.browser.keys(["Control", "End"]);
+  });
+
 const intoDescription = () =>
   inSheet(run.browser, async () => {
     const description = await run.browser.$('.hint[data-hint^="¿Qué hay que lograr"]');
@@ -32,7 +41,11 @@ let file;
 describe("a task page the disk refuses", { concurrency: false }, () => {
   before(run.open);
   afterEach(run.shot);
-  after(run.done);
+  // The evidence copies the page with its attributes, and a read-only copy cannot be written over the next time.
+  after(async () => {
+    if (file) chmodSync(file, 0o666);
+    await run.done();
+  });
 
   it("saves the first words of a new task", async () => {
     await welcomed(run.browser);
@@ -66,13 +79,19 @@ describe("a task page the disk refuses", { concurrency: false }, () => {
   });
 
   it("brings the words back after a restart when the disk refused them to the end", async () => {
+    await toTheEnd();
     await keyed(run.browser, " Y estas tambien");
-    await run.browser.pause(500);
+    await savedMarkdown(run.home, "Y estas tambien");
     chmodSync(file, 0o444);
     await keyed(run.browser, " Las ultimas sin disco");
-    await run.browser.pause(5000);
-    await run.close();
+    await run.browser.pause(3000);
+    // Left the way a person leaves, answering the question with «Seguir», so the window lets go on its own.
+    await leaving();
+    await seen(run.browser, ASKED);
+    await (await run.browser.$('//button[text()="Seguir"]')).click();
+    await run.browser.pause(3000);
     chmodSync(file, 0o666);
+    await run.close();
 
     await run.open();
     await toTask();
