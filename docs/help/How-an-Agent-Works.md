@@ -146,16 +146,18 @@ A task this version wrote comes as an index: each step with its `ref` and stage.
 On top of the index comes `up_next`: the one step Tisty works out comes next, with why. The agent never writes it.
 
 1. First what matters: a step marked important, or one with a failed pull request or an open issue, until that is fixed, solved or discarded.
-2. Then the step under way.
+2. Then the work under way, what moved last first.
 3. Then the first step not begun.
 
-A step done, said done or discarded never counts, and within each level the steps keep their order.
+A step done, said done or discarded never counts, and within the other levels the steps keep their order.
 
 ```json
 { "up_next": { "ref": "s-4k2s6j", "text": "Retries", "why": "failed pr" } }
 ```
 
 The text of the same answer says it in one line: `Up next: s-4k2s6j "Retries" (failed pr)`.
+
+When the alert comes from a record, the line names it, by its number if it has one. And when what moved last among the alerts and the work under way is not what comes next, a `Last worked:` line says which, and when.
 
 On a task with parts, each open part of the agent's competes at the level of its own `up_next`, after the task's own steps of that level: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Yours, the hidden ones and those waiting on your word never come next.
 

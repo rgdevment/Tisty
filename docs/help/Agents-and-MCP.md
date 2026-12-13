@@ -408,8 +408,8 @@ The rules, skills and memory each agent reads, even one you never connect, you k
 
 The memory Tisty keeps for your agent is one command or one `@` away. You have no tool names to learn.
 
-**Eight ready-made requests, and one old name.**
-Tisty hands your agent eight requests, shown as commands. There is a ninth, `consolidate`, the old name of `tidy`.
+**Nine ready-made requests.**
+Tisty hands your agent nine requests, shown as commands.
 
 - In Claude Code they are in the `/` menu. `/mcp__tisty__pick_up` and the like run them.
 - Other agents that take requests from a server show them in their own menu.
@@ -433,7 +433,7 @@ The requests:
   - It shows you what it found, numbered, with the fix it would make. It changes only what you approve.
   - It never deletes. What is old is marked, for you to delete in one click, keep or unmark.
   - With a word after it, like `/mcp__tisty__tidy Kitchen`, it goes over only that folder, list or subject.
-- **Tidy, by its old name** (`consolidate`): moved to `tidy`, it does the same pass.
+- **Put one document back in order** (`consolidate`): it runs the `tisty-consolidate` skill on the document you name, or asks which one. It diagnoses, waits for your word, then folds it into a shape you can read in a minute. Nothing is deleted.
 
 Each one takes a word after it, like `/mcp__tisty__solved_before timeouts`. With nothing after it, it works from what you have been talking about.
 
@@ -442,7 +442,7 @@ With [Tisty's skills](Hooks-and-Skills#tistys-skills) on:
 
 - When a session starts, the hook hands your agent its open tasks, and it starts with `workspace_resume`. That is what `pick_up` does.
 - “Leave this ready for the next agent” does what `leave_off` does.
-- To tidy what you keep, type the `tidy` request. It is not the `tisty-consolidate` skill, which compacts one document you name.
+- To tidy what you keep, type the `tidy` request. To put one document in order, `consolidate` runs the `tisty-consolidate` skill.
 
 You type the request. Your agent picks the skill when you talk to it in your own words.
 
