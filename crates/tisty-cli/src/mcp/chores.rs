@@ -3,7 +3,7 @@ use tisty_core::Paths;
 
 use tisty_core::capture::{Draft, Rejected};
 use tisty_core::event::{Body, LogAdd, Op, StepAdd, StepRef, TaskPatch};
-use tisty_core::model::{Tag, Task, TaskId};
+use tisty_core::model::{StepStage, Tag, Task, TaskId};
 use tisty_core::{State, Store};
 use ulid::Ulid;
 
@@ -987,6 +987,7 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     };
 
     let important = args.get("important").and_then(Value::as_bool) == Some(true);
+    let was_todo = step.is_some_and(|one| task.stage_of(one) == StepStage::Todo);
     let zone = jiff::tz::TimeZone::system();
     let noted = Ulid::generate();
     let mut ops = vec![Op::TaskLog {
@@ -1023,6 +1024,18 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         None => format!("Noted on {:?}.", task.title),
     };
     let said = match step {
+        Some(step) if was_todo && !important => {
+            kept["step_begun"] = json!(true);
+            format!(
+                "{said} It is on the step {:?}, which now reads as begun.",
+                step.text
+            )
+        }
+        Some(step) if was_todo => format!(
+            "{said} It is on the step {:?}, which stays not begun: an important note does not \
+             start it.",
+            step.text
+        ),
         Some(step) => format!("{said} It is on the step {:?}.", step.text),
         None => said,
     };
