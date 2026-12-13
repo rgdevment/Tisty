@@ -14,11 +14,13 @@ const BELOW_CALLOUT = "Bajo el aviso";
 
 const lines = (text) => text.split(/\r?\n/);
 
-const filledLineAfter = (text, line) => {
+const filledLinesAfter = (text, line, many = 1) => {
   const all = lines(text);
   const at = all.indexOf(line);
-  return at < 0 ? null : (all.slice(at + 1).find((one) => one.trim() !== "") ?? null);
+  return at < 0 ? [] : all.slice(at + 1).filter((one) => one.trim() !== "").slice(0, many);
 };
+
+const filledLineAfter = (text, line) => filledLinesAfter(text, line)[0] ?? null;
 
 describe("keys that leave a block at the end of a document", { concurrency: false }, () => {
   before(run.open);
@@ -42,8 +44,7 @@ describe("keys that leave a block at the end of a document", { concurrency: fals
     await run.browser.pause(300);
     await keyed(run.browser, BELOW_CODE);
     const saved = await savedMarkdown(run.home, BELOW_CODE);
-    assert.equal(filledLineAfter(saved.text, CODE), "```", `the code block lost its close:\n${saved.text}`);
-    assert.equal(filledLineAfter(saved.text, "```"), BELOW_CODE, `the words did not land under the code block:\n${saved.text}`);
+    assert.deepEqual(filledLinesAfter(saved.text, CODE, 2), ["```", BELOW_CODE], `the words did not land under the code block:\n${saved.text}`);
   });
 
   it("leaves a quote at the end with Ctrl+Enter", async () => {
