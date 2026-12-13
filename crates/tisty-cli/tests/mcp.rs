@@ -4763,7 +4763,7 @@ fn a_document_put_away_still_reads_but_says_it_was_put_away() {
 }
 
 #[test]
-fn paging_past_the_tasks_does_not_empty_the_documents_in_silence() {
+fn paging_past_the_tasks_pages_the_documents_too_and_total_still_says_how_many() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     served.call(
@@ -4788,8 +4788,16 @@ fn paging_past_the_tasks_does_not_empty_the_documents_in_silence() {
     assert_eq!(held["docsTotal"], 1, "{second}");
     assert_eq!(
         held["docs"].as_array().unwrap().len(),
-        1,
-        "the document is not a task and does not page away with them: {second}"
+        0,
+        "`after` pages the documents too, so the one document is already behind: {second}"
+    );
+    assert!(held.get("past_end").is_none(), "{second}");
+    assert!(
+        second["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("The 1 document(s) matching came on the pages before `after` 2."),
+        "the document emptied out says where it went: {second}"
     );
 }
 
@@ -5961,10 +5969,6 @@ fn what_would_speak_over_a_mark_is_refused_and_a_bell_still_rings() {
     for (name, args) in [
         (
             "task_update",
-            serde_json::json!({ "task": &task, "date": "2026-12-01" }),
-        ),
-        (
-            "task_update",
             serde_json::json!({ "task": &task, "description": "otra cosa" }),
         ),
         (
@@ -5979,6 +5983,16 @@ fn what_would_speak_over_a_mark_is_refused_and_a_bell_still_rings() {
             "{name} spoke over a mark nobody has looked at: {said}"
         );
     }
+
+    let moved = served.call(
+        "task_update",
+        serde_json::json!({ "task": &task, "date": "2026-12-01" }),
+    );
+    assert_ne!(
+        moved["result"]["isError"].as_bool(),
+        Some(true),
+        "a mark judges the work, not the person's plan, so the day still moves: {moved}"
+    );
 
     let rang = served.call(
         "task_update",
