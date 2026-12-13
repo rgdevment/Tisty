@@ -12,6 +12,7 @@ use super::asked::{
 };
 use super::jsonrpc::told;
 use super::mistaken::not_a_task_id;
+use super::task_notes::too_long_a_note;
 use super::{
     INBOX_TAG, Refused, already, gone, history, hitch, how_it_ended, moved, opened, order, said,
     when,
@@ -1078,46 +1079,9 @@ fn unpathed_on_read(body: &str) -> usize {
     marks(&super::unpathing::unpathed_body(body)).saturating_sub(marks(body))
 }
 
-pub(super) const NOTE_AT_MOST: usize = 4_000;
-
 // A task the person let go is no task to an agent, so the answer names nothing of it.
 pub(super) const LET_GO: &str =
     "Already a task from that source, and closed since: the person let it go.";
-
-pub(super) fn note_length(body: &str) -> usize {
-    body.trim().chars().count()
-}
-
-// Every pickup reads the latest notes, so a note that runs long is paid for again and again.
-pub(super) fn too_long_a_note(
-    state: &State,
-    task: &Task,
-    body: &str,
-    rewording: bool,
-) -> Option<Refused> {
-    let length = note_length(body);
-    if length <= NOTE_AT_MOST {
-        return None;
-    }
-    let owner = tisty_core::task_docs::owner(state, task.id);
-    let locked = tisty_core::task_docs::of(state, owner).is_some_and(|page| state.shut(page.id));
-    let elsewhere = match !locked {
-        true => "on the task's page with `doc_edit` (`mode: \"append\"`) and the task's id",
-        false => "in a document of its own with `doc_create`",
-    };
-    Some(Refused::Tool(match rewording {
-        false => format!(
-            "a journal note says what happened in a line or a paragraph, at most {NOTE_AT_MOST} \
-             characters, and this one has {length}. Nothing was noted. Put an analysis, a table \
-             or a draft {elsewhere}, then note one line saying where it is."
-        ),
-        true => format!(
-            "a rewritten note may grow only up to {NOTE_AT_MOST} characters, and this one would \
-             have {length}. The note was left as it was. Shorten it, or put the long part \
-             {elsewhere} and reword the note to one line saying where it is."
-        ),
-    }))
-}
 
 const DRAFTS_AT_MOST: usize = 32;
 
