@@ -1435,9 +1435,6 @@ fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
             .map(|one| one as usize)
             .unwrap_or(1)
             .max(1);
-        if start > last {
-            return Ok(Part::PastEnd { from: start, last });
-        }
         if start > 1 {
             let now = tisty_core::attach::printed(body.as_bytes());
             match text(args, "print") {
@@ -1458,6 +1455,9 @@ fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
                     ));
                 }
             }
+        }
+        if start > last {
+            return Ok(Part::PastEnd { from: start, last });
         }
         return Ok(bounded_part(body, start, last, room, last));
     }

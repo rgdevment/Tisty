@@ -568,10 +568,25 @@ fn a_run_that_starts_past_the_last_line_is_an_empty_answer_not_a_refusal() {
 #[test]
 fn a_cursor_past_the_last_line_is_an_empty_answer_too() {
     let short = "uno\ndos\ntres\n";
-    match part_asked(short, &json!({"chars": 30, "cursor": 7})) {
+    let print = tisty_core::attach::printed(short.as_bytes());
+    match part_asked(short, &json!({"chars": 30, "cursor": 7, "print": print})) {
         Ok(Part::PastEnd { from, last }) => assert_eq!((from, last), (7, 3)),
         _ => panic!("se esperaba PastEnd con cursor"),
     }
+}
+
+#[test]
+fn a_cursor_past_the_end_of_a_page_that_changed_is_refused_as_another_version() {
+    let before = "uno\ndos\ntres\ncuatro\ncinco\n";
+    let print = tisty_core::attach::printed(before.as_bytes());
+    let shorter = "uno\ndos\n";
+    let Err(Refused::Tool(why)) =
+        part_asked(shorter, &json!({"chars": 30, "cursor": 4, "print": print}))
+    else {
+        panic!("se esperaba el rechazo por version");
+    };
+    assert!(why.contains("written since you read"), "{why}");
+    assert!(part_asked(shorter, &json!({"chars": 30, "cursor": 4})).is_err());
 }
 
 #[test]
