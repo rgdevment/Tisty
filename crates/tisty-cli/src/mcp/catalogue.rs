@@ -236,7 +236,10 @@ When the work is done and proven, call `task_resolve` (`outcome` «done») in th
 how you verified it and what is left for the person; it is refused while a step is neither \
 ticked nor discarded, a part of yours is still open and unmarked, a pending item is open or a PR \
 failed. Do not wait for merging; say plainly what is not published: the answer opens with it. \
-Tisty reads git on this computer, as of its last `git fetch`, for a task's PR and branch records: \
+Tisty reads git on this computer, as of its last `git fetch`, for a task's PR and branch records, \
+in the repo's folder when it knows it: it learns it when the MCP server runs inside a clone of \
+that repo, or when the hook sees a record written from one. Where it knows none, or the record \
+names no `repo`, the answer says git was not read, and nothing is refused for it. When it reads, \
 the first `done` while one shows commits not pushed or changes not committed is refused, naming \
 them; push or commit and say done again, or send `why` it is not this task's to publish, which \
 goes on the proof the person reads. \
@@ -321,7 +324,8 @@ important» and what is up next stays as it was. The state says where the task s
 session that leads the task writes it and ticks: one working a step for it leaves notes and \
 records with `step`, which show that step as doing. The index says who leads; `task_update` \
 (`lead: true`) takes the lead, saying so when another open session held it, and is refused on \
-the person's task. A part keeps its own steps, records and \
+the person's task. A lead that wrote no state for 60 minutes has lapsed: the next session to \
+write takes it, and its answer says so. A part keeps its own steps, records and \
 state. What is up next is Tisty's.
 
 ## Picking up where you left off
