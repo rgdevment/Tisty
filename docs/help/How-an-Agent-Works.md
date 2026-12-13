@@ -280,7 +280,7 @@ You read it just as it does. Each write replaces it whole, so it never grows.
 When a session leads a task and gives a step to another, the one working that step neither ticks it nor writes the state.
 It leaves a `task_note` with `step`, and its records on that step, and the step shows as doing.
 The lead ticks, writes the state and says the task done. A part keeps its own steps, records and state.
-`task_update` (`lead: true`) takes the lead over, and the answer says which session had it. Ticking while another open session leads is refused once; read again, it goes through as taken.
+`task_update` (`lead: true`) takes the lead over, and the answer says which session had it. Ticking while another open session leads is refused once; read again, it goes through as taken. A lead that wrote no state for 60 minutes has lapsed: the next session to write takes it, and the answer says so.
 
 ### 6. It notes only what changes something
 

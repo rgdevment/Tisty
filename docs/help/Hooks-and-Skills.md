@@ -125,7 +125,7 @@ If the agent wrote on a task in that session, or the pull request is already rec
 - In the other agents, it asks when the turn ends, in one message for all of them.
 
 **After it says a task is done**
-In Claude Code, Devin Desktop and OpenCode: if the session works on a branch other than main, with commits main lacks as of the last `git fetch`, and neither the task, its mother nor its parts records a branch or a pull request, Tisty tells the agent so and asks it to record it.
+In Claude Code, Devin Desktop and OpenCode: if the session works on a branch other than main, with commits main lacks as of the last `git fetch`, and neither the task, its mother nor its parts records a branch or a pull request, Tisty tells the agent so and asks it to record it. It says nothing when the call that says it done already names the branch or the pull request.
 
 **Before it keeps notes in a file of its own**
 It asks once whether that belongs in Tisty. This happens in two cases:

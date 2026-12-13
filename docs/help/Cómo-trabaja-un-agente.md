@@ -283,7 +283,7 @@ La lees tú igual que él. Cada escritura la reemplaza entera, así que nunca cr
 Cuando una sesión lleva una tarea y le da un paso a otra, la que trabaja ese paso no lo marca ni escribe el estado.
 Deja un `task_note` con `step`, y sus registros en ese paso, y el paso queda en curso.
 La que la lleva marca, escribe el estado y dice que la tarea terminó. Una parte tiene sus propios pasos, registros y estado.
-`task_update` (`lead: true`) toma la tarea, y la respuesta dice qué sesión la llevaba. Marcar mientras otra sesión abierta la lleva se rechaza una vez; tras leerla de nuevo, pasa como tomada.
+`task_update` (`lead: true`) toma la tarea, y la respuesta dice qué sesión la llevaba. Marcar mientras otra sesión abierta la lleva se rechaza una vez; tras leerla de nuevo, pasa como tomada. Quien la lleva y no escribió el estado en 60 minutos la pierde: la toma la siguiente sesión que escriba, y la respuesta lo dice.
 
 ### 6. Anota solo lo que cambia algo
 
