@@ -415,6 +415,40 @@ fn pull_requests_read_failed_first_then_open_fixed_and_the_closed_last() {
 }
 
 #[test]
+fn a_pull_request_moved_open_failed_fixed_reads_as_failed_before_and_still_open() {
+    let mut tale = Tale::new();
+    let pr = tale.pr("Export", RecordStage::Open);
+    for stage in [RecordStage::Failed, RecordStage::Fixed] {
+        tale.push(Op::RecordStage {
+            id: tale.id,
+            d: tisty_core::event::Restage {
+                record: pr,
+                stage,
+                why: None,
+                branch: None,
+                commit: None,
+            },
+        });
+    }
+    tale.branch("Side", RecordStage::Fixed);
+
+    let (told, whole) = tale.room().index();
+
+    assert!(
+        told.contains("[fixed (failed before, open)] Export"),
+        "{told}"
+    );
+    assert!(told.contains("[fixed, branch, no PR] Side"), "{told}");
+    let export = whole["prs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["title"] == "Export")
+        .unwrap();
+    assert_eq!(export["stage"], "fixed", "{whole}");
+}
+
+#[test]
 fn the_index_tells_a_record_without_a_link_as_a_branch_never_as_an_open_pull_request() {
     let mut tale = Tale::new();
     let step = tale.step("Build it");
@@ -763,6 +797,9 @@ fn a_task_without_a_page_tells_no_document() {
 
 #[test]
 fn the_worst_index_stays_within_eight_thousand_characters_and_never_cuts_the_state() {
+    // A served index always knows its client, so the writers are named as an assistant, not as
+    // you; set here, the count no longer hangs on which test named the client first.
+    super::super::jsonrpc::speaking_as("claude-code");
     let mut tale = Tale::new();
     tale.describe(&"d".repeat(5_000));
     let state = format!("{}END-OF-STATE", "s".repeat(2_980));
