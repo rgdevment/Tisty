@@ -2309,6 +2309,98 @@ fn the_layered_index_says_in_its_structured_answer_how_to_read_deeper() {
 }
 
 #[test]
+fn fields_records_reads_as_prs_and_issues_and_says_so() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    files_a_pr(&mut talk, &task);
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Bug report",
+            json!({ "kind": "issue", "stage": "open", "url": "https://github.com/o/r/issues/3" }),
+        ),
+    );
+
+    let said = talk.call(
+        "workspace_read",
+        json!({ "task": task, "fields": ["records"] }),
+    );
+
+    assert!(shown(&said).get("prs").is_some(), "{said}");
+    assert!(shown(&said).get("issues").is_some(), "{said}");
+    let read_as = shown(&said)["read_as"].to_string();
+    assert!(
+        read_as.contains("`fields: \\\"records\\\"` as \\\"prs\\\", \\\"issues\\\""),
+        "{read_as}"
+    );
+}
+
+#[test]
+fn fields_weights_reads_as_the_foot_and_its_weights() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "workspace_read",
+        json!({ "task": task, "fields": ["weights"] }),
+    );
+
+    assert!(shown(&said)["said"].is_string(), "{said}");
+    assert!(shown(&said).get("weights").is_some(), "{said}");
+}
+
+#[test]
+fn the_index_foot_comes_with_fields_only_when_said_is_asked() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let only = talk.call(
+        "workspace_read",
+        json!({ "task": task, "fields": ["description"] }),
+    );
+    assert!(shown(&only).get("said").is_none(), "{only}");
+    assert!(shown(&only).get("weights").is_none(), "{only}");
+    assert!(!told(&only).contains("This index holds"), "{}", told(&only));
+
+    let with = talk.call(
+        "workspace_read",
+        json!({ "task": task, "fields": ["description", "said"] }),
+    );
+    assert!(shown(&with)["said"].is_string(), "{with}");
+    assert!(shown(&with).get("weights").is_some(), "{with}");
+    assert!(told(&with).contains("This index holds"), "{}", told(&with));
+
+    let whole = talk.call("workspace_read", json!({ "task": task }));
+    assert!(shown(&whole)["said"].is_string(), "{whole}");
+    assert!(
+        told(&whole).contains("This index holds"),
+        "{}",
+        told(&whole)
+    );
+}
+
+#[test]
+fn an_invalid_field_is_refused_naming_the_words_a_reader_reaches_for() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "fields": ["recordz"] }),
+    );
+
+    let head: String = said.chars().take(160).collect();
+    for word in ["journal", "document", "prs", "issues"] {
+        assert!(head.contains(word), "{head}");
+    }
+}
+
+#[test]
 fn important_on_a_record_with_no_step_says_what_is_up_next_stays_as_it_was() {
     let served = Served::new();
     let mut talk = served.connect();
@@ -3001,7 +3093,7 @@ fn the_index_foot_says_a_step_comes_with_its_own_history() {
 
     assert!(
         told(&said)
-            .contains("A step's notes and history or a record: its `ref`; the task's history: `view: \"trail\"`"),
+            .contains("`ref` opens a step, record or note, and `view: \"trail\"` the history"),
         "{said}"
     );
 }
@@ -3476,6 +3568,48 @@ fn a_mother_counts_its_parts_corrections_and_each_part_line_its_own() {
     assert!(!text.contains("Corrected:"), "{text}");
 }
 
+#[test]
+fn a_mother_says_who_wrote_on_it_apart_from_who_wrote_on_its_parts() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "reword", "task": part, "step": "write", "text": "write it down" }),
+    );
+    served
+        .person()
+        .notes(person::task(&part), "the office opens at nine");
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    let text = told(&said);
+    let line = text
+        .lines()
+        .find(|one| one.starts_with("Written by:"))
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(line.starts_with("Written by: you "), "{line}");
+    assert!(line.contains("; its parts: "), "{line}");
+    assert!(
+        line.split("; its parts: ")
+            .nth(1)
+            .unwrap()
+            .contains("the person 1"),
+        "{line}"
+    );
+    let own = shown(&said)["by"].as_object().expect("its own writers");
+    assert!(own.contains_key("you"), "{said}");
+    assert!(
+        !own.contains_key("the person"),
+        "what the person wrote on a part is not the mother's: {said}"
+    );
+    let parts = shown(&said)["parts_by"]
+        .as_object()
+        .expect("its parts' writers");
+    assert_eq!(parts["the person"], 1, "{said}");
+    assert!(parts.contains_key("you"), "{said}");
+}
+
 fn replaces_its_first_note(talk: &mut Connection, task: &str) {
     talk.call(
         "task_note",
@@ -3659,6 +3793,24 @@ fn a_part_line_says_its_discarded_steps_beside_its_count() {
     assert_eq!(shown(&said)["parts"][0]["discarded"], 5, "{said}");
 }
 
+fn ticks_all(talk: &mut Connection, task: &str, steps: [&str; 2]) {
+    for step in steps {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": task, "step": step }),
+        );
+    }
+}
+
+fn says_done_and_takes_it_back(talk: &mut Connection, task: &str) {
+    for outcome in ["done", "withdraw"] {
+        talk.call(
+            "task_resolve",
+            json!({ "outcome": outcome, "task": task, "body": "checked it" }),
+        );
+    }
+}
+
 fn notes_of(said: &Value) -> Vec<String> {
     told(said)
         .lines()
@@ -3707,6 +3859,73 @@ fn a_limit_takes_that_many_of_the_latest_and_a_cursor_pages_back_without_overlap
     for one in &before {
         assert!(!latest.contains(one), "{one}");
     }
+}
+
+#[test]
+fn a_trail_tells_the_word_that_it_is_done_and_the_word_taken_back() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    ticks_all(&mut talk, &task, ["one", "two"]);
+    talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "checked it" }),
+    );
+
+    let said = trail_of(&mut talk, &task, json!({}));
+
+    let text = told(&said);
+    assert!(text.contains("said it done"), "{text}");
+    let pages = shown(&said)["trail"].as_array().unwrap();
+    let word = pages
+        .iter()
+        .find(|one| one["chapter"] == "saiddone")
+        .unwrap_or_else(|| panic!("{said}"));
+    assert_eq!(word["by"], "you", "{said}");
+
+    talk.call(
+        "task_resolve",
+        json!({ "outcome": "withdraw", "task": task, "body": "not yet" }),
+    );
+
+    let said = trail_of(&mut talk, &task, json!({}));
+    let text = told(&said);
+    assert!(
+        text.contains("took back the word that it was done"),
+        "{text}"
+    );
+    let pages = shown(&said)["trail"].as_array().unwrap();
+    assert!(
+        pages.iter().any(|one| one["chapter"] == "withdrew"),
+        "{said}"
+    );
+}
+
+#[test]
+fn only_corrections_lists_the_word_taken_back_and_a_part_counts_it_as_listed() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    ticks_all(&mut talk, &part, ["write", "test"]);
+    says_done_and_takes_it_back(&mut talk, &part);
+
+    let only = trail_of(&mut talk, &part, json!({ "only": "corrections" }));
+
+    let text = told(&only);
+    assert!(
+        text.contains("took back the word that it was done"),
+        "{text}"
+    );
+    assert!(!text.contains("said it done"), "{text}");
+    let pages = shown(&only)["trail"].as_array().unwrap();
+    assert_eq!(pages.len(), 1, "{only}");
+    assert_eq!(pages[0]["chapter"], "withdrew", "{only}");
+    let listed = pages.len() + shown(&only)["trail_earlier"].as_u64().unwrap_or(0) as usize;
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+    let counted = shown(&said)["parts"][0]["corrections"].as_u64().unwrap() as usize;
+    assert_eq!(counted, listed, "{said}");
+    let line = told(&said);
+    assert!(line.contains("1 correction(s)"), "{line}");
 }
 
 #[test]
@@ -3850,4 +4069,149 @@ fn a_note_on_a_step_already_under_way_says_neither() {
         assert!(!text.contains("begun"), "{said}");
         assert!(shown(&said).get("step_begun").is_none(), "{said}");
     }
+}
+
+const PULL: &str = "https://github.com/acme/widgets/pull/7";
+
+#[test]
+fn a_record_filed_on_a_todo_step_says_the_step_now_reads_as_begun() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Opened the PR", "step": "one",
+            "record": { "kind": "pr", "stage": "open", "url": PULL, "title": "Export the data" },
+        }),
+    );
+
+    assert!(
+        told(&said).contains("The step \"one\" now reads as begun."),
+        "{said}"
+    );
+    assert_eq!(shown(&said)["step_begun"], true, "{said}");
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert!(told(&read).contains("[doing] one"), "{read}");
+}
+
+#[test]
+fn a_second_record_on_a_step_already_under_way_does_not_say_it_begun() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Opened the PR", "step": "one",
+            "record": { "kind": "pr", "stage": "open", "url": PULL, "title": "Export the data" },
+        }),
+    );
+
+    let said = talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Filed the issue", "step": "one",
+            "record": {
+                "kind": "issue", "stage": "open",
+                "url": "https://github.com/acme/widgets/issues/9", "title": "Slow export",
+            },
+        }),
+    );
+
+    assert!(!told(&said).contains("begun"), "{said}");
+    assert!(shown(&said).get("step_begun").is_none(), "{said}");
+}
+
+#[test]
+fn a_record_filed_with_no_step_does_not_say_a_step_begun() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Opened the PR",
+            "record": { "kind": "pr", "stage": "open", "url": PULL, "title": "Export the data" },
+        }),
+    );
+
+    assert!(!told(&said).contains("begun"), "{said}");
+    assert!(shown(&said).get("step_begun").is_none(), "{said}");
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert!(told(&read).contains("[todo] one"), "{read}");
+}
+
+#[test]
+fn a_record_sent_again_with_a_todo_step_says_that_step_now_reads_as_begun() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Opened the PR",
+            "record": { "kind": "pr", "stage": "open", "url": PULL, "title": "Export the data" },
+        }),
+    );
+
+    let said = talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "CI failed", "step": "two",
+            "record": { "stage": "failed", "url": PULL },
+        }),
+    );
+
+    assert!(
+        told(&said).contains("The step \"two\" now reads as begun."),
+        "{said}"
+    );
+    assert_eq!(shown(&said)["step_begun"], true, "{said}");
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert!(told(&read).contains("[doing] two"), "{read}");
+}
+
+#[test]
+fn a_note_opening_with_a_label_is_suggested_for_the_mark_and_never_marked() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "DECISIÓN: usar X" }),
+    );
+
+    assert_eq!(shown(&said)["label"], "DECISIÓN", "{said}");
+    assert!(told(&said).contains("«DECISIÓN»"), "{said}");
+    assert!(told(&said).contains("task_edit_steps"), "{said}");
+    assert!(shown(&said).get("important").is_none(), "{said}");
+    assert!(marked_notes(&served, &task).is_empty());
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert!(!told(&read).contains("Marked important"), "{read}");
+    assert!(shown(&read).get("important").is_none(), "{read}");
+}
+
+#[test]
+fn a_common_note_or_one_marked_on_the_spot_carries_no_label_suggestion() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let plain = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "una nota común" }),
+    );
+    let marked = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "DECISIÓN: usar Y", "important": true }),
+    );
+
+    assert!(shown(&plain).get("label").is_none(), "{plain}");
+    assert!(!told(&plain).contains("task_edit_steps"), "{plain}");
+    assert!(shown(&marked).get("label").is_none(), "{marked}");
+    assert!(!told(&marked).contains("task_edit_steps"), "{marked}");
 }

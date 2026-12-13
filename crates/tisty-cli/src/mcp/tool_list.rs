@@ -50,7 +50,7 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_resume",
             "title": "Resume workspace state and changes",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks you worked on, and a `cursor`. Read-only: it changes no task or doc, and only remembers, for this client, where you last looked, so the next call tells what moved since. `since` instead replays what moved after an earlier `cursor`, instant or day, your own changes too, without the overview, and remembers nothing. Refused for a `since` that is not a cursor, an instant with its offset or a day. Open items with `workspace_read`; find others with `workspace_search`.",
+            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks this client worked on here (maybe in another session) and a `cursor`. Read-only: it changes no task or doc; it only remembers, per client, where you last looked. `since` replays what moved after an earlier `cursor`, instant or day, yours included, without the overview, and remembers nothing. Refused for a `since` that is not a cursor, an instant with its offset or a day. Open items with `workspace_read`; find others with `workspace_search`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "since": { "type": "string", "description": "Earlier `cursor`, RFC 3339 time or YYYY-MM-DD day" }
@@ -91,21 +91,21 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_read",
             "title": "Read a task, document, card, or table",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Read one task or doc by an ID from `workspace_search` or `workspace_resume`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records and latest notes; `ref` opens one step, record or note, `full` every page and the trail (far larger). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
+            "description": "Read one task or doc by an ID from `workspace_search` or `workspace_resume`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records and latest notes, with their weight; `ref` opens one step, record or note, `full` adds the step pages and the trail (12,000 chars; `chars` to 40,000). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "task": { "type": "string", "description": "Task ID, or its title if unique" },
                     "doc": { "type": "string" },
                     "view": { "type": "string", "enum": ["content", "card", "links", "marks", "table", "versions", "trail", "markdown"] },
-                    "fields": { "type": "array", "items": { "type": "string" }, "description": "Index keys, e.g. state, steps; the notes are `journal`, the page `document`" },
-                    "notes": { "type": "integer", "description": "Latest notes; 0: all, whole, to 40,000 chars" },
+                    "fields": { "type": "array", "items": { "type": "string" }, "description": "Index keys, e.g. state, steps; the notes are `journal`, the page `document`, the records `prs`, `issues`" },
+                    "notes": { "type": "integer", "description": "Latest task notes; 0: all, steps' too, whole to 12,000 chars, else one line each" },
                     "only": { "type": "string", "enum": ["corrections"], "description": "With `view: \"trail\"`: what was set right" },
                     "ref": { "type": "string" },
                     "full": { "type": "boolean" },
                     "section": { "type": ["integer", "string"], "description": "Heading's `at` on the card, or its title" },
                     "from": { "type": "integer" },
                     "to": { "type": "integer" },
-                    "chars": { "type": "integer" },
+                    "chars": { "type": "integer", "description": "Char budget: a doc part; a task's `full` or `notes: 0`, to 40,000" },
                     "cursor": { "type": "integer", "description": "Chunked read's `next`; trail/versions: entries to skip" },
                     "print": { "type": "string", "description": "Your last `print`: `unchanged` if same" },
                     "version": { "type": "string" },

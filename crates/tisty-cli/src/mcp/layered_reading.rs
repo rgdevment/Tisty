@@ -3,11 +3,13 @@ use tisty_core::model::{LogEntry, Record, RecordKind, RecordStage, Step, StepSta
 use tisty_core::up_next::{Ahead, InLine};
 use tisty_core::{Paths, State, Store};
 
-use super::layer_refs::{Held, Refs};
+use super::layer_refs::{Held, Refs, kind_word};
 use super::looking::{UNPATHED, facts_line, kept_here, named_task};
 use super::resuming::whose;
 use super::saying::git_label;
-use super::task_reading::{Notes, Window, clipped, widened, window};
+use super::task_reading::{
+    ASKED_AT_MOST, Asked, Label, Notes, Window, budget, clipped, weight, widened, window,
+};
 use super::task_state::Stated;
 use super::task_trail::{Kept, Trail};
 use super::{Refused, hitch, when};
@@ -16,6 +18,10 @@ use super::{Refused, hitch, when};
 mod corrections;
 #[path = "layered_finished.rs"]
 mod finished;
+#[path = "layered_full.rs"]
+mod full;
+#[path = "layered_keys.rs"]
+mod keys;
 #[path = "layered_parts.rs"]
 mod parts;
 
@@ -26,6 +32,8 @@ const OPEN_STEPS_AT_LEAST: usize = 5;
 const OPEN_RECORDS_SHOWN: usize = 25;
 const OPEN_RECORDS_AT_LEAST: usize = 5;
 const IMPORTANT_SHOWN: usize = 25;
+const PART_KEYS_SHOWN: usize = 10;
+const PART_KEYS_NARROW: usize = 3;
 const DONE_WHEN_SHOWN_UP_TO: usize = 1_000;
 const DESCRIPTION_SHOWN_UP_TO: usize = 1_000;
 /// Beside a step up next that is ticked: an alert on it raised it again.
@@ -33,7 +41,11 @@ const TICKED: &str = " (ticked)";
 /// The title of the record an alert names beside «Up next».
 const RAISED_TITLE_SHOWN_UP_TO: usize = 80;
 const STEP_PAGE_WHOLE_UP_TO: usize = 12_000;
-const FULL_AT_MOST: usize = 40_000;
+// A full read keeps this much for the trail, whatever the pages take.
+const TRAIL_AT_LEAST: usize = 1_500;
+// What closes a full read past its pages and trail, and what the answer adds around it.
+const FULL_TAIL: usize = 400;
+const PAGES_LEFT_NAMED: usize = 25;
 const LATEST_NOTE_AT_MOST: usize = 1_000;
 const DIGEST_IN_INDEX: usize = 1_500;
 const CLOSED_RECORDS_WHEN_FINISHED: usize = 10;
@@ -45,9 +57,8 @@ const KEY_NOTE_UP_TO: usize = 200;
 const PART_STATE_UP_TO: usize = 120;
 const PART_STATE_NARROW: usize = 60;
 // Said in both forms, since some clients hand the agent only the structured one.
-const INDEX_FOOT: &str = "This index holds the state, steps and records. A step's notes and history or a record: its \
-                          `ref`; the task's history: `view: \"trail\"`. `full: true` is every page and the trail at once, \
-                          often several times this index: only when you need most pages.";
+const INDEX_FOOT: &str = "This index holds the state, steps and records (`prs`, `issues`): `ref` opens a step, record or note, and \
+                          `view: \"trail\"` the history.";
 
 pub(super) struct Reading<'a> {
     pub(super) paths: &'a Paths,
@@ -125,14 +136,6 @@ fn counted(all: &[&Record], heading: &str, told: &mut Told) -> String {
     }
 }
 
-fn kind_word(kind: RecordKind) -> &'static str {
-    match kind {
-        RecordKind::Pr => "pr",
-        RecordKind::Issue => "issue",
-        RecordKind::Pending => "pending",
-    }
-}
-
 // A failed PR is the first thing to look at; what is merged or set aside goes last.
 fn record_rank(stage: RecordStage) -> u8 {
     match stage {
@@ -161,6 +164,10 @@ struct Shown {
     why: bool,
     part_next: bool,
     part_state_up_to: usize,
+    // The budget of a full read, so what it leaves out says how to bring more; none on an index.
+    budget: Option<usize>,
+    // The key notes of its parts the mother names, before the rest are counted.
+    part_keys: usize,
 }
 
 const EVERYTHING: Shown = Shown {
@@ -178,7 +185,20 @@ const EVERYTHING: Shown = Shown {
     why: true,
     part_next: true,
     part_state_up_to: PART_STATE_UP_TO,
+    budget: None,
+    part_keys: usize::MAX,
 };
+
+// Where what a read leaves out is listed: the full read on an index, more `chars` on a full one.
+fn listed_by(shown: Shown, them: &str) -> String {
+    match shown.budget {
+        None => format!("`full: true` lists {them}"),
+        Some(at) if at < ASKED_AT_MOST => {
+            format!("`full: true` with `chars` up to {ASKED_AT_MOST} lists more")
+        }
+        Some(_) => "past what one read holds".into(),
+    }
+}
 
 // Cut in this order until the index fits: done steps, discarded ones, closed records, the latest
 // note, the digest down to its first part, linked PRs, the parts' next steps, their states down to
@@ -231,12 +251,24 @@ fn narrower(shown: Shown) -> Option<Shown> {
             part_state_up_to: 0,
             ..shown
         }),
+        // The key notes of its parts go narrower before the quiet parts do.
+        Shown { part_keys, .. } if part_keys > PART_KEYS_NARROW => Some(Shown {
+            part_keys: PART_KEYS_NARROW,
+            ..shown
+        }),
+        Shown { part_keys, .. } if part_keys > 0 => Some(Shown {
+            part_keys: 0,
+            ..shown
+        }),
         Shown { open_parts, .. } if open_parts > 0 => Some(Shown {
             open_parts: open_parts.min(OPEN_STEPS_SHOWN).saturating_sub(5),
             ..shown
         }),
         Shown { open_steps, .. } if open_steps > OPEN_STEPS_AT_LEAST => Some(Shown {
-            open_steps: open_steps.saturating_sub(5).max(OPEN_STEPS_AT_LEAST),
+            open_steps: open_steps
+                .min(OPEN_STEPS_SHOWN)
+                .saturating_sub(5)
+                .max(OPEN_STEPS_AT_LEAST),
             ..shown
         }),
         Shown { open_records, .. } if open_records > OPEN_RECORDS_AT_LEAST => Some(Shown {
@@ -283,8 +315,13 @@ impl Reading<'_> {
         self.asked.iter().any(|one| one == key)
     }
 
-    fn who(&self, by: &tisty_core::DeviceId, via: Option<&str>) -> Option<String> {
-        whose(self.state, by, via, self.store.device())
+    fn who(
+        &self,
+        by: &tisty_core::DeviceId,
+        via: Option<&str>,
+        at: jiff::Timestamp,
+    ) -> Option<String> {
+        whose(self.state, by, via, at, self.store.device())
     }
 
     fn page_body(&self) -> Option<(String, String)> {
@@ -309,17 +346,58 @@ impl Reading<'_> {
             .collect()
     }
 
+    /// `steps` names the step each note is on, where notes of several steps read together.
     fn notes_window<'n>(
         &self,
         notes: &[&'n LogEntry],
-        widened: Option<u64>,
+        widened: Option<Asked>,
         after: Option<jiff::Timestamp>,
+        steps: bool,
     ) -> Window<'n> {
-        window(notes, widened, after, kept_here, |one| {
-            one.by
+        let refs = Refs::of(self.task);
+        window(notes, widened, after, kept_here, |one| Label {
+            by: one
+                .by
                 .as_ref()
-                .and_then(|by| self.who(by, one.via.as_deref()))
+                .and_then(|by| self.who(by, one.via.as_deref(), one.at)),
+            step: self
+                .on_a_step(one.step)
+                .filter(|_| steps)
+                .map(|step| refs.of_id(step)),
+            key: self.task.important(one.id).is_some(),
         })
+    }
+
+    /// The notes' weights the index tells, so a reader picks `notes: 0` or `full` knowing the cost.
+    fn foot(&self) -> (String, Value) {
+        let on_task = self.notes_on(None);
+        let all: Vec<&LogEntry> = self.task.journal().collect();
+        let on_steps = all.len() - on_task.len();
+        let chars = weight(&all);
+        let notes = match (on_task.len(), on_steps) {
+            (0, 0) => "It has no notes yet.".to_string(),
+            (task, 0) => format!("Its notes: {task} on the task, {chars} characters"),
+            (0, steps) => format!("Its notes: {steps} on its steps, {chars} characters"),
+            (task, steps) => {
+                format!(
+                    "Its notes: {task} on the task and {steps} on its steps, {chars} characters"
+                )
+            }
+        };
+        let notes = match all.is_empty() {
+            true => notes,
+            false => format!(
+                "{notes}; `notes: 0` brings them whole up to {}, past that one line each.",
+                super::WHOLE_UP_TO
+            ),
+        };
+        let said = format!(
+            "{INDEX_FOOT} {notes} `full: true` adds each step's page and the trail, in {} \
+             characters unless `chars` asks up to {ASKED_AT_MOST}.",
+            super::WHOLE_UP_TO
+        );
+        let weights = json!({ "notes": on_task.len(), "on_steps": on_steps, "notes_chars": chars });
+        (said, weights)
     }
 
     fn open_records(&self, step: &Step, which: impl Fn(&Record) -> bool) -> usize {
@@ -513,7 +591,7 @@ impl Reading<'_> {
         if let Some(branch) = &record.branch {
             told.push_str(&format!("\n  branch {branch}"));
         }
-        let by = self.who(&record.by, record.via.as_deref());
+        let by = self.who(&record.by, record.via.as_deref(), record.at);
         if let Some(by) = &by {
             kept["by"] = json!(by);
         }
@@ -543,9 +621,10 @@ impl Reading<'_> {
         marks
             .into_iter()
             .filter_map(|(target, marked)| {
-                let by = self.who(&marked.by, marked.via.as_deref());
+                let by = self.who(&marked.by, marked.via.as_deref(), marked.at);
                 if let Some(note) = super::layer_refs::note(self.task, &target.to_string()) {
-                    return Some(self.key_note(note, marked, by));
+                    let (said, kept) = keys::key_note(self.task, note, marked, by);
+                    return Some((format!("\n- {said}"), kept));
                 }
                 let named = match refs.find(self.task, &refs.of_id(*target))? {
                     Held::Step(one) => one.text.clone(),
@@ -566,34 +645,6 @@ impl Reading<'_> {
                 Some((told, kept))
             })
             .collect()
-    }
-
-    /// A marked note by its first line and id; one replaced since is told by the note that
-    /// replaced it, so the index never names words that no longer stand.
-    fn key_note(
-        &self,
-        note: &LogEntry,
-        marked: &tisty_core::model::Marked,
-        by: Option<String>,
-    ) -> (String, Value) {
-        let mut now = note;
-        while let Some(newer) = self.task.journal().find(|one| one.replaces == Some(now.id)) {
-            now = newer;
-        }
-        let line = kept_here(&tisty_core::mother::first_line_of(&now.body));
-        let (line, _) = clipped(&line, KEY_NOTE_UP_TO);
-        let mut kept = json!({ "note": now.id.to_string(), "text": line, "at": when(marked.at) });
-        let mut about = vec![when(marked.at)];
-        if let Some(by) = by {
-            about.push(format!("by {by}"));
-            kept["by"] = json!(by);
-        }
-        if now.id != note.id {
-            about.push(format!("replaced; it marked note {}", note.id));
-            kept["replaced"] = json!(note.id.to_string());
-        }
-        let told = format!("\n- note {} «{line}» ({})", now.id, about.join(", "));
-        (told, kept)
     }
 
     fn steps_part(&self, refs: &Refs, shown: Shown, told: &mut Told) -> usize {
@@ -646,8 +697,9 @@ impl Reading<'_> {
         if !left.is_empty() {
             let named: Vec<String> = left.iter().map(|(key, n)| format!("{n} {key}")).collect();
             told.text.push_str(&format!(
-                "\n({} not listed here; `full: true` lists every step.)",
-                named.join(", ")
+                "\n({} not listed here; {}.)",
+                named.join(", "),
+                listed_by(shown, "every step")
             ));
             told.whole.insert("steps_left".into(), Value::Object(left));
         }
@@ -701,14 +753,16 @@ impl Reading<'_> {
         }
         if closed_left > 0 {
             text.push_str(&format!(
-                "\n({closed_left} merged, solved or discarded not listed; `full: true` lists them.)"
+                "\n({closed_left} merged, solved or discarded not listed; {}.)",
+                listed_by(shown, "them")
             ));
             told.whole
                 .insert(format!("{key}_closed"), json!(closed_left));
         }
         if open_left > 0 {
             text.push_str(&format!(
-                "\n({open_left} more open not listed; `full: true` lists them.)"
+                "\n({open_left} more open not listed; {}.)",
+                listed_by(shown, "them")
             ));
             told.whole
                 .insert(format!("{key}_open_left"), json!(open_left));
@@ -745,7 +799,8 @@ impl Reading<'_> {
         if listed < linked.len() {
             let left = linked.len() - listed;
             told.text.push_str(&format!(
-                "\n({left} more linked not listed; `full: true` lists them.)"
+                "\n({left} more linked not listed; {}.)",
+                listed_by(shown, "them")
             ));
             told.whole.insert("prs_linked_left".into(), json!(left));
         }
@@ -780,7 +835,7 @@ impl Reading<'_> {
     fn head(
         &self,
         refs: &Refs,
-        widened: Option<u64>,
+        widened: Option<Asked>,
         ahead: Option<InLine>,
         page: Option<&(String, String)>,
         lines: &[tisty_core::mother::PartLine],
@@ -815,9 +870,14 @@ impl Reading<'_> {
         let stated = (self.wants("state") || self.wants("journal"))
             .then(|| Stated::of(self.paths, self.state, self.task, None).in_layers(turned))
             .filter(|_| turned != tisty_core::mother::StateOf::Hidden);
-        let task_notes = self.notes_on(None);
+        // Asked for all of them, the notes are the whole journal's, those on its steps too.
+        let every = matches!(widened, Some(Asked::All { .. }));
+        let task_notes = match every {
+            true => self.task.journal().collect(),
+            false => self.notes_on(None),
+        };
         let after = stated.as_ref().and_then(Stated::after);
-        let notes = self.notes_window(&task_notes, widened, after);
+        let notes = self.notes_window(&task_notes, widened, after, every);
         if let Some(stated) = stated.as_ref().filter(|_| self.wants("state")) {
             let mut held = Value::Object(Map::new());
             stated.structured(&mut held, &notes);
@@ -931,7 +991,14 @@ impl Reading<'_> {
     }
 
     // The page is opened apart, so what its assistant notes hold is told beside its name.
-    fn document(&self, page: Option<&(String, String)>, shown: Shown, told: &mut Told) {
+    /// `weighed` is what its page holds worth reading first, read once for every narrowing.
+    fn document(
+        &self,
+        page: Option<&(String, String)>,
+        weighed: Option<&tisty_core::docs::PageMarks>,
+        shown: Shown,
+        told: &mut Told,
+    ) {
         let Some((file, body)) = page.filter(|_| self.wants("document")) else {
             return;
         };
@@ -939,9 +1006,48 @@ impl Reading<'_> {
             "file": file,
             "print": tisty_core::attach::printed(body.as_bytes()),
         });
-        told.text.push_str(&format!(
-            "\n\nIts page is {file:?}: `workspace_read` with that `doc` brings it whole."
-        ));
+        // Named, the page comes whole while a document would, and as stored, as a `doc` read
+        // brings it: a body here counts as the page read whole, which a digest then writes over.
+        // Past that its outline, never a cut body.
+        if self.named("document") {
+            let chars = body.chars().count();
+            if chars <= super::WHOLE_UP_TO {
+                told.text
+                    .push_str(&format!("\n\nIts page, {file:?}:\n{}", body.trim_end()));
+                document["body"] = json!(body);
+                // The page holds its notes whole, so only the advice to compact them is told beside it.
+                let notes = Notes::of(
+                    file,
+                    body,
+                    false,
+                    self.task.is_open(),
+                    None,
+                    (shown.digest_up_to, LATEST_NOTE_AT_MOST),
+                    kept_here,
+                );
+                notes.structured(&mut document);
+                told.text.push_str(&notes.told());
+                told.whole.insert("document".into(), document);
+                return;
+            }
+            let outline = tisty_core::docs::outlined(body);
+            told.text.push_str(&format!(
+                "\n\nIts page {file:?} holds {chars} characters, past the {} a read brings whole, \
+                 so here are its sections: `workspace_read` with that `doc` and a `section` or \
+                 `chars` brings it in parts.\n{}",
+                super::WHOLE_UP_TO,
+                outline
+                    .iter()
+                    .map(|one| serde_json::to_string(one).unwrap_or_default())
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ));
+            document["whole"] = json!(false);
+            document["outline"] = json!(outline);
+        } else {
+            told.text
+                .push_str(&keys::page_weighed(file, body, weighed, &mut document));
+        }
         let digest = tisty_core::docs::read_notes_before(self.paths.data(), file)
             .filter(|slot| !slot.undone)
             .map(|slot| slot.after);
@@ -1049,9 +1155,18 @@ impl Reading<'_> {
         told.whole.insert("last_worked".into(), kept);
     }
 
-    fn index(&self, refs: &Refs, widened: Option<u64>, first: Shown) -> Told {
+    /// The index narrowed until it fits `at_most`.
+    fn index(&self, refs: &Refs, widened: Option<Asked>, first: Shown, at_most: usize) -> Told {
         let ahead = tisty_core::up_next::up_next(self.state, self.task);
         let page = self.page_body();
+        let part_keys = match self.wants("important") {
+            true => self.parts_key_notes(),
+            false => Vec::new(),
+        };
+        let weighed = page
+            .as_ref()
+            .filter(|_| self.wants("document"))
+            .map(|(_, body)| tisty_core::docs::page_marks(body));
         let lines = tisty_core::mother::part_lines(self.state, self.task.id);
         let (top, bottom) = self.head(refs, widened, ahead, page.as_ref(), &lines);
         let named_part = ahead.and_then(|one| match one.what {
@@ -1094,29 +1209,28 @@ impl Reading<'_> {
                 };
                 self.parts(&lines, &more, named_part, parts_shown, room, &mut told);
             }
+            if self.wants("important") {
+                self.parts_key_part(&part_keys, shown, &mut told);
+            }
             self.records_parts(refs, shown, &mut told);
             told.text.push_str(&bottom.text);
             told.whole.extend(bottom.whole.clone());
-            self.document(page.as_ref(), shown, &mut told);
+            self.document(page.as_ref(), weighed.as_ref(), shown, &mut told);
             match narrower(shown) {
-                Some(next)
-                    if told.size() + INDEX_FOOT.chars().count() + 2 > INDEX_AT_MOST
-                        && first.open_steps != usize::MAX =>
-                {
-                    shown = next;
-                }
+                Some(next) if told.size() > at_most => shown = next,
                 _ => return told,
             }
         }
     }
 
-    fn step_detail(&self, refs: &Refs, step: &Step, widened: Option<u64>) -> Told {
+    /// `noted` is whether its notes come with it; a full read asked for every note already holds them.
+    fn step_detail(&self, refs: &Refs, step: &Step, widened: Option<Asked>, noted: bool) -> Told {
         let mut told = Told::new();
         let (line, mut kept) = self.step_line(refs, step);
         told.text
             .push_str(line.trim_start_matches('\n').trim_start_matches("- "));
         if let Some(dropped) = &step.dropped {
-            let by = self.who(&dropped.by, dropped.via.as_deref());
+            let by = self.who(&dropped.by, dropped.via.as_deref(), dropped.at);
             kept["discarded"] = json!(when(dropped.at));
             if let Some(by) = by {
                 kept["discarded_by"] = json!(by);
@@ -1176,16 +1290,21 @@ impl Reading<'_> {
             kept["records"] = json!(lines);
         }
         let notes = self.notes_on(Some(step.id));
-        let window = self.notes_window(&notes, widened, None);
-        let mut held = Value::Object(Map::new());
-        window.structured(&mut held);
-        window.counted(&mut held, UNPATHED);
-        if let Value::Object(held) = held {
-            for (key, one) in held {
-                kept[key] = one;
+        if noted {
+            let window = self.notes_window(&notes, widened, None, false);
+            let mut held = Value::Object(Map::new());
+            window.structured(&mut held);
+            window.counted(&mut held, UNPATHED);
+            if let Value::Object(held) = held {
+                for (key, one) in held {
+                    kept[key] = one;
+                }
             }
+            told.text.push_str(&window.told(UNPATHED));
+        } else if !notes.is_empty() {
+            told.text
+                .push_str("\n\nIts notes read above, among every note of the task.");
         }
-        told.text.push_str(&window.told(UNPATHED));
         if let Value::Object(kept) = kept {
             told.whole = kept;
         }
@@ -1223,7 +1342,7 @@ impl Reading<'_> {
         if let Some(by) = note
             .by
             .as_ref()
-            .and_then(|by| self.who(by, note.via.as_deref()))
+            .and_then(|by| self.who(by, note.via.as_deref(), note.at))
         {
             about.push(format!("by {by}"));
             kept["by"] = json!(by);
@@ -1285,6 +1404,7 @@ fn index_shown(task: &Task) -> Shown {
         },
         linked: LINKED_SHOWN,
         why: false,
+        part_keys: PART_KEYS_SHOWN,
         ..EVERYTHING
     }
 }
@@ -1303,17 +1423,26 @@ pub(super) fn read(
     let refs = Refs::of(reading.task);
     let widened = widened(args)?;
     let told = match asked {
+        // Who picked `fields` already reads the index: the foot comes only when asked, as `said`.
+        Wanted::Index if !footed(reading.asked) => {
+            reading.index(&refs, widened, index_shown(reading.task), INDEX_AT_MOST)
+        }
         Wanted::Index => {
-            let mut told = reading.index(&refs, widened, index_shown(reading.task));
-            told.text.push_str(&format!("\n\n{INDEX_FOOT}"));
-            told.whole.insert("said".into(), json!(INDEX_FOOT));
+            let (foot, weights) = reading.foot();
+            // The foot rides in both forms, the weights in the structured one: the room is what is left.
+            let room = INDEX_AT_MOST
+                .saturating_sub(foot.chars().count() + weights.to_string().chars().count() + 24);
+            let mut told = reading.index(&refs, widened, index_shown(reading.task), room);
+            told.text.push_str(&format!("\n\n{foot}"));
+            told.whole.insert("said".into(), json!(foot));
+            told.whole.insert("weights".into(), weights);
             told
         }
-        Wanted::Full => full(reading, &refs, widened)?,
+        Wanted::Full => full::full(reading, &refs, widened, budget(args))?,
         Wanted::Ref(said) => {
             let mut told = match refs.find(reading.task, said) {
                 Some(Held::Step(step)) => {
-                    let mut told = reading.step_detail(&refs, step, widened);
+                    let mut told = reading.step_detail(&refs, step, widened, true);
                     reading.step_trail(step, &mut told)?;
                     told
                 }
@@ -1360,46 +1489,8 @@ fn part_holding<'a>(reading: &Reading<'a>, said: &str) -> Option<&'a Task> {
         })
 }
 
-fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Refused> {
-    let mut told = reading.index(refs, widened, EVERYTHING);
-    let log = reading.log_read()?;
-    let trail = Trail::of(reading.state, log, reading.task, reading.store.device(), 0);
-    let mut pages = Vec::new();
-    let mut left = Vec::new();
-    let mut spent = told.size() + trail.size();
-    for step in &reading.task.steps {
-        if !reading.task.step_kept(step.id) {
-            continue;
-        }
-        let page = match left.is_empty() {
-            true => Some(reading.step_detail(refs, step, widened)),
-            false => None,
-        };
-        let Some(page) = page.filter(|one| spent + one.size() <= FULL_AT_MOST) else {
-            left.push(json!(refs.of_id(step.id)));
-            continue;
-        };
-        spent += page.size();
-        told.text.push_str(&format!("\n\n— Step {}", page.text));
-        pages.push(Value::Object(page.whole));
-    }
-    if !pages.is_empty() {
-        told.whole.insert("pages".into(), json!(pages));
-    }
-    if !left.is_empty() {
-        told.text.push_str(&format!(
-            "\n\n{} more step page(s) past the {FULL_AT_MOST} characters a full read holds: `ref` brings each.",
-            left.len()
-        ));
-        told.whole.insert("pages_left".into(), json!(left));
-    }
-    let mut held = Value::Object(Map::new());
-    trail.put(&mut held);
-    if let Value::Object(held) = held {
-        told.whole.extend(held);
-    }
-    told.text.push_str(&trail.told());
-    Ok(told)
+fn footed(asked: &[String]) -> bool {
+    asked.is_empty() || asked.iter().any(|one| one == "said")
 }
 
 #[cfg(test)]
