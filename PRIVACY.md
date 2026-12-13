@@ -531,8 +531,8 @@ of the address itself: the site's name and the words you wrote. Nothing is
 fetched to draw it. If you press **Bring the preview**, Tisty asks that page
 once for its title, its description and the picture it offers — and that request
 is like any other visit: the site learns an address to answer to and the time of
-day. It never asks an address on this computer or inside your own network, and
-follows a redirect only to the open web, as the viewer does. Tisty reads its
+day. It refuses an address that leads to this computer or to your own network,
+and checks again on a redirect, as the viewer does. Tisty reads its
 answer up to 256 KiB and the picture it offers up to
 400 KiB, and stops there — read to the limit off the wire, so a page cannot
 decide how much of your machine it takes. What comes back is kept here, so the
@@ -1085,7 +1085,9 @@ happens on its own:
     `gh`, to take it off the list of loose files. Of that they keep only marks:
     one that it was said, so it is not said twice, the notice the agent has not
     received yet, until it gets it, and which loose file was handed over.
-  - When a session starts, they look at no git state.
+  - When a session starts, they look only at which repository the agent's
+    folder belongs to, to know what was touched there before: never at its
+    branch, its commits or what is not committed.
   - Once seven days have passed, the marks are deleted when a session starts.
     The skill use lines are apart, below.
   - What they hand the agent, such as the titles of your open tasks, goes where

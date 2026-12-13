@@ -67,7 +67,7 @@ Tu documento se cifra en este equipo antes de salir, y la llave que lo abre viaj
 
 ## Tus agentes en la carpeta Agentes
 
-La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como documentos. **Traer** solo copia los archivos que marcas; **Sincronizar** además escribe, en este equipo, los archivos que lee cada agente, y cada agente envía lo que lee al servicio con el que trabaja. No hace ninguna petición de red, nunca trae archivos de ajustes ni de credenciales, y nunca escribe encima de un cambio hecho fuera.
+La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como documentos. **Traer** solo copia los archivos que marcas; **Sincronizar** además escribe, en este equipo, los archivos que lee cada agente, y cada agente envía lo que lee al servicio con el que trabaja. No hace ninguna petición de red, deja fuera los archivos de ajustes de tus agentes (salvo uno que una skill lleve en su propia carpeta) y todo archivo de credenciales, y nunca escribe encima de un cambio hecho fuera.
 
 [Qué lee, cuándo y qué viaja](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#your-assistants-files-in-agents) · [Cómo usarla](Carpeta-AGENTS).
 

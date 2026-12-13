@@ -67,7 +67,7 @@ Your document is encrypted on this computer before it leaves, and the key that o
 
 ## Your agents in the Agents folder
 
-The **Agents** folder keeps your agents' rules, skills and memory as documents. **Bring** only copies the files you tick; **Sync** also writes, on this computer, the files each agent reads, and each agent sends what it reads to the service it works with. It makes no network request, never brings in settings or credentials files, and never writes over a change made outside.
+The **Agents** folder keeps your agents' rules, skills and memory as documents. **Bring** only copies the files you tick; **Sync** also writes, on this computer, the files each agent reads, and each agent sends what it reads to the service it works with. It makes no network request, leaves out your agents' settings files (but one a skill carries in its own folder) and every credentials file, and never writes over a change made outside.
 
 [What it reads, when, and what travels](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#your-assistants-files-in-agents) · [How to use it](AGENTS-Folder).
 
