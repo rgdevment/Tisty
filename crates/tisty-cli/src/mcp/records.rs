@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use tisty_core::event::{LogAdd, Op, RecordAdd, Restage};
-use tisty_core::model::{Record, RecordKind, RecordStage, StepId, Task, TaskId};
+use tisty_core::model::{Record, RecordKind, RecordStage, StepId, StepStage, Task, TaskId};
 use tisty_core::record_link::{
     branch_record_id, is_full_commit, keepable, names_someone, record_id, repo_named, repo_of,
     without_someone,
@@ -90,6 +90,15 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             .replacing(replaces)
             .on_step(step),
     };
+    // A record on a step to do starts it, as a plain note does, so the answer says so.
+    let landed = match held {
+        Some(record) => step.or(record.step),
+        None => step,
+    };
+    let begun = landed
+        .and_then(|one| task.step(one))
+        .filter(|one| task.stage_of(one) == StepStage::Todo)
+        .map(|one| one.text.clone());
     let git = git_asked(&asked, held);
     let answer = match held {
         Some(record) => moved_on(
@@ -102,7 +111,24 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         ),
         None => fresh(store, task, &asked, step, &body, note(step)),
     }?;
+    let answer = match begun {
+        Some(text) => begun_told(answer, &text),
+        None => answer,
+    };
     Ok(git_label::filed(paths, git, answer))
+}
+
+fn begun_told(mut answer: Value, step: &str) -> Value {
+    let line = format!(" The step {step:?} now reads as begun.");
+    for at in ["/content/0/text", "/structuredContent/said"] {
+        if let Some(Value::String(text)) = answer.pointer_mut(at) {
+            text.push_str(&line);
+        }
+    }
+    if let Some(fields) = answer["structuredContent"].as_object_mut() {
+        fields.insert("step_begun".into(), json!(true));
+    }
+    answer
 }
 
 fn git_asked(asked: &Asked, held: Option<&Record>) -> Option<git_label::Asked> {
