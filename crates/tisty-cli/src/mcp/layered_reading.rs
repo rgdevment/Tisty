@@ -277,8 +277,13 @@ impl Reading<'_> {
         self.asked.iter().any(|one| one == key)
     }
 
-    fn who(&self, by: &tisty_core::DeviceId, via: Option<&str>) -> Option<String> {
-        whose(self.state, by, via, self.store.device())
+    fn who(
+        &self,
+        by: &tisty_core::DeviceId,
+        via: Option<&str>,
+        at: jiff::Timestamp,
+    ) -> Option<String> {
+        whose(self.state, by, via, at, self.store.device())
     }
 
     fn page_body(&self) -> Option<(String, String)> {
@@ -312,7 +317,7 @@ impl Reading<'_> {
         window(notes, widened, after, kept_here, |one| {
             one.by
                 .as_ref()
-                .and_then(|by| self.who(by, one.via.as_deref()))
+                .and_then(|by| self.who(by, one.via.as_deref(), one.at))
         })
     }
 
@@ -459,7 +464,7 @@ impl Reading<'_> {
         if let Some(branch) = &record.branch {
             told.push_str(&format!("\n  branch {branch}"));
         }
-        let by = self.who(&record.by, record.via.as_deref());
+        let by = self.who(&record.by, record.via.as_deref(), record.at);
         if let Some(by) = &by {
             kept["by"] = json!(by);
         }
@@ -489,7 +494,7 @@ impl Reading<'_> {
         marks
             .into_iter()
             .filter_map(|(target, marked)| {
-                let by = self.who(&marked.by, marked.via.as_deref());
+                let by = self.who(&marked.by, marked.via.as_deref(), marked.at);
                 if let Some(note) = super::layer_refs::note(self.task, &target.to_string()) {
                     return Some(self.key_note(note, marked, by));
                 }
@@ -1010,7 +1015,7 @@ impl Reading<'_> {
         told.text
             .push_str(line.trim_start_matches('\n').trim_start_matches("- "));
         if let Some(dropped) = &step.dropped {
-            let by = self.who(&dropped.by, dropped.via.as_deref());
+            let by = self.who(&dropped.by, dropped.via.as_deref(), dropped.at);
             kept["discarded"] = json!(when(dropped.at));
             if let Some(by) = by {
                 kept["discarded_by"] = json!(by);
@@ -1117,7 +1122,7 @@ impl Reading<'_> {
         if let Some(by) = note
             .by
             .as_ref()
-            .and_then(|by| self.who(by, note.via.as_deref()))
+            .and_then(|by| self.who(by, note.via.as_deref(), note.at))
         {
             about.push(format!("by {by}"));
             kept["by"] = json!(by);
