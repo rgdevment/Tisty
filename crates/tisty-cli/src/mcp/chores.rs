@@ -847,6 +847,8 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         step.dropped = None;
     }
     let up_next = up_next_named(&state, &ticked);
+    let raised_again =
+        tisty_core::up_next::up_next_step(&state, &ticked).is_some_and(|step| !step.open());
     let mut said = match fresh.len() {
         0 => format!("Nothing new ticked on {:?}: ", task.title),
         n => format!("Ticked {n} step(s) on {:?}. ", task.title),
@@ -863,6 +865,10 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
     let parts = super::saying::open_parts(&state, id);
     said.push_str(&match (left, &up_next) {
+        (0, Some(up_next)) if raised_again => format!(
+            "None left unticked, but up next is {up_next:?}: set that right before \
+             `task_resolve`."
+        ),
         (0, _) if parts > 0 => format!(
             "None left here, but {parts} part(s) of yours are still open: say each done with \
              `task_resolve` as you finish it, or hand the person's to them with `task_edit_steps` \
@@ -1246,8 +1252,23 @@ fn vouch(mut store: Store, id: TaskId, task: &Task, wanted: &[String]) -> Result
 /// What comes next by its words: a step's text, or the title of the part up next on a mother.
 pub(super) fn up_next_named(state: &State, task: &Task) -> Option<String> {
     match tisty_core::up_next::up_next(state, task)?.what {
-        tisty_core::up_next::Ahead::Step(id) => task.step(id).map(|step| step.text.clone()),
+        // A ticked step comes up again only for the alert on it, which is what is left to do.
+        tisty_core::up_next::Ahead::Step(id) => task.step(id).map(|step| match step.open() {
+            true => step.text.clone(),
+            false => format!(
+                "{} (ticked; its {} comes first)",
+                step.text,
+                alert_word(state, task)
+            ),
+        }),
         tisty_core::up_next::Ahead::Part(id) => state.tasks.get(&id).map(|part| part.title.clone()),
+    }
+}
+
+fn alert_word(state: &State, task: &Task) -> &'static str {
+    match tisty_core::up_next::up_next(state, task).map(|one| one.why) {
+        Some(tisty_core::up_next::Why::OpenIssue) => "open issue",
+        _ => "failed PR",
     }
 }
 
