@@ -284,7 +284,7 @@ pub(crate) fn filed(paths: &Paths, asked: Option<Asked>, answer: Value) -> Value
     }
 }
 
-/// Records git could not be read for, by reason: each reason said once, with what lets the next reading look.
+/// Records git could not be read for, by reason and five at most each: each reason said once, with what lets the next reading look.
 pub(crate) fn unread_said(named: Vec<(String, &Unread)>) -> String {
     let mut by_why: BTreeMap<&Unread, Vec<String>> = BTreeMap::new();
     for (name, unread) in named {
@@ -293,7 +293,13 @@ pub(crate) fn unread_said(named: Vec<(String, &Unread)>) -> String {
     let ways: BTreeSet<&str> = by_why.keys().map(|one| one.way()).collect();
     let said: Vec<String> = by_why
         .iter()
-        .map(|(unread, names)| format!("{} ({})", names.join(", "), unread.why()))
+        .map(|(unread, names)| {
+            let mut shown: Vec<String> = names.iter().take(super::NAMED_AT_MOST).cloned().collect();
+            if names.len() > super::NAMED_AT_MOST {
+                shown.push(format!("and {} more", names.len() - super::NAMED_AT_MOST));
+            }
+            format!("{} ({})", shown.join(", "), unread.why())
+        })
         .collect();
     format!(
         " Git was not read for {}, so nothing here says whether that work is published; \

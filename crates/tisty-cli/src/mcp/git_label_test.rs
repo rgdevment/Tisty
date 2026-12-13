@@ -343,6 +343,14 @@ fn unread_said_groups_the_names_by_reason() {
 }
 
 #[test]
+fn unread_said_names_five_of_a_reason_and_counts_the_rest() {
+    let no_folder = Unread::NoFolder("github.com/o/r".into());
+    let said = unread_said((0..7).map(|n| (format!("PR {n}"), &no_folder)).collect());
+    assert!(said.contains("PR 4, and 2 more (no folder known"), "{said}");
+    assert!(!said.contains("PR 5"), "{said}");
+}
+
+#[test]
 fn filed_says_why_an_unread_pr_was_not_read() {
     let home = tempfile::tempdir().unwrap();
     let paths = Paths::new(home.path().join("data"), home.path().join("config"));
