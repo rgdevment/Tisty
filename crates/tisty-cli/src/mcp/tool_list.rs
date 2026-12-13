@@ -238,7 +238,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "body": { "type": "string", "description": "The proof: what you did and how you know it holds, why not, or what was not met" },
                     "branch": { "type": "string", "description": "`done`: branch the work is on, one line" },
                     "pr": { "type": "string", "description": "`done`: number or link of the PR where it landed" },
-                    "why": { "type": "string", "description": "`done`, after the unpublished-git refusal: why it is not this task's, <=500 chars; added to the proof" }
+                    "why": { "type": "string", "description": "`done`, on the second try after git showed work unpublished: why that is fine (not this task's, closed hours), <=500 chars; added to the proof" }
                 }),
                 &["outcome", "body"],
             )
@@ -252,15 +252,15 @@ fn doc_tools() -> Vec<Value> {
             "name": "doc_create",
             "title": "Create a new document",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Create a doc for lasting reference (tasks use `task_create`); search first with `workspace_search` and update an existing subject in place. The first line is the title; inline `#tags` tag it; a leading `---` block sets properties. Refused if a doc shares the subject, unless `anyway`. Returns its ID, folder, `print` and a link for the person.",
+            "description": "Create a doc for lasting reference (tasks use `task_create`); search first with `workspace_search` and update an existing subject in place. The first line is the title; `#tags` on their own line tag it; a leading `---` block sets properties. Refused if a doc shares the subject, unless `anyway`. Returns its ID, folder, `print` and a link for the person.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "body": { "type": "string" },
-                    "folder": { "type": "string", "description": "Omit for the Ideas sheet" },
+                    "body": { "type": "string", "description": "Whole Markdown doc, title first (<=64,000 chars)" },
+                    "folder": { "type": "string", "description": "Folder name, path or ID; left out, it sits in no folder. Ideas go on the Ideas sheet: `doc_edit` (`append`, `doc: \"Ideas\"`)" },
                     "page_of": { "type": "string", "description": "Parent doc ID" },
                     "translation_of": { "type": "string", "description": "Doc ID this translates" },
                     "lang": { "type": "string", "description": "BCP-47 tag" },
-                    "anyway": { "type": "boolean" }
+                    "anyway": { "type": "boolean", "description": "Create it even though a doc already has this subject" }
                 },
                 "required": ["body"]
             }))
@@ -460,11 +460,11 @@ fn record_field() -> Value {
             "kind": { "type": "string", "enum": ["pr", "issue", "pending"], "description": "Needed to file a new one" },
             "stage": { "type": "string", "enum": ["open", "failed", "fixed", "merged", "solved", "discarded"], "description": "failed, fixed, merged: PRs; solved: the rest" },
             "title": { "type": "string" },
-            "url": { "type": "string", "description": "Its PR or issue link" },
+            "url": { "type": "string", "description": "Its PR or issue link, as `https://github.com/owner/repo/pull/123`" },
             "ref": { "type": "string", "description": "To update one without `url`" },
             "repo": { "type": "string", "description": "`host/owner/name`, without `url`" },
             "branch": { "type": "string", "description": "A PR's branch; without `url`, a branch with no PR yet" },
-            "commit": { "type": "string", "description": "Full hash" }
+            "commit": { "type": "string", "description": "Full 40-character hash of the last commit on the PR's branch. One only on this computer is labeled so; one this computer's clone does not know is held once" }
         },
         "required": ["stage"]
     }));
