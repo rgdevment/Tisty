@@ -46,9 +46,9 @@ const toggled = async () => {
   await run.browser.pause(1000);
 };
 const eol = (text) => text.replaceAll("\r\n", "\n");
-const pastedInView = async () => {
+const pastedInView = async (words = DOCUMENT) => {
   await toggled();
-  await run.browser.execute((words) => navigator.clipboard.writeText(words), DOCUMENT);
+  await run.browser.execute((words) => navigator.clipboard.writeText(words), words);
   await run.browser.keys(["Control", "v"]);
   await run.browser.pause(500);
   await toggled();
@@ -86,6 +86,9 @@ describe("leaving the Markdown view tidies nothing", { concurrency: false }, () 
 
   // A task's page goes through the same view: the tanda 0 lost its empty steps there too.
   const TASK = "Tarea con pasos vacios";
+  // A task's title is not in its page's file, so the file is found by a line only the task's words carry.
+  const TASK_LAST = "Ultima linea de la tarea";
+  const TASK_DOCUMENT = DOCUMENT.replace(LAST, TASK_LAST);
   let task;
 
   it("pastes the document in the Markdown view of a task's description and leaves it", async () => {
@@ -98,19 +101,22 @@ describe("leaving the Markdown view tidies nothing", { concurrency: false }, () 
       await description.waitForClickable({ timeout: SLOW });
       await description.click();
     });
-    await pastedInView();
-    // The title alone was saved before the paste; the wait lets the paste's save land before the file is read.
-    await run.browser.pause(3000);
-    task = eol((await savedMarkdown(run.home, TASK)).text);
-    assert.ok(task.includes(DOCUMENT), `the task's file is not the pasted words:\n${task}`);
+    await pastedInView(TASK_DOCUMENT);
+    task = eol((await savedMarkdown(run.home, TASK_LAST)).text);
+    assert.ok(task.includes(TASK_DOCUMENT), `the task's file is not the pasted words:\n${task}`);
   });
 
-  it("changes only the line edited when the last line is written in the Markdown view", async () => {
+  it("changes only the letter written when the task's page is edited in the Markdown view", async () => {
     await toggled();
     await run.browser.keys(["Control", "End"]);
-    await keyed(run.browser, "!");
+    await keyed(run.browser, "Q");
     await toggled();
-    const saved = eol((await savedMarkdown(run.home, `${LAST}!`)).text);
-    assert.equal(saved, task.replace(LAST, `${LAST}!`), `more than the edited line changed:\n${saved}`);
+    await run.browser.pause(1000);
+    const saved = eol((await savedMarkdown(run.home, TASK_LAST)).text);
+    // Wherever the end of the view falls, the file differs from the one before by that one letter and nothing else.
+    let at = 0;
+    while (at < task.length && saved[at] === task[at]) at += 1;
+    assert.equal(saved.length, task.length + 1, `the file did not take exactly one letter:\n${saved}`);
+    assert.equal(`${saved.slice(0, at)}${saved.slice(at + 1)}`, task, `more than the letter changed:\n${saved}`);
   });
 });
