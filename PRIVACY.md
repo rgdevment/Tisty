@@ -408,7 +408,7 @@ on their own are described in their own sections.
 | **What it sends** | The headers a request cannot avoid, and a user agent that says `tisty/<version>` — the same thing the download itself would reveal. No identifier, no store, no task, no name |
 | **How often** | When Tisty opens; while it runs, once a day has passed since the last answer, looked for every six hours; and at once when a sync meets a computer on a newer Tisty |
 | **Timeout** | 5 seconds |
-| **If it fails** | Nothing is said. If the file or its signature cannot be fetched, nothing is recorded, so it asks again at the next six-hourly look while Tisty stays open. If both arrive but do not verify — a cache on the way can hand back a stale pair — it asks for both once more with `?at=<now>` added, so no cache answers, and gives up there until the next day or the next time Tisty opens |
+| **If it fails** | Nothing is said. If the file or its signature cannot be fetched, nothing is recorded, so a later six-hourly look asks again, as the row above says, while Tisty stays open. If both arrive but do not verify — a cache on the way can hand back a stale pair — it asks for both once more with `?at=<now>` added, so no cache answers, and gives up there until the next day or the next time Tisty opens |
 
 The file it downloads contains version numbers and nothing else — no address, so
 nothing that arrives from it can send you anywhere. It sits in a branch of its

@@ -73,7 +73,7 @@ The **Agents** folder keeps your agents' rules, skills and memory as documents. 
 
 ## The agents you connect
 
-**Settings › Agents › Connected** reads your agents' settings files on this computer, to show how each one stands, and writes Tisty's own entry and hooks only when you click. Tisty's hooks read the step an agent takes, never the conversation, and keep only marks.
+**Settings › Agents › Connected** reads your agents' settings files on this computer, to show how each one stands, and writes Tisty's own entry and hooks only when you click. Tisty's hooks read the step an agent takes, not the conversation: in Codex and Copilot CLI they look at each message you send only to find a skill's name. They keep, on this computer, marks and the lines that measure your hooks and skills, for up to 30 days.
 
 [Which files, when and what for](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-agents-you-connect) · [The door you open for an agent](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-door-you-can-open-for-an-assistant).
 

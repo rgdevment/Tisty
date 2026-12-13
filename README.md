@@ -122,8 +122,8 @@ are in the [Agents and MCP guide](https://www.tisty.app/docs/agents-and-mcp/).
 Tisty runs a Rust core inside a native Tauri window, with plain `.md` files and
 an append-only JSONL log on your disk and a SQLite cache to read them fast.
 There is no AI inside, no account and no telemetry, and you close the local MCP
-door whenever you like with **Stop it**. Unasked, Tisty checks for a signed new
-version, saying only which one it runs; syncing and shared documents add checks
+door whenever you like with **Stop it**. Unasked, Tisty checks for a new version,
+saying only which one it runs; syncing and shared documents add checks
 of their own. [PRIVACY.md](PRIVACY.md),
 [SECURITY.md](SECURITY.md) and [TERMS.md](TERMS.md) spell it out, including the
 parts that aren't reassuring.

@@ -73,7 +73,7 @@ La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como d
 
 ## Los agentes que conectas
 
-**Configuración › Agentes › Conectados** lee los archivos de ajustes de tus agentes en este equipo, para mostrar cómo está cada uno, y escribe la entrada y los hooks de Tisty solo cuando haces clic. Los hooks de Tisty leen el paso que da un agente, nunca la conversación, y solo guardan marcas.
+**Configuración › Agentes › Conectados** lee los archivos de ajustes de tus agentes en este equipo, para mostrar cómo está cada uno, y escribe la entrada y los hooks de Tisty solo cuando haces clic. Los hooks de Tisty leen el paso que da un agente, no la conversación: en Codex y Copilot CLI miran cada mensaje que envías solo para buscar el nombre de una skill. Guardan en este equipo marcas y las líneas que miden tus hooks y skills, hasta 30 días.
 
 [Qué archivos, cuándo y para qué](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-agents-you-connect) · [La puerta que le abres a un agente](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-door-you-can-open-for-an-assistant).
 
