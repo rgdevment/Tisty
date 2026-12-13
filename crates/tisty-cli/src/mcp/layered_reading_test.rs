@@ -415,6 +415,40 @@ fn pull_requests_read_failed_first_then_open_fixed_and_the_closed_last() {
 }
 
 #[test]
+fn a_pull_request_moved_open_failed_fixed_reads_as_failed_before_and_still_open() {
+    let mut tale = Tale::new();
+    let pr = tale.pr("Export", RecordStage::Open);
+    for stage in [RecordStage::Failed, RecordStage::Fixed] {
+        tale.push(Op::RecordStage {
+            id: tale.id,
+            d: tisty_core::event::Restage {
+                record: pr,
+                stage,
+                why: None,
+                branch: None,
+                commit: None,
+            },
+        });
+    }
+    tale.branch("Side", RecordStage::Fixed);
+
+    let (told, whole) = tale.room().index();
+
+    assert!(
+        told.contains("[fixed (failed before, open)] Export"),
+        "{told}"
+    );
+    assert!(told.contains("[fixed, branch, no PR] Side"), "{told}");
+    let export = whole["prs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["title"] == "Export")
+        .unwrap();
+    assert_eq!(export["stage"], "fixed", "{whole}");
+}
+
+#[test]
 fn the_index_tells_a_record_without_a_link_as_a_branch_never_as_an_open_pull_request() {
     let mut tale = Tale::new();
     let step = tale.step("Build it");
@@ -763,6 +797,9 @@ fn a_task_without_a_page_tells_no_document() {
 
 #[test]
 fn the_worst_index_stays_within_eight_thousand_characters_and_never_cuts_the_state() {
+    // A served index always knows its client, so the writers are named as an assistant, not as
+    // you; set here, the count no longer hangs on which test named the client first.
+    super::super::jsonrpc::speaking_as("claude-code");
     let mut tale = Tale::new();
     tale.describe(&"d".repeat(5_000));
     let state = format!("{}END-OF-STATE", "s".repeat(2_980));
@@ -1639,4 +1676,133 @@ fn a_note_id_is_no_ref_for_a_mark() {
     let note = note_ids(&room)[0].to_string();
 
     assert!(Refs::of(room.task()).find(room.task(), &note).is_none());
+}
+
+impl Tale {
+    fn pr_on(&mut self, step: Ulid, number: u64, stage: RecordStage) {
+        self.record_as(RecordAdd {
+            step: Some(step),
+            url: Some(format!("https://github.com/o/r/pull/{number}")),
+            ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "A PR", stage)
+        });
+    }
+}
+
+#[test]
+fn an_open_step_whose_only_pr_merged_says_so() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Merged);
+    let (told, whole) = tale.room().index();
+
+    assert!(told.contains("(its PR merged)"), "{told}");
+    assert_eq!(line(&whole, "Ship it now")["prs_closed"], "merged");
+}
+
+#[test]
+fn an_open_step_whose_only_pr_was_discarded_says_so() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Discarded);
+    let (told, whole) = tale.room().index();
+
+    assert!(told.contains("(its PR discarded)"), "{told}");
+    assert_eq!(line(&whole, "Ship it now")["prs_closed"], "discarded");
+}
+
+#[test]
+fn an_open_step_with_a_merged_and_a_discarded_pr_says_closed() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Merged);
+    tale.pr_on(step, 2, RecordStage::Discarded);
+    let (told, whole) = tale.room().index();
+
+    assert!(told.contains("(its PRs merged or discarded)"), "{told}");
+    assert_eq!(line(&whole, "Ship it now")["prs_closed"], "closed");
+}
+
+#[test]
+fn an_open_step_with_an_open_pr_among_its_merged_ones_says_nothing() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Open);
+    tale.pr_on(step, 2, RecordStage::Merged);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("its PR"), "{told}");
+    assert!(line(&whole, "Ship it now").get("prs_closed").is_none());
+}
+
+#[test]
+fn a_ticked_step_with_a_merged_pr_says_nothing() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Merged);
+    tale.done(step);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("its PR"), "{told}");
+    assert!(line(&whole, "Ship it now").get("prs_closed").is_none());
+}
+
+#[test]
+fn a_branch_with_no_pr_adds_no_closed_mark() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.record_as(RecordAdd {
+        step: Some(step),
+        branch: Some("feat/x".into()),
+        ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "X", RecordStage::Merged)
+    });
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("its PR"), "{told}");
+    assert!(line(&whole, "Ship it now").get("prs_closed").is_none());
+}
+
+#[test]
+fn an_open_step_naming_a_pr_no_record_holds_asks_to_file_it() {
+    let mut tale = Tale::new();
+    tale.step("Mergear PR #430");
+    let (told, whole) = tale.room().index();
+
+    assert!(
+        told.contains(
+            "(names PR #430 with no record: file it with `task_note` `record` on this step)"
+        ),
+        "{told}"
+    );
+    assert_eq!(
+        line(&whole, "Mergear PR #430")["unrecorded_prs"],
+        json!([430])
+    );
+}
+
+#[test]
+fn a_pr_record_anywhere_in_the_task_clears_the_names_mark() {
+    let mut tale = Tale::new();
+    tale.step("Mergear PR #430");
+    let other = tale.step("Another one");
+    tale.pr_on(other, 430, RecordStage::Open);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("with no record"), "{told}");
+    assert!(
+        line(&whole, "Mergear PR #430")
+            .get("unrecorded_prs")
+            .is_none()
+    );
+}
+
+#[test]
+fn a_bare_number_or_a_ticked_step_never_gets_the_names_mark() {
+    let mut tale = Tale::new();
+    tale.step("Revisar #123");
+    let done = tale.step("Mergear PR #430 ya");
+    tale.done(done);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("with no record"), "{told}");
+    assert!(line(&whole, "Revisar #123").get("unrecorded_prs").is_none());
 }

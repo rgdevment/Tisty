@@ -2604,6 +2604,44 @@ fn one_call_says_where_things_stand_before_anything_is_asked_for() {
 }
 
 #[test]
+fn resuming_writes_no_event_and_changes_no_print() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let task = served.person().id_of("algo mio");
+    served.call(
+        "doc_create",
+        serde_json::json!({ "body": "# Acta\n\nlo que se hablo." }),
+    );
+    let store = served.home.path().join("data").join("store");
+    let print_of_task = || {
+        let read = served.call(
+            "workspace_read",
+            serde_json::json!({ "task": task.to_string() }),
+        );
+        // The print comes as `hash.seconds`; the seconds are only when it was read.
+        let print = read["result"]["structuredContent"]["print"].as_str();
+        let print = print.expect("a task read hands back its print");
+        print.split('.').next().unwrap().to_string()
+    };
+    let events_before = tisty_core::store::read_all(&store).unwrap().len();
+    let print_before = print_of_task();
+
+    served.call("workspace_resume", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
+
+    assert_eq!(
+        tisty_core::store::read_all(&store).unwrap().len(),
+        events_before,
+        "resuming must leave no event in the log"
+    );
+    assert_eq!(
+        print_of_task(),
+        print_before,
+        "resuming moved the task's print"
+    );
+}
+
+#[test]
 fn a_task_that_comes_back_every_month_reaches_the_agent_on_its_day() {
     let served = Served::new();
     served.person().lets_the_agent_in();
@@ -2734,7 +2772,9 @@ fn asking_again_lists_each_moved_item_as_a_line_of_the_text_alone() {
     );
     assert!(lines[1].ends_with("by the person"), "{said}");
     assert!(
-        said.contains("This was a replay: your seen-mark stays where it was."),
+        said.contains(
+            "This was a replay: nothing was remembered, so your next call without `since` still tells what moved since your last call without it."
+        ),
         "{said}"
     );
 }
@@ -4588,8 +4628,8 @@ fn a_folder_is_refused_a_name_that_would_not_fit_the_rail_or_an_icon_that_does_n
         drawn["result"]["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("home"),
-        "the refusal has to teach a name that works: {drawn}"
+            .contains("icons/<family or word>"),
+        "the refusal has to say where to find a name that works: {drawn}"
     );
 }
 
@@ -7391,19 +7431,19 @@ fn read_tells_a_part_an_agent_said_done_as_waiting_on_the_person() {
                 ("Docs", "done", &none),
                 ("Gates", "said", &said_done),
                 ("Rank", "todo", &none),
-                ("Tests", "doing", &said_not),
+                ("Tests", "said", &said_not),
             ],
             "{read}"
         );
         for line in [
             format!("- part {} [todo] Rank", part("Rank")),
             format!(
-                "- part {} [said] Gates — said done, waiting on the person",
+                "- part {} [said done] Gates — said done, waiting on the person",
                 part("Gates")
             ),
             format!("- part {} [done] Docs", part("Docs")),
             format!(
-                "- part {} [doing] Tests — said not doing, waiting on the person",
+                "- part {} [said not doing] Tests — said not doing, waiting on the person",
                 part("Tests")
             ),
         ] {
@@ -9816,4 +9856,48 @@ fn five_tasks_moved_come_at_a_time_and_none_is_lost_across_the_pages() {
 
     let wanted: Vec<String> = (0..12).map(|n| format!("chore {n:02}")).collect();
     assert_eq!(heard, wanted);
+}
+
+#[test]
+fn a_folder_icon_that_does_not_exist_is_refused_naming_the_nearest() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let drawn = served.call(
+        "doc_organize",
+        serde_json::json!({ "action": "create_folder", "name": "Casa", "icon": "hom" }),
+    );
+    let said = drawn["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(said.contains("Near it:") && said.contains("home"), "{said}");
+    assert!(said.contains("icons/<family or word>"), "{said}");
+}
+
+#[test]
+fn an_unknown_icon_in_a_body_stays_a_word_and_the_answer_names_the_nearest() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let made = served.call(
+        "doc_create",
+        serde_json::json!({ "body": "# Pets\n\n::dgo:: Rina and ::dog:: and ::dgo::" }),
+    );
+    assert_ne!(made["result"]["isError"], true, "{made}");
+    let said = made["result"]["content"][0]["text"].as_str().unwrap();
+    let note = "No icon is called `dgo`, so it stays a word; near it: dog";
+    assert_eq!(said.matches(note).count(), 1, "{said}");
+    assert_eq!(
+        made["result"]["structuredContent"]["unknown_icons"],
+        serde_json::json!(["dgo"]),
+        "{made}"
+    );
+}
+
+#[test]
+fn a_body_with_only_known_icons_has_no_icon_note() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let made = served.call(
+        "doc_create",
+        serde_json::json!({ "body": "# Pets\n\n::dog:: Rina" }),
+    );
+    let said = made["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(!said.contains("No icon is called"), "{said}");
 }
