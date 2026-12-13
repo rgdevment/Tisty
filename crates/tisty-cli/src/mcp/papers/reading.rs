@@ -672,6 +672,17 @@ pub(super) fn by_parts(
         past,
     } = reading;
     match part_asked(body, args)? {
+        Part::PastEnd { from, last } => {
+            kept_of.insert("body".into(), json!(""));
+            kept_of.insert("from".into(), json!(from));
+            kept_of.insert("past_end".into(), json!(true));
+            kept_of.insert("last".into(), json!(last));
+            kept_of.insert("whole".into(), json!(false));
+            let said =
+                format!("The page ends at line {last}, so there is nothing from line {from} on.");
+            kept_of.insert("said".into(), json!(said));
+            Ok(mirrored(format!("{warned}{said}"), Value::Object(kept_of)))
+        }
         Part::Outline => {
             kept_of.insert("whole".into(), json!(false));
             let all = tisty_core::docs::outlined(body);
@@ -748,12 +759,37 @@ pub(super) fn by_parts(
                     }
                 };
             }
+            more += &section_over_lines(args, &mut kept_of);
             Ok(mirrored(
                 format!("{warned}{part}{more}"),
                 Value::Object(kept_of),
             ))
         }
     }
+}
+
+fn section_over_lines(args: &Value, kept_of: &mut serde_json::Map<String, Value>) -> String {
+    let aside: Vec<&str> = ["from", "to"]
+        .into_iter()
+        .filter(|key| args.get(*key).is_some_and(|one| !one.is_null()))
+        .collect();
+    if args.get("section").is_none_or(Value::is_null) || aside.is_empty() {
+        return String::new();
+    }
+    kept_of.insert("left_aside".into(), json!(aside));
+    format!(
+        "\n\n(`section` names this part, so {} {} left aside. To read by lines, send `from` and \
+         `to` without `section`.)",
+        aside
+            .iter()
+            .map(|key| format!("`{key}`"))
+            .collect::<Vec<_>>()
+            .join(" and "),
+        match aside.len() {
+            1 => "was",
+            _ => "were",
+        }
+    )
 }
 
 fn unchanged(

@@ -50,7 +50,7 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_resume",
             "title": "Resume workspace state and changes",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks you worked on, and a `cursor`. Writes nothing but your seen-mark. `since` instead replays what moved after an earlier `cursor`, instant or day, your own changes too, and leaves the seen-mark where it was. Refused for a `since` that is not a cursor, an instant with its offset or a day. Open items with `workspace_read`; find others with `workspace_search`.",
+            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks you worked on, and a `cursor`. Read-only: it changes no task or doc, and only remembers, for this client, where you last looked, so the next call tells what moved since. `since` instead replays what moved after an earlier `cursor`, instant or day, your own changes too, without the overview, and remembers nothing. Refused for a `since` that is not a cursor, an instant with its offset or a day. Open items with `workspace_read`; find others with `workspace_search`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "since": { "type": "string", "description": "Earlier `cursor`, RFC 3339 time or YYYY-MM-DD day" }
@@ -111,7 +111,7 @@ fn workspace_tools() -> Vec<Value> {
                     "version": { "type": "string" },
                     "links": { "type": "string", "enum": ["cite", "mention", "structure", "tag", "uses", "all"] },
                     "table": table_ref_field(),
-                    "limit": { "type": "integer" }
+                    "limit": { "type": "integer", "description": "links: neighbours (default 50, max 100); trail, versions: latest entries (default and max 40)" }
                 }
             }))
         }),
@@ -124,7 +124,7 @@ fn workspace_tools() -> Vec<Value> {
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Default `rules`" },
                     "topic": { "type": "string", "description": "Basics, tasks, documents, tidying, ideas, `tasks/<section>`, a recipe (plan, catch-up, tidy), a `tisty-*` skill or its short name (handoff), all; help: a page" },
-                    "lang": { "type": "string", "enum": ["en", "es"] }
+                    "lang": { "type": "string", "enum": ["en", "es"], "description": "Language of `markdown` and `help`; the rules come in English" }
                 }
             }))
         }),
@@ -137,7 +137,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_create",
             "title": "Create one or more tasks",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting reference goes in `doc_create`, and a task that exists changes through `task_update`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past or an unknown list without `new_list`; more than 32 `tasks` writes none. Returns each ID, its list (the inbox if none) and a link for the person; tags it #agent.",
+            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting reference goes in `doc_create`, and a task that exists changes through `task_update`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past or an unknown list without `new_list`; more than 32 `tasks` writes none; a past `deadline` is kept and said overdue. Returns each ID, its list (the inbox if none) and a link for the person; adds #agent to its tags.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "title": { "type": "string", "description": "Short name of the task" },
@@ -220,7 +220,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "body": { "type": "string", "description": "The note, <=4,000 chars; a path or command in backticks reads back whole; with a new `record`, its first line is the title unless `record.title` is sent" },
                     "replaces": { "type": "string", "description": "`add`: ID of an earlier agent note this supersedes" },
                     "note": { "type": "string", "description": "`reword`: ID of a note you wrote through this client, from `workspace_read`" },
-                    "step": { "type": "string", "description": "`add`: ref or text of the step it is about" },
+                    "step": { "type": "string", "description": "`add`: ref or text of the step it is about; unless `important`, the note reads that step as begun" },
                     "important": { "type": "boolean", "description": "`add`: a decision, block or must-know; the task's index lists it" },
                     "record": record_field()
                 }),
@@ -231,7 +231,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_resolve",
             "title": "Propose task completion or cancellation",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Propose how a task ends, for the person to confirm in the window. Use it once your work on a task is finished or should stop; a finding that does not end it goes in `task_note`, and a change to the task in `task_update`. `done` and `not_doing` file `body` as a journal note and mark the open task said done, still open until they decide; `reopen` asks them to reopen a closed task (on an open one this client marked, it takes the mark back); `withdraw` takes back a mark given through this client on this computer while the task is open, keeping `body` as a note. It never closes, deletes or reopens anything itself. Refused, writing nothing: `done` or `not_doing` while a mark already waits on it or another session leads it; `done` while a step is neither ticked nor discarded, an agent part is open, a pending item is open or a PR failed; `done` the first time local git shows a record's work unpublished (send `why` to go on); `not_doing` on a repeating task; `reopen` on a repeating or dropped task, or one asked already; `withdraw` with no mark of yours. Returns its `open` state and, but on `withdraw`, a link for the person; on `done` also what is not published yet, with the git labels read.",
+            "description": "Propose how a task ends, for the person to confirm in the window. Use it once your work on a task is finished or should stop; a finding that does not end it goes in `task_note`, and a change to the task in `task_update`. `done` and `not_doing` file `body` as a journal note and mark the open task said done, still open until they decide; `reopen` asks them to reopen a closed task (on an open one this client marked, it takes the mark back); `withdraw` takes back a mark given through this client on this computer while the task is open, keeping `body` as a note. It never closes, deletes or reopens anything itself. Refused, writing nothing: `done` or `not_doing` while a mark already waits on it or another session leads it; `done` while a step is neither ticked nor discarded, an agent part is open, a pending item is open or a PR failed; `done` the first time local git shows a record's work unpublished, read only where Tisty knows the repo's folder on this computer (send `why` to go on; with no folder known, the answer says git was not read); `not_doing` on a repeating task; `reopen` on a repeating or dropped task, or one asked already; `withdraw` with no mark of yours. Returns its `open` state and, but on `withdraw`, a link for the person; on `done` also what is not published yet, with the git labels read.",
             "inputSchema": on_a_task(
                 json!({
                     "outcome": { "type": "string", "enum": ["done", "not_doing", "reopen", "withdraw"], "description": "`done` finished; `not_doing` should not be done; `reopen` a closed one fell short; `withdraw` take back the mark this client gave" },
@@ -363,7 +363,7 @@ fn file_tools() -> Vec<Value> {
     vec![json!({
         "name": "file_transfer",
         "title": "Attach, import, or export local files",
-        "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
+        "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": true },
         "description": "Copy files between Tisty and this computer: the only tool for local paths, and only under Downloads, Documents, Pictures, Desktop or temp. Use it when a file on disk is the source or the target; text you already hold goes in with `doc_create` or `doc_edit`. `attach` copies any file (<=650 MB) onto an open task's journal, as a note, or onto a doc's end. `import_doc` makes a doc from one `.md` file and the local files it links (title: `title`, else its heading, else the file name); an exported task page instead replaces its task's page. `export_doc` copies a doc, its pages and files into a new subfolder of `path` named after it, and changes nothing in Tisty. Refused, writing nothing: a path outside those folders or missing; `attach` with both or neither of `task` and `doc`, on a closed task, a locked or put-away doc, or a file whose bytes belie its extension; `import_doc` of a file that is not UTF-8 markdown or is too long, or whose subject a doc already has, unless `anyway`; `export_doc` into a folder that already holds that subfolder. Returns what went where: the note or doc, the file's label, or the folder written.",
         "inputSchema": shaped(json!({
             "properties": {

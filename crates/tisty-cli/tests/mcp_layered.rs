@@ -3413,11 +3413,27 @@ fn only_takes_corrections_and_only_with_a_trail() {
     );
     assert!(other.contains("\"corrections\" alone"), "{other}");
 
-    let bare = talk.refused(
+    // Without `view`, `only` can mean nothing but the trail, and is read so.
+    let bare = talk.call(
         "workspace_read",
         json!({ "task": task, "only": "corrections" }),
     );
-    assert!(bare.contains("`only` filters a task's trail"), "{bare}");
+    let read_as = shown(&bare)["read_as"].as_array().unwrap();
+    assert!(
+        read_as
+            .iter()
+            .any(|one| one == "`only` with `view: \"trail\"`"),
+        "{bare}"
+    );
+    assert_eq!(shown(&bare)["only"], "corrections", "{bare}");
+    assert_eq!(shown(&bare)["corrections"], 0, "{bare}");
+
+    // Beside another view it still says where it belongs.
+    let carded = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "view": "card", "only": "corrections" }),
+    );
+    assert!(carded.contains("`only` filters a task's trail"), "{carded}");
 }
 
 #[test]
@@ -3661,6 +3677,56 @@ fn says_done_and_takes_it_back(talk: &mut Connection, task: &str) {
     }
 }
 
+fn notes_of(said: &Value) -> Vec<String> {
+    told(said)
+        .lines()
+        .filter_map(|one| one.split("noted: ").nth(1))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn a_limit_takes_that_many_of_the_latest_and_a_cursor_pages_back_without_overlap() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    for n in 1..=14 {
+        person.notes(id, &format!("note {n:02}"));
+    }
+    let mut talk = served.connect();
+    let task = id.to_string();
+
+    let first = trail_of(&mut talk, &task, json!({ "limit": 6 }));
+    assert_eq!(
+        shown(&first)["trail"].as_array().unwrap().len(),
+        6,
+        "{first}"
+    );
+    assert_eq!(shown(&first)["trail_earlier"], 9, "{first}");
+    assert_eq!(shown(&first)["trail_cursor"], 6, "{first}");
+    let latest = notes_of(&first);
+    assert_eq!(latest.len(), 6, "{latest:?}");
+    assert!(latest[0].starts_with("note 09"), "{latest:?}");
+    assert!(latest[5].starts_with("note 14"), "{latest:?}");
+
+    let second = trail_of(&mut talk, &task, json!({ "limit": 6, "cursor": 6 }));
+    assert_eq!(
+        shown(&second)["trail"].as_array().unwrap().len(),
+        6,
+        "{second}"
+    );
+    assert_eq!(shown(&second)["trail_later"], 6, "{second}");
+    assert_eq!(shown(&second)["trail_earlier"], 3, "{second}");
+    assert_eq!(shown(&second)["trail_cursor"], 12, "{second}");
+    let before = notes_of(&second);
+    assert_eq!(before.len(), 6, "{before:?}");
+    assert!(before[0].starts_with("note 03"), "{before:?}");
+    assert!(before[5].starts_with("note 08"), "{before:?}");
+    for one in &before {
+        assert!(!latest.contains(one), "{one}");
+    }
+}
+
 #[test]
 fn a_trail_tells_the_word_that_it_is_done_and_the_word_taken_back() {
     let served = Served::new();
@@ -3726,4 +3792,147 @@ fn only_corrections_lists_the_word_taken_back_and_a_part_counts_it_as_listed() {
     assert_eq!(counted, listed, "{said}");
     let line = told(&said);
     assert!(line.contains("1 correction(s)"), "{line}");
+}
+
+#[test]
+fn a_limit_is_cut_to_forty_and_a_zero_limit_reads_one() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    for n in 1..=50 {
+        person.notes(id, &format!("note {n:02}"));
+    }
+    let mut talk = served.connect();
+    let task = id.to_string();
+
+    let many = trail_of(&mut talk, &task, json!({ "limit": 500 }));
+    assert_eq!(
+        shown(&many)["trail"].as_array().unwrap().len(),
+        40,
+        "{many}"
+    );
+    assert_eq!(shown(&many)["trail_earlier"], 11, "{many}");
+    assert_eq!(shown(&many)["trail_cursor"], 40, "{many}");
+
+    let none = trail_of(&mut talk, &task, json!({ "limit": 0 }));
+    assert_eq!(shown(&none)["trail"].as_array().unwrap().len(), 1, "{none}");
+    assert_eq!(shown(&none)["trail_earlier"], 50, "{none}");
+    assert_eq!(shown(&none)["trail_cursor"], 1, "{none}");
+    assert!(told(&none).contains("note 50"), "{}", told(&none));
+}
+
+#[test]
+fn a_limit_also_holds_for_the_corrections_only_and_for_the_trail_of_a_step() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    sets_things_right(&mut talk, &task);
+
+    let all = trail_of(&mut talk, &task, json!({ "only": "corrections" }));
+    assert_eq!(shown(&all)["trail"].as_array().unwrap().len(), 3, "{all}");
+    let latest = shown(&all)["trail"][2]["chapter"].clone();
+
+    let some = trail_of(
+        &mut talk,
+        &task,
+        json!({ "only": "corrections", "limit": 2 }),
+    );
+    assert_eq!(shown(&some)["only"], "corrections", "{some}");
+    let kept = shown(&some)["trail"].as_array().unwrap();
+    assert_eq!(kept.len(), 2, "{some}");
+    assert_eq!(kept[1]["chapter"], latest, "{some}");
+    assert_eq!(shown(&some)["trail_earlier"], 1, "{some}");
+    assert_eq!(shown(&some)["trail_cursor"], 2, "{some}");
+
+    let older = trail_of(
+        &mut talk,
+        &task,
+        json!({ "only": "corrections", "limit": 2, "cursor": 2 }),
+    );
+    let rest = shown(&older)["trail"].as_array().unwrap();
+    assert_eq!(rest.len(), 1, "{older}");
+    assert_eq!(rest[0], shown(&all)["trail"][0], "{older}");
+    assert!(shown(&older).get("trail_earlier").is_none(), "{older}");
+
+    let step = proposed(&mut talk, "Another plan");
+    let two = step_ref(&served, &step, 0);
+    worked_on(&mut talk, &step, &two);
+
+    let whole = trail_of(&mut talk, &step, json!({ "ref": two }));
+    assert_eq!(chapters_of(&whole).len(), 10, "{whole}");
+
+    let part = trail_of(&mut talk, &step, json!({ "ref": two, "limit": 3 }));
+    assert_eq!(chapters_of(&part), ["wrote", "marked", "ticked"], "{part}");
+    assert_eq!(shown(&part)["trail_earlier"], 7, "{part}");
+    assert_eq!(shown(&part)["trail_cursor"], 3, "{part}");
+}
+
+#[test]
+fn a_plain_note_on_a_todo_step_says_it_now_reads_as_begun() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Started it", "step": "one" }),
+    );
+
+    assert!(
+        told(&said).contains("It is on the step \"one\", which now reads as begun."),
+        "{said}"
+    );
+    assert_eq!(shown(&said)["step_begun"], true, "{said}");
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert!(told(&read).contains("[doing] one"), "{read}");
+}
+
+#[test]
+fn an_important_note_on_a_todo_step_leaves_it_not_begun() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Decided: wait for the API",
+            "step": "one", "important": true,
+        }),
+    );
+
+    assert!(
+        told(&said).contains(
+            "It is on the step \"one\", which stays not begun: an important note does not start it."
+        ),
+        "{said}"
+    );
+    assert!(shown(&said).get("step_begun").is_none(), "{said}");
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert!(told(&read).contains("[todo] one"), "{read}");
+}
+
+#[test]
+fn a_note_on_a_step_already_under_way_says_neither() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Started it", "step": "one" }),
+    );
+
+    for important in [false, true] {
+        let said = talk.call(
+            "task_note",
+            json!({
+                "action": "add", "task": task, "body": "More on it", "step": "one",
+                "important": important,
+            }),
+        );
+        let text = told(&said);
+        assert!(text.contains("It is on the step \"one\"."), "{said}");
+        assert!(!text.contains("begun"), "{said}");
+        assert!(shown(&said).get("step_begun").is_none(), "{said}");
+    }
 }
