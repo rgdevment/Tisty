@@ -173,7 +173,7 @@ El índice es la lectura con que empieza. Desde ahí, el agente pide solo lo que
 
 - `ref` abre un paso, o una nota entera por su id. Un paso trae su página, sus notas y, al final, su propio historial en `trail`: quién lo planeó, lo marcó, lo descartó o lo dio por hecho, y cada etapa por la que pasaron sus registros, con cuándo. Lo que no cupo se cuenta en `trail_earlier`.
 - `view: "trail"` con ese `ref` trae el historial entero del paso, notas incluidas. Sin `ref`, el de toda la tarea. `only: "corrections"` deja solo lo corregido.
-- `full: true` trae todas las páginas y el historial entero de una vez, mucho más largo que el índice: solo cuando necesita casi todas las páginas.
+- `full: true` suma las páginas de los pasos, primero las más útiles, y el historial, con la respuesta entera en 12 000 caracteres o en `chars` hasta 40 000. Hasta 25 páginas que no caben se nombran con su `ref` y su tamaño, y las demás se cuentan. Solo cuando necesita casi todas las páginas.
 - En una madre, el `ref` de un paso o registro de una parte se rechaza y nombra la parte donde leerlo.
 
 **La ficha de un documento**

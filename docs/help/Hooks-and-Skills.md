@@ -637,10 +637,10 @@ It goes to the last thing it left, not another agent's. To carry on with what an
 Tisty removes by itself the copies it left in your agents' folders, except those you changed.
 
 **They are not the ready-made requests.**
-Tisty also hands your agent [eight requests](Agents-and-MCP#ready-made-requests-and--mentions) used as commands, like `/mcp__tisty__pick_up`.
+Tisty also hands your agent [nine requests](Agents-and-MCP#ready-made-requests-and--mentions) used as commands, like `/mcp__tisty__pick_up`.
 
 - You type a request. Your agent picks a skill when you talk to it in your own words.
-- They do the same work, except one: the `tidy` request (or its old name, `consolidate`) tidies what Tisty keeps, while the `tisty-consolidate` skill tidies one document you name.
+- They do the same work, with one difference in names: the `tidy` request tidies what Tisty keeps, and `consolidate` runs the `tisty-consolidate` skill, which tidies one document you name.
 
 **They are not documents of yours.**
 They live inside the app, not in your store:

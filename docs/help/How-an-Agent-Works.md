@@ -170,7 +170,7 @@ The index is the read to start with. From it, the agent asks only for what it ne
 
 - `ref` opens one step, or one note whole by its id. A step brings its page, its notes and, at the end, its own history in `trail`: who planned it, ticked it, discarded it or said it done, and each stage its records went through, with when. What did not fit is counted in `trail_earlier`.
 - `view: "trail"` with that `ref` brings the step's whole history, notes included. Without `ref`, the whole task's. `only: "corrections"` keeps only what was set right.
-- `full: true` brings every page and the whole history at once, far larger than the index: only when it needs most pages.
+- `full: true` adds the step pages, the most useful first, and the history, the whole answer within 12,000 characters or `chars` up to 40,000. Up to 25 pages that do not fit are named with their `ref` and size, and the rest are counted. Only when it needs most pages.
 - On a mother, the `ref` of a part's step or record is refused, naming the part to read it on.
 
 **A document's card**
