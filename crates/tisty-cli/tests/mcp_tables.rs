@@ -755,3 +755,33 @@ fn a_patch_quoting_a_task_address_as_sent_matches_the_link_the_document_keeps() 
     assert!(after.contains(&format!("tisty:task/{task}")), "{after}");
     assert!(!after.contains("tisty://task?id="), "{after}");
 }
+
+#[test]
+fn a_cell_holding_an_escaped_pipe_is_set_by_the_returned_call_without_doubling_the_escape() {
+    let served = Served::new();
+    let doc = served
+        .wrote("# T\n\n| Nombre | Nota |\n| --- | --- |\n| Ana | a \\| b |\n| Luis | `x|y` |\n");
+    let before = served.body(&doc);
+
+    let refused = patched(
+        &served,
+        &doc,
+        json!({ "old": "a \\| b", "content": "c \\| b" }),
+    );
+
+    assert_eq!(refused["isError"], true, "{refused}");
+    let told = said(&refused);
+    assert!(told.contains("\"action\":\"set\""), "{told}");
+    assert_eq!(served.body(&doc), before);
+    let call = the_call_in(told);
+    assert_eq!(call["value"], "c \\| b", "{told}");
+
+    let set = served.call("doc_edit_table", call)["result"].clone();
+
+    assert_eq!(set["isError"], Value::Null, "{set}");
+    assert_eq!(set["structuredContent"]["rows"], 2, "{set}");
+    let after = served.body(&doc);
+    assert!(after.contains("| Ana | c \\| b |"), "{after}");
+    assert!(!after.contains("\\\\|"), "{after}");
+    assert!(after.contains("| Luis | `x|y` |"), "{after}");
+}
