@@ -248,6 +248,7 @@ fn a_part_of_the_persons_never_comes_up_and_the_own_step_does() {
 fn a_marked_note_never_changes_what_is_up_next() {
     let mut task = task(&["one", "two"]);
     let before = in_line(&task).len();
+    let without = first(&task);
     let note = crate::model::LogEntry {
         id: Ulid::generate(),
         at: jiff::Timestamp::UNIX_EPOCH,
@@ -260,12 +261,12 @@ fn a_marked_note_never_changes_what_is_up_next() {
     };
     let id = note.id;
     task.log.push(note);
-    let unmarked = first(&task);
 
     task.marks.insert(id, marked());
 
+    // An important note does not begin its step either, so the line reads as with no note at all.
     assert_eq!(in_line(&task).len(), before);
-    assert_eq!(first(&task), unmarked);
+    assert_eq!(first(&task), without);
     assert!(
         in_line(&task).iter().all(|one| one.why != Why::Important),
         "a marked note raised nothing"
@@ -461,7 +462,65 @@ fn a_ticked_part_with_a_failed_pull_request_on_a_ticked_step_is_not_to_say_done(
     ));
 
     let named = next(&state, id).unwrap();
-    assert_eq!((named.what, named.why), (Ahead::Part(part), Why::Doing));
+    assert_eq!((named.what, named.why), (Ahead::Part(part), Why::FailedPr));
+    assert_eq!(
+        up_next_step(&state, &state.tasks[&part]).map(|one| one.id),
+        Some(on)
+    );
+}
+
+#[test]
+fn a_ticked_step_with_a_failed_pull_request_or_an_open_issue_comes_up_again() {
+    for (kind, stage, why) in [
+        (RecordKind::Pr, RecordStage::Failed, Why::FailedPr),
+        (RecordKind::Issue, RecordStage::Open, Why::OpenIssue),
+    ] {
+        let (mut state, id) = state_with(task(&["one", "two"]));
+        let held = state.tasks.get_mut(&id).unwrap();
+        for one in &mut held.steps {
+            one.done = true;
+        }
+        let last = held.steps[1].id;
+        held.records.push(record(last, kind, stage));
+
+        let named = up_next(&state, &state.tasks[&id]).unwrap();
+        assert_eq!((named.what, named.why), (Ahead::Step(last), why));
+        assert_eq!(up_next_step(&state, &state.tasks[&id]).unwrap().id, last);
+
+        let held = state.tasks.get_mut(&id).unwrap();
+        held.steps[1].done = false;
+        held.steps[1].said = true;
+        assert_eq!(
+            up_next(&state, &state.tasks[&id]).map(|one| one.why),
+            Some(why)
+        );
+    }
+}
+
+#[test]
+fn a_ticked_step_with_a_fixed_pull_request_a_mark_or_discarded_never_comes_up() {
+    let (mut state, id) = state_with(task(&["one"]));
+    let held = state.tasks.get_mut(&id).unwrap();
+    held.steps[0].done = true;
+    let on = held.steps[0].id;
+
+    held.records
+        .push(record(on, RecordKind::Pr, RecordStage::Merged));
+    assert!(up_next(&state, &state.tasks[&id]).is_none());
+
+    let held = state.tasks.get_mut(&id).unwrap();
+    let open = record(on, RecordKind::Pr, RecordStage::Open);
+    held.marks.insert(open.id, marked());
+    held.records.push(open);
+    held.marks.insert(on, marked());
+    assert!(up_next(&state, &state.tasks[&id]).is_none());
+
+    let held = state.tasks.get_mut(&id).unwrap();
+    held.records
+        .push(record(on, RecordKind::Pr, RecordStage::Failed));
+    held.steps[0].done = false;
+    held.steps[0].dropped = Some(dropped());
+    assert!(up_next(&state, &state.tasks[&id]).is_none());
 }
 
 #[test]
@@ -538,4 +597,276 @@ fn a_part_takes_the_best_of_its_first_step_and_its_loose_records() {
 
     assert_eq!(part_why(&state, &state.tasks[&part]), Some(Why::FailedPr));
     assert_eq!(next(&state, id).unwrap().what, Ahead::Part(part));
+}
+
+fn ts(second: i64) -> jiff::Timestamp {
+    jiff::Timestamp::from_second(1_800_000_000 + second).unwrap()
+}
+
+fn note_on(task: &mut Task, step: Option<StepId>, at: jiff::Timestamp) {
+    task.log.push(crate::model::LogEntry {
+        id: Ulid::generate(),
+        at,
+        tz: None,
+        body: "moved".into(),
+        by: None,
+        via: None,
+        replaces: None,
+        step,
+    });
+}
+
+fn order_of(state: &State, id: TaskId) -> Vec<Ahead> {
+    line_of(state, &state.tasks[&id])
+        .into_iter()
+        .map(|one| one.what)
+        .collect()
+}
+
+fn another_part(state: &mut State, whole: TaskId, texts: &[&str], order: &str) -> TaskId {
+    let mut part = task(texts);
+    part.created_by = Some(DeviceId("dev_a".into()));
+    part.part_of = Some(whole);
+    part.order = order.into();
+    let id = part.id;
+    state.tasks.insert(id, part);
+    id
+}
+
+#[test]
+fn of_two_steps_under_way_the_one_moved_last_goes_first_and_it_flips() {
+    let mut task = task(&["one", "two", "three"]);
+    for step in &mut task.steps {
+        step.paged = true;
+    }
+    let (one, two, three) = (task.steps[0].id, task.steps[1].id, task.steps[2].id);
+    note_on(&mut task, Some(one), ts(1));
+    note_on(&mut task, Some(two), ts(2));
+    let (mut state, id) = state_with(task);
+
+    assert_eq!(
+        order_of(&state, id),
+        vec![Ahead::Step(two), Ahead::Step(one), Ahead::Step(three)]
+    );
+    // `in_line` keeps the task's order: it only says each step's level.
+    let plain: Vec<Ahead> = in_line(&state.tasks[&id]).iter().map(|x| x.what).collect();
+    assert_eq!(
+        plain,
+        vec![Ahead::Step(one), Ahead::Step(two), Ahead::Step(three)]
+    );
+    note_on(state.tasks.get_mut(&id).unwrap(), Some(one), ts(3));
+    assert_eq!(
+        order_of(&state, id),
+        vec![Ahead::Step(one), Ahead::Step(two), Ahead::Step(three)]
+    );
+}
+
+#[test]
+fn a_record_moves_its_step_and_an_empty_note_or_one_on_another_step_does_not() {
+    let mut task = task(&["one", "two"]);
+    for step in &mut task.steps {
+        step.paged = true;
+    }
+    let (one, two) = (task.steps[0].id, task.steps[1].id);
+    let mut held = record(two, RecordKind::Pending, RecordStage::Open);
+    held.at = ts(5);
+    task.records.push(held);
+    note_on(&mut task, Some(one), ts(9));
+    task.log.last_mut().unwrap().body = "  ".into();
+    let (state, id) = state_with(task.clone());
+
+    assert_eq!(order_of(&state, id)[0], Ahead::Step(two));
+    assert_eq!(worked_at(&State::default(), &task, Ahead::Step(one)), None);
+    assert_eq!(
+        worked_at(&State::default(), &task, Ahead::Step(two)),
+        Some(ts(5))
+    );
+}
+
+#[test]
+fn of_two_parts_under_way_the_one_moved_later_is_up_next() {
+    let (mut state, id, first_part) = with_part(&["one"]);
+    state.tasks.get_mut(&first_part).unwrap().order = "a1".into();
+    let second = another_part(&mut state, id, &["one"], "a2");
+    for part in [first_part, second] {
+        state.tasks.get_mut(&part).unwrap().steps[0].paged = true;
+    }
+    note_on(state.tasks.get_mut(&first_part).unwrap(), None, ts(1));
+    note_on(state.tasks.get_mut(&second).unwrap(), None, ts(2));
+
+    assert_eq!(next(&state, id).unwrap().what, Ahead::Part(second));
+    note_on(state.tasks.get_mut(&first_part).unwrap(), None, ts(3));
+    assert_eq!(next(&state, id).unwrap().what, Ahead::Part(first_part));
+    assert_eq!(
+        worked_at(&state, &state.tasks[&id], Ahead::Part(second)),
+        Some(ts(2))
+    );
+}
+
+#[test]
+fn a_part_in_alert_beats_a_doing_one_moved_more_recently_and_todo_parts_keep_their_order() {
+    let (mut state, id, alert) = with_part(&["one"]);
+    state.tasks.get_mut(&alert).unwrap().order = "a1".into();
+    let doing = another_part(&mut state, id, &["one"], "a2");
+    state.tasks.get_mut(&doing).unwrap().steps[0].paged = true;
+    let on = state.tasks[&alert].steps[0].id;
+    let mut failed = record(on, RecordKind::Pr, RecordStage::Failed);
+    failed.at = ts(1);
+    state.tasks.get_mut(&alert).unwrap().records.push(failed);
+    note_on(state.tasks.get_mut(&doing).unwrap(), None, ts(9));
+    state.tasks.get_mut(&id).unwrap().steps.clear();
+
+    assert_eq!(
+        order_of(&state, id),
+        vec![Ahead::Part(alert), Ahead::Part(doing)]
+    );
+
+    let (mut state, id, early) = with_part(&["one"]);
+    state.tasks.get_mut(&early).unwrap().order = "a1".into();
+    let late = another_part(&mut state, id, &["one"], "a2");
+    state.tasks.get_mut(&id).unwrap().steps.clear();
+    state.tasks.get_mut(&early).unwrap().steps_moved_at = Some(ts(1));
+    state.tasks.get_mut(&late).unwrap().steps_moved_at = Some(ts(9));
+    assert_eq!(
+        order_of(&state, id),
+        vec![Ahead::Part(early), Ahead::Part(late)],
+        "Todo parts keep their order whatever their times"
+    );
+}
+
+#[test]
+fn last_worked_is_none_when_up_next_is_also_the_latest() {
+    let (mut state, id, part) = with_part(&["one"]);
+    state.tasks.get_mut(&part).unwrap().steps[0].paged = true;
+    note_on(state.tasks.get_mut(&part).unwrap(), None, ts(4));
+
+    assert_eq!(next(&state, id).unwrap().what, Ahead::Part(part));
+    assert!(last_worked(&state, &state.tasks[&id]).is_none());
+}
+
+#[test]
+fn last_worked_names_the_doing_part_when_an_older_alert_heads_the_line() {
+    let (mut state, id, alert) = with_part(&["one"]);
+    state.tasks.get_mut(&alert).unwrap().order = "a1".into();
+    let doing = another_part(&mut state, id, &["one"], "a2");
+    state.tasks.get_mut(&doing).unwrap().steps[0].paged = true;
+    let on = state.tasks[&alert].steps[0].id;
+    let mut failed = record(on, RecordKind::Pr, RecordStage::Failed);
+    failed.at = ts(1);
+    state.tasks.get_mut(&alert).unwrap().records.push(failed);
+    note_on(state.tasks.get_mut(&doing).unwrap(), None, ts(9));
+
+    assert_eq!(next(&state, id).unwrap().what, Ahead::Part(alert));
+    let (named, at) = last_worked(&state, &state.tasks[&id]).unwrap();
+    assert_eq!(
+        (named.what, named.why, at),
+        (Ahead::Part(doing), Why::Doing, ts(9))
+    );
+}
+
+#[test]
+fn last_worked_is_none_on_a_closed_task_and_ignores_a_part_made_but_never_moved() {
+    let (mut state, id, alert) = with_part(&["one"]);
+    state.tasks.get_mut(&alert).unwrap().order = "a1".into();
+    let on = state.tasks[&alert].steps[0].id;
+    let mut failed = record(on, RecordKind::Pr, RecordStage::Failed);
+    failed.at = ts(1);
+    state.tasks.get_mut(&alert).unwrap().records.push(failed);
+    let fresh = another_part(&mut state, id, &["one"], "a2");
+    state.tasks.get_mut(&fresh).unwrap().steps[0].paged = true;
+
+    assert_eq!(
+        worked_at(&state, &state.tasks[&id], Ahead::Part(fresh)),
+        None
+    );
+    assert!(last_worked(&state, &state.tasks[&id]).is_none());
+
+    note_on(state.tasks.get_mut(&fresh).unwrap(), None, ts(9));
+    assert_eq!(
+        last_worked(&state, &state.tasks[&id]).unwrap().0.what,
+        Ahead::Part(fresh)
+    );
+    state.tasks.get_mut(&id).unwrap().status = crate::model::Status::Done;
+    assert!(last_worked(&state, &state.tasks[&id]).is_none());
+}
+
+#[test]
+fn raised_by_names_the_record_of_a_step_a_loose_one_of_a_part_and_none_for_a_mark() {
+    let mut own = task(&["one", "two"]);
+    let (one, two) = (own.steps[0].id, own.steps[1].id);
+    let failed = record(one, RecordKind::Pr, RecordStage::Failed);
+    let failed_id = failed.id;
+    own.records.push(failed);
+    own.marks.insert(two, marked());
+    let (state, id) = state_with(own);
+    let line = line_of(&state, &state.tasks[&id]);
+    let (holder, held) = raised_by(&state, &state.tasks[&id], line[0]).unwrap();
+    assert_eq!((holder.id, held.id), (id, failed_id));
+    let marked_step = line.iter().find(|x| x.what == Ahead::Step(two)).unwrap();
+    assert_eq!(marked_step.why, Why::Important);
+    assert!(raised_by(&state, &state.tasks[&id], *marked_step).is_none());
+
+    let (mut state2, id2, part) = with_part(&["one"]);
+    let mut issue = record(Ulid::generate(), RecordKind::Issue, RecordStage::Open);
+    issue.step = None;
+    let issue_id = issue.id;
+    state2.tasks.get_mut(&part).unwrap().records.push(issue);
+    let ahead = next(&state2, id2).unwrap();
+    assert_eq!((ahead.what, ahead.why), (Ahead::Part(part), Why::OpenIssue));
+    let (holder, held) = raised_by(&state2, &state2.tasks[&id2], ahead).unwrap();
+    assert_eq!((holder.id, held.id), (part, issue_id));
+
+    state2.tasks.get_mut(&part).unwrap().records.clear();
+    let on = state2.tasks[&part].steps[0].id;
+    let on_step = record(on, RecordKind::Pr, RecordStage::Failed);
+    let on_step_id = on_step.id;
+    state2.tasks.get_mut(&part).unwrap().records.push(on_step);
+    let ahead = next(&state2, id2).unwrap();
+    let (holder, held) = raised_by(&state2, &state2.tasks[&id2], ahead).unwrap();
+    assert_eq!((holder.id, held.id), (part, on_step_id));
+}
+
+fn page_of_step(state: &mut State, step: StepId, wrote: jiff::Timestamp) {
+    let id = Ulid::generate();
+    let page: crate::model::Kept = serde_json::from_value(serde_json::json!({
+        "id": id.to_string(), "file": format!("page-{id}"), "order": "a0",
+        "step_of": step.to_string(), "wrote": wrote,
+    }))
+    .unwrap();
+    state.docs.insert(id, page);
+}
+
+#[test]
+fn a_step_written_on_its_page_moved_as_one_with_a_note_did() {
+    let mut task = task(&["one", "two"]);
+    let (one, two) = (task.steps[0].id, task.steps[1].id);
+    task.steps[0].paged = true;
+    note_on(&mut task, Some(two), ts(2));
+    let (mut state, id) = state_with(task);
+
+    assert_eq!(
+        order_of(&state, id),
+        vec![Ahead::Step(two), Ahead::Step(one)]
+    );
+    page_of_step(&mut state, one, ts(5));
+    assert_eq!(
+        order_of(&state, id),
+        vec![Ahead::Step(one), Ahead::Step(two)]
+    );
+    assert_eq!(
+        worked_at(&state, &state.tasks[&id], Ahead::Step(one)),
+        Some(ts(5))
+    );
+}
+
+#[test]
+fn a_part_written_on_its_step_pages_moved_too() {
+    let (mut state, id, part) = with_part(&["one"]);
+    let on = state.tasks[&part].steps[0].id;
+    let whole = state.tasks[&id].clone();
+    assert_eq!(worked_at(&state, &whole, Ahead::Part(part)), None);
+
+    page_of_step(&mut state, on, ts(7));
+    let whole = state.tasks[&id].clone();
+    assert_eq!(worked_at(&state, &whole, Ahead::Part(part)), Some(ts(7)));
 }

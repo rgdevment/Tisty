@@ -4104,3 +4104,19 @@ fn moving_tags_keeps_the_last_newline_and_the_front_matter_first() {
     assert!(moved.starts_with("---\ntitulo: a\n---\n"), "{moved:?}");
     assert!(moved.ends_with("# T\n\n#xy\n\nTexto\n"), "{moved:?}");
 }
+
+#[test]
+fn unknown_icons_are_listed_once_each_in_order() {
+    assert_eq!(
+        unknown_icons("::dgo:: and ::dog:: and ::dgo::"),
+        vec!["dgo"]
+    );
+    assert_eq!(unknown_icons("::zzz:: ::dgo::"), vec!["zzz", "dgo"]);
+}
+
+#[test]
+fn an_unknown_icon_in_code_is_not_listed() {
+    assert!(unknown_icons("`::dgo::`").is_empty());
+    assert!(unknown_icons("```\n::dgo::\n```\n").is_empty());
+    assert!(unknown_icons("<!-- ::dgo:: -->").is_empty());
+}
