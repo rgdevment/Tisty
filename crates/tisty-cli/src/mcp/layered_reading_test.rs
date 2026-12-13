@@ -415,6 +415,40 @@ fn pull_requests_read_failed_first_then_open_fixed_and_the_closed_last() {
 }
 
 #[test]
+fn a_pull_request_moved_open_failed_fixed_reads_as_failed_before_and_still_open() {
+    let mut tale = Tale::new();
+    let pr = tale.pr("Export", RecordStage::Open);
+    for stage in [RecordStage::Failed, RecordStage::Fixed] {
+        tale.push(Op::RecordStage {
+            id: tale.id,
+            d: tisty_core::event::Restage {
+                record: pr,
+                stage,
+                why: None,
+                branch: None,
+                commit: None,
+            },
+        });
+    }
+    tale.branch("Side", RecordStage::Fixed);
+
+    let (told, whole) = tale.room().index();
+
+    assert!(
+        told.contains("[fixed (failed before, open)] Export"),
+        "{told}"
+    );
+    assert!(told.contains("[fixed, branch, no PR] Side"), "{told}");
+    let export = whole["prs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["title"] == "Export")
+        .unwrap();
+    assert_eq!(export["stage"], "fixed", "{whole}");
+}
+
+#[test]
 fn the_index_tells_a_record_without_a_link_as_a_branch_never_as_an_open_pull_request() {
     let mut tale = Tale::new();
     let step = tale.step("Build it");
@@ -763,6 +797,9 @@ fn a_task_without_a_page_tells_no_document() {
 
 #[test]
 fn the_worst_index_stays_within_eight_thousand_characters_and_never_cuts_the_state() {
+    // A served index always knows its client, so the writers are named as an assistant, not as
+    // you; set here, the count no longer hangs on which test named the client first.
+    super::super::jsonrpc::speaking_as("claude-code");
     let mut tale = Tale::new();
     tale.describe(&"d".repeat(5_000));
     let state = format!("{}END-OF-STATE", "s".repeat(2_980));
@@ -1069,11 +1106,23 @@ fn a_full_read_holds_twelve_thousand_characters_of_pages_and_names_the_rest_as_o
     let told = room.read(Wanted::Full);
     let (told, whole) = &told;
 
-    let pages = whole["pages"].as_array().unwrap().len();
+    let shown = whole["pages"].as_array().unwrap();
+    let pages = shown.len();
     let left = whole["pages_left"].as_array().unwrap();
     assert!((1..6).contains(&pages), "{pages} pages");
     assert_eq!(pages + left.len(), 6);
-    assert_eq!(left[0]["ref"], refs.of_id(kept[pages]));
+    // The up-next page comes first; the rest keep the plan's order.
+    assert_eq!(shown[0]["ref"], whole["up_next"]["ref"]);
+    let named: Vec<String> = shown
+        .iter()
+        .filter_map(|one| one["ref"].as_str().map(str::to_string))
+        .collect();
+    let rest: Vec<String> = kept
+        .iter()
+        .map(|step| refs.of_id(*step))
+        .filter(|one| !named.contains(one))
+        .collect();
+    assert_eq!(left[0]["ref"], rest[0]);
     assert!(left[0]["chars"].as_u64().unwrap() > 5_900);
     assert_eq!(left[0]["notes"], 0);
     assert!(
@@ -1801,7 +1850,7 @@ fn a_full_read_with_long_notes_stays_within_twelve_thousand_and_the_up_next_page
     assert!(json <= 12_000, "json {json}");
     let pages = told.1["pages"].as_array().expect("some pages came");
     assert!(!pages.is_empty());
-    assert_eq!(pages[0]["text"], "Step 1", "{}", told.1);
+    assert_eq!(pages[0]["ref"], told.1["up_next"]["ref"], "{}", told.1);
     let left = told.1["pages_left"]
         .as_array()
         .expect("some pages are left");
@@ -1881,4 +1930,133 @@ fn the_document_field_brings_a_short_page_whole_and_a_long_one_as_an_outline() {
     assert!(long["document"].get("body").is_none(), "{long}");
     assert_eq!(long["document"]["whole"], false);
     assert!(long["document"]["outline"].is_array());
+}
+
+impl Tale {
+    fn pr_on(&mut self, step: Ulid, number: u64, stage: RecordStage) {
+        self.record_as(RecordAdd {
+            step: Some(step),
+            url: Some(format!("https://github.com/o/r/pull/{number}")),
+            ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "A PR", stage)
+        });
+    }
+}
+
+#[test]
+fn an_open_step_whose_only_pr_merged_says_so() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Merged);
+    let (told, whole) = tale.room().index();
+
+    assert!(told.contains("(its PR merged)"), "{told}");
+    assert_eq!(line(&whole, "Ship it now")["prs_closed"], "merged");
+}
+
+#[test]
+fn an_open_step_whose_only_pr_was_discarded_says_so() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Discarded);
+    let (told, whole) = tale.room().index();
+
+    assert!(told.contains("(its PR discarded)"), "{told}");
+    assert_eq!(line(&whole, "Ship it now")["prs_closed"], "discarded");
+}
+
+#[test]
+fn an_open_step_with_a_merged_and_a_discarded_pr_says_closed() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Merged);
+    tale.pr_on(step, 2, RecordStage::Discarded);
+    let (told, whole) = tale.room().index();
+
+    assert!(told.contains("(its PRs merged or discarded)"), "{told}");
+    assert_eq!(line(&whole, "Ship it now")["prs_closed"], "closed");
+}
+
+#[test]
+fn an_open_step_with_an_open_pr_among_its_merged_ones_says_nothing() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Open);
+    tale.pr_on(step, 2, RecordStage::Merged);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("its PR"), "{told}");
+    assert!(line(&whole, "Ship it now").get("prs_closed").is_none());
+}
+
+#[test]
+fn a_ticked_step_with_a_merged_pr_says_nothing() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.pr_on(step, 1, RecordStage::Merged);
+    tale.done(step);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("its PR"), "{told}");
+    assert!(line(&whole, "Ship it now").get("prs_closed").is_none());
+}
+
+#[test]
+fn a_branch_with_no_pr_adds_no_closed_mark() {
+    let mut tale = Tale::new();
+    let step = tale.step("Ship it now");
+    tale.record_as(RecordAdd {
+        step: Some(step),
+        branch: Some("feat/x".into()),
+        ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "X", RecordStage::Merged)
+    });
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("its PR"), "{told}");
+    assert!(line(&whole, "Ship it now").get("prs_closed").is_none());
+}
+
+#[test]
+fn an_open_step_naming_a_pr_no_record_holds_asks_to_file_it() {
+    let mut tale = Tale::new();
+    tale.step("Mergear PR #430");
+    let (told, whole) = tale.room().index();
+
+    assert!(
+        told.contains(
+            "(names PR #430 with no record: file it with `task_note` `record` on this step)"
+        ),
+        "{told}"
+    );
+    assert_eq!(
+        line(&whole, "Mergear PR #430")["unrecorded_prs"],
+        json!([430])
+    );
+}
+
+#[test]
+fn a_pr_record_anywhere_in_the_task_clears_the_names_mark() {
+    let mut tale = Tale::new();
+    tale.step("Mergear PR #430");
+    let other = tale.step("Another one");
+    tale.pr_on(other, 430, RecordStage::Open);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("with no record"), "{told}");
+    assert!(
+        line(&whole, "Mergear PR #430")
+            .get("unrecorded_prs")
+            .is_none()
+    );
+}
+
+#[test]
+fn a_bare_number_or_a_ticked_step_never_gets_the_names_mark() {
+    let mut tale = Tale::new();
+    tale.step("Revisar #123");
+    let done = tale.step("Mergear PR #430 ya");
+    tale.done(done);
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("with no record"), "{told}");
+    assert!(line(&whole, "Revisar #123").get("unrecorded_prs").is_none());
 }

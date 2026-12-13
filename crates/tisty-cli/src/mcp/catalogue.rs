@@ -163,9 +163,9 @@ from both as the window shows it: `ahead` (its day or its start has not come, or
 far), `today`, `late` (its day passed and it has no deadline), `underway` (started and more than \
 3 days before its deadline), `due_soon` (3 days or less before its deadline) and \
 `overdue` (its deadline passed). Read it, never work it out again: started last week and due \
-next month is underway, not overdue. `workspace_search` with `due` («overdue» for a day or deadline past, «today» for a day \
-or deadline today, «soon» for a deadline within 3 days) finds them, leaving out what an agent \
-said done and counting it.
+next month is underway, not overdue. `workspace_search` with `due` («overdue» for a deadline past, or a day past with no deadline; \
+«today» for a day or deadline today; «soon» for a deadline within 3 days) finds them, with what an \
+agent said done marked as waiting for the person; `said_done` false leaves that out and counts it.
 
 ## The archive is history to consult
 
@@ -236,7 +236,10 @@ When the work is done and proven, call `task_resolve` (`outcome` «done») in th
 how you verified it and what is left for the person; it is refused while a step is neither \
 ticked nor discarded, a part of yours is still open and unmarked, a pending item is open or a PR \
 failed. Do not wait for merging; say plainly what is not published: the answer opens with it. \
-Tisty reads git on this computer, as of its last `git fetch`, for a task's PR and branch records: \
+Tisty reads git on this computer, as of its last `git fetch`, for a task's PR and branch records, \
+in the repo's folder when it knows it: it learns it when the MCP server runs inside a clone of \
+that repo, or when the hook sees a record written from one. Where it knows none, or the record \
+names no `repo`, the answer says git was not read, and nothing is refused for it. When it reads, \
 the first `done` while one shows commits not pushed or changes not committed is refused, naming \
 them; push or commit and say done again, or send `why` it is not this task's to publish, which \
 goes on the proof the person reads. \
@@ -307,10 +310,12 @@ when what moved since is newer, its own step up next, its corrections and key no
 «Parts: X of N closed», and names under «Ready to say done» each part with every step ticked: \
 `task_resolve` each once its work is proven. The whole's own state ages with its parts. \
 A step not to be done is discarded with `why` and \
-stays in sight; `undiscard` undoes it. A note about one step names it in `step`. A pull request, \
+stays in sight; `undiscard` undoes it. A note about one step names it in `step`, which reads that step as begun unless the note is \
+`important`. A pull request, \
 an issue or something pending is a `record` on `task_note`: file a PR when it opens, with \
 `kind`, `stage` «open», `url`, `branch`, full `commit` and `title`; send the same `url` again to move it \
-— `failed` with what failed, `fixed`, `merged` once you see it merged (armed auto-merge is \
+— `failed` with what failed, `fixed` once it passes again (still open until merged or discarded), \
+`merged` once you see it merged (armed auto-merge is \
 not), or `discarded` with why; an issue or pending item ends `solved` or `discarded`. A \
 branch with no PR yet is filed the same way with `repo` in place of `url`, shows as \
 `[branch, no PR]`, never as an open PR, and takes its `url` when sent again with its `branch`. \

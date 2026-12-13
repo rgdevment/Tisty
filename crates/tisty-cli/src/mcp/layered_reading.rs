@@ -32,6 +32,10 @@ const OPEN_RECORDS_AT_LEAST: usize = 5;
 const IMPORTANT_SHOWN: usize = 25;
 const DONE_WHEN_SHOWN_UP_TO: usize = 1_000;
 const DESCRIPTION_SHOWN_UP_TO: usize = 1_000;
+/// Beside a step up next that is ticked: an alert on it raised it again.
+const TICKED: &str = " (ticked)";
+/// The title of the record an alert names beside «Up next».
+const RAISED_TITLE_SHOWN_UP_TO: usize = 80;
 const STEP_PAGE_WHOLE_UP_TO: usize = 12_000;
 // A full read keeps this much for the trail, whatever the pages take.
 const TRAIL_AT_LEAST: usize = 1_500;
@@ -90,6 +94,8 @@ pub(super) fn record_label(record: &Record) -> String {
     match (record.is_branch(), record.stage) {
         (true, RecordStage::Open) => "branch, no PR".to_string(),
         (true, stage) => format!("{}, branch, no PR", record_stage(stage)),
+        // A fixed PR read alone looks closed; it is the failed one, passing again and still open.
+        (false, RecordStage::Fixed) => "fixed (failed before, open)".to_string(),
         (false, stage) => record_stage(stage).to_string(),
     }
 }
@@ -417,6 +423,9 @@ impl Reading<'_> {
             told.push_str(&format!(" ({})", corrected.join(", ")));
             kept["corrected"] = json!(corrected);
         }
+        if step.open() {
+            self.step_pr_marks(step, &mut told, &mut kept);
+        }
         let mut counts = Vec::new();
         for (key, word) in [
             ("prs", "open PR(s)"),
@@ -451,6 +460,51 @@ impl Reading<'_> {
             told.push_str(&format!("; {}", counts.join(", ")));
         }
         (told, kept)
+    }
+
+    // An open step whose PRs all closed, or whose words name a PR no record holds, says so: what
+    // it asks may be done already, or its PR is missing from the task.
+    fn step_pr_marks(&self, step: &Step, told: &mut String, kept: &mut Value) {
+        let prs: Vec<&Record> = self
+            .task
+            .records
+            .iter()
+            .filter(|one| one.step == Some(step.id) && one.kind == RecordKind::Pr)
+            .filter(|one| !one.is_branch())
+            .collect();
+        if !prs.is_empty() && prs.iter().all(|one| !one.stage.open()) {
+            let all = |stage: RecordStage| prs.iter().all(|one| one.stage == stage);
+            let (word, said) = match (all(RecordStage::Merged), all(RecordStage::Discarded)) {
+                (true, _) => ("merged", "its PR merged"),
+                (_, true) => ("discarded", "its PR discarded"),
+                _ => ("closed", "its PRs merged or discarded"),
+            };
+            told.push_str(&format!(" ({said})"));
+            kept["prs_closed"] = json!(word);
+        }
+        let held: Vec<u64> = self
+            .task
+            .records
+            .iter()
+            .filter(|one| one.kind == RecordKind::Pr)
+            .filter_map(|one| {
+                one.url
+                    .as_deref()
+                    .and_then(tisty_core::record_link::pull_number)
+            })
+            .collect();
+        let unrecorded: Vec<u64> = tisty_core::record_link::pulls_named(&step.text)
+            .into_iter()
+            .filter(|number| !held.contains(number))
+            .collect();
+        if !unrecorded.is_empty() {
+            let named: Vec<String> = unrecorded.iter().map(|one| format!("PR #{one}")).collect();
+            told.push_str(&format!(
+                " (names {} with no record: file it with `task_note` `record` on this step)",
+                named.join(", ")
+            ));
+            kept["unrecorded_prs"] = json!(unrecorded);
+        }
     }
 
     fn record_line(&self, refs: &Refs, record: &Record, why: bool) -> (String, Value) {
@@ -1022,33 +1076,65 @@ impl Reading<'_> {
         told.whole.insert("document".into(), document);
     }
 
-    fn up_next(&self, refs: &Refs, ahead: InLine, told: &mut Told) {
-        let why = ahead.why.said();
-        let (said, kept) = match ahead.what {
+    // A step by its `ref`, or a part by its id with its own step up next, so the mother says where
+    // in the part to go on.
+    fn ahead_named(&self, refs: &Refs, what: Ahead, why: &str) -> Option<(String, Value)> {
+        Some(match what {
             Ahead::Step(id) => {
-                let Some(one) = self.task.step(id) else {
-                    return;
-                };
-                (
-                    format!("{} {:?}", refs.of_id(id), one.text),
-                    json!({ "ref": refs.of_id(id), "text": one.text, "why": why }),
-                )
+                let one = self.task.step(id)?;
+                let mut kept = json!({ "ref": refs.of_id(id), "text": one.text, "why": why });
+                let mut said = format!("{} {:?}", refs.of_id(id), one.text);
+                if one.done || one.said {
+                    said.push_str(TICKED);
+                    kept["ticked"] = json!(true);
+                }
+                (said, kept)
             }
             Ahead::Part(id) => {
-                let Some(part) = self.state.tasks.get(&id) else {
-                    return;
-                };
+                let part = self.state.tasks.get(&id)?;
                 let mut kept = json!({ "part": id.to_string(), "text": part.title, "why": why });
                 let mut said = format!("part {id} {:?}", part.title);
-                // The part's own step up next, so the mother says where in the part to go on.
                 if let Some(step) = tisty_core::up_next::up_next_step(self.state, part) {
                     let at = Refs::of(part).of_id(step.id);
                     said.push_str(&format!(" → step {at} {:?}", step.text));
                     kept["step"] = json!({ "ref": at, "text": step.text });
+                    if step.done || step.said {
+                        said.push_str(TICKED);
+                        kept["step"]["ticked"] = json!(true);
+                    }
                 }
                 (said, kept)
             }
+        })
+    }
+
+    fn up_next(&self, refs: &Refs, ahead: InLine, told: &mut Told) {
+        let mut why = ahead.why.said().to_string();
+        let Some((said, mut kept)) = self.ahead_named(refs, ahead.what, &why) else {
+            return;
         };
+        // The alert names its record, read where it is held: «open issue #N», or its `ref`.
+        if let Some((holder, record)) = tisty_core::up_next::raised_by(self.state, self.task, ahead)
+        {
+            let at = match holder.id == self.task.id {
+                true => refs.of_id(record.id),
+                false => Refs::of(holder).of_id(record.id),
+            };
+            let number = record
+                .url
+                .as_deref()
+                .and_then(tisty_core::record_link::read)
+                .and_then(|link| link.number);
+            let (title, _) = clipped(record.title.trim(), RAISED_TITLE_SHOWN_UP_TO);
+            why.push_str(&match number {
+                Some(number) => format!(" #{number} {title:?}"),
+                None => format!(" {at} {title:?}"),
+            });
+            if record.step.is_none_or(|step| holder.step(step).is_none()) {
+                why.push_str(", on no step of it");
+            }
+            kept["raised_by"] = json!({ "ref": at, "title": record.title, "number": number });
+        }
         let after = match ahead.why {
             tisty_core::up_next::Why::SayDone => {
                 ": every step of it is ticked and nothing is left on it; say it done with \
@@ -1059,6 +1145,22 @@ impl Reading<'_> {
         told.text
             .push_str(&format!("\n\nUp next: {said} ({why}){after}"));
         told.whole.insert("up_next".into(), kept);
+        self.last_worked(refs, told);
+    }
+
+    // Only when what moved last is not what is up next, so the two never read as one answer.
+    fn last_worked(&self, refs: &Refs, told: &mut Told) {
+        let Some((one, at)) = tisty_core::up_next::last_worked(self.state, self.task) else {
+            return;
+        };
+        let Some((said, mut kept)) = self.ahead_named(refs, one.what, one.why.said()) else {
+            return;
+        };
+        let at = when(at);
+        told.text
+            .push_str(&format!("\nLast worked: {said} (moved {at})"));
+        kept["at"] = json!(at);
+        told.whole.insert("last_worked".into(), kept);
     }
 
     /// The index narrowed until it fits `at_most`.
