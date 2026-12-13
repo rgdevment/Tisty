@@ -299,9 +299,9 @@ one note whole by its id; `notes: 0` every note, its steps' too, whole up to 12,
 and past that one line each; `view` «trail» history, a step's by `ref`; `full` adds the step \
 pages and the trail in 12,000 characters, or `chars` up to 40,000. The index tells what the \
 notes weigh. What was set right — a step \
-reworded, reopened or discarded, a note replaced, a PR failed — shows in a «Corrected:» line \
-after the steps, and `view` «trail» with `only` «corrections» lists it; no such line, no \
-correction. «Written by:» counts who wrote on it. \
+reworded, reopened or discarded, a PR failed — shows in a «Corrected:» line after the steps, \
+and `view` «trail» with `only` «corrections» lists it; replaced notes and page versions are \
+counted apart, each with its own read. No such line, no correction. «Written by:» counts who wrote on it. \
 A whole's index gives each part a line: its stage and steps, its state's first line, `(old)` \
 when what moved since is newer, its own step up next, its corrections and key notes. It counts \
 «Parts: X of N closed», and names under «Ready to say done» each part with every step ticked: \
