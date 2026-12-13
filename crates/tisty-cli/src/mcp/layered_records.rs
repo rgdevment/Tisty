@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 use tisty_core::model::{Record, RecordKind, RecordStage};
 
-use super::super::layer_refs::Refs;
+use super::super::layer_refs::{Refs, kind_word};
 use super::super::looking::kept_here;
 use super::super::saying::git_label;
 use super::super::when;
@@ -29,14 +29,6 @@ fn counted(all: &[&Record], heading: &str, told: &mut Told) -> String {
     match rest.is_empty() {
         true => format!("\n\n{heading}: {apart}:"),
         false => format!("\n\n{prs}; {apart}:"),
-    }
-}
-
-fn kind_word(kind: RecordKind) -> &'static str {
-    match kind {
-        RecordKind::Pr => "pr",
-        RecordKind::Issue => "issue",
-        RecordKind::Pending => "pending",
     }
 }
 
@@ -124,7 +116,7 @@ impl Reading<'_> {
         if let Some(branch) = &record.branch {
             told.push_str(&format!("\n  branch {branch}"));
         }
-        let by = self.who(&record.by, record.via.as_deref());
+        let by = self.who(&record.by, record.via.as_deref(), record.at);
         if let Some(by) = &by {
             kept["by"] = json!(by);
         }
