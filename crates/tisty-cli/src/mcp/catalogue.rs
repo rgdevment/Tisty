@@ -324,7 +324,8 @@ important» and what is up next stays as it was. The state says where the task s
 session that leads the task writes it and ticks: one working a step for it leaves notes and \
 records with `step`, which show that step as doing. The index says who leads; `task_update` \
 (`lead: true`) takes the lead, saying so when another open session held it, and is refused on \
-the person's task. A part keeps its own steps, records and \
+the person's task. A lead that wrote no state for 60 minutes has lapsed: the next session to \
+write takes it, and its answer says so. A part keeps its own steps, records and \
 state. What is up next is Tisty's.
 
 ## Picking up where you left off
@@ -332,8 +333,9 @@ state. What is up next is Tisty's.
 A session starts with `workspace_resume`, without `since`: what moved since you were last here, \
 a line each with what changed, when and who moved it, five of each kind, the `cursor` bringing \
 the rest; and in `last` the open task an agent here was on, with how far it got, which may be \
-another session's, and up to two more in `others`. `since` with a `cursor`, an instant or a day \
-(2026-12-10) replays what moved after it, yours too. `workspace_read` the task you were on before \
+another session's, and up to two more in `others`. It changes no task or doc, so it fits read-only work: \
+it only remembers, for this client, where you last looked. `since` with a `cursor`, an instant or a day \
+(2026-12-10) replays what moved after it, yours too, and remembers nothing. `workspace_read` the task you were on before \
 anything else. It also names in `pressing`, five at most, the open tasks overdue, due soon, for today or late, in that \
 order: tell the person, and take one up when it is yours \
 or they ask. A task an agent said done or not doing waits for the person and is left out. Work \
@@ -793,7 +795,7 @@ fn whole_topic(topic: &str) -> Option<String> {
     Some(joined(|title| titles.contains(&title)))
 }
 
-fn counted(many: usize) -> String {
+pub(super) fn counted(many: usize) -> String {
     match many / 1_000 {
         0 => many.to_string(),
         thousands => format!("{thousands},{:03}", many % 1_000),
@@ -923,7 +925,21 @@ pub(super) fn rules(args: &Value) -> Value {
             (None, None) => super::recipes::guided(asked).unwrap_or_else(|| unknown(asked)),
         },
     };
-    super::jsonrpc::said_alone(said)
+    super::jsonrpc::said_alone(match in_english(args) {
+        true => said,
+        false => format!("{RULES_IN_ENGLISH}\n\n{said}"),
+    })
+}
+
+// The rules are written once, in English; `lang` reaches only `markdown` and `help`.
+const RULES_IN_ENGLISH: &str =
+    "The rules come in English only; `lang` picks the language of `markdown` and `help`.";
+
+fn in_english(args: &Value) -> bool {
+    args["lang"].as_str().is_none_or(|lang| {
+        let lang = lang.trim().to_ascii_lowercase();
+        lang.is_empty() || lang == "en" || lang.starts_with("en-") || lang.starts_with("en_")
+    })
 }
 
 /// What a call does to what the person keeps, which hosts read to decide what to ask about first.
@@ -936,6 +952,9 @@ pub(super) enum Effect {
     Sets,
     Replaces,
     Rewrites,
+    // Rewrites, and reads and writes files on this computer outside the store (Downloads, Documents,
+    // Pictures, Desktop, temp): an open world.
+    Reaches,
 }
 
 // The hints each kind must say, which the literals in `tool_list` are held to.
@@ -943,13 +962,13 @@ pub(super) enum Effect {
 impl Effect {
     fn annotations(self) -> Value {
         let reads = matches!(self, Effect::Reads | Effect::Looks);
-        let overwrites = matches!(self, Effect::Replaces | Effect::Rewrites);
+        let overwrites = matches!(self, Effect::Replaces | Effect::Rewrites | Effect::Reaches);
         let again = matches!(self, Effect::Reads | Effect::Sets | Effect::Replaces);
         serde_json::json!({
             "readOnlyHint": reads,
             "destructiveHint": overwrites,
             "idempotentHint": again,
-            "openWorldHint": false,
+            "openWorldHint": matches!(self, Effect::Reaches),
         })
     }
 }
@@ -969,7 +988,7 @@ pub(super) const EFFECTS: [(&str, Effect); 15] = [
     ("doc_edit_table", Effect::Rewrites),
     ("doc_organize", Effect::Sets),
     ("doc_annotate", Effect::Sets),
-    ("file_transfer", Effect::Rewrites),
+    ("file_transfer", Effect::Reaches),
 ];
 
 // Names a tool went by before: still answered under them, never listed. Each answer under one says

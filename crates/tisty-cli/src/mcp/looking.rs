@@ -761,7 +761,7 @@ fn spoken(said: &[String]) -> String {
     all
 }
 
-const REPLAY: &str = "This was a replay: your seen-mark stays where it was.";
+const REPLAY: &str = "This was a replay: nothing was remembered, so your next call without `since` still tells what moved since your last call without it.";
 const NAMED_BY_TITLE: &str = "If the person named a task, `workspace_read` it by its title.";
 
 fn open_by_list(listed: &[(&str, usize)], (named, inbox): (&str, usize)) -> String {
@@ -922,8 +922,8 @@ pub(super) fn kept_here(body: &str) -> String {
     unpathed_body(body)
 }
 
-pub(super) const UNPATHED: &str =
-    "A path on this machine reads as [path] here; the person sees it whole in the window.";
+pub(super) const UNPATHED: &str = "A path on this machine reads as [path] here, unless it was written in backticks; the person \
+     sees it whole in the window.";
 
 /// A field that says nothing still costs the reader a line, so it is left out.
 pub(super) fn brief(task: &Task, state: &State, today: jiff::civil::Date) -> Value {
