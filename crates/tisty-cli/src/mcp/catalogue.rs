@@ -275,7 +275,9 @@ decision, something ruled out, a block — never progress, which the lead's stat
 an agent's earlier note names it in `replaces`, and that one stays, read as replaced; a note the \
 person wrote stays as it is, and yours says what changed. \
 `doc_edit` (`mode` «append») on the task is for what is too long for a line: an analysis, a table, a draft — and \
-is what you compact. The sections are the person's, save the state `task_edit_steps` (`tick`) writes: rename, add or \
+is what you compact. What a later reader must find goes in `task_note` with `important`, or on \
+the page with ==highlight== or a `> [!IMPORTANT]` callout: the index counts it, a mother names its \
+parts' key notes, and `view` «marks» on the page brings each with its entry. The sections are the person's, save the state `task_edit_steps` (`tick`) writes: rename, add or \
 remove one only when they ask you in this conversation.
 
 When `workspace_read` says the assistant's notes on a task's page want compacting, past about 8,000 \
@@ -298,8 +300,10 @@ this client, the earlier wording kept on the trail.
 A task kept in layers reads as an index: `workspace_read` (`task`) gives its state, its steps \
 each with a `ref` and a `stage` (todo, doing, done, said, discarded), its open PRs and issues, \
 what is up next and what is important; `ref` opens a step's page and history, a record's, or \
-one note whole by its id; `notes: 0` every note whole, up to 40,000 characters; \
-`view` «trail» history, a step's by `ref`; `full` all of it. What was set right — a step \
+one note whole by its id; `notes: 0` every note, its steps' too, whole up to 12,000 characters \
+and past that one line each; `view` «trail» history, a step's by `ref`; `full` adds the step \
+pages and the trail in 12,000 characters, or `chars` up to 40,000. The index tells what the \
+notes weigh. What was set right — a step \
 reworded, reopened or discarded, a PR failed — shows in a «Corrected:» line after the steps, \
 and `view` «trail» with `only` «corrections» lists it; replaced notes and page versions are \
 counted apart, each with its own read. No such line, no correction. «Written by:» counts who wrote on it, by client, and a whole's parts \

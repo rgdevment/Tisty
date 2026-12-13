@@ -16,7 +16,7 @@ use super::resuming::{
     Asked, Heard, LEFT_NAMED, LeftOff, MOVED_PAGE, MOVED_SHOWN, Moved, Since, Window, ended_task,
     last_task, left_off, looks_now, moved_since, seen_whole, whose,
 };
-use super::task_reading::{Page, widened, window};
+use super::task_reading::{Label, Page, widened, window};
 use super::task_state::Stated;
 use super::unpathing::unpathed_body;
 use super::{Refused, hitch, named, opened, trail, when};
@@ -47,13 +47,14 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         (Some(_), None) => (&DOC_ONLY[..], "a `doc`"),
         (None, Some(_)) => (&TASK_ONLY[..], "a `task`"),
     };
-    if let Some(stray) = only.iter().find(|key| args.get(**key).is_some()) {
-        if *stray == "cursor" && text(args, "task").is_some() {
-            return Err(Refused::Tool(
-                "`cursor` on a task pages its trail: send it with `view: \"trail\"`. Nothing was read."
-                    .into(),
-            ));
-        }
+    if text(args, "task").is_some() {
+        sized(args)?;
+    }
+    let sized_here = |key: &str| text(args, "task").is_some() && SIZED.contains(&key);
+    if let Some(stray) = only
+        .iter()
+        .find(|key| args.get(**key).is_some() && !sized_here(key))
+    {
         return Err(Refused::Tool(format!(
             "`{stray}` is for reading {other}, so it goes with {other} id. Nothing was read."
         )));
@@ -62,6 +63,29 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         Some(said) => read_task(paths, args, said),
         None => super::papers::reading::read_doc(paths, args),
     }
+}
+
+// A task read is sized by `chars` and carried on by `cursor` only where it holds that much.
+const SIZED: [&str; 2] = ["chars", "cursor"];
+
+fn sized(args: &Value) -> Result<(), Refused> {
+    let full = args.get("full").and_then(Value::as_bool).unwrap_or(false);
+    let all = args.get("notes").and_then(Value::as_u64) == Some(0);
+    if args.get("cursor").is_some() && !all {
+        return Err(Refused::Tool(
+            "`cursor` on a task carries on a `notes: 0` read in parts; its trail pages with \
+             `view: \"trail\"`. Nothing was read."
+                .into(),
+        ));
+    }
+    if args.get("chars").is_some() && !full && !all {
+        return Err(Refused::Tool(format!(
+            "`chars` on a task sizes a `full: true` read or a `notes: 0` one, up to {}. Nothing \
+             was read.",
+            super::task_reading::ASKED_AT_MOST
+        )));
+    }
+    Ok(())
 }
 
 fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused> {
@@ -94,7 +118,8 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
         .find(|one| !READ_FIELDS.contains(&one.as_str()))
     {
         return Err(Refused::Tool(format!(
-            "`fields` has no {odd:?}: it takes {}. The page is `document`, the notes are `journal`.",
+            "`fields` has no {odd:?}. The notes are `journal`, the page `document`, the records \
+             `prs` and `issues`, the foot and its weights `said`; every key: {}.",
             READ_FIELDS.join(", ")
         )));
     }
@@ -239,10 +264,13 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
         .then(|| Stated::of(paths, &state, task, page.as_ref()));
     let journal: Vec<&tisty_core::model::LogEntry> = task.journal().collect();
     let after = stated.as_ref().and_then(Stated::after);
-    let notes = window(&journal, widened(args)?, after, kept_here, |one| {
-        one.by
+    let notes = window(&journal, widened(args)?, after, kept_here, |one| Label {
+        by: one
+            .by
             .as_ref()
-            .and_then(|by| whose(&state, by, one.via.as_deref(), one.at, store.device()))
+            .and_then(|by| whose(&state, by, one.via.as_deref(), one.at, store.device())),
+        step: None,
+        key: task.important(one.id).is_some(),
     });
     if wants("journal") {
         notes.structured(&mut whole);
