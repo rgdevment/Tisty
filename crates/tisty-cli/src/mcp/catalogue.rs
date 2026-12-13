@@ -322,7 +322,8 @@ important» and what is up next stays as it was. The state says where the task s
 session that leads the task writes it and ticks: one working a step for it leaves notes and \
 records with `step`, which show that step as doing. The index says who leads; `task_update` \
 (`lead: true`) takes the lead, saying so when another open session held it, and is refused on \
-the person's task. A part keeps its own steps, records and \
+the person's task. A lead that wrote no state for 60 minutes has lapsed: the next session to \
+write takes it, and its answer says so. A part keeps its own steps, records and \
 state. What is up next is Tisty's.
 
 ## Picking up where you left off
@@ -792,7 +793,7 @@ fn whole_topic(topic: &str) -> Option<String> {
     Some(joined(|title| titles.contains(&title)))
 }
 
-fn counted(many: usize) -> String {
+pub(super) fn counted(many: usize) -> String {
     match many / 1_000 {
         0 => many.to_string(),
         thousands => format!("{thousands},{:03}", many % 1_000),

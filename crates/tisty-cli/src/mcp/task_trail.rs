@@ -3,7 +3,7 @@ use tisty_core::model::{StepId, Task, TaskId};
 use tisty_core::story::{Chapter, Page};
 use tisty_core::{Event, Paths, State};
 
-use super::asked::text;
+use super::asked::{how_many, text};
 use super::jsonrpc::mirrored;
 use super::layer_refs::{Held, Refs};
 use super::looking::{UNPATHED, gone, kept_here, named_task};
@@ -394,9 +394,13 @@ fn parts_corrected(state: &State, log: &[Event], task: &Task, whole: &mut Value)
 
 pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(said) = text(args, "task") else {
-        return Err(Refused::Tool(
-            "`view: \"trail\"` is a task's history: send its `task` id.".into(),
-        ));
+        let doc = match args.get("doc").is_some() {
+            true => " A document's history is `view: \"versions\"`.",
+            false => "",
+        };
+        return Err(Refused::Tool(format!(
+            "`view: \"trail\"` is a task's history: send its `task` id.{doc}"
+        )));
     };
     if let Some(stray) = TASK_READ_ONLY.iter().find(|key| args.get(**key).is_some()) {
         return Err(Refused::Tool(format!(
@@ -468,8 +472,10 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         }
     };
     let log = store.read_all().map_err(hitch)?;
+    // `limit` takes the latest that many, and `cursor` the ones before them, a page at a time.
     let kept = Kept {
         corrections,
+        shown: how_many(args, TRAIL_SHOWN as u64, TRAIL_SHOWN as u64),
         ..step.map_or(Kept::WHOLE, |one| Kept::of_step(one.id))
     };
     let trail = Trail::kept(&state, &log, task, store.device(), later, kept);
