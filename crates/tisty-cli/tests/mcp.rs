@@ -2604,6 +2604,44 @@ fn one_call_says_where_things_stand_before_anything_is_asked_for() {
 }
 
 #[test]
+fn resuming_writes_no_event_and_changes_no_print() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let task = served.person().id_of("algo mio");
+    served.call(
+        "doc_create",
+        serde_json::json!({ "body": "# Acta\n\nlo que se hablo." }),
+    );
+    let store = served.home.path().join("data").join("store");
+    let print_of_task = || {
+        let read = served.call(
+            "workspace_read",
+            serde_json::json!({ "task": task.to_string() }),
+        );
+        // The print comes as `hash.seconds`; the seconds are only when it was read.
+        let print = read["result"]["structuredContent"]["print"].as_str();
+        let print = print.expect("a task read hands back its print");
+        print.split('.').next().unwrap().to_string()
+    };
+    let events_before = tisty_core::store::read_all(&store).unwrap().len();
+    let print_before = print_of_task();
+
+    served.call("workspace_resume", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
+
+    assert_eq!(
+        tisty_core::store::read_all(&store).unwrap().len(),
+        events_before,
+        "resuming must leave no event in the log"
+    );
+    assert_eq!(
+        print_of_task(),
+        print_before,
+        "resuming moved the task's print"
+    );
+}
+
+#[test]
 fn a_task_that_comes_back_every_month_reaches_the_agent_on_its_day() {
     let served = Served::new();
     served.person().lets_the_agent_in();
@@ -2734,7 +2772,9 @@ fn asking_again_lists_each_moved_item_as_a_line_of_the_text_alone() {
     );
     assert!(lines[1].ends_with("by the person"), "{said}");
     assert!(
-        said.contains("This was a replay: your seen-mark stays where it was."),
+        said.contains(
+            "This was a replay: nothing was remembered, so your next call without `since` still tells what moved since your last call without it."
+        ),
         "{said}"
     );
 }
@@ -4588,8 +4628,8 @@ fn a_folder_is_refused_a_name_that_would_not_fit_the_rail_or_an_icon_that_does_n
         drawn["result"]["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("home"),
-        "the refusal has to teach a name that works: {drawn}"
+            .contains("icons/<family or word>"),
+        "the refusal has to say where to find a name that works: {drawn}"
     );
 }
 
@@ -8899,6 +8939,148 @@ fn a_word_found_only_in_a_path_is_quoted_where_the_path_was() {
     );
 }
 
+fn note_said(served: &Served, id: &str, body: &str) -> serde_json::Value {
+    let said = served.call(
+        "task_note",
+        serde_json::json!({ "action": "add", "task": id, "body": body }),
+    );
+    assert!(said["result"]["isError"].is_null(), "{said}");
+    said
+}
+
+#[test]
+fn a_note_with_one_loose_path_says_it_will_read_back_masked() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    for body in [
+        r"run git -C D:\code\repo push before the release",
+        "look at /home/me/repo/src before the release",
+    ] {
+        let id = agents_task(&served, "move payments to v2");
+        let said = note_said(&served, &id, body);
+        assert!(
+            text_of(&said).contains("1 path outside backticks will read back as [path]"),
+            "{said}"
+        );
+        assert_eq!(said["result"]["structuredContent"]["unpathed"], 1, "{said}");
+    }
+}
+
+#[test]
+fn a_note_with_two_loose_paths_counts_both() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let id = agents_task(&served, "move payments to v2");
+    let said = note_said(
+        &served,
+        &id,
+        "compare /home/me/repo/src with /home/me/other/src today",
+    );
+    assert!(
+        text_of(&said).contains("2 paths outside backticks"),
+        "{said}"
+    );
+    assert_eq!(said["result"]["structuredContent"]["unpathed"], 2, "{said}");
+}
+
+#[test]
+fn a_note_with_its_paths_in_backticks_or_a_fence_gets_no_warning() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    for body in [
+        "look at `/home/me/repo/src` before the release",
+        "run `git -C D:\\code\\repo push` now",
+        "ran this:\n```\ncd /home/me/repo/src\n```\ndone",
+        "nothing about any disk here",
+    ] {
+        let id = agents_task(&served, "move payments to v2");
+        let said = note_said(&served, &id, body);
+        assert!(!text_of(&said).contains("outside backticks"), "{said}");
+        assert!(
+            said["result"]["structuredContent"]["unpathed"].is_null(),
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn a_backticked_path_reads_back_whole_and_a_loose_one_is_masked() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let id = agents_task(&served, "move payments to v2");
+    note_said(
+        &served,
+        &id,
+        "kept `/home/me/kept/src` but also /home/me/loose/src here",
+    );
+
+    let back = served.call("workspace_read", serde_json::json!({ "task": &id }));
+    let journal = back["result"]["structuredContent"]["journal"].to_string();
+    assert!(journal.contains("/home/me/kept/src"), "{journal}");
+    assert!(!journal.contains("/home/me/loose"), "{journal}");
+    assert!(journal.contains("[path]"), "{journal}");
+}
+
+#[test]
+fn a_note_filing_a_record_with_a_loose_path_gets_the_warning_too() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let id = agents_task(&served, "move payments to v2");
+    let said = served.call(
+        "task_note",
+        serde_json::json!({ "action": "add", "task": &id,
+            "body": "opened after /home/me/repo/src changed",
+            "record": { "kind": "pr", "stage": "open", "title": "Move payments",
+                "url": "https://github.com/acme/pay/pull/7" } }),
+    );
+    assert!(said["result"]["isError"].is_null(), "{said}");
+    assert!(
+        text_of(&said).contains("1 path outside backticks will read back as [path]"),
+        "{said}"
+    );
+    assert_eq!(said["result"]["structuredContent"]["unpathed"], 1, "{said}");
+}
+
+#[test]
+fn rewording_a_note_warns_about_loose_paths_and_not_about_backticked_ones() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let id = agents_task(&served, "move payments to v2");
+    note_said(&served, &id, "plain first note");
+    let back = served.call("workspace_read", serde_json::json!({ "task": &id }));
+    let note = back["result"]["structuredContent"]["journal"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let loose = served.call(
+        "task_note",
+        serde_json::json!({ "action": "reword", "task": &id, "note": &note,
+            "body": "now see /home/me/repo/src" }),
+    );
+    assert!(loose["result"]["isError"].is_null(), "{loose}");
+    assert!(
+        text_of(&loose).contains("1 path outside backticks will read back as [path]"),
+        "{loose}"
+    );
+    assert_eq!(
+        loose["result"]["structuredContent"]["unpathed"], 1,
+        "{loose}"
+    );
+
+    let ticked = served.call(
+        "task_note",
+        serde_json::json!({ "action": "reword", "task": &id, "note": &note,
+            "body": "now see `/home/me/repo/src`" }),
+    );
+    assert!(ticked["result"]["isError"].is_null(), "{ticked}");
+    assert!(!text_of(&ticked).contains("outside backticks"), "{ticked}");
+    assert!(
+        ticked["result"]["structuredContent"]["unpathed"].is_null(),
+        "{ticked}"
+    );
+}
+
 fn page_file_of(served: &Served, id: &str) -> String {
     served.call(
         "doc_edit",
@@ -9674,4 +9856,48 @@ fn five_tasks_moved_come_at_a_time_and_none_is_lost_across_the_pages() {
 
     let wanted: Vec<String> = (0..12).map(|n| format!("chore {n:02}")).collect();
     assert_eq!(heard, wanted);
+}
+
+#[test]
+fn a_folder_icon_that_does_not_exist_is_refused_naming_the_nearest() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let drawn = served.call(
+        "doc_organize",
+        serde_json::json!({ "action": "create_folder", "name": "Casa", "icon": "hom" }),
+    );
+    let said = drawn["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(said.contains("Near it:") && said.contains("home"), "{said}");
+    assert!(said.contains("icons/<family or word>"), "{said}");
+}
+
+#[test]
+fn an_unknown_icon_in_a_body_stays_a_word_and_the_answer_names_the_nearest() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let made = served.call(
+        "doc_create",
+        serde_json::json!({ "body": "# Pets\n\n::dgo:: Rina and ::dog:: and ::dgo::" }),
+    );
+    assert_ne!(made["result"]["isError"], true, "{made}");
+    let said = made["result"]["content"][0]["text"].as_str().unwrap();
+    let note = "No icon is called `dgo`, so it stays a word; near it: dog";
+    assert_eq!(said.matches(note).count(), 1, "{said}");
+    assert_eq!(
+        made["result"]["structuredContent"]["unknown_icons"],
+        serde_json::json!(["dgo"]),
+        "{made}"
+    );
+}
+
+#[test]
+fn a_body_with_only_known_icons_has_no_icon_note() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let made = served.call(
+        "doc_create",
+        serde_json::json!({ "body": "# Pets\n\n::dog:: Rina" }),
+    );
+    let said = made["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(!said.contains("No icon is called"), "{said}");
 }
