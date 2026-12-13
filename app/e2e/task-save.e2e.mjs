@@ -9,21 +9,13 @@ const TITLE = "Tarea que guarda sus palabras";
 const FIRST = "Palabras ya guardadas";
 const LATER = "Palabras que el disco rechazo";
 const ASKED = "Lo último que escribiste todavía no se pudo guardar";
+const STAYED = "Tecleado tras cancelar";
 
 const toTask = async () => {
   await pressed(run.browser, "nav-tasks");
   await seen(run.browser, TITLE);
   await (await run.browser.$$(`//*[text()="${TITLE}"]`))[0].click();
 };
-
-// Back into the description, at the end of what it holds: a dialog that was answered took the focus away.
-const toTheEnd = () =>
-  inSheet(run.browser, async () => {
-    const words = await run.browser.$(`//*[contains(text(), "${LATER}")]`);
-    await words.waitForClickable({ timeout: SLOW });
-    await words.click();
-    await run.browser.keys(["Control", "End"]);
-  });
 
 const intoDescription = () =>
   inSheet(run.browser, async () => {
@@ -65,21 +57,24 @@ describe("a task page the disk refuses", { concurrency: false }, () => {
     await leaving();
     await seen(run.browser, ASKED);
     await (await run.browser.$('//button[text()="Cancelar"]')).click();
+    await run.browser.pause(500);
+    // No click: staying gives the focus and the caret back to the description.
+    await keyed(run.browser, ` ${STAYED}`);
 
     assert.ok(await run.browser.execute(() => true), "the app is gone after the person said to stay");
     await inSheet(run.browser, async () => {
+      assert.ok((await shown(run.browser)).includes(STAYED), "the keys typed after staying never reached the page");
       assert.ok((await shown(run.browser)).includes(LATER), "the words typed are no longer on the page");
     });
   });
 
   it("writes the words once the file can be written again", async () => {
     chmodSync(file, 0o666);
-    const saved = await savedMarkdown(run.home, LATER, { timeout: 60_000 });
-    assert.ok(saved.text.includes(FIRST), `what was saved first is gone:\n${saved.text}`);
+    const saved = await savedMarkdown(run.home, STAYED, { timeout: 60_000 });
+    assert.ok(saved.text.includes(`${FIRST} ${LATER} ${STAYED}`), `the words are not whole in the file:\n${saved.text}`);
   });
 
   it("brings the words back after a restart when the disk refused them to the end", async () => {
-    await toTheEnd();
     await keyed(run.browser, " Y estas tambien");
     await savedMarkdown(run.home, "Y estas tambien");
     chmodSync(file, 0o444);
