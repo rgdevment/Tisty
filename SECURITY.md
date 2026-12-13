@@ -71,7 +71,8 @@ report will never be dismissed for being inconvenient.
   A build signed with any other key is refused, so a release that is not the
   maintainer's cannot arrive this way, whatever it claims to be. Two narrower
   guards sit in front of that one: the address an update is fetched from must be
-  where this project's releases live, not merely whatever the feed named, and the
+  on a host where this project's releases live, not merely whatever the feed
+  named (the host is what is checked, not the rest of the address), and the
   signature must name the very version offered, so an older signed installer
   cannot be passed off as a newer one; and
   the download is given a deadline, so a server that answers slowly forever is
@@ -84,10 +85,11 @@ report will never be dismissed for being inconvenient.
   key below. The rule that nothing older than what is running may be offered
   belongs to the feed: what the Store offers is the Store's to decide, and Tisty
   shows that offer whatever number comes with it.
-- **What the world sends is read to a limit, never to the end.** Two kinds of
-  request go to an address Tisty did not choose, each asked for by a button: one
-  preview of one link, and the pictures from the internet in the viewer of a
-  file from outside. A page is read to 256 KiB and the picture it offers to
+- **What the world sends is read to a limit, never to the end.** A request goes
+  to an address Tisty did not choose only when you press a button for it: a
+  link's preview, which asks the page and then the picture it names, possibly
+  on another site, and the pictures from the internet in the viewer of a file
+  from outside. A page is read to 256 KiB and the picture it offers to
   400 KiB — read *to* the cap off the wire, not fetched whole and measured
   afterwards, so how much of your memory a page takes is not that page's
   decision. The request has a deadline of six seconds, the answer is parsed
