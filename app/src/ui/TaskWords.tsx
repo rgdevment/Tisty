@@ -142,6 +142,8 @@ export default function TaskWords({
       .then(([found, ready]) => {
         if (!live) return;
         if (found) holding.current?.(found.held);
+        // A closed task's page takes no more words, so a draft left for it is let go.
+        if (!open) letDraftGo(taskKey(task.id));
         setSheet(() => ready);
         setDoc(found);
         setSeen((one) => one + 1);
@@ -218,8 +220,7 @@ export default function TaskWords({
     );
   // A task's document is made by the first words written on it, never by looking at the task.
   const make = doc.file || doc.held ? undefined : (body: string) => taskDocMake(task.id, body);
-  // Words a failed save left on this computer come back over the page they were typed on; a closed task lets them go.
-  if (!open) letDraftGo(taskKey(task.id));
+  // Words a failed save left on this computer come back over the page they were typed on.
   const left = doc.held ? undefined : draftOf(taskKey(task.id));
   return (
     <div ref={kept.ref} className="task-words">
@@ -355,6 +356,11 @@ function Written({
   const ahead = useRef(false);
   const [clash, setClash] = useState(false);
   const weaving = useRef<Promise<boolean>>(Promise.resolve(true));
+  // Words from the disk handed to the sheet and not drawn yet: a key typed meanwhile was typed over `from`, not over them.
+  const taking = useRef<{ from: string; to: string } | null>(null);
+  useEffect(() => {
+    if (taking.current?.to === text) taking.current = null;
+  }, [text]);
   // Read again from the disk: nothing typed here is left to save, or the page going would keep it as a draft.
   const readAgain = useCallback(() => {
     waiting.current = null;
@@ -387,14 +393,15 @@ function Written({
   // The woven page replaces the words where they changed: the sheet stays, and so do its caret and focus.
   const tookIn = useCallback(
     (body: string) => {
-      known.current = body;
-      typed.current = body;
       waiting.current = null;
       stale.current = false;
       // What the agent wrote is the task's already: only what is typed after it is still to settle.
       if (unsettled.current === null) learnt.current = body;
       answered(key);
       letDraftGo(key);
+      taking.current = body === typed.current ? null : { from: typed.current, to: body };
+      known.current = body;
+      typed.current = body;
       setText(body);
     },
     [key],
@@ -555,6 +562,7 @@ function Written({
       if (!file.current && named) file.current = named;
       if (stale.current || body === known.current) return;
       if (waiting.current !== null || typed.current !== known.current) return clashed(null);
+      taking.current = body === typed.current ? null : { from: typed.current, to: body };
       known.current = body;
       typed.current = body;
       if (unsettled.current === null) learnt.current = body;
@@ -597,6 +605,14 @@ function Written({
   const wrote = (next: string) => {
     setText(next);
     typed.current = next;
+    // The sheet wrote over the words it held before the disk's reached it: those keys are woven over the disk's.
+    const took = taking.current;
+    if (took && !stale.current) {
+      taking.current = null;
+      known.current = took.from;
+      waiting.current = null;
+      return clashed(null);
+    }
     waiting.current = next;
     pace.soon();
   };

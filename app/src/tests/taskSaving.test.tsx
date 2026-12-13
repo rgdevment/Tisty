@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../core";
 import { departing } from "../departing";
@@ -26,6 +26,7 @@ const ipc = vi.hoisted(() => ({
   reading: undefined as (() => void) | undefined,
   woven: undefined as ((args: Record<string, unknown>) => string) | undefined,
   mounts: 0,
+  racing: null as { to: string; typed: string } | null,
   sheets: [] as Sheeted[],
 }));
 
@@ -69,6 +70,14 @@ vi.mock("../ui/Sheet", () => ({
     useEffect(() => {
       ipc.mounts += 1;
     }, []);
+    // A key the sheet took over its old words lands as the disk's words reach it, before the page hears of them.
+    useLayoutEffect(() => {
+      const racing = ipc.racing;
+      if (racing && props.value === racing.to) {
+        ipc.racing = null;
+        props.onWrite(racing.typed);
+      }
+    }, [props.value, props.onWrite]);
     return <p>{`sheet:${props.value}`}</p>;
   },
 }));
@@ -96,6 +105,7 @@ beforeEach(() => {
   ipc.reading = undefined;
   ipc.woven = undefined;
   ipc.mounts = 0;
+  ipc.racing = null;
   ipc.sheets = [];
   letDraftGo(KEY);
 });
@@ -357,5 +367,24 @@ describe("a step an agent added while the person typed", () => {
     for (const [before, now] of asked) {
       expect(before.includes("- [ ] dos") || !now.includes("- [ ] dos")).toBe(true);
     }
+  });
+});
+
+describe("a key typed as the woven page reaches the sheet", () => {
+  it("is woven over the disk's words, not written over them", async () => {
+    await open("mine\n");
+    ipc.moved = true;
+    ipc.woven = (args) => `theirs\n${String(args.mine)}`;
+    ipc.racing = { to: "theirs\nmine, edited\n", typed: "mine, edited, k\n" };
+    await typing("mine, edited\n");
+
+    await waitFor(() => expect(sheet().value).toBe("theirs\nmine, edited, k\n"), { timeout: 4000 });
+    await new Promise((done) => setTimeout(done, 2500));
+    expect((ipc.doc as { body: string }).body).toBe("theirs\nmine, edited, k\n");
+    expect(sent("task_doc_merge").map((one) => one.args.base)).toEqual([
+      "mine\n",
+      "mine, edited\n",
+    ]);
+    expect(ipc.mounts).toBe(1);
   });
 });

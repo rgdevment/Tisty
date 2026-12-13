@@ -2,12 +2,15 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
 import { agentOn, envOf } from "./agent.mjs";
-import { driving, inSheet, keyed, SLOW, savedMarkdown, seen, typed, welcomed } from "./session.mjs";
+import { driving, inSheet, keyed, SLOW, savedMarkdown, seen, welcomed } from "./session.mjs";
 
 const run = driving("task-agent-while-typing");
 const TITLE = "Tarea con un agente que marca";
 const WORDS = ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"];
 let agent;
+let id;
+// The agent door answers only once an agent is registered; this registers it in the profile and touches no assistant's files.
+const seated = () => run.browser.execute(() => window.__TAURI_INTERNALS__.invoke("agent_turn", { on: true }));
 
 describe("an agent ticking a step while the description is typed", { concurrency: false }, () => {
   before(run.open);
@@ -17,13 +20,15 @@ describe("an agent ticking a step while the description is typed", { concurrency
     await run.done();
   });
 
-  it("opens a task the agent gives two steps", async () => {
+  it("opens a task the agent makes with two steps", async () => {
     await welcomed(run.browser);
-    await typed(run.browser, "capture", TITLE);
-    await seen(run.browser, TITLE);
+    await seated();
     agent = agentOn(envOf(run.home));
     await agent.started();
-    await agent.call("task_edit_steps", { task: TITLE, action: "add", steps: ["Primer paso", "Segundo paso"] });
+    const made = await agent.call("task_create", { title: TITLE, for: "agent", steps: ["Primer paso", "Segundo paso"] });
+    id = /[0-9A-HJKMNP-TV-Z]{26}/.exec(made)?.[0];
+    assert.ok(id, `the agent door named no task:\n${made}`);
+    await seen(run.browser, TITLE);
     await (await run.browser.$$(`//*[text()="${TITLE}"]`))[0].click();
     await seen(run.browser, "Segundo paso");
   });
@@ -36,7 +41,7 @@ describe("an agent ticking a step while the description is typed", { concurrency
     });
     for (const [at, word] of WORDS.entries()) {
       await keyed(run.browser, `${word} `);
-      if (at === 3) await agent.call("task_edit_steps", { task: TITLE, action: "tick", steps: ["Primer paso"] });
+      if (at === 3) await agent.call("task_edit_steps", { task: id, action: "tick", steps: ["Primer paso"] });
     }
     const saved = await savedMarkdown(run.home, WORDS[0], { timeout: 60_000 });
     for (const word of WORDS) assert.ok(saved.text.includes(word), `"${word}" is not in the file:\n${saved.text}`);
