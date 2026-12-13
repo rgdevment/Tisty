@@ -123,7 +123,7 @@ fn workspace_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Default `rules`" },
-                    "topic": { "type": "string", "description": "Basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, tidy), a `tisty-*` skill or its short name (handoff), or all" },
+                    "topic": { "type": "string", "description": "Basics, tasks, documents, tidying, ideas, `tasks/<section>`, a recipe (plan, catch-up, tidy), a `tisty-*` skill or its short name (handoff), all; help: a page" },
                     "lang": { "type": "string", "enum": ["en", "es"] }
                 }
             }))
@@ -137,7 +137,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_create",
             "title": "Create one or more tasks",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting reference goes in `doc_create`, and a task that exists changes through `task_update`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past or an unknown list without `new_list`; more than 32 `tasks` writes none. Returns each ID, its list (the inbox if none) and a link for the person; tags it #agent.",
+            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting reference goes in `doc_create`, and a task that exists changes through `task_update`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past or an unknown list without `new_list`; more than 32 `tasks` writes none; a past `deadline` is kept and said overdue. Returns each ID, its list (the inbox if none) and a link for the person; adds #agent to its tags.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "title": { "type": "string", "description": "Short name of the task" },
@@ -217,7 +217,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "reword"], "description": "`add` a new note; `reword` an existing one in place" },
-                    "body": { "type": "string", "description": "The note, <=4,000 chars; with a new `record`, its first line is the title unless `record.title` is sent" },
+                    "body": { "type": "string", "description": "The note, <=4,000 chars; a path or command in backticks reads back whole; with a new `record`, its first line is the title unless `record.title` is sent" },
                     "replaces": { "type": "string", "description": "`add`: ID of an earlier agent note this supersedes" },
                     "note": { "type": "string", "description": "`reword`: ID of a note you wrote through this client, from `workspace_read`" },
                     "step": { "type": "string", "description": "`add`: ref or text of the step it is about" },

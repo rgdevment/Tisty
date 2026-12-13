@@ -427,7 +427,8 @@ fn precheck_task_update(
     }
     let (state, _) = opened(paths)?;
     let (_, task) = reaching(&state, task_id)?;
-    if (has_title || has_desc || has_dates)
+    // A mark judges the work, not the person's plan: dates, reminders and priority still move.
+    if (has_title || has_desc)
         && let Some(why) = already_said_done(task, "updating it")
     {
         return Err(why);
@@ -495,8 +496,15 @@ pub(super) fn merge_answers(mut answers: Vec<Value>) -> Value {
         }
         if let Some(fields) = one["structuredContent"].as_object() {
             for (k, v) in fields {
-                if k != "said" {
-                    merged.insert(k.clone(), v.clone());
+                match (k.as_str(), merged.get_mut(k), v.as_object()) {
+                    ("said", _, _) => {}
+                    // Each part of the call says what it replaced: `was` keeps all of them.
+                    ("was", Some(Value::Object(held)), Some(more)) => {
+                        held.extend(more.iter().map(|(k, v)| (k.clone(), v.clone())));
+                    }
+                    _ => {
+                        merged.insert(k.clone(), v.clone());
+                    }
                 }
             }
         }
@@ -607,7 +615,7 @@ fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         ));
     }
     let clean = Value::Object(map_without(args, &["action"]));
-    match action {
+    let said = match action {
         "add" if args.get("record").is_some() => spoken(paths, "task_note", &clean, "body", |a| {
             records::filed(paths, a)
         }),
@@ -616,7 +624,9 @@ fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             reword_note(paths, a)
         }),
         _ => unreachable!(),
-    }
+    }?;
+    let body = text(args, "body").unwrap_or_default();
+    Ok(super::chores::unpathed_told(said, &body))
 }
 
 fn task_resolve(paths: &Paths, args: &Value) -> Result<Value, Refused> {
