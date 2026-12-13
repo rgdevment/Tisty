@@ -7,11 +7,10 @@ use super::asked::text;
 use super::chores::{seen_task, still_in_sight};
 use super::jsonrpc::told;
 use super::{Refused, history, hitch, moved, opened, unticked, when};
-use tisty_core::local_git::Standing;
 use tisty_core::model::{Record, RecordKind, RecordStage, Task};
 use tisty_core::mother::{self, Unpublished};
 
-use git_label::{AS_OF, Looked, Unread};
+use git_label::{AS_OF, Looked, Read, Unread};
 
 #[path = "git_label.rs"]
 pub(crate) mod git_label;
@@ -119,7 +118,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
             .filter_map(|one| Some((one, reader.record(one)?)))
             .collect(),
     };
-    let mut git: Vec<(&Record, Standing)> = Vec::new();
+    let mut git: Vec<(&Record, Read)> = Vec::new();
     let mut unread: Vec<(&Record, Unread)> = Vec::new();
     for (one, looked) in looked {
         match looked {
@@ -127,7 +126,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
             Looked::Unread(why) => unread.push((one, why)),
         }
     }
-    let left_here: Vec<&(&Record, Standing)> = git
+    let left_here: Vec<&(&Record, Read)> = git
         .iter()
         .filter(|(_, read)| git_label::left_here(read))
         .collect();
@@ -217,13 +216,13 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
                  do not wait for merging: record each `merged` or `solved` when it lands.{}",
                 named_unpublished(task, &git),
                 task.title,
-                unrecorded(&state, task, pr.as_deref())
+                unrecorded(&state, task, pr.as_deref(), branch.as_deref())
             )
         }
         false => format!(
             "Said done: {:?}{on}. It stays open until the person decides.{}",
             task.title,
-            unrecorded(&state, task, pr.as_deref())
+            unrecorded(&state, task, pr.as_deref(), branch.as_deref())
         ),
     };
     let mut said = said;
@@ -259,6 +258,9 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
     if why.is_some() && !left_here.is_empty() {
         said.push_str(" Your `why` is on the proof, where the person reads it.");
     }
+    if !drop {
+        said.push_str(&discarded(task, &mut kept));
+    }
     Ok(told(said, kept))
 }
 
@@ -286,7 +288,7 @@ fn named_records(
     named.join(", ")
 }
 
-fn named_unpublished(task: &Task, git: &[(&Record, Standing)]) -> String {
+fn named_unpublished(task: &Task, git: &[(&Record, Read)]) -> String {
     let read = |one: &Record| {
         git.iter()
             .find(|(held, _)| held.id == one.id)
@@ -297,8 +299,11 @@ fn named_unpublished(task: &Task, git: &[(&Record, Standing)]) -> String {
         task,
         mother::unpublished(task).collect(),
         |one, at| match one.kind {
+            RecordKind::Pr if one.is_branch() && one.branch.is_some() => {
+                format!("{} with no PR ({at}{})", branch_named(one), read(one))
+            }
             RecordKind::Pr if one.is_branch() => {
-                format!("branch {} with no PR ({at}{})", titled(one), read(one))
+                format!("{} ({at}{})", branch_named(one), read(one))
             }
             RecordKind::Pr => format!(
                 "PR {} ({}, {at}{})",
@@ -311,25 +316,69 @@ fn named_unpublished(task: &Task, git: &[(&Record, Standing)]) -> String {
     )
 }
 
-fn named_record(one: &Record, at: &str) -> String {
-    let kind = match one.is_branch() {
-        true => "branch",
-        false => "PR",
+// A done with steps set aside is told so, never held: the person sees what was not done before confirming.
+fn discarded(task: &Task, kept: &mut Value) -> String {
+    let set_aside: Vec<&tisty_core::model::Step> = task
+        .steps
+        .iter()
+        .filter(|one| one.dropped.is_some())
+        .collect();
+    if set_aside.is_empty() {
+        return String::new();
+    }
+    let refs = super::layer_refs::Refs::of(task);
+    let why = |one: &tisty_core::model::Step| {
+        one.dropped
+            .as_ref()
+            .map(|it| it.why.clone())
+            .unwrap_or_default()
     };
-    format!("{kind} {} ({at})", titled(one))
+    kept["discarded"] = set_aside
+        .iter()
+        .map(|one| json!({ "ref": refs.of_id(one.id), "text": one.text, "why": why(one) }))
+        .collect();
+    let mut named: Vec<String> = set_aside
+        .iter()
+        .take(NAMED_AT_MOST)
+        .map(|one| {
+            format!(
+                "{:?} ({}, why: {:?})",
+                one.text.chars().take(80).collect::<String>(),
+                refs.of_id(one.id),
+                why(one).chars().take(120).collect::<String>()
+            )
+        })
+        .collect();
+    if set_aside.len() > NAMED_AT_MOST {
+        named.push(format!("and {} more", set_aside.len() - NAMED_AT_MOST));
+    }
+    format!(
+        " {} step(s) were discarded, not done: {}.",
+        set_aside.len(),
+        named.join(", ")
+    )
 }
 
-fn named_git(task: &Task, left: &[&(&Record, Standing)]) -> String {
+fn named_record(one: &Record, at: &str) -> String {
+    format!("{} ({at})", branch_named(one))
+}
+
+/// A PR record as an agent acts on it: a branch by its own name, the title only beside it.
+fn branch_named(one: &Record) -> String {
+    match (one.is_branch(), one.branch.as_deref()) {
+        (true, Some(branch)) => format!("branch `{branch}`, {}", titled(one)),
+        (true, None) => format!("PR record {} with no link or branch", titled(one)),
+        (false, _) => format!("PR {}", titled(one)),
+    }
+}
+
+fn named_git(task: &Task, left: &[&(&Record, Read)]) -> String {
     let refs = super::layer_refs::Refs::of(task);
     left.iter()
         .map(|(one, read)| {
             format!(
-                "{} {} ({}): {}",
-                match one.is_branch() {
-                    true => "branch",
-                    false => "PR",
-                },
-                titled(one),
+                "{} ({}): {}",
+                branch_named(one),
                 refs.of_id(one.id),
                 git_label::label(read)
             )
@@ -339,12 +388,13 @@ fn named_git(task: &Task, left: &[&(&Record, Standing)]) -> String {
 }
 
 // Git only suggests: one warning, and the agent who knows better says why and is heard.
-fn not_yet(task: &Task, left: &[&(&Record, Standing)]) -> Refused {
+fn not_yet(task: &Task, left: &[&(&Record, Read)]) -> Refused {
     Refused::Tool(format!(
-        "{:?} is not said done yet: {AS_OF}, {}. Push or commit it and say done again; if it is \
-         not this task's to publish, say done again with `why` saying so, such as \"not part of \
-         this task\" or \"closed hours: published when the window opens\". The person reads \
-         that why beside your proof. Nothing was said.",
+        "{:?} is not said done yet: {AS_OF}, {}. Nothing was said. If it stays unpublished on \
+         purpose, say done again now with `why`, such as \"not part of this task\" or \"closed \
+         hours: published when the window opens\"; the person reads it beside your proof. If it \
+         should be published first, commit what is left, publish it the way this person works \
+         (pushing may be theirs), and say done again.",
         task.title,
         named_git(task, left)
     ))
@@ -389,8 +439,7 @@ fn against_done(task: &Task) -> Option<Refused> {
         return None;
     }
     let named = named_records(task, against, |one, at| match one.kind {
-        RecordKind::Pr if one.is_branch() => format!("the failed branch {} ({at})", titled(one)),
-        RecordKind::Pr => format!("the failed PR {} ({at})", titled(one)),
+        RecordKind::Pr => format!("the failed {} ({at})", branch_named(one)),
         _ => format!("the pending item {} ({at})", titled(one)),
     });
     Some(Refused::Tool(format!(
@@ -402,10 +451,15 @@ fn against_done(task: &Task) -> Option<Refused> {
     )))
 }
 
-// `pr` only names where the work landed: the PR list is the records of the task, its mother and its parts.
-fn unrecorded(state: &State, task: &tisty_core::model::Task, pr: Option<&str>) -> String {
+// `pr` and `branch` only name where the work landed: the PR list is the records of the task, its mother and its parts.
+fn unrecorded(
+    state: &State,
+    task: &tisty_core::model::Task,
+    pr: Option<&str>,
+    branch: Option<&str>,
+) -> String {
     let Some(pr) = pr.map(str::trim).filter(|one| !one.is_empty()) else {
-        return String::new();
+        return branch_unrecorded(state, task, branch);
     };
     let asked = tisty_core::record_link::read(pr);
     let repo = asked.as_ref().and_then(|link| link.repo.clone());
@@ -443,6 +497,26 @@ fn unrecorded(state: &State, task: &tisty_core::model::Task, pr: Option<&str>) -
         false => format!(
             " {pr} is not among its records: `task_note` with `record` (`kind: \"pr\"`, its \
              `url` and stage) puts it in the task's pull requests."
+        ),
+    }
+}
+
+// A branch a done names and no record holds is said here, by the server, the one that advises after a done.
+fn branch_unrecorded(state: &State, task: &Task, branch: Option<&str>) -> String {
+    let Some(branch) = branch.map(str::trim).filter(|one| !one.is_empty()) else {
+        return String::new();
+    };
+    let mother = task.part_of.and_then(|whole| state.tasks.get(&whole));
+    let held = std::iter::once(task)
+        .chain(mother)
+        .chain(state.parts_of(task.id))
+        .flat_map(|one| one.records.iter())
+        .any(|one| one.kind == RecordKind::Pr && one.branch.as_deref() == Some(branch));
+    match held {
+        true => String::new(),
+        false => format!(
+            " Branch `{branch}` is not among its records: `task_note` with `record` (`kind: \
+             \"pr\"`, `stage: \"open\"`, `branch`, `repo`) puts it there."
         ),
     }
 }
