@@ -272,20 +272,13 @@ fn docs(html: &str) -> Option<String> {
         return None;
     }
     let mut runs: Vec<Vec<Node>> = Vec::new();
-    found(&root, &mut runs);
+    let mut holding = HashSet::new();
+    found(&root, &mut Vec::new(), &mut runs, &mut holding);
     if runs.is_empty() {
         return None;
     }
-    let mut holding = HashSet::new();
-    for run in &runs {
-        let mut up = run[0].parent();
-        while let Some(one) = up {
-            up = one.parent();
-            holding.insert(one);
-        }
-    }
     let mut out = String::with_capacity(html.len());
-    said(&root, &runs, &holding, &mut out);
+    said(&root, &mut Vec::new(), &runs, &holding, &mut out);
     Some(out)
 }
 
@@ -305,13 +298,21 @@ fn blank(node: &Node) -> bool {
     }
 }
 
-fn found<'a>(node: &Node<'a>, runs: &mut Vec<Vec<Node<'a>>>) {
+// htmd's `Node` cannot key a set, so `holding` keys the nodes above a run by their child positions.
+fn found<'a>(
+    node: &Node<'a>,
+    path: &mut Vec<usize>,
+    runs: &mut Vec<Vec<Node<'a>>>,
+    holding: &mut HashSet<Vec<usize>>,
+) {
     let children: Vec<Node<'a>> = kids(node).collect();
     let mut at = 0;
     while at < children.len() {
         let child = &children[at];
         if !listing(child) {
-            found(child, runs);
+            path.push(at);
+            found(child, path, runs, holding);
+            path.pop();
             at += 1;
             continue;
         }
@@ -337,9 +338,14 @@ fn found<'a>(node: &Node<'a>, runs: &mut Vec<Vec<Node<'a>>>) {
             next = at + 1;
         }
         if stepped || askew(&run[0]) {
+            if !holding.contains(path.as_slice()) {
+                holding.extend((0..=path.len()).map(|end| path[..end].to_vec()));
+            }
             runs.push(run);
         } else {
-            found(child, runs);
+            path.push(at);
+            found(child, path, runs, holding);
+            path.pop();
         }
         at = next;
     }
@@ -449,19 +455,31 @@ fn inner_html(node: &Node) -> String {
     kids(node).map(|one| one.html()).collect()
 }
 
-fn said(node: &Node, runs: &[Vec<Node>], holding: &HashSet<Node>, out: &mut String) {
+fn said(
+    node: &Node,
+    path: &mut Vec<usize>,
+    runs: &[Vec<Node>],
+    holding: &HashSet<Vec<usize>>,
+    out: &mut String,
+) {
     match node.node_type() {
-        NodeType::Document => said_within(node, runs, holding, out),
-        NodeType::Element if holding.contains(node) => {
+        NodeType::Document => said_within(node, path, runs, holding, out),
+        NodeType::Element if holding.contains(path.as_slice()) => {
             out.push_str(&node.opening_tag().unwrap_or_default());
-            said_within(node, runs, holding, out);
+            said_within(node, path, runs, holding, out);
             out.push_str(&node.closing_tag().unwrap_or_default());
         }
         _ => out.push_str(&node.html()),
     }
 }
 
-fn said_within(node: &Node, runs: &[Vec<Node>], holding: &HashSet<Node>, out: &mut String) {
+fn said_within(
+    node: &Node,
+    path: &mut Vec<usize>,
+    runs: &[Vec<Node>],
+    holding: &HashSet<Vec<usize>>,
+    out: &mut String,
+) {
     let children: Vec<Node> = kids(node).collect();
     let mut at = 0;
     while at < children.len() {
@@ -476,7 +494,9 @@ fn said_within(node: &Node, runs: &[Vec<Node>], holding: &HashSet<Node>, out: &m
                     .map_or(at + 1, |one| one + 1);
             }
             None => {
-                said(child, runs, holding, out);
+                path.push(at);
+                said(child, path, runs, holding, out);
+                path.pop();
                 at += 1;
             }
         }
