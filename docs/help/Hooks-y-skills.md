@@ -102,6 +102,7 @@ El agente recibe un resumen de unos 2.000 caracteres. Le llega aunque no llame a
 
 - la tarea que se escribió por última vez desde esa sesión o esa carpeta;
 - sus tres últimas tareas abiertas en este equipo, la más nueva primero;
+- las tareas abiertas en el mismo proyecto desde otra carpeta, como otro worktree;
 - de cada una, cuántos pasos lleva marcados y cuál sigue;
 - lo que se movió desde entonces y lo que apremia;
 - un aviso si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones. Así otro agente, u otra cuenta, puede seguir aunque el turno se haya cortado.
@@ -125,7 +126,7 @@ Si el agente escribió en una tarea en esa sesión, o el pull request ya está a
 - En los demás agentes, al terminar el turno, en un solo mensaje para todos.
 
 **Después de que dice que una tarea está hecha**
-En Claude Code, Devin Desktop y OpenCode: si la sesión trabaja en una rama que no es main, con commits que main no tiene según el último `git fetch`, y ni la tarea, ni su madre ni sus partes anotan una rama o un pull request, Tisty se lo dice al agente y le pide anotarla.
+En Claude Code, Devin Desktop y OpenCode: si la sesión trabaja en una rama que no es main, con commits que main no tiene según el último `git fetch`, y ni la tarea, ni su madre ni sus partes anotan una rama o un pull request, Tisty se lo dice al agente y le pide anotarla. No dice nada cuando la llamada que la da por hecha ya nombra la rama o el pull request.
 
 **Antes de guardar notas en un archivo propio**
 Le pregunta una vez si eso va en Tisty. Pasa en dos casos:
@@ -637,10 +638,10 @@ Va a lo último que dejó él, no otro agente. Para seguir lo que dejó otro, no
 Tisty quita por su cuenta las copias que dejó en las carpetas de tus agentes, salvo las que cambiaste.
 
 **No son los pedidos listos.**
-Tisty también le entrega a tu agente [ocho pedidos](Agentes-y-MCP#pedidos-listos-y-menciones-con-) que se usan como comandos, como `/mcp__tisty__pick_up`.
+Tisty también le entrega a tu agente [nueve pedidos](Agentes-y-MCP#pedidos-listos-y-menciones-con-) que se usan como comandos, como `/mcp__tisty__pick_up`.
 
 - El pedido lo escribes tú. La skill la elige tu agente cuando le hablas con tus palabras.
-- Hacen el mismo trabajo, salvo uno: el pedido `tidy` (o su nombre viejo, `consolidate`) ordena lo que Tisty guarda, y la skill `tisty-consolidate` ordena un solo documento que nombras.
+- Hacen el mismo trabajo, con una diferencia en los nombres: el pedido `tidy` ordena lo que Tisty guarda, y `consolidate` corre la skill `tisty-consolidate`, que ordena un solo documento que nombras.
 
 **No son documentos tuyos.**
 Viven dentro de la app, no en tu almacén:

@@ -163,9 +163,9 @@ from both as the window shows it: `ahead` (its day or its start has not come, or
 far), `today`, `late` (its day passed and it has no deadline), `underway` (started and more than \
 3 days before its deadline), `due_soon` (3 days or less before its deadline) and \
 `overdue` (its deadline passed). Read it, never work it out again: started last week and due \
-next month is underway, not overdue. `workspace_search` with `due` («overdue» for a day or deadline past, «today» for a day \
-or deadline today, «soon» for a deadline within 3 days) finds them, leaving out what an agent \
-said done and counting it.
+next month is underway, not overdue. `workspace_search` with `due` («overdue» for a deadline past, or a day past with no deadline; \
+«today» for a day or deadline today; «soon» for a deadline within 3 days) finds them, with what an \
+agent said done marked as waiting for the person; `said_done` false leaves that out and counts it.
 
 ## The archive is history to consult
 
@@ -223,7 +223,8 @@ A task is an agent's or the person's, never both, or it never ends. A step is so
 do and check yourself: a test case you run is one, and what you saw goes in a `task_note` with \
 `step`. What only the person can do — trying it by hand, a real device, signing, \
 publishing, merging, deciding — goes in their own task: `task_edit_steps` (`action` «remove», `to_person` true) hands planned \
-steps to the task's one companion for them, its part, which never holds yours open. A task you \
+steps to the person's one part of the top task (parts hold no parts), made once and reused after, \
+which never holds yours open. A task you \
 make for them is theirs from `task_create` (`for` «person»); one of yours that is now wholly \
 theirs goes to them with `task_update` (`for` «person», `body` why).
 
@@ -236,10 +237,13 @@ When the work is done and proven, call `task_resolve` (`outcome` «done») in th
 how you verified it and what is left for the person; it is refused while a step is neither \
 ticked nor discarded, a part of yours is still open and unmarked, a pending item is open or a PR \
 failed. Do not wait for merging; say plainly what is not published: the answer opens with it. \
-Tisty reads git on this computer, as of its last `git fetch`, for a task's PR and branch records: \
+Tisty reads git on this computer, as of its last `git fetch`, for a task's PR and branch records, \
+in the repo's folder when it knows it: it learns it when the MCP server runs inside a clone of \
+that repo, or when the hook sees a record written from one. Where it knows none, or the record \
+names no `repo`, the answer says git was not read, and nothing is refused for it. When it reads, \
 the first `done` while one shows commits not pushed or changes not committed is refused, naming \
-them; push or commit and say done again, or send `why` it is not this task's to publish, which \
-goes on the proof the person reads. \
+them; say done again with `why` when it stays unpublished on purpose, or once it is published, \
+which may be the person's to do; `why` goes on the proof the person reads. \
 When a task should not be done, call `task_resolve` (`outcome` «not_doing»), with the reason. Neither closes anything: the task stays open, marked, until \
 the person decides. Until then `outcome` «withdraw» takes back a mark you gave through this same \
 client on this computer, keeping `body` as a note, and «reopen» on that open task does the same; \
@@ -272,7 +276,9 @@ decision, something ruled out, a block — never progress, which the lead's stat
 an agent's earlier note names it in `replaces`, and that one stays, read as replaced; a note the \
 person wrote stays as it is, and yours says what changed. \
 `doc_edit` (`mode` «append») on the task is for what is too long for a line: an analysis, a table, a draft — and \
-is what you compact. The sections are the person's, save the state `task_edit_steps` (`tick`) writes: rename, add or \
+is what you compact. What a later reader must find goes in `task_note` with `important`, or on \
+the page with ==highlight== or a `> [!IMPORTANT]` callout: the index counts it, a mother names its \
+parts' key notes, and `view` «marks» on the page brings each with its entry. The sections are the person's, save the state `task_edit_steps` (`tick`) writes: rename, add or \
 remove one only when they ask you in this conversation.
 
 When `workspace_read` says the assistant's notes on a task's page want compacting, past about 8,000 \
@@ -295,25 +301,32 @@ this client, the earlier wording kept on the trail.
 A task kept in layers reads as an index: `workspace_read` (`task`) gives its state, its steps \
 each with a `ref` and a `stage` (todo, doing, done, said, discarded), its open PRs and issues, \
 what is up next and what is important; `ref` opens a step's page and history, a record's, or \
-one note whole by its id; `notes: 0` every note whole, up to 40,000 characters; \
-`view` «trail» history, a step's by `ref`; `full` all of it. What was set right — a step \
+one note whole by its id; `notes: 0` every note, its steps' too, whole up to 12,000 characters \
+and past that one line each; `view` «trail» history, a step's by `ref`; `full` adds the step \
+pages and the trail in 12,000 characters, or `chars` up to 40,000. The index tells what the \
+notes weigh. What was set right — a step \
 reworded, reopened or discarded, a PR failed — shows in a «Corrected:» line after the steps, \
 and `view` «trail» with `only` «corrections» lists it; replaced notes and page versions are \
-counted apart, each with its own read. No such line, no correction. «Written by:» counts who wrote on it. \
+counted apart, each with its own read. No such line, no correction. «Written by:» counts who wrote on it, by client, and a whole's parts \
+apart; «you» is this session only, and the same client elsewhere is «(another session)». \
 A whole's index gives each part a line: its stage and steps, its state's first line, `(old)` \
 when what moved since is newer, its own step up next, its corrections and key notes. It counts \
 «Parts: X of N closed», and names under «Ready to say done» each part with every step ticked: \
 `task_resolve` each once its work is proven. The whole's own state ages with its parts. \
 A step not to be done is discarded with `why` and \
-stays in sight; `undiscard` undoes it. A note about one step names it in `step`. A pull request, \
+stays in sight; `undiscard` undoes it. A note about one step names it in `step`, which reads that step as begun unless the note is \
+`important`. A pull request, \
 an issue or something pending is a `record` on `task_note`: file a PR when it opens, with \
 `kind`, `stage` «open», `url`, `branch`, full `commit` and `title`; send the same `url` again to move it \
-— `failed` with what failed, `fixed`, `merged` once you see it merged (armed auto-merge is \
+— `failed` with what failed, `fixed` once it passes again (still open until merged or discarded), \
+`merged` once you see it merged (armed auto-merge is \
 not), or `discarded` with why; an issue or pending item ends `solved` or `discarded`. A \
 branch with no PR yet is filed the same way with `repo` in place of `url`, shows as \
 `[branch, no PR]`, never as an open PR, and takes its `url` when sent again with its `branch`. \
 An open PR or branch also carries a label from git on this computer, as of its last `git fetch`: \
-commits not pushed, pushed, merged into main, gone from the remote, or not checked. \
+commits not pushed, pushed, merged into main, gone from the remote, or not checked, and says \
+when its commit is only on this computer. A `commit` this computer's clone does not know is held \
+once, writing nothing: correct the hash, `git fetch`, or say in the `body` that it lives elsewhere. \
 `important` puts a step or its record first in what is up next, as a failed PR or an open issue \
 on it already is. A decision, a block or what the next session must know is a note with \
 `important: true`, and an older note is marked by its id: the index lists it under «Marked \
@@ -321,7 +334,8 @@ important» and what is up next stays as it was. The state says where the task s
 session that leads the task writes it and ticks: one working a step for it leaves notes and \
 records with `step`, which show that step as doing. The index says who leads; `task_update` \
 (`lead: true`) takes the lead, saying so when another open session held it, and is refused on \
-the person's task. A part keeps its own steps, records and \
+the person's task. A lead that wrote no state for 60 minutes has lapsed: the next session to \
+write takes it, and its answer says so. A part keeps its own steps, records and \
 state. What is up next is Tisty's.
 
 ## Picking up where you left off
@@ -329,11 +343,12 @@ state. What is up next is Tisty's.
 A session starts with `workspace_resume`, without `since`: what moved since you were last here, \
 a line each with what changed, when and who moved it, five of each kind, the `cursor` bringing \
 the rest; and in `last` the open task an agent here was on, with how far it got, which may be \
-another session's, and up to two more in `others`. `since` with a `cursor`, an instant or a day \
-(2026-12-10) replays what moved after it, yours too. `workspace_read` the task you were on before \
+another session's, and up to two more in `others`. It changes no task or doc, so it fits read-only work: \
+it only remembers, for this client, where you last looked. `since` with a `cursor`, an instant or a day \
+(2026-12-10) replays what moved after it, yours too, and remembers nothing. `workspace_read` the task you were on before \
 anything else. It also names in `pressing`, five at most, the open tasks overdue, due soon, for today or late, in that \
 order: tell the person, and take one up when it is yours \
-or they ask. A task an agent said done or not doing waits for the person and is left out. Work \
+or they ask. A task an agent said done or not doing waits for the person and is left out; a line counts them. Work \
 it as you go: `task_edit_steps` (`action` «tick») each step the moment it is done, with its `state`, so the next session \
 starts where this one stopped; `workspace_read` brings that state first and only the notes after it, and \
 `notes` the log. Reading it again while you hold its text, send the `print` its last `workspace_read` gave: \
@@ -790,7 +805,7 @@ fn whole_topic(topic: &str) -> Option<String> {
     Some(joined(|title| titles.contains(&title)))
 }
 
-fn counted(many: usize) -> String {
+pub(super) fn counted(many: usize) -> String {
     match many / 1_000 {
         0 => many.to_string(),
         thousands => format!("{thousands},{:03}", many % 1_000),
@@ -920,7 +935,21 @@ pub(super) fn rules(args: &Value) -> Value {
             (None, None) => super::recipes::guided(asked).unwrap_or_else(|| unknown(asked)),
         },
     };
-    super::jsonrpc::said_alone(said)
+    super::jsonrpc::said_alone(match in_english(args) {
+        true => said,
+        false => format!("{RULES_IN_ENGLISH}\n\n{said}"),
+    })
+}
+
+// The rules are written once, in English; `lang` reaches only `markdown` and `help`.
+const RULES_IN_ENGLISH: &str =
+    "The rules come in English only; `lang` picks the language of `markdown` and `help`.";
+
+fn in_english(args: &Value) -> bool {
+    args["lang"].as_str().is_none_or(|lang| {
+        let lang = lang.trim().to_ascii_lowercase();
+        lang.is_empty() || lang == "en" || lang.starts_with("en-") || lang.starts_with("en_")
+    })
 }
 
 /// What a call does to what the person keeps, which hosts read to decide what to ask about first.
@@ -933,6 +962,9 @@ pub(super) enum Effect {
     Sets,
     Replaces,
     Rewrites,
+    // Rewrites, and reads and writes files on this computer outside the store (Downloads, Documents,
+    // Pictures, Desktop, temp): an open world.
+    Reaches,
 }
 
 // The hints each kind must say, which the literals in `tool_list` are held to.
@@ -940,13 +972,13 @@ pub(super) enum Effect {
 impl Effect {
     fn annotations(self) -> Value {
         let reads = matches!(self, Effect::Reads | Effect::Looks);
-        let overwrites = matches!(self, Effect::Replaces | Effect::Rewrites);
+        let overwrites = matches!(self, Effect::Replaces | Effect::Rewrites | Effect::Reaches);
         let again = matches!(self, Effect::Reads | Effect::Sets | Effect::Replaces);
         serde_json::json!({
             "readOnlyHint": reads,
             "destructiveHint": overwrites,
             "idempotentHint": again,
-            "openWorldHint": false,
+            "openWorldHint": matches!(self, Effect::Reaches),
         })
     }
 }
@@ -966,7 +998,7 @@ pub(super) const EFFECTS: [(&str, Effect); 15] = [
     ("doc_edit_table", Effect::Rewrites),
     ("doc_organize", Effect::Sets),
     ("doc_annotate", Effect::Sets),
-    ("file_transfer", Effect::Rewrites),
+    ("file_transfer", Effect::Reaches),
 ];
 
 // Names a tool went by before: still answered under them, never listed. Each answer under one says

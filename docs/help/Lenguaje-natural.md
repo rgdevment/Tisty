@@ -101,7 +101,7 @@ Una fecha sola que ya pasó deja la tarea **atrasada**, nunca vencida.
 
 Hay dos formas de repetir:
 - **Si nombras un día**, la serie queda fija en ese día.
-- **Si pones un intervalo**, cuenta desde la última vez que lo hiciste. Es lo que quiere un hábito.
+- **Si pones un intervalo**, cuenta desde la última vez que lo hiciste, que es lo que quiere un hábito. Con un día, una fecha o una hora además, queda fijo en ellos.
 
 | Escribes | Se repite |
 | :-- | :-- |
@@ -138,6 +138,7 @@ Todas las formas que acepta:
 | Planificar | `!planificar`, `!decidir`, `!importante` | `!schedule`, `!decide`, `!important` |
 | Delegar | `!delegar`, `!delega` | `!delegate` |
 | Prescindible | `!prescindible`, `!descartable` | `!minor`, `!wont` |
+| Sin clasificar (quita el cuadrante) | `!sinclasificar`, `!ninguna` | `!unclassified`, `!none` |
 
 `!1` y `!urgente` no ponen nada. Los cuadrantes no son una escala, y «urgente» sirve para dos de ellos.
 
@@ -154,6 +155,8 @@ Tisty se cuida de no comerse tu título. Lo que explica la columna «Por qué» 
 | `leer 2/3` · `ratio 16/9` | un capítulo o una proporción: una fecha con barra necesita una palabra delante |
 | `montar soporte 24/7` | «24/7» es una expresión, no una fecha |
 | `comprar pan mañana y leche el viernes` | dos días: gana el último y el primero queda como texto |
+
+Cuando un día puede ser solo parte del título, aún puede ofrecerlo: en `revisar el informe del lunes` las palabras se quedan, y una etiqueta con esa fecha espera a que la tomes.
 
 ### Escápalo con comillas
 

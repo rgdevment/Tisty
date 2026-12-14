@@ -303,6 +303,66 @@ fn parts_read_with_their_stage_and_come_alerting_first_then_doing_said_todo_and_
 }
 
 #[test]
+fn the_bracket_of_a_part_says_which_word_it_waits_on_and_the_stage_stays_said() {
+    let (mut tale, ids) = with_parts();
+    for (part, drop) in [(ids[1], true), (ids[2], false)] {
+        tale.on(part, |t| {
+            let (entry, id) = (Ulid::generate(), t.id);
+            t.push_as(
+                "dev_agent",
+                Op::TaskLog {
+                    id,
+                    d: LogAdd::new(entry, "my word"),
+                },
+            );
+            t.push_as(
+                "dev_agent",
+                Op::TaskResolve {
+                    id,
+                    d: Resolve::new(entry).as_word(!drop).dropping(drop),
+                },
+            );
+        });
+    }
+    let (told, whole) = tale.room().index();
+
+    let stage_of = |id: TaskId| {
+        whole["parts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one["id"] == id.to_string())
+            .unwrap()["stage"]
+            .clone()
+    };
+    assert_eq!(stage_of(ids[1]), "said", "{whole}");
+    assert_eq!(stage_of(ids[2]), "said", "{whole}");
+    assert!(
+        told.contains(&format!("- part {} [said not doing] Doing part", ids[1])),
+        "{told}"
+    );
+    assert!(
+        told.contains(&format!("- part {} [said done] Said part", ids[2])),
+        "{told}"
+    );
+    assert!(
+        told.contains(&format!("- part {} [todo] Todo part", ids[0])),
+        "{told}"
+    );
+}
+
+#[test]
+fn a_part_with_a_failed_pull_request_counts_it_as_still_open() {
+    let (_, told) = {
+        let (room, _) = prepared();
+        let (told, whole) = room.index();
+        (whole, told)
+    };
+
+    assert!(told.contains("1 failed PR(s), still open"), "{told}");
+}
+
+#[test]
 fn a_hidden_part_has_no_line_no_count_and_no_alert() {
     let (mut tale, ids) = with_parts();
     tale.on(ids[4], |t| {
@@ -396,11 +456,90 @@ fn up_next_of_a_mother_names_the_step_of_its_part() {
     let ref_ = step["ref"].as_str().unwrap();
     assert!(
         told.contains(&format!(
-            "Up next: part {} \"Alert part\" → step {ref_} \"fix it\" (failed pr)",
+            "Up next: part {} \"Alert part\" → step {ref_} \"fix it\" (failed pr #7 \"Broken\")",
             ids[4]
         )),
         "{told}"
     );
+}
+
+fn issue_on_no_step(tale: &mut Tale, url: Option<&str>) {
+    tale.record_as(RecordAdd {
+        url: url.map(str::to_string),
+        ..RecordAdd::new(
+            Ulid::generate(),
+            RecordKind::Issue,
+            "Flaky",
+            RecordStage::Open,
+        )
+    });
+}
+
+#[test]
+fn up_next_of_an_alert_part_names_its_loose_open_issue_by_number_or_by_ref() {
+    let (mut tale, ids) = with_parts();
+    tale.on(ids[4], |t| {
+        t.step("fix it");
+        issue_on_no_step(t, Some("https://github.com/o/r/issues/12"));
+    });
+    let (told, whole) = tale.room().index();
+
+    assert!(
+        told.contains("(open issue #12 \"Flaky\", on no step of it)"),
+        "{told}"
+    );
+    assert_eq!(whole["up_next"]["why"], "open issue", "{whole}");
+    assert_eq!(whole["up_next"]["raised_by"]["number"], 12, "{whole}");
+    assert_eq!(whole["up_next"]["raised_by"]["title"], "Flaky", "{whole}");
+
+    let (mut tale, ids) = with_parts();
+    tale.on(ids[4], |t| {
+        t.step("fix it");
+        issue_on_no_step(t, None);
+    });
+    let (told, whole) = tale.room().index();
+    let held = &whole["up_next"]["raised_by"];
+    let at = held["ref"].as_str().unwrap_or_else(|| panic!("{whole}"));
+    assert!(held["number"].is_null(), "{whole}");
+    assert!(
+        told.contains(&format!("(open issue {at} \"Flaky\", on no step of it)")),
+        "{told}"
+    );
+}
+
+#[test]
+fn last_worked_follows_up_next_only_when_a_doing_part_moved_after_the_alert() {
+    let (mut tale, ids) = with_parts();
+    let (doing, alert) = (ids[1], ids[4]);
+    tale.on(alert, |t| {
+        let step = t.step("fix it");
+        t.failed_pr_on(Some(step));
+    });
+    tale.on(doing, |t| {
+        let step = t.step("under way");
+        t.record_as(RecordAdd {
+            step: Some(step),
+            ..RecordAdd::new(
+                Ulid::generate(),
+                RecordKind::Pending,
+                "Waiting",
+                RecordStage::Open,
+            )
+        });
+        t.note("moved after the alert", None);
+    });
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["up_next"]["part"], alert.to_string(), "{whole}");
+    assert_eq!(whole["last_worked"]["part"], doing.to_string(), "{whole}");
+    assert_eq!(whole["last_worked"]["text"], "Doing part", "{whole}");
+    assert!(whole["last_worked"]["at"].is_string(), "{whole}");
+    assert!(told.contains("\nLast worked: part "), "{told}");
+    assert!(told.contains("(moved 20"), "{told}");
+
+    let (told, whole) = prepared().0.index();
+    assert!(whole.get("last_worked").is_none(), "{whole}");
+    assert!(!told.contains("Last worked"), "{told}");
 }
 
 fn ticked_part(tale: &mut Tale, title: &str) -> TaskId {
@@ -1224,4 +1363,128 @@ fn a_part_said_done_but_not_published_is_listed_when_the_rest_are_left_out() {
         told.contains("said done, not published: 1 branch(es) with no PR"),
         "{told}"
     );
+}
+
+#[test]
+fn up_next_says_ticked_beside_an_own_step_a_failed_pull_request_raised_again() {
+    let mut tale = Tale::new();
+    let step = tale.step("Wire it");
+    tale.done(step);
+    tale.failed_pr_on(Some(step));
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["up_next"]["text"], "Wire it", "{whole}");
+    assert_eq!(whole["up_next"]["why"], "failed pr", "{whole}");
+    assert_eq!(whole["up_next"]["ticked"], true, "{whole}");
+    assert!(told.contains("\"Wire it\" (ticked)"), "{told}");
+}
+
+#[test]
+fn up_next_says_ticked_beside_the_step_of_a_part_a_failed_pull_request_raised_again() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let part = tale.part("Alert part", "dev_agent");
+    tale.on(part, |t| {
+        let one = t.step("fix it");
+        t.done(one);
+        t.failed_pr_on(Some(one));
+    });
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["up_next"]["part"], part.to_string(), "{whole}");
+    assert_eq!(whole["up_next"]["why"], "failed pr", "{whole}");
+    assert_eq!(whole["up_next"]["step"]["text"], "fix it", "{whole}");
+    assert_eq!(whole["up_next"]["step"]["ticked"], true, "{whole}");
+    assert!(whole["up_next"].get("ticked").is_none(), "{whole}");
+    assert!(told.contains("\"fix it\" (ticked)"), "{told}");
+    // The part's own line says it too, so its next step never reads as one left to tick.
+    assert!(told.contains("next: "), "{told}");
+    assert_eq!(whole["parts"][0]["next"]["ticked"], true, "{whole}");
+    assert_eq!(told.matches("\"fix it\" (ticked)").count(), 2, "{told}");
+}
+
+#[test]
+fn an_unticked_step_up_next_never_says_ticked() {
+    let mut tale = Tale::new();
+    let step = tale.step("Wire it");
+    tale.failed_pr_on(Some(step));
+    let (told, whole) = tale.room().index();
+
+    assert!(whole["up_next"].get("ticked").is_none(), "{whole}");
+    assert!(!told.contains("(ticked)"), "{told}");
+}
+
+fn mother_with_keys(marked: usize) -> (Room, Vec<(TaskId, Ulid)>) {
+    let mut tale = Tale::new();
+    tale.agent();
+    let parts: Vec<TaskId> = (1..=3)
+        .map(|n| tale.part(&format!("Part {n}"), "dev_agent"))
+        .collect();
+    let mut keys = Vec::new();
+    for at in 0..marked {
+        let part = parts[at % 3];
+        let note = tale.on(part, |t| t.key_note(&format!("Decided {at}"), None));
+        keys.push((part, note));
+    }
+    (tale.room(), keys)
+}
+
+#[test]
+fn a_mother_lists_the_key_notes_of_its_parts_newest_first_with_part_and_note() {
+    let (room, keys) = mother_with_keys(2);
+
+    let (told, whole) = room.index();
+
+    let listed = whole["parts_key_notes"].as_array().unwrap();
+    assert_eq!(listed.len(), 2, "{whole}");
+    assert_eq!(listed[0]["note"], keys[1].1.to_string(), "{whole}");
+    assert_eq!(listed[0]["part"], keys[1].0.to_string(), "{whole}");
+    assert_eq!(listed[1]["note"], keys[0].1.to_string(), "{whole}");
+    assert!(whole.get("parts_key_notes_left").is_none(), "{whole}");
+    assert!(told.contains("Key notes of its parts:"), "{told}");
+    let (newer, older) = (
+        told.find(&format!("note {} «Decided 1»", keys[1].1)),
+        told.find(&format!("note {} «Decided 0»", keys[0].1)),
+    );
+    assert!(newer.unwrap() < older.unwrap(), "{told}");
+    assert!(
+        told.contains(&format!("- part {} · note {}", keys[1].0, keys[1].1)),
+        "{told}"
+    );
+}
+
+#[test]
+fn twelve_key_notes_of_the_parts_list_ten_and_count_two() {
+    let (room, _) = mother_with_keys(12);
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["parts_key_notes"].as_array().unwrap().len(), 10);
+    assert_eq!(whole["parts_key_notes_left"], 2, "{whole}");
+    assert!(
+        told.contains("2 key note(s) of its parts not listed"),
+        "{told}"
+    );
+}
+
+#[test]
+fn a_replaced_key_note_of_a_part_is_named_by_the_note_replacing_it() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let part = tale.part("Part", "dev_agent");
+    let (old, newer) = tale.on(part, |t| {
+        let old = t.key_note("Blocked on the schema", None);
+        (old, t.replacing(old, "Unblocked: schema landed"))
+    });
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let listed = &whole["parts_key_notes"][0];
+    assert_eq!(listed["note"], newer.to_string(), "{whole}");
+    assert_eq!(listed["replaced"], old.to_string(), "{whole}");
+    assert_eq!(listed["text"], "Unblocked: schema landed");
+    assert!(told.contains("Unblocked: schema landed"), "{told}");
+    assert!(!told.contains("Blocked on the schema"), "{told}");
 }

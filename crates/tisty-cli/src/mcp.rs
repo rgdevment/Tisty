@@ -20,6 +20,7 @@ mod diary;
 mod dropped;
 mod each;
 mod ended;
+mod filed_said;
 mod gists;
 mod guide;
 mod handed;
@@ -70,6 +71,7 @@ mod secrets_out;
 mod sectioned;
 mod sourced;
 mod spoken;
+mod step_named;
 mod step_order;
 mod surface;
 mod task_notes;
@@ -378,6 +380,7 @@ fn vetted(name: &str, params: &Value) -> Result<(Value, Option<Takes>), (&'stati
         taken.as_ref(),
         params.get("arguments").cloned().unwrap_or(json!({})),
     );
+    let args = lenient::keyed(name, args);
     let args =
         mistaken::as_the_tools_read(parent_as_folder(name, args).map_err(|e| ("folderTwice", e))?);
     only_what_it_takes(name, taken.as_ref(), &args).map_err(|e| ("shape", e))?;
@@ -1325,6 +1328,24 @@ enum Part {
         next: Option<usize>,
         cut: bool,
     },
+    PastEnd {
+        from: usize,
+        last: usize,
+    },
+}
+
+fn nothing_between(from: usize, to: usize, last: usize) -> Refused {
+    Refused::Tool(match from > last {
+        true => format!(
+            "the page ends at line {last}, so `from` {from} names nothing to change. Nothing was \
+             changed. Name lines from 1 to {last}, or add at the end with `doc_edit` \
+             (`mode: \"append\"`)."
+        ),
+        false => format!(
+            "`from` is line {from} and `to` is line {to}, so there is nothing between them. The \
+             page ends at line {last}."
+        ),
+    })
 }
 
 /// The last line that fits in a budget of characters, counting from `start`.
@@ -1397,11 +1418,13 @@ fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
         .map(|one| one as usize);
     if from.is_some() || to.is_some() {
         let from = from.unwrap_or(1).max(1);
+        // Reading past the end is a question with an empty answer, not a mistake.
+        if from > last {
+            return Ok(Part::PastEnd { from, last });
+        }
         let to = to.unwrap_or(last).min(last);
         if from > to {
-            return Err(Refused::Tool(format!(
-                "`from` is line {from} and `to` is line {to}, so there is nothing between them."
-            )));
+            return Err(nothing_between(from, to, last));
         }
         // Naming a run wide enough to cover the document was the way round the budget every other
         // way of reading one is held to.
@@ -1435,6 +1458,9 @@ fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
                     ));
                 }
             }
+        }
+        if start > last {
+            return Ok(Part::PastEnd { from: start, last });
         }
         return Ok(bounded_part(body, start, last, room, last));
     }

@@ -154,7 +154,6 @@ fn a_field_of_one_kind_sent_with_the_other_is_refused_and_named() {
         ("section", json!(0), "section"),
         ("from", json!(1), "from"),
         ("to", json!(2), "to"),
-        ("chars", json!(10), "chars"),
     ] {
         let why = talk.refused("workspace_read", json!({ "task": task, field: value }));
         assert!(
@@ -162,6 +161,11 @@ fn a_field_of_one_kind_sent_with_the_other_is_refused_and_named() {
             "{why}"
         );
     }
+    let why = talk.refused("workspace_read", json!({ "task": task, "chars": 10 }));
+    assert!(
+        why.contains("`full: true`") && why.contains("`notes: 0`"),
+        "{why}"
+    );
     for view_kind in ["markdown", "marks"] {
         let why = talk.refused("workspace_read", json!({ "task": task, "view": view_kind }));
         assert!(
@@ -736,4 +740,41 @@ fn the_card_of_a_document_keeps_its_text_line_by_line() {
     ] {
         assert!(told.contains(line), "{line}\n{told}");
     }
+}
+
+#[test]
+fn reading_from_past_the_end_answers_empty_and_says_where_the_page_ends() {
+    let served = Served::new();
+    let doc = served.person().writes_doc("# Recetas\n\narroz\n");
+    let mut talk = served.connect();
+
+    for asked in [json!({ "from": 40 }), json!({ "from": 40, "to": 50 })] {
+        let mut args = asked.clone();
+        args["doc"] = json!(doc);
+        let said = talk.call("workspace_read", args);
+        assert_eq!(shown(&said)["past_end"], true, "{asked}: {said}");
+        assert_eq!(shown(&said)["last"], 3, "{asked}: {said}");
+        assert_eq!(shown(&said)["from"], 40, "{asked}: {said}");
+        assert_eq!(shown(&said)["body"], "", "{asked}: {said}");
+        assert_eq!(shown(&said)["whole"], false, "{asked}: {said}");
+    }
+}
+
+#[test]
+fn a_patch_by_lines_from_past_the_end_is_refused_and_leaves_the_document() {
+    let served = Served::new();
+    let doc = served.person().writes_doc("# Recetas\n\narroz\n");
+    let mut talk = served.connect();
+    let first = talk.call("workspace_read", json!({ "doc": doc }));
+    let print = shown(&first)["print"].as_str().unwrap().to_string();
+
+    let said = talk.refused(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "print": print, "from": 40, "to": 41, "content": "otra cosa\n" }),
+    );
+    assert!(said.contains("ends at line"), "{said}");
+
+    let after = talk.call("workspace_read", json!({ "doc": doc }));
+    assert_eq!(shown(&after)["body"], "# Recetas\n\narroz\n");
+    assert_eq!(shown(&after)["print"], json!(print));
 }

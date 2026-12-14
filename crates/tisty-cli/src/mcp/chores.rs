@@ -3,7 +3,7 @@ use tisty_core::Paths;
 
 use tisty_core::capture::{Draft, Rejected};
 use tisty_core::event::{Body, LogAdd, Op, StepAdd, StepRef, TaskPatch};
-use tisty_core::model::{Tag, Task, TaskId};
+use tisty_core::model::{StepStage, Tag, Task, TaskId};
 use tisty_core::{State, Store};
 use ulid::Ulid;
 
@@ -12,10 +12,13 @@ use super::asked::{
 };
 use super::jsonrpc::told;
 use super::mistaken::not_a_task_id;
+use super::task_notes::too_long_a_note;
 use super::{
     INBOX_TAG, Refused, already, gone, history, hitch, how_it_ended, moved, opened, order, said,
     when,
 };
+
+pub(super) use super::step_named::{step_noted, steps_named};
 
 /// Eight tasks in one call instead of eight calls: what the door costs an agent is mostly the
 /// conversation it has to send again each time, not the writing.
@@ -159,7 +162,11 @@ pub(super) fn propose(
                         } else {
                             String::new()
                         };
-                        format!("{:?}{id}{hidden}{idea}{parts}", said(one, "title"))
+                        let gone = match one.get("overdue") == Some(&json!(true)) {
+                            true => ", past its deadline already, so read as overdue",
+                            false => "",
+                        };
+                        format!("{:?}{id}{hidden}{gone}{idea}{parts}", said(one, "title"))
                     }
                 })
                 .collect::<Vec<_>>()
@@ -270,10 +277,9 @@ pub(super) fn proposed(
     let mine = drafted(&state, args, &title, whole, for_person)?;
     let parts = super::wholes::parts_drafted(&state, taken, args, &mine, again)?;
     let (id, planned) = (mine.id, mine.planned);
-    let parted: Vec<Value> = parts
-        .iter()
-        .map(|one| json!({ "id": one.id.to_string(), "title": one.title }))
-        .collect();
+    let gone = super::filed_said::deadline_gone(&mine);
+    let tagged = super::filed_said::tags_said(&mine, for_person);
+    let (parted, parts_gone) = super::filed_said::parts_told(&parts);
     let sourced: Vec<String> = parts.iter().filter_map(|one| one.source.clone()).collect();
     let part_sources: Vec<(String, String)> = parts
         .iter()
@@ -376,12 +382,20 @@ pub(super) fn proposed(
     if !parted.is_empty() {
         kept.insert("parts".into(), json!(parted));
     }
-    let mut parts_said = match parted.len() {
+    let mut parts_said = match &gone {
+        Some(day) => {
+            kept.insert("overdue".into(), json!(true));
+            format!(" Its deadline, {day}, has already gone, so it reads as overdue.")
+        }
+        None => String::new(),
+    };
+    parts_said.push_str(&match parted.len() {
         0 => String::new(),
         n => format!(
             " It holds {n} part(s), each a task of its own: `workspace_read` it to see them."
         ),
-    };
+    });
+    parts_said.push_str(&parts_gone);
     if landed.is_none() && whole.is_none() {
         parts_said.push_str(&super::placing::loose_task(&state, &title));
     }
@@ -405,9 +419,13 @@ pub(super) fn proposed(
     if for_person {
         return Ok(told(
             format!(
-                "Created the task {title:?} {where_at} for the person{}: it waits among theirs, \
+                "Created the task {title:?} {where_at} for the person{}{}: it waits among theirs, \
                  and a `task_edit_steps` (`action: \"tick\"`) of yours on it only gives your \
                  word.{parts_said} [{id}]",
+                match tagged.is_empty() {
+                    true => String::new(),
+                    false => format!(", tagged {tagged}"),
+                },
                 match planned {
                     0 => String::new(),
                     n => format!(", with {n} step(s)"),
@@ -419,10 +437,10 @@ pub(super) fn proposed(
     Ok(told(
         match planned {
             0 => format!(
-                "Created the task {title:?} {where_at}, tagged #{INBOX_TAG}.{parts_said} [{id}]"
+                "Created the task {title:?} {where_at}, tagged {tagged}.{parts_said} [{id}]"
             ),
             n => format!(
-                "Created the task {title:?} {where_at}, tagged #{INBOX_TAG}, with {n} step(s): \
+                "Created the task {title:?} {where_at}, tagged {tagged}, with {n} step(s): \
                  tick each with `task_edit_steps` as you do it, `task_resolve` (`outcome: \"done\"`) \
                  when all are.{parts_said} [{id}]"
             ),
@@ -717,9 +735,10 @@ pub(super) fn describe(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let page = super::worded::worded(paths, &mut store, id, |was, _| {
         Some(tisty_core::task_docs::described(was, &body))
     });
+    let (said_was, was) = super::filed_said::replaced(had.as_deref());
     Ok(told(
-        format!("Described {:?}.{page}", task.title),
-        json!({ "id": id.to_string(), "title": task.title }),
+        format!("Described {:?}{said_was}.{page}", task.title),
+        json!({ "id": id.to_string(), "title": task.title, "was": was }),
     ))
 }
 
@@ -736,13 +755,8 @@ pub(super) fn plan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     steps_fit(&steps)?;
     let (state, mut store) = opened(paths)?;
     let (id, task) = reaching(&state, &said)?;
-    if let Some(said) = &task.resolved {
-        return Err(Refused::Tool(format!(
-            "{:?} has already been said {}, and a step added now would stand under that mark \
-             unlooked at. Say what is still left with `task_note` and leave the task to the person.",
-            task.title,
-            marked_as(said)
-        )));
+    if let Some(refusal) = already_said_done(task, "adding a step") {
+        return Err(refusal);
     }
     let mut ops = Vec::with_capacity(steps.len());
     let mut order = state.step_order_between(id, task.steps.last().map(|s| s.id), None);
@@ -836,6 +850,8 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         step.dropped = None;
     }
     let up_next = up_next_named(&state, &ticked);
+    let raised_again =
+        tisty_core::up_next::up_next_step(&state, &ticked).is_some_and(|step| !step.open());
     let mut said = match fresh.len() {
         0 => format!("Nothing new ticked on {:?}: ", task.title),
         n => format!("Ticked {n} step(s) on {:?}. ", task.title),
@@ -852,6 +868,10 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
     let parts = super::saying::open_parts(&state, id);
     said.push_str(&match (left, &up_next) {
+        (0, Some(up_next)) if raised_again => format!(
+            "None left unticked, but up next is {up_next:?}: set that right before \
+             `task_resolve`."
+        ),
         (0, _) if parts > 0 => format!(
             "None left here, but {parts} part(s) of yours are still open: say each done with \
              `task_resolve` as you finish it, or hand the person's to them with `task_edit_steps` \
@@ -976,6 +996,8 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     };
 
     let important = args.get("important").and_then(Value::as_bool) == Some(true);
+    let was_todo = step.is_some_and(|one| task.stage_of(one) == StepStage::Todo);
+    let first = tisty_core::mother::first_line_of(&body);
     let zone = jiff::tz::TimeZone::system();
     let noted = Ulid::generate();
     let mut ops = vec![Op::TaskLog {
@@ -1012,14 +1034,38 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         None => format!("Noted on {:?}.", task.title),
     };
     let said = match step {
+        Some(step) if was_todo && !important => {
+            kept["step_begun"] = json!(true);
+            format!(
+                "{said} It is on the step {:?}, which now reads as begun.",
+                step.text
+            )
+        }
+        Some(step) if was_todo => format!(
+            "{said} It is on the step {:?}, which stays not begun: an important note does not \
+             start it.",
+            step.text
+        ),
         Some(step) => format!("{said} It is on the step {:?}.", step.text),
         None => said,
     };
-    let said = match important {
-        true => format!(
+    // A heading of a few words in bold opens many a note: only a short label suggests the mark.
+    let label = tisty_core::mother::label_of(&first)
+        .filter(|label| label.split_whitespace().count() <= SUGGESTED_LABEL_WORDS);
+    let said = match (important, label) {
+        (true, _) => format!(
             "{said} Marked important: the index lists it under «Marked important» by its first line."
         ),
-        false => said,
+        // Only said, never done: the mark stays a hand's choice.
+        (false, Some(label)) => {
+            kept["label"] = json!(label);
+            format!(
+                "{said} It opens with the label «{label}»: if it is a decision, a block or a root \
+                 cause, `task_edit_steps` (`action: \"important\"`) with this note's id marks it, \
+                 so the index names it by its first line and its mother among its parts' key notes."
+            )
+        }
+        (false, None) => said,
     };
     Ok(told(said, kept))
 }
@@ -1054,46 +1100,11 @@ fn unpathed_on_read(body: &str) -> usize {
     marks(&super::unpathing::unpathed_body(body)).saturating_sub(marks(body))
 }
 
-pub(super) const NOTE_AT_MOST: usize = 4_000;
+const SUGGESTED_LABEL_WORDS: usize = 2;
 
 // A task the person let go is no task to an agent, so the answer names nothing of it.
 pub(super) const LET_GO: &str =
     "Already a task from that source, and closed since: the person let it go.";
-
-pub(super) fn note_length(body: &str) -> usize {
-    body.trim().chars().count()
-}
-
-// Every pickup reads the latest notes, so a note that runs long is paid for again and again.
-pub(super) fn too_long_a_note(
-    state: &State,
-    task: &Task,
-    body: &str,
-    rewording: bool,
-) -> Option<Refused> {
-    let length = note_length(body);
-    if length <= NOTE_AT_MOST {
-        return None;
-    }
-    let owner = tisty_core::task_docs::owner(state, task.id);
-    let locked = tisty_core::task_docs::of(state, owner).is_some_and(|page| state.shut(page.id));
-    let elsewhere = match !locked {
-        true => "on the task's page with `doc_edit` (`mode: \"append\"`) and the task's id",
-        false => "in a document of its own with `doc_create`",
-    };
-    Some(Refused::Tool(match rewording {
-        false => format!(
-            "a journal note says what happened in a line or a paragraph, at most {NOTE_AT_MOST} \
-             characters, and this one has {length}. Nothing was noted. Put an analysis, a table \
-             or a draft {elsewhere}, then note one line saying where it is."
-        ),
-        true => format!(
-            "a rewritten note may grow only up to {NOTE_AT_MOST} characters, and this one would \
-             have {length}. The note was left as it was. Shorten it, or put the long part \
-             {elsewhere} and reword the note to one line saying where it is."
-        ),
-    }))
-}
 
 const DRAFTS_AT_MOST: usize = 32;
 
@@ -1235,8 +1246,23 @@ fn vouch(mut store: Store, id: TaskId, task: &Task, wanted: &[String]) -> Result
 /// What comes next by its words: a step's text, or the title of the part up next on a mother.
 pub(super) fn up_next_named(state: &State, task: &Task) -> Option<String> {
     match tisty_core::up_next::up_next(state, task)?.what {
-        tisty_core::up_next::Ahead::Step(id) => task.step(id).map(|step| step.text.clone()),
+        // A ticked step comes up again only for the alert on it, which is what is left to do.
+        tisty_core::up_next::Ahead::Step(id) => task.step(id).map(|step| match step.open() {
+            true => step.text.clone(),
+            false => format!(
+                "{} (ticked; its {} comes first)",
+                step.text,
+                alert_word(state, task)
+            ),
+        }),
         tisty_core::up_next::Ahead::Part(id) => state.tasks.get(&id).map(|part| part.title.clone()),
+    }
+}
+
+fn alert_word(state: &State, task: &Task) -> &'static str {
+    match tisty_core::up_next::up_next(state, task).map(|one| one.why) {
+        Some(tisty_core::up_next::Why::OpenIssue) => "open issue",
+        _ => "failed PR",
     }
 }
 
@@ -1338,84 +1364,6 @@ fn ahead(step: &tisty_core::model::Step) -> bool {
 
 pub(super) fn marked_as(said: &tisty_core::model::Resolved) -> &'static str {
     if said.drop { "not to be done" } else { "done" }
-}
-
-const STEPS_NAMED_AT_MOST: usize = 12;
-
-/// Steps written alike are a repeated line: naming one reaches the next that `fits`.
-pub(super) fn steps_named<'a>(
-    task: &'a Task,
-    wanted: &[String],
-    doing: &str,
-    fits: impl Fn(&tisty_core::model::Step) -> bool,
-) -> Result<Vec<&'a tisty_core::model::Step>, Refused> {
-    let mut chosen: Vec<&tisty_core::model::Step> = Vec::new();
-    let refs = super::layer_refs::Refs::of(task);
-    for one in wanted {
-        if let Some(step) = refs.step(task, one) {
-            if !chosen.iter().any(|had| had.id == step.id) {
-                chosen.push(step);
-            }
-            continue;
-        }
-        let sought = tisty_core::text::folded(one.trim());
-        let alike: Vec<&tisty_core::model::Step> = task
-            .steps
-            .iter()
-            .filter(|step| tisty_core::text::folded(step.text.trim()) == sought)
-            .collect();
-        let Some(step) = alike
-            .iter()
-            .find(|step| fits(step) && !chosen.iter().any(|had| had.id == step.id))
-            .or_else(|| alike.first())
-            .copied()
-        else {
-            return Err(Refused::Tool(format!(
-                "no step of {:?} reads {one:?}; nothing was {doing}. {}",
-                task.title,
-                could_be(task, doing, &fits)
-            )));
-        };
-        if !chosen.iter().any(|had| had.id == step.id) {
-            chosen.push(step);
-        }
-    }
-    Ok(chosen)
-}
-
-/// A note lands on one step: by its `ref`, or by its words on the open copy of a repeated line.
-pub(super) fn step_noted<'a>(
-    task: &'a Task,
-    one: &str,
-) -> Result<&'a tisty_core::model::Step, Refused> {
-    if let Some(step) = super::layer_refs::Refs::of(task).step(task, one) {
-        return Ok(step);
-    }
-    match super::layer_refs::open_alike(task, one) {
-        Ok(Some(step)) => Ok(step),
-        Ok(None) => steps_named(task, &[one.to_string()], "noted on", |_| true).map(|all| all[0]),
-        Err(why) => Err(Refused::Tool(format!("{why} Nothing was noted."))),
-    }
-}
-
-fn could_be(task: &Task, doing: &str, fits: impl Fn(&tisty_core::model::Step) -> bool) -> String {
-    let all: Vec<String> = task
-        .steps
-        .iter()
-        .filter(|step| fits(step))
-        .map(|step| format!("{:?}", step.text))
-        .collect();
-    match all.len() {
-        0 => format!("None of its steps could be {doing}."),
-        many if many <= STEPS_NAMED_AT_MOST => {
-            format!("These could be {doing}: {}.", all.join(", "))
-        }
-        many => format!(
-            "These could be {doing}: {}, and {} more that `workspace_read` shows.",
-            all[..STEPS_NAMED_AT_MOST].join(", "),
-            many - STEPS_NAMED_AT_MOST
-        ),
-    }
 }
 
 // Judged again under the lock: a word holds only for the steps as they were read.

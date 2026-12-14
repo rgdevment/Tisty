@@ -1514,7 +1514,7 @@ fn a_list_answers_with_the_open_count_announced_beside_its_archived_ones() {
     let cut = talk.brain(json!({ "list": "Work", "scope": "open", "limit": 1 }));
     assert_eq!(
         cut["counts"],
-        json!({ "open": 2, "overdue": 0, "due_soon": 0, "today": 1, "late": 0, "to_confirm": 1 })
+        json!({ "open": 2, "overdue": 0, "due_soon": 0, "due_today": 0, "today": 1, "late": 0, "to_confirm": 1 })
     );
 }
 
@@ -1578,7 +1578,7 @@ fn leaving_out_what_an_agent_said_done_says_how_many_so_the_counts_add_up() {
     assert_eq!(found["counts"]["to_confirm_left_out"], 1);
     assert!(
         said.contains(
-            "In all: 1 open; 1 more an agent said done or not doing, left out by `said_done`."
+            "In all: 1 open; 1 more that match, which an agent said done or not doing, left out by `said_done`."
         ),
         "{said}"
     );
@@ -1907,4 +1907,248 @@ fn reading_a_long_document_whole_brings_its_outline_and_makes_the_numbers_good_a
     );
     let body = on_disk(&served, &doc);
     assert!(body.contains("## Two\n\nnew\n"), "{body}");
+}
+
+#[test]
+fn a_task_an_agent_just_made_comes_first_among_the_undated() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    for n in 0..12 {
+        talk.call(
+            "task_create",
+            json!({ "for": "agent", "title": format!("Older chore {n}") }),
+        );
+    }
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Just made" }),
+    );
+
+    let theirs = talk.brain(json!({ "by_agent": true }));
+
+    assert_eq!(theirs["total"], 13, "{theirs}");
+    assert_eq!(theirs["matches"][0]["title"], "Just made", "{theirs}");
+}
+
+#[test]
+fn on_the_same_planned_day_what_moved_last_comes_first_and_the_earlier_day_still_leads() {
+    let served = Served::new();
+    let first = served.person().captures("First planned");
+    let second = served.person().captures("Second planned");
+    let sooner = served.person().captures("Planned sooner");
+    served.person().dates(first, "tomorrow");
+    served.person().dates(second, "tomorrow");
+    served.person().dates(sooner, "today");
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    served.person().notes(first, "Touched after the others.");
+    let mut talk = served.connect();
+
+    let found = talk.brain(json!({ "list": "inbox" }));
+
+    let mut seen = titles(&found, "matches");
+    seen.retain(|title| title != "algo mio");
+    assert_eq!(
+        seen,
+        ["Planned sooner", "First planned", "Second planned"],
+        "{found}"
+    );
+}
+
+#[test]
+fn an_older_undated_task_that_gets_a_note_moves_ahead_of_a_newer_untouched_one() {
+    let served = Served::new();
+    let older = served.person().captures("Older undated");
+    served.person().captures("Newer undated");
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    served.person().notes(older, "Back on it.");
+    let mut talk = served.connect();
+
+    let found = talk.brain(json!({ "list": "inbox" }));
+
+    let mut seen = titles(&found, "matches");
+    seen.retain(|title| title != "algo mio");
+    assert_eq!(seen, ["Older undated", "Newer undated"], "{found}");
+}
+
+fn made_with_steps(talk: &mut Connection, title: &str, steps: Value) -> String {
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": title, "steps": steps }),
+    );
+    made["structuredContent"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn journal_ids(talk: &mut Connection, task: &str) -> Vec<String> {
+    let read = talk.call("workspace_read", json!({ "task": task, "notes": 0 }));
+    read["structuredContent"]["journal"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+fn step_ref(talk: &mut Connection, task: &str, text: &str) -> String {
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    read["structuredContent"]["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["text"] == text)
+        .unwrap()["ref"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn the_one_match(found: &Value) -> &Value {
+    assert_eq!(found["matches"].as_array().unwrap().len(), 1, "{found}");
+    &found["matches"][0]
+}
+
+#[test]
+fn a_line_in_a_task_note_names_the_note_and_one_read_opens_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = made_with_steps(&mut talk, "Settle the queue", json!(["Pick a broker"]));
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Intro line.\nThe zebracache lives in memory.\nOutro line." }),
+    );
+    let note = journal_ids(&mut talk, &task).remove(0);
+
+    let found = talk.brain(json!({ "query": "zebracache" }));
+
+    let one = the_one_match(&found);
+    assert_eq!(one["in"], "journal", "{found}");
+    assert_eq!(one["line"], "The zebracache lives in memory.");
+    assert_eq!(one["note"], note.as_str(), "{found}");
+    assert!(one.get("ref").is_none(), "{found}");
+    assert!(found["reach"].as_str().unwrap().contains("`note` id"));
+    let said = talk.call("workspace_search", json!({ "query": "zebracache" }));
+    let text = said["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains(&format!("journal (note {note})")), "{text}");
+    assert!(text.contains("A line found in a note names it by its `note` id"));
+
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": note }));
+    assert!(read.to_string().contains("Outro line."), "{read}");
+    assert!(
+        !read.to_string().contains("Pick a broker"),
+        "one read opens just the note: {read}"
+    );
+}
+
+#[test]
+fn a_line_in_a_note_on_a_step_names_the_note_and_the_step_to_open() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = made_with_steps(
+        &mut talk,
+        "Weigh the options",
+        json!(["First step", "Second step"]),
+    );
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "step": "Second step", "body": "The quokkaindex needs a rebuild." }),
+    );
+    let note = journal_ids(&mut talk, &task).remove(0);
+    let second = step_ref(&mut talk, &task, "Second step");
+
+    let found = talk.brain(json!({ "query": "quokkaindex" }));
+
+    let one = the_one_match(&found);
+    assert_eq!(one["in"], "journal", "{found}");
+    assert_eq!(one["note"], note.as_str(), "{found}");
+    assert_eq!(one["ref"], second.as_str(), "{found}");
+    let said = talk.call("workspace_search", json!({ "query": "quokkaindex" }));
+    let text = said["content"][0]["text"].as_str().unwrap();
+    assert!(
+        text.contains(&format!("journal (note {note}, `ref` {second})")),
+        "{text}"
+    );
+
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": second }));
+    let whole = read.to_string();
+    assert!(whole.contains("Second step"), "{whole}");
+    assert!(!whole.contains("First step"), "{whole}");
+}
+
+#[test]
+fn a_line_in_a_steps_text_names_the_step_and_no_note() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = made_with_steps(
+        &mut talk,
+        "Ship the thing",
+        json!(["Plain first", "Polish the wombatpanel"]),
+    );
+    let second = step_ref(&mut talk, &task, "Polish the wombatpanel");
+
+    let found = talk.brain(json!({ "query": "wombatpanel" }));
+
+    let one = the_one_match(&found);
+    assert_eq!(one["in"], "step", "{found}");
+    assert_eq!(one["ref"], second.as_str(), "{found}");
+    assert!(one.get("note").is_none(), "{found}");
+    assert!(found["reach"].is_string(), "{found}");
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": second }));
+    assert!(
+        read.to_string().contains("Polish the wombatpanel"),
+        "{read}"
+    );
+}
+
+#[test]
+fn a_match_on_the_title_alone_points_at_nothing() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = made_with_steps(&mut talk, "Chase the platypusgate", json!(["Plain step"]));
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Nothing relevant here." }),
+    );
+
+    let found = talk.brain(json!({ "query": "platypusgate" }));
+
+    let one = the_one_match(&found);
+    assert!(one.get("note").is_none(), "{found}");
+    assert!(one.get("ref").is_none(), "{found}");
+    assert!(found.get("reach").is_none(), "{found}");
+}
+
+#[test]
+fn a_replaced_note_is_not_pointed_at_but_the_one_that_replaced_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = made_with_steps(&mut talk, "Settle the store", json!(["Pick one"]));
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Decided: the narwhalstore lives in memory." }),
+    );
+    let first = journal_ids(&mut talk, &task).remove(0);
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Decided again: the narwhalstore lives on disk.", "replaces": first }),
+    );
+    let newer: Vec<String> = journal_ids(&mut talk, &task)
+        .into_iter()
+        .filter(|id| *id != first)
+        .collect();
+
+    let found = talk.brain(json!({ "query": "narwhalstore" }));
+
+    let one = the_one_match(&found);
+    assert_eq!(
+        one["line"],
+        "Decided again: the narwhalstore lives on disk."
+    );
+    assert_ne!(one["note"], first.as_str(), "{found}");
+    assert!(
+        newer.iter().any(|id| one["note"] == id.as_str()),
+        "{found} vs {newer:?}"
+    );
 }

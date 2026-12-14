@@ -54,7 +54,7 @@ pub(super) fn rename(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
     Ok(told(
         format!("Renamed {had:?} to {title:?}."),
-        json!({ "id": id.to_string(), "title": title }),
+        json!({ "id": id.to_string(), "title": title, "was": { "title": had } }),
     ))
 }
 
@@ -124,6 +124,14 @@ pub(super) fn reword_step(paths: &Paths, args: &Value) -> Result<Value, Refused>
 pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let (said, wanted) = steps_asked(args, "unplanning", "each step to take off")?;
     let to_person = args.get("to_person").and_then(Value::as_bool) == Some(true);
+    let another = args.get("new").and_then(Value::as_bool) == Some(true);
+    if another && !to_person {
+        return Err(Refused::Tool(
+            "`new` goes with `to_person`: it makes another part for the person instead of \
+             reusing theirs. Nothing was moved."
+                .into(),
+        ));
+    }
     if to_person && text(args, "to").is_some() {
         return Err(Refused::Tool(
             "`to` names a task and `to_person` hands the steps to the person's: send one of the \
@@ -178,7 +186,14 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 .map_or_else(crate::i18n::Lang::default, |config| {
                     crate::i18n::Lang::detect(config.locale.as_deref())
                 });
-            Some(companion(&state, task, text(args, "title"), &words, lang)?)
+            Some(companion(
+                &state,
+                task,
+                text(args, "title"),
+                another,
+                &words,
+                lang,
+            )?)
         }
         (None, false) => None,
     };
@@ -350,8 +365,8 @@ pub(super) fn reword_note(paths: &Paths, args: &Value) -> Result<Value, Refused>
         return Err(why);
     }
     let (entry, was) = (note.id, note.body.clone());
-    if super::chores::note_length(&body) > super::chores::note_length(&was)
-        && let Some(why) = super::chores::too_long_a_note(&state, task, &body, true)
+    if super::task_notes::note_length(&body) > super::task_notes::note_length(&was)
+        && let Some(why) = super::task_notes::too_long_a_note(&state, task, &body, true)
     {
         return Err(why);
     }

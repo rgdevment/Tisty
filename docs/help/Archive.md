@@ -36,7 +36,7 @@ The page is put away with the task. It reads, but takes no more writing. It come
 
 **How Tisty decides**
 
-A task is a story when you came back to add to it at more than three separate times.
+A task is a story when you came back to add to it at more than three separate times, or when it holds plenty even if written at once: some hundred words, or a long plan with its links.
 Adding to it means adding steps, notes or sections.
 A list you wrote at once and only ticked stays in the trace.
 
@@ -76,6 +76,7 @@ Why a task keeps all that, and when something belongs in a document instead, is 
 > [!CAUTION]
 > Erasing is only possible for what is **already closed and reads as a trace**.
 > A story is only ever hidden. To erase it, move it to the trace first.
+> A task with parts, and a routine, stay too.
 > Erasing takes it off this computer, and off your other machines at the next sync. There is no undo.
 
 Erasing and hiding are one task at a time, from its detail or its row.
