@@ -41,7 +41,7 @@ type Spot = [Node, number];
 export type Standing = { readonly range: AbstractRange | null; readonly lagging: boolean };
 
 const FENCED = "figure.code[data-at]";
-const FRONT = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
+export const FRONT = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
 const FENCE_LINE = /^[ \t]*(?:`{3,}|~{3,})[ \t]*\r?$/;
 const LINE_MARKS =
   /^[ \t]*(?:>[ \t]?)*[ \t]*(?:#{1,6}[ \t]+|(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?/;

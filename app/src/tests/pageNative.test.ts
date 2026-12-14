@@ -1231,6 +1231,74 @@ describe("the platform default of nativeTyping", () => {
   });
 });
 
+describe("a heading's mark typed again at the start of a document's title", () => {
+  const FRONT = "---\ntitle: x\n---\n\n";
+  const at = BYTES.encode(FRONT).length;
+
+  it.each([
+    ["# ", "Título", "#Título"],
+    ["## ", "Título", "#Título"],
+    ["# ", "Título", "##Título"],
+  ])("is taken in the title's own %s, the title kept as it was", (lead, words, shown) => {
+    const body = `${FRONT}${lead}${shown}\n`;
+    const from = at + lead.length;
+    const to = from + BYTES.encode(shown).length;
+    opened(
+      `<div class="front" data-at="0-${at - 2}"></div><h1 class="title" data-at="${at}-${to}"><span data-src="${from}-${to}">${shown}</span></h1>`,
+      body,
+    );
+    const marks = shown.length - words.length;
+    caretAt(document.querySelector("h1 span")?.firstChild as Text, marks);
+    expect(asking("insertText", " ").taken).toBe(false);
+    expect(text).toBe(`${FRONT}${lead}${words}\n`);
+  });
+
+  it("is taken in the title of a page with no properties, its first line", () => {
+    opened('<h1 data-at="0-10"><span data-src="2-10">#Título</span></h1>', "# #Título\n");
+    caretAt(document.querySelector("h1 span")?.firstChild as Text, 1);
+    expect(asking("insertText", " ").taken).toBe(false);
+    expect(text).toBe("# Título\n");
+  });
+
+  it("is taken in a title just begun on an empty page", () => {
+    opened('<h1 data-at="0-3"><span data-src="2-3">#</span></h1>', "# #\n");
+    caretAt(document.querySelector("h1 span")?.firstChild as Text, 1);
+    expect(asking("insertText", " ").taken).toBe(false);
+    expect(text).toBe("# \n");
+  });
+
+  it("stays words on a task's page, where a heading is a section", () => {
+    opened('<p data-at="0-2"><span data-src="0-2">\\#</span></p>', "\\#\n");
+    document.documentElement.classList.add("untitled");
+    caretAt(document.querySelector("span")?.firstChild as Text, 1);
+    asking("insertText", " ");
+    expect(text).not.toMatch(/^#/);
+  });
+});
+
+describe("a title's mark typed again, with Windows line ends", () => {
+  it("is taken in the title past properties written with CRLF", () => {
+    const front = "---\r\ntitle: x\r\n---\r\n\r\n";
+    const at = BYTES.encode(front).length;
+    const to = at + 2 + BYTES.encode("#Título").length;
+    opened(
+      `<div class="front" data-at="0-${at - 4}"></div><h1 class="title" data-at="${at}-${to}"><span data-src="${at + 2}-${to}">#Título</span></h1>`,
+      `${front}# #Título\r\n`,
+    );
+    caretAt(document.querySelector("h1 span")?.firstChild as Text, 1);
+    expect(asking("insertText", " ").taken).toBe(false);
+    expect(text).toBe(`${front}# Título\r\n`);
+  });
+
+  it("is not taken in a heading below the title", () => {
+    opened('<h2 data-at="7-16"><span data-src="10-16">#Dos</span></h2>', "# Uno\n\n## #Dos\n");
+    caretAt(document.querySelector("h2 span")?.firstChild as Text, 1);
+    asking("insertText", " ");
+    expect(text).toContain("## ");
+    expect(text).not.toBe("# Uno\n\n## Dos\n");
+  });
+});
+
 describe("a space on a line with no words before it", () => {
   it("is written natively after words on a line in a quote", () => {
     opened(
