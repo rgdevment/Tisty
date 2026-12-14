@@ -64,7 +64,7 @@ fn workspace_tools() -> Vec<Value> {
             "description": "Find open or archived tasks and docs by text, source, parent, list, folder, tag, owner or dates; `due` lists what is overdue, due today or soon, by date. Returns IDs, titles and a matching line, never bodies: open one with `workspace_read`. Search before creating. Task filters but `tag` exclude docs. `{}` gives lists, folders and tags; page with `after`.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "mode": { "type": "string", "enum": ["search", "source", "project", "folder", "taxonomy", "in_doc"], "description": "Inferred if left out; `taxonomy`: lists, folders, tags; `in_doc`: lines in `doc`; `project`: parts of `part_of`" },
+                    "mode": { "type": "string", "enum": ["search", "source", "project", "folder", "taxonomy", "in_doc"], "description": "Inferred if left out; `taxonomy`: lists, folders, tags; `in_doc`: lines in `doc`; `project`: parts of `part_of`; `folder`: its docs, no filters" },
                     "query": { "type": "string", "description": "Words to find, accents ignored; quote a phrase. Optional when a filter is sent" },
                     "doc": { "type": "string", "description": "With `query`: search the lines inside this doc" },
                     "around": { "type": "integer", "description": "`in_doc` context lines (0-10)" },
@@ -345,7 +345,7 @@ fn doc_tools() -> Vec<Value> {
             "description": "Set a doc's status, never its text. `archive`/`unarchive` when the person asks. `flag` asks the person to delete a doc or an idea (`sheet#heading`), the only removal path for agents: needs `reason` and `body`, plus `instead` for duplicate_of, moved or superseded; `unflag` lifts an agent's flag. `summarize` keeps an agent-only `summary` and `notes`. Several `docs` per call; nothing is deleted. Text: `doc_edit`; folders: `doc_organize`.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "action": { "type": "string", "enum": ["archive", "unarchive", "flag", "unflag", "summarize"], "description": "`archive`/`unarchive` when asked; `flag` asks the person to delete; `summarize` keeps agent notes" },
+                    "action": { "type": "string", "enum": ["archive", "unarchive", "flag", "unflag", "summarize"], "description": "`archive`/`unarchive` when asked; `flag` asks the person to delete, `unflag` lifts your flag; `summarize` keeps agent notes" },
                     "docs": { "type": "array", "items": { "type": "string" }, "description": "Doc IDs, or `sheet#heading` for an idea; one for `summarize`" },
                     "folder": { "type": "string", "description": "`archive`/`unarchive`: also file it in this folder" },
                     "reason": { "type": "string", "enum": ["duplicate_of", "moved", "superseded", "wrong", "obsolete", "scratch"], "description": "`flag`: why it should go" },
@@ -477,7 +477,7 @@ fn record_field() -> Value {
         "properties": {
             "kind": { "type": "string", "enum": ["pr", "issue", "pending"], "description": "Needed to file a new one" },
             "stage": { "type": "string", "enum": ["open", "failed", "fixed", "merged", "solved", "discarded"], "description": "failed, fixed, merged: PRs; solved: the rest" },
-            "title": { "type": "string", "description": "Its name; on one that exists, renamed only through its `ref`" },
+            "title": { "type": "string", "description": "Its name; resent with `ref` or `url`, it renames the record; met by its branch alone, it stays" },
             "url": { "type": "string", "description": "Its PR or issue link, as `https://github.com/owner/repo/pull/123`" },
             "ref": { "type": "string", "description": "To update one without `url`" },
             "repo": { "type": "string", "description": "`host/owner/name`, without `url`" },

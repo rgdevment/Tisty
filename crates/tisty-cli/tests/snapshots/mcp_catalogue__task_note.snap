@@ -75,7 +75,7 @@ expression: tool
             "type": "string"
           },
           "title": {
-            "description": "Its name; on one that exists, renamed only through its `ref`",
+            "description": "Its name; resent with `ref` or `url`, it renames the record; met by its branch alone, it stays",
             "type": "string"
           },
           "url": {

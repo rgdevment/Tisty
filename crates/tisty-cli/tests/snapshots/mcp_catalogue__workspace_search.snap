@@ -75,7 +75,7 @@ expression: tool
         "type": "string"
       },
       "mode": {
-        "description": "Inferred if left out; `taxonomy`: lists, folders, tags; `in_doc`: lines in `doc`; `project`: parts of `part_of`",
+        "description": "Inferred if left out; `taxonomy`: lists, folders, tags; `in_doc`: lines in `doc`; `project`: parts of `part_of`; `folder`: its docs, no filters",
         "enum": [
           "search",
           "source",
