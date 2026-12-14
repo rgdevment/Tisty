@@ -213,6 +213,8 @@
     background: none;
     color: var(--tisty-soft);
     font: inherit;
+    /* A button centres its words, and a long date that wraps would end with its year alone in the middle. */
+    text-align: start;
   }
   html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .dateline-wrote {
     white-space: nowrap;
