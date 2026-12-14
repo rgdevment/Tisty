@@ -247,7 +247,7 @@ fn the_handoff_skill_keeps_paths_readable_and_writes_the_state_last() {
     let text = the_text_of("tisty-handoff");
     for kept in [
         "Put a path or a command in backticks",
-        "Write it last, when this session stops, finished or not",
+        "On a task you lead, write it here, after the notes and records of step 2, finished or not",
     ] {
         assert!(text.contains(kept), "{kept}");
     }
@@ -257,8 +257,9 @@ fn the_handoff_skill_keeps_paths_readable_and_writes_the_state_last() {
 fn the_handoff_skill_reads_the_task_page_whole_before_compacting_it() {
     let text = the_text_of("tisty-handoff");
     for kept in [
-        "On a task you lead, when `workspace_read` says",
-        "after reading the page whole (`workspace_read`, `doc` the task's `document.file`)",
+        "On a task you lead, when `workspace_read` brings `document.notes_to_compact`",
+        "read the page whole last, right before the digest (`workspace_read`, `doc` the task's `document.file`",
+        "On one another session leads, leave them: compacting is the lead's.",
         "`topic: \"tasks/page\"`",
     ] {
         assert!(text.contains(kept), "{kept}");
