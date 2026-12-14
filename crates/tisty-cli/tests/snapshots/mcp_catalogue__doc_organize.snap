@@ -14,6 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "action": {
+        "description": "What to arrange; each field names the actions it goes with",
         "enum": [
           "create_folder",
           "rename_folder",
@@ -28,12 +29,15 @@ expression: tool
         "type": "string"
       },
       "after": {
+        "description": "`add_page`: the page it goes after",
         "type": "string"
       },
       "before": {
+        "description": "`add_page`: the page it goes before",
         "type": "string"
       },
       "color": {
+        "description": "`create_folder`: its color",
         "enum": [
           "red",
           "orange",
@@ -50,36 +54,41 @@ expression: tool
         "type": "string"
       },
       "docs": {
+        "description": "Doc IDs to `file`, `add_page` or `remove_page`; one for a translation",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "folder": {
+        "description": "Name, path or ID: the parent of `create_folder`, the one renamed, where `move_folder` goes (\"\" for the top) or `file` puts docs",
         "type": "string"
       },
       "icon": {
-        "description": "Emoji or icon name",
+        "description": "`create_folder`: emoji or icon name",
         "type": "string"
       },
       "lang": {
-        "description": "BCP-47 tag",
+        "description": "`link_translation`: the translation's BCP-47 tag",
         "type": "string"
       },
       "name": {
+        "description": "`create_folder`/`rename_folder`: the (new) name; `move_folder`: the folder that moves",
         "type": "string"
       },
       "order": {
+        "description": "`reorder_pages`: every page of `parent`, in the new order",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "parent": {
-        "description": "Parent doc ID, or a translation's primary",
+        "description": "Pages and translations: the parent doc ID, or a translation's primary",
         "type": "string"
       },
       "position": {
+        "description": "`add_page`: first or last",
         "enum": [
           "first",
           "last"

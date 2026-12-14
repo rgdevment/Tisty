@@ -61,6 +61,13 @@ fn an_item_shown_to_a_client_names_only_what_the_full_item_also_takes_and_requir
             small.difference(&full).collect::<Vec<_>>()
         );
         assert!(small.len() < full.len(), "{tool}.{field} shows it all");
+        let told = one["description"].as_str().unwrap_or_default();
+        for rest in full.difference(&small) {
+            assert!(
+                told.split([' ', ',']).any(|word| word == rest),
+                "{tool}.{field} hides `{rest}`: its description must name it"
+            );
+        }
         assert_eq!(one["required"], whole["required"], "{tool}.{field}");
     }
 }
