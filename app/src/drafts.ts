@@ -61,7 +61,8 @@ export const fromDisk = (): Promise<void> => {
 // A draft the browser had no room for lives only in this window, so the log says so.
 export const keepDraft = (id: string, draft: Draft): void => {
   const at = Date.now();
-  if (!drafts.put({ ...drafts.current(), [id]: { words: draft.words, base: draft.base, at } }))
+  const kept = ofTask(id) ? { words: draft.words, base: draft.base, at } : { ...draft };
+  if (!drafts.put({ ...drafts.current(), [id]: kept }))
     noteTrouble("draftUnkept", id).catch(() => {});
   if (!ofTask(id)) return;
   touchedHere.add(id);
