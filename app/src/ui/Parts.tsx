@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { useAsked } from "../asked";
 import { partsOf, type Task, type Whole } from "../core";
 import { fill, t } from "../locales";
+import { leftOpenOf } from "./AgentWord";
 import StepCount from "./StepCount";
 
 interface Props {
@@ -89,9 +90,10 @@ function Row({
   onComplete: (id: string, title: string) => void;
 }) {
   const open = part.status === "open";
+  const left = open ? leftOpenOf(part) : undefined;
 
   return (
-    <div className="flex items-center gap-2.5 py-1 text-[13px]">
+    <div className="flex flex-wrap items-center gap-x-2.5 py-1 text-[13px]">
       {open ? (
         <button
           type="button"
@@ -122,6 +124,11 @@ function Row({
           <StepCount volume={part.volume} />
         </span>
       ) : null}
+      {left && (
+        <span data-left-open="" className="basis-full pl-[25px] text-[11.5px] text-hue-amber">
+          {left}
+        </span>
+      )}
     </div>
   );
 }

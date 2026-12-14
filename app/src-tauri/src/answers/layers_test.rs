@@ -918,6 +918,8 @@ mod whole {
                 all: 0,
                 failed: 0,
                 issues: 0,
+                pending: 0,
+                discarded: 0,
                 important: 0,
                 alert: false,
                 for_person: true,
