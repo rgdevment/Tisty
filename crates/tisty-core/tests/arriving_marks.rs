@@ -411,7 +411,6 @@ fn a_key_in_a_plain_line_keeps_its_key() {
 
 // Synthetic: a chat as it puts it on the clipboard, until real samples land.
 #[test]
-#[ignore = "waits for kbd in FORMATTING (lane EL); turned on in wave 2c"]
 fn a_key_in_lines_typed_as_markdown_keeps_its_key() {
     let body = landed("<div>- pulsa <kbd>Ctrl</kbd></div><div>- fin</div>");
     assert!(body.contains("`Ctrl`"), "{body}");
