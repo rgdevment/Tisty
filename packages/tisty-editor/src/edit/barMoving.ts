@@ -1,3 +1,5 @@
+import { zoomOf } from "../zoomed";
+
 const STILL_PX = 4;
 const HANDLES = ".cm-bar-drag, .cm-bar-fold";
 
@@ -17,8 +19,9 @@ export const movable = (bar: HTMLElement): (() => void) => {
       moving = true;
       bar.dataset[MOVED] = "";
       bar.style.position = "fixed";
-      bar.style.left = `${box.left + dx}px`;
-      bar.style.top = `${box.top + dy}px`;
+      const zoom = zoomOf(page);
+      bar.style.left = `${(box.left + dx) / zoom}px`;
+      bar.style.top = `${(box.top + dy) / zoom}px`;
     };
     const ended = () => {
       page.removeEventListener("mousemove", moved);

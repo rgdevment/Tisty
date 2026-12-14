@@ -1,4 +1,5 @@
 import { type EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { zoomOf } from "../zoomed";
 import { chooseAt, movedTo, unitAt } from "./blocks";
 
 type Unit = NonNullable<ReturnType<typeof unitAt>>;
@@ -31,7 +32,7 @@ class Grip {
 
   private top(at: number): number | null {
     const box = this.view.coordsAtPos(at, 1);
-    return box ? box.top - this.view.dom.getBoundingClientRect().top : null;
+    return box ? this.unzoomed(box.top - this.view.dom.getBoundingClientRect().top) : null;
   }
 
   private placeAt(y: number): number | null {
@@ -94,7 +95,12 @@ class Grip {
   private lineTop(at: number): number | null {
     if (at < this.view.state.doc.length) return this.top(at);
     const end = this.view.coordsAtPos(at, -1);
-    return end ? end.bottom - this.view.dom.getBoundingClientRect().top : null;
+    return end ? this.unzoomed(end.bottom - this.view.dom.getBoundingClientRect().top) : null;
+  }
+
+  // Measured lengths come back zoomed with the page, and the grip's own px are zoomed again.
+  private unzoomed(px: number): number {
+    return px / zoomOf(this.view.dom.ownerDocument);
   }
 
   update(update: ViewUpdate) {
