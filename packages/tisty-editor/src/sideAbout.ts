@@ -1,8 +1,8 @@
 import { glyph, type ReadWord, type Say } from "tisty-sheet";
 import { offered, type Paper } from "./paper";
-import { zoomOf } from "./zoomed";
 import type { About, Act, Book, Choosing, Measuring, Pick, Tone, Tongue } from "./side";
 import { listed, made, pressed, toggle, tooled } from "./sideParts";
+import { zoomOf } from "./zoomed";
 
 type Of<K extends About["kind"]> = Extract<About, { kind: K }>;
 
