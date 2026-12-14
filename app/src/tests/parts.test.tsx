@@ -141,6 +141,22 @@ describe("what an open part leaves open", () => {
 
     expect(container.querySelector("[data-left-open]")).toBeNull();
   });
+
+  it("says the steps an agent's done set aside beside its word, and not beside a drop", async () => {
+    const said = { at: "2026-12-13T10:00:00Z", by: "agent", entry: "e" };
+    const container = await shownParts(
+      task("P", "pack", { part_of: "W", resolved: said, volume: { steps: 2, steps_discarded: 2 } }),
+      task("Q", "paint", {
+        part_of: "W",
+        resolved: { ...said, drop: true },
+        volume: { steps: 1, steps_discarded: 1 },
+      }),
+    );
+
+    const shown = container.querySelectorAll("[data-set-aside]");
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.textContent).toBe(` · ${perCount("saidStepsDiscarded", 2)}`);
+  });
 });
 
 describe("the detail of a task with parts", () => {

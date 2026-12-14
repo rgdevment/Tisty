@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import { useAsked } from "../asked";
 import { partsOf, type Task, type Whole } from "../core";
 import { fill, t } from "../locales";
-import { leftOpenOf } from "./AgentWord";
+import { discardedSaid, leftOpenOf } from "./AgentWord";
 import StepCount from "./StepCount";
 
 interface Props {
@@ -80,6 +80,15 @@ export default function Parts({ task, whole, onAdd, beside, onOpen, onComplete, 
   );
 }
 
+const setAside = (part: Task) => {
+  const said = discardedSaid(part.volume?.steps_discarded);
+  return said ? (
+    <span data-set-aside="" className="text-faint">
+      {` · ${said}`}
+    </span>
+  ) : null;
+};
+
 function Row({
   part,
   onOpen,
@@ -118,7 +127,10 @@ function Row({
         {part.title}
       </button>
       {part.resolved && open ? (
-        <span className="shrink-0 text-[11.5px] text-hue-teal">◆ {t("agentBand")}</span>
+        <span className="shrink-0 text-[11.5px] text-hue-teal">
+          ◆ {t("agentBand")}
+          {part.resolved.drop ? null : setAside(part)}
+        </span>
       ) : part.volume?.steps ? (
         <span className="shrink-0 text-[11.5px] text-faint">
           <StepCount volume={part.volume} />
