@@ -224,7 +224,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     return {
       words: carried || escapedMarks(seen ?? ""),
       shown: shownChosen(),
-      cut: carried ? () => takenAway(() => taken) : null,
+      cut: carried ? () => takenAway(() => caret.takenWhole(taken)) : null,
     };
   };
   // Ctrl+C and Ctrl+X carry the Tisty Markdown of the words chosen, as the right-click does, never the drawn page.

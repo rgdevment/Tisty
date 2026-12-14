@@ -395,3 +395,168 @@ describe("a single heading mark typed at a line's start", () => {
     });
   });
 });
+
+// A paragraph cut whole leaves no empty line where it stood, only the blank line that parts its neighbours.
+describe("a paragraph cut whole", () => {
+  const BODY = "## One\n\nalpha text\n\n- a\n";
+  const HTML =
+    '<h2 data-at="0-6"><span data-src="3-6">One</span></h2><p data-at="8-18"><span data-src="8-18">alpha text</span></p><ul data-at="20-23"><li data-at="20-23"><span data-src="22-23">a</span></li></ul>';
+
+  const cut = () => {
+    const event = new Event("cut", { cancelable: true, bubbles: true }) as ClipboardEvent;
+    Object.defineProperty(event, "clipboardData", { value: { setData: () => {} } });
+    document.querySelector(".page")?.dispatchEvent(event);
+  };
+
+  const chosenWords = (said: string) => {
+    const words = Array.from(document.querySelectorAll("[data-src]")).find(
+      (one) => one.textContent === said,
+    )?.firstChild as Text;
+    const range = document.createRange();
+    range.setStart(words, 0);
+    range.setEnd(words, words.length);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+  };
+
+  it("takes its line and one blank line with it", () => {
+    const text = placedOpen(BODY, HTML);
+    chosenWords("alpha text");
+    cut();
+    expect(text()).toBe("## One\n\n- a\n");
+  });
+
+  it("takes the blank line before it when it was the last block", () => {
+    const text = placedOpen(
+      "## One\n\nalpha text\n",
+      '<h2 data-at="0-6"><span data-src="3-6">One</span></h2><p data-at="8-18"><span data-src="8-18">alpha text</span></p>',
+    );
+    chosenWords("alpha text");
+    cut();
+    expect(text()).toBe("## One\n");
+  });
+
+  it("leaves the blank lines of a code block it was cut from", () => {
+    const text = placedOpen(
+      "```\nuno\n\ndos\n```\n",
+      '<figure class="code" data-at="0-17"><pre><code data-src="4-13">uno\n\ndos</code></pre></figure>',
+    );
+    const code = document.querySelector("code")?.firstChild as Text;
+    const range = document.createRange();
+    range.setStart(code, 0);
+    range.setEnd(code, 3);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+    cut();
+    expect(text()).toBe("```\n\n\ndos\n```\n");
+  });
+
+  it("leaves the rest of its line when only some of its words are cut", () => {
+    const text = placedOpen(BODY, HTML);
+    const words = document.querySelectorAll("[data-src]")[1].firstChild as Text;
+    const range = document.createRange();
+    range.setStart(words, 0);
+    range.setEnd(words, 6);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+    cut();
+    expect(text()).toBe("## One\n\ntext\n\n- a\n");
+  });
+});
+
+// A blank line kept as `&nbsp;` is a line just begun: a block asked for on it takes its place.
+describe("a block asked for on a kept blank line", () => {
+  const BODY = "Uno\n\n&nbsp;\n\nDos\n";
+  const HTML =
+    '<p data-at="0-3"><span data-src="0-3">Uno</span></p><p class="blank" data-at="5-11"><br></p><p data-at="13-16"><span data-src="13-16">Dos</span></p>';
+
+  it("puts a callout where the blank line stood", () => {
+    const text = placedOpen(BODY, HTML);
+    writing?.placeAt(5);
+    writing?.slashed(block("callout-warning"));
+    expect(text()).toBe("Uno\n\n> [!WARNING]\n> \n\nDos\n");
+  });
+
+  it("puts a heading's mark where the blank line stood", () => {
+    const text = placedOpen(BODY, HTML);
+    writing?.placeAt(5);
+    writing?.slashed(block("h1"));
+    expect(text()).toBe("Uno\n\n# \n\nDos\n");
+  });
+
+  it("puts a table where the blank line stood at the page's end", () => {
+    const text = placedOpen(
+      "Uno\n\n&nbsp;\n",
+      '<p data-at="0-3"><span data-src="0-3">Uno</span></p><p class="blank" data-at="5-11"><br></p>',
+    );
+    writing?.placeAt(5);
+    writing?.slashed(block("table"));
+    expect(text()).not.toContain("&nbsp;");
+    expect(text()).toMatch(/^Uno\n\n\|/);
+  });
+});
+
+describe("cuts and kept blank lines, more cases", () => {
+  const cutAcross = (first: string, last: string) => {
+    const words = (said: string) =>
+      Array.from(document.querySelectorAll("[data-src]")).find((one) => one.textContent === said)
+        ?.firstChild as Text;
+    const range = document.createRange();
+    range.setStart(words(first), 0);
+    range.setEnd(words(last), words(last).length);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+    const event = new Event("cut", { cancelable: true, bubbles: true }) as ClipboardEvent;
+    Object.defineProperty(event, "clipboardData", { value: { setData: () => {} } });
+    document.querySelector(".page")?.dispatchEvent(event);
+  };
+
+  it("takes two whole paragraphs and one blank line with them", () => {
+    const text = placedOpen(
+      "## One\n\nalpha\n\nbeta\n\n- a\n",
+      '<h2 data-at="0-6"><span data-src="3-6">One</span></h2><p data-at="8-13"><span data-src="8-13">alpha</span></p><p data-at="15-19"><span data-src="15-19">beta</span></p><ul data-at="21-24"><li data-at="21-24"><span data-src="23-24">a</span></li></ul>',
+    );
+    cutAcross("alpha", "beta");
+    expect(text()).toBe("## One\n\n- a\n");
+  });
+
+  it("takes one blank line of a page written with CRLF", () => {
+    const text = placedOpen(
+      "## One\r\n\r\nalpha\r\n\r\n- a\r\n",
+      '<h2 data-at="0-6"><span data-src="3-6">One</span></h2><p data-at="10-15"><span data-src="10-15">alpha</span></p><ul data-at="19-22"><li data-at="19-22"><span data-src="21-22">a</span></li></ul>',
+    );
+    cutAcross("alpha", "alpha");
+    expect(text()).toBe("## One\r\n\r\n- a\r\n");
+  });
+
+  it("puts a bullet where a kept blank line stood", () => {
+    const text = placedOpen(
+      "Uno\n\n&nbsp;\n\nDos\n",
+      '<p data-at="0-3"><span data-src="0-3">Uno</span></p><p class="blank" data-at="5-11"><br></p><p data-at="13-16"><span data-src="13-16">Dos</span></p>',
+    );
+    writing?.placeAt(5);
+    writing?.slashed(block("bullets"));
+    expect(text()).toBe("Uno\n\n- \n\nDos\n");
+  });
+
+  it("puts a block where a kept blank line of a CRLF page stood", () => {
+    const text = placedOpen(
+      "Uno\r\n\r\n&nbsp;\r\n\r\nDos\r\n",
+      '<p data-at="0-3"><span data-src="0-3">Uno</span></p><p class="blank" data-at="7-13"><br></p><p data-at="17-20"><span data-src="17-20">Dos</span></p>',
+    );
+    writing?.placeAt(7);
+    writing?.slashed(block("h1"));
+    expect(text()).not.toContain("&nbsp;");
+    expect(text()).toContain("# ");
+  });
+
+  it("keeps an &nbsp; that is part of a quote's line", () => {
+    const text = placedOpen(
+      "> &nbsp;\n",
+      '<blockquote data-at="0-8"><p class="blank" data-at="2-8"><br></p></blockquote>',
+    );
+    writing?.placeAt(2);
+    writing?.slashed(block("h1"));
+    expect(text()).toContain("&nbsp;");
+  });
+});
