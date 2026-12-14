@@ -115,13 +115,13 @@ La excepción es `tisty-consolidate`, que llamas por su nombre.
 
 | Skill | Qué hace | Pídele a tu agente |
 | --- | --- | --- |
-| `tisty-idea` | Guarda una idea cuando se lo pides, con un nombre corto en Ideas que te la recuerda. El detalle espera a que la definas | «Guarda esta idea» |
+| `tisty-idea` | Guarda una idea cuando se lo pides, con un nombre corto en Ideas que te la recuerda, y te da el enlace a la hoja. El detalle espera a que la definas | «Guarda esta idea» |
 | `tisty-define` | Te entrevista sobre lo que quieres definir: una pregunta a la vez, con su recomendación, y primero lo importante. Al cerrar deja un documento claro con la definición y el plan que sale de lo que decidiste | «Entrevístame sobre esto» |
 | `tisty-task` | Convierte un proyecto ya definido en una tarea con sus partes y suma su diseño a la definición, su único documento, cada uno enlazado al otro. Si la definición ya tiene plan, sigue desde ese plan | «Construyámoslo» |
 | `tisty-bug` | Registra un bug cuando se lo pides, como una tarea con qué falla y cómo verlo. Si bloquea otra tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Deja lo que se auditó o investigó en un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
 | `tisty-daily` | Te cuenta lo que hiciste hoy en pocas líneas por lista, o como le pidas, a partir de Tisty, y de las sesiones de hoy de tu agente cuando se las pides. Solo lee, salvo que le pidas anotarlo en tu diario | «¿Qué hice hoy?» |
-| `tisty-handoff` | Deja el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
+| `tisty-handoff` | Deja el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto. Escribe el **Estado** al final, pone las rutas y los comandos entre comillas invertidas y, en una tarea que lleva, compacta las notas largas después de leer la página entera | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordena un documento: primero te da un diagnóstico, y no borra nada. Solo actúa cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 
 Todas leen la conversación entera antes de escribir.
@@ -289,6 +289,8 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Te dice cómo estaba y cómo quedó, y el cambio queda en su historia.
 - Ordenar los pasos abiertos de una tarea: agregar uno antes o después de otro, o moverlo.
 - Poner una rutina al anotar una tarea, cuando se lo pides. Terminarla sigue siendo tuyo.
+- Anotar en tus listas y crear una nueva cuando se lo pides. Que espere a que se lo pidas es una regla que se le da, no un candado. Un nombre demasiado parecido a una de tus listas se rechaza.
+  Sin una lista que calce, lo que anota entra en la bandeja. Una parte va en la lista de su madre.
 - Pasarte una tarea suya, con su motivo.
   Es tuya desde ese momento. Una franja «Te la pasó…» dice por qué, con **Entendido** y **Devolver**.
 - Pedirte hacerse cargo de una tarea tuya, con su motivo.
@@ -343,8 +345,7 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
   Una que descartaste la ve solo como tu decisión de no hacerla, con su título, el día y el motivo que quedó anotado. No la vuelve a proponer salvo que se lo pidas.
   Una que descartó un agente en una versión anterior la ve como descartada por un agente, no por ti.
   Donde enlazaste cualquiera de las dos, lee solo «a task out of sight».
-- Terminar o cambiar una rutina, ni crear una lista que no pediste.
-  Sin una lista que calce, lo que anota entra en la bandeja. Una parte va en la lista de su madre.
+- Terminar o cambiar una rutina.
 - Reescribir una nota tuya o de otro agente. Agrega la suya al lado.
 - Escribir encima de lo que cambiaste mientras él pensaba. Se le pide que vuelva a leer.
 - Ver tu Diario mientras dice **Solo tú**, ni cambiar lo que escribiste en él cuando lo abres.

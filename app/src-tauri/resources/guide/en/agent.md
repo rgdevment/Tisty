@@ -115,13 +115,13 @@ The exception is `tisty-consolidate`, which you call by its name.
 
 | Skill | What it does | Ask your agent |
 | --- | --- | --- |
-| `tisty-idea` | Saves an idea when you ask, as a short name on Ideas that brings it back. The detail waits until you define it | “Save this idea” |
+| `tisty-idea` | Saves an idea when you ask, as a short name on Ideas that brings it back, and gives you the link to the sheet. The detail waits until you define it | “Save this idea” |
 | `tisty-define` | Grills you on what you want to define: one question at a time, with its recommendation, and what matters most first. At the close it leaves a clear document with the definition and the plan that comes from what you decided | “Grill me on this” |
 | `tisty-task` | Turns a defined project into a task with its parts and adds its design to the definition, its one document, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
 | `tisty-bug` | Files a bug when you ask, as a task with what fails and how to see it. If it blocks another task, that task's state says so. It never fixes it | “Log this bug” |
 | `tisty-report` | Writes up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
 | `tisty-daily` | Tells you what you did today in a few lines by list, or as you ask, from Tisty, and from your agent's sessions of today when you ask for them. It only reads, unless you ask it to note it in your diary | “What did I do today?” |
-| `tisty-handoff` | Leaves work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
+| `tisty-handoff` | Leaves work ready for the next session, in a task and never in a loose file. It writes the **State** last, puts paths and commands in backticks, and on a task it leads compacts long notes after reading the page whole | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Puts one document back in order: a diagnosis first, and nothing deleted. It acts only when you name it | “/tisty-consolidate Budget 2027” |
 
 Each one reads the whole conversation before it writes.
@@ -289,6 +289,8 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   It tells you what they were and what they are now, and the change stays in its history.
 - Order a task's open steps: add one before or after another, or move it.
 - Set a routine when it files a task, when you ask. Ending it is still yours.
+- File into your lists, and make a new one when you ask. That it waits for your asking is a rule it is given, not a lock. A name too close to one of your lists is refused.
+  Without a list that fits, what it files lands in the inbox. A part goes in its parent's list.
 - Hand you a task of its own, saying why.
   It's yours from then on. A strip «… handed it to you» says why, with **Got it** and **Hand back**.
 - Ask to take on a task of yours, saying why.
@@ -343,8 +345,7 @@ For the task list and for inside a task, pick whether it shows its name, «by an
   One you dropped it sees only as your decision not to do it, with its title, the day and the reason noted. It doesn't propose it again unless you ask.
   One an agent dropped in an earlier version, it sees as dropped by an agent, not by you.
   Where you linked either, it reads only «a task out of sight».
-- End or change a routine, or create a list you didn't ask for.
-  Without a list that fits, what it files lands in the inbox. A part goes in its parent's list.
+- End or change a routine.
 - Reword a note you or another agent wrote. It adds its own beside it.
 - Write over what you changed while it was thinking. It's asked to read again.
 - See your Diary while it reads **Only you**, or change what you wrote in it once you open it.
