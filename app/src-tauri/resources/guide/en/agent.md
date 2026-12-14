@@ -187,9 +187,9 @@ When an agent runs out of plan halfway, or you move to another account or comput
 
 - Tell it “Leave this ready for the next agent”. It ticks the steps and writes where the task stands.
 - Commit and push what's in git yourself. Tisty carries no work you haven't pushed.
-- Of the agents, only the one in the app that said a task is done, or not to do, can take that mark back, on that computer. Another leaves a note.
 - Open the next agent. In the same folder on this computer, it starts with that task. On another computer you sync, name the task by its title.
 - When the same agent comes back, the `pick_up` request brings the task it was on.
+- A mark of done or not to do stays when you switch: another app or computer can't take it back. You answer it, or it is taken back where it was given.
 - The **Pick up** view is off in this version.
 
 All of it, case by case and with the agent's calls, is in [hooks and skills](https://www.tisty.app/docs/hooks-and-skills/).
@@ -271,7 +271,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   You read it too, and the next session starts from there.
   Only the session that leads the task ticks and writes its state. Another session working a step for it leaves notes and records on that step.
   A session can take the lead over, and Tisty tells it which session had it.
-  A lead that writes no **State** for an hour lapses: the next session to tick a step or write the **State** takes it.
+  A lead that writes no **State** for an hour stops leading, and another session can then take the task.
 - Discard a step that will not be done, saying why.
   It stays in sight, set aside with its reason, and it can bring it back.
   A step with notes, records or a page of its own is never taken off: it is discarded instead.
@@ -281,9 +281,9 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   A pull request goes in when it opens, with its link, its branch and its last commit. Then, as the agent sees it: failed, fixed, merged or discarded with why.
   A branch with no pull request yet goes in the same way, with its repo, branch and commit. Until the pull request opens, it reads **branch, no PR**. Then it takes its link and stays one record.
   An open one says how it stands in this computer's git, as of its last fetch: pushed, merged into main or commits not pushed.
-  Tisty reads it only where it knows the repo's folder here. It learns it when the agent's server runs inside a clone of the repo, when the hook sees a record written from one, or when you pick it in the window.
-  Otherwise it says git was not read.
-  It keeps the link and the repo as they read on the web, never a folder of your computer.
+  The record keeps the link and the repo as they read on the web, never a folder of your computer.
+  Tisty reads git only where it knows the repo's folder, which it notes apart on this computer and never syncs.
+  It learns it when the agent's server runs inside a clone of the repo, when the hook sees a record written from one, or when you pick it in the window. Otherwise it says git was not read.
 - Work any task as it works a document, yours too: its description, its page, its title, its list and its open steps.
 - Change the day, the deadline, the reminders, the priority and the tags of any open task, yours too, when you ask.
   It tells you what they were and what they are now, and the change stays in its history.
@@ -304,14 +304,14 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
 - Say that a task or a step is done.
   Not while a step is neither ticked nor discarded, a part of its own is open, something pending is open or a pull request failed.
   What isn't published yet, such as a branch with no pull request or commits not pushed, it says first.
-  Where it knows the repo's folder, if its git shows the work not pushed or not committed, Tisty holds its first try. It pushes, or says why, and that why stays beside its proof.
+  Where Tisty knows the repo's folder and git there shows the work not pushed or not committed, it holds the first try. The agent pushes, or says why, and that why stays beside its proof.
   The task stays in **To confirm** until you finish it or send it back with **Still to do**.
   The steps wait for you with **Tick them** or **Not yet**. Meanwhile the list counts them apart, with a ◆: **1/3 ◆1**.
   In each list, its tasks sit under **The agent does it**, apart from **Yours to do**, with the first lines of its proof and the branch or pull request.
   With two or more ready, **Confirm the N done** confirms them at once.
   **◆ To confirm**, under the day's counts, gathers everything agents said is done or not to do. You confirm one by one or with **Confirm all N**.
   Confirming a parent task takes as done the parts the agent already said are done.
-  Until you confirm it, an agent can take the mark back only through the same app on this computer that gave it. Any other leaves a note instead.
+  Until you confirm it, an agent takes back only a mark it gave through the same app on this computer. Any other stays until it is taken back there or you answer.
   A task it filed by mistake, it proposes as not to do, and you confirm it.
 - Ask to reopen a task closed as done, saying why.
   It stays closed, under **To confirm** with its reason, until you press **Reopen** or **Leave closed**.

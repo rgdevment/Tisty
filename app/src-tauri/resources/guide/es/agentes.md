@@ -187,9 +187,9 @@ Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de e
 
 - Dile «Deja esto listo para el próximo agente». Marca los pasos y escribe dónde quedó la tarea.
 - Haz tú el commit y el push de lo que haya en git. Tisty no lleva el trabajo que no subiste.
-- Entre los agentes, solo el de la app que dijo una tarea hecha, o descartada, puede retirar esa marca, en ese equipo. Otro deja una nota.
 - Abre el siguiente agente. En la misma carpeta de este equipo, empieza con esa tarea. En otro equipo que sincronizas, nombra la tarea por su título.
 - Cuando vuelve el mismo agente, el pedido `pick_up` le trae la tarea que estaba haciendo.
+- Una marca de hecha o descartada se queda al cambiar: desde otra app u otro equipo no se puede retirar. La respondes tú, o se retira desde donde se dio.
 - La vista **Retomar** está apagada en esta versión.
 
 Todo, caso por caso y con las llamadas del agente, está en [hooks y skills](https://www.tisty.app/es/ayuda/hooks-y-skills/).
@@ -271,7 +271,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Tú también lo lees, y la sesión siguiente parte de ahí.
   Solo la sesión que lleva la tarea marca y escribe su estado. Otra sesión que trabaja un paso para ella deja notas y registros en ese paso.
   Una sesión puede tomar la tarea, y Tisty le dice qué sesión la llevaba.
-  Si la sesión que la lleva pasa una hora sin escribir el **Estado**, deja de llevarla: la siguiente sesión que marca un paso o escribe el **Estado** la toma.
+  Si la sesión que la lleva pasa una hora sin escribir el **Estado**, deja de llevarla, y otra sesión puede tomar la tarea.
 - Descartar un paso que no se hará, con su porqué.
   Sigue a la vista, apartado con su motivo, y puede volver a traerlo.
   Un paso con notas, registros o página propia nunca se quita: se descarta.
@@ -281,9 +281,9 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Un pull request entra cuando se abre, con su enlace, su rama y su último commit. Después, según lo vea el agente: fallido, arreglado, mergeado o descartado con su porqué.
   Una rama que aún no tiene pull request entra igual, con su repo, su rama y su commit. Hasta que se abre el pull request, dice **rama, sin PR**. Después toma su enlace y sigue siendo un solo registro.
   Uno abierto dice cómo está en el git de este equipo, según su último fetch: subido, mergeado en main o con commits sin subir.
-  Tisty lo lee solo donde conoce la carpeta del repo en este equipo. La aprende cuando el servidor del agente corre dentro de un clon del repo, cuando el hook ve un registro escrito desde uno o cuando tú la eliges en la ventana.
-  Si no la conoce, dice que no leyó git.
-  Guarda el enlace y el repo como se leen en la web, nunca una carpeta de tu computador.
+  El registro guarda el enlace y el repo como se leen en la web, nunca una carpeta de tu computador.
+  Tisty lee git solo donde conoce la carpeta del repo, que anota aparte en este equipo y no sincroniza.
+  La aprende cuando el servidor del agente corre dentro de un clon del repo, cuando el hook ve un registro escrito desde uno o cuando tú la eliges en la ventana. Si no la conoce, dice que no leyó git.
 - Trabajar cualquier tarea como un documento, también las tuyas: su descripción, su página, su título, su lista y sus pasos abiertos.
 - Cambiar el día, la fecha límite, los recordatorios, la prioridad y las etiquetas de cualquier tarea abierta, también tuya, cuando se lo pides.
   Te dice cómo estaba y cómo quedó, y el cambio queda en su historia.
@@ -304,14 +304,14 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
 - Decir que una tarea o un paso está listo.
   No mientras un paso no esté marcado ni descartado, una parte suya siga abierta, un pendiente siga abierto o un pull request haya fallado.
   Lo que aún no está publicado, como una rama sin pull request o commits sin subir, lo dice primero.
-  Donde conoce la carpeta del repo, si su git muestra el trabajo sin subir o sin commit, Tisty frena su primer intento. Lo sube, o dice por qué, y ese porqué queda junto a su prueba.
+  Donde Tisty conoce la carpeta del repo y ahí git muestra el trabajo sin subir o sin commit, frena el primer intento. El agente lo sube, o dice por qué, y ese porqué queda junto a su prueba.
   La tarea queda en **Por confirmar** hasta que tú la terminas o la devuelves con **Sigue pendiente**.
   Los pasos te esperan con **Marcarlos** o **Todavía no**. Mientras tanto, la lista los cuenta aparte, con un ◆: **1/3 ◆1**.
   En cada lista sus tareas van en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba y la rama o el pull request.
   Con dos o más ya hechas, **Confirmar las N hechas** las confirma a la vez.
   **◆ Por confirmar**, bajo los contadores del día, reúne todo lo que los agentes dieron por hecho o por descartado. Lo confirmas de a una o con **Confirmar las N**.
   Confirmar una tarea madre da por hechas sus partes que el agente ya dijo listas.
-  Mientras no la confirmes, un agente solo puede retirar la marca desde la misma app que la dio, en este equipo. Desde otra, deja una nota.
+  Mientras no la confirmes, un agente retira solo una marca que dio desde la misma app en este equipo. Las demás quedan hasta que se retiran desde ahí o respondes tú.
   Una tarea que anotó por error la propone como descartada, y tú la confirmas.
 - Pedir reabrir una tarea cerrada como hecha, diciendo por qué.
   Sigue cerrada, en **Por confirmar** con su motivo, hasta que tocas **Reabrir** o **Dejarla cerrada**.
