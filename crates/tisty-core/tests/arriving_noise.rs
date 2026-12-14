@@ -485,3 +485,11 @@ fn a_wikipedia_block_formula_in_a_table_cell_stays_inline_and_keeps_the_row() {
     );
     assert!(!said.contains("displaystyle"), "{said:?}");
 }
+
+#[test]
+fn a_typed_list_with_a_keyboard_key_takes_the_formatted_path() {
+    let said = pasted("<div>- pulsa <kbd>Ctrl</kbd></div><div>- fin</div>");
+
+    assert!(said.starts_with(r"\- pulsa"), "{said:?}");
+    assert!(said.contains("Ctrl"), "{said:?}");
+}
