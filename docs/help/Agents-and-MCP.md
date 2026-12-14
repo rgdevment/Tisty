@@ -617,7 +617,7 @@ This was measured on a 256 KB Markdown work log, against an agent that rereads t
 
 **Connecting costs something too**
 
-- The description of Tisty's tools weighs about 35 KB, some 14% of that log. Every change to it says its weight before and after, and it grows only by what saves an agent a refused call.
+- The description of Tisty's tools weighs about 35 KB, some 14% of that log. No test caps it: it is measured, so that each change can say what it adds.
 - An agent that loads tools only as it uses them does not pay it whole.
 - One that loads every tool each session saves 74–85%.
 - Below some 43 KB of notes, a plain file is cheaper.

@@ -618,7 +618,7 @@ Esto se midió sobre una bitácora de trabajo de 256 KB en Markdown, frente a un
 
 **Conectarse también cuesta**
 
-- La descripción de las herramientas de Tisty pesa unos 35 KB, cerca de un 14 % de esa bitácora. Cada cambio en ella dice su peso antes y después, y solo crece en lo que le ahorra a un agente una llamada rechazada.
+- La descripción de las herramientas de Tisty pesa unos 35 KB, cerca de un 14 % de esa bitácora. Ningún test le pone tope: se mide, para que cada cambio pueda decir cuánto le suma.
 - Un agente que carga las herramientas solo a medida que las usa no la paga entera.
 - Uno que las carga todas en cada sesión ahorra entre un 74 y un 85 %.
 - Con menos de unos 43 KB de notas, un archivo plano sale más barato.
