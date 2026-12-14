@@ -178,7 +178,8 @@
     .page:where(:not(.as-written))
     > :is(:is(h1, h2, h3, p):first-child, .title) {
     margin: 0 -56px 1.4em;
-    padding: 0 56px 48px;
+    /* The date row says how tall it is, so a row that wraps in a narrow window keeps off the rule. */
+    padding: 0 56px calc(max(var(--dateline-tall, 24px), 24px) + 24px);
     border-bottom: 1px solid var(--tisty-line, var(--tisty-hair));
   }
   html.lively.dated:not(.tall):not(.sheeted):not(.untitled)
@@ -212,6 +213,9 @@
     background: none;
     color: var(--tisty-soft);
     font: inherit;
+  }
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .dateline-wrote {
+    white-space: nowrap;
   }
   html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .dateline-when.made {
     color: var(--tisty-faint);
