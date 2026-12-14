@@ -121,7 +121,7 @@ La excepción es `tisty-consolidate`, que llamas por su nombre.
 | `tisty-bug` | Registra un bug cuando se lo pides, como una tarea con qué falla y cómo verlo. Si bloquea otra tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Deja lo que se auditó o investigó en un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
 | `tisty-daily` | Te cuenta lo que hiciste hoy en pocas líneas por lista, o como le pidas, a partir de Tisty, y de las sesiones de hoy de tu agente cuando se las pides. Solo lee, salvo que le pidas anotarlo en tu diario | «¿Qué hice hoy?» |
-| `tisty-handoff` | Deja el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto. Escribe el **Estado** al final, pone las rutas y los comandos entre comillas invertidas y, en una tarea que lleva, compacta las notas largas después de leer la página entera | «Deja esto listo para el próximo agente» |
+| `tisty-handoff` | Deja el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto. Pone las rutas y los comandos entre comillas invertidas. En una tarea que lleva, escribe el **Estado** después de sus notas y registros, y compacta las notas largas leyendo la página entera justo antes | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordena un documento: primero te da un diagnóstico, y no borra nada. Solo actúa cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 
 Todas leen la conversación entera antes de escribir.
@@ -283,7 +283,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Uno abierto dice cómo está en el git de este equipo, según su último fetch: subido, mergeado en main o con commits sin subir.
   El registro guarda el enlace y el repo como se leen en la web, nunca una carpeta de tu computador.
   Tisty lee git solo donde conoce la carpeta del repo, que anota aparte en este equipo y no sincroniza.
-  La aprende cuando el servidor del agente corre dentro de un clon del repo, cuando el hook ve un registro escrito desde uno o cuando tú la eliges en la ventana. Si no la conoce, dice que no leyó git.
+  La aprende cuando el servidor del agente corre dentro de un clon del repo, cuando el hook ve un push, un pull request abierto o un registro escrito desde uno o cuando tú la eliges en la ventana. Si no la conoce, dice que no leyó git.
 - Trabajar cualquier tarea como un documento, también las tuyas: su descripción, su página, su título, su lista y sus pasos abiertos.
 - Cambiar el día, la fecha límite, los recordatorios, la prioridad y las etiquetas de cualquier tarea abierta, también tuya, cuando se lo pides.
   Te dice cómo estaba y cómo quedó, y el cambio queda en su historia.

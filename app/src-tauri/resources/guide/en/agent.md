@@ -121,7 +121,7 @@ The exception is `tisty-consolidate`, which you call by its name.
 | `tisty-bug` | Files a bug when you ask, as a task with what fails and how to see it. If it blocks another task, that task's state says so. It never fixes it | “Log this bug” |
 | `tisty-report` | Writes up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
 | `tisty-daily` | Tells you what you did today in a few lines by list, or as you ask, from Tisty, and from your agent's sessions of today when you ask for them. It only reads, unless you ask it to note it in your diary | “What did I do today?” |
-| `tisty-handoff` | Leaves work ready for the next session, in a task and never in a loose file. It writes the **State** last, puts paths and commands in backticks, and on a task it leads compacts long notes after reading the page whole | “Leave this ready for the next agent” |
+| `tisty-handoff` | Leaves work ready for the next session, in a task and never in a loose file. It puts paths and commands in backticks. On a task it leads, it writes the **State** after its notes and records, and compacts long notes after reading the page whole right before | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Puts one document back in order: a diagnosis first, and nothing deleted. It acts only when you name it | “/tisty-consolidate Budget 2027” |
 
 Each one reads the whole conversation before it writes.
@@ -283,7 +283,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   An open one says how it stands in this computer's git, as of its last fetch: pushed, merged into main or commits not pushed.
   The record keeps the link and the repo as they read on the web, never a folder of your computer.
   Tisty reads git only where it knows the repo's folder, which it notes apart on this computer and never syncs.
-  It learns it when the agent's server runs inside a clone of the repo, when the hook sees a record written from one, or when you pick it in the window. Otherwise it says git was not read.
+  It learns it when the agent's server runs inside a clone of the repo, when the hook sees a push, a pull request opened or a record written from one, or when you pick it in the window. Otherwise it says git was not read.
 - Work any task as it works a document, yours too: its description, its page, its title, its list and its open steps.
 - Change the day, the deadline, the reminders, the priority and the tags of any open task, yours too, when you ask.
   It tells you what they were and what they are now, and the change stays in its history.
