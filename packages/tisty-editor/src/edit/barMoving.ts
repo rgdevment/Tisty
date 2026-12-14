@@ -39,5 +39,18 @@ export const movable = (bar: HTMLElement): (() => void) => {
     page.addEventListener("mouseup", ended);
   };
   bar.addEventListener("mousedown", pressed, true);
-  return () => bar.removeEventListener("mousedown", pressed, true);
+  // A bar moved by hand sits at px the new text size would zoom again, so it goes back to its dock.
+  const resized = () => {
+    if (bar.dataset[MOVED] === undefined) return;
+    delete bar.dataset[MOVED];
+    bar.style.removeProperty("position");
+    bar.style.removeProperty("left");
+    bar.style.removeProperty("top");
+  };
+  // Heard before the dock's own placing, so the dock lays the bar it gets back.
+  page.defaultView?.addEventListener("resize", resized, true);
+  return () => {
+    bar.removeEventListener("mousedown", pressed, true);
+    page.defaultView?.removeEventListener("resize", resized, true);
+  };
 };

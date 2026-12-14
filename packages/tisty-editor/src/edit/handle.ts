@@ -24,6 +24,8 @@ class Grip {
     this.grip.addEventListener("mousedown", (event) => this.pressed(event));
     view.dom.addEventListener("mousemove", this.moved);
     view.dom.addEventListener("mouseleave", this.left);
+    // A new text size moves the lines under a grip placed for the old one, so it waits for the pointer.
+    page.defaultView?.addEventListener("resize", this.left);
   }
 
   // The grip sits in the margin, outside the words, so the whole editor is listened to and not only its text.
@@ -112,6 +114,7 @@ class Grip {
   destroy() {
     this.view.dom.removeEventListener("mousemove", this.moved);
     this.view.dom.removeEventListener("mouseleave", this.left);
+    this.view.dom.ownerDocument.defaultView?.removeEventListener("resize", this.left);
     this.grip.remove();
     this.drop.remove();
   }
