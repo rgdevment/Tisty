@@ -120,16 +120,15 @@ fn copying(node: &Node, classes: Option<&str>) -> bool {
         one.split(['-', '_'])
             .any(|part| matches!(part, "btn" | "button" | "icon"))
     });
-    let copy_word = |said: &str| {
-        let said = said.trim().to_lowercase();
-        COPY_LABELS.iter().any(|one| said.starts_with(one)) || said.starts_with("copied")
-    };
     let labelled = ["aria-label", "title"]
         .iter()
         .any(|name| node.attr(name).is_some_and(|said| copy_word(&said)));
     let button = node
         .attr("role")
         .is_some_and(|said| said.trim().eq_ignore_ascii_case("button"));
+    if !clipboard && !copy_classed && !(labelled && button) {
+        return false;
+    }
     let shown = shown(node);
     let control = clipboard
         || (copy_classed && (button || control_classed || copy_word(&shown)))
@@ -139,6 +138,14 @@ fn copying(node: &Node, classes: Option<&str>) -> bool {
         && !holds(node, &|one| {
             one.tag_name().is_some_and(|name| HOLDING.contains(&name))
         })
+}
+
+fn copy_word(said: &str) -> bool {
+    let said = said.trim().to_lowercase();
+    COPY_LABELS.iter().chain(["copied"].iter()).any(|one| {
+        said.strip_prefix(one)
+            .is_some_and(|rest| !rest.starts_with(char::is_alphabetic))
+    })
 }
 
 fn holds(node: &Node, found: &dyn Fn(&Node) -> bool) -> bool {

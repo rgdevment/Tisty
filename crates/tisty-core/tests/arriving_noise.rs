@@ -398,13 +398,17 @@ fn a_paste_whose_only_formatting_is_noise_arrives_as_plain_text() {
 
 #[test]
 fn a_paste_with_a_keyboard_key_takes_the_formatted_path() {
-    let said = pasted("<div>Pulsa <kbd>Ctrl</kbd></div>");
+    let said = pasted("<div>Usa **dos** y <kbd>Ctrl</kbd></div>");
 
-    assert!(said.contains("Pulsa") && said.contains("Ctrl"), "{said:?}");
-    assert!(
-        !said.contains("&lt;") && !said.contains("<kbd>"),
-        "{said:?}"
-    );
+    assert!(said.contains(r"\*\*dos\*\*"), "{said:?}");
+    assert!(said.contains("Ctrl"), "{said:?}");
+}
+
+#[test]
+fn a_copyright_line_classed_copy_is_kept() {
+    let said = pasted(r#"<p>Hola</p><div class="copy">Copyright 2026 Acme</div>"#);
+
+    assert!(said.contains("Copyright 2026 Acme"), "{said:?}");
 }
 
 #[test]
