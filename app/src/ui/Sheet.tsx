@@ -261,6 +261,7 @@ export default function Sheet(props: Readonly<Props>) {
   // Where the caret stands in the whole text, so the whole document opens where the block was.
   const caretNow = useRef<(() => number) | null>(null);
   const caretTop = useRef<(() => number | undefined) | null>(null);
+  const leftAt = useRef<number | null>(null);
   // One fading at a time: a mark laid again outlives the timer of the one before.
   const fading = useRef<ReturnType<typeof setTimeout> | null>(null);
   const markIn = (writing: Editing["view"], at: { from: number; to: number }) => {
@@ -478,7 +479,8 @@ export default function Sheet(props: Readonly<Props>) {
       element,
       latest.current,
       (text) => written(spliced(text)),
-      (_, renamed) => {
+      (_, renamed, caret) => {
+        leftAt.current = caret?.head ?? null;
         open.current = null;
         follows.current = null;
         veiled.current?.();
@@ -543,9 +545,12 @@ export default function Sheet(props: Readonly<Props>) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `pageWritten` reads only refs, so the view alone decides.
   useEffect(() => {
-    const back = !markdown && open.current ? (caretNow.current?.() ?? null) : null;
-    const stays = back === null ? undefined : (caretTop.current?.() ?? undefined);
+    // The caret is read as the view leaves, once what it writes on the way out has settled.
+    const read = !markdown && open.current ? (caretNow.current?.() ?? null) : null;
+    const stays = read === null ? undefined : (caretTop.current?.() ?? undefined);
+    leftAt.current = null;
     if (!markdown) left();
+    const back = read === null ? null : (leftAt.current ?? read);
     if (onPage) {
       // A document just come in is written on once its own page is drawn, not over the one before.
       if (shownFile.current === file) pageWritten(shown.current?.document ?? null);
