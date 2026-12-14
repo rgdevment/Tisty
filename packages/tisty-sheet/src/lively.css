@@ -16,7 +16,8 @@
     padding: 40px 56px 64px;
   }
   html.lively:not(.tall):not(.sheeted) .page > :is(hr, .sheet-turn) {
-    margin-inline: calc(50% - 50vw);
+    /* Edge to edge of the window: the window's width is zoomed again with the text, so it is divided back. */
+    margin-inline: calc(50% - 50vw / var(--text-zoom, 1));
   }
   html.dark.lively:not(.tall):not(.sheeted) .page {
     color: var(--design-ink, #d4d4da);
