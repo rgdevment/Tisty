@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Change one table in a doc or task page by cell, row or column, never its raw Markdown: the safe way to write a table (`doc_edit` is for prose). `set` (`row`, `column`, `value`), `add_row` (`values`), `remove_row` (`row`), `sort` (`column`, `down`), `add_column` (`title`, `type`), `rename_column` (`column`, `title`), `set_type` (`column`, `type`), `remove_column` (`column`). Read it first (`workspace_read`, `view: \"table\"`). Returns columns, rows, off-type cells and the new `print`; undo with `doc_edit` `restore`.",
+  "description": "Change one table in a doc or task page by cell, row or column, never its raw Markdown: the safe way to write a table (`doc_edit` is for prose): set a cell, add or remove a row, sort, or add, rename, retype or remove a column; each field names the actions it goes with. Read it first (`workspace_read`, `view: \"table\"`). Returns columns, rows, off-type cells and the new `print`; undo with `doc_edit` `restore`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "What to change; each field names the actions it goes with",
+        "description": "The one change to make, as the tool lists them",
         "enum": [
           "set",
           "add_row",

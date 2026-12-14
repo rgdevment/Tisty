@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Arrange where docs live without touching their text; deletes nothing. `create_folder` (`name`, parent `folder`, `icon`, `color`; <=6 deep), `rename_folder` (`folder`, new `name`), `move_folder` (`name` into `folder`, \"\" for the top), `file` (`docs` into `folder`, or out without it), `add_page`/`remove_page`/`reorder_pages` (pages of `parent`, 1 level), `link_translation`/`unlink_translation` (`docs[0]`, `parent`). Repeating one changes nothing. Text: `doc_edit`; archive or flag: `doc_annotate`. Returns where each now sits.",
+  "description": "Arrange where docs live without touching their text; deletes nothing: create, rename or move folders (<=6 deep), file docs in a folder or out of any, add, remove or reorder a doc's pages (1 level), and link or unlink translations; each field names the actions it goes with. Repeating one changes nothing. Text: `doc_edit`; archive or flag: `doc_annotate`. Returns where each now sits.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "What to arrange; each field names the actions it goes with",
+        "description": "The one arrangement to make, as the tool lists them",
         "enum": [
           "create_folder",
           "rename_folder",

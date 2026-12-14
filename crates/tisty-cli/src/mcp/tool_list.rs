@@ -191,11 +191,11 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_edit_steps",
             "title": "Manage task steps and state",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-            "description": "Work an open task's checklist as you go: add, tick, untick, reword, discard, mark important, move, or remove/hand off steps, or write its page `state`. Use it for progress; the task's title, dates or owner go through `task_update`, a decision or finding through `task_note`, and ending it through `task_resolve`. Fields by action: `add` `steps` (+`before`/`after`), `tick` `steps` (+`state`), `set_state` `state` alone, `reword` `step`+`text`, `discard` `steps`+`why`, `move` `step`+`before`/`after`, `remove` `steps` and `to` or `to_person`. On `person` tasks `tick` is your word for them to confirm. Writing `state` makes this session the task's lead. Refused, changing nothing: a closed task or one already said done; `before`/`after` or `why` on another action; rewording a ticked step; removing a step with notes, records or a page (discard it); ticking or writing `state` while another session leads it. A `tick` whose `state` cannot be written keeps its ticks. Returns the steps left and the next call.",
+            "description": "Work an open task's checklist as you go: add, tick, untick, reword, discard, mark important, move, or remove/hand off steps, or write its page `state`. Use it for progress; the task's title, dates or owner go through `task_update`, a decision or finding through `task_note`, and ending it through `task_resolve`. Each field names the actions it goes with. On `person` tasks `tick` is your word for them to confirm. Writing `state` makes this session the task's lead. Refused, changing nothing: a closed task or one already said done; `before`/`after` or `why` on another action; rewording a ticked step; removing a step with notes, records or a page (discard it); ticking or writing `state` while another session leads it. A `tick` whose `state` cannot be written keeps its ticks. Returns the steps left and the next call.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant", "move"], "description": "What to do to the steps, or `set_state` for the state alone" },
-                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Step refs or texts as `workspace_read` shows them; new texts to `add` (<=100 chars); for `important`, also a record ref or note ID" },
+                    "steps": { "type": "array", "items": { "type": "string" }, "description": "All but `reword`, `move` and `set_state`: refs or texts as `workspace_read` shows them; `add`: new texts (<=100 chars); `important`: record refs, note IDs" },
                     "step": { "type": "string", "description": "One step ref or text; `reword` and `move` take it" },
                     "before": { "type": "string", "description": "`add`/`move`: the step it goes before" },
                     "after": { "type": "string", "description": "`add`/`move`: the step it goes after" },
@@ -205,7 +205,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "to_person": { "type": "boolean", "description": "`remove`: `to_person: true` hands the steps to the person's part of the top task (parts hold no parts), made once and reused after" },
                     "title": { "type": "string", "description": "With `to_person`: the person's part by this name, made if none" },
                     "new": { "type": "boolean", "description": "With `to_person`: make another part for the person instead of reusing theirs" },
-                    "state": { "type": "string", "description": "Where the task stands, written on its page for the next reader" }
+                    "state": { "type": "string", "description": "`set_state`, or `tick` too: where the task stands, written on its page for the next reader" }
                 }),
                 &["action"],
             )
@@ -214,12 +214,12 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_note",
             "title": "Add or reword a task journal note",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-            "description": "Write in an open task's journal what a later reader must know: a decision, blocker, ruled-out path or fact learnt, as a dated note. Use it while working; progress goes in `state` via `task_edit_steps`, long drafts or tables on the task page via `doc_edit`, and the end of a task via `task_resolve`. `add` appends a note, optionally on one `step`, marked `important`, or superseding an older one with `replaces` (the old one stays, read as replaced). With `record`, `add` also files a PR, issue or pending item, or moves one on. `reword` overwrites one of your notes in place, by its `note` ID, keeping its step and mark: the journal then shows only the new text, and the earlier wording stays in the task's trail (`workspace_read`, `view: \"trail\"`), cut at 300 chars. Refused, writing nothing: a note past 4,000 chars; a closed task, unless a `record` it has, still open, moves on; `reword` of a note the person or another client wrote, on a task already said done, or with `step`, `record` or `important`; `important` with `record`; a `replaces` naming a note already replaced, the person's, or the one proposing the end. Returns the note ID, or the record's `ref` with `record`.",
+            "description": "Write in an open task's journal what a later reader must know: a decision, blocker, ruled-out path or fact learnt, as a dated note. Use it while working; progress goes in `state` via `task_edit_steps`, long drafts or tables on the task page via `doc_edit`, and the end of a task via `task_resolve`. `add` appends a note. With `record`, `add` also files a PR, issue or pending item, or moves one on. `reword` overwrites one of your notes in place, by its `note` ID, keeping its step and mark: the journal then shows only the new text, and the earlier wording stays in the task's trail (`workspace_read`, `view: \"trail\"`), cut at 300 chars. Refused, writing nothing: a note past 4,000 chars; a closed task, unless a `record` it has, still open, moves on; `reword` of a note the person or another client wrote, on a task already said done, or with `step`, `record` or `important`; `important` with `record`; a `replaces` naming a note already replaced, the person's, or the one proposing the end. Returns the note ID, or the record's `ref` with `record`.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "reword"], "description": "`add` a new note; `reword` an existing one in place" },
                     "body": { "type": "string", "description": "The note, <=4,000 chars; a path or command in backticks reads back whole; with a new `record`, its first line is the title unless `record.title` is sent" },
-                    "replaces": { "type": "string", "description": "`add`: ID of an earlier agent note this supersedes" },
+                    "replaces": { "type": "string", "description": "`add`: ID of an earlier agent note this supersedes; the old one stays, read as replaced" },
                     "note": { "type": "string", "description": "`reword`: ID of a note you wrote through this client, from `workspace_read`" },
                     "step": { "type": "string", "description": "`add`: ref or text of the step it is about; unless `important`, the note reads that step as begun" },
                     "important": { "type": "boolean", "description": "`add`: a decision, block or must-know; the task's index lists it" },
@@ -296,11 +296,11 @@ fn doc_tools() -> Vec<Value> {
             "name": "doc_edit_table",
             "title": "Edit a document table by row/column",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-            "description": "Change one table in a doc or task page by cell, row or column, never its raw Markdown: the safe way to write a table (`doc_edit` is for prose). `set` (`row`, `column`, `value`), `add_row` (`values`), `remove_row` (`row`), `sort` (`column`, `down`), `add_column` (`title`, `type`), `rename_column` (`column`, `title`), `set_type` (`column`, `type`), `remove_column` (`column`). Read it first (`workspace_read`, `view: \"table\"`). Returns columns, rows, off-type cells and the new `print`; undo with `doc_edit` `restore`.",
+            "description": "Change one table in a doc or task page by cell, row or column, never its raw Markdown: the safe way to write a table (`doc_edit` is for prose): set a cell, add or remove a row, sort, or add, rename, retype or remove a column; each field names the actions it goes with. Read it first (`workspace_read`, `view: \"table\"`). Returns columns, rows, off-type cells and the new `print`; undo with `doc_edit` `restore`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "doc": { "type": "string", "description": "Doc or task-page ID" },
-                    "action": { "type": "string", "enum": ["set", "add_row", "remove_row", "sort", "set_type", "rename_column", "add_column", "remove_column"], "description": "What to change; each field names the actions it goes with" },
+                    "action": { "type": "string", "enum": ["set", "add_row", "remove_row", "sort", "set_type", "rename_column", "add_column", "remove_column"], "description": "The one change to make, as the tool lists them" },
                     "table": table_ref_field(),
                     "row": { "anyOf": [{ "type": "integer" }, { "type": "string" }], "description": "`set`/`remove_row`: 1-based number or first-cell text" },
                     "column": { "anyOf": [{ "type": "integer" }, { "type": "string" }], "description": "`set`, `sort` and the column actions but `add_column`: 1-based number or header" },
@@ -319,10 +319,10 @@ fn doc_tools() -> Vec<Value> {
             "name": "doc_organize",
             "title": "Organize folders, pages, and translations",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Arrange where docs live without touching their text; deletes nothing. `create_folder` (`name`, parent `folder`, `icon`, `color`; <=6 deep), `rename_folder` (`folder`, new `name`), `move_folder` (`name` into `folder`, \"\" for the top), `file` (`docs` into `folder`, or out without it), `add_page`/`remove_page`/`reorder_pages` (pages of `parent`, 1 level), `link_translation`/`unlink_translation` (`docs[0]`, `parent`). Repeating one changes nothing. Text: `doc_edit`; archive or flag: `doc_annotate`. Returns where each now sits.",
+            "description": "Arrange where docs live without touching their text; deletes nothing: create, rename or move folders (<=6 deep), file docs in a folder or out of any, add, remove or reorder a doc's pages (1 level), and link or unlink translations; each field names the actions it goes with. Repeating one changes nothing. Text: `doc_edit`; archive or flag: `doc_annotate`. Returns where each now sits.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "action": { "type": "string", "enum": ["create_folder", "rename_folder", "move_folder", "file", "add_page", "remove_page", "reorder_pages", "link_translation", "unlink_translation"], "description": "What to arrange; each field names the actions it goes with" },
+                    "action": { "type": "string", "enum": ["create_folder", "rename_folder", "move_folder", "file", "add_page", "remove_page", "reorder_pages", "link_translation", "unlink_translation"], "description": "The one arrangement to make, as the tool lists them" },
                     "docs": { "type": "array", "items": { "type": "string" }, "description": "Doc IDs to `file`, `add_page` or `remove_page`; one for a translation" },
                     "folder": { "type": "string", "description": "Name, path or ID: the parent of `create_folder`, the one renamed, where `move_folder` goes (\"\" for the top) or `file` puts docs" },
                     "parent": { "type": "string", "description": "Pages and translations: the parent doc ID, or a translation's primary" },
