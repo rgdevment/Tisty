@@ -18,7 +18,7 @@ import { blockAsked, type Laid, wordsAsked } from "./pageLate";
 import type { Laying } from "./pageLaying";
 import { closing, opening } from "./pageLists";
 import type { Mend } from "./pageMends";
-import { onSheet } from "./pageNodes";
+import { onSheet, sectioned } from "./pageNodes";
 import { foldedInto, type Kept, type Writer } from "./pageWriter";
 
 const wordsIn = (coming: Arrival) =>
@@ -46,13 +46,75 @@ export const codedLetters = (data: Clipboard | null): string => {
   return evenLines(block ?? read(data, "text/plain"));
 };
 
+const TABLE_RULE = /^[ \t>]*\|(?: *:?-+:? *\|)+ *$/m;
+
+// A spreadsheet's html can lose the table its tab-cut plain text still holds.
+export const landedWords = async (coming: Arrival, by: Translator): Promise<string> => {
+  const said = await pastedWords(coming, by);
+  if (coming.kind !== "html" || !coming.plain.includes("\t") || TABLE_RULE.test(said)) return said;
+  const plain = await pastedWords({ kind: "plain", plain: coming.plain }, by);
+  return TABLE_RULE.test(plain) ? plain : said;
+};
+
+const HELD = String.raw`(?:[ \t]*>[ \t]?)*(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)?`;
+const HEADING = new RegExp(String.raw`^(${HELD} {0,3})#{1,6}(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$`);
+const FENCE = new RegExp(String.raw`^${HELD}[ \t]*(\`{3,}|~{3,})(.*)$`);
+const UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/;
+const NOT_PROSE =
+  /^(?:[ \t]*$| {4}|[ \t]*(?:(?:[-*+]|#{1,6}|\d{1,9}[.)])(?:[ \t]|$)|[>|]|`{3}|~{3}))/;
+
+const closes = (fence: string, line: RegExpExecArray | null) =>
+  Boolean(line && line[1][0] === fence[0] && line[1].length >= fence.length && !line[2].trim());
+
+const opensFence = (line: RegExpExecArray | null) =>
+  Boolean(line && !(line[1][0] === "`" && line[2].includes("`")));
+
+const underlined = (line: string, was: string, above: string) => {
+  if (!UNDERLINE.test(line) || NOT_PROSE.test(above)) return null;
+  return NOT_PROSE.test(was) ? `\n${line}` : line.replace(/[=-]/, "\\$&");
+};
+
+const headingAsWords = (line: string, typed: boolean) => {
+  const heading = HEADING.exec(line);
+  if (!heading) return line;
+  const [, lead, words = ""] = heading;
+  const bold = !typed && words && !words.includes("**");
+  return bold ? `${lead}**${words}**` : `${lead}\\${line.slice(lead.length)}`;
+};
+
+export const unsectioned = (said: string, typed: boolean): string => {
+  let fence: string | null = null;
+  let was = "";
+  let above = "";
+  return said
+    .split("\n")
+    .map((line) => {
+      const fenced = FENCE.exec(line);
+      if (fence) {
+        if (closes(fence, fenced)) fence = null;
+        was = above = "";
+        return line;
+      }
+      if (fenced && opensFence(fenced)) {
+        fence = fenced[1];
+        was = above = "";
+        return line;
+      }
+      const landed = underlined(line, was, above) ?? headingAsWords(line, typed);
+      was = line;
+      above = landed;
+      return landed;
+    })
+    .join("\n");
+};
+
 /** The words a paste lands as on the page; the Markdown view asks the same, so one clipboard reads the same in both. */
 export const pastedAs = (
   data: Clipboard | null,
   by: Translator,
   how: { readonly coded: boolean; readonly plainly: boolean },
 ): Promise<string> =>
-  how.coded ? Promise.resolve(codedLetters(data)) : pastedWords(arrival(data, how.plainly), by);
+  how.coded ? Promise.resolve(codedLetters(data)) : landedWords(arrival(data, how.plainly), by);
 
 export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: Begun) => {
   const { page, hands } = writer;
@@ -85,6 +147,14 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
     return arrival(data, literally);
   };
 
+  const landing = (coming: Arrival) => {
+    const inTask = sectioned(page);
+    const typed = coming.kind === "plain" || coming.kind === "literal";
+    return landedWords(coming, hands.translator).then((said) =>
+      inTask ? unsectioned(said, typed) : said,
+    );
+  };
+
   // A line holding only its mark keeps it for words of one line, and gives it up to lines or a block of their own.
   const pastedOn = (
     now: string,
@@ -110,7 +180,7 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
       return;
     }
     // A paste that brings no words leaves the chosen ones where they are.
-    void pastedWords(arrived(data), hands.translator)
+    void landing(arrived(data))
       .then((said) => {
         if (said && !late(asked, (now, at) => pastedOn(now, at, said, coded, mend))) lostPaste();
       })
@@ -148,7 +218,7 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
         lostPaste();
       }
     };
-    void pastedWords(coming, hands.translator).then(landed).catch(lostPaste);
+    void landing(coming).then(landed).catch(lostPaste);
   };
 
   const pastedFiles = (event: ClipboardEvent) => {
