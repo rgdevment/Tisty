@@ -496,6 +496,83 @@ describe("a block asked for on a kept blank line", () => {
   });
 });
 
+// Code drawn whole takes no caret, so its words are mended in a field laid over it.
+describe("inline code mended in its place", () => {
+  const BODY = "Uno `dos` tres\n";
+  const HTML =
+    '<p data-at="0-14"><span data-src="0-4">Uno </span><code data-src="4-9" contenteditable="false">dos</code><span data-src="9-14"> tres</span></p>';
+  const field = () => document.querySelector<HTMLInputElement>(".page-address");
+  const pressedIn = (one: Element, key: string, more: KeyboardEventInit = {}) =>
+    one.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }),
+    );
+  const doubled = () =>
+    document
+      .querySelector("code")
+      ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+
+  it("opens its words in a field on a double press", () => {
+    placedOpen(BODY, HTML);
+    doubled();
+    expect(field()?.value).toBe("dos");
+  });
+
+  it("writes what the field says with Enter, in as many backticks as it needs", async () => {
+    const text = placedOpen(BODY, HTML);
+    doubled();
+    const one = field() as HTMLInputElement;
+    one.value = "do`s";
+    pressedIn(one, "Enter");
+    await Promise.resolve();
+    expect(text()).toBe("Uno ``do`s`` tres\n");
+    expect(field()).toBeNull();
+  });
+
+  it("leaves the code as it was with Escape", async () => {
+    const text = placedOpen(BODY, HTML);
+    doubled();
+    const one = field() as HTMLInputElement;
+    one.value = "otro";
+    pressedIn(one, "Escape");
+    await Promise.resolve();
+    expect(text()).toBe(BODY);
+  });
+
+  it("opens the field with F2 beside the code", async () => {
+    const text = placedOpen(BODY, HTML);
+    const after = document.querySelectorAll("[data-src]")[2].firstChild as Text;
+    document.getSelection()?.collapse(after, 0);
+    pressedIn(document.querySelector(".page") as Element, "F2");
+    const one = field() as HTMLInputElement;
+    expect(one?.value).toBe("dos");
+    one.value = "tres";
+    pressedIn(one, "Enter");
+    await Promise.resolve();
+    expect(text()).toBe("Uno `tres` tres\n");
+  });
+
+  it("reads the words inside double backticks without the spaces that part them", () => {
+    placedOpen(
+      "a `` x`y `` b\n",
+      '<p data-at="0-13"><span data-src="0-2">a </span><code data-src="2-11" contenteditable="false">x`y</code><span data-src="11-13"> b</span></p>',
+    );
+    doubled();
+    expect(field()?.value).toBe("x`y");
+  });
+
+  it("is taken back with Ctrl and Z", async () => {
+    const text = placedOpen(BODY, HTML);
+    doubled();
+    const one = field() as HTMLInputElement;
+    one.value = "cuatro";
+    pressedIn(one, "Enter");
+    await Promise.resolve();
+    expect(text()).toBe("Uno `cuatro` tres\n");
+    pressedIn(document.querySelector(".page") as Element, "z", { ctrlKey: true });
+    expect(text()).toBe(BODY);
+  });
+});
+
 describe("cuts and kept blank lines, more cases", () => {
   const cutAcross = (first: string, last: string) => {
     const words = (said: string) =>
@@ -558,5 +635,163 @@ describe("cuts and kept blank lines, more cases", () => {
     writing?.placeAt(2);
     writing?.slashed(block("h1"));
     expect(text()).toContain("&nbsp;");
+  });
+});
+
+describe("inline code mended, what does nothing", () => {
+  const BODY = "Uno `dos` tres\n";
+  const HTML =
+    '<p data-at="0-14"><span data-src="0-4">Uno </span><code data-src="4-9" contenteditable="false">dos</code><span data-src="9-14"> tres</span></p>';
+  const field = () => document.querySelector<HTMLInputElement>(".page-address");
+  const pressedIn = (one: Element, key: string, more: KeyboardEventInit = {}) =>
+    one.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }),
+    );
+  const beside = (nth: number, at: number) => {
+    const words = document.querySelectorAll("[data-src]")[nth].firstChild as Text;
+    document.getSelection()?.collapse(words, at);
+  };
+
+  it.each([
+    ["Ctrl", { ctrlKey: true }],
+    ["Shift", { shiftKey: true }],
+    ["Alt", { altKey: true }],
+    ["Meta", { metaKey: true }],
+  ])("opens nothing on F2 with %s", (_name, more) => {
+    placedOpen(BODY, HTML);
+    beside(2, 0);
+    pressedIn(document.querySelector(".page") as Element, "F2", more);
+    expect(field()).toBeNull();
+  });
+
+  it("opens nothing on F2 with the caret away from the code", () => {
+    placedOpen(BODY, HTML);
+    beside(2, 3);
+    pressedIn(document.querySelector(".page") as Element, "F2");
+    expect(field()).toBeNull();
+  });
+
+  it("opens nothing on F2 with words selected beside the code", () => {
+    placedOpen(BODY, HTML);
+    const after = document.querySelectorAll("[data-src]")[2].firstChild as Text;
+    const range = document.createRange();
+    range.setStart(after, 0);
+    range.setEnd(after, 3);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+    pressedIn(document.querySelector(".page") as Element, "F2");
+    expect(field()).toBeNull();
+  });
+
+  it("opens nothing on a double press in a code block", () => {
+    placedOpen(
+      "```\nx\n```\n",
+      '<figure class="code" data-at="0-11"><pre><code data-src="4-6">x</code></pre></figure>',
+    );
+    document
+      .querySelector("code")
+      ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    expect(field()).toBeNull();
+  });
+
+  it("writes nothing when the text changed while the field was open", async () => {
+    let now = BODY;
+    document.body.innerHTML = `<article class="page">${HTML}</article>`;
+    writing = writtenOn(document, {
+      text: () => now,
+      write: (next) => {
+        now = next;
+      },
+      shown: () => {},
+      redraw: () => {},
+      near: () => Promise.reject(new Error("no core here")),
+      dressed: () => {},
+      translator: { fromHtml: async () => "", fromText: async () => null },
+      ask: () => {},
+      blocks: () => {},
+      acts: () => {},
+    });
+    writing.drawn();
+    document
+      .querySelector("code")
+      ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    const one = field() as HTMLInputElement;
+    one.value = "otro";
+    // An agent rewrote the page under the field.
+    now = "Uno `cambiado` tres\n";
+    pressedIn(one, "Enter");
+    await Promise.resolve();
+    expect(now).toBe("Uno `cambiado` tres\n");
+  });
+
+  it("writes nothing when the words were not changed", async () => {
+    const text = placedOpen(BODY, HTML);
+    document
+      .querySelector("code")
+      ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    pressedIn(field() as HTMLInputElement, "Enter");
+    await Promise.resolve();
+    expect(text()).toBe(BODY);
+  });
+});
+
+describe("review fixes for openings and code mended in place", () => {
+  it("leaves code with spaces at its edges as written when Enter changes nothing", async () => {
+    const text = placedOpen(
+      "a `  x` b\n",
+      '<p data-at="0-9"><span data-src="0-2">a </span><code data-src="2-7" contenteditable="false">  x</code><span data-src="7-9"> b</span></p>',
+    );
+    document.querySelector("code")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    const field = document.querySelector<HTMLInputElement>(".page-address") as HTMLInputElement;
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    await Promise.resolve();
+    expect(text()).toBe("a `  x` b\n");
+  });
+
+  it("writes a heading's mark at a task's first heading while its sections are shaped", () => {
+    document.documentElement.classList.add("untitled", "shaping");
+    try {
+      const text = placedOpen(
+        "# #Dos\n",
+        '<h1 data-at="0-6"><span data-src="2-6">#Dos</span></h1>',
+      );
+      document.getSelection()?.collapse(document.querySelector("h1 span")?.firstChild as Text, 1);
+      asked("insertText", " ");
+      expect(text()).toBe("# # Dos\n");
+    } finally {
+      document.documentElement.classList.remove("untitled", "shaping");
+    }
+  });
+});
+
+describe("the code field, second review", () => {
+  const BODY = "Uno `dos` tres\n";
+  const HTML =
+    '<p data-at="0-14"><span data-src="0-4">Uno </span><code data-src="4-9" contenteditable="false">dos</code><span data-src="9-14"> tres</span></p>';
+
+  it("leaves the caret where a click laid it when the field is left for the page", async () => {
+    const text = placedOpen(BODY, HTML);
+    document.querySelector("code")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    const sheet = document.querySelector<HTMLElement>(".page") as HTMLElement;
+    sheet.tabIndex = 0;
+    const words = document.querySelectorAll("[data-src]")[2].firstChild as Text;
+    sheet.focus();
+    document.getSelection()?.collapse(words, 3);
+    await Promise.resolve();
+    expect(document.querySelector(".page-address")).toBeNull();
+    expect(document.getSelection()?.anchorNode).toBe(words);
+    expect(document.getSelection()?.anchorOffset).toBe(3);
+    expect(text()).toBe(BODY);
+  });
+
+  it("opens no field for code inside a block the page draws whole", () => {
+    placedOpen(
+      "| `a` |\n| - |\n",
+      '<div class="table" data-at="0-15" contenteditable="false"><table><tr><td><code data-src="2-5" contenteditable="false">a</code></td></tr></table></div>',
+    );
+    document.querySelector("code")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    expect(document.querySelector(".page-address")).toBeNull();
   });
 });
