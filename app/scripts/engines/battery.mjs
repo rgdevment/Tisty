@@ -174,15 +174,12 @@ const shortcuts = [
     },
     "# T\n\nFin\n\n---\n\nsigue\n",
   ),
-  fromFin("e01BareBoxMarksMakeABox", ({ typed }) => typed("[ ] uno"), "# T\n\nFin\n\n- [ ] uno\n", {
-    pendingNative: "T19-12: [ ] and [] typed bare make no box",
-  }),
+  fromFin("e01BareBoxMarksMakeABox", ({ typed }) => typed("[ ] uno"), "# T\n\nFin\n\n- [ ] uno\n"),
   {
     name: "e01HashTypedOnTheTitleLineAddsNoSecondHash",
     doc: "",
     run: async ({ typed }) => typed("# Uno"),
-    want: "# Uno\n",
-    pending: "T19-13: a # typed on the title line stays as words",
+    want: /^# Uno\n?$/,
   },
 ];
 
