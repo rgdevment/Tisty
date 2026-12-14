@@ -74,13 +74,16 @@ pub(super) struct Read {
 
 /// The files a note names, and the text of those that are text, from `cursor` on, within `chars`.
 pub(super) fn of_note(paths: &Paths, body: &str, args: &Value) -> Result<Option<Read>, Refused> {
-    let also = synced_place(paths)?;
-    let held = held_in(body, paths.data(), also.as_deref());
-    if held.is_empty() {
+    let names_a_file = tisty_core::refs::extract(body)
+        .iter()
+        .any(|one| tisty_core::attach::leaf_of(&one.target).is_some());
+    if !names_a_file {
         return Ok(None);
     }
+    let also = synced_place(paths).ok().flatten();
+    let held = held_in(body, paths.data(), also.as_deref());
     let from = args.get("cursor").and_then(Value::as_u64).unwrap_or(0) as usize;
-    let mut room = budget(args);
+    let mut room = budget(args).max(1);
     let mut skip = from;
     let mut given = 0usize;
     let mut next = None;
@@ -121,12 +124,20 @@ pub(super) fn of_note(paths: &Paths, body: &str, args: &Value) -> Result<Option<
             files.push(entry);
             continue;
         }
-        let Part {
+        let Ok(Part {
             text,
             skipped,
             more,
             broken_at,
-        } = part(at, skip, room).map_err(|why| hitch(why.into()))?;
+        }) = part(at, skip, room)
+        else {
+            entry["read"] = json!("unreadable");
+            said.push(format!(
+                "{head}: it could not be read on this machine just now, so its text is not here; try again, or {EXPORT_IT}."
+            ));
+            files.push(entry);
+            continue;
+        };
         skip -= skipped;
         let shown = text.chars().count();
         room -= shown;
@@ -252,7 +263,7 @@ pub(super) fn export_task(paths: &Paths, args: &Value, said: &str) -> Result<Val
         .collect();
     noted.retain(|one| {
         let at = one["at"].as_str().unwrap_or_default();
-        !left.iter().any(|leaf| at.ends_with(leaf.as_str()))
+        !left.iter().any(|leaf| at == format!("attachments/{leaf}"))
     });
 
     let page_said = match &page_taken {

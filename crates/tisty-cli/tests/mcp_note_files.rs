@@ -387,3 +387,50 @@ fn exporting_a_task_s_page_file_as_a_doc_names_the_task_option() {
 
     assert!(why.contains("`task`"), "{why}");
 }
+
+#[test]
+fn chars_zero_reads_one_character_and_next_moves_past_the_cursor() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let whole = long_text();
+    let noted = a_task_with(&served, &mut talk, "notes.txt", whole.as_bytes());
+
+    let said = talk.call(
+        "workspace_read",
+        json!({ "task": noted.task, "ref": noted.note, "chars": 0, "cursor": 5 }),
+    );
+
+    let one = &shown(&said)["files"][0];
+    assert_eq!(one["text"].as_str().unwrap().chars().count(), 1);
+    assert_eq!(shown(&said)["next"], json!(6));
+}
+
+#[test]
+fn exporting_a_task_with_its_own_page_as_doc_is_refused_as_both() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let noted = a_task_with(&served, &mut talk, "numbers.md", b"words");
+    talk.call(
+        "doc_edit",
+        json!({ "mode": "append", "doc": noted.task, "content": "Page words." }),
+    );
+    let index = talk.call(
+        "workspace_read",
+        json!({ "task": noted.task, "fields": ["document"] }),
+    );
+    let file = shown(&index)["document"]["file"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{index}"))
+        .to_string();
+    let out = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir())
+        .unwrap();
+
+    let why = talk.refused(
+        "file_transfer",
+        json!({ "action": "export_doc", "task": noted.task, "doc": file, "path": out.path().to_string_lossy() }),
+    );
+
+    assert!(why.contains("not both"), "{why}");
+    assert_eq!(std::fs::read_dir(out.path()).unwrap().count(), 0);
+}
