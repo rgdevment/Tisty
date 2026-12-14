@@ -462,6 +462,27 @@ fn a_table_s_heading_is_named_by_its_words_without_its_marks() {
     }
 }
 
+fn cells_written_again(text: &str) -> String {
+    let at = table_in(read(text).blocks()).expect("a table");
+    let said = written(text, at.clone()).expect("a table");
+    let asked: Vec<Edit> = said
+        .rows
+        .iter()
+        .enumerate()
+        .flat_map(|(row, cells)| {
+            cells
+                .iter()
+                .enumerate()
+                .map(move |(column, one)| Edit::Cell {
+                    row,
+                    column,
+                    said: one.clone(),
+                })
+        })
+        .collect();
+    edits(text, at, &asked).expect("the edits")
+}
+
 const PIPED_CODE: &str = "| `Moo\\\\|ooo` |\n|-------------|\n| `ooo\\\\|ooo` |\n";
 
 #[test]
@@ -478,4 +499,15 @@ fn a_pipe_after_a_backslash_stays_inside_its_cell_as_the_reader_reads_it() {
         edited(PIPED_CODE, &asked).unwrap(),
         "| `Moo\\\\|ooo` |\n|-------------|\n| `ooo\\\\|ooo` Z |\n"
     );
+}
+
+#[test]
+fn every_cell_written_again_as_it_was_leaves_the_table_as_it_was() {
+    let tables = WRITTEN
+        .split("~\n")
+        .chain([PIPED_CODE, "|R1C1 |R1C2 |\n|--|--|\n|R1C1 |R1C2 |\n"])
+        .chain(["| a|b |c|\n|-|-|-|\n|a|  b|c  |\n| x\\| |`\\|` |\n"]);
+    for table in tables {
+        assert_eq!(cells_written_again(table), table, "{table}");
+    }
 }

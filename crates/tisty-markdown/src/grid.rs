@@ -403,7 +403,7 @@ fn split(said: &str) -> Vec<String> {
     cells
 }
 
-// Words put in a cell: on one line, its pipes escaped, its spaces kept as wide as the cell was.
+// Words put in a cell: on one line, its pipes escaped, its spaces as the cell had them and as wide as it was.
 fn put(cell: &str, said: &str) -> String {
     let mut words = String::with_capacity(said.len());
     for one in said.trim().chars() {
@@ -413,13 +413,19 @@ fn put(cell: &str, said: &str) -> String {
             _ => words.push(one),
         }
     }
-    let lead = &cell[..cell.len() - cell.trim_start().len()];
-    let lead = if lead.is_empty() || cell.trim().is_empty() {
+    let kept = cell.trim();
+    let (lead, tail) = if kept.is_empty() {
+        (" ", " ")
+    } else {
+        let lead = &cell[..cell.len() - cell.trim_start().len()];
+        (lead, &cell[cell.trim_end().len()..])
+    };
+    let tail = if tail.is_empty() && words.ends_with('\\') {
         " "
     } else {
-        lead
+        tail
     };
-    let made = format!("{lead}{words} ");
+    let made = format!("{lead}{words}{tail}");
     let short = cell.chars().count().saturating_sub(made.chars().count());
     format!("{made}{}", " ".repeat(short))
 }
@@ -499,7 +505,7 @@ impl Lines {
                 row_in(*row)?;
                 column_in(*column)?;
                 let line = &mut self.body[*row];
-                line.padded(many);
+                line.padded(column + 1);
                 line.cells[*column] = put(&line.cells[*column], said);
             }
             Edit::Rename { column, said } => {
