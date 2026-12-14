@@ -461,3 +461,21 @@ fn a_table_s_heading_is_named_by_its_words_without_its_marks() {
         assert_eq!(shown(&text)[0].heading.as_deref(), Some(named), "{written}");
     }
 }
+
+const PIPED_CODE: &str = "| `Moo\\\\|ooo` |\n|-------------|\n| `ooo\\\\|ooo` |\n";
+
+#[test]
+fn a_pipe_after_a_backslash_stays_inside_its_cell_as_the_reader_reads_it() {
+    let said = written(PIPED_CODE, table_in(read(PIPED_CODE).blocks()).unwrap()).unwrap();
+    assert_eq!(said.heads, vec![r"`Moo\\|ooo`"]);
+    assert_eq!(said.rows, vec![vec![r"`ooo\\|ooo`".to_string()]]);
+    let asked = Edit::Cell {
+        row: 0,
+        column: 0,
+        said: r"`ooo\\|ooo` Z".to_string(),
+    };
+    assert_eq!(
+        edited(PIPED_CODE, &asked).unwrap(),
+        "| `Moo\\\\|ooo` |\n|-------------|\n| `ooo\\\\|ooo` Z |\n"
+    );
+}
