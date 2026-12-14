@@ -63,6 +63,8 @@ const FENCE = new RegExp(String.raw`^${HELD}[ \t]*(\`{3,}|~{3,})(.*)$`);
 const UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/;
 const NOT_PROSE =
   /^(?:[ \t]*$| {4}|[ \t]*(?:(?:[-*+]|#{1,6}|\d{1,9}[.)])(?:[ \t]|$)|[>|]|`{3}|~{3}))/;
+const SPLIT = /^((?:[ \t]*>[ \t]?)*)((?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)?)(.*)$/;
+const UNBOLDABLE = /\*\*|\\$|^[-*_=\s]+$/;
 
 const closes = (fence: string, line: RegExpExecArray | null) =>
   Boolean(line && line[1][0] === fence[0] && line[1].length >= fence.length && !line[2].trim());
@@ -70,30 +72,53 @@ const closes = (fence: string, line: RegExpExecArray | null) =>
 const opensFence = (line: RegExpExecArray | null) =>
   Boolean(line && !(line[1][0] === "`" && line[2].includes("`")));
 
+const parts = (line: string) => SPLIT.exec(line) ?? ["", "", "", line];
+const quotes = (held: string) => held.split(">").length - 1;
+const listy = (line: string) => line !== "" && (parts(line)[2] !== "" || /^[ \t]/.test(line));
+
+// A setext underline lies under prose in the same quote, and inside a list item's own indent.
 const underlined = (line: string, was: string, above: string) => {
-  if (!UNDERLINE.test(line) || NOT_PROSE.test(above)) return null;
-  return NOT_PROSE.test(was) ? `\n${line}` : line.replace(/[=-]/, "\\$&");
+  const [, aboveHeld, marker, words] = parts(above);
+  const [, held, ownMarker, rest] = parts(line);
+  if (ownMarker || quotes(held) !== quotes(aboveHeld) || NOT_PROSE.test(words)) return null;
+  const indent = /^ */.exec(rest)?.[0].length ?? 0;
+  if (indent < marker.length) return null;
+  const under = rest.slice(marker.length);
+  if (!UNDERLINE.test(under)) return null;
+  if (NOT_PROSE.test(parts(was)[3])) return `${held.trimEnd()}\n${line}`;
+  const at = line.length - under.length;
+  return line.slice(0, at) + under.replace(/[=-]/, "\\$&");
 };
 
 const headingAsWords = (line: string, typed: boolean) => {
   const heading = HEADING.exec(line);
   if (!heading) return line;
   const [, lead, words = ""] = heading;
-  const bold = !typed && words && !words.includes("**");
+  const bold = !typed && words && !UNBOLDABLE.test(words);
   return bold ? `${lead}**${words}**` : `${lead}\\${line.slice(lead.length)}`;
 };
 
 export const unsectioned = (said: string, typed: boolean): string => {
   let fence: string | null = null;
+  let coded = false;
   let was = "";
   let above = "";
+  let solid = "";
   return said
     .split("\n")
     .map((line) => {
       const fenced = FENCE.exec(line);
+      const deep = /^(?: {4}|\t)/.test(line);
+      const before = solid;
+      if (line.trim()) solid = line;
       if (fence) {
         if (closes(fence, fenced)) fence = null;
         was = above = "";
+        return line;
+      }
+      coded = (coded && (deep || !line.trim())) || (deep && !above.trim() && !listy(before));
+      if (coded) {
+        was = above = line.trim() ? line : "";
         return line;
       }
       if (fenced && opensFence(fenced)) {
