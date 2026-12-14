@@ -6,7 +6,8 @@ import { driving, inSheet, keyed, SLOW, savedMarkdown, seen, welcomed } from "./
 
 const run = driving("task-agent-while-typing");
 const TITLE = "Tarea con un agente que marca";
-const WORDS = ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho"];
+// Words no other case writes, so the page they land on is the only file that holds them.
+const WORDS = ["tickuno", "tickdos", "ticktres", "tickcuatro", "tickcinco", "tickseis", "ticksiete", "tickocho"];
 let agent;
 let id;
 // The agent door answers only once an agent is registered; this registers it in the profile and touches no assistant's files.
@@ -43,7 +44,8 @@ describe("an agent ticking a step while the description is typed", { concurrency
       await keyed(run.browser, `${word} `);
       if (at === 3) await agent.call("task_edit_steps", { task: id, action: "tick", steps: ["Primer paso"] });
     }
-    const saved = await savedMarkdown(run.home, WORDS[0], { timeout: 60_000 });
+    // The last word: older versions of the page, kept in its history, hold the first ones too.
+    const saved = await savedMarkdown(run.home, WORDS[WORDS.length - 1], { timeout: 60_000 });
     for (const word of WORDS) assert.ok(saved.text.includes(word), `"${word}" is not in the file:\n${saved.text}`);
     assert.match(saved.text, /\[x\]\s*Primer paso/, `the tick is not in the file:\n${saved.text}`);
   });
