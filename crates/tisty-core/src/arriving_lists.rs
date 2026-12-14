@@ -250,8 +250,20 @@ const NESTED_AT_MOST: usize = 256;
 
 // Google Docs hangs a deeper list beside the item it belongs to, or says the depth in `aria-level` or a margin.
 fn docs(html: &str) -> Option<String> {
-    let low = html.to_ascii_lowercase();
-    if !low.contains("<ul") && !low.contains("<ol") {
+    let low = html
+        .to_ascii_lowercase()
+        .replace([' ', '\t', '\n', '\r'], "");
+    let hinted = [
+        "aria-level",
+        "margin-left",
+        "</li><ul",
+        "</li><ol",
+        "</ul><li",
+        "</ol><li",
+    ]
+    .iter()
+    .any(|one| low.contains(one));
+    if !hinted || (!low.contains("<ul") && !low.contains("<ol")) {
         return None;
     }
     let tree = HtmlToMarkdown::new().html_to_tree(html).ok()?;
@@ -278,7 +290,7 @@ fn docs(html: &str) -> Option<String> {
 }
 
 fn deeper_than(node: &Node, most: usize) -> bool {
-    most == 0 || kids(node).any(|child| deeper_than(&child, most - 1))
+    kids(node).any(|child| most == 0 || deeper_than(&child, most - 1))
 }
 
 fn listing(node: &Node) -> bool {
@@ -317,7 +329,9 @@ fn found<'a>(node: &Node<'a>, runs: &mut Vec<Vec<Node<'a>>>) {
                 None => break,
             }
         }
-        let stepped = run.iter().any(|one| margin(one) != margin(&run[0]));
+        // A deeper list hangs from the item before it, so only a run that opens at its shallowest margin steps.
+        let stepped = run.iter().any(|one| margin(one) != margin(&run[0]))
+            && run.iter().all(|one| margin(one) >= margin(&run[0]));
         if !stepped {
             run.truncate(1);
             next = at + 1;

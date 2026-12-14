@@ -108,24 +108,34 @@ fn permalink(node: &Node, classes: Option<&str>) -> bool {
     marked && said.chars().count() <= 2 && !said.chars().any(char::is_alphanumeric)
 }
 
+// `copy` is also the word for a page's text, so a class alone is not enough without a control's role or words.
 fn copying(node: &Node, classes: Option<&str>) -> bool {
-    let named = classes.is_some_and(|said| {
-        said.split_ascii_whitespace().any(|one| {
-            one.contains("clipboard") || one.split(['-', '_']).any(|part| part == "copy")
-        })
+    let tokens: Vec<&str> =
+        classes.map_or(Vec::new(), |said| said.split_ascii_whitespace().collect());
+    let clipboard = tokens.iter().any(|one| one.contains("clipboard"));
+    let copy_classed = tokens
+        .iter()
+        .any(|one| one.split(['-', '_']).any(|part| part == "copy"));
+    let control_classed = tokens.iter().any(|one| {
+        one.split(['-', '_'])
+            .any(|part| matches!(part, "btn" | "button" | "icon"))
     });
-    let labelled = ["aria-label", "title"].iter().any(|name| {
-        node.attr(name).is_some_and(|said| {
-            let said = said.trim().to_lowercase();
-            COPY_LABELS.iter().any(|one| said.starts_with(one))
-        })
-    });
-    let button = || {
-        node.attr("role")
-            .is_some_and(|said| said.trim().eq_ignore_ascii_case("button"))
+    let copy_word = |said: &str| {
+        let said = said.trim().to_lowercase();
+        COPY_LABELS.iter().any(|one| said.starts_with(one)) || said.starts_with("copied")
     };
-    (named || (labelled && button()))
-        && shown(node).chars().count() <= SAID_AT_MOST
+    let labelled = ["aria-label", "title"]
+        .iter()
+        .any(|name| node.attr(name).is_some_and(|said| copy_word(&said)));
+    let button = node
+        .attr("role")
+        .is_some_and(|said| said.trim().eq_ignore_ascii_case("button"));
+    let shown = shown(node);
+    let control = clipboard
+        || (copy_classed && (button || control_classed || copy_word(&shown)))
+        || (labelled && button);
+    control
+        && shown.chars().count() <= SAID_AT_MOST
         && !holds(node, &|one| {
             one.tag_name().is_some_and(|name| HOLDING.contains(&name))
         })
@@ -194,10 +204,14 @@ fn formula(handlers: &dyn Handlers, element: &Element) -> Option<HandlerResult> 
             .is_some_and(|said| said.trim().eq_ignore_ascii_case("block"))
     }) || displayed(node)
         || first(node, &displayed).is_some();
-    Some(HandlerResult::from(match block {
-        true => format!("\n\n$$\n{tex}\n$$\n\n"),
-        false => format!("${}$", tex.split_whitespace().collect::<Vec<_>>().join(" ")),
-    }))
+    let line = tex.split_whitespace().collect::<Vec<_>>().join(" ");
+    Some(HandlerResult::from(
+        match (block, element.context.is_block()) {
+            (true, true) => format!("\n\n$$\n{tex}\n$$\n\n"),
+            (true, false) => format!("$${line}$$"),
+            (false, _) => format!("${line}$"),
+        },
+    ))
 }
 
 fn tex_of(math: &Node) -> Option<String> {
