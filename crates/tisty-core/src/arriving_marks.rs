@@ -151,6 +151,10 @@ fn bolded(handlers: &dyn Handlers, element: &Element) -> Option<HandlerResult> {
 
 // GitHub writes highlighted code as a `pre` of coloured spans with no `code` inside; it is still a block of code.
 fn fenced(handlers: &dyn Handlers, element: &Element) -> Option<HandlerResult> {
+    // A fence cannot open inside a line, such as a table's cell; there the `pre` stays htmd's.
+    if element.context.is_inline() {
+        return handlers.fallback(element);
+    }
     let shown: Vec<Node> = kids(element.node)
         .filter(|one| !one.text().is_some_and(|said| said.trim().is_empty()))
         .collect();
@@ -176,13 +180,9 @@ fn fenced(handlers: &dyn Handlers, element: &Element) -> Option<HandlerResult> {
         }
     };
     let (node, language) = walked;
-    let said = handlers.walk_children_content(
-        &node,
-        Context {
-            literal: true,
-            ..element.context
-        },
-    );
+    // A fence holds letters only: a bold or a link inside it would show its marks, not set them.
+    let mut said = String::new();
+    lettered(&node, &mut said);
     let said = said.trim_end_matches('\n');
     let said = said.strip_prefix('\n').unwrap_or(said);
     if said.trim().is_empty() {
@@ -195,6 +195,17 @@ fn fenced(handlers: &dyn Handlers, element: &Element) -> Option<HandlerResult> {
         .unwrap_or(0);
     let fence = "`".repeat(longest.max(2) + 1);
     Some(format!("\n\n{fence}{language}\n{said}\n{fence}\n\n").into())
+}
+
+fn lettered(node: &Node, out: &mut String) {
+    for child in kids(node) {
+        match (child.text(), child.tag_name()) {
+            (Some(said), _) => out.push_str(&said),
+            (None, Some("br")) => out.push('\n'),
+            (None, Some(name)) if super::html::SKIPPED.contains(&name) => {}
+            _ => lettered(&child, out),
+        }
+    }
 }
 
 // An element says its language in `lang`, `data-lang` or a `language-` class.

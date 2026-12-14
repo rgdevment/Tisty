@@ -388,3 +388,17 @@ fn keys_inside_a_key_are_one_code_span() {
     let body = html("<p><strong>Atajo:</strong> <kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd></p>");
     assert_eq!(body.trim(), "**Atajo:** `Ctrl+C`");
 }
+
+// Synthetic: Javadoc as it puts it on the clipboard, until real samples land.
+#[test]
+fn marks_inside_a_pre_arrive_as_its_letters() {
+    let body = landed("<p>a</p><pre><b>x</b> <a href=\"https://x.y\">y</a> <em>z</em></pre>");
+    assert_eq!(body, "a\n\n```\nx y z\n```");
+}
+
+// Synthetic: a web page as it puts it on the clipboard, until real samples land.
+#[test]
+fn a_pre_inside_a_table_cell_opens_no_fence() {
+    let body = landed("<table><tr><th>h</th></tr><tr><td><pre>a\nb</pre></td></tr></table>");
+    assert!(!body.contains("```"), "{body}");
+}
