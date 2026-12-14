@@ -132,9 +132,12 @@ visible instead of making it for you.
   Tisty asks git not to, and newer versions obey. To know which folder holds
   each repository, each computer keeps its own index, `repos.json`, in Tisty's
   cache: the repository's normalized address and its folders. A folder is
-  written there when you choose it, and when an agent pushes or opens a pull
-  request from it while Tisty's hooks are on, each time only if that folder's
-  `origin` is that repository. It is never synced, backed up, put in a parcel or
+  written there when you choose it; when an agent, while Tisty's hooks are on,
+  pushes, opens a pull request or files a record naming that repository from
+  inside it; and when `tisty mcp` runs inside it and reads a record naming
+  that repository. Each time only if that folder's `origin`, read from the git
+  settings on this computer, is that repository; nothing is asked over the
+  network. It is never synced, backed up, put in a parcel or
   shared by link. The window does that reading when you open the page of a pull
   request on a task kept in layers, and there it also says whether its branch
   can be merged: git works the merge out in a temporary folder of Tisty's own,
