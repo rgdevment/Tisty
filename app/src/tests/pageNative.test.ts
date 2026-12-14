@@ -461,6 +461,42 @@ describe("a key the browser does not write", () => {
     expect(asking("insertText", " ").taken).toBe(true);
   });
 
+  it.each([
+    ["[ ]", "[ ]\n", "- [ ] \n"],
+    ["[]", "[]\n", "- [ ] \n"],
+  ])("keeps a space after %s at a line's start, so a step's box is made", (shown, body, made) => {
+    opened(
+      `<p data-at="0-${shown.length}"><span data-src="0-${shown.length}">${shown}</span></p>`,
+      body,
+    );
+    caretAt(wordsOf(paragraphs()[0]), shown.length);
+    expect(asking("insertText", " ").taken).toBe(false);
+    expect(text).toBe(made);
+  });
+
+  it("keeps a space after a box opened in a quote", () => {
+    opened(
+      '<blockquote data-at="0-5"><p data-at="2-5"><span data-src="2-5">[ ]</span></p></blockquote>',
+      "> [ ]\n",
+    );
+    caretAt(document.querySelector("span")?.firstChild as Text, 3);
+    expect(asking("insertText", " ").taken).toBe(false);
+    expect(text).toBe("> - [ ] \n");
+  });
+
+  it("still writes a space after brackets that follow words", () => {
+    opened('<p data-at="0-7"><span data-src="0-7">uno [ ]</span></p>', "uno [ ]\n");
+    expect(typedNatively(wordsOf(paragraphs()[0]), 7, " ")).toBe(true);
+    expect(text).toBe("uno [ ] \n");
+  });
+
+  it("keeps a space after a heading's marks typed again at its start", () => {
+    opened('<h2 data-at="5-14"><span data-src="8-14">#Dos</span></h2>', "Uno\n\n## #Dos\n");
+    caretAt(document.querySelector("h2 span")?.firstChild as Text, 1);
+    expect(asking("insertText", " ").taken).toBe(false);
+    expect(text).toBe("Uno\n\n## # Dos\n");
+  });
+
   it("keeps a selection that spans two spans", () => {
     const html =
       '<p data-at="0-16"><span data-src="0-4">Uno </span><strong><span data-src="6-11">negra</span></strong><span data-src="13-16"> fi</span></p>';
@@ -1192,5 +1228,20 @@ describe("the platform default of nativeTyping", () => {
     expect(await onPlatform(MAC, "on")).toBe(true);
     expect(await onPlatform(MAC, "everywhere")).toBe(true);
     expect(await onPlatform(LINUX, "off")).toBe(false);
+  });
+});
+
+describe("a space on a line with no words before it", () => {
+  it("is written natively after words on a line in a quote", () => {
+    opened(
+      '<blockquote data-at="0-9"><p data-at="2-9"><span data-src="2-9">uno dos</span></p></blockquote>',
+      "> uno dos\n",
+    );
+    expect(typedNatively(document.querySelector("span")?.firstChild as Text, 3, " ")).toBe(true);
+  });
+
+  it("is left to the slow way at the start of an empty-looking line", () => {
+    opened('<p data-at="0-1"><span data-src="0-1">-</span></p>', "-\n");
+    expect(asking("insertText", " ").taken).toBe(false);
   });
 });
