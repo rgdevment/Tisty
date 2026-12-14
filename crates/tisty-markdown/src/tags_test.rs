@@ -125,3 +125,12 @@ fn a_tag_beside_marks_brackets_and_quotes_is_still_a_tag() {
     assert_eq!(read("a < b #menor y c > d"), vec!["menor"]);
     assert_eq!(read("x <y #suelto sin cierre"), vec!["suelto"]);
 }
+
+#[test]
+fn a_hash_in_a_link_destination_is_no_tag_but_one_in_parentheses_is() {
+    assert!(read("[a](<#x>) y [b](#y) y [c]: #z").is_empty());
+    assert_eq!(
+        read("(#tag) y [a](#x) y [b](<#y>) #fin"),
+        vec!["tag", "fin"]
+    );
+}
