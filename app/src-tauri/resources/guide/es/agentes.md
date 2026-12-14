@@ -34,8 +34,7 @@ Cuenta cómo trabajar con un agente de IA en Tisty:
 
 **Qué más llega al conectarlo**
 Tisty le pone también sus hooks y las skills de Tisty, si ese agente los usa.
-Claude Code, Codex, Cursor, Qwen Code y OpenCode los usan.
-Quedan encendidos. Esta página te los cuenta más abajo.
+Quedan encendidos. Más abajo, esta página te los cuenta y dice qué agentes los usan.
 
 - Codex corre los hooks solo después de que los apruebes en él con `/hooks`. Su fila te lo recuerda.
 - En Factory Droid, Tisty no agrega hooks si con eso dejaría sin efecto hooks tuyos. La fila te dice qué mover.
@@ -93,7 +92,7 @@ Funcionan desde la próxima sesión del agente, mientras la puerta esté abierta
 - Si un turno dejó marcados todos los pasos de su tarea sin decir que la terminó, también se lo devuelven una vez. Nunca pasa con una tarea tuya.
 - Después de un `git push`, un `gh pr create` o un `gh pr merge`, dicen cuál pasó y le piden anotar el pull request en su tarea, o la rama mientras no tenga pull request. En Claude Code, Devin Desktop y OpenCode, se lo piden al momento. En los demás, al terminar el turno.
   Si esa tarea tiene partes abiertas, nombran la parte en su lugar o, con varias, preguntan cuál y las nombran.
-- Después de que dice que una tarea está hecha, si trabaja en una rama con commits que main no tiene, según el último `git fetch`, y ni la tarea, ni su madre ni sus partes anotan una rama o un pull request, le piden anotarla. En Claude Code, Devin Desktop y OpenCode.
+- Después de que dice que una tarea está hecha, si trabaja en una rama con commits que main no tiene, según el último `git fetch`, y ni la tarea, ni su madre ni sus partes anotan una rama o un pull request, y el agente no nombró ninguno al decirlo, le piden anotarla. En Claude Code, Devin Desktop y OpenCode.
 
 Para poner los hooks, quitarlos o pausarlos:
 
@@ -188,6 +187,7 @@ Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de e
 
 - Dile «Deja esto listo para el próximo agente». Marca los pasos y escribe dónde quedó la tarea.
 - Haz tú el commit y el push de lo que haya en git. Tisty no lleva el trabajo que no subiste.
+- Entre los agentes, solo el de la app que dijo una tarea hecha, o descartada, puede retirar esa marca, en ese equipo. Otro deja una nota.
 - Abre el siguiente agente. En la misma carpeta de este equipo, empieza con esa tarea. En otro equipo que sincronizas, nombra la tarea por su título.
 - Cuando vuelve el mismo agente, el pedido `pick_up` le trae la tarea que estaba haciendo.
 - La vista **Retomar** está apagada en esta versión.
@@ -233,19 +233,21 @@ Tu agente no lee todo lo que guardas: lo recorre.
 **Buscar**
 Con `workspace_search` busca tareas y documentos por sus palabras.
 Busca en el Archivo junto a lo demás, y pone primero lo que tiene esas palabras en su título.
+Cuando las palabras están en una nota o en un paso de una tarea en capas, la respuesta dice cuál, para que abra solo eso.
 También mira un proyecto entero agrupado en bloqueado, en curso, esperándote y sin empezar.
 Una parte cuyo estado empieza con «Bloqueada:» cuenta como bloqueada.
 
 **Leer**
 Con `workspace_read` primero pide la ficha de un documento (`view: "card"`: sus secciones con sus líneas, quién lo cita y sus decisiones vigentes primero).
 Después lee solo la sección que necesita, o solo lo que resaltaste o pusiste en negrita (`view: "marks"`).
+La página de una tarea se lee igual, cada resaltado con su entrada.
 Si vuelve a leer algo que no cambió, Tisty le dice solo eso, sin mandarle el texto otra vez.
 Una tarea en capas llega como su índice, con lo que sigue arriba. El agente lee primero el índice, después un paso por su `ref`, con el historial de ese paso, y la tarea entera solo cuando necesita casi todo.
 Lo calcula Tisty, nunca el agente: primero lo importante, después el paso en curso y después el primero sin empezar.
 Lo importante es un paso que tú o el agente marcaron, o uno con un pull request fallido o un issue abierto, hasta que se arregla, se resuelve o se descarta.
 También puede seguir una parte del agente, en su propio nivel, después de los pasos propios de ese nivel; una tuya, nunca.
 Una tarea con partes las lista, cada una con su etapa, sus pasos hechos, la primera línea de su estado, lo que sigue en ella, sus alertas y sus pull requests. Cuenta cuántas están cerradas y nombra las que tienen todos sus pasos marcados, listas para decirlas hechas.
-Las notas marcadas como importantes llegan aparte, por su primera línea. También lo que se corrigió en la tarea: un paso reescrito o reabierto, una nota reemplazada, un pull request fallido.
+Las notas marcadas como importantes llegan aparte, por su primera línea, y una tarea madre lista también las de sus partes. También lo que se corrigió en la tarea: un paso reescrito o reabierto, una nota reemplazada, un pull request fallido.
 Una rutina llega como su vuelta abierta, con una línea de sus vueltas; un estado que esta vuelta aún no escribió dice que es de una vuelta anterior.
 Una tarea terminada llega como terminó: lo que entregó, sus pasos y lo que quedó abierto.
 
@@ -269,6 +271,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Tú también lo lees, y la sesión siguiente parte de ahí.
   Solo la sesión que lleva la tarea marca y escribe su estado. Otra sesión que trabaja un paso para ella deja notas y registros en ese paso.
   Una sesión puede tomar la tarea, y Tisty le dice qué sesión la llevaba.
+  Si la sesión que la lleva pasa una hora sin escribir el **Estado**, deja de llevarla: la siguiente sesión que marca un paso o escribe el **Estado** la toma.
 - Descartar un paso que no se hará, con su porqué.
   Sigue a la vista, apartado con su motivo, y puede volver a traerlo.
   Un paso con notas, registros o página propia nunca se quita: se descarta.
@@ -278,6 +281,8 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Un pull request entra cuando se abre, con su enlace, su rama y su último commit. Después, según lo vea el agente: fallido, arreglado, mergeado o descartado con su porqué.
   Una rama que aún no tiene pull request entra igual, con su repo, su rama y su commit. Hasta que se abre el pull request, dice **rama, sin PR**. Después toma su enlace y sigue siendo un solo registro.
   Uno abierto dice cómo está en el git de este equipo, según su último fetch: subido, mergeado en main o con commits sin subir.
+  Tisty lo lee solo donde conoce la carpeta del repo en este equipo. La aprende cuando el servidor del agente corre dentro de un clon del repo, cuando el hook ve un registro escrito desde uno o cuando tú la eliges en la ventana.
+  Si no la conoce, dice que no leyó git.
   Guarda el enlace y el repo como se leen en la web, nunca una carpeta de tu computador.
 - Trabajar cualquier tarea como un documento, también las tuyas: su descripción, su página, su título, su lista y sus pasos abiertos.
 - Cambiar el día, la fecha límite, los recordatorios, la prioridad y las etiquetas de cualquier tarea abierta, también tuya, cuando se lo pides.
@@ -299,14 +304,15 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
 - Decir que una tarea o un paso está listo.
   No mientras un paso no esté marcado ni descartado, una parte suya siga abierta, un pendiente siga abierto o un pull request haya fallado.
   Lo que aún no está publicado, como una rama sin pull request o commits sin subir, lo dice primero.
-  Si el git de este equipo muestra el trabajo sin subir o sin commit, Tisty frena su primer intento. Lo sube, o dice por qué, y ese porqué queda junto a su prueba.
+  Donde conoce la carpeta del repo, si su git muestra el trabajo sin subir o sin commit, Tisty frena su primer intento. Lo sube, o dice por qué, y ese porqué queda junto a su prueba.
   La tarea queda en **Por confirmar** hasta que tú la terminas o la devuelves con **Sigue pendiente**.
   Los pasos te esperan con **Marcarlos** o **Todavía no**. Mientras tanto, la lista los cuenta aparte, con un ◆: **1/3 ◆1**.
   En cada lista sus tareas van en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba y la rama o el pull request.
   Con dos o más ya hechas, **Confirmar las N hechas** las confirma a la vez.
   **◆ Por confirmar**, bajo los contadores del día, reúne todo lo que los agentes dieron por hecho o por descartado. Lo confirmas de a una o con **Confirmar las N**.
   Confirmar una tarea madre da por hechas sus partes que el agente ya dijo listas.
-  Mientras no la confirmes, el agente puede retirar su marca. Una tarea que anotó por error la propone como descartada, y tú la confirmas.
+  Mientras no la confirmes, un agente solo puede retirar la marca desde la misma app que la dio, en este equipo. Desde otra, deja una nota.
+  Una tarea que anotó por error la propone como descartada, y tú la confirmas.
 - Pedir reabrir una tarea cerrada como hecha, diciendo por qué.
   Sigue cerrada, en **Por confirmar** con su motivo, hasta que tocas **Reabrir** o **Dejarla cerrada**.
 - Buscar y leer lo que hay, incluido el Archivo.
@@ -351,9 +357,8 @@ Todo, regla por regla, está en [qué puede hacer un agente](https://www.tisty.a
 
 Háblale como a una persona: «anota esto como tarea para el viernes», «guarda esta decisión en el documento del proyecto», «¿cómo lo resolvimos la otra vez?».
 
-Además, Tisty le entrega ocho pedidos listos.
+Además, Tisty le entrega nueve pedidos listos.
 Tu agente los muestra como comandos. En Claude Code están en el menú de `/`.
-`consolidate`, el nombre viejo de `tidy`, sigue funcionando igual.
 
 | Pedido | Qué hace |
 | --- | --- |
@@ -365,6 +370,7 @@ Tu agente los muestra como comandos. En Claude Code están en el menú de `/`.
 | `brainstorm` | Hace una lluvia de ideas contigo y anota las que te quedas |
 | `sort_ideas` | Ordena las ideas que esperan, sin cambiar nada hasta que lo digas |
 | `tidy` | Revisa lo que guarda Tisty, una carpeta, una lista o un tema a la vez, y propone arreglos: resúmenes viejos, enlaces que no llevan a ninguna parte, documentos repetidos y estados que quedaron atrás. Hace solo lo que apruebas y nunca borra |
+| `consolidate` | Corre la skill `tisty-consolidate` sobre un documento que nombras: primero el diagnóstico, después tu palabra y después una sola escritura. No borra nada |
 
 Cada uno acepta una palabra detrás.
 Por ejemplo, `/mcp__tisty__tidy Cocina` revisa solo la carpeta Cocina:

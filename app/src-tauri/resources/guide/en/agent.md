@@ -34,8 +34,7 @@ It tells you how to work with an AI agent in Tisty:
 
 **What else comes when you connect it**
 Tisty also gives it its hooks and Tisty's skills, if that agent uses them.
-Claude Code, Codex, Cursor, Qwen Code and OpenCode do.
-They stay on. This page tells you about them further down.
+They stay on. Further down, this page tells you about them and which agents use them.
 
 - Codex runs the hooks only once you approve them there with `/hooks`. Its row reminds you.
 - In Factory Droid, Tisty adds no hooks if that would leave hooks of yours without effect. The row tells you what to move.
@@ -93,7 +92,7 @@ They work from the agent's next session on, while the door is open:
 - If a turn left every step of its task ticked without saying it's done, they also hand it back once. That never happens on a task of yours.
 - After a `git push`, a `gh pr create` or a `gh pr merge`, they say which one happened and ask to record the pull request on its task, or the branch while it has no pull request. In Claude Code, Devin Desktop and OpenCode, they ask at once. In the others, when the turn ends.
   If that task has open parts, they name the part instead or, with several, ask which one and list them.
-- After it says a task is done, if it works on a branch with commits main lacks, as of the last `git fetch`, and neither the task, its parent nor its parts records a branch or a pull request, they ask it to record it. In Claude Code, Devin Desktop and OpenCode.
+- After it says a task is done, if it works on a branch with commits main lacks, as of the last `git fetch`, and neither the task, its parent nor its parts records a branch or a pull request, and the agent named none when saying it, they ask it to record it. In Claude Code, Devin Desktop and OpenCode.
 
 To add the hooks, take them out or pause them:
 
@@ -188,6 +187,7 @@ When an agent runs out of plan halfway, or you move to another account or comput
 
 - Tell it “Leave this ready for the next agent”. It ticks the steps and writes where the task stands.
 - Commit and push what's in git yourself. Tisty carries no work you haven't pushed.
+- Of the agents, only the one in the app that said a task is done, or not to do, can take that mark back, on that computer. Another leaves a note.
 - Open the next agent. In the same folder on this computer, it starts with that task. On another computer you sync, name the task by its title.
 - When the same agent comes back, the `pick_up` request brings the task it was on.
 - The **Pick up** view is off in this version.
@@ -233,19 +233,21 @@ Your agent doesn't read everything you keep: it walks it.
 **Searching**
 With `workspace_search`, it finds tasks and documents by their words.
 It searches the Archive beside the rest, and puts first what holds those words in its title.
+When the words are in a note or a step of a task kept in layers, the answer names which, so it opens just that.
 It also sees a whole project grouped as blocked, under way, waiting for you and not started.
 A part whose state starts with «Blocked:» counts as blocked.
 
 **Reading**
 With `workspace_read`, it first asks for a document's card (`view: "card"` — its sections with their lines, who cites it and its decisions in force first).
 Then it reads only the section it needs, or only what you highlighted or set in bold (`view: "marks"`).
+A task's page reads the same way, each highlight with its entry.
 If it reads again something that didn't change, Tisty tells it only that, without sending the text again.
 A task kept in layers comes as its index, with what comes next on top. The agent reads the index first, then one step by its `ref`, with that step's history, and the whole task only when it needs most of it.
 Tisty works it out, never the agent: first what matters, then the step under way, then the first one not begun.
 What matters is a step you or the agent marked important, or one with a failed pull request or an open issue, until it is fixed, solved or discarded.
 A part of the agent's can come next too, at its own level, after the task's own steps of that level; yours never does.
 A task with parts lists them, each with its stage, its steps done, the first line of its state, what comes next in it, what alerts on it and its pull requests. It counts how many are closed and names the ones with every step ticked, ready to be said done.
-The notes marked important come listed apart, by their first line. So does what was corrected on the task: a step reworded or reopened, a note replaced, a failed pull request.
+The notes marked important come listed apart, by their first line, and a parent task lists those of its parts too. So does what was corrected on the task: a step reworded or reopened, a note replaced, a failed pull request.
 A routine comes as its open turn, with a line of its turns; a state it did not write yet says it is from an earlier turn.
 A finished task comes as it ended: what it delivered, its steps and what was left open.
 
@@ -269,6 +271,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   You read it too, and the next session starts from there.
   Only the session that leads the task ticks and writes its state. Another session working a step for it leaves notes and records on that step.
   A session can take the lead over, and Tisty tells it which session had it.
+  A lead that writes no **State** for an hour lapses: the next session to tick a step or write the **State** takes it.
 - Discard a step that will not be done, saying why.
   It stays in sight, set aside with its reason, and it can bring it back.
   A step with notes, records or a page of its own is never taken off: it is discarded instead.
@@ -278,6 +281,8 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   A pull request goes in when it opens, with its link, its branch and its last commit. Then, as the agent sees it: failed, fixed, merged or discarded with why.
   A branch with no pull request yet goes in the same way, with its repo, branch and commit. Until the pull request opens, it reads **branch, no PR**. Then it takes its link and stays one record.
   An open one says how it stands in this computer's git, as of its last fetch: pushed, merged into main or commits not pushed.
+  Tisty reads it only where it knows the repo's folder here. It learns it when the agent's server runs inside a clone of the repo, when the hook sees a record written from one, or when you pick it in the window.
+  Otherwise it says git was not read.
   It keeps the link and the repo as they read on the web, never a folder of your computer.
 - Work any task as it works a document, yours too: its description, its page, its title, its list and its open steps.
 - Change the day, the deadline, the reminders, the priority and the tags of any open task, yours too, when you ask.
@@ -299,14 +304,15 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
 - Say that a task or a step is done.
   Not while a step is neither ticked nor discarded, a part of its own is open, something pending is open or a pull request failed.
   What isn't published yet, such as a branch with no pull request or commits not pushed, it says first.
-  If this computer's git shows the work not pushed or not committed, Tisty holds its first try. It pushes, or says why, and that why stays beside its proof.
+  Where it knows the repo's folder, if its git shows the work not pushed or not committed, Tisty holds its first try. It pushes, or says why, and that why stays beside its proof.
   The task stays in **To confirm** until you finish it or send it back with **Still to do**.
   The steps wait for you with **Tick them** or **Not yet**. Meanwhile the list counts them apart, with a ◆: **1/3 ◆1**.
   In each list, its tasks sit under **The agent does it**, apart from **Yours to do**, with the first lines of its proof and the branch or pull request.
   With two or more ready, **Confirm the N done** confirms them at once.
   **◆ To confirm**, under the day's counts, gathers everything agents said is done or not to do. You confirm one by one or with **Confirm all N**.
   Confirming a parent task takes as done the parts the agent already said are done.
-  Until you confirm it, the agent can take its mark back. A task it filed by mistake, it proposes as not to do, and you confirm it.
+  Until you confirm it, an agent can take the mark back only through the same app on this computer that gave it. Any other leaves a note instead.
+  A task it filed by mistake, it proposes as not to do, and you confirm it.
 - Ask to reopen a task closed as done, saying why.
   It stays closed, under **To confirm** with its reason, until you press **Reopen** or **Leave closed**.
 - Search and read what is there, the Archive included.
@@ -351,9 +357,8 @@ Every rule is in [what an agent may do](https://www.tisty.app/docs/mcp-permissio
 
 Talk to it as you would to a person: "note this as a task for Friday", "keep this decision in the project's document", "how did we solve this last time?".
 
-Tisty also hands it eight ready-made requests.
+Tisty also hands it nine ready-made requests.
 Your agent shows them as commands. In Claude Code they're in the `/` menu.
-`consolidate`, the old name of `tidy`, still works the same.
 
 | Request | What it does |
 | --- | --- |
@@ -365,6 +370,7 @@ Your agent shows them as commands. In Claude Code they're in the `/` menu.
 | `brainstorm` | Brainstorms with you and jots the ideas you keep |
 | `sort_ideas` | Sorts out the ideas waiting, changing nothing until you say |
 | `tidy` | Goes over what Tisty keeps, a folder, a list or a subject at a time, and proposes fixes: stale summaries, links that lead nowhere, doubled documents and states left behind. It makes only the ones you approve and never deletes |
+| `consolidate` | Runs the `tisty-consolidate` skill on one document you name: a diagnosis first, then your word, then one write. Nothing is deleted |
 
 Each one takes a word after it.
 For example, `/mcp__tisty__tidy Kitchen` goes over the Kitchen folder alone:
