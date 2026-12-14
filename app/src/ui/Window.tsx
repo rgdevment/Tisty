@@ -206,7 +206,7 @@ function TextSize({ tell }: { readonly tell: (word?: Word) => void }) {
   return (
     <Line
       row="textSize"
-      why={fill("textSizeWhy", `${shortcut("=")} / ${shortcut("-")}`, shortcut("0"))}
+      why={fill("textSizeWhy", `${shortcut("+")} / ${shortcut("-")}`, shortcut("0"))}
       which="textSize"
     >
       <select
