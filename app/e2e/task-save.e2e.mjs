@@ -28,6 +28,10 @@ const intoDescription = () =>
 const leaving = () =>
   run.browser.execute(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "parting", payload: null }));
 
+// The driver hands every session a fresh WebView2 profile and drops it after, so what the app set aside in its storage is
+// carried to the next session by hand, as the profile of an installed Tisty keeps it.
+const storage = () => run.browser.execute(() => ({ ...localStorage }));
+
 let file;
 
 describe("a task page the disk refuses", { concurrency: false }, () => {
@@ -79,7 +83,11 @@ describe("a task page the disk refuses", { concurrency: false }, () => {
     await savedMarkdown(run.home, "Y estas tambien");
     chmodSync(file, 0o444);
     await keyed(run.browser, " Las ultimas sin disco");
-    await run.browser.pause(3000);
+    let kept = {};
+    await run.browser.waitUntil(async () => JSON.stringify((kept = await storage())).includes("Las ultimas sin disco"), {
+      timeout: SLOW,
+      timeoutMsg: "the words the disk refused were never set aside",
+    });
     // Left the way a person leaves, answering the question with «Seguir», so the window lets go on its own.
     await leaving();
     await seen(run.browser, ASKED);
@@ -89,6 +97,10 @@ describe("a task page the disk refuses", { concurrency: false }, () => {
     await run.close();
 
     await run.open();
+    await run.browser.execute((all) => {
+      for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
+    }, kept);
+    await run.browser.refresh();
     await toTask();
     await inSheet(run.browser, async () => {
       await run.browser.waitUntil(async () => (await shown(run.browser)).includes("Las ultimas sin disco"), {
