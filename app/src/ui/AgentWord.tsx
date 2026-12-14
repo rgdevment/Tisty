@@ -56,7 +56,8 @@ const leftOpenSaid = (left: LeftOpen): string | undefined => {
 
 // What the person closes with a done still open: a branch with no PR, a PR not merged, an issue.
 // Said beside every way to close it, before the click, whoever's word it waits on.
-export const leftOpenOf = (task: Task): string | undefined => leftOpenSaid(openIn(task.records ?? []));
+export const leftOpenOf = (task: Task): string | undefined =>
+  leftOpenSaid(openIn(task.records ?? []));
 
 // A part's line carries its pull requests whole and only counts the rest.
 export const partLeftOpen = (part: PartLayer): string | undefined =>
