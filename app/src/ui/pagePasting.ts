@@ -49,12 +49,16 @@ export const codedLetters = (data: Clipboard | null): string => {
 const TABLE_RULE = /^[ \t>]*\|(?: *:?-+:? *\|)+ *$/m;
 
 // A spreadsheet's html can lose the table its tab-cut plain text still holds.
-export const landedWords = async (coming: Arrival, by: Translator): Promise<string> => {
-  const said = await pastedWords(coming, by);
-  const lost = coming.kind === "html" && /<table\b/i.test(coming.html) && !TABLE_RULE.test(said);
-  if (!lost || !coming.plain.includes("\t")) return said;
-  const plain = await pastedWords({ kind: "plain", plain: coming.plain }, by);
-  return TABLE_RULE.test(plain) ? plain : said;
+export const landedWords = (coming: Arrival, by: Translator): Promise<string> => {
+  const words = pastedWords(coming, by);
+  if (coming.kind !== "html" || !/<table\b/i.test(coming.html) || !coming.plain.includes("\t")) {
+    return words;
+  }
+  return words.then(async (said) => {
+    if (TABLE_RULE.test(said)) return said;
+    const plain = await pastedWords({ kind: "plain", plain: coming.plain }, by);
+    return TABLE_RULE.test(plain) ? plain : said;
+  });
 };
 
 const HELD = String.raw`(?:[ \t]*>[ \t]?)*(?:[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+)?`;
@@ -176,9 +180,8 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
   const landing = (coming: Arrival) => {
     const inTask = sectioned(page);
     const typed = coming.kind === "plain" || coming.kind === "literal";
-    return landedWords(coming, hands.translator).then((said) =>
-      inTask ? unsectioned(said, typed) : said,
-    );
+    const words = landedWords(coming, hands.translator);
+    return inTask ? words.then((said) => unsectioned(said, typed)) : words;
   };
 
   // A line holding only its mark keeps it for words of one line, and gives it up to lines or a block of their own.
