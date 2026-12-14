@@ -51,7 +51,8 @@ const TABLE_RULE = /^[ \t>]*\|(?: *:?-+:? *\|)+ *$/m;
 // A spreadsheet's html can lose the table its tab-cut plain text still holds.
 export const landedWords = async (coming: Arrival, by: Translator): Promise<string> => {
   const said = await pastedWords(coming, by);
-  if (coming.kind !== "html" || !coming.plain.includes("\t") || TABLE_RULE.test(said)) return said;
+  const lost = coming.kind === "html" && /<table\b/i.test(coming.html) && !TABLE_RULE.test(said);
+  if (!lost || !coming.plain.includes("\t")) return said;
   const plain = await pastedWords({ kind: "plain", plain: coming.plain }, by);
   return TABLE_RULE.test(plain) ? plain : said;
 };

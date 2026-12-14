@@ -800,7 +800,7 @@ describe("unsectioned", () => {
 });
 
 describe("landedWords", () => {
-  const HTML = { kind: "html", html: "<td>a</td>", plain: TABBED } as const;
+  const HTML = { kind: "html", html: "<table><tr><td>a</td></tr></table>", plain: TABBED } as const;
 
   it("keeps the html words when the plain text cannot be translated", async () => {
     const by = translating();
@@ -828,6 +828,19 @@ describe("landedWords", () => {
     const quoted = "> | a | b |\n> | --- | --- |\n> | c | d |";
     by.fromHtml.mockResolvedValue(quoted);
     await expect(landedWords(HTML, by)).resolves.toBe(quoted);
+    expect(by.fromText).not.toHaveBeenCalled();
+  });
+
+  it("keeps a list whose plain text is cut by tabs when the html holds no table", async () => {
+    const by = translating();
+    by.fromHtml.mockResolvedValue("- Uno\n- Dos");
+    by.fromText.mockResolvedValue("| • | Uno |\n| --- | --- |\n| • | Dos |");
+    const list = {
+      kind: "html",
+      html: "<ul><li>Uno</li><li>Dos</li></ul>",
+      plain: "•\tUno\n•\tDos",
+    } as const;
+    await expect(landedWords(list, by)).resolves.toBe("- Uno\n- Dos");
     expect(by.fromText).not.toHaveBeenCalled();
   });
 
