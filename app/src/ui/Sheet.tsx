@@ -1,5 +1,3 @@
-import { Transaction } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
 import { save as intoFile } from "@tauri-apps/plugin-dialog";
 import {
   type CSSProperties,
@@ -46,7 +44,7 @@ import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import { named } from "../previews";
 import { settled as savedAll } from "../saving";
-import { inEditor, reanchored, spanOf, touches } from "./anchoring";
+import { inEditor, reanchored, touches } from "./anchoring";
 import { cardedAt, movedCard, putCard } from "./carded";
 import { LANGUAGES, languageAt, spokenIn } from "./codeLanguages";
 import { copiedWords } from "./copying";
@@ -89,6 +87,7 @@ import Skeleton from "./Skeleton";
 import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
+import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { carried, firstInSight } from "./sighted";
 import { spelledAgain } from "./spelledAgain";
 import { movedBlock } from "./sticking";
@@ -177,14 +176,6 @@ type MenuShown = {
   wide?: number;
   tallest?: number;
   unpicked?: (sought?: string) => void;
-};
-
-const cameTo = (view: EditorView | undefined) => {
-  if (!view) return;
-  view.focus();
-  view.dispatch({
-    effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }),
-  });
 };
 
 // A fenced block is written from its first line inside; anything else from where it starts.
@@ -505,54 +496,19 @@ export default function Sheet(props: Readonly<Props>) {
         ),
     );
     follows.current = (_, now) => {
-      // The words come in place, the caret carried along, instead of the view ending.
+      // The words come in place, the caret carried along, instead of the view ending; Ctrl+Z never takes them back.
       const writing = (open.current as Editing | null)?.view;
       if (!writing) return false;
-      const kept = writing.state.sliceDoc();
-      // The editor keeps the line ends it opened with, whatever the agent wrote with.
-      const theirs = now.replace(/\r?\n$/, "").replace(/\r?\n/g, writing.state.lineBreak);
-      const span = spanOf(kept, theirs);
-      const changes = {
-        from: inEditor(kept, span.from),
-        to: inEditor(kept, span.to),
-        insert: span.insert,
-      };
       end = now.length;
       mine = now;
-      // Not the person's to undo: Ctrl+Z takes back their words, never the agent's.
-      if (changes.from !== changes.to || changes.insert) {
-        const to = changes.from + inEditor(span.insert, span.insert.length);
-        writing.dispatch({
-          changes,
-          userEvent: "outside",
-          annotations: Transaction.addToHistory.of(false),
-        });
-        markIn(writing, { from: changes.from, to });
-      }
+      const theirs = cameInto(writing, now);
+      if (theirs) markIn(writing, theirs);
       return true;
     };
-    caretTop.current = () => {
-      const writing = open.current?.view;
-      if (typeof writing?.coordsAtPos !== "function") return undefined;
-      return writing.coordsAtPos(writing.state.selection.main.head)?.top;
-    };
-    caretNow.current = () => {
-      const writing = open.current?.view;
-      const head = writing?.state.selection.main.head ?? 0;
-      // Back to the text's own count, where a Windows line end takes two places.
-      const ends =
-        writing?.state.lineBreak === "\r\n" ? writing.state.doc.lineAt(head).number - 1 : 0;
-      return head + ends;
-    };
+    caretTop.current = () => caretTopIn(open.current?.view);
+    caretNow.current = () => caretHeadIn(open.current?.view);
     open.current.kept(said.current.kept ?? true);
-    const editing = open.current.view;
-    const length = editing.state.doc.length;
-    editing.dispatch({
-      selection: all
-        ? { anchor: 0, head: length }
-        : { anchor: Math.min(inEditor(latest.current, caret), length) },
-      scrollIntoView: caret > 0,
-    });
+    openedAt(open.current.view, latest.current, caret, all);
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a cell open or being saved holds the last words, so the view turns once they land.
