@@ -566,6 +566,10 @@ Tisty itself holds it to.
 - **It files into a list you have**, and makes a new one only when you ask:
   that is a rule it is given, not a lock. A name that reads like one of your
   lists is refused.
+- **On one computer, one session leads a task at a time.** Writing its state, or
+  saying it done or not done, is the lead's; another session there leaves notes.
+  A lead that writes no state for an hour stops leading, though its session
+  stays open, and another session can then take the task.
 - **What you put out of sight stays out.** A task you hid, the pages under it
   and your diary, until you open it to agents, are refused like things that do
   not exist and are not counted; filing again from the source of a hidden task
