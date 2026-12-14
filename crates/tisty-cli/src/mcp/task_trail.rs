@@ -3,7 +3,7 @@ use tisty_core::model::{StepId, Task, TaskId};
 use tisty_core::story::{Chapter, Page};
 use tisty_core::{Event, Paths, State};
 
-use super::asked::text;
+use super::asked::{how_many, text};
 use super::jsonrpc::mirrored;
 use super::layer_refs::{Held, Refs};
 use super::looking::{UNPATHED, gone, kept_here, named_task};
@@ -71,7 +71,8 @@ fn entry(
     notes: bool,
     named: &impl Fn(ulid::Ulid) -> Option<String>,
 ) -> Option<(Value, String, bool)> {
-    let who = whose(state, &page.by, page.via.as_deref(), me).unwrap_or_else(|| "you".to_string());
+    let who = whose(state, &page.by, page.via.as_deref(), page.at, me)
+        .unwrap_or_else(|| "you".to_string());
     let Ok(Value::Object(mut kept)) = serde_json::to_value(page) else {
         return None;
     };
@@ -122,6 +123,14 @@ fn entry(
         kept.insert("cut".into(), json!(true));
     }
     kept.insert("at".into(), json!(when(page.at)));
+    // A chapter that folded later writing in says when that writing ended.
+    let until = match page.until {
+        Some(until) => {
+            kept.insert("until".into(), json!(when(until)));
+            format!(" (until {})", when(until))
+        }
+        None => String::new(),
+    };
     kept.insert("by".into(), json!(who));
     let told = match unworded {
         true => "left a note".to_string(),
@@ -155,7 +164,7 @@ fn entry(
         false => "",
     };
     let line = format!(
-        "({}, {who}) {at}{undoing}{sentence}{now}{cut}",
+        "({}, {who}) {at}{undoing}{sentence}{until}{now}{cut}",
         when(page.at)
     );
     Some((Value::Object(kept), line, hid))
@@ -184,6 +193,14 @@ impl Kept {
         corrections: false,
     };
 
+    /// The task's whole trail as a full read closes it: its latest entries, as many as fit.
+    pub(super) fn within(at_most: usize) -> Self {
+        Self {
+            at_most: Some(at_most),
+            ..Self::WHOLE
+        }
+    }
+
     /// A step's trail as its `ref` read closes: its notes are read above it, so a note stays
     /// only when it moved the step's stage, and without its words.
     pub(super) fn under_its_page(step: StepId) -> Self {
@@ -211,16 +228,6 @@ impl Kept {
 }
 
 impl Trail {
-    pub(super) fn of(
-        state: &State,
-        log: &[Event],
-        task: &Task,
-        me: &tisty_core::DeviceId,
-        later: usize,
-    ) -> Self {
-        Self::kept(state, log, task, me, later, Kept::WHOLE)
-    }
-
     pub(super) fn kept(
         state: &State,
         log: &[Event],
@@ -297,12 +304,6 @@ impl Trail {
         if self.hid {
             whole["unpathed"] = json!(UNPATHED);
         }
-    }
-
-    pub(super) fn size(&self) -> usize {
-        let mut held = Value::Object(serde_json::Map::new());
-        self.put(&mut held);
-        self.told().chars().count() + held.to_string().chars().count()
     }
 
     pub(super) fn told(&self) -> String {
@@ -393,9 +394,13 @@ fn parts_corrected(state: &State, log: &[Event], task: &Task, whole: &mut Value)
 
 pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(said) = text(args, "task") else {
-        return Err(Refused::Tool(
-            "`view: \"trail\"` is a task's history: send its `task` id.".into(),
-        ));
+        let doc = match args.get("doc").is_some() {
+            true => " A document's history is `view: \"versions\"`.",
+            false => "",
+        };
+        return Err(Refused::Tool(format!(
+            "`view: \"trail\"` is a task's history: send its `task` id.{doc}"
+        )));
     };
     if let Some(stray) = TASK_READ_ONLY.iter().find(|key| args.get(**key).is_some()) {
         return Err(Refused::Tool(format!(
@@ -467,8 +472,10 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         }
     };
     let log = store.read_all().map_err(hitch)?;
+    // `limit` takes the latest that many, and `cursor` the ones before them, a page at a time.
     let kept = Kept {
         corrections,
+        shown: how_many(args, TRAIL_SHOWN as u64, TRAIL_SHOWN as u64),
         ..step.map_or(Kept::WHOLE, |one| Kept::of_step(one.id))
     };
     let trail = Trail::kept(&state, &log, task, store.device(), later, kept);
@@ -492,7 +499,7 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             return Ok(mirrored(
                 format!(
                     "{head}\n\nNo corrections on its trail: nothing there was reworded, reopened, \
-                     discarded, removed, failed or undone. Replaced notes are read with `notes`, \
+                     discarded, removed, failed, undone or taken back. Replaced notes are read with `notes`, \
                      a page's versions with `view: \"versions\"`.{parts}"
                 ),
                 whole,

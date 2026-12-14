@@ -16,7 +16,7 @@ use super::super::unpathing::{PATH_MARK, fenced_in};
 use super::super::{
     Refused, alike, already, doc_named, hitch, lists, named_doc, opened, said, scoped,
 };
-use super::ranking::{Ranked, newest_line, newest_paper_line, ranked};
+use super::ranking::{Ranked, newest_paper_line, newest_said, ranked};
 use super::tally::{Tally, what_to_try};
 
 pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refused> {
@@ -97,42 +97,23 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
     };
     let all = hits.len();
     let tally = query.is_none().then(|| {
-        // Asked what is due, what an agent said done is set aside, and the count says so.
-        let left_out = match (sifted.said_done, sifted.due) {
-            (Some(false), _) | (None, Some(_)) => sifted_but_said(&state, &sifted, scope),
+        // What `said_done` false sets aside is still counted, so the person's confirmations are not lost.
+        let left_out = match sifted.said_done {
+            Some(false) => sifted_but_said(&state, &sifted, scope),
             _ => 0,
         };
-        Tally::of(&hits, left_out, sifted.said_done.is_some(), today)
+        Tally::of(&hits, left_out, today)
     });
     let hits: Vec<&Task> = hits.into_iter().skip(past).take(most).collect();
     let mut hid = false;
-    let wheres: Vec<Option<(&str, String)>> = hits
-        .iter()
-        .map(|task| {
-            if !with_lines {
-                return None;
-            }
-            let (kind, (shown, unpathed)) = match lined.get(&task.id) {
-                Some(line) => ("document", quoted(line, kept_here(line), &terms)),
-                None => {
-                    let (kind, line) = newest_line(task, &terms)?;
-                    let kept = kept_where(task, kind, &line);
-                    let by = tisty_core::view::unnamed(task, &terms);
-                    (kind, quoted(&line, kept, &by))
-                }
-            };
-            hid |= unpathed;
-            Some((kind, shown))
-        })
-        .collect();
+    let wheres = wheres_of(&hits, &lined, &terms, with_lines, &mut hid);
     let found: Vec<Value> = hits
         .iter()
         .zip(&wheres)
         .map(|(task, said)| {
             let mut one = brief(task, &state, today);
-            if let Some((kind, line)) = said {
-                one["in"] = json!(kind);
-                one["line"] = json!(line);
+            if let Some(said) = said {
+                said.put(&mut one);
             }
             one
         })
@@ -165,12 +146,14 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         .iter()
         .zip(&wheres)
         .map(|(task, said)| match said {
-            Some((kind, line)) => format!(
-                "{:?} {} ({}) [{}]\n  {kind}: {line}",
+            Some(said) => format!(
+                "{:?} {} ({}) [{}]\n  {}: {}",
                 task.title,
                 placed(&state, task),
                 standing_said(task, today),
-                task.id
+                task.id,
+                said.label(),
+                said.line
             ),
             None => format!(
                 "{:?} {} ({}) [{}]",
@@ -208,6 +191,10 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
     let asked = super::super::quoting::clip(&query.clone().unwrap_or_else(|| sifted.said()));
     if hid {
         lines.push(UNPATHED.to_string());
+    }
+    let reaches = wheres.iter().flatten().any(Where::reaches);
+    if reaches {
+        lines.push(REACH.to_string());
     }
     let mut whole = json!({
         "matches": found,
@@ -260,6 +247,9 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
     );
     if hid {
         whole["unpathed"] = json!(UNPATHED);
+    }
+    if reaches {
+        whole["reach"] = json!(REACH);
     }
     super::super::each::said_once(&mut whole, &["matches", "docs"]);
     Ok(mirrored(
@@ -710,6 +700,106 @@ fn indented(lines: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+const REACH: &str = "A line found in a note names it by its `note` id, and a step's line or a \
+     note on a step names that step's `ref`: `workspace_read` with the task and that `ref` (or the \
+     `note` id as the `ref`) opens just it, instead of its index and every step.";
+
+/// Where a task's line was found: the note it sits in and the step, so one read reaches it.
+struct Where {
+    kind: &'static str,
+    line: String,
+    note: Option<String>,
+    step: Option<String>,
+}
+
+impl Where {
+    fn at(kind: &'static str) -> Self {
+        Self {
+            kind,
+            line: String::new(),
+            note: None,
+            step: None,
+        }
+    }
+
+    // A `ref` opens a note or a step only on a task kept in layers; read whole, it holds them all,
+    // so neither is named there.
+    fn of(task: &Task, said: &super::ranking::Said) -> Self {
+        let layered = task.read_in_layers();
+        let refs = super::super::layer_refs::Refs::of(task);
+        Self {
+            kind: said.kind,
+            line: String::new(),
+            note: said.note.filter(|_| layered).map(|id| id.to_string()),
+            step: said
+                .step
+                .filter(|_| layered)
+                .map(|id| refs.of_id(id))
+                .filter(|one| !one.is_empty()),
+        }
+    }
+
+    fn reaches(&self) -> bool {
+        self.note.is_some() || self.step.is_some()
+    }
+
+    fn label(&self) -> String {
+        let mut said = self.kind.to_string();
+        let mut at: Vec<String> = Vec::new();
+        if let Some(note) = &self.note {
+            at.push(format!("note {note}"));
+        }
+        if let Some(step) = &self.step {
+            at.push(format!("`ref` {step}"));
+        }
+        if !at.is_empty() {
+            said.push_str(&format!(" ({})", at.join(", ")));
+        }
+        said
+    }
+
+    fn put(&self, one: &mut Value) {
+        one["in"] = json!(self.kind);
+        one["line"] = json!(self.line);
+        if let Some(note) = &self.note {
+            one["note"] = json!(note);
+        }
+        if let Some(step) = &self.step {
+            one["ref"] = json!(step);
+        }
+    }
+}
+
+fn wheres_of(
+    hits: &[&Task],
+    lined: &std::collections::HashMap<TaskId, String>,
+    terms: &[String],
+    with_lines: bool,
+    hid: &mut bool,
+) -> Vec<Option<Where>> {
+    hits.iter()
+        .map(|task| {
+            if !with_lines {
+                return None;
+            }
+            let (whereabouts, (shown, unpathed)) = match lined.get(&task.id) {
+                Some(line) => (Where::at("document"), quoted(line, kept_here(line), terms)),
+                None => {
+                    let said = newest_said(task, terms)?;
+                    let kept = kept_where(task, said.kind, &said.line);
+                    let by = tisty_core::view::unnamed(task, terms);
+                    (Where::of(task, &said), quoted(&said.line, kept, &by))
+                }
+            };
+            *hid |= unpathed;
+            Some(Where {
+                line: shown,
+                ..whereabouts
+            })
+        })
+        .collect()
+}
+
 /// A line `brain` quotes is read as it sits where it came from: inside a fence it is an example.
 fn kept_where(task: &Task, kind: &str, line: &str) -> String {
     let fenced = match kind {
@@ -834,16 +924,21 @@ pub(super) fn sightings(paths: &Paths, query: &str) -> Vec<tisty_core::docs::Sig
         })
 }
 
-// Asked what is due, the day that binds comes first: the deadline, else the planned day.
+// Asked what is due, the day that binds comes first: the deadline, else the planned day; on the same day, what moved last comes first, so a task just made is not left on a later page.
 fn in_their_order(all: &mut [&Task], open_first: bool, by_due: bool) {
-    all.sort_by_key(|one| {
+    all.sort_by_cached_key(|one| {
         let after_the_open = open_first && !one.is_open();
         let owed = one
             .deadline
             .as_ref()
             .filter(|_| by_due)
             .or(one.date.as_ref());
-        (after_the_open, owed.map(|d| d.date()), one.id)
+        (
+            after_the_open,
+            owed.map(|d| d.date()),
+            std::cmp::Reverse(super::project::last_moved(one)),
+            one.id,
+        )
     });
 }
 
@@ -981,12 +1076,9 @@ impl Sifted {
     }
 
     fn keeps(&self, task: &Task, state: &State) -> bool {
+        // What an agent said done is still past its day for the person until they confirm it, so `due` keeps it, marked.
         let said = task.resolved.is_some() && task.is_open();
-        let word = match self.said_done {
-            Some(want) => said == want,
-            None => self.due.is_none() || task.resolved.is_none(),
-        };
-        word && self.keeps_but_for_the_word(task, state)
+        self.said_done.is_none_or(|want| said == want) && self.keeps_but_for_the_word(task, state)
     }
 
     fn keeps_but_for_the_word(&self, task: &Task, state: &State) -> bool {
@@ -1074,7 +1166,9 @@ fn due_window(how: tisty_core::standing::Standing) -> String {
     let what = match how {
         Standing::Today => "`today` is a day or a deadline that falls today".to_string(),
         Standing::DueSoon => format!("`soon` is a deadline within {DUE_SOON_DAYS} days"),
-        _ => "`overdue` is a deadline or a day already past".to_string(),
+        _ => "`overdue` is a deadline already past, or a day already past on a task with no \
+              deadline"
+            .to_string(),
     };
     format!("{what}; for a wider window send `date_from` and `date_to`.")
 }
@@ -1089,9 +1183,10 @@ fn standing_said(task: &Task, today: jiff::civil::Date) -> String {
         ),
         None => standing(task),
     };
-    let Some(how) = standing_of(task, today)
-        .and_then(|how| json!(how).as_str().map(|one| one.replace('_', " ")))
-    else {
+    let Some(how) = standing_of(task, today).and_then(|how| match due_today(task, how, today) {
+        true => Some("due today".to_string()),
+        false => json!(how).as_str().map(|one| one.replace('_', " ")),
+    }) else {
         return status;
     };
     let on = |said: &str, day: Option<&DateSpec>| {
@@ -1102,6 +1197,19 @@ fn standing_said(task: &Task, today: jiff::civil::Date) -> String {
         on("", task.date.as_ref()),
         on("due ", task.deadline.as_ref())
     )
+}
+
+/// The core reads a deadline today as due soon; asked what is due, it reads as due today.
+pub(super) fn due_today(
+    task: &Task,
+    how: tisty_core::standing::Standing,
+    today: jiff::civil::Date,
+) -> bool {
+    how == tisty_core::standing::Standing::DueSoon
+        && task
+            .deadline
+            .as_ref()
+            .is_some_and(|one| one.date() == today)
 }
 
 fn sifted_but_said(state: &State, sifted: &Sifted, scope: Scope) -> usize {

@@ -3,7 +3,7 @@ use tisty_core::history::Machines;
 use tisty_core::model::Kept;
 use tisty_core::{DeviceId, Paths, State, Store};
 
-use super::super::asked::text;
+use super::super::asked::{how_many, text};
 use super::super::jsonrpc::told;
 use super::super::mistaken::named_task;
 use super::super::resuming::signed_by_another;
@@ -46,8 +46,8 @@ impl Asked {
         {
             return Err(Refused::Tool(format!(
                 "`view: \"versions\"` lists what the document said before, so it takes no \
-                 `{part}`: only `cursor`, for the older ones. Read one of them by parts with \
-                 `version`."
+                 `{part}`: only `limit`, and `cursor` for the older ones. Read one of them by \
+                 parts with `version`."
             )));
         }
         Ok(Some(asked))
@@ -282,7 +282,13 @@ pub(super) fn writes_oldest_first(
         .filter_map(|one| match one.op {
             tisty_core::Op::DocSaid { id: was, d } if was == id => Some(Write {
                 by_another: signed_by_another(state, &one.device, d.by.as_deref()).or_else(|| {
-                    super::super::resuming::whose(state, &one.device, one.via.as_deref(), me)
+                    super::super::resuming::whose(
+                        state,
+                        &one.device,
+                        one.via.as_deref(),
+                        one.timestamp,
+                        me,
+                    )
                 }),
                 at: one.timestamp,
                 print: d.print,
@@ -296,6 +302,7 @@ pub(super) fn writes_oldest_first(
                                 state,
                                 &one.device,
                                 one.via.as_deref(),
+                                one.timestamp,
                                 me,
                             )
                         },
@@ -332,7 +339,7 @@ pub(super) fn listed(
     let listed: Vec<Row> = all
         .iter()
         .skip(from)
-        .take(LISTED_AT_ONCE)
+        .take(how_many(args, LISTED_AT_ONCE as u64, LISTED_AT_ONCE as u64))
         .map(|one| Row::of(state, &machines, one))
         .collect();
     let rows: Vec<Value> = listed.iter().map(Row::told).collect();

@@ -35,10 +35,17 @@ impl Served {
         self.home.path().join("cache")
     }
 
+    // The server's own folder is the temp home: the dev checkout is never learned by accident.
     fn connect(&self) -> Connection {
+        self.connect_in(self.home.path())
+    }
+
+    fn connect_in(&self, cwd: &Path) -> Connection {
         let root = self.home.path();
         let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
             .arg("mcp")
+            .env_remove("LC_ALL")
+            .current_dir(cwd)
             .env("TISTY_DATA", root.join("data"))
             .env("TISTY_CONFIG", root.join("config"))
             .env("TISTY_CACHE", root.join("cache"))
@@ -46,7 +53,6 @@ impl Served {
             .env("TZ", "America/Santiago")
             .env("NO_COLOR", "1")
             .env("LANG", "en_US.UTF-8")
-            .env_remove("LC_ALL")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -208,6 +214,10 @@ impl Clone {
         self.commit("c.txt", "add c");
     }
 
+    fn head(&self) -> String {
+        self.git(&["rev-parse", "HEAD"])
+    }
+
     fn push_feature(&self) {
         self.git(&["push", "-q", "-u", "origin", "feat/x"]);
     }
@@ -259,6 +269,14 @@ fn fix_and_close_a_done_over_unpushed_commits_is_refused_then_accepted_once_push
         json!({ "outcome": "done", "task": task, "body": "Done." }),
     );
     assert!(refused.contains("is not said done yet"), "{refused}");
+    assert!(
+        !refused.contains("Push"),
+        "pushing may be the person's: {refused}"
+    );
+    assert!(
+        refused.contains("say done again now with `why`"),
+        "{refused}"
+    );
     assert!(
         refused.contains("branch \"feat/x\"") || refused.contains("PR \"Export the data\""),
         "{refused}"
@@ -385,19 +403,135 @@ fn a_pushed_branch_never_warns_and_a_why_with_nothing_open_is_not_written() {
 }
 
 #[test]
-fn a_repo_with_no_known_folder_gets_no_label_and_never_warns() {
+fn a_repo_with_no_known_folder_is_not_read_and_never_refuses_a_done() {
     let served = Served::new();
     let mut talk = served.connect();
     let task = finished(&mut talk);
     let filed = files_the_pr(&mut talk, &task);
-    assert!(shown(&filed).get("git").is_none(), "{filed}");
-    assert!(!texted(&filed).contains("Git:"), "{filed}");
+    assert!(
+        texted(&filed)
+            .contains("Git: not read: no folder known on this computer for github.com/o/r"),
+        "{filed}"
+    );
+    assert_eq!(shown(&filed)["git"]["said"], "not_read", "{filed}");
+    assert_eq!(shown(&filed)["git"]["why"], "no_folder", "{filed}");
+    assert_eq!(shown(&filed)["git"]["repo"], REPO, "{filed}");
+
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert!(
+        texted(&read).contains(" — git: not read"),
+        "{}",
+        texted(&read)
+    );
+    assert!(
+        !texted(&read).contains("Git labels read"),
+        "{}",
+        texted(&read)
+    );
 
     let said = talk.done(&task, None);
     assert_ne!(said["isError"], true, "{said}");
+    assert!(texted(&said).contains("Git was not read for"), "{said}");
+    assert!(!texted(&said).contains("Git labels read"), "{said}");
     assert!(shown(&said).get("git").is_none(), "{said}");
-    assert!(!texted(&said).contains("Git labels"), "{said}");
+    assert_eq!(shown(&said)["git_unread"][0]["why"], "no_folder", "{said}");
+    assert_eq!(shown(&said)["git_unread"][0]["repo"], REPO, "{said}");
+    assert!(shown(&said)["git_unread"][0]["ref"].is_string(), "{said}");
     assert!(served.resolved(&task));
+}
+
+#[test]
+fn a_server_started_inside_a_clone_of_the_repo_learns_its_folder() {
+    let served = Served::new();
+    let git = Clone::new();
+    git.feature_with_two_commits_not_pushed();
+    let mut talk = served.connect_in(&git.work);
+    let task = finished(&mut talk);
+
+    let filed = files_the_pr(&mut talk, &task);
+
+    assert_eq!(shown(&filed)["git"]["said"], "not_pushed", "{filed}");
+    let kept = tisty_core::local_git::folders(&served.cache(), REPO);
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(
+        kept[0].canonicalize().unwrap(),
+        git.work.canonicalize().unwrap()
+    );
+    let refused = talk.refused(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+    assert!(refused.contains("2 commit(s) not pushed"), "{refused}");
+}
+
+#[test]
+fn a_server_started_inside_a_worktree_learns_the_checkout_not_the_worktree() {
+    let served = Served::new();
+    let git = Clone::new();
+    git.feature_with_two_commits_not_pushed();
+    git.push_feature();
+    git.git(&["switch", "-q", "main"]);
+    let aside = git.work.parent().unwrap().join("aside");
+    git.git(&["worktree", "add", "-q", aside.to_str().unwrap(), "feat/x"]);
+    let mut talk = served.connect_in(&aside);
+    let task = finished(&mut talk);
+
+    let filed = files_the_pr(&mut talk, &task);
+
+    assert_eq!(shown(&filed)["git"]["said"], "pushed", "{filed}");
+    let kept = tisty_core::local_git::folders(&served.cache(), REPO);
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(
+        kept[0].canonicalize().unwrap(),
+        git.work.canonicalize().unwrap()
+    );
+}
+
+#[test]
+fn a_server_started_inside_a_clone_of_another_repo_does_not_read_this_one() {
+    let served = Served::new();
+    let git = Clone::new();
+    git.git(&[
+        "remote",
+        "set-url",
+        "origin",
+        "https://github.com/o/other.git",
+    ]);
+    let mut talk = served.connect_in(&git.work);
+    let task = finished(&mut talk);
+
+    let filed = files_the_pr(&mut talk, &task);
+
+    assert!(
+        texted(&filed).contains("Git: not read: no folder known"),
+        "{filed}"
+    );
+    assert!(tisty_core::local_git::folders(&served.cache(), REPO).is_empty());
+}
+
+#[test]
+fn a_pr_record_with_a_branch_but_no_repo_or_url_is_not_read_for_that() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+
+    let filed = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Export the data\nCI is green",
+                "record": { "kind": "pr", "stage": "open", "branch": "feat/x" } }),
+    );
+
+    assert_eq!(shown(&filed)["git"]["said"], "not_read", "{filed}");
+    assert_eq!(shown(&filed)["git"]["why"], "no_repo", "{filed}");
+    assert!(shown(&filed)["git"].get("repo").is_none(), "{filed}");
+    assert!(
+        texted(&filed).contains("the record names no `repo`"),
+        "{filed}"
+    );
+
+    let said = talk.done(&task, None);
+    assert_ne!(said["isError"], true, "{said}");
+    assert_eq!(shown(&said)["git_unread"][0]["why"], "no_repo", "{said}");
 }
 
 #[test]
@@ -500,4 +634,233 @@ fn why_belongs_to_done_only() {
         );
     }
     assert!(!served.resolved(&task));
+}
+
+const NOWHERE: &str = "0123456789abcdef0123456789abcdef01234567";
+
+fn pr_at(talk: &mut Connection, task: &str, commit: &str) -> Value {
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Export the data\nCI is green",
+                "record": { "kind": "pr", "stage": "open", "url": URL, "repo": REPO,
+                            "branch": "feat/x", "commit": commit } }),
+    )
+}
+
+fn moves_to(commit: &str, record: &str, task: &str) -> Value {
+    json!({ "action": "add", "task": task, "body": "Again",
+            "record": { "stage": "open", "ref": record, "commit": commit } })
+}
+
+fn pushed_feature(served: &Served) -> Clone {
+    let git = Clone::new();
+    git.feature_with_two_commits_not_pushed();
+    git.push_feature();
+    git.known_by(served);
+    git
+}
+
+#[test]
+fn a_commit_the_clone_lacks_is_held_once_and_filed_when_sent_again() {
+    let served = Served::new();
+    let git = pushed_feature(&served);
+    let pushed = git.head();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    let filed = pr_at(&mut talk, &task, &pushed);
+    assert!(!texted(&filed).contains("only on this computer"), "{filed}");
+    assert!(shown(&filed).get("commit_at").is_none(), "{filed}");
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+    let written = served.log_of(&task).len();
+
+    let refused = talk.refused("task_note", moves_to(NOWHERE, &record, &task));
+    assert!(refused.contains("`0123456` is not a commit"), "{refused}");
+    assert!(
+        refused.contains("held this once. Nothing was written."),
+        "{refused}"
+    );
+    assert_eq!(served.log_of(&task).len(), written, "nothing was written");
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": record }));
+    assert!(texted(&read).contains(&pushed[..7]), "{}", texted(&read));
+    assert!(!texted(&read).contains("0123456"), "{}", texted(&read));
+
+    let said = talk.call("task_note", moves_to(NOWHERE, &record, &task));
+    assert!(
+        texted(&said).contains("It is filed as you sent it again."),
+        "{said}"
+    );
+    assert_eq!(shown(&said)["commit_at"], "missing", "{said}");
+    assert!(
+        shown(&said)["said"]
+            .as_str()
+            .unwrap()
+            .contains("as you sent it again"),
+        "{said}"
+    );
+    assert_eq!(served.log_of(&task).len(), written + 1);
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": record }));
+    assert!(texted(&read).contains("0123456"), "{}", texted(&read));
+}
+
+#[test]
+fn a_commit_only_on_this_computer_is_filed_at_once_and_names_where_the_old_one_lives() {
+    let served = Served::new();
+    let git = pushed_feature(&served);
+    let pushed = git.head();
+    git.commit("d.txt", "add d");
+    let local = git.head();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    let filed = pr_at(&mut talk, &task, &pushed);
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+
+    let said = talk.call("task_note", moves_to(&local, &record, &task));
+    let text = texted(&said);
+    assert!(
+        text.contains(&format!(
+            "`{}`, the commit it replaces, is on the remote.",
+            &pushed[..7]
+        )),
+        "{text}"
+    );
+    assert_eq!(
+        text.matches(&format!(
+            "its commit `{}` is only on this computer",
+            &local[..7]
+        ))
+        .count(),
+        1,
+        "said once, in the git label: {text}"
+    );
+    assert_eq!(shown(&said)["commit_at"], "only_here", "{said}");
+    assert!(!text.contains("held this once"), "{text}");
+    assert_eq!(shown(&said)["git"]["commit"], "only_here", "{said}");
+}
+
+#[test]
+fn a_first_record_whose_commit_is_only_on_this_computer_says_so_without_naming_a_replaced_one() {
+    let served = Served::new();
+    let git = pushed_feature(&served);
+    git.commit("d.txt", "add d");
+    let local = git.head();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+
+    let filed = pr_at(&mut talk, &task, &local);
+    let text = texted(&filed);
+    assert_eq!(
+        text.matches(&format!(
+            "its commit `{}` is only on this computer",
+            &local[..7]
+        ))
+        .count(),
+        1,
+        "said once, in the git label: {text}"
+    );
+    assert!(!text.contains("it replaces"), "{text}");
+    assert_eq!(shown(&filed)["commit_at"], "only_here", "{filed}");
+}
+
+#[test]
+fn a_pushed_commit_is_filed_with_no_extra_line() {
+    let served = Served::new();
+    let git = pushed_feature(&served);
+    let first = git.head();
+    git.commit("d.txt", "add d");
+    git.push_feature();
+    let second = git.head();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    let filed = pr_at(&mut talk, &task, &first);
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+
+    let said = talk.call("task_note", moves_to(&second, &record, &task));
+    let text = texted(&said);
+    assert!(!text.contains("only on this computer"), "{text}");
+    assert!(!text.contains("held this once"), "{text}");
+    assert!(!text.contains("sent it again"), "{text}");
+    assert!(shown(&said).get("commit_at").is_none(), "{said}");
+}
+
+#[test]
+fn without_a_known_folder_a_commit_is_filed_with_no_check_or_refusal() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+
+    let filed = pr_at(&mut talk, &task, NOWHERE);
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+    assert!(shown(&filed).get("commit_at").is_none(), "{filed}");
+    let other = "fedcba9876543210fedcba9876543210fedcba98";
+    let moved = talk.call("task_note", moves_to(other, &record, &task));
+    assert!(shown(&moved).get("commit_at").is_none(), "{moved}");
+    assert!(!texted(&moved).contains("held this once"), "{moved}");
+}
+
+#[test]
+fn the_index_line_of_a_record_whose_commit_is_only_local_says_so() {
+    let served = Served::new();
+    let git = pushed_feature(&served);
+    git.commit("d.txt", "add d");
+    let local = git.head();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    let filed = pr_at(&mut talk, &task, &local);
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+
+    let index = talk.call("workspace_read", json!({ "task": task }));
+    assert!(
+        texted(&index).contains(&format!(
+            "its commit `{}` is only on this computer",
+            &local[..7]
+        )),
+        "{}",
+        texted(&index)
+    );
+    let one = talk.call("workspace_read", json!({ "task": task, "ref": record }));
+    assert!(
+        texted(&one).contains("is only on this computer"),
+        "{}",
+        texted(&one)
+    );
+}
+
+#[test]
+fn a_fresh_pr_record_without_a_commit_is_asked_for_it_and_one_with_url_and_commit_is_not() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+
+    let bare = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Export the data\nCI is green",
+                "record": { "kind": "pr", "stage": "open", "url": URL } }),
+    );
+    let text = texted(&bare);
+    assert!(
+        text.contains("Send its `commit` (the full hash of the last commit on its branch)"),
+        "{text}"
+    );
+    assert!(!text.contains("`repo` (`host/owner/name`)"), "{text}");
+
+    let nothing = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Second one",
+                "record": { "kind": "pr", "stage": "open", "title": "Second" } }),
+    );
+    let text = texted(&nothing);
+    assert!(
+        text.contains("Send its `repo` (`host/owner/name`) and `commit` (the full hash"),
+        "{text}"
+    );
+
+    let full = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Third one",
+                "record": { "kind": "pr", "stage": "open", "url": "https://github.com/o/r/pull/10", "commit": NOWHERE } }),
+    );
+    assert!(
+        !texted(&full).contains("with this record's `ref` once you have them"),
+        "{full}"
+    );
 }

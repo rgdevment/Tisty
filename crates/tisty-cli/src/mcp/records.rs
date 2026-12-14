@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use tisty_core::event::{LogAdd, Op, RecordAdd, Restage};
-use tisty_core::model::{Record, RecordKind, RecordStage, StepId, Task, TaskId};
+use tisty_core::model::{Record, RecordKind, RecordStage, StepId, StepStage, Task, TaskId};
 use tisty_core::record_link::{
     branch_record_id, is_full_commit, keepable, names_someone, record_id, repo_named, repo_of,
     without_someone,
@@ -9,13 +9,15 @@ use tisty_core::{Paths, State, Store};
 use ulid::Ulid;
 
 use super::asked::text;
-use super::chores::{step_noted, still_in_sight, too_long_a_note};
+use super::chores::{step_noted, still_in_sight};
 use super::jsonrpc::told;
 use super::layer_refs::{Held, Refs};
 use super::looking::gone;
 use super::mistaken::not_a_task_id;
 use super::saying::git_label;
+use super::task_notes::too_long_a_note;
 use super::{Refused, hitch, moved, opened};
+use tisty_core::local_git::{CommitAt, commit_at};
 
 const TITLE_AT_MOST: usize = 200;
 // A first line this short reads as a status, not a name, so the answer says how to give one.
@@ -61,7 +63,7 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(said) = text(args, "task") else {
         return Err(Refused::Tool("a record needs a `task` id.".into()));
     };
-    let asked = asked(args)?;
+    let mut asked = asked(args)?;
     let (state, store) = opened(paths)?;
     let Ok(id) = said.parse::<TaskId>() else {
         return Err(Refused::Tool(not_a_task_id(&state, &said)));
@@ -77,6 +79,15 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if !task.is_open() {
         return after_closing(store, task, &refs, held, &asked, args, &body);
     }
+    // Met by its branch alone, a record is moved, never renamed: only its `ref` names which to rename.
+    let by_branch = asked.by_ref.is_none() && held.is_some() && by_link(task, &asked).is_none();
+    let kept_title = match by_branch {
+        true => asked
+            .title
+            .take()
+            .filter(|said| held.is_some_and(|one| one.title != *said)),
+        false => None,
+    };
     let step = match text(args, "step") {
         Some(one) => Some(step_noted(task, &one)?.id),
         None => None,
@@ -89,6 +100,16 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             .replacing(replaces)
             .on_step(step),
     };
+    // A record on a step to do starts it, as a plain note does, so the answer says so.
+    let landed = match held {
+        Some(record) => step.or(record.step),
+        None => step,
+    };
+    let begun = landed
+        .and_then(|one| task.step(one))
+        .filter(|one| task.stage_of(one) == StepStage::Todo)
+        .map(|one| one.text.clone());
+    let placed = commit_placed(paths, task, held, &asked)?;
     let git = git_asked(&asked, held);
     let answer = match held {
         Some(record) => moved_on(
@@ -101,7 +122,98 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         ),
         None => fresh(store, task, &asked, step, &body, note(step)),
     }?;
+    let answer = match begun {
+        Some(text) => begun_told(answer, &text),
+        None => answer,
+    };
+    let answer = match placed {
+        Some((line, at)) => placed_said(answer, &line, at),
+        None => answer,
+    };
+    let answer = match (by_branch, held) {
+        (true, Some(record)) => met_by_branch(answer, &refs, record, kept_title.as_deref()),
+        _ => answer,
+    };
     Ok(git_label::filed(paths, git, answer))
+}
+
+fn begun_told(mut answer: Value, step: &str) -> Value {
+    let line = format!(" The step {step:?} now reads as begun.");
+    for at in ["/content/0/text", "/structuredContent/said"] {
+        if let Some(Value::String(text)) = answer.pointer_mut(at) {
+            text.push_str(&line);
+        }
+    }
+    if let Some(fields) = answer["structuredContent"].as_object_mut() {
+        fields.insert("step_begun".into(), json!(true));
+    }
+    answer
+}
+
+// A commit the clone does not know is held once; one only on this computer is said, with where the one it replaces lives.
+fn commit_placed(
+    paths: &Paths,
+    task: &Task,
+    held: Option<&Record>,
+    asked: &Asked,
+) -> Result<Option<(String, &'static str)>, Refused> {
+    let Some(commit) = asked.commit.as_deref() else {
+        return Ok(None);
+    };
+    let kept = held.and_then(|one| one.commit.as_deref());
+    if asked.kind.or(held.map(|one| one.kind)) != Some(RecordKind::Pr) || kept == Some(commit) {
+        return Ok(None);
+    }
+    let Some(repo) = asked
+        .repo()
+        .or_else(|| held.and_then(|one| one.url.as_deref().and_then(repo_of).or(one.repo.clone())))
+    else {
+        return Ok(None);
+    };
+    let Some(root) = git_label::folder(paths.cache(), &repo) else {
+        return Ok(None);
+    };
+    let deadline = git_label::deadline();
+    let short = git_label::short(commit);
+    // Where the new commit lives is in the git label read after writing; this says only what it lacks.
+    match commit_at(&root, commit, deadline) {
+        CommitAt::Missing if git_label::held_before(task.id, commit) => Ok(Some((
+            " It is filed as you sent it again.".to_string(),
+            "missing",
+        ))),
+        CommitAt::Missing => Err(Refused::Tool(format!(
+            "`{short}` is not a commit this computer's clone of {repo} knows, as of its last \
+             `git fetch`, so it is held this once. Nothing was written. Check it with `git \
+             rev-parse HEAD` on the PR's branch; if it was pushed from another computer, run `git \
+             fetch` and send it again; if it lives only there, say so in the `body` and send it, \
+             and it is filed."
+        ))),
+        CommitAt::OnlyHere => Ok(Some((
+            kept.filter(|one| commit_at(&root, one, deadline) == CommitAt::Remote)
+                .map(|one| {
+                    format!(
+                        " `{}`, the commit it replaces, is on the remote.",
+                        git_label::short(one)
+                    )
+                })
+                .unwrap_or_default(),
+            "only_here",
+        ))),
+        CommitAt::Remote | CommitAt::Unchecked => Ok(None),
+    }
+}
+
+fn placed_said(mut answer: Value, line: &str, at: &str) -> Value {
+    if let Some(text) = answer["content"][0]["text"].as_str() {
+        answer["content"][0]["text"] = json!(format!("{text}{line}"));
+    }
+    if let Some(said) = answer["structuredContent"]["said"].as_str() {
+        answer["structuredContent"]["said"] = json!(format!("{said}{line}"));
+    }
+    if answer["structuredContent"].is_object() {
+        answer["structuredContent"]["commit_at"] = json!(at);
+    }
+    answer
 }
 
 fn git_asked(asked: &Asked, held: Option<&Record>) -> Option<git_label::Asked> {
@@ -190,6 +302,29 @@ fn fresh(
         }
         (false, _) => String::new(),
     };
+    if kind == RecordKind::Pr && asked.stage.open() {
+        let nothing_to_read = asked.url.is_none()
+            && asked.repo().is_none()
+            && asked.branch.is_none()
+            && asked.commit.is_none();
+        let wanted: Vec<&str> = [
+            (nothing_to_read, "`repo` (`host/owner/name`)"),
+            (
+                asked.commit.is_none(),
+                "`commit` (the full hash of the last commit on its branch)",
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(wanted, name)| wanted.then_some(name))
+        .collect();
+        if !wanted.is_empty() {
+            cut_said.push_str(&format!(
+                " Send its {} with this record's `ref` once you have them: Tisty reads git on \
+                 this computer by them.",
+                wanted.join(" and ")
+            ));
+        }
+    }
     if step.is_none() && kind != RecordKind::Pending && task.steps.iter().any(|one| one.open()) {
         cut_said.push_str(
             " It sits on no step, so it never comes up in what is up next: a record of one step \
@@ -321,6 +456,7 @@ fn moved_on(
         (false, false) => {}
     }
     said.push_str(&swapped(record, asked));
+    said.push_str(&step_left(task, refs, record, asked.stage));
     let mut kept = json!({
         "id": id.to_string(),
         "title": task.title,
@@ -560,14 +696,42 @@ fn held_record<'a>(
             ))),
         };
     }
-    let by_link = asked.url.as_deref().and_then(|url| {
+    Ok(by_link(task, asked).or_else(|| on_its_branch(task, asked)))
+}
+
+fn by_link<'a>(task: &'a Task, asked: &Asked) -> Option<&'a Record> {
+    asked.url.as_deref().and_then(|url| {
         task.record(record_id(task.id, url)).or_else(|| {
             task.records
                 .iter()
                 .find(|one| one.url.as_deref().is_some_and(|had| same_link(had, url)))
         })
-    });
-    Ok(by_link.or_else(|| on_its_branch(task, asked)))
+    })
+}
+
+// The answer opens with how the record was met, so a move is never read as a new record.
+fn met_by_branch(mut answer: Value, refs: &Refs, record: &Record, title: Option<&str>) -> Value {
+    let named = refs.of_id(record.id);
+    let mut line = format!(
+        "Same branch `{}` as {named}, so this moved that record rather than filing another.",
+        record.branch.as_deref().unwrap_or_default()
+    );
+    if let Some(title) = title {
+        line.push_str(&format!(
+            " Its title stays {:?}, not {title:?}: send its `ref` with `title` to rename it.",
+            record.title
+        ));
+    }
+    if let Some(text) = answer["content"][0]["text"].as_str() {
+        answer["content"][0]["text"] = json!(format!("{line} {text}"));
+    }
+    if let Some(said) = answer["structuredContent"]["said"].as_str() {
+        answer["structuredContent"]["said"] = json!(format!("{line} {said}"));
+    }
+    if answer["structuredContent"].is_object() {
+        answer["structuredContent"]["met_by"] = json!("branch");
+    }
+    answer
 }
 
 // A branch noted before its pull request opened is the same record once the link comes.
@@ -676,6 +840,38 @@ fn stage_word(stage: RecordStage) -> &'static str {
         RecordStage::Merged => "merged",
         RecordStage::Solved => "solved",
         RecordStage::Discarded => "discarded",
+    }
+}
+
+// A record closed on a step still open says what the step may want, once, when it moves.
+fn step_left(task: &Task, refs: &Refs, record: &Record, stage: RecordStage) -> String {
+    if record.stage == stage || !matches!(stage, RecordStage::Merged | RecordStage::Discarded) {
+        return String::new();
+    }
+    let Some(step) = record
+        .step
+        .and_then(|one| task.step(one))
+        .filter(|one| one.open())
+    else {
+        return String::new();
+    };
+    let others_open = task
+        .records
+        .iter()
+        .any(|one| one.id != record.id && one.step == Some(step.id) && one.stage.open());
+    if others_open {
+        return String::new();
+    }
+    let at = format!("{:?} ({})", step.text, refs.of_id(step.id));
+    match stage {
+        RecordStage::Merged => format!(
+            " Its step {at} is still open: tick it with `task_edit_steps` if the merge was all \
+             it asked."
+        ),
+        _ => format!(
+            " Its step {at} is still open: discard or reword it if nothing replaces this {}.",
+            kind_said(record.kind)
+        ),
     }
 }
 

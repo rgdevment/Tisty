@@ -14,6 +14,7 @@ use super::super::{
     named_twice, opened, retold, room_for_a_notice, trail, twice_words, up_named, when, with_echo,
     wrapped, written_name, written_title, wrote,
 };
+use super::in_tables::{Celled, a_table_s_cells, in_a_table};
 
 // What the answer carries is what a reading back would bring, so it says so and saves the call.
 const READ_BACK_NOT_NEEDED: &str = " Its title, place and print are here: no need to read it back.";
@@ -80,6 +81,14 @@ pub(super) fn written_doc(
         ));
     }
 
+    let moved = tisty_core::docs::tags_on_their_line(&body);
+    let tags_moved = match moved.is_some() {
+        true => {
+            " Its tags went to their own line under the title, so they tag it without naming it."
+        }
+        false => "",
+    };
+    let body = moved.unwrap_or(body);
     let (folder, page_of) = where_it_lands(paths, &state, args)?;
     super::super::diary::may_start(&body)?;
     if super::super::ideas::is_sheet(&body) {
@@ -164,7 +173,7 @@ pub(super) fn written_doc(
     let held_by = page_of.and_then(|up| up_named(&state, up));
     Ok(told(
         format!(
-            "{}{READ_BACK_NOT_NEEDED}",
+            "{}{tags_moved}{READ_BACK_NOT_NEEDED}",
             match (&held_by, &where_at) {
                 (Some(named), _)
                     if matches!(named_there, tisty_core::docs::Naming::Wrote { .. }) =>
@@ -609,7 +618,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
                         match tisty_core::docs::speaks(&whole) {
                             Ok(()) => Some(whole),
                             Err(unsaid) => {
-                                why = Some(not_spoken(unsaid));
+                                why = Some(not_spoken(unsaid, &whole));
                                 None
                             }
                         }
@@ -1056,29 +1065,6 @@ fn under_a_heading(was: &str, under: &str, body: &str) -> Result<String, String>
     }
 }
 
-/// The table, numbered from 1, a passage sits inside without taking all of it.
-pub(super) fn in_a_table(body: &str, start: usize, end: usize) -> Option<usize> {
-    let end = start + body.get(start..end).map_or(0, |one| one.trim_end().len());
-    tisty_markdown::grid::shown(body)
-        .iter()
-        .position(|table| {
-            let whole_end = table.at.start + body[table.at.clone()].trim_end().len();
-            let inside = start >= table.at.start && end <= table.at.end;
-            let all_of_it = start <= table.at.start && end >= whole_end;
-            inside && !all_of_it
-        })
-        .map(|at| at + 1)
-}
-
-pub(super) fn a_table_s_cells(named: &str, nth: usize) -> Refused {
-    Refused::Tool(format!(
-        "that passage is inside table {nth} of {named}, so nothing was changed. A table's cells \
-         and rows change with `doc_edit_table` (`set`, `add_row`, `remove_row`, `rename_column` \
-         and the rest), which names them by row and column, so a row someone else just wrote is \
-         not written over. To replace the whole table, name all of it."
-    ))
-}
-
 fn heading_level(line: &str) -> Option<usize> {
     let marks = line.chars().take_while(|mark| *mark == '#').count();
     ((1..=6).contains(&marks) && line[marks..].starts_with([' ', '\t'])).then_some(marks)
@@ -1267,10 +1253,18 @@ pub(super) fn in_its_place(
              written. Read it again and name the passage."
         )));
     }
-    if let Some(nth) = in_a_table(&body, head.len(), body.len() - rest.len()) {
-        return Err(a_table_s_cells(&named, nth));
-    }
     let whole = format!("{head}{tail}{rest}");
+    if let Some(nth) = in_a_table(&body, head.len(), body.len() - rest.len()) {
+        return Err(a_table_s_cells(
+            &named,
+            &Celled {
+                doc: which,
+                before: &body,
+                after: &whole,
+                nth,
+            },
+        ));
+    }
 
     still_speaks(&body, &whole)?;
     super::super::ideas::keeps_every_idea(state, which, &body, &whole)?;
@@ -1407,7 +1401,8 @@ fn said_outline(body: &str) -> String {
 /// A fragment that speaks can still open or close a fence and leave the rest of the page unsaid.
 pub(super) fn still_speaks(before: &str, after: &str) -> Result<(), Refused> {
     if tisty_core::docs::speaks(before).is_ok() {
-        tisty_core::docs::speaks(after).map_err(|unsaid| Refused::Tool(not_spoken(unsaid)))?;
+        tisty_core::docs::speaks(after)
+            .map_err(|unsaid| Refused::Tool(not_spoken(unsaid, after)))?;
     }
     if tisty_core::docs::widgets_hold(before).is_ok() {
         tisty_core::docs::widgets_hold(after)
@@ -1417,7 +1412,7 @@ pub(super) fn still_speaks(before: &str, after: &str) -> Result<(), Refused> {
 }
 
 pub(in crate::mcp) fn keeps(body: &str) -> Result<(), Refused> {
-    tisty_core::docs::speaks(body).map_err(|unsaid| Refused::Tool(not_spoken(unsaid)))?;
+    tisty_core::docs::speaks(body).map_err(|unsaid| Refused::Tool(not_spoken(unsaid, body)))?;
     tisty_core::docs::widgets_hold(body).map_err(|wrong| Refused::Tool(not_a_widget(&wrong)))
 }
 
@@ -1427,8 +1422,27 @@ pub(super) fn not_a_widget(wrong: &str) -> String {
     )
 }
 
-pub(super) fn not_spoken(unsaid: &str) -> String {
+// An icon Tisty does not draw is named, with the names nearest to it, before the language is told.
+fn unknown_icons_said(body: &str) -> String {
+    use tisty_core::model::icon;
+    tisty_core::docs::unknown_icons(body)
+        .iter()
+        .map(
+            |name| match icon::near(name, icon::NEAR_AT_MOST).as_slice() {
+                [] => format!("No icon is called `{name}`. "),
+                near => format!("No icon is called `{name}`; near it: {}. ", near.join(", ")),
+            },
+        )
+        .collect()
+}
+
+pub(super) fn not_spoken(unsaid: &str, body: &str) -> String {
     format!(
-        "Tisty does not keep {unsaid} in its own words, so nothing was written. Send Tisty markdown: headings, lists, emphasis, links inline or by reference, footnotes, tables (aligned columns and all), fenced code with its language, and GitHub alerts written as a quote that opens with [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION]. Underline is ++words++; a pen is ==words==, or ==words=={{green}} for another colour of the palette (red, orange, amber, green, teal, blue, indigo, purple, pink, brown, gray); an icon is ::name:: or ::name hue::, named as `workspace_help` (`kind: \"markdown\"`, `topic: \"icons\"`) lists them; an attachment is named by its stamped name. An older Tisty's <u>, <mark> and icon span are turned into these on their way in; any other tag is refused. Maths goes between $ or $$, or in a fence saying `math`. A fence carries its language and, if you want, a name: ```rust title=\"src/walk.rs\", and the same for `mermaid`, `math` and `widget`, which the window draws with that name above them. A `widget` holds only HTML and CSS, fixed: no script, no handler, no link, button or form, and nothing from an address; it is drawn in the window's colours, and its classes `grid`, `stat`, `card`, `head`, `badge`, `list` and `box` already look like Tisty. An `.html` file attached to a document is a file like any other, shown as a card: nothing a document holds ever runs."
+        "{}Tisty does not keep {unsaid} in its own words, so nothing was written. Send Tisty markdown: headings, lists, emphasis, links inline or by reference, footnotes, tables (aligned columns and all), fenced code with its language, and GitHub alerts written as a quote that opens with [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION]. Underline is ++words++; a pen is ==words==, or ==words=={{green}} for another colour of the palette (red, orange, amber, green, teal, blue, indigo, purple, pink, brown, gray); an icon is ::name:: or ::name hue::, named as `workspace_help` (`kind: \"markdown\"`, `topic: \"icons/<family or word>\"`) lists them; an attachment is named by its stamped name. An older Tisty's <u>, <mark> and icon span are turned into these on their way in; any other tag is refused. Maths goes between $ or $$, or in a fence saying `math`. A fence carries its language and, if you want, a name: ```rust title=\"src/walk.rs\", and the same for `mermaid`, `math` and `widget`, which the window draws with that name above them. A `widget` holds only HTML and CSS, fixed: no script, no handler, no link, button or form, and nothing from an address; it is drawn in the window's colours, and its classes `grid`, `stat`, `card`, `head`, `badge`, `list` and `box` already look like Tisty. An `.html` file attached to a document is a file like any other, shown as a card: nothing a document holds ever runs.",
+        unknown_icons_said(body)
     )
 }
+
+#[cfg(test)]
+#[path = "writing_test.rs"]
+mod tests;

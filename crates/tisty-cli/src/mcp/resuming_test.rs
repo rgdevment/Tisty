@@ -36,6 +36,7 @@ fn pages_of_items_stamped_alike_walk_every_one_and_end() {
                 since: &since,
                 mine_too: true,
                 seen: Seen::new(),
+                heard: Default::default(),
             },
             &DeviceId("laptop".into()),
             "2026-11-11".parse().unwrap(),
@@ -256,6 +257,7 @@ fn asked_since<'a>(since: &'a Since, who: &str) -> (Asked<'a>, DeviceId) {
             since,
             mine_too: true,
             seen: Seen::new(),
+            heard: Default::default(),
         },
         DeviceId(who.into()),
     )
@@ -630,4 +632,115 @@ fn a_task_said_done_with_every_record_closed_or_said_not_doing_resumes_without_i
             moved.lines[0]
         );
     }
+}
+
+#[test]
+fn a_seen_mark_kept_before_pages_were_heard_still_reads_with_nothing_heard() {
+    // Which file a mark lives in follows a process-wide setting other tests move, so the shapes
+    // are read as the file reader reads them.
+    let old =
+        r#"{"seen":{"dev_a":["2026-11-11T10:00:00Z",3]},"at":"2026-11-11T10:05:00Z","whole":true}"#;
+    let read: Looked = serde_json::from_str(old).expect("the old shape still reads");
+
+    assert_eq!(read.seen["dev_a"], (at_of("2026-11-11T10:00:00Z"), 3));
+    assert!(read.heard.is_empty() && read.was_heard.is_empty());
+
+    let bare = r#"{"dev_a":["2026-11-11T10:00:00Z",3]}"#;
+    assert!(serde_json::from_str::<Looked>(bare).is_err());
+    let seen: Seen = serde_json::from_str(bare).expect("the first shape reads as a bare seen");
+    assert_eq!(seen["dev_a"].1, 3);
+}
+
+fn at_of(instant: &str) -> jiff::Timestamp {
+    instant.parse().unwrap()
+}
+
+// Two tasks, each with one step, then one write (a batch) that takes the step off `from`;
+// `to_other` says whether the same write also adds a step to `other`. Heard from another device.
+fn moved_by_taking_a_step_off(drop: bool, to_other: bool) -> String {
+    let phone = DeviceId("phone".into());
+    let (from, other) = (Ulid::generate(), Ulid::generate());
+    let (step, fresh, tx) = (Ulid::generate(), Ulid::generate(), Ulid::generate());
+    let mut log = Vec::new();
+    for (n, id) in [from, other].into_iter().enumerate() {
+        log.push(Event::new(
+            phone.clone(),
+            at(&format!("09:0{n}")),
+            Op::TaskAdd {
+                id,
+                d: TaskAdd::new("a task", "a0"),
+            },
+        ));
+    }
+    log.push(Event::new(
+        phone.clone(),
+        at("09:10"),
+        Op::StepAdd {
+            id: from,
+            d: tisty_core::event::StepAdd {
+                step,
+                text: "a step".into(),
+                order: "a0".into(),
+            },
+        },
+    ));
+    let off = match drop {
+        true => Op::StepDrop {
+            id: from,
+            d: tisty_core::event::StepDrop::new(step, "not needed"),
+        },
+        false => Op::StepRemove {
+            id: from,
+            d: tisty_core::event::StepRef { step },
+        },
+    };
+    let mut taken = Event::new(phone.clone(), at("10:00"), off);
+    taken.batch = Some(tx);
+    log.push(taken);
+    if to_other {
+        let mut added = Event::new(
+            phone,
+            at("10:00"),
+            Op::StepAdd {
+                id: other,
+                d: tisty_core::event::StepAdd {
+                    step: fresh,
+                    text: "a step".into(),
+                    order: "a0".into(),
+                },
+            },
+        );
+        added.batch = Some(tx);
+        log.push(added);
+    }
+    for (seq, event) in log.iter_mut().enumerate() {
+        event.seq = seq as u64;
+    }
+    let state = State::replay(&log);
+    let window = Window::read("2026-11-11T09:30:00Z", &jiff::tz::TimeZone::UTC).unwrap();
+    let since = Since::Asked(window);
+    let (asked, me) = asked_since(&since, "laptop");
+    let moved = moved_since(&state, &log, asked, &me, "2026-11-11".parse().unwrap());
+    let said = moved
+        .tasks
+        .iter()
+        .find(|one| one["id"] == from.to_string())
+        .unwrap_or_else(|| panic!("{:?}", moved.tasks));
+    said["moved"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn a_step_taken_off_in_the_write_that_adds_steps_to_another_task_was_handed_on() {
+    assert_eq!(moved_by_taking_a_step_off(false, true), "1 step handed on");
+}
+
+#[test]
+fn a_step_taken_off_alone_is_said_taken_off_not_dropped() {
+    assert_eq!(moved_by_taking_a_step_off(false, false), "1 step taken off");
+}
+
+#[test]
+fn a_step_dropped_is_still_said_dropped_even_beside_added_steps() {
+    assert_eq!(moved_by_taking_a_step_off(true, true), "1 step dropped");
+    assert_eq!(moved_by_taking_a_step_off(true, false), "1 step dropped");
 }

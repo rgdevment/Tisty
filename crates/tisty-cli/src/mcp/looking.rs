@@ -13,10 +13,10 @@ use super::lists;
 use super::mistaken::not_a_task_id;
 use super::pressing::{name_pressing, pressed, pressing, tallied};
 use super::resuming::{
-    Asked, LEFT_NAMED, LeftOff, MOVED_PAGE, MOVED_SHOWN, Moved, Since, Window, ended_task,
+    Asked, Heard, LEFT_NAMED, LeftOff, MOVED_PAGE, MOVED_SHOWN, Moved, Since, Window, ended_task,
     last_task, left_off, looks_now, moved_since, seen_whole, whose,
 };
-use super::task_reading::{Page, widened, window};
+use super::task_reading::{Label, Page, widened, window};
 use super::task_state::Stated;
 use super::unpathing::unpathed_body;
 use super::{Refused, hitch, named, opened, trail, when};
@@ -47,13 +47,14 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         (Some(_), None) => (&DOC_ONLY[..], "a `doc`"),
         (None, Some(_)) => (&TASK_ONLY[..], "a `task`"),
     };
-    if let Some(stray) = only.iter().find(|key| args.get(**key).is_some()) {
-        if *stray == "cursor" && text(args, "task").is_some() {
-            return Err(Refused::Tool(
-                "`cursor` on a task pages its trail: send it with `view: \"trail\"`. Nothing was read."
-                    .into(),
-            ));
-        }
+    if text(args, "task").is_some() {
+        sized(args)?;
+    }
+    let sized_here = |key: &str| text(args, "task").is_some() && SIZED.contains(&key);
+    if let Some(stray) = only
+        .iter()
+        .find(|key| args.get(**key).is_some() && !sized_here(key))
+    {
         return Err(Refused::Tool(format!(
             "`{stray}` is for reading {other}, so it goes with {other} id. Nothing was read."
         )));
@@ -62,6 +63,29 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         Some(said) => read_task(paths, args, said),
         None => super::papers::reading::read_doc(paths, args),
     }
+}
+
+// A task read is sized by `chars` and carried on by `cursor` only where it holds that much.
+const SIZED: [&str; 2] = ["chars", "cursor"];
+
+fn sized(args: &Value) -> Result<(), Refused> {
+    let full = args.get("full").and_then(Value::as_bool).unwrap_or(false);
+    let all = args.get("notes").and_then(Value::as_u64) == Some(0);
+    if args.get("cursor").is_some() && !all {
+        return Err(Refused::Tool(
+            "`cursor` on a task carries on a `notes: 0` read in parts; its trail pages with \
+             `view: \"trail\"`. Nothing was read."
+                .into(),
+        ));
+    }
+    if args.get("chars").is_some() && !full && !all {
+        return Err(Refused::Tool(format!(
+            "`chars` on a task sizes a `full: true` read or a `notes: 0` one, up to {}. Nothing \
+             was read.",
+            super::task_reading::ASKED_AT_MOST
+        )));
+    }
+    Ok(())
 }
 
 fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused> {
@@ -94,7 +118,8 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
         .find(|one| !READ_FIELDS.contains(&one.as_str()))
     {
         return Err(Refused::Tool(format!(
-            "`fields` has no {odd:?}: it takes {}. The page is `document`, the notes are `journal`.",
+            "`fields` has no {odd:?}. The notes are `journal`, the page `document`, the records \
+             `prs` and `issues`, the foot and its weights `said`; every key: {}.",
             READ_FIELDS.join(", ")
         )));
     }
@@ -239,10 +264,13 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
         .then(|| Stated::of(paths, &state, task, page.as_ref()));
     let journal: Vec<&tisty_core::model::LogEntry> = task.journal().collect();
     let after = stated.as_ref().and_then(Stated::after);
-    let notes = window(&journal, widened(args)?, after, kept_here, |one| {
-        one.by
+    let notes = window(&journal, widened(args)?, after, kept_here, |one| Label {
+        by: one
+            .by
             .as_ref()
-            .and_then(|by| whose(&state, by, one.via.as_deref(), store.device()))
+            .and_then(|by| whose(&state, by, one.via.as_deref(), one.at, store.device())),
+        step: None,
+        key: task.important(one.id).is_some(),
     });
     if wants("journal") {
         notes.structured(&mut whole);
@@ -396,7 +424,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let tags = counted_tags(&state);
 
     let log = store.read_all().map_err(hitch)?;
-    let head = log.iter().map(|one| one.timestamp).max();
+    let head = cursor_head(&log);
 
     let mut kept = serde_json::Map::new();
     kept.insert("lists".into(), json!(named));
@@ -512,6 +540,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         .or_else(|| left.seen.clone().map(Since::Seen))
         .or(left.at.map(Since::At));
     let mut seen = seen_whole(&log);
+    let mut heard = Heard::new();
     let mut whole = true;
     if let Some(since) = &since {
         let moved = moved_since(
@@ -521,18 +550,17 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 since,
                 mine_too: asked.is_some(),
                 seen: left.seen.clone().unwrap_or_default(),
+                heard: asked.map_or_else(|| left.heard.clone(), |_| Heard::new()),
             },
             store.device(),
             today,
         );
-        let by = match moved.by.is_empty() || asked.is_some() {
-            true => String::new(),
-            false => format!(
-                ", by {}",
-                moved.by.iter().cloned().collect::<Vec<_>>().join(" and ")
-            ),
-        };
-        let from = moved_from(asked, left.looked_at.or_else(|| since.latest()));
+        let by = moved_by(&moved, asked.is_some());
+        let from = moved_from(
+            asked,
+            left.looked_at.or_else(|| since.latest()),
+            &left.heard,
+        );
         let cut = moved.cut();
         whole = !cut;
         let shown = moved.page;
@@ -566,6 +594,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             }
         }
         seen = moved.seen;
+        heard = moved.heard;
     }
     if asked.is_none() {
         let newest = newest_docs(&state);
@@ -595,6 +624,9 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         if let Some(named) = name_pressing(&state, &pressing, open, today, &mut kept) {
             said.push(named);
         }
+        if let Some(waiting) = said_done_waiting(&state, &mut kept) {
+            said.push(waiting);
+        }
         if let Some((left, sheet)) = super::left_open::glance(&state) {
             said.push(left);
             kept.insert("closed_with_open_records".into(), sheet);
@@ -617,7 +649,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         said.push("Next time, what moved since this call comes with it as well.".to_string());
     }
     if asked.is_none() {
-        looks_now(paths, &seen, whole);
+        looks_now(paths, &seen, heard, whole);
     }
     if let Some(cursor) = kept.get("cursor").and_then(Value::as_str) {
         said.push(match cursor.contains('/') {
@@ -679,7 +711,33 @@ fn others_named(
 }
 
 // When what is listed moved: the day asked, the window a cursor holds, or since the last visit.
-fn moved_from(asked: Option<Window>, last: Option<jiff::Timestamp>) -> String {
+// A clock ahead stamps the future: a cursor past now would skip what is written meanwhile.
+fn cursor_head(log: &[tisty_core::Event]) -> Option<jiff::Timestamp> {
+    let now = jiff::Timestamp::now();
+    log.iter().map(|one| one.timestamp.min(now)).max()
+}
+
+fn moved_by(moved: &Moved, asked: bool) -> String {
+    match (asked, moved.by.is_empty()) {
+        (true, _) => ", yours included".to_string(),
+        (false, true) => String::new(),
+        (false, false) => format!(
+            ", by {}",
+            moved.by.iter().cloned().collect::<Vec<_>>().join(" and ")
+        ),
+    }
+}
+
+// A page an earlier look cut short left items before that look, still unread.
+fn moved_from(asked: Option<Window>, last: Option<jiff::Timestamp>, heard: &Heard) -> String {
+    let from = moved_since_when(asked, last);
+    match asked.is_none() && !heard.is_empty() {
+        true => format!("{from}, plus what an earlier page left unread"),
+        false => from,
+    }
+}
+
+fn moved_since_when(asked: Option<Window>, last: Option<jiff::Timestamp>) -> String {
     match (asked, last) {
         (Some(Window { day: Some(day), .. }), _) => format!("on {day}"),
         (
@@ -706,6 +764,21 @@ fn moved_from(asked: Option<Window>, last: Option<jiff::Timestamp>) -> String {
 
 // A page cut hands where the next starts; the last page hands the window's end, so what moved
 // after it comes with the next `since`.
+fn said_done_waiting(state: &State, kept: &mut serde_json::Map<String, Value>) -> Option<String> {
+    let waiting = state
+        .tasks
+        .values()
+        .filter(|one| one.is_open() && !one.folded() && one.resolved.is_some())
+        .count();
+    (waiting > 0).then(|| {
+        kept.insert("said_done_waiting".into(), json!(waiting));
+        format!(
+            "{waiting} task(s) said done or not doing wait for the person: `workspace_search` \
+             with `said_done: true` lists them."
+        )
+    })
+}
+
 fn window_cursor(window: Window, head: jiff::Timestamp, cut: Option<usize>) -> Option<String> {
     match (cut, window.to) {
         (Some(shown), _) => Some(window.next(head, shown)),
@@ -761,7 +834,7 @@ fn spoken(said: &[String]) -> String {
     all
 }
 
-const REPLAY: &str = "This was a replay: your seen-mark stays where it was.";
+const REPLAY: &str = "This was a replay: nothing was remembered, so your next call without `since` still tells what moved since your last call without it.";
 const NAMED_BY_TITLE: &str = "If the person named a task, `workspace_read` it by its title.";
 
 fn open_by_list(listed: &[(&str, usize)], (named, inbox): (&str, usize)) -> String {

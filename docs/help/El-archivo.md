@@ -36,7 +36,7 @@ La página se guarda con la tarea. Se lee, pero ya no se escribe. Vuelve si reab
 
 **Cómo decide Tisty**
 
-Una tarea es historia cuando volviste a ella a sumarle algo en más de tres momentos distintos.
+Una tarea es historia cuando volviste a ella a sumarle algo en más de tres momentos distintos, o cuando lleva bastante aunque se haya escrito de una vez: unas cien palabras, o un plan largo con sus enlaces.
 Sumarle algo es agregar pasos, notas o secciones.
 Una lista que armaste de una vez y solo fuiste marcando queda en el rastro.
 
@@ -76,6 +76,7 @@ Por qué una tarea guarda todo eso, y cuándo algo va mejor en un documento, est
 > [!CAUTION]
 > Solo se puede borrar lo que **ya está cerrado y se lee como rastro**.
 > Una historia solo se oculta. Para borrarla, muévela antes al rastro.
+> Una tarea con partes, y una rutina, tampoco se borran.
 > Al borrar desaparece de este equipo, y de tus otros equipos en la siguiente sincronización. No hay deshacer.
 
 Borrar y ocultar se hace de una tarea a la vez, desde su detalle o su fila.
