@@ -32,9 +32,7 @@ fn held_in(body: &str, data: &Path, also: Option<&Path>) -> Vec<Held> {
         if all.iter().any(|held| held.leaf == leaf) {
             continue;
         }
-        let at = tisty_core::attach::found(&one.target, data, also)
-            .ok()
-            .filter(|at| at.is_file());
+        let at = tisty_core::attach::found_within(&one.target, data, also);
         all.push(Held {
             label: one
                 .label
@@ -107,7 +105,7 @@ pub(super) fn of_note(paths: &Paths, body: &str, args: &Value) -> Result<Option<
         let Some(at) = &one.at else {
             entry["read"] = json!("missing");
             said.push(format!(
-                "{head}: not on this machine yet, so it cannot be read here; it may still be on its way from another device."
+                "{head}: it is not among the files Tisty keeps on this machine, so it cannot be read here; one still arriving from another device comes in a later read."
             ));
             files.push(entry);
             continue;

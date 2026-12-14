@@ -681,17 +681,13 @@ fn carried(
         if !one.starts_with("attachments/") {
             continue;
         }
-        let Ok(from) = crate::attach::found(&one, data, also) else {
+        let Some(from) = crate::attach::found_within(&one, data, also) else {
             left_behind(&mut taken.left, one);
             continue;
         };
         let Some(rest) = shelved(&from, &held, also) else {
             continue;
         };
-        if !from.is_file() {
-            left_behind(&mut taken.left, one);
-            continue;
-        }
         let at = folder.join("attachments").join(rest);
         if let Some(under) = at.parent() {
             std::fs::create_dir_all(under)?;

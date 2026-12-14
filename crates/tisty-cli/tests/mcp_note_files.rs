@@ -434,3 +434,57 @@ fn exporting_a_task_with_its_own_page_as_doc_is_refused_as_both() {
     assert!(why.contains("not both"), "{why}");
     assert_eq!(std::fs::read_dir(out.path()).unwrap().count(), 0);
 }
+
+#[test]
+fn a_note_pointing_outside_the_store_reads_and_exports_nothing() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Quarterly numbers" }),
+    );
+    let task = shown(&made)["id"].as_str().unwrap().to_string();
+    let secret = served.file("outside.txt", b"TOP SECRET");
+    let body = format!(
+        "![x](../../outside.txt) and ![y]({})",
+        secret.replace('\\', "/")
+    );
+    let said = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": body }),
+    );
+    let note = shown(&said)["note"].as_str().unwrap().to_string();
+
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": note }));
+
+    assert!(!read.to_string().contains("TOP SECRET"), "{read}");
+    for one in shown(&read)["files"].as_array().into_iter().flatten() {
+        assert_eq!(one["read"], json!("missing"), "{one}");
+    }
+    let out = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir())
+        .unwrap();
+    talk.call(
+        "file_transfer",
+        json!({ "action": "export_doc", "task": task, "path": out.path().to_string_lossy() }),
+    );
+    for one in walk(out.path()) {
+        assert_ne!(
+            std::fs::read_to_string(&one).unwrap_or_default(),
+            "TOP SECRET",
+            "{one:?}"
+        );
+    }
+}
+
+fn walk(at: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut all = Vec::new();
+    for one in std::fs::read_dir(at).unwrap().filter_map(Result::ok) {
+        if one.path().is_dir() {
+            all.extend(walk(&one.path()));
+        } else {
+            all.push(one.path());
+        }
+    }
+    all
+}
