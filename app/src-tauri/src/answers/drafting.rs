@@ -15,7 +15,7 @@ pub struct Drafts(PathBuf);
 
 impl Drafts {
     pub fn of(paths: &tisty_core::Paths) -> Self {
-        Self(paths.private().join("drafts"))
+        Self(paths.drafts())
     }
 }
 
