@@ -7,6 +7,7 @@ import {
   type LineKey,
   letterOf,
   lineKey,
+  lineKindAsked,
   menuClick,
   modKey,
   moveKey,
@@ -214,6 +215,18 @@ export const keysOn = (
     const block = blockLeft(range.startContainer);
     if (block) return void leftUnder(block);
     beside.slashed(rule);
+  };
+
+  // A task's titles are its sections, named only while they are shaped, so the keys for a title leave its page alone,
+  // and a section's name being shaped stays a name.
+  const kindAsked = (event: KeyboardEvent, kind: string) => {
+    const asked = SLASHED.find((one) => one.key === kind);
+    const look = page.documentElement.classList;
+    const titled = kind.startsWith("h");
+    if (!asked || look.contains("shaping") || (titled && look.contains("untitled"))) return;
+    event.preventDefault();
+    hands.settle?.();
+    beside.slashed(asked);
   };
 
   // Tab nests a list item under the one above and Shift+Tab takes it back out; in code it indents.
@@ -607,10 +620,14 @@ export const keysOn = (
       const at = empty ? sourceAt(hands.text(), ...across, writer.reckoned) : null;
       return at === null ? caret.laidAt(across) : caret.placeAt(at);
     }
+    const kind = lineKindAsked(event);
+    if (kind) return kindAsked(event, kind);
     if (!modKey(event) || event.altKey) return;
     if (event.key === "Enter") return broke(event);
     const named = `${event.shiftKey ? "shift " : ""}${letterOf(event)}`;
     if (named === "a") return choseAll(event);
+    // Ctrl+S goes on to the window, which keeps the words; what the page still holds is handed over first.
+    if (named === "s") return void hands.settle?.();
     if (named === "z" || named === "shift z" || named === "y") {
       event.preventDefault();
       // The caret moved by a step back or forward leaves no line behind, so a step it puts back empty stays.
