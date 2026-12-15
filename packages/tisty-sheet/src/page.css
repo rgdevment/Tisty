@@ -264,6 +264,14 @@ li.task:has(> .check[data-done="true"]) {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--tisty-soft) 60%, transparent);
 }
+/* A line-through reaches no inline-block, so a ticked item strikes none of its children. */
+li.task:has(> .check[data-done="true"]) > :is(ul, ol) {
+  display: inline-block;
+  width: 100%;
+  box-sizing: border-box;
+  vertical-align: top;
+  color: var(--tisty-ink);
+}
 mark,
 .cm-pen {
   background: var(--tisty-pen-yellow);
