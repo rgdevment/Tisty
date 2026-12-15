@@ -12,8 +12,8 @@ fn args() -> String {
 }
 
 // The engine's own keys would open its find bar over the window's buttons, reload the page or print it: Tisty answers Ctrl+F itself.
-// Only Windows reads this; copy, paste and the other editing keys stay the engine's.
-const BROWSER_KEYS: bool = false;
+// Only Windows reads this; editing keys stay the engine's, and a dev build keeps F12 for its tools.
+const BROWSER_KEYS: bool = cfg!(debug_assertions);
 
 pub fn cut_off(config: &mut tauri::Config) {
     for window in &mut config.app.windows {

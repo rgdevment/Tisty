@@ -44,15 +44,16 @@ fn every_window_the_config_opens_starts_its_engine_cut_off() {
 }
 
 #[test]
-fn no_window_lets_its_engine_answer_find_reload_or_print() {
+fn a_shipped_window_leaves_find_reload_and_print_to_tisty_and_a_dev_one_keeps_its_tools() {
     let mut config: tauri::Config =
         serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
 
     cut_off(&mut config);
 
     for window in &config.app.windows {
-        assert!(
-            !window.browser_accelerator_keys,
+        assert_eq!(
+            window.browser_accelerator_keys,
+            cfg!(debug_assertions),
             "{} would open the engine's find bar over the window's buttons",
             window.label
         );
