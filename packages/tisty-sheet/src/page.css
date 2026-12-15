@@ -718,6 +718,10 @@ img {
   border-radius: 12px;
   box-sizing: border-box;
 }
+/* A picture that did not come gives its place to the note that says why. */
+img[hidden] {
+  display: none;
+}
 hr {
   margin: 16px 0;
   border: 0;

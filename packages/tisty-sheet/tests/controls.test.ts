@@ -28,3 +28,9 @@ describe("the grip and the + beside a block", () => {
     expect(plus.right).toBeLessThanOrEqual(40);
   });
 });
+
+describe("a picture that did not come", () => {
+  it("is hidden whole, so only its note stays", () => {
+    expect(rule("img[hidden]")).toMatch(/display:\s*none/);
+  });
+});
