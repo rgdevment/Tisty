@@ -38,7 +38,7 @@ pub fn from_text(text: &str) -> Option<String> {
         (said != even).then_some(said)
     });
     let base = said.clone().unwrap_or_else(|| plain::even(text));
-    let landed = breaks::unbroken(&spaces::spaced_back(&base));
+    let landed = written::unscripted(&breaks::unbroken(&spaces::spaced_back(&base)));
     (said.is_some() || landed != base).then_some(landed)
 }
 

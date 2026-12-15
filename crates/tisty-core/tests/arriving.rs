@@ -924,3 +924,18 @@ fn many_empty_tags_apart_and_a_dateline_in_a_file_stay_in_their_place() {
     assert!(!made.contains("date:"), "{made:?}");
     assert!(made.starts_with("Antes"), "{made:?}");
 }
+
+#[test]
+fn a_link_that_runs_a_script_pasted_as_plain_text_arrives_as_its_words() {
+    let made =
+        tisty_core::arriving::from_text("Ver [x **y**](javascript:alert(1)) y [ok](https://e.com)");
+    assert_eq!(made.as_deref(), Some("Ver x **y** y [ok](https://e.com)"));
+    let made =
+        tisty_core::arriving::from_text("Un [r][d] y <vbscript:x>\n\n[d]: javascript:void(0)\n");
+    let made = made.expect("a script link is mended");
+    assert!(
+        !made.contains("script:x>") && !made.contains("javascript"),
+        "{made:?}"
+    );
+    assert_eq!(tisty_core::arriving::from_text("`[c](javascript:c)`"), None);
+}
