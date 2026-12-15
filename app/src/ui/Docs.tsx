@@ -74,6 +74,7 @@ import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
 import { civilDay, type Dated, dayIn, longDay, shownDay } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
+import { type DocReach, useDocReach } from "./editorReach";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
 import Modal from "./Modal";
@@ -927,6 +928,16 @@ export default function Docs({
     if (beside) setShown(true);
   };
 
+  const turnSheets = (on: boolean) => {
+    if (on) keptBeside();
+    reshape((now) => withSheets(on ? now : withLandscape(now, false), on));
+  };
+
+  const turnLandscape = (turned: boolean) => {
+    if (sheets) keptBeside();
+    reshape((now) => withLandscape(now, turned));
+  };
+
   const resize = (paper: Paper) => {
     if (!open) return;
     if (sheets) keptBeside();
@@ -962,6 +973,19 @@ export default function Docs({
   const measure = useMeasure(open?.id);
   const widensHere =
     !onNotes && !inDiary && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
+  const docReachNow = useRef<() => DocReach | null>(() => null);
+  docReachNow.current = () =>
+    open && !onNotes && !inDiary && !agentShown
+      ? {
+          id: open.id,
+          history: past.show,
+          design: dressIn && { now: design, set: dressIn },
+          sheets: laidHere ? undefined : { on: sheets, set: (on) => turnSheets(on) },
+          landscape: laidHere || !sheets ? undefined : { on: landscape, set: turnLandscape },
+          widens: widensHere,
+        }
+      : null;
+  useDocReach(docReachNow);
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
@@ -1416,22 +1440,8 @@ export default function Docs({
           onLeaf={resize}
           sheets={sheets}
           landscape={landscape}
-          onSheets={
-            laidHere
-              ? undefined
-              : (on) => {
-                  if (on) keptBeside();
-                  reshape((now) => withSheets(on ? now : withLandscape(now, false), on));
-                }
-          }
-          onLandscape={
-            laidHere
-              ? undefined
-              : (turned) => {
-                  if (sheets) keptBeside();
-                  reshape((now) => withLandscape(now, turned));
-                }
-          }
+          onSheets={laidHere ? undefined : turnSheets}
+          onLandscape={laidHere ? undefined : turnLandscape}
           design={design}
           onDesign={dressIn}
           measure={measure}

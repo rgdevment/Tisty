@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fenced, nameOf, STARTS, startOf } from "tisty-diagrams/read";
 import type { Asked } from "tisty-editor/edit";
 import { known } from "tisty-editor/read";
@@ -20,6 +20,22 @@ export type Picked = {
   readonly file?: string;
   readonly before?: string;
   readonly whole?: string;
+};
+
+const WALKS: Record<string, (at: number, many: number) => number> = {
+  ArrowDown: (at, many) => (at + 1) % many,
+  ArrowUp: (at, many) => (at - 1 + many) % many,
+  Home: () => 0,
+  End: (_, many) => many - 1,
+};
+
+const walked = (event: React.KeyboardEvent<HTMLElement>) => {
+  const walk = WALKS[event.key];
+  if (!walk) return;
+  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+  const at = items.indexOf(event.target as HTMLElement);
+  event.preventDefault();
+  items[walk(Math.max(at, 0), items.length)]?.focus();
 };
 
 // The icons keep the room they have everywhere else, so they read the same here as in a list or a folder.
@@ -67,6 +83,16 @@ export default function Picking({
     ...(below ? { top: at.y + 6 } : { bottom: Math.max(8, window.innerHeight - at.y + 24) }),
   };
   const making = useRef(false);
+  const starts = useRef<HTMLDivElement>(null);
+  const drawing = kind === "diagram" && !finding;
+  useEffect(() => {
+    if (!drawing) return;
+    const came = document.activeElement as HTMLElement | null;
+    starts.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    return () => {
+      if (!document.activeElement || document.activeElement === document.body) came?.focus?.();
+    };
+  }, [drawing]);
   const told = useRef({ onLost, onError });
   told.current = { onLost, onError };
   const done = (text?: string): boolean => {
@@ -164,13 +190,19 @@ export default function Picking({
           />
         )}
         {kind === "diagram" && !finding && (
-          <div role="menu" aria-label={t("newDiagram")} className="flex flex-col">
+          <div
+            role="menu"
+            aria-label={t("newDiagram")}
+            className="flex flex-col"
+            ref={starts}
+            onKeyDown={walked}
+          >
             {STARTS.map((one) => (
               <button
                 key={one}
                 type="button"
                 role="menuitem"
-                className="rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-hover"
+                className="rounded-md px-2.5 py-1.5 text-left text-[13px] outline-none hover:bg-hover focus-visible:bg-hover"
                 onClick={() => {
                   const source = startOf(one, locale());
                   const write = () => landed(fenced(source), "choiceLost");
@@ -184,7 +216,7 @@ export default function Picking({
             <button
               type="button"
               role="menuitem"
-              className="mt-1 rounded-md border-t border-hair px-2.5 py-1.5 text-left text-[13px] hover:bg-hover"
+              className="mt-1 rounded-md border-t border-hair px-2.5 py-1.5 text-left text-[13px] outline-none hover:bg-hover focus-visible:bg-hover"
               onClick={() => setFinding(true)}
             >
               {t("diagramExisting")}

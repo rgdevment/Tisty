@@ -580,4 +580,76 @@ const boxes = [
   },
 ];
 
-export const SHEET_BATTERY = [...boxes, ...tasks, ...views];
+const reachWords = "# T\n\nalpha beta\n";
+
+const acted = async ({ page, frame }, key) => {
+  await settled(frame);
+  await page.evaluate((one) => window.engines.act(one), key);
+  await page.waitForTimeout(300);
+};
+
+const palette = [
+  {
+    name: "paletteBoldWrapsTheChosenWord",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "format-bold");
+    },
+    want: "# T\n\nalpha **beta**\n",
+  },
+  {
+    name: "paletteHighlightMarksTheChosenWord",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "pen-yellow");
+    },
+    want: "# T\n\nalpha ==beta==\n",
+  },
+  {
+    name: "paletteBoldTwiceTakesItOff",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "format-bold");
+      await acted(hands, "format-bold");
+    },
+    want: reachWords,
+  },
+  {
+    name: "paletteBoldLeavesTheKeysWritingInThePage",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "format-bold");
+      await hands.typed("Z");
+    },
+    want: /^# T\n\nalpha .*Z.*\n$/,
+  },
+  {
+    name: "paletteHeadingInsertedAtTheCaret",
+    doc: AFTER_FIN,
+    run: async (hands) => {
+      await hands.clickAt("Fin");
+      await hands.press("Enter");
+      await acted(hands, "insert-h1");
+      await hands.typed("Dos");
+    },
+    want: "# T\n\nFin\n\n# Dos\n",
+  },
+  {
+    name: "paletteSearchFindsBoldInSpanishWithOrWithoutAccents",
+    doc: reachWords,
+    run: async ({ page, frame }) => {
+      await settled(frame);
+      for (const asked of ["negrita", "NEGRITA", "Négrita"]) {
+        const keys = await page.evaluate((one) => window.engines.reachedBy(one), asked);
+        if (!keys.includes("format-bold")) throw new Error(`"${asked}" found ${keys.join(", ")}, not format-bold`);
+      }
+    },
+    want: reachWords,
+  },
+];
+
+export const SHEET_BATTERY = [...boxes, ...tasks, ...views, ...palette];
