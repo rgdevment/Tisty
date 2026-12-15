@@ -1044,6 +1044,7 @@ export default function Docs({
                 <Sheet
                   sheet={sheetOf}
                   design={design}
+                  lang={own?.lang}
                   onPage={(page) => {
                     drawn.current = page;
                   }}
