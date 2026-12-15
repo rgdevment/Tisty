@@ -28,7 +28,6 @@ mod written;
 pub use html::{from_html, from_pasted_html};
 pub use plain::from_plain;
 pub use word::{WORD_AT_MOST, Word, from_word};
-pub(crate) use written::{apart, displayed};
 
 /// Plain text from a clipboard in Tisty's words, or `None` when it already reads as it should.
 pub fn from_text(text: &str) -> Option<String> {
@@ -161,14 +160,13 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
 
     let mut out: Vec<String> = Vec::new();
     let mut fence: Option<String> = None;
-    let lines: Vec<&str> = body.lines().collect();
-    let maths = displayed(body);
+    let maths = written::maths_of(body);
+    let mut from = 0;
 
-    for (at, line) in lines.into_iter().enumerate() {
-        if maths.get(at).copied().unwrap_or(false) && fence.is_none() {
-            out.push(line.to_string());
-            continue;
-        }
+    for whole_line in body.split_inclusive('\n') {
+        let line = whole_line.trim_end_matches('\n');
+        let at = from;
+        from += whole_line.len();
         if let Some(open) = &fence {
             if line.trim_start().starts_with(open.as_str()) {
                 fence = None;
@@ -181,7 +179,7 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
             out.push(line.to_string());
             continue;
         }
-        let named = mended(line);
+        let named = mended(line, at, &maths);
         if named.is_some() {
             note("a colour or an icon Tisty does not have", &mut said);
         }
@@ -193,13 +191,12 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
     let mut walked = String::with_capacity(whole.len());
     let mut fenced: Option<String> = None;
     let mut aside = false;
-    let maths = displayed(&whole);
-    for (at, line) in whole.split_inclusive('\n').enumerate() {
+    let maths = written::maths_of(&whole);
+    let mut from = 0;
+    for line in whole.split_inclusive('\n') {
         let bare = line.trim_end_matches('\n');
-        if maths.get(at).copied().unwrap_or(false) && fenced.is_none() {
-            walked.push_str(line);
-            continue;
-        }
+        let at = from;
+        from += line.len();
         if let Some(open) = &fenced {
             if bare.trim_start().starts_with(open.as_str()) {
                 fenced = None;
@@ -213,9 +210,10 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
             continue;
         }
         for (kept, part) in crate::docs::commented(bare, &mut aside) {
+            let start = at + (part.as_ptr() as usize - bare.as_ptr() as usize);
             match kept {
                 true => walked.push_str(part),
-                false => walked.push_str(&plainer(part, &mut said, &mut note)),
+                false => walked.push_str(&plainer(part, start, &maths, &mut said, &mut note)),
             }
         }
         if line.ends_with('\n') {
@@ -237,10 +235,12 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
 
 fn plainer(
     line: &str,
+    from: usize,
+    maths: &[std::ops::Range<usize>],
     said: &mut Vec<&'static str>,
     note: &mut impl FnMut(&'static str, &mut Vec<&'static str>),
 ) -> String {
-    apart(line)
+    written::apart(line, from, maths)
         .into_iter()
         .map(|(coded, part)| match coded {
             true => part.to_string(),
@@ -250,9 +250,9 @@ fn plainer(
 }
 
 // Outside code, a stray pen colour or icon becomes what the language can say instead.
-fn mended(line: &str) -> Option<String> {
+fn mended(line: &str, from: usize, maths: &[std::ops::Range<usize>]) -> Option<String> {
     let mut changed = false;
-    let said: String = apart(line)
+    let said: String = written::apart(line, from, maths)
         .into_iter()
         .map(|(coded, part)| {
             if coded {

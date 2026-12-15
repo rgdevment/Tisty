@@ -11,7 +11,7 @@ const UNSAID: &str = "HTML with nothing markdown can say";
 
 /// Each block of HTML said by `from_html`, and a `<details>` the reader already folded written as the language folds.
 pub(super) fn converted(body: &str, said: &mut Vec<&'static str>) -> String {
-    let doc = tisty_markdown::read(body);
+    let doc = tisty_markdown::read_with_maths(body);
     let mut edits = Edits::new();
     gathered(doc.blocks(), body, &mut edits);
     for (at, one) in &edits {
@@ -26,7 +26,7 @@ pub(super) fn converted(body: &str, said: &mut Vec<&'static str>) -> String {
 
 /// A link whose destination runs something arrives as its words, and its definition goes.
 pub(super) fn unscripted(body: &str) -> String {
-    let doc = tisty_markdown::read(body);
+    let doc = tisty_markdown::read_with_maths(body);
     let mut edits = Edits::new();
     scripted(doc.blocks(), body, &mut edits);
     let defined = edits.iter().any(|(_, one)| one.is_empty());
@@ -37,152 +37,59 @@ pub(super) fn unscripted(body: &str) -> String {
     }
 }
 
-/// A line cut into what is left as written, code and maths, and the words around them.
-pub(crate) fn apart(line: &str) -> Vec<(bool, &str)> {
+/// Where the reader finds maths, inline or in a block, read with maths even where this build draws none.
+pub(super) fn maths_of(text: &str) -> Vec<Range<usize>> {
+    fn walked(blocks: &[Block], out: &mut Vec<Range<usize>>) {
+        for block in blocks {
+            out.extend(
+                block
+                    .spans
+                    .iter()
+                    .filter(|span| span.mark == Mark::Math)
+                    .map(|span| span.at.clone()),
+            );
+            walked(&block.inner, out);
+        }
+    }
+    let mut out = Vec::new();
+    walked(tisty_markdown::read_with_maths(text).blocks(), &mut out);
+    out.sort_by_key(|one| one.start);
+    out
+}
+
+/// A line that starts at `from` in its text, cut into what is left as written, code and maths, and the words around them.
+pub(super) fn apart<'a>(
+    line: &'a str,
+    from: usize,
+    maths: &[Range<usize>],
+) -> Vec<(bool, &'a str)> {
     let mut out = Vec::new();
     for (coded, part) in super::spans(line) {
         if coded {
             out.push((true, part));
             continue;
         }
-        let mut from = 0;
-        for one in formulas(part) {
-            if from < one.start {
-                out.push((false, &part[from..one.start]));
-            }
-            out.push((true, &part[one.clone()]));
-            from = one.end;
-        }
-        if from < part.len() {
-            out.push((false, &part[from..]));
-        }
-    }
-    out
-}
-
-/// The lines of `body` inside a `$$` block: two `$$` lines the reader keeps in one paragraph.
-pub(crate) fn displayed(body: &str) -> Vec<bool> {
-    let starts: Vec<usize> = std::iter::once(0)
-        .chain(body.match_indices('\n').map(|(at, _)| at + 1))
-        .collect();
-    let lines: Vec<&str> = body.lines().collect();
-    let mut inside = vec![false; lines.len()];
-    if !lines.iter().any(|one| one.trim() == "$$") {
-        return inside;
-    }
-    let line_of = |at: usize| starts.partition_point(|one| *one <= at).saturating_sub(1);
-    let mut paragraphs = Vec::new();
-    said_as_paragraphs(tisty_markdown::read(body).blocks(), &mut paragraphs);
-    for at in paragraphs {
-        let (first, last) = (line_of(at.start), line_of(at.end.saturating_sub(1)));
-        let mut open = None;
-        for line in first..=last.min(lines.len().saturating_sub(1)) {
-            if lines[line].trim() != "$$" {
-                // A `$$` inside the block shuts the formula there, and the rest is words.
-                if lines[line].contains("$$") {
-                    open = None;
-                }
-                continue;
-            }
-            match open.take() {
-                Some(from) => inside[from..=line].fill(true),
-                None => open = Some(line),
-            }
-        }
-    }
-    inside
-}
-
-/// Where `text` writes maths, block or inline, as `displayed` and `formulas` read it.
-pub(super) fn maths_of(text: &str) -> Vec<Range<usize>> {
-    let shown = displayed(text);
-    let mut out = Vec::new();
-    let mut at = 0;
-    for (n, line) in text.split_inclusive('\n').enumerate() {
-        let bare = line.trim_end_matches('\n');
-        if shown.get(n).copied().unwrap_or(false) {
-            out.push(at..at + bare.len());
-        } else {
-            for (kept, part) in apart(bare) {
-                if kept && part.starts_with('$') {
-                    let from = at + (part.as_ptr() as usize - bare.as_ptr() as usize);
-                    out.push(from..from + part.len());
-                }
-            }
-        }
-        at += line.len();
-    }
-    out
-}
-
-fn said_as_paragraphs(blocks: &[Block], out: &mut Vec<Range<usize>>) {
-    for block in blocks {
-        if block.kind == Kind::Paragraph {
-            out.push(block.at.clone());
-        }
-        said_as_paragraphs(&block.inner, out);
-    }
-}
-
-/// Maths shut on its line, never wider than the reader's: the next run of dollars shuts it, braces paired.
-pub(crate) fn formulas(line: &str) -> Vec<std::ops::Range<usize>> {
-    let bytes = line.as_bytes();
-    let escaped = |at: usize| {
-        bytes[..at]
+        let start = from + (part.as_ptr() as usize - line.as_ptr() as usize);
+        let end = start + part.len();
+        let mut at = 0;
+        for one in maths
             .iter()
-            .rev()
-            .take_while(|one| **one == b'\\')
-            .count()
-            % 2
-            == 1
-    };
-    let run = |at: usize| bytes[at..].iter().take_while(|one| **one == b'$').count();
-    let next = |from: usize| (from..bytes.len()).find(|at| bytes[*at] == b'$' && !escaped(*at));
-    let mut found = Vec::new();
-    let mut at = next(0);
-    while let Some(open) = at {
-        let wide = run(open);
-        let opens = wide <= 2
-            && bytes
-                .get(open + wide)
-                .is_some_and(|one| !one.is_ascii_whitespace());
-        let Some(shut) = next(open + wide).filter(|_| opens) else {
-            at = next(open + wide);
-            continue;
-        };
-        let many = run(shut);
-        let fits = many == wide
-            && !bytes[shut - 1].is_ascii_whitespace()
-            && !bytes
-                .get(shut + many)
-                .is_some_and(|one| one.is_ascii_digit())
-            && braced(&line[open + wide..shut]);
-        match fits {
-            true => {
-                found.push(open..shut + many);
-                at = next(shut + many);
+            .filter(|one| one.start < end && start < one.end)
+        {
+            let (shut_from, shut_to) = (one.start.max(start) - start, one.end.min(end) - start);
+            if at < shut_from {
+                out.push((false, &part[at..shut_from]));
             }
-            false => at = Some(shut),
+            if at < shut_to {
+                out.push((true, &part[at.max(shut_from)..shut_to]));
+            }
+            at = at.max(shut_to);
+        }
+        if at < part.len() {
+            out.push((false, &part[at..]));
         }
     }
-    found
-}
-
-fn braced(said: &str) -> bool {
-    let mut depth = 0usize;
-    let mut chars = said.chars();
-    while let Some(one) = chars.next() {
-        match one {
-            '\\' => {
-                chars.next();
-            }
-            '{' => depth += 1,
-            '}' if depth == 0 => return false,
-            '}' => depth -= 1,
-            _ => {}
-        }
-    }
-    depth == 0
+    out
 }
 
 fn edited(text: &str, mut edits: Edits) -> String {
@@ -456,7 +363,3 @@ fn worded(link: &str) -> String {
     }
     link.to_string()
 }
-
-#[cfg(test)]
-#[path = "arriving_written_test.rs"]
-mod tests;

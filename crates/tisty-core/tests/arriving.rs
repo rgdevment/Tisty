@@ -767,7 +767,25 @@ fn a_formula_with_tags_inside_is_left_as_written() {
         let made = tidied(said);
         assert_eq!(made.body, said);
         assert!(made.changed.is_empty(), "{said:?}: {:?}", made.changed);
-        assert_eq!(speaks(said), Ok(()), "{said:?}");
+        assert_eq!(tisty_core::arriving::arrived(said).body, said);
+        assert!(speaks(said).is_err(), "{said:?}");
+    }
+}
+
+#[test]
+fn speaks_reads_a_tag_in_a_formula_as_html_as_it_always_did() {
+    for said in [
+        "x <!-- $a --> <script>alert(1)</script>$b",
+        "<u>\n$a <img src=x onerror=alert(1)> <script>alert(1)</script> b$",
+        "$a\nb$x <kbd>k</kbd> y$",
+        "$$a$<kbd>k</kbd>$",
+        "$$\na $ <kbd>k</kbd>\n$$",
+        "<http://x/$a> <script>alert(1)</script>$c",
+        "[t](u \"a$b\") <kbd>k</kbd> c$d",
+        "| a | b |\n|---|---|\n| $a | <kbd>k</kbd> | b$ |",
+        "$a<script>alert(1)</script>$",
+    ] {
+        assert_eq!(speaks(said), Err("HTML"), "{said:?}");
     }
 }
 
@@ -974,4 +992,55 @@ fn a_break_inside_a_formula_is_part_of_the_formula() {
     let mixed = tidied("$a<br>b$ y <div>x</div> y c<br>d\n").body;
     assert!(mixed.starts_with("$a<br>b$"), "{mixed:?}");
     assert!(mixed.contains("c\\\nd"), "{mixed:?}");
+}
+
+fn read_as_maths(text: &str) -> Vec<String> {
+    fn walked(blocks: &[tisty_markdown::Block], text: &str, out: &mut Vec<String>) {
+        for block in blocks {
+            out.extend(
+                block
+                    .spans
+                    .iter()
+                    .filter(|span| span.mark == tisty_markdown::Mark::Math)
+                    .map(|span| text[span.at.clone()].to_string()),
+            );
+            walked(&block.inner, text, out);
+        }
+    }
+    let mut out = Vec::new();
+    walked(
+        tisty_markdown::read_with_maths(text).blocks(),
+        text,
+        &mut out,
+    );
+    out
+}
+
+#[test]
+fn a_formula_arrives_where_the_reader_reads_one_and_html_beside_it_is_said() {
+    for said in [
+        "$a\nb$x <kbd>k</kbd> y$\n",
+        "$$a$<kbd>k</kbd>$\n",
+        "$$\na $ <kbd>k</kbd>\n$$\n",
+        "Una $a<b>c</b>$ y <b>d</b>\n",
+    ] {
+        let maths = read_as_maths(said);
+        let pasted = tisty_core::arriving::from_text(said).unwrap_or_else(|| said.to_string());
+        for formula in &maths {
+            assert!(
+                pasted.contains(formula.as_str()),
+                "{said:?}: {formula:?} lost in {pasted:?}"
+            );
+        }
+        for made in [tisty_core::arriving::arrived(said).body, tidied(said).body] {
+            for formula in &maths {
+                assert!(
+                    made.contains(formula.as_str()),
+                    "{said:?}: {formula:?} lost in {made:?}"
+                );
+            }
+            assert!(!made.contains("<kbd>"), "{said:?}: {made:?}");
+        }
+    }
+    assert_eq!(read_as_maths("Una $a<b>c</b>$ y <b>d</b>"), ["$a<b>c</b>$"]);
 }
