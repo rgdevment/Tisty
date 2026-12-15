@@ -32,7 +32,8 @@ describe("the steps the bench composes Hangul with", () => {
   it("leave the last syllable open, as the method does until the next key", async () => {
     const { hangulSteps } = await import(IME);
 
-    expect(grown(hangulSteps("한글")).at(-1)).toBe("글");
+    const words = grown(hangulSteps("한글"));
+    expect(words[words.length - 1]).toBe("글");
     expect(hangulSteps("한글").filter((one: { commit?: string }) => one.commit)).toHaveLength(1);
   });
 
