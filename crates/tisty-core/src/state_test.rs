@@ -5483,3 +5483,36 @@ fn cjk_task_titles_are_found_by_korean_japanese_chinese_and_mixed_words() {
         assert_eq!(found, vec![ids[at]], "{asked}");
     }
 }
+
+#[test]
+fn task_titles_fold_width_forms_but_keep_circled_digits_and_voiced_kana_apart() {
+    let mut state = State::default();
+    let titles = ["ＡＰＩ ｶﾞ", "① café", "ハンバーガー 한국어"];
+    let ids: Vec<TaskId> = titles
+        .iter()
+        .enumerate()
+        .map(|(n, title)| {
+            let id = ulid::Ulid::generate();
+            state.apply(&ev(n as i64, "a", add(id, title)));
+            id
+        })
+        .collect();
+
+    for (asked, want) in [
+        ("api", vec![0]),
+        ("1", vec![]),
+        ("カ", vec![]),
+        ("パン", vec![]),
+        ("ガ", vec![2, 0]),
+        ("하", vec![2]),
+        ("cafe", vec![1]),
+    ] {
+        let found: Vec<TaskId> = state
+            .search(asked, crate::view::Scope::Either)
+            .iter()
+            .map(|one| one.id)
+            .collect();
+        let want: Vec<TaskId> = want.into_iter().map(|at: usize| ids[at]).collect();
+        assert_eq!(found, want, "{asked}");
+    }
+}
