@@ -19,8 +19,12 @@ import { recorded, type Writer } from "./pageWriter";
 
 // What the rest of the window reads of the page catches up once the keys rest, not on each one.
 const RESTED_MS = 250;
+// A task's page is dressed again whole only once the hands pause, so a slow typist's next key rarely meets that drawing.
+const DRESSED_RESTED_MS = 1000;
 const NEAR_PATIENCE_MS = 3000;
 const COMPOSING_PATIENCE_MS = 10_000;
+// A whole drawing that never lands, as one dropped on the way, stops holding the next one back.
+const LANDING_PATIENCE_MS = 2000;
 
 const answered = <T>(asked: Promise<T>, within: number): Promise<T | null> =>
   new Promise((done) => {
@@ -59,7 +63,30 @@ export const layingOn = (
   let catching: ReturnType<typeof setTimeout> | undefined;
   let drawing = 0;
   let asked: string | null = null;
+  // When the whole drawing on its way was asked; keys meanwhile wait for it and are drawn after it, once.
+  let wholeAt: number | null = null;
+  let patching = false;
   const holding = holdingOn(page);
+
+  // A task's page is dressed with its hints and buttons, which only a whole drawing lays again.
+  const dressedWhole = () => page.documentElement.classList.contains("untitled");
+
+  const wholeAsked = (forced = false) => {
+    const now = performance.now();
+    if (!forced && wholeAt !== null && now - wholeAt < LANDING_PATIENCE_MS) return;
+    wholeAt = now;
+    asked = hands.text();
+    hands.redraw(asked);
+  };
+
+  const drawnLaid = (laid: readonly Element[]) => {
+    patching = true;
+    try {
+      drawn(laid);
+    } finally {
+      patching = false;
+    }
+  };
 
   const reckonedOf = (text: string, unit: number): Reckoned => {
     if (writer.reckoned?.text === text) return writer.reckoned;
@@ -71,8 +98,14 @@ export const layingOn = (
     writer.reckoned = null;
     writer.whole = true;
     holding.before(change);
-    asked = hands.text();
-    return hands.redraw(asked);
+    wholeAsked();
+  };
+
+  /** Whatever the page shows that cannot be read back is drawn whole, never while another whole drawing is on its way. */
+  const drawnWhole = () => {
+    writer.reckoned = null;
+    writer.whole = true;
+    wholeAsked();
   };
 
   const told = () => {
@@ -141,7 +174,7 @@ export const layingOn = (
     hands.dressed(sheet, laid);
     opened(page, laid);
     rested(now);
-    if (hands.text() === now) drawn(laid);
+    if (hands.text() === now) drawnLaid(laid);
   };
 
   // The page already shows what the browser wrote: a block the core draws alike only takes its places.
@@ -179,12 +212,12 @@ export const layingOn = (
       }
       hands.dressed(sheet, taken);
       opened(page, taken);
-      drawn(taken);
+      drawnLaid(taken);
     }
     rested(now);
   };
 
-  const caughtUp = (upTo = hands.text()) => {
+  const caughtUp = (upTo = hands.text(), resting = false) => {
     clearTimeout(catching);
     const known = behind;
     behind = null;
@@ -192,6 +225,11 @@ export const layingOn = (
     // Keys that undid each other leave the text the core holds, and its check with it.
     if (known.text === upTo) {
       if (writer.reckoned?.text === upTo) writer.reckoned = known;
+      return;
+    }
+    // A task's page is dressed whole: once its keys rest it is drawn whole, and a slow key's own drawing does it too.
+    if (dressedWhole()) {
+      if (resting) restedWhole();
       return;
     }
     unlaid += 1;
@@ -216,7 +254,19 @@ export const layingOn = (
     };
     rested(now);
     clearTimeout(catching);
-    catching = setTimeout(caughtUp, RESTED_MS);
+    const wait = dressedWhole() ? DRESSED_RESTED_MS : RESTED_MS;
+    catching = setTimeout(() => caughtUp(hands.text(), true), wait);
+  };
+
+  // The page already shows the words, so the caret is laid again where it stands in them, and nothing moved.
+  const restedWhole = () => {
+    const stood = caret.caretSpan();
+    if (stood) {
+      const chosenFrom = stood.from === stood.to ? undefined : stood.from;
+      writer.kept = { node: page.body, offset: -1, at: stood.to, chosenFrom };
+    }
+    holding.before({ from: Number.MAX_SAFE_INTEGER, removed: 0, by: 0 });
+    drawnWhole();
   };
 
   const idle = () => drawing === 0;
@@ -228,8 +278,7 @@ export const layingOn = (
     writer.reckoned = null;
     writer.whole = true;
     try {
-      asked = hands.text();
-      hands.redraw(asked);
+      wholeAsked(true);
     } catch (again) {
       reported(again);
     }
@@ -237,8 +286,7 @@ export const layingOn = (
 
   // Each change is laid in turn: the core draws again the blocks around it and only those change on the page.
   const laidOut = (was: string, now: string, asked: Edit) => {
-    // A task's page is small and dressed with its hints and buttons, which only a whole drawing lays again.
-    if (page.documentElement.classList.contains("untitled")) writer.whole = true;
+    if (dressedWhole()) writer.whole = true;
     // A page left with nothing written waits at its title, which only a whole drawing lays.
     if (!now.trim()) writer.whole = true;
     writer.laidFrom ??= was;
@@ -295,9 +343,22 @@ export const layingOn = (
   const late = lateOn(writer, put, () => over);
 
   const landed: typeof holding.landed = (layCaret, caretInSight) => {
-    writer.laidFrom = asked !== null && asked !== hands.text() ? asked : null;
+    // Blocks laid while a whole drawing is on its way leave it and the words it was asked for as they are.
+    if (patching && asked !== null) return holding.landed(layCaret, caretInSight);
+    const shown = asked;
+    writer.laidFrom = shown !== null && shown !== hands.text() ? shown : null;
     asked = null;
+    wholeAt = null;
     holding.landed(layCaret, caretInSight);
+    // Keys that came while it was on its way are drawn now, all in one drawing.
+    if (patching || shown === null || shown === hands.text() || over) return;
+    writer.reckoned = null;
+    writer.whole = true;
+    queueMicrotask(() => {
+      if (over || wholeAt !== null || asked !== null) return;
+      heldAcross(shown, hands.text());
+      wholeAsked();
+    });
   };
 
   return {
@@ -310,5 +371,6 @@ export const layingOn = (
     typedNatively,
     caughtUp,
     idle,
+    drawnWhole,
   };
 };
