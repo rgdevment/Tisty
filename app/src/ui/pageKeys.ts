@@ -10,6 +10,7 @@ import {
   menuClick,
   modKey,
   moveKey,
+  pageJump,
   pageReach,
 } from "./macKeys";
 import type { Begun } from "./pageBegun";
@@ -19,8 +20,9 @@ import type { Choosing } from "./pageChoosing";
 import { colonsKept } from "./pageColons";
 import type { Formats } from "./pageFormats";
 import type { PageHistory } from "./pageHistory";
+import { holdsNoCaret } from "./pageInputEdges";
 import type { Laying } from "./pageLaying";
-import { nested } from "./pageLists";
+import { closing, nested } from "./pageLists";
 import { swappedItem } from "./pageMoving";
 import {
   atGhost,
@@ -36,6 +38,7 @@ import {
   onSheet,
   pieceEnding,
   SOLID_PIECE,
+  scrolledAround,
   shownWords,
   unseenLetter,
   WHOLE,
@@ -127,6 +130,17 @@ export const keysOn = (
     if (!span) return false;
     hands.settle?.();
     begun.begin(charsAt(hands.text(), span[1]), "", block);
+    return true;
+  };
+
+  // The line over a block that opens the page is begun, not written, as the line under one is.
+  const leftOver = (block: Element) => {
+    const span = placeOf(block);
+    if (!span) return false;
+    hands.settle?.();
+    const text = hands.text();
+    const at = charsAt(text, span[0]);
+    begun.beginAbove(at, "", closing(text, at), block);
     return true;
   };
 
@@ -392,8 +406,6 @@ export const keysOn = (
     return [blocks[0], blocks[blocks.length - 1]] as const;
   };
 
-  const lastBlock = () => pageEdges()[1];
-
   const wholeBeyond = (block: Element, fromEnd: boolean) => {
     const wholes = Array.from(page.querySelectorAll(WHOLE)).filter(
       (one) => !one.parentElement?.closest('[contenteditable="false"]'),
@@ -415,16 +427,27 @@ export const keysOn = (
 
   // A tag or other piece drawn whole at a line's end leaves the browser no place after it, so End is placed here.
   const toEnd = (event: KeyboardEvent) => {
-    if (modKey(event)) {
-      if (event.shiftKey) return;
-      const last = lastBlock();
-      if (!last) return;
-      event.preventDefault();
-      caret.laidAt(endIn(last));
-      return;
-    }
     if (!event.shiftKey && !event.ctrlKey && !event.metaKey)
       toLineEdge({ toStart: false, visual: true }, true);
+  };
+
+  // Ctrl+Home and Ctrl+End reach the page's edge in one press. A table, a formula or a picture at that edge
+  // takes no caret, so the line beyond it is begun, as a press there begins it, and nothing typed joins its source.
+  const jumped = (event: KeyboardEvent, toStart: boolean) => {
+    const [first, last] = pageEdges();
+    const edge = toStart ? first : last;
+    const tops = Array.from(page.querySelectorAll(".page > [data-at]:not(.front)"));
+    const top = toStart ? tops[0] : tops[tops.length - 1];
+    const shaping = page.documentElement.classList.contains("shaping");
+    const beyond =
+      top && !shaping && holdsNoCaret(top) && !(edge && (top === edge || top.contains(edge)));
+    if (!beyond && !edge) return;
+    event.preventDefault();
+    if (beyond && (toStart ? leftOver(top) : leftUnder(top))) return;
+    if (edge) caret.laidAt(toStart ? startIn(edge) : endIn(edge));
+    // A task's page is laid at its full height, so the window around its frame is what scrolls to its top.
+    const around = toStart ? (scrolledAround(page)[0] ?? page.scrollingElement) : null;
+    if (around) around.scrollTop = 0;
   };
 
   const reachedPage = (event: KeyboardEvent, toStart: boolean) => {
@@ -542,7 +565,13 @@ export const keysOn = (
 
   const keyed = (event: KeyboardEvent) => {
     // WebKit ends a composition before the key that ends it, which comes with keyCode 229 and no isComposing.
-    if (!onSheet(page, event) || composingKey(event)) return;
+    if (composingKey(event)) return;
+    const jump = pageJump(event);
+    // A window closed hands the focus to the frame, not to the sheet, and the page's edges are still asked for.
+    const loose = event.target === page.body || event.target === page.documentElement;
+    if (jump && loose) caret.writable();
+    if (jump && (loose || onSheet(page, event))) return jumped(event, jump === "start");
+    if (!onSheet(page, event)) return;
     if (event.key === "Escape") {
       if (!event.defaultPrevented && !leftHere() && writer.kept?.lead === undefined)
         choosing.choose(event);

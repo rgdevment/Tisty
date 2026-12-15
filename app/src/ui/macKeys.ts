@@ -27,3 +27,9 @@ export const pageReach = (event: Pressed): "start" | "end" | null => {
   if (!event.shiftKey || event.altKey || event.isComposing || !modKey(event)) return null;
   return keys.pageEdge(event);
 };
+
+// Without Shift the same keys lay the caret at the page's edge, in one press.
+export const pageJump = (event: Pressed): "start" | "end" | null => {
+  if (event.shiftKey || event.altKey || event.isComposing || !modKey(event)) return null;
+  return keys.pageEdge(event);
+};
