@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type Measure, MEASURES, measureFor, measureOf, SHOWN_MEASURE, useMeasure } from "../breadth";
+import {
+  MEASURES,
+  type Measure,
+  measureFor,
+  measureOf,
+  SHOWN_MEASURE,
+  useMeasure,
+} from "../breadth";
 import type { Filed } from "../core";
 import { t } from "../locales";
 import { MEASURE_WORDS, measureChoice, widens } from "../measureMenu";
