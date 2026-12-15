@@ -63,6 +63,7 @@ import Menu, { type Choice } from "./Menu";
 import { PASTE_PLAIN } from "./macKeys";
 import { mended as mendedText } from "./mending";
 import Page from "./Page";
+import PastedNotice from "./PastedNotice";
 import { calloutIn } from "./pageCallouts";
 import { rebasedOver } from "./pageHistory";
 import { seatedNow } from "./pageLate";
@@ -1448,6 +1449,7 @@ export default function Sheet(props: Readonly<Props>) {
       )}
       {pictures.viewer}
       {tables.menu}
+      <PastedNotice room={room} />
       {more && (
         <Menu
           at={{ x: more.x, y: more.y }}

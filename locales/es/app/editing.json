@@ -4,5 +4,9 @@
   "textSize": "Tamaño del texto",
   "textSizeWhy": "Qué tan grandes se leen los documentos y las tareas en este equipo. {{name}} agranda o achica el texto, y {{other}} lo devuelve a su tamaño.",
   "textSizeShipped": "{{name}} (el de siempre)",
-  "textSizeWords": "zoom agrandar achicar letra fuente Ctrl+= Ctrl+- Ctrl+0"
+  "textSizeWords": "zoom agrandar achicar letra fuente Ctrl+= Ctrl+- Ctrl+0",
+  "pastedShaped": "Lo que pegaste se volvió títulos, listas o citas",
+  "pastedShapedKeys": "Para pegar solo el texto, usa {{name}}",
+  "pastedAsText": "Pegar como texto",
+  "pastedShapedClose": "Cerrar este aviso"
 }

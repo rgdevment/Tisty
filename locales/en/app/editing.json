@@ -4,5 +4,9 @@
   "textSize": "Text size",
   "textSizeWhy": "How large documents and tasks read on this computer. {{name}} makes the text larger or smaller, and {{other}} puts it back.",
   "textSizeShipped": "{{name}} (as shipped)",
-  "textSizeWords": "zoom larger smaller font Ctrl+= Ctrl+- Ctrl+0"
+  "textSizeWords": "zoom larger smaller font Ctrl+= Ctrl+- Ctrl+0",
+  "pastedShaped": "What you pasted became headings, lists or quotes",
+  "pastedShapedKeys": "To paste only the text, use {{name}}",
+  "pastedAsText": "Paste as text",
+  "pastedShapedClose": "Close this notice"
 }

@@ -3,6 +3,7 @@ import {
   type Arrival,
   arrival,
   type Clipboard,
+  escapedMarks,
   evenLines,
   pastedWords,
   TISTY_MARKDOWN,
@@ -12,14 +13,14 @@ import { letterOf } from "./macKeys";
 import type { Begun } from "./pageBegun";
 import { blockPlaced, markedLanding, pastedAround, unfenced } from "./pageBlocks";
 import type { Caret } from "./pageCaret";
-import { applied, type Span } from "./pageEdits";
+import { applied, changeOf, type Span } from "./pageEdits";
 import { laidOver } from "./pageLaidOver";
 import { blockAsked, type Laid, wordsAsked } from "./pageLate";
 import type { Laying } from "./pageLaying";
 import { closing, opening } from "./pageLists";
 import type { Mend } from "./pageMends";
 import { onSheet, sectioned } from "./pageNodes";
-import { foldedInto, type Kept, type Writer } from "./pageWriter";
+import { foldedInto, type Kept, type Turn, type Writer } from "./pageWriter";
 
 const wordsIn = (coming: Arrival) =>
   coming.kind === "own" || coming.kind === "literal"
@@ -146,6 +147,16 @@ export const pastedAs = (
 ): Promise<string> =>
   how.coded ? Promise.resolve(codedLetters(data)) : landedWords(arrival(data, how.plainly), by);
 
+/** A paste whose letters the page read as headings, lists or quotes is told to the window, which offers it back as text. */
+export const PASTED_SHAPED = "tisty:pasted-shaped";
+
+export type PastedShaped = { readonly asText: () => boolean; readonly gone: () => boolean };
+
+const SHAPED =
+  /^ {0,3}(?:>|#{1,6}(?:[ \t]|$)|[-*+][ \t]+\S|\d{1,9}[.)][ \t]+\S|`{3}|~{3}|\|.*\||(?:=+|-+|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})[ \t]*$)/m;
+
+export const shapedBy = (said: string): boolean => SHAPED.test(said);
+
 export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: Begun) => {
   const { page, hands } = writer;
   const { late } = laying;
@@ -170,6 +181,33 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
   };
 
   const lostPaste = () => hands.lost?.(t("pastedLost"));
+
+  // Only letters with no formatting of their own are read as Markdown on the way in; an html paste brings the shape it was copied with.
+  const offered = (
+    coming: Arrival,
+    on: { now: string; at: Span } | null,
+    said: string,
+    mend: Mend | null,
+  ) => {
+    if (coming.kind !== "plain" || !on || !shapedBy(said)) return;
+    const landed = hands.text();
+    const turn: Turn | undefined = writer.turns.undone[writer.turns.undone.length - 1];
+    const literal = escapedMarks(coming.plain);
+    const words = sectioned(page) ? unsectioned(literal, true) : literal;
+    const asText = () => {
+      if (hands.text() !== landed) return false;
+      const laid = pastedOn(on.now, on.at, words, false, mend);
+      const edit = changeOf(landed, applied(on.now, laid.edit));
+      return late(
+        (now) => (now === landed ? { from: edit.from, to: edit.to } : null),
+        () => ({ edit, caret: laid.caret }),
+        () => turn && foldedInto(writer.turns, turn, hands.text()),
+      );
+    };
+    const told: PastedShaped = { asText, gone: () => hands.text() !== landed };
+    const at = page.defaultView?.frameElement ?? page.querySelector(".page") ?? page;
+    at.dispatchEvent(new CustomEvent(PASTED_SHAPED, { bubbles: true, detail: told }));
+  };
 
   const arrived = (data: DataTransfer | null): Arrival => {
     const literally = plainly;
@@ -209,9 +247,16 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
       return;
     }
     // A paste that brings no words leaves the chosen ones where they are.
-    void landing(arrived(data))
+    const coming = arrived(data);
+    void landing(coming)
       .then((said) => {
-        if (said && !late(asked, (now, at) => pastedOn(now, at, said, coded, mend))) lostPaste();
+        if (!said) return;
+        let on: { now: string; at: Span } | null = null;
+        const laid = (now: string, at: Span) => {
+          on = { now, at };
+          return pastedOn(now, at, said, coded, mend);
+        };
+        if (!late(asked, laid, () => offered(coming, on, said, mend))) lostPaste();
       })
       .catch(lostPaste);
   };
@@ -242,7 +287,16 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
     };
     const landed = (said: string) => {
       if (!said.trim()) return takenBack();
-      if (!late(asked, (now, here) => pastedOn(now, here, said, false, null), folded)) {
+      let on: { now: string; at: Span } | null = null;
+      const laid = (now: string, here: Span) => {
+        on = { now, at: here };
+        return pastedOn(now, here, said, false, null);
+      };
+      const after = () => {
+        folded();
+        offered(coming, on, said, null);
+      };
+      if (!late(asked, laid, after)) {
         takenBack();
         lostPaste();
       }
