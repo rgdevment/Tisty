@@ -583,7 +583,17 @@ pub(crate) fn spaced(said: &str) -> String {
 
 // A dash in prose is held to the word before it, so it never starts a line.
 fn dashed(said: &str) -> String {
-    said.replace(" —", "\u{a0}—").replace(" –", "\u{a0}–")
+    let mut out = String::with_capacity(said.len());
+    for one in said.chars() {
+        if matches!(one, '—' | '–') {
+            let words = out.trim_end_matches([' ', '\u{a0}']).len();
+            let run = out[words..].chars().count();
+            out.truncate(words);
+            out.extend(std::iter::repeat_n('\u{a0}', run));
+        }
+        out.push(one);
+    }
+    out
 }
 
 pub fn escaped(said: &str) -> String {

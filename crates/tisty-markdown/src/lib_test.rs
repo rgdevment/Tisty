@@ -1441,6 +1441,8 @@ fn a_dash_after_a_space_never_starts_a_line_and_the_file_keeps_its_space() {
     assert!(drawn.contains("luego\u{a0}–otra–,"), "{drawn:?}");
     assert!(drawn.contains("bien\u{a0}—dijo"), "{drawn:?}");
     assert!(!drawn.contains("—\u{a0}"), "{drawn:?}");
+    let run = html(&read("dos  — tres"));
+    assert!(run.contains("dos\u{a0}\u{a0}— tres"), "{run:?}");
     assert_eq!(page.write().trim_end(), said);
     assert!(!page.write().contains('\u{a0}'));
 }
