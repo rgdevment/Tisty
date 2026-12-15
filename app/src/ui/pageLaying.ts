@@ -71,10 +71,11 @@ export const layingOn = (
   // A task's page is dressed with its hints and buttons, which only a whole drawing lays again.
   const dressedWhole = () => page.documentElement.classList.contains("untitled");
 
+  const wholeOnItsWay = () => wholeAt !== null && performance.now() - wholeAt < LANDING_PATIENCE_MS;
+
   const wholeAsked = (forced = false) => {
-    const now = performance.now();
-    if (!forced && wholeAt !== null && now - wholeAt < LANDING_PATIENCE_MS) return;
-    wholeAt = now;
+    if (!forced && wholeOnItsWay()) return;
+    wholeAt = performance.now();
     asked = hands.text();
     hands.redraw(asked);
   };
@@ -94,9 +95,11 @@ export const layingOn = (
     return { text, check: checkOf(text, byte + bytesIn(text, unit)), unit, byte };
   };
 
+  // The page that lands shows the words asked for then, so what changed meanwhile is held across when drawn after it.
   const redrawn = (change: Change) => {
     writer.reckoned = null;
     writer.whole = true;
+    if (wholeOnItsWay()) return;
     holding.before(change);
     wholeAsked();
   };
@@ -229,7 +232,7 @@ export const layingOn = (
     }
     // A task's page is dressed whole: once its keys rest it is drawn whole, and a slow key's own drawing does it too.
     if (dressedWhole()) {
-      if (resting) restedWhole();
+      if (resting) laying = laying.then(restedWhole).catch(recovered);
       return;
     }
     unlaid += 1;
@@ -259,8 +262,11 @@ export const layingOn = (
   };
 
   // The page already shows the words, so the caret is laid again where it stands in them, and nothing moved.
-  const restedWhole = () => {
-    const stood = caret.caretSpan();
+  // A composition holds nodes of its own until it ends, and a line begun from a button keeps what it opens with.
+  const restedWhole = async () => {
+    await composed();
+    if (over || writer.whole) return;
+    const stood = writer.kept?.lead === undefined ? caret.caretSpan() : null;
     if (stood) {
       const chosenFrom = stood.from === stood.to ? undefined : stood.from;
       writer.kept = { node: page.body, offset: -1, at: stood.to, chosenFrom };

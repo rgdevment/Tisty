@@ -64,6 +64,8 @@ const plainSpan = (node: Node): { span: Element; top: Element } | null => {
     at = at.parentElement;
   }
   if (!at?.matches(LINES)) return null;
+  // A section's name being reshaped carries a button whose place reaches past it, which only the slow way moves.
+  if (at.querySelector(":scope > .drop-section")) return null;
   let top: Element = at;
   while (top.parentElement && !top.parentElement.matches(".page")) top = top.parentElement;
   return top.parentElement ? { span, top } : null;
@@ -72,7 +74,8 @@ const plainSpan = (node: Node): { span: Element; top: Element } | null => {
 // A task's buttons name the block they follow by its place, which grows with words typed in it and moves with words typed before it.
 const followersMoved = (top: Element, was: Place | null, to: number, by: number) => {
   const sheet = top.parentElement;
-  if (!sheet || by === 0) return;
+  if (!sheet || by === 0 || !top.ownerDocument.documentElement.classList.contains("untitled"))
+    return;
   for (const one of sheet.querySelectorAll<HTMLElement>(":scope > [data-after]")) {
     const at = spanned(one.dataset.after ?? null);
     if (!at) continue;

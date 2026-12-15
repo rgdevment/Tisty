@@ -61,7 +61,7 @@ afterEach(() => {
   writing?.stop();
   writing = null;
   document.body.innerHTML = "";
-  document.documentElement.classList.remove("untitled");
+  document.documentElement.classList.remove("untitled", "shaping");
   localStorage.removeItem(SWITCH);
   vi.useRealTimers();
 });
@@ -1368,6 +1368,39 @@ describe("a task's page", () => {
     const named = (one: string) => (document.querySelector(one) as HTMLElement).dataset.after;
     expect(named(".add-step")).toBe(`${first[0]}-${first[1] + 2}`);
     expect(named(".add-section")).toBe(`${second[0] + 2}-${second[1] + 2}`);
+  });
+
+  it("waits for a composition opened before the pause to end before drawing whole", async () => {
+    tasked();
+    typedNatively(wordsOf(paragraphs()[0]), 3, "a");
+    page().dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    await rest(1000);
+    expect(redraws).toEqual([]);
+    page().dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "" }));
+    await rest(0);
+    expect(redraws).toHaveLength(1);
+  });
+
+  it("keeps what a line begun from a button opens with across the drawing after the pause", async () => {
+    tasked();
+    typedNatively(wordsOf(paragraphs()[0]), 3, "a");
+    const end = text.length;
+    writing?.begin(end, "- [ ] ", paragraphs()[1]);
+    await rest(1000);
+    asking("insertText", "x");
+    await rest(0);
+    expect(text.slice(end)).toContain("- [ ] x");
+  });
+
+  it("leaves a section's name being reshaped, with its button to drop it, to the slow way", () => {
+    document.documentElement.classList.add("shaping");
+    tasked(
+      '<h2 data-at="0-5"><span data-src="3-5">Ab</span><button class="drop-section" data-at="0-12"></button></h2>' +
+        '<p data-at="7-12"><span data-src="7-12">Notas</span></p>',
+    );
+    text = "## Ab\n\nNotas\n";
+    const name = document.querySelector('[data-src="3-5"]')?.firstChild as Text;
+    expect(typedNatively(name, 1, "x")).toBe(false);
   });
 
   it("leaves the buttons of a block before the one written in where they were", () => {
