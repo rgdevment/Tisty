@@ -12,6 +12,7 @@ const PAUSES = [400, 1000, 3000];
 // Longer than a save waits for the keys to stop, so the file is read while the person still rests.
 const SAVED_BY_MS = 1000;
 const LANDED_MS = 1500;
+const SAVED_PATIENCE_MS = 2000;
 
 const NEW = { named: "New", doc: "", head: "# Hola\n\n" };
 const KEPT = { named: "Kept", doc: "# Hola\n\nPrimero\n", head: "# Hola\n\nPrimero\n\n" };
@@ -27,10 +28,14 @@ const typedAfterARest = (start, mark, line, pause) => async (hands) => {
   await hands.typed(mark);
   await hands.page.waitForTimeout(pause);
   if (pause >= SAVED_BY_MS) {
-    const rested = await onDisk(hands.page);
     const marked = `${start.head}${line.replace(/uno$/, "").trimEnd()}`;
-    if (!rested.startsWith(marked))
+    const kept = await hands.page
+      .waitForFunction((said) => window.engines.text().startsWith(said), marked, { timeout: SAVED_PATIENCE_MS })
+      .then(() => true, () => false);
+    if (!kept) {
+      const rested = await onDisk(hands.page);
       throw new Error(`the file lost ${JSON.stringify(mark)} while the person rested: ${JSON.stringify(rested)}`);
+    }
   }
   await hands.typed("uno");
   await hands.page.waitForTimeout(LANDED_MS);

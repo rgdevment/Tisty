@@ -28,7 +28,7 @@ const REDO = ["press", "Meta+Shift+z"];
 const timesOf = (random, most, step) => Array.from({ length: 1 + Math.floor(random() * most) }, () => step);
 const one = (made) => (random) => [made(random)];
 
-// A person's pauses: past the page's rest and past the window's save.
+// A person's pauses, past the page's rest; the fuzz's page has no Docs, so no save runs meanwhile.
 const RESTS_MS = [400, 1000];
 const KOREAN = ["안녕하세요", "한글", "가나다", "하나", "사랑해요"];
 const DEAD = [["´", "é"], ["´", "á"], ["`", "è"], ["¨", "ü"], ["^", "ê"], ["~", "ñ"]];

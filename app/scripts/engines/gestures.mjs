@@ -7,7 +7,7 @@ const ALL_IN_STEPS = "Ctrl+A takes the whole page at once, not the block first (
 const UNDO_IN_STRETCHES = "Ctrl+Z takes everything typed without a 1 s pause (approved: undo by stretches)";
 const PAST_A_TABLE = "BF-17: Ctrl+End stops at a final table, it takes two presses";
 const BREAK_BACK = "BF-16: Backspace after a page break does not take it away";
-const TASK_HEADING = "UX-09: a typed ## in a task stays as words";
+const TASK_HEADING = "UX-09: a typed ## in a task stays as words and nothing says titles are its sections";
 const SHORTCUTS = "Ctrl+/ shows no list of shortcuts (approved)";
 const NEW_KEY = "new: no shortcut yet";
 const SAVED_SAID = "new: Ctrl+S should say Saved";
@@ -138,7 +138,7 @@ export const GESTURES = [
       await hands.typed(" uno dos tres");
       await hands.command("z");
     },
-    want: /^# T\n\nAntes uno.*\n$/,
+    want: /^# T\n\nAntes uno( dos)? ?\n$/,
     pending: UNDO_IN_STRETCHES,
   },
   {
@@ -184,16 +184,18 @@ export const GESTURES = [
     pending: BREAK_BACK,
   },
   {
-    name: "g8_07HeadingMarkInATaskMakesATitle",
+    name: "g8_07HeadingMarkInATaskSaysTitlesAreSections",
     entry: "sheet.tsx",
     inline: true,
     doc: TASK_PAGE,
-    run: async ({ clickAt, press, typed }) => {
+    run: async ({ clickAt, press, typed, page }) => {
       await clickAt("Antes");
       await press("Enter");
       await typed("## Sub");
+      await page.waitForTimeout(400);
+      if (!(await windowSays(page, /secci[oó]n|section/))) await told(page, "nothing said a task's titles are its sections");
     },
-    want: "## Descripción\n\nAntes\n\n## Sub\n\n## Para estar lista\n\n- [ ] paso\n",
+    want: "## Descripción\n\nAntes\n\n\\## Sub\n\n## Para estar lista\n\n- [ ] paso\n",
     pending: TASK_HEADING,
   },
   {
@@ -255,8 +257,12 @@ export const GESTURES = [
       await hands.press("Enter");
       await hands.typed("Despues");
       await hands.page.waitForFunction(() => window.engines.drawn());
-      const ruled = await hands.frame.evaluate(() => Boolean(document.querySelector(".page hr")));
-      if (!ruled) await told(hands.page, "--- drew no line");
+      const drawn = await hands.frame.evaluate(() => ({
+        line: Boolean(document.querySelector(".page > hr")),
+        turn: document.documentElement.classList.contains("sheeted"),
+      }));
+      if (!drawn.line) await told(hands.page, "--- drew nothing");
+      else if (drawn.turn) await told(hands.page, "--- turned the sheet as a page break");
     },
     want: /^# T\n\nAntes\n\n---\n\nDespues\n$/,
   },
