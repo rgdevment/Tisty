@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlacedNear } from "../placing";
 import { type Reaching, worn } from "../ui/dressing";
 import { wornLaid } from "../ui/pageDressing";
+import { opened } from "../ui/pageNodes";
 import { patched } from "../ui/pagePatching";
 import { placesSettled } from "../ui/pagePlaces";
 import { type Hands, type Writer, wordsLeft, writerOf } from "../ui/pageWriter";
+import { type PageWriting, writtenOn } from "../ui/pageWriting";
 import drawn from "./fixtures/taskDressing.json";
 
 // Drawn by the core's own placing bridge: a task's page, and each edit both drawn whole and laid as its blocks.
@@ -41,6 +43,7 @@ const reachOf = (body: string) =>
 
 const live = () => true;
 let writer: Writer | null = null;
+let writing: PageWriting | null = null;
 
 // Each element told by its name and its attributes in order, so two drawings compare by what they hold.
 const shapeOf = (one: Node): string => {
@@ -83,6 +86,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  writing?.stop();
+  writing = null;
   if (writer) wordsLeft(writer);
   writer = null;
   document.documentElement.classList.remove("untitled");
@@ -115,5 +120,41 @@ describe("a task's page laid block by block", () => {
     placesSettled(document);
     expect(laid).not.toBeNull();
     expect(shapeOf(sheet())).not.toBe(wholeOf(dash));
+  });
+
+  // Through the writer itself: the key laid by the page, dressed by the frame's own hands, opened as the page opens it.
+  it.each(EDITS)("is laid by the writer as the whole drawing lays it after $name", async (one) => {
+    document.body.innerHTML = `<article class="page">${one.html1}</article>`;
+    worn(document, live, reachOf(one.t1));
+    opened(document);
+    const whole = shapeOf(sheet());
+    document.body.innerHTML = `<article class="page">${drawn.html0}</article>`;
+    worn(document, live, reachOf(drawn.t0));
+    let text = drawn.t0;
+    let dressings = 0;
+    writing = writtenOn(document, {
+      text: () => text,
+      write: (next) => {
+        text = next;
+      },
+      shown: () => {},
+      redraw: () => {},
+      near: () => Promise.resolve(one.near),
+      // The frame's drawing stays the one before the key, as it does while keys are laid as blocks.
+      dressed: (_sheet, laid) => {
+        dressings += 1;
+        wornLaid(document, laid, live, reachOf(drawn.t0));
+      },
+      translator: { fromHtml: async () => "", fromText: async () => null },
+      ask: () => {},
+      blocks: () => {},
+      acts: () => {},
+    });
+    writing.drawn();
+    writing.rewrite(one.t1);
+    await vi.waitFor(() => expect(dressings).toBe(1));
+    placesSettled(document);
+    expect(text).toBe(one.t1);
+    expect(shapeOf(sheet())).toBe(whole);
   });
 });
