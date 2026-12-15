@@ -803,8 +803,10 @@ export default function Docs({
     return { pages, written: await Promise.all(pages.map((one) => docRead(one.file))) };
   };
 
+  const bodies = () => book().then((read) => read && [body, ...read.written]);
+
   useLeaving({
-    book: () => book().then((read) => read && [body, ...read.written]),
+    book: bodies,
     called: called || t("untitledDoc"),
     design,
     dateline,
@@ -1407,6 +1409,7 @@ export default function Docs({
               .catch(onError);
           }}
           body={body}
+          bodies={bodies}
           tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
           kept={saved}
           heads={heads}
