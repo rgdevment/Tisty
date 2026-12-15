@@ -147,10 +147,8 @@ export const drawing = (
       .then(({ PALETTES, pictureOf, svgOf }) => {
         const picture = pictureOf(source);
         if (!picture) return undefined;
-        return readable(
-          svgOf(picture, PALETTES[dark ? "dark" : "light"], null, fontNow(), `${named}-`),
-          OWN_WORDS,
-        );
+        const svg = svgOf(picture, PALETTES[dark ? "dark" : "light"], null, fontNow(), `${named}-`);
+        return readable(svg.replace(/^<svg\b/, '<svg data-margined=""'), OWN_WORDS);
       })
       .catch(() => undefined);
     if (own !== undefined) {

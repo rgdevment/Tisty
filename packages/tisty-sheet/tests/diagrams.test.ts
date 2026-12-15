@@ -147,6 +147,7 @@ describe("a diagram on a page", () => {
     expect(svg).toContain(">Nube<");
     expect(svg).toMatch(/^<svg style="--diagram-wide:[\d.]+em" /);
     expect(svg?.match(/^<svg\b[^>]*>/)?.[0] ?? "").not.toContain("max-width");
+    expect(svg?.match(/^<svg\b[^>]*>/)?.[0]).toContain('data-margined=""');
     expect(drawn.sources).toEqual([]);
   });
 
@@ -303,6 +304,13 @@ describe("the sheet's style for a diagram", () => {
     expect(
       rule('figure.diagram .diagram-sheet > svg[aria-roledescription="gantt"]', plain),
     ).toMatch(/max-width:\s*100%/);
+  });
+
+  it("gives the bar a strip of its own only over a drawing without a margin", () => {
+    expect(rule("figure.diagram:has(> .diagram-bar)", plain)).toMatch(/padding-top:\s*32px/);
+    expect(rule("figure.diagram:has(> .diagram-sheet > svg[data-margined])", plain)).toMatch(
+      /padding-top:\s*0/,
+    );
   });
 
   it("fits a drawing to the paper when printed", () => {
