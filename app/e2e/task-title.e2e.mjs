@@ -7,6 +7,7 @@ import { driving, keyed, SLOW, seen, welcomed } from "./session.mjs";
 const run = driving("task-title");
 const TITLE = "Titulo que alguien escribe";
 const OUTSIDE = "Titulo puesto desde fuera";
+const HEARD = "desdefuera";
 const TYPED = `${TITLE} a mano`;
 const PASTED = "Primera parte segunda parte y fin";
 let agent;
@@ -47,8 +48,8 @@ describe("the title of a task while it is typed", { concurrency: false }, () => 
     await keyed(run.browser, ["End"]);
     await keyed(run.browser, " a mano");
     assert.equal(await run.browser.execute(() => document.hasFocus()), true, "the window has no focus, so this run cannot tell");
-    await agent.call("task_update", { task: id, title: OUTSIDE });
-    await seen(run.browser, OUTSIDE);
+    await agent.call("task_update", { task: id, title: OUTSIDE, add_tags: [HEARD] });
+    await seen(run.browser, HEARD);
     await run.browser.pause(1000);
     assert.equal(await (await field()).getValue(), TYPED);
     await keyed(run.browser, ["Tab"]);
