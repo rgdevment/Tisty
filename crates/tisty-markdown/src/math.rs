@@ -57,8 +57,10 @@ fn measured(said: &str) -> Option<&str> {
             .trim_start_matches(|one: char| one.is_ascii_digit() || one == '.')
             .len();
     let unit = number[digits..].trim();
+    let signs = size.len() - number.len();
     let known = [
         "pt", "mm", "cm", "in", "ex", "em", "mu", "bp", "pc", "dd", "cc", "sp", "px",
     ];
-    (digits > 0 && known.contains(&unit)).then_some(after)
+    let counted = number[..digits].bytes().any(|one| one.is_ascii_digit());
+    (counted && signs <= 1 && known.contains(&unit)).then_some(after)
 }

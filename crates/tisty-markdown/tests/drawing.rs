@@ -53,3 +53,15 @@ fn a_bracket_that_is_not_a_measure_stays_in_the_formula() {
     let apart = math::mathml("a \\\\\n[4pt] b", false).expect("a formula");
     assert!(apart.contains('['), "{apart}");
 }
+
+#[test]
+fn only_a_real_measure_after_a_line_break_is_dropped() {
+    for latex in [r"a \\[.pt] b", r"a \\[--4pt] b"] {
+        let said = math::mathml(latex, false).expect("a formula");
+        assert!(said.contains('['), "{latex}: {said}");
+    }
+    for latex in [r"a \\[4pt] b", r"a \\[-1.5em] b"] {
+        let said = math::mathml(latex, false).expect("a formula");
+        assert!(!said.contains('['), "{latex}: {said}");
+    }
+}
