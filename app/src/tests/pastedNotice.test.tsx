@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { dropLater, undo } from "../dropLater";
 import { t } from "../locales";
 import PastedNotice from "../ui/PastedNotice";
 import { PASTED_SHAPED, type PastedShaped } from "../ui/pagePasting";
@@ -31,6 +32,20 @@ describe("the notice of a paste that became headings or lists", () => {
     fireEvent.click(screen.getByRole("button", { name: t("pastedAsText") }));
     expect(asText).toHaveBeenCalledOnce();
     expect(screen.queryByText(t("pastedShaped"))).toBeNull();
+  });
+
+  it("stands above the undo of a delete still waiting, so neither hides the other", () => {
+    render(<Room />);
+    told({ asText: () => false, gone: () => false });
+    const notice = () => screen.getByText(t("pastedShaped")).closest(".cheer") as HTMLElement;
+    expect(notice().style.bottom).toBe("");
+    let key = "";
+    act(() => {
+      key = dropLater({ hides: [], said: "gone", run: () => Promise.resolve() });
+    });
+    expect(notice().style.bottom).toBe("92px");
+    act(() => undo(key));
+    expect(notice().style.bottom).toBe("");
   });
 
   it("goes once anything else is written", () => {

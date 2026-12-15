@@ -1,16 +1,19 @@
 import { type RefObject, useEffect, useState } from "react";
 import { pressed } from "tisty-editor/edit";
+import { useGoing } from "../dropLater";
 import { fill, t } from "../locales";
 import { PASTE_PLAIN } from "./macKeys";
 import { PASTED_SHAPED, type PastedShaped } from "./pagePasting";
 
 const LINGERS = 10000;
 const WATCH_MS = 400;
+const ABOVE_UNDO = 92;
 
 /** A paste the page read as headings, lists or quotes offers its letters back as plain text, until anything else is written. */
 export default function PastedNotice({ room }: { readonly room: RefObject<HTMLElement | null> }) {
   const [told, setTold] = useState<PastedShaped | null>(null);
   const [reading, setReading] = useState(false);
+  const undoShown = useGoing().length > 0;
 
   useEffect(() => {
     const at = room.current;
@@ -33,7 +36,7 @@ export default function PastedNotice({ room }: { readonly room: RefObject<HTMLEl
 
   if (!told) return null;
   return (
-    <div className="cheer">
+    <div className="cheer" style={undoShown ? { bottom: ABOVE_UNDO } : undefined}>
       <output
         onPointerEnter={() => setReading(true)}
         onPointerLeave={() => setReading(false)}

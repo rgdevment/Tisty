@@ -157,6 +157,12 @@ const SHAPED =
 
 export const shapedBy = (said: string): boolean => SHAPED.test(said);
 
+const shapedLines = (text: string) => text.split("\n").filter((line) => SHAPED.test(line)).length;
+
+// A mark the line already held, as a heading begun by hand, keeps its shape whichever way the words come.
+export const reshaped = (landed: string, literal: string): boolean =>
+  shapedLines(landed) > shapedLines(literal);
+
 export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: Begun) => {
   const { page, hands } = writer;
   const { late } = laying;
@@ -194,10 +200,12 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
     const turn: Turn | undefined = writer.turns.undone[writer.turns.undone.length - 1];
     const literal = escapedMarks(coming.plain);
     const words = sectioned(page) ? unsectioned(literal, true) : literal;
+    const laid = pastedOn(on.now, on.at, words, false, mend);
+    const plainly = applied(on.now, laid.edit);
+    if (!reshaped(landed, plainly)) return;
+    const edit = changeOf(landed, plainly);
     const asText = () => {
       if (hands.text() !== landed) return false;
-      const laid = pastedOn(on.now, on.at, words, false, mend);
-      const edit = changeOf(landed, applied(on.now, laid.edit));
       return late(
         (now) => (now === landed ? { from: edit.from, to: edit.to } : null),
         () => ({ edit, caret: laid.caret }),

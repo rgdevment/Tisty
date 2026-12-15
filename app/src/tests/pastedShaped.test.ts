@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { PASTED_SHAPED, type PastedShaped, shapedBy } from "../ui/pagePasting";
+import { PASTED_SHAPED, type PastedShaped, reshaped, shapedBy } from "../ui/pagePasting";
 import { type PageWriting, writtenOn } from "../ui/pageWriting";
 
 const TWO = "# T\n\nHola mundo bonito\n\nSegundo párrafo\n";
@@ -91,6 +91,16 @@ describe("words that open a block", () => {
       expect(shapedBy(said)).toBe(false);
     },
   );
+});
+
+describe("a paste that changed the shape", () => {
+  it("is one that opened blocks its letters would not", () => {
+    expect(reshaped("Hola\n\n- uno\n- dos\n", "Hola\\- uno\n\\- dos\n")).toBe(true);
+  });
+
+  it("is not one laid on a heading begun by hand, which stays a heading either way", () => {
+    expect(reshaped("# 1. Introducción\n", "# 1\\. Introducción\n")).toBe(false);
+  });
 });
 
 describe("a paste that became headings, lists or quotes", () => {
