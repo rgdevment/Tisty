@@ -52,7 +52,9 @@ export const reachOf = (frame: Window | null, page: Writing): PageReach => {
   const kept = chosen?.rangeCount ? chosen.getRangeAt(0).cloneRange() : null;
   const back = () => {
     frame?.focus();
-    if (!kept || !chosen) return;
+    if (!kept || !chosen || !kept.startContainer.isConnected || !kept.endContainer.isConnected)
+      return;
+    if (chosen.rangeCount && !chosen.isCollapsed) return;
     chosen.removeAllRanges();
     chosen.addRange(kept);
   };

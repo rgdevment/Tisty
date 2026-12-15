@@ -681,6 +681,16 @@ const palette = [
     want: "# T\n\nFin\n\n# Dos\n",
   },
   {
+    name: "paletteReachesThePageLastWrittenInFromAField",
+    doc: AFTER_FIN,
+    run: async (hands) => {
+      await hands.clickAt("Fin");
+      const keys = await hands.page.evaluate(() => window.engines.reachedFromAField());
+      if (!keys.includes("format-bold")) throw new Error(`a field of the window reached ${keys.join(", ")}`);
+    },
+    want: AFTER_FIN,
+  },
+  {
     name: "paletteSearchFindsBoldInSpanishWithOrWithoutAccents",
     doc: reachWords,
     run: async ({ page, frame }) => {

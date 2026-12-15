@@ -99,6 +99,14 @@ Object.assign(window, {
   engines: {
     open,
     reached: () => reached().map((one) => one.key),
+    reachedFromAField: () => {
+      const field = document.createElement("input");
+      document.body.append(field);
+      field.focus();
+      const keys = reached().map((one) => one.key);
+      field.remove();
+      return keys;
+    },
     reachedBy: (asked: string) => sifted(reached(), asked).map((one) => one.key),
     act: (key: string) => {
       const row = reached().find((one) => one.key === key);

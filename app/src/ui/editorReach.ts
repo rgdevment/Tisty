@@ -53,12 +53,14 @@ export const useSheetReach = (
     const room = () => frame.current?.frameElement ?? null;
     const one: Sheeted = { room, reach: () => reach.current?.() ?? null };
     sheets.push(one);
-    const focused = (event: FocusEvent) => {
-      if (event.target && event.target === room()) touched = one;
+    // The window loses its own focus when its frame takes it, and then the frame is the element holding it.
+    const left = () => {
+      const room = one.room();
+      if (room && document.activeElement === room) touched = one;
     };
-    window.addEventListener("focusin", focused);
+    window.addEventListener("blur", left);
     return () => {
-      window.removeEventListener("focusin", focused);
+      window.removeEventListener("blur", left);
       sheets.splice(sheets.indexOf(one), 1);
       if (touched === one) touched = null;
     };
