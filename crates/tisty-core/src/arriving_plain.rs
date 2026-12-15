@@ -302,16 +302,29 @@ fn laid_out(text: &str) -> bool {
     if super::pasted::markdowned(&top.join("\n"), true) {
         return false;
     }
+    // A fence or a quote set in under a label is Markdown that a fence around it would show as text.
+    if lines.iter().any(|one| {
+        let flat = one.trim_start();
+        flat.starts_with("```") || flat.starts_with("~~~") || flat.starts_with("> ")
+    }) {
+        return false;
+    }
     let listed = indented.iter().any(|one| super::pasted::itemed(one));
-    !listed || lines.iter().filter(|one| keyed_value(one.trim())).count() >= 2
+    let settings = lines
+        .iter()
+        .filter(|one| !super::pasted::itemed(one) && keyed_value(one.trim()))
+        .count();
+    !listed || settings >= 2
 }
 
+// A comment is written in words too, yet it sits inside the code it explains.
 fn sentence(flat: &str) -> bool {
-    flat.split_whitespace().count() >= 6 && flat.ends_with(['.', '!', '?'])
+    !flat.starts_with(['#', '/', '-'])
+        && flat.split_whitespace().count() >= 6
+        && flat.ends_with(['.', '!', '?'])
 }
 
 fn keyed_value(flat: &str) -> bool {
-    let flat = flat.strip_prefix("- ").unwrap_or(flat);
     flat.split_once(": ").is_some_and(|(key, value)| {
         !key.is_empty()
             && key

@@ -116,3 +116,33 @@ fn yaml_whose_value_reads_like_a_sentence_keeps_its_indent() {
         )
     );
 }
+
+#[test]
+fn a_markdown_fence_or_quote_set_in_under_a_label_is_not_fenced_again() {
+    for markdown in [
+        "Ejemplo:\n   ```\n   npm install\n   npm test\n   ```\n",
+        "Ella dijo:\n   > primero\n   > después\n",
+    ] {
+        let out = tisty_core::arriving::from_text(markdown).unwrap_or_default();
+        assert!(!out.starts_with("````"), "{markdown:?} -> {out:?}");
+    }
+}
+
+#[test]
+fn a_markdown_list_of_labelled_items_stays_a_list() {
+    assert_eq!(
+        tisty_core::arriving::from_text("Reunión:\n  - Hora: 10\n  - Lugar: sala 3\n"),
+        None
+    );
+}
+
+#[test]
+fn a_python_body_that_opens_on_a_worded_comment_keeps_its_indent() {
+    let code = "def total(items):\n    # Compute the total of all the items.\n    acc = 0\n    acc = acc + 1\n    out = acc\n";
+    assert_eq!(
+        tisty_core::arriving::from_text(code).as_deref(),
+        Some(
+            "```python\ndef total(items):\n    # Compute the total of all the items.\n    acc = 0\n    acc = acc + 1\n    out = acc\n```"
+        )
+    );
+}
