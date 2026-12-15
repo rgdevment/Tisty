@@ -72,10 +72,8 @@ pub(super) fn apart<'a>(
         let start = from + (part.as_ptr() as usize - line.as_ptr() as usize);
         let end = start + part.len();
         let mut at = 0;
-        for one in maths
-            .iter()
-            .filter(|one| one.start < end && start < one.end)
-        {
+        let first = maths.partition_point(|one| one.end <= start);
+        for one in maths[first..].iter().take_while(|one| one.start < end) {
             let (shut_from, shut_to) = (one.start.max(start) - start, one.end.min(end) - start);
             if at < shut_from {
                 out.push((false, &part[at..shut_from]));

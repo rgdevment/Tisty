@@ -1044,3 +1044,12 @@ fn a_formula_arrives_where_the_reader_reads_one_and_html_beside_it_is_said() {
     }
     assert_eq!(read_as_maths("Una $a<b>c</b>$ y <b>d</b>"), ["$a<b>c</b>$"]);
 }
+
+#[test]
+fn a_long_document_of_formulas_is_tidied_in_one_pass() {
+    let said = "$x$ y <b>z</b>\n".repeat(20_000);
+    let started = std::time::Instant::now();
+    let made = tidied(&said).body;
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    assert_eq!(made.matches("$x$ y **z**").count(), 20_000);
+}
