@@ -791,20 +791,30 @@ function Settled({
   );
 }
 
-function Title({ task, onRename }: { task: Task; onRename: (title: string) => void }) {
+export function Title({ task, onRename }: { task: Task; onRename: (title: string) => void }) {
   const [text, setText] = useState(task.title);
   const dropped = useRef(false);
+  const titleWhenFocused = useRef<string | null>(null);
 
-  useEffect(() => setText(task.title), [task.id, task.title]);
+  useEffect(() => {
+    titleWhenFocused.current = null;
+    setText(task.title);
+  }, [task.id]);
+
+  useEffect(() => {
+    if (titleWhenFocused.current === null) setText(task.title);
+  }, [task.title]);
 
   const settle = () => {
+    const from = titleWhenFocused.current ?? task.title;
+    titleWhenFocused.current = null;
     if (dropped.current) {
       dropped.current = false;
       setText(task.title);
       return;
     }
     const kept = text.trim();
-    if (kept && kept !== task.title) onRename(kept);
+    if (kept && kept !== from && kept !== task.title) onRename(kept);
     else setText(task.title);
   };
 
@@ -813,7 +823,10 @@ function Title({ task, onRename }: { task: Task; onRename: (title: string) => vo
       rows={1}
       value={text}
       aria-label={t("fieldTitle")}
-      onChange={(e) => setText(e.target.value)}
+      onChange={(e) => setText(e.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
+      onFocus={() => {
+        titleWhenFocused.current = task.title;
+      }}
       onBlur={settle}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
