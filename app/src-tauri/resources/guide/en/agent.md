@@ -78,7 +78,7 @@ This one reaches every agent, but only when the agent calls Tisty.
 - Suppose the agent keeps working, but leaves the task it opened without a word for ten minutes, or while it writes three other things.
   Then Tisty's next answer asks it once to tick what it did.
 - If every step is ticked, Tisty first asks whether more is planned, such as another round, a review or a fix, so it adds it as steps.
-  Only when the whole task is done does it ask it to say so, with the proof.
+  Then, if the whole task is done, it asks it to say so, with the proof.
 
 **The hooks.**
 They let Tisty speak to your agent at certain moments, even if the agent never calls Tisty.

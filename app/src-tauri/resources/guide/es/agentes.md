@@ -78,7 +78,7 @@ Esta llega a todos los agentes, pero solo cuando el agente llama a Tisty.
 - Supón que el agente sigue trabajando, pero deja la tarea que abrió sin una palabra suya durante diez minutos, o mientras escribe otras tres cosas.
   Entonces la siguiente respuesta de Tisty le pide una vez que marque lo que hizo.
 - Si marcó todos los pasos, Tisty primero le pregunta si queda algo planeado, como otra ronda, una revisión o una corrección, para que lo agregue como pasos.
-  Solo cuando la tarea entera está hecha le pide que lo diga, con la prueba.
+  Luego, si la tarea entera está hecha, le pide que lo diga, con la prueba.
 
 **Los hooks.**
 Hacen que Tisty le hable a tu agente en ciertos momentos, aunque el agente nunca lo llame.

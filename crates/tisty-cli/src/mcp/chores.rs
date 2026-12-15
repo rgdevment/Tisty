@@ -174,7 +174,7 @@ pub(super) fn propose(
             match stepped {
                 0 => String::new(),
                 n => format!(
-                    "\n{n} of them carry steps: tick each with `task_edit_steps` as you do it, `task_resolve` (`outcome: \"done\"`) when all are."
+                    "\n{n} of them carry steps: tick each with `task_edit_steps` as you do it, `task_resolve` (`outcome: \"done\"`) once the whole task is done."
                 ),
             },
         ),
@@ -442,7 +442,7 @@ pub(super) fn proposed(
             n => format!(
                 "Created the task {title:?} {where_at}, tagged {tagged}, with {n} step(s): \
                  tick each with `task_edit_steps` as you do it, `task_resolve` (`outcome: \"done\"`) \
-                 when all are.{parts_said} [{id}]"
+                 once the whole task is done.{parts_said} [{id}]"
             ),
         },
         Value::Object(kept),
