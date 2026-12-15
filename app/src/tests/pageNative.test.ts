@@ -51,6 +51,7 @@ let redraws: string[] = [];
 let shownAt: string[] = [];
 let wrote: string[] = [];
 let asked: Sent[] = [];
+let dressings = 0;
 let core: Core = (sent) => Promise.resolve(blockwise(sent));
 
 beforeEach(() => {
@@ -73,6 +74,7 @@ const opened = (html = PLACED, body = BODY, said: string | null = "on") => {
   shownAt = [];
   wrote = [];
   asked = [];
+  dressings = 0;
   core = (sent) => Promise.resolve(blockwise(sent));
   if (said === null) localStorage.removeItem(SWITCH);
   else localStorage.setItem(SWITCH, said);
@@ -89,7 +91,9 @@ const opened = (html = PLACED, body = BODY, said: string | null = "on") => {
       asked.push(sent);
       return core(sent, from, to);
     },
-    dressed: () => {},
+    dressed: () => {
+      dressings += 1;
+    },
     translator: { fromHtml: async () => "", fromText: async () => null },
     ask: () => {},
     blocks: () => {},
@@ -1331,31 +1335,30 @@ describe("a task's page", () => {
     expect(typedNatively(name, 1, "x")).toBe(false);
   });
 
-  it("is drawn whole once when the keys pause for a second, without asking the core for blocks", async () => {
+  it("tells the core of the letters once the keys rest and dresses the page again, never drawing it whole", async () => {
     tasked();
     const words = wordsOf(paragraphs()[0]);
     typedNatively(words, 3, "a");
     typedNatively(words, 4, "b");
     typedNatively(words, 5, "c");
     await rest();
+    await vi.waitFor(() => expect(dressings).toBe(1));
+    expect(asked).toHaveLength(1);
+    expect(asked[0].body).toBe(BODY.replace("Uno ", "Unoabc "));
     expect(redraws).toEqual([]);
-    await rest(750);
-    expect(redraws).toEqual([BODY.replace("Uno ", "Unoabc ")]);
-    expect(asked).toHaveLength(0);
   });
 
-  it("draws a slow key after letters whole once, with the letters in it", async () => {
+  it("lays a slow key after letters as its blocks, never whole", async () => {
     tasked();
     const words = wordsOf(paragraphs()[0]);
     typedNatively(words, 3, "a");
     typedNatively(words, 4, "b");
     expect(asking("insertText", "*").taken).toBe(false);
     await rest(0);
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThanOrEqual(2));
     await rest();
-    expect(redraws).toHaveLength(1);
-    expect(redraws[0]).toBe(text);
+    expect(redraws).toEqual([]);
     expect(text.replace(/\*/g, "")).toBe(BODY.replace("Uno ", "Unoab "));
-    expect(asked).toHaveLength(0);
   });
 
   it("moves the place its buttons name: the block they follow grows, and those after it move", () => {
@@ -1370,18 +1373,18 @@ describe("a task's page", () => {
     expect(named(".add-section")).toBe(`${second[0] + 2}-${second[1] + 2}`);
   });
 
-  it("waits for a composition opened before the pause to end before drawing whole", async () => {
+  it("dresses nothing while a composition opened after the letters is still open", async () => {
     tasked();
     typedNatively(wordsOf(paragraphs()[0]), 3, "a");
     page().dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
     await rest(1000);
-    expect(redraws).toEqual([]);
+    expect(dressings).toBe(0);
     page().dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "" }));
     await rest(0);
-    expect(redraws).toHaveLength(1);
+    expect(redraws).toEqual([]);
   });
 
-  it("keeps what a line begun from a button opens with across the drawing after the pause", async () => {
+  it("keeps what a line begun from a button opens with once the letters before it are told", async () => {
     tasked();
     typedNatively(wordsOf(paragraphs()[0]), 3, "a");
     const end = text.length;

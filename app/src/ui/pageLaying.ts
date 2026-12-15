@@ -15,12 +15,10 @@ import { joinedApart } from "./pageLists";
 import { opened } from "./pageNodes";
 import { matched, patched } from "./pagePatching";
 import { placesSettled } from "./pagePlaces";
-import { recorded, type Writer } from "./pageWriter";
+import { recorded, type Writer, wordsLeft } from "./pageWriter";
 
 // What the rest of the window reads of the page catches up once the keys rest, not on each one.
 const RESTED_MS = 250;
-// A task's page is dressed again whole only once the hands pause, so a slow typist's next key rarely meets that drawing.
-const DRESSED_RESTED_MS = 1000;
 const NEAR_PATIENCE_MS = 3000;
 const COMPOSING_PATIENCE_MS = 10_000;
 // A whole drawing that never lands, as one dropped on the way, stops holding the next one back.
@@ -68,8 +66,8 @@ export const layingOn = (
   let patching = false;
   const holding = holdingOn(page);
 
-  // A task's page is dressed with its hints and buttons, which only a whole drawing lays again.
-  const dressedWhole = () => page.documentElement.classList.contains("untitled");
+  // A task's hints and buttons are laid again across its page with each block, so the page opens them all again.
+  const tasked = () => page.documentElement.classList.contains("untitled");
 
   const wholeOnItsWay = () => wholeAt !== null && performance.now() - wholeAt < LANDING_PATIENCE_MS;
 
@@ -120,6 +118,7 @@ export const layingOn = (
   // The same page shows the next document, so a drawing still queued by this writer must never land on it.
   const stop = () => {
     over = true;
+    wordsLeft(page, hands.text);
     clearTimeout(catching);
     holding.stop();
     told();
@@ -175,7 +174,7 @@ export const layingOn = (
     if (!sheet || !laid) return redrawn({ from, removed, by });
     writer.laidFrom = hands.text() === now ? null : now;
     hands.dressed(sheet, laid);
-    opened(page, laid);
+    opened(page, tasked() ? undefined : laid);
     rested(now);
     if (hands.text() === now) drawnLaid(laid);
   };
@@ -208,19 +207,21 @@ export const layingOn = (
       writer.kept = { node: page.body, offset: -1, at: caret.caretSpan()?.from ?? held.unit };
       return redrawn({ from, removed, by: added - removed });
     }
-    if (taken.length) {
-      if (stood) {
-        const chosenFrom = stood.from === stood.to ? undefined : stood.from;
-        writer.kept = { node: page.body, offset: -1, at: stood.to, chosenFrom };
-      }
-      hands.dressed(sheet, taken);
-      opened(page, taken);
-      drawnLaid(taken);
+    // A line begun from a button keeps what it opens with, which only its first key writes.
+    if (taken.length && stood && writer.kept?.lead === undefined) {
+      const chosenFrom = stood.from === stood.to ? undefined : stood.from;
+      writer.kept = { node: page.body, offset: -1, at: stood.to, chosenFrom };
     }
+    // A task's steps may be dated or offered as parts by their words, which the browser just wrote.
+    if (taken.length || tasked()) {
+      hands.dressed(sheet, taken);
+      opened(page, tasked() ? undefined : taken);
+    }
+    if (taken.length) drawnLaid(taken);
     rested(now);
   };
 
-  const caughtUp = (upTo = hands.text(), resting = false) => {
+  const caughtUp = (upTo = hands.text()) => {
     clearTimeout(catching);
     const known = behind;
     behind = null;
@@ -228,11 +229,6 @@ export const layingOn = (
     // Keys that undid each other leave the text the core holds, and its check with it.
     if (known.text === upTo) {
       if (writer.reckoned?.text === upTo) writer.reckoned = known;
-      return;
-    }
-    // A task's page is dressed whole: once its keys rest it is drawn whole, and a slow key's own drawing does it too.
-    if (dressedWhole()) {
-      if (resting) laying = laying.then(restedWhole).catch(recovered);
       return;
     }
     unlaid += 1;
@@ -257,22 +253,7 @@ export const layingOn = (
     };
     rested(now);
     clearTimeout(catching);
-    const wait = dressedWhole() ? DRESSED_RESTED_MS : RESTED_MS;
-    catching = setTimeout(() => caughtUp(hands.text(), true), wait);
-  };
-
-  // The page already shows the words, so the caret is laid again where it stands in them, and nothing moved.
-  // A composition holds nodes of its own until it ends, and a line begun from a button keeps what it opens with.
-  const restedWhole = async () => {
-    await composed();
-    if (over || writer.whole) return;
-    const stood = writer.kept?.lead === undefined ? caret.caretSpan() : null;
-    if (stood) {
-      const chosenFrom = stood.from === stood.to ? undefined : stood.from;
-      writer.kept = { node: page.body, offset: -1, at: stood.to, chosenFrom };
-    }
-    holding.before({ from: Number.MAX_SAFE_INTEGER, removed: 0, by: 0 });
-    drawnWhole();
+    catching = setTimeout(caughtUp, RESTED_MS);
   };
 
   const idle = () => drawing === 0;
@@ -292,7 +273,6 @@ export const layingOn = (
 
   // Each change is laid in turn: the core draws again the blocks around it and only those change on the page.
   const laidOut = (was: string, now: string, asked: Edit) => {
-    if (dressedWhole()) writer.whole = true;
     // A page left with nothing written waits at its title, which only a whole drawing lays.
     if (!now.trim()) writer.whole = true;
     writer.laidFrom ??= was;
