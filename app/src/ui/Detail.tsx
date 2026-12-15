@@ -802,8 +802,9 @@ export function Title({ task, onRename }: { task: Task; onRename: (title: string
     const another = shownId.current !== task.id;
     shownId.current = task.id;
     if (another) typed.current = false;
-    if (another || field.current !== field.current?.ownerDocument.activeElement)
-      setText(task.title);
+    const page = field.current?.ownerDocument;
+    const typing = field.current === page?.activeElement && page?.hasFocus();
+    if (another || !typing) setText(task.title);
   }, [task.id, task.title]);
 
   const settle = () => {

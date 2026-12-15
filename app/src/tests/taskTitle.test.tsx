@@ -78,6 +78,15 @@ describe("the title of a task renamed from outside", () => {
     expect(field().value).toBe("Pagar la luz");
   });
 
+  it("takes the new name when the window lost the focus, as its blur already settled the field", () => {
+    const { rerender } = render(<Title task={task("Llamar")} onRename={vi.fn()} />);
+    focused();
+    const away = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    rerender(<Title task={task("Llamar al banco")} onRename={vi.fn()} />);
+    away.mockRestore();
+    expect(field().value).toBe("Llamar al banco");
+  });
+
   it("goes back to the newest name on Escape", () => {
     const onRename = vi.fn();
     const { rerender } = render(<Title task={task("Llamar")} onRename={onRename} />);
