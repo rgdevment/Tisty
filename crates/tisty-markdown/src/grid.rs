@@ -436,6 +436,7 @@ fn titled<'a>(cell: &'a str, column: &Column, text: &'a str) -> (&'a str, Option
     let braces = column
         .typed
         .as_ref()
+        .or(column.unread.as_ref())
         .and_then(|at| text.get(at.clone()))
         .map(str::trim);
     match braces.and_then(|one| said.strip_suffix(one)) {

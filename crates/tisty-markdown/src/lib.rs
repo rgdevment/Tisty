@@ -193,6 +193,8 @@ pub struct Column {
     pub total: Option<Total>,
     /// Where ` {type}` sits at the end of the head, which only Tisty reads.
     pub typed: Option<Range<usize>>,
+    /// Where ` {type}` sits in the head of a table too long to be typed: hidden, kept, never read.
+    pub unread: Option<Range<usize>>,
 }
 
 /// What a column holds, said as `{type}` at the end of its head; without one, words.

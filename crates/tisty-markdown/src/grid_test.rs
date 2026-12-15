@@ -630,3 +630,23 @@ fn a_recast_rewrites_the_cells_like_a_retype_and_a_short_row_does_not_panic() {
     .expect("recast");
     assert!(again.contains("| 18 ") && !again.contains("18%"), "{again}");
 }
+
+#[test]
+fn renaming_a_column_of_a_table_too_long_to_be_typed_keeps_its_hidden_braces() {
+    let mut text = String::from("| Precio {money CLP} | Nota |\n| --- | --- |\n");
+    for _ in 0..2001 {
+        text.push_str("| 1 | x |\n");
+    }
+    let said = edited(
+        &text,
+        &Edit::Rename {
+            column: 0,
+            said: "Costo".into(),
+        },
+    )
+    .unwrap();
+    assert!(
+        said.contains("Costo {money CLP}") && !said.contains("Precio"),
+        "{said}"
+    );
+}

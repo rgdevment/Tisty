@@ -11,9 +11,7 @@ pub fn typed(block: &mut Block, text: &str) {
     let Kind::Table { columns } = &mut block.kind else {
         return;
     };
-    if block.inner.len() > MOST_ROWS + 1 || block.at.len() > MOST_BYTES {
-        return;
-    }
+    let over = block.inner.len() > MOST_ROWS + 1 || block.at.len() > MOST_BYTES;
     let Some(head) = block.inner.first_mut() else {
         return;
     };
@@ -25,6 +23,10 @@ pub fn typed(block: &mut Block, text: &str) {
             span.at.end = span.at.end.min(said.start);
             span.at.start < span.at.end
         });
+        if over {
+            column.unread = Some(said);
+            continue;
+        }
         column.holds = holds;
         column.total = total;
         column.typed = Some(said);

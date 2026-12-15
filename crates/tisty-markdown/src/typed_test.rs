@@ -260,6 +260,78 @@ fn types_that_cannot_be_told_from_words_are_never_guessed() {
     }
 }
 
+fn long_table(rows: usize) -> String {
+    let mut text = String::from("| Precio {money CLP} | Nota |\n| --- | --- |\n");
+    for _ in 0..rows {
+        text.push_str("| 1 | x |\n");
+    }
+    text
+}
+
+fn first_column(text: &str) -> crate::Column {
+    let doc = read(text);
+    let Kind::Table { columns } = &doc.blocks()[0].kind else {
+        panic!("not a table");
+    };
+    columns[0].clone()
+}
+
+#[test]
+fn two_thousand_rows_are_typed_and_two_thousand_and_one_hide_their_braces() {
+    let text = long_table(2000);
+    let column = first_column(&text);
+    assert!(column.typed.is_some() && column.unread.is_none());
+    let html = crate::html(&read(&text));
+    assert!(html.contains("data-type=\"money\"") && !html.contains("data-untyped"));
+
+    let text = long_table(2001);
+    let column = first_column(&text);
+    assert!(column.typed.is_none());
+    let at = column.unread.expect("braces kept apart");
+    assert_eq!(&text[at], " {money CLP}");
+    let html = crate::html(&read(&text));
+    assert!(html.contains("<th scope=\"col\" data-untyped"), "{html}");
+    assert!(
+        !html.contains("{money") && !html.contains("data-type"),
+        "{html}"
+    );
+    assert!(html.contains("Precio"));
+}
+
+#[test]
+fn a_table_past_its_bytes_hides_the_braces_too() {
+    let mut text = String::from("| Precio {money} | Notas |\n| --- | --- |\n");
+    let long = "palabra ".repeat(60);
+    for _ in 0..600 {
+        text.push_str(&format!("| 1 | {long} |\n"));
+    }
+    let column = first_column(&text);
+    assert!(column.typed.is_none() && column.unread.is_some());
+}
+
+#[test]
+fn an_untyped_long_table_says_no_braces_in_prose_and_drops_them_on_export() {
+    let text = long_table(2001);
+    assert!(!crate::prose(&text).contains("money"));
+    let out = crate::to_standard(&text, &|_| None);
+    assert!(!out.contains("{money"));
+    assert!(out.starts_with("| Precio"));
+}
+
+#[test]
+fn reading_again_shifts_the_hidden_braces_with_the_table() {
+    let text = format!("Uno.\n\n{}", long_table(2001));
+    let was = read(&text);
+    let next = text.replacen("Uno.", "Uno y dos.", 1);
+    let again = crate::reread(was, &next);
+    assert_eq!(again, read(&next));
+    let Kind::Table { columns } = &again.blocks()[1].kind else {
+        panic!("not a table");
+    };
+    let at = columns[0].unread.clone().expect("kept");
+    assert_eq!(&next[at], " {money CLP}");
+}
+
 #[test]
 fn a_lone_percent_sign_is_not_an_empty_cell() {
     let (head, body) = guess(&["col"], &[&["5%"], &["%"], &["6%"]]);
