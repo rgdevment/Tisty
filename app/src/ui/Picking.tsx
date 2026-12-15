@@ -88,9 +88,23 @@ export default function Picking({
   useEffect(() => {
     if (!drawing) return;
     const came = document.activeElement as HTMLElement | null;
+    // A page writes in its own frame, whose caret the menu's focus drops: both are given back.
+    const frame = came instanceof HTMLIFrameElement ? came.contentWindow : null;
+    const chosen = frame?.document.getSelection();
+    const kept = chosen?.rangeCount ? chosen.getRangeAt(0).cloneRange() : null;
     starts.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     return () => {
-      if (!document.activeElement || document.activeElement === document.body) came?.focus?.();
+      if (document.activeElement && document.activeElement !== document.body) return;
+      if (!frame) return void came?.focus?.();
+      frame.focus();
+      if (
+        !kept?.startContainer.isConnected ||
+        !chosen ||
+        (chosen.rangeCount && !chosen.isCollapsed)
+      )
+        return;
+      chosen.removeAllRanges();
+      chosen.addRange(kept);
     };
   }, [drawing]);
   const told = useRef({ onLost, onError });
