@@ -259,3 +259,10 @@ fn types_that_cannot_be_told_from_words_are_never_guessed() {
         assert_eq!(head, vec!["c"], "{cells:?}");
     }
 }
+
+#[test]
+fn a_lone_percent_sign_is_not_an_empty_cell() {
+    let (head, body) = guess(&["col"], &[&["5%"], &["%"], &["6%"]]);
+    assert_eq!(head, vec!["col".to_string()]);
+    assert_eq!(column(&body, 0), ["5%", "%", "6%"]);
+}

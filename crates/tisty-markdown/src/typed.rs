@@ -94,13 +94,13 @@ fn fitted(cells: &[&str]) -> Option<(&'static str, Vec<String>)> {
             let holds = Holds::from_word(word)?;
             let made = cells
                 .iter()
-                .map(|one| {
+                .map(|said| {
                     let one = match holds {
-                        Holds::Percent => one.strip_suffix('%').map_or(*one, str::trim_end),
-                        _ => one,
+                        Holds::Percent => said.strip_suffix('%').map_or(*said, str::trim_end),
+                        _ => said,
                     };
-                    (one.is_empty() || !crate::values::seen(&holds, one).amiss)
-                        .then(|| one.to_string())
+                    let fits = !one.is_empty() && !crate::values::seen(&holds, one).amiss;
+                    (said.is_empty() || fits).then(|| one.to_string())
                 })
                 .collect::<Option<Vec<_>>>()?;
             Some((word, made))
