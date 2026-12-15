@@ -4,7 +4,7 @@ import { type Reaching, worn } from "../ui/dressing";
 import { wornLaid } from "../ui/pageDressing";
 import { patched } from "../ui/pagePatching";
 import { placesSettled } from "../ui/pagePlaces";
-import { type Hands, writerOf } from "../ui/pageWriter";
+import { type Hands, type Writer, wordsLeft, writerOf } from "../ui/pageWriter";
 import drawn from "./fixtures/taskDressing.json";
 
 // Drawn by the core's own placing bridge: a task's page, and each edit both drawn whole and laid as its blocks.
@@ -40,6 +40,7 @@ const reachOf = (body: string) =>
   }) as unknown as Reaching;
 
 const live = () => true;
+let writer: Writer | null = null;
 
 // Each element told by its name and its attributes in order, so two drawings compare by what they hold.
 const shapeOf = (one: Node): string => {
@@ -68,7 +69,9 @@ const laidOf = (one: Edited) => {
   const by = one.added - one.removed;
   const laid = patched(sheet(), one.near, by, [one.from, one.from + one.removed]);
   expect(laid).not.toBeNull();
-  writerOf(document, { text: () => one.t1 } as Hands);
+  // Keys typed since outran the core: the page shows the words laid, not the newest ones.
+  writer = writerOf(document, { text: () => `${one.t1}Más palabras.\n` } as Hands);
+  writer.laidFrom = one.t1;
   // The frame's drawing is still the one before the key, as while keys are typed.
   wornLaid(document, laid ?? [], live, reachOf(drawn.t0));
   placesSettled(document);
@@ -80,6 +83,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  if (writer) wordsLeft(writer);
+  writer = null;
   document.documentElement.classList.remove("untitled");
   document.body.innerHTML = "";
 });

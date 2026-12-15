@@ -125,7 +125,7 @@ export const layingOn = (
   // The same page shows the next document, so a drawing still queued by this writer must never land on it.
   const stop = () => {
     over = true;
-    wordsLeft(page, hands.text);
+    wordsLeft(writer);
     clearTimeout(catching);
     holding.stop();
     told();
