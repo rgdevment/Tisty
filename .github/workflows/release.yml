@@ -1959,6 +1959,7 @@ jobs:
         run: |
           set -euo pipefail
           published=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json publishedAt --jq '.publishedAt[:10]')
+          [[ "$published" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::$TAG is not published yet"; exit 1; }
           installer="tisty-installer-$VERSION-windows-x86_64.exe"
           base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
           cd "$RUNNER_TEMP"
