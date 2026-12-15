@@ -153,7 +153,11 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
     let body = body.trim_start_matches('\u{feff}');
     let (head, body) = body.split_at(tisty_markdown::front::span(body).map_or(0, |at| at.end));
     let blocked = written::converted(body, &mut said);
-    let body = blocked.as_str();
+    let worded = breaks::unbroken_among_words(&blocked);
+    if worded != blocked {
+        note("line breaks written as tags", &mut said);
+    }
+    let body = worded.as_str();
 
     let mut out: Vec<String> = Vec::new();
     let mut fence: Option<String> = None;

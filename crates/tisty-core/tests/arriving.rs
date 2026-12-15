@@ -80,7 +80,10 @@ fn the_standard_forms_the_language_adopts_come_in_as_they_were_written() {
 
 #[test]
 fn a_line_break_written_as_a_tag_stops_being_one() {
-    assert_eq!(plain("una<br>otra<br />tercera"), "unaotratercera\n");
+    assert_eq!(
+        plain("una<br>otra<br />tercera"),
+        "una\\\notra\\\ntercera\n"
+    );
 }
 
 #[test]
@@ -946,4 +949,18 @@ fn a_link_that_runs_a_script_pasted_as_plain_text_arrives_as_its_words() {
         "{made:?}"
     );
     assert_eq!(tisty_core::arriving::from_text("`[c](javascript:c)`"), None);
+}
+
+#[test]
+fn a_break_written_as_a_tag_in_the_markdown_view_stays_a_break() {
+    assert_eq!(plain("Uno<br>dos\n"), "Uno\\\ndos\n");
+    assert_eq!(
+        plain("| a | b |\n| - | - |\n| x<br>y | z |\n"),
+        "| a | b |\n| - | - |\n| x y | z |\n"
+    );
+    let mended: Vec<String> = tisty_core::mending::mends("Uno<br>dos\n")
+        .into_iter()
+        .map(|one| one.fixed)
+        .collect();
+    assert_eq!(mended, ["Uno\\\ndos"]);
 }
