@@ -150,7 +150,7 @@ function Finder({
         />
         <output
           aria-live="polite"
-          className="min-w-[56px] text-right text-[12px] text-faint tabular-nums"
+          className="min-w-[56px] text-right text-[11.5px] text-faint tabular-nums"
         >
           {said.trim()
             ? sought.of

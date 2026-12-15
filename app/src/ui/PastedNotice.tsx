@@ -65,7 +65,7 @@ export default function PastedNotice({ room }: { readonly room: RefObject<HTMLEl
           title={t("pastedShapedClose")}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setTold(null)}
-          className="grid size-[26px] place-items-center rounded-md text-[12px] text-faint hover:bg-hover"
+          className="grid size-[26px] place-items-center rounded-md text-[12.5px] text-faint hover:bg-hover"
         >
           ✕
         </button>
