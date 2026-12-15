@@ -74,6 +74,10 @@ figure.diagram .diagram-sheet > svg {
   width: var(--diagram-wide, 100%);
   max-width: none;
 }
+/* A Gantt is read across its whole span, so it fits a narrower column instead of hiding its end and its title. */
+figure.diagram .diagram-sheet > svg[aria-roledescription="gantt"] {
+  max-width: 100%;
+}
 @media print {
   figure.diagram .diagram-sheet {
     overflow: visible;
