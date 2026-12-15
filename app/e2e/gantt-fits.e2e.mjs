@@ -39,7 +39,8 @@ describe("T19-38 a wide Gantt", { concurrency: false }, () => {
       return run.browser.execute(() => {
         const room = document.querySelector("figure.diagram .diagram-sheet");
         const box = room.getBoundingClientRect();
-        const words = [...room.querySelectorAll("svg .titleText, svg .taskText")].map((one) => {
+        // A name that does not fit its bar is drawn beside it, as taskTextOutsideRight or taskTextOutsideLeft.
+        const words = [...room.querySelectorAll('svg .titleText, svg text[class*="taskText"]')].map((one) => {
           const at = one.getBoundingClientRect();
           return { text: one.textContent.trim(), inside: at.left >= box.left - 1 && at.right <= box.right + 1 };
         });
