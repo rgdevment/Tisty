@@ -146,7 +146,7 @@ function Finder({
               close(true);
             }
           }}
-          className="w-[180px] bg-transparent text-[13px] outline-none placeholder:text-faint"
+          className="w-[180px] bg-transparent text-[13px] outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
         />
         <output
           aria-live="polite"
