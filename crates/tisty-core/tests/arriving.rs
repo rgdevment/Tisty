@@ -964,3 +964,14 @@ fn a_break_written_as_a_tag_in_the_markdown_view_stays_a_break() {
         .collect();
     assert_eq!(mended, ["Uno\\\ndos"]);
 }
+
+#[test]
+fn a_break_inside_a_formula_is_part_of_the_formula() {
+    for said in ["Una $a<br>b$ aqui\n", "$$\na<br>b\n$$\n"] {
+        assert_eq!(tisty_core::arriving::arrived(said).body, said);
+        assert_eq!(tisty_core::arriving::from_text(said), None, "{said:?}");
+    }
+    let mixed = tidied("$a<br>b$ y <div>x</div> y c<br>d\n").body;
+    assert!(mixed.starts_with("$a<br>b$"), "{mixed:?}");
+    assert!(mixed.contains("c\\\nd"), "{mixed:?}");
+}

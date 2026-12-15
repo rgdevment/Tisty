@@ -93,6 +93,28 @@ pub(crate) fn displayed(body: &str) -> Vec<bool> {
     inside
 }
 
+/// Where `text` writes maths, block or inline, as `displayed` and `formulas` read it.
+pub(super) fn maths_of(text: &str) -> Vec<Range<usize>> {
+    let shown = displayed(text);
+    let mut out = Vec::new();
+    let mut at = 0;
+    for (n, line) in text.split_inclusive('\n').enumerate() {
+        let bare = line.trim_end_matches('\n');
+        if shown.get(n).copied().unwrap_or(false) {
+            out.push(at..at + bare.len());
+        } else {
+            for (kept, part) in apart(bare) {
+                if kept && part.starts_with('$') {
+                    let from = at + (part.as_ptr() as usize - bare.as_ptr() as usize);
+                    out.push(from..from + part.len());
+                }
+            }
+        }
+        at += line.len();
+    }
+    out
+}
+
 fn said_as_paragraphs(blocks: &[Block], out: &mut Vec<Range<usize>>) {
     for block in blocks {
         if block.kind == Kind::Paragraph {

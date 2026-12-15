@@ -20,6 +20,12 @@ fn said_without_breaks(text: &str, alone_too: bool) -> String {
     for block in doc.blocks() {
         gather(block, text, alone_too, &mut edits);
     }
+    let maths = super::written::maths_of(text);
+    edits.retain(|(at, _)| {
+        !maths
+            .iter()
+            .any(|one| one.start <= at.start && at.end <= one.end)
+    });
     edits.sort_by_key(|(at, _)| std::cmp::Reverse(at.start));
     let mut out = text.to_string();
     for (at, said) in edits {
