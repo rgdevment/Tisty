@@ -784,6 +784,10 @@ fn a_dollar_that_opens_no_formula_does_not_hide_html_from_speaks() {
         "$$\n# <b>t</b>\n$$\n",
         "$$\n- <b>t</b>\n$$\n",
         "> $$\n> <b>t</b>\n> $$\n",
+        "$$\na $$ <b>x</b>\n$$\n",
+        "$a <b>x</b> $b$",
+        "{$a<b>x</b>}$",
+        "US$5 <b>x</b> $a$",
         "<div>x</div>",
     ] {
         assert_eq!(speaks(said), Err("HTML"), "{said:?}");
@@ -844,6 +848,10 @@ fn a_fold_written_in_html_comes_in_as_the_language_folds() {
     assert_eq!(
         plain("<details>\n<summary>Más</summary>\n\nDentro **x**\n\n</details>\n"),
         ":::details Más\n\nDentro **x**\n\n:::\n"
+    );
+    assert!(
+        plain("<details>\n<summary><b>Más</b></summary>\n\nx\n\n</details>\n")
+            .starts_with(":::details **Más**\n")
     );
     let one_line = "<details><summary>Más</summary>Dentro</details>";
     assert_eq!(

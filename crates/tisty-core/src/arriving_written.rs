@@ -78,6 +78,10 @@ pub(crate) fn displayed(body: &str) -> Vec<bool> {
         let mut open = None;
         for line in first..=last.min(lines.len().saturating_sub(1)) {
             if lines[line].trim() != "$$" {
+                // A `$$` inside the block shuts the formula there, and the rest is words.
+                if lines[line].contains("$$") {
+                    open = None;
+                }
                 continue;
             }
             match open.take() {
@@ -98,7 +102,7 @@ fn said_as_paragraphs(blocks: &[Block], out: &mut Vec<Range<usize>>) {
     }
 }
 
-/// Maths shut on its own line; an escaped dollar, one before a space or a price opens none.
+/// Maths shut on its line, never wider than the reader's: the next run of dollars shuts it, braces paired.
 pub(crate) fn formulas(line: &str) -> Vec<std::ops::Range<usize>> {
     let bytes = line.as_bytes();
     let escaped = |at: usize| {
@@ -111,56 +115,52 @@ pub(crate) fn formulas(line: &str) -> Vec<std::ops::Range<usize>> {
             == 1
     };
     let run = |at: usize| bytes[at..].iter().take_while(|one| **one == b'$').count();
+    let next = |from: usize| (from..bytes.len()).find(|at| bytes[*at] == b'$' && !escaped(*at));
     let mut found = Vec::new();
-    // Whether a closer fits depends on the closer alone: once none is left for a width, none comes later.
-    let mut shutless = [false; 3];
-    let mut at = 0;
-    while at < bytes.len() {
-        if bytes[at] != b'$' || escaped(at) {
-            at += 1;
-            continue;
-        }
-        let wide = run(at);
+    let mut at = next(0);
+    while let Some(open) = at {
+        let wide = run(open);
         let opens = wide <= 2
-            && !shutless[wide]
             && bytes
-                .get(at + wide)
+                .get(open + wide)
                 .is_some_and(|one| !one.is_ascii_whitespace());
-        if !opens {
-            at += wide;
+        let Some(shut) = next(open + wide).filter(|_| opens) else {
+            at = next(open + wide);
             continue;
-        }
-        let mut scan = at + wide;
-        let mut shut = None;
-        while scan < bytes.len() {
-            if bytes[scan] != b'$' || escaped(scan) {
-                scan += 1;
-                continue;
+        };
+        let many = run(shut);
+        let fits = many == wide
+            && !bytes[shut - 1].is_ascii_whitespace()
+            && !bytes
+                .get(shut + many)
+                .is_some_and(|one| one.is_ascii_digit())
+            && braced(&line[open + wide..shut]);
+        match fits {
+            true => {
+                found.push(open..shut + many);
+                at = next(shut + many);
             }
-            let many = run(scan);
-            let fits = many == wide
-                && !bytes[scan - 1].is_ascii_whitespace()
-                && !bytes
-                    .get(scan + many)
-                    .is_some_and(|one| one.is_ascii_digit());
-            if fits {
-                shut = Some(scan + many);
-                break;
-            }
-            scan += many;
-        }
-        match shut {
-            Some(end) => {
-                found.push(at..end);
-                at = end;
-            }
-            None => {
-                shutless[wide] = true;
-                at += wide;
-            }
+            false => at = Some(shut),
         }
     }
     found
+}
+
+fn braced(said: &str) -> bool {
+    let mut depth = 0usize;
+    let mut chars = said.chars();
+    while let Some(one) = chars.next() {
+        match one {
+            '\\' => {
+                chars.next();
+            }
+            '{' => depth += 1,
+            '}' if depth == 0 => return false,
+            '}' => depth -= 1,
+            _ => {}
+        }
+    }
+    depth == 0
 }
 
 fn edited(text: &str, mut edits: Edits) -> String {
@@ -377,7 +377,7 @@ fn titled(opener: &str) -> String {
     };
     let inside = &rest[from + 1..];
     let inside = &inside[..inside.find("</summary>").unwrap_or(inside.len())];
-    flat(&words(inside))
+    flat(&super::html::from_html(inside))
 }
 
 fn scripted(blocks: &[Block], text: &str, edits: &mut Edits) {
@@ -418,10 +418,12 @@ fn worded(link: &str) -> String {
             b'\\' => at += 1,
             b'`' => {
                 let run = bytes[at..].iter().take_while(|one| **one == b'`').count();
-                let ticks = &link[at..at + run];
-                at = link[at + run..]
-                    .find(ticks)
-                    .map_or(at + run - 1, |shut| at + run + shut + run - 1);
+                let shut = super::spans(&link[at..])
+                    .into_iter()
+                    .next()
+                    .filter(|(coded, _)| *coded)
+                    .map(|(_, code)| code.len());
+                at += shut.unwrap_or(run) - 1;
             }
             b'[' => depth += 1,
             b']' if depth == 1 => return link[1..at].to_string(),
@@ -432,3 +434,7 @@ fn worded(link: &str) -> String {
     }
     link.to_string()
 }
+
+#[cfg(test)]
+#[path = "arriving_written_test.rs"]
+mod tests;
