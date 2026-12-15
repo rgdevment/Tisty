@@ -5507,12 +5507,15 @@ fn task_titles_fold_width_forms_but_keep_circled_digits_and_voiced_kana_apart() 
         ("하", vec![2]),
         ("cafe", vec![1]),
     ] {
-        let found: Vec<TaskId> = state
+        // Two hits that rank alike come in the order of their random ids.
+        let mut found: Vec<TaskId> = state
             .search(asked, crate::view::Scope::Either)
             .iter()
             .map(|one| one.id)
             .collect();
-        let want: Vec<TaskId> = want.into_iter().map(|at: usize| ids[at]).collect();
+        let mut want: Vec<TaskId> = want.into_iter().map(|at: usize| ids[at]).collect();
+        found.sort();
+        want.sort();
         assert_eq!(found, want, "{asked}");
     }
 }
