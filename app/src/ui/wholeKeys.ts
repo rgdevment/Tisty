@@ -106,19 +106,15 @@ export const allChosen = (outer: Document) => {
   window.dispatchEvent(new CustomEvent(ALL_ASKED));
 };
 
+type Chosen = Window & { tistyAllChosen?: () => void };
+
+// The Mac's menu asks the window it acts in through this name, so a window that never set it selects as the system does.
 export function useMenuChoosesAll() {
   useEffect(() => {
-    let drop: (() => void) | undefined;
-    let gone = false;
-    listen("choose-all", () => allChosen(document))
-      .then((off) => {
-        if (gone) off();
-        else drop = off;
-      })
-      .catch(() => undefined);
+    const own = window as Chosen;
+    own.tistyAllChosen = () => allChosen(document);
     return () => {
-      gone = true;
-      drop?.();
+      own.tistyAllChosen = undefined;
     };
   }, []);
 }

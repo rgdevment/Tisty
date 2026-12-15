@@ -1,51 +1,37 @@
-import type { Edit } from "./pageEdits";
+import { applied, type Edit } from "./pageEdits";
 
-const LABEL = /^#{1,6}(?:[ \t]|\r?$)/;
+const LABEL = /^#{1,6}(?:[ \t]|$)/;
 
-const inLabel = (text: string, one: Edit) => {
-  const start = text.lastIndexOf("\n", one.from - 1) + 1;
-  const ends = text.indexOf("\n", start);
-  const end = ends < 0 ? text.length : ends;
-  return one.to <= end && LABEL.test(text.slice(start, end));
-};
+const HINT = /^<!--.*-->$/;
 
-const labelsIn = (text: string, from: number, to: number): [number, number][] => {
-  const found: [number, number][] = [];
-  for (let start = text.lastIndexOf("\n", from - 1) + 1; start <= to; ) {
-    const ends = text.indexOf("\n", start);
-    const end = ends < 0 ? text.length : ends;
-    if (LABEL.test(text.slice(start, end))) found.push([start, end]);
-    if (ends < 0) break;
-    start = end + 1;
+type Kind = "label" | "hint" | "words";
+
+const kindOf = (line: string): Kind =>
+  LABEL.test(line) ? "label" : HINT.test(line) ? "hint" : "words";
+
+const counted = (text: string) => {
+  const many = new Map<string, number>();
+  for (const raw of text.split("\n")) {
+    const line = raw.trimEnd();
+    const key = `${kindOf(line)}\n${line}`;
+    if (line) many.set(key, (many.get(key) ?? 0) + 1);
   }
-  return found;
+  return many;
 };
 
-const takenWithWords = (text: string, one: Edit) => {
-  const named = labelsIn(text, one.from, one.to);
-  if (!named.length) return false;
-  let rest = "";
-  let at = one.from;
-  for (const [start, end] of named) {
-    rest += text.slice(at, Math.max(at, start));
-    at = Math.max(at, end);
-  }
-  return Boolean((rest + text.slice(at, one.to)).trim());
+const lostOf = (was: string, now: string) => {
+  const kept = counted(now);
+  const lost = new Set<Kind>();
+  for (const [key, many] of counted(was))
+    if ((kept.get(key) ?? 0) < many) lost.add(key.slice(0, key.indexOf("\n")) as Kind);
+  return lost;
 };
 
-const inHint = (text: string, one: Edit) => {
-  const opens = text.lastIndexOf("<!--", one.from);
-  const closes = opens < 0 ? -1 : text.indexOf("-->", opens);
-  if (closes < 0 || one.from > closes) return false;
-  const ends = text.indexOf("\n", closes);
-  return one.to <= (ends < 0 ? text.length : ends + 1);
-};
-
-// A task's section names never go with the words around them; while they are edited only a name or its hint changes.
+// A task's section names never go with the words around them, and while they are edited nothing else goes; a move keeps both.
 export const lockedOut = (page: Document, text: string, one: Edit) => {
   const look = page.documentElement.classList;
   if (!look.contains("untitled") || one.to <= one.from) return false;
-  if (!look.contains("shaping")) return takenWithWords(text, one);
-  if (inLabel(text, one) || inHint(text, one)) return false;
-  return !(one.to === text.length && !text.slice(one.from).trim());
+  const lost = lostOf(text, applied(text, one));
+  if (look.contains("shaping")) return lost.has("words");
+  return lost.has("label") && lost.has("words");
 };

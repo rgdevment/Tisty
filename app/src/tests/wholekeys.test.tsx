@@ -169,17 +169,17 @@ describe("the Select All the Mac menu hands over", () => {
     expect(exec).not.toHaveBeenCalled();
   });
 
-  it("chooses a focused field's words when the menu says choose-all, and stops listening on unmount", async () => {
-    heard.off = vi.fn();
+  it("hands the Mac menu's select all a field's words, and stops answering it on unmount", () => {
     const field = document.createElement("input");
     field.value = "hola";
     document.body.append(field);
     field.focus();
+    const own = window as Window & { tistyAllChosen?: () => void };
     const hook = renderHook(() => useMenuChoosesAll());
-    await act(async () => {});
-    heard.handlers["choose-all"]();
+    own.tistyAllChosen?.();
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4]);
     hook.unmount();
-    expect(heard.off).toHaveBeenCalled();
+    expect(own.tistyAllChosen).toBeUndefined();
+    field.remove();
   });
 });

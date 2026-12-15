@@ -54,7 +54,22 @@ fn menu_heard(app: &AppHandle, event: &MenuEvent) {
         let _ = app.emit_to("main", "paste-plainly", ());
     }
     if event.id() == "chooseAll" {
-        let _ = app.emit_to("main", "choose-all", ());
+        chosen_all(app);
+    }
+}
+
+/// Select All acts in the window that has the focus: by the page's own steps where it listens, as the system's elsewhere.
+const CHOOSE_ALL: &str = "(() => { const own = window.tistyAllChosen; if (own) return own(); \
+const at = document.activeElement; \
+if (at && /^(INPUT|TEXTAREA)$/.test(at.tagName)) at.select(); else document.execCommand('selectAll'); })()";
+
+fn chosen_all(app: &AppHandle) {
+    let focused = app
+        .webview_windows()
+        .into_values()
+        .find(|one| one.is_focused().unwrap_or(false));
+    if let Some(window) = focused {
+        let _ = window.eval(CHOOSE_ALL);
     }
 }
 
