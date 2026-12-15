@@ -715,3 +715,40 @@ fn rows_copied_from_a_spreadsheet_as_plain_text_come_in_as_a_table() {
         }
     }
 }
+
+#[test]
+fn double_colons_that_name_no_icon_keep_every_word() {
+    let said = "con ::dos puntos:: y ::rocket orange::\n";
+
+    let made = tidied(said);
+    assert_eq!(made.body, said);
+    assert!(made.changed.is_empty(), "{:?}", made.changed);
+    assert_eq!(tisty_core::arriving::arrived(said).body, said);
+    assert!(speaks(said).is_ok());
+    assert!(tisty_core::docs::unknown_icons(said).is_empty());
+
+    let pasted =
+        tisty_core::arriving::from_pasted_html("<p>con ::dos puntos:: y ::rocket orange::</p>");
+    let pasted = tidied(&pasted).body;
+    assert!(
+        pasted.contains("::dos puntos::") && pasted.contains("::rocket orange::"),
+        "{pasted:?}"
+    );
+}
+
+#[test]
+fn an_unknown_icon_alone_and_a_known_one_in_a_foreign_colour_still_mend_as_before() {
+    assert_eq!(tidied("llamar ::nope:: hoy\n").body, "llamar nope hoy\n");
+    assert_eq!(
+        tidied("el ::dog plaid:: duerme\n").body,
+        "el ::dog:: duerme\n"
+    );
+    assert_eq!(
+        speaks("llamar ::nope:: hoy"),
+        Err("an icon name it does not know")
+    );
+    assert_eq!(
+        speaks("el ::dog plaid:: duerme"),
+        Err("a colour outside the palette")
+    );
+}
