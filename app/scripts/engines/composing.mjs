@@ -12,6 +12,8 @@ const CJK_01 = "Tisty-027 CJK 01: a drawing that lands between two syllables tak
 
 const FENCE = "found by engines-fuzz --ime, not yet filed: a fence opened right before a composition";
 
+const REAL_GAP_MS = 18;
+
 const settled = (page) => page.waitForFunction(() => window.engines.drawn());
 
 const atTheEnd = async ({ clickAt, press }) => {
@@ -160,8 +162,16 @@ export const COMPOSING = [
     run: async (hands) => {
       await atTheEnd(hands);
       await hands.press("Enter");
-      await hands.typed("- ");
-      await confirmed(hands, "가", "가");
+      await hands.page.keyboard.type("-");
+      await hands.page.keyboard.type(" ");
+      await hands.page.waitForTimeout(REAL_GAP_MS);
+      const ime = await hands.ime();
+      for (const syllable of ["ㄱ", "가"]) {
+        await ime.key("Process");
+        await ime.set(syllable);
+        await hands.page.waitForTimeout(REAL_GAP_MS);
+      }
+      await ime.commit("가");
     },
     was: "",
     now: "\n- 가\n",
