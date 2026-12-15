@@ -53,6 +53,9 @@ fn menu_heard(app: &AppHandle, event: &MenuEvent) {
     if event.id() == "pastePlain" {
         let _ = app.emit_to("main", "paste-plainly", ());
     }
+    if event.id() == "chooseAll" {
+        let _ = app.emit_to("main", "choose-all", ());
+    }
 }
 
 fn menued(app: &AppHandle, locale: &Option<String>) -> tauri::Result<Menu<Wry>> {
@@ -86,6 +89,14 @@ fn menued(app: &AppHandle, locale: &Option<String>) -> tauri::Result<Menu<Wry>> 
         true,
         Some("Cmd+Alt+Shift+V"),
     )?;
+    // Select All is the page's own: its line first, then the page, never the whole sheet at once.
+    let choose_all = MenuItem::with_id(
+        app,
+        "chooseAll",
+        worded(locale, "selectAll"),
+        true,
+        Some("Cmd+A"),
+    )?;
     let edit = Submenu::with_items(
         app,
         worded(locale, "edit"),
@@ -98,7 +109,7 @@ fn menued(app: &AppHandle, locale: &Option<String>) -> tauri::Result<Menu<Wry>> 
             &PredefinedMenuItem::copy(app, None)?,
             &PredefinedMenuItem::paste(app, None)?,
             &plain,
-            &PredefinedMenuItem::select_all(app, None)?,
+            &choose_all,
             &PredefinedMenuItem::separator(app)?,
             &whole,
         ],
