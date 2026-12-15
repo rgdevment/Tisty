@@ -2,7 +2,7 @@ import { DESIGNS, isOwn } from "tisty-editor/read";
 import { MEASURES, measureFor, measureNow } from "./breadth";
 import { fill, soughtBy, t, type Word } from "./locales";
 import { MEASURE_WORDS } from "./measureMenu";
-import type { DocReach, PageReach } from "./ui/editorReach";
+import { type DocReach, docReach, type PageReach } from "./ui/editorReach";
 import type { Choice } from "./ui/Menu";
 import { shortcut } from "./ui/macKeys";
 import type { Pickable } from "./ui/Picker";
@@ -74,7 +74,7 @@ const docRows = (doc: DocReach): Row[] => {
       glyph: "↺",
       label: t("paletteHistory"),
       words: soughtBy("paletteHistory"),
-      onPick: doc.history,
+      onPick: () => docReach()?.history?.(),
     });
   const id = doc.id;
   if (doc.widens && id && !doc.sheets?.on) {
@@ -98,7 +98,7 @@ const docRows = (doc: DocReach): Row[] => {
         label: fill("paletteDesign", t(DESIGN_WORDS[one])),
         words: `${soughtBy("designIs")} ${soughtBy(DESIGN_WORDS[one])}`,
         on: one === design.now,
-        onPick: () => design.set(one),
+        onPick: () => docReach()?.design?.set(one),
       });
     if (isOwn(design.now))
       rows.push({
@@ -107,13 +107,20 @@ const docRows = (doc: DocReach): Row[] => {
         label: fill("paletteDesign", t("designOwn")),
         words: `${soughtBy("designIs")} ${soughtBy("designOwn")}`,
         on: true,
-        onPick: () => design.set(design.now),
+        onPick: () => docReach()?.design?.set(design.now),
       });
   }
   if (doc.sheets)
-    rows.push(switched("sheets", "paletteSheets", "▤", doc.sheets.on, doc.sheets.set));
+    rows.push(
+      switched("sheets", "paletteSheets", "▤", doc.sheets.on, (on) => docReach()?.sheets?.set(on)),
+    );
+  // A row is drawn from the document as the palette opened, but acts on the one shown now, its words saved since.
   if (doc.landscape)
-    rows.push(switched("landscape", "paletteLandscape", "⇔", doc.landscape.on, doc.landscape.set));
+    rows.push(
+      switched("landscape", "paletteLandscape", "⇔", doc.landscape.on, (on) =>
+        docReach()?.landscape?.set(on),
+      ),
+    );
   return rows;
 };
 

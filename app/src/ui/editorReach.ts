@@ -37,8 +37,7 @@ export const pageReach = (): PageReach | null => {
   const active = document.activeElement;
   const sheet =
     live.find((one) => active && one.room()?.contains(active)) ??
-    (touched && live.includes(touched) ? touched : undefined) ??
-    live[live.length - 1];
+    (touched && live.includes(touched) ? touched : undefined);
   return sheet?.reach() ?? null;
 };
 

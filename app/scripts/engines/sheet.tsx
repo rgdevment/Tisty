@@ -105,6 +105,20 @@ Object.assign(window, {
       if (!row) throw new Error(`no action ${key} reaches the page`);
       row.onPick();
     },
+    // As the palette does: the rows are read while the page holds the focus, a field of the window takes it, then the act runs.
+    actAway: (key: string) =>
+      new Promise<void>((done, failed) => {
+        const row = reached().find((one) => one.key === key);
+        if (!row) return failed(new Error(`no action ${key} reaches the page`));
+        const field = document.createElement("input");
+        document.body.append(field);
+        field.focus();
+        setTimeout(() => {
+          field.remove();
+          row.onPick();
+          done();
+        }, 80);
+      }),
     drawn: () => awaited === 0,
     text: () => text,
     errors: () => [...errors],

@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react";
 import { FORMATS, PENS, pressed } from "tisty-editor/edit";
 import { DESIGNS } from "tisty-editor/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { MEASURES } from "../breadth";
 import { docActions, pageActions } from "../editorActions";
 import { adopt, t } from "../locales";
 import { sifted } from "../paletteSearch";
-import type { DocReach, PageReach } from "../ui/editorReach";
+import { type DocReach, type PageReach, useDocReach } from "../ui/editorReach";
 import { formatChoices } from "../ui/formatChoices";
 import { insertChoices } from "../ui/InsertMenu";
 import type { Choice } from "../ui/Menu";
@@ -186,10 +187,12 @@ describe("the document's actions in the palette", () => {
   });
 
   it("set the design, flip the sheets and the landscape, and open the history", () => {
+    const opened = docOf();
     const doc = docOf();
     const find = vi.fn();
-    const rows = docActions(doc, find);
+    const rows = docActions(opened, find);
     const pick = (key: string) => rows.find((one) => one.key === key)?.onPick();
+    renderHook(() => useDocReach({ current: () => doc }));
 
     pick("design-violeta");
     pick("sheets");
@@ -202,6 +205,7 @@ describe("the document's actions in the palette", () => {
     expect(doc.landscape?.set).toHaveBeenCalledWith(false);
     expect(doc.history).toHaveBeenCalled();
     expect(find).toHaveBeenCalled();
+    expect(opened.design?.set).not.toHaveBeenCalled();
   });
 
   it("say Ctrl F for the find", () => {
