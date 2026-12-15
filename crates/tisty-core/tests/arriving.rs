@@ -779,6 +779,11 @@ fn a_dollar_that_opens_no_formula_does_not_hide_html_from_speaks() {
         "`a $` <b>x</b> $",
         "$5 <b>x</b> $10",
         "$$\n<div>x</div>\n\nmas $$\n",
+        "$$\n<div>x</div>\n$$\n",
+        "```\n$$\n```\n<div>x</div>\n$$\n",
+        "$$\n# <b>t</b>\n$$\n",
+        "$$\n- <b>t</b>\n$$\n",
+        "> $$\n> <b>t</b>\n> $$\n",
         "<div>x</div>",
     ] {
         assert_eq!(speaks(said), Err("HTML"), "{said:?}");
@@ -904,4 +909,18 @@ fn a_fold_or_a_scripted_link_inside_a_quote_keeps_its_words() {
     );
     let made = tisty_core::arriving::arrived("> Ver [`a]b` c](javascript:x)\n").body;
     assert_eq!(made, "> Ver `a]b` c\n");
+}
+
+#[test]
+fn many_empty_tags_apart_and_a_dateline_in_a_file_stay_in_their_place() {
+    let images = "<img src=\"a.png\">\n\n".repeat(2_000);
+    let started = std::time::Instant::now();
+    let made = plain(&images);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert_eq!(made.matches("![](a.png)").count(), 2_000);
+
+    let dated = "Antes\n\n<h1 class=\"title\">T</h1><p class=\"dateline\" data-day=\"2026-01-02\">2 de enero</p>\n\nDespues\n";
+    let made = plain(dated);
+    assert!(!made.contains("date:"), "{made:?}");
+    assert!(made.starts_with("Antes"), "{made:?}");
 }

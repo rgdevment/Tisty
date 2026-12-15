@@ -54,7 +54,7 @@ fn said_lines(body: &str) -> Vec<String> {
     let mut aside = false;
     let mut out = Vec::new();
     let lines: Vec<&str> = body.lines().collect();
-    let maths = crate::arriving::displayed(&lines);
+    let maths = crate::arriving::displayed(body);
 
     for (at, line) in lines.into_iter().enumerate() {
         if fence.inside(line) || maths[at] {

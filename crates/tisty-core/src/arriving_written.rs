@@ -60,28 +60,42 @@ pub(crate) fn apart(line: &str) -> Vec<(bool, &str)> {
     out
 }
 
-/// The lines inside a `$$` block, shut by another `$$` line before the paragraph ends.
-pub(crate) fn displayed(lines: &[&str]) -> Vec<bool> {
+/// The lines of `body` inside a `$$` block: two `$$` lines the reader keeps in one paragraph.
+pub(crate) fn displayed(body: &str) -> Vec<bool> {
+    let starts: Vec<usize> = std::iter::once(0)
+        .chain(body.match_indices('\n').map(|(at, _)| at + 1))
+        .collect();
+    let lines: Vec<&str> = body.lines().collect();
     let mut inside = vec![false; lines.len()];
-    let mut at = 0;
-    while at < lines.len() {
-        if lines[at].trim() != "$$" {
-            at += 1;
-            continue;
-        }
-        let shut = lines[at + 1..]
-            .iter()
-            .take_while(|one| !one.trim().is_empty())
-            .position(|one| one.trim() == "$$");
-        match shut {
-            Some(far) => {
-                inside[at..=at + 1 + far].fill(true);
-                at += far + 2;
+    if !lines.iter().any(|one| one.trim() == "$$") {
+        return inside;
+    }
+    let line_of = |at: usize| starts.partition_point(|one| *one <= at).saturating_sub(1);
+    let mut paragraphs = Vec::new();
+    said_as_paragraphs(tisty_markdown::read(body).blocks(), &mut paragraphs);
+    for at in paragraphs {
+        let (first, last) = (line_of(at.start), line_of(at.end.saturating_sub(1)));
+        let mut open = None;
+        for line in first..=last.min(lines.len().saturating_sub(1)) {
+            if lines[line].trim() != "$$" {
+                continue;
             }
-            None => at += 1,
+            match open.take() {
+                Some(from) => inside[from..=line].fill(true),
+                None => open = Some(line),
+            }
         }
     }
     inside
+}
+
+fn said_as_paragraphs(blocks: &[Block], out: &mut Vec<Range<usize>>) {
+    for block in blocks {
+        if block.kind == Kind::Paragraph {
+            out.push(block.at.clone());
+        }
+        said_as_paragraphs(&block.inner, out);
+    }
 }
 
 /// Maths shut on its own line; an escaped dollar, one before a space or a price opens none.
@@ -194,8 +208,15 @@ fn joined(blocks: &[Block], at: usize, text: &str) -> (Range<usize>, usize) {
         return lone;
     };
     let tag = &raw[open..shut];
+    let name: String = tag[1..]
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
+        .collect::<String>()
+        .to_ascii_lowercase();
     if tag.starts_with("</")
         || tag.starts_with("<!")
+        || tag.ends_with("/>")
+        || EMPTY.contains(&name.as_str())
         || super::html::closing(tag, &raw[shut..]).is_some()
     {
         return lone;
@@ -211,6 +232,11 @@ fn joined(blocks: &[Block], at: usize, text: &str) -> (Range<usize>, usize) {
     }
     lone
 }
+
+const EMPTY: [&str; 13] = [
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
+    "wbr",
+];
 
 // What opens the block's first line, a quote's `>` or a list item's room, opens every line after it.
 fn carried(text: &str, at: usize) -> String {
@@ -250,7 +276,8 @@ fn said_in_markdown(text: &str, at: Range<usize>) -> Option<String> {
     // An empty element ahead keeps a title and the line under it from being read as an export's dateline.
     let said = super::breaks::unbroken(&super::html::from_html(&format!("<i></i>{html}")));
     let said = said.trim_matches('\n');
-    if said.trim().is_empty() && !words(&html).trim().is_empty() {
+    let dated = tisty_markdown::front::span(said).is_some();
+    if dated || (said.trim().is_empty() && !words(&html).trim().is_empty()) {
         return None;
     }
     let mut out = String::with_capacity(said.len());

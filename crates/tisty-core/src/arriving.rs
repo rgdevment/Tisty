@@ -158,7 +158,7 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
     let mut out: Vec<String> = Vec::new();
     let mut fence: Option<String> = None;
     let lines: Vec<&str> = body.lines().collect();
-    let maths = displayed(&lines);
+    let maths = displayed(body);
 
     for (at, line) in lines.into_iter().enumerate() {
         if maths.get(at).copied().unwrap_or(false) && fence.is_none() {
@@ -189,7 +189,7 @@ pub fn tidied_among(body: &str, titles: &Titles) -> Tidied {
     let mut walked = String::with_capacity(whole.len());
     let mut fenced: Option<String> = None;
     let mut aside = false;
-    let maths = displayed(&whole.lines().collect::<Vec<_>>());
+    let maths = displayed(&whole);
     for (at, line) in whole.split_inclusive('\n').enumerate() {
         let bare = line.trim_end_matches('\n');
         if maths.get(at).copied().unwrap_or(false) && fenced.is_none() {
