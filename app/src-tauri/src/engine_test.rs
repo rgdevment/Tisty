@@ -43,6 +43,22 @@ fn every_window_the_config_opens_starts_its_engine_cut_off() {
     }
 }
 
+#[test]
+fn no_window_lets_its_engine_answer_find_reload_or_print() {
+    let mut config: tauri::Config =
+        serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+
+    cut_off(&mut config);
+
+    for window in &config.app.windows {
+        assert!(
+            !window.browser_accelerator_keys,
+            "{} would open the engine's find bar over the window's buttons",
+            window.label
+        );
+    }
+}
+
 fn sources_under(at: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
     for entry in std::fs::read_dir(at).unwrap().flatten() {
         let path = entry.path();
