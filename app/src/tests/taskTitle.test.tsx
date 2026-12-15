@@ -58,6 +58,26 @@ describe("the title of a task renamed from outside", () => {
     expect(field().value).toBe("Pagar");
   });
 
+  it("renames back to the old name when the person types it again", () => {
+    const onRename = vi.fn();
+    const { rerender } = render(<Title task={task("Llamar")} onRename={onRename} />);
+    const one = focused();
+    rerender(<Title task={task("Llamar al banco")} onRename={onRename} />);
+    fireEvent.change(one, { target: { value: "" } });
+    fireEvent.change(one, { target: { value: "Llamar" } });
+    act(() => one.blur());
+    expect(onRename).toHaveBeenCalledWith("Llamar");
+  });
+
+  it("holds what is typed in another task opened while the field kept the focus", () => {
+    const { rerender } = render(<Title task={task("Llamar")} onRename={vi.fn()} />);
+    const one = focused();
+    rerender(<Title task={task("Pagar", "t2")} onRename={vi.fn()} />);
+    fireEvent.change(one, { target: { value: "Pagar la luz" } });
+    rerender(<Title task={task("Pagar el agua", "t2")} onRename={vi.fn()} />);
+    expect(field().value).toBe("Pagar la luz");
+  });
+
   it("goes back to the newest name on Escape", () => {
     const onRename = vi.fn();
     const { rerender } = render(<Title task={task("Llamar")} onRename={onRename} />);
