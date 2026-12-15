@@ -53,6 +53,72 @@ fn braced(cell: &Block, text: &str) -> Option<(Range<usize>, Holds, Option<Total
     Some((cell.at.start + kept.len()..end, holds, total))
 }
 
+/// A pasted or brought-in table's columns, each typed when every cell that says something already reads as one type.
+pub fn guessed(head: &mut [String], body: &mut [Vec<String>]) {
+    if body.len() > MOST_ROWS {
+        return;
+    }
+    for (at, title) in head.iter_mut().enumerate() {
+        if title.contains(['{', '}']) {
+            continue;
+        }
+        let cells: Vec<&str> = body
+            .iter()
+            .map(|row| row.get(at).map_or("", |one| one.trim()))
+            .collect();
+        let Some((word, made)) = fitted(&cells) else {
+            continue;
+        };
+        for (row, one) in body.iter_mut().zip(made) {
+            if let Some(cell) = row.get_mut(at) {
+                *cell = one;
+            }
+        }
+        *title = match title.trim() {
+            "" => format!("{{{word}}}"),
+            said => format!("{said} {{{word}}}"),
+        };
+    }
+}
+
+// Only types whose cells cannot be mistaken for words, from two values up; a dotted thousands mark, `1.488`, could be either.
+fn fitted(cells: &[&str]) -> Option<(&'static str, Vec<String>)> {
+    if cells.iter().filter(|one| !one.is_empty()).count() < 2
+        || cells.iter().any(|one| grouped(one))
+    {
+        return None;
+    }
+    ["date", "number", "percent", "url", "email"]
+        .into_iter()
+        .find_map(|word| {
+            let holds = Holds::from_word(word)?;
+            let made = cells
+                .iter()
+                .map(|one| {
+                    let one = match holds {
+                        Holds::Percent => one.strip_suffix('%').map_or(*one, str::trim_end),
+                        _ => one,
+                    };
+                    (one.is_empty() || !crate::values::seen(&holds, one).amiss)
+                        .then(|| one.to_string())
+                })
+                .collect::<Option<Vec<_>>>()?;
+            Some((word, made))
+        })
+}
+
+fn grouped(said: &str) -> bool {
+    let said = said.trim_start_matches('-').trim_end_matches('%');
+    let mut parts = said.split('.');
+    let first = parts.next().unwrap_or_default();
+    let digits = |one: &str| one.bytes().all(|byte| byte.is_ascii_digit());
+    let rest: Vec<&str> = parts.collect();
+    !rest.is_empty()
+        && (1..=3).contains(&first.len())
+        && digits(first)
+        && rest.iter().all(|one| one.len() == 3 && digits(one))
+}
+
 pub(crate) fn understood(words: &str) -> Option<(Holds, Option<Total>)> {
     let mut words = words.split_whitespace();
     let mut holds = Holds::from_word(words.next()?)?;

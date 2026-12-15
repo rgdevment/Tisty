@@ -68,6 +68,8 @@ pub use rereading::{reread, reread_edit};
 pub use signed::{assistant_notes, signer};
 pub use standard::{Toward, to_standard};
 pub use transform::to_tisty;
+#[cfg(feature = "tables")]
+pub use typed::guessed as typed_pasted;
 pub use writing::on_disk;
 
 use std::ops::Range;
