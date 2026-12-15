@@ -11,8 +11,8 @@ export const DEBT = [
     ...bothEngines(`axe slashMenu ${theme}: ${SLASH_MENU}`),
   ]),
   'Chromium tab: Tab stays in sheet article "ActaPrimer párrafo con palabra", and Escape does not let it go',
-  'Chromium tab: never reached sheet button "Column menu: a"',
-  'Chromium tab: never reached sheet button "Column menu: b"',
-  'Chromium tab: never reached sheet button "Row 1 options"',
-  'Chromium tab: never reached sheet button "New row"',
+    `Chromium tab: behind the sheet's Tab, never reached sheet button "Column menu: a"`,
+    `Chromium tab: behind the sheet's Tab, never reached sheet button "Column menu: b"`,
+    `Chromium tab: behind the sheet's Tab, never reached sheet button "Row 1 options"`,
+    `Chromium tab: behind the sheet's Tab, never reached sheet button "New row"`,
 ];

@@ -52,15 +52,19 @@ const clickedTimes = async ({ page, frame }, words, times) => {
   await page.waitForTimeout(200);
 };
 
-const windowSays = (page, shape) =>
-  page.evaluate((source) => new RegExp(source, "i").test(document.body.innerText), shape.source);
+const timesSaid = (page, shape) =>
+  page.evaluate((source) => (document.body.innerText.match(new RegExp(source, "gi")) ?? []).length, shape.source);
+
+const windowSays = async (page, shape, before = 0) => (await timesSaid(page, shape)) > before;
 
 const keyedThenSaid = (key, shape, missing) => async (hands) => {
   await atTheEnd(hands, "Antes");
   await hands.typed(" x");
+  await hands.page.waitForTimeout(1500);
+  const before = await timesSaid(hands.page, shape);
   await hands.command(key);
   await hands.page.waitForTimeout(800);
-  if (!(await windowSays(hands.page, shape))) await told(hands.page, missing);
+  if (!(await windowSays(hands.page, shape, before))) await told(hands.page, missing);
   await hands.press("Escape");
 };
 

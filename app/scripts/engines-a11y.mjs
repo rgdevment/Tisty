@@ -54,7 +54,6 @@ const spotOf = async (page, frame, words) => {
 
 const STATES = {
   document: async (page) => opening(page, PIECES),
-  task: async (page) => opening(page, TASK_PAGE, true),
   slashMenu: async (page) => {
     const frame = await opening(page, SHORT);
     const spot = await spotOf(page, frame, "Último.");
@@ -83,10 +82,13 @@ const STATES = {
   },
 };
 
+// A task's page is the Sheet's alone, so it is opened on the sheet's harness, not on Docs.
+const TASK_STATE = async (page) => opening(page, TASK_PAGE, true);
+
 const STATE_SHOWN = {
   slashMenu: () => Boolean(document.querySelector("[role='menu'], [role='listbox']")),
   floatingBar: () => Boolean(document.querySelector("[role='toolbar']")),
-  notice: () => Boolean(document.querySelector("[role='alert'], [role='status']")),
+  notice: () => /another program has this document open|otro programa tiene abierto/i.test(document.body.innerText),
 };
 
 const withAxe = (frame) =>
@@ -185,6 +187,7 @@ const tabWalk = async (page) => {
   });
   const owed = [];
   const reached = new Set();
+  let trapped = false;
   let last = null;
   let same = 0;
   for (let step = 0; step < TABS_AT_MOST; step++) {
@@ -197,6 +200,7 @@ const tabWalk = async (page) => {
     last = now.key;
     if (same >= STUCK_TABS) {
       owed.push(`tab: Tab stays in ${now.key}, and Escape does not let it go`);
+      trapped = true;
       const out = await page.evaluate(PAST_THE_SHEET);
       if (!out) break;
       same = 0;
@@ -207,7 +211,10 @@ const tabWalk = async (page) => {
     reached.add(now.key);
   }
   if (reached.size < 3) throw new Error(`Tab reached only ${reached.size} controls: the walk proves nothing`);
-  for (const one of await tabbables(page)) if (!reached.has(one)) owed.push(`tab: never reached ${one}`);
+  for (const one of await tabbables(page)) {
+    if (reached.has(one)) continue;
+    owed.push(trapped && one.startsWith("sheet ") ? `tab: behind the sheet's Tab, never reached ${one}` : `tab: never reached ${one}`);
+  }
   return owed;
 };
 
@@ -304,7 +311,13 @@ const launchedOn = async (engine, url, { theme = "light", size = 1, reduced = fa
   return { browser, page };
 };
 
-const ranIn = async ([name, engine], url) => {
+const axeSaid = async (page, frame, state, theme, said) => {
+  const shown = STATE_SHOWN[state];
+  if (shown && !(await page.evaluate(shown)) && !(await frame.evaluate(shown))) said(`${state} ${theme}: the state never showed, so axe read the page without it`);
+  for (const one of await axeOn(page, frame)) said(`axe ${state} ${theme}: ${one.rule} (${one.impact}) at ${one.where.join(", ")}`);
+};
+
+const ranIn = async ([name, engine], url, taskUrl) => {
   const owed = [];
   const said = (what) => owed.push(`${name} ${what}`);
   const shades = {};
@@ -315,11 +328,11 @@ const ranIn = async ([name, engine], url) => {
       for (const [state, reach] of Object.entries(STATES)) {
         const frame = await reach(page);
         if (state === "document") shades[theme] = await shade(frame);
-        const shown = STATE_SHOWN[state];
-        if (shown && !(await page.evaluate(shown)) && !(await frame.evaluate(shown))) said(`${state} ${theme}: the state never showed, so axe read the page without it`);
-        for (const one of await axeOn(page, frame))
-          said(`axe ${state} ${theme}: ${one.rule} (${one.impact}) at ${one.where.join(", ")}`);
+        await axeSaid(page, frame, state, theme, said);
       }
+      await opened(page, taskUrl);
+      await axeSaid(page, await TASK_STATE(page), "task", theme, said);
+      await opened(page, url);
       if (name === "Chromium" && theme === "light") for (const one of await tabWalk(page)) said(one);
     } finally {
       await browser.close();
@@ -344,7 +357,7 @@ const ranIn = async ([name, engine], url) => {
     }
   }
   for (const one of moving.true) said(`${one} with reduced motion asked`);
-  if (moving.false.length === 0) console.log(`   ${name} saw no animation even without reduced motion: that check proved nothing here`);
+  if (moving.false.length === 0) throw new Error(`${name} saw no animation even without reduced motion: the motion check proves nothing`);
   return [...new Set(owed.map((one) => one.replace(/\s+/g, " ")))];
 };
 
@@ -356,10 +369,11 @@ const chosen = (asked.length ? asked : Object.keys(ENGINES)).map((one) => {
   return ENGINES[one];
 });
 const server = await served("docs.tsx");
+const tasks = await served("sheet.tsx");
 let failed = 0;
 try {
   for (const engine of chosen) {
-    const owed = await ranIn(engine, server.url);
+    const owed = await ranIn(engine, server.url, tasks.url);
     const known = new Set(DEBT.map(keyOf));
     const found = new Set(owed.map(keyOf));
     for (const one of owed) console.log(`${known.has(keyOf(one)) ? "todo" : "x "} ${one}`);
@@ -369,6 +383,7 @@ try {
   }
 } finally {
   await server.close();
+  await tasks.close();
 }
 if (failed > 0) {
   console.error(`\n${failed} new findings: fix them, or write them in engines/a11y-debt.mjs with the finding that holds them`);

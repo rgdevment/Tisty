@@ -9,7 +9,8 @@ const MARKS = [
   ["Box", "[ ] ", "- [ ] uno"],
 ];
 const PAUSES = [400, 1000, 3000];
-// Longer than a save waits for the keys to stop, so the file is read while the person still rests.
+// Longer than a save waits for the keys to stop, so the file is read while the person still rests; the rest
+// then lasts until the save lands, so a named pause is the least the case rests.
 const SAVED_BY_MS = 1000;
 const LANDED_MS = 1500;
 const SAVED_PATIENCE_MS = 2000;
