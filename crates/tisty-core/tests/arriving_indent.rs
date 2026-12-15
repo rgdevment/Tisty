@@ -122,9 +122,10 @@ fn a_markdown_fence_or_quote_set_in_under_a_label_is_not_fenced_again() {
     for markdown in [
         "Ejemplo:\n   ```\n   npm install\n   npm test\n   ```\n",
         "Ella dijo:\n   > primero\n   > después\n",
+        "Tabla:\n  | a | b |\n  |---|---|\n  | 1 | 2 |\n",
     ] {
         let out = tisty_core::arriving::from_text(markdown).unwrap_or_default();
-        assert!(!out.starts_with("````"), "{markdown:?} -> {out:?}");
+        assert!(!out.starts_with("```"), "{markdown:?} -> {out:?}");
     }
 }
 

@@ -302,10 +302,13 @@ fn laid_out(text: &str) -> bool {
     if super::pasted::markdowned(&top.join("\n"), true) {
         return false;
     }
-    // A fence or a quote set in under a label is Markdown that a fence around it would show as text.
+    // A fence, a quote or a table set in under a label is Markdown that a fence around it would show as text.
     if lines.iter().any(|one| {
-        let flat = one.trim_start();
-        flat.starts_with("```") || flat.starts_with("~~~") || flat.starts_with("> ")
+        let flat = one.trim();
+        flat.starts_with("```")
+            || flat.starts_with("~~~")
+            || flat.starts_with("> ")
+            || (flat.len() > 2 && flat.starts_with('|') && flat.ends_with('|'))
     }) {
         return false;
     }
