@@ -28,6 +28,8 @@ const REDO = ["press", "Meta+Shift+z"];
 const timesOf = (random, most, step) => Array.from({ length: 1 + Math.floor(random() * most) }, () => step);
 const one = (made) => (random) => [made(random)];
 
+// A person's pauses: past the page's rest and past the window's save.
+const RESTS_MS = [400, 1000];
 const KOREAN = ["안녕하세요", "한글", "가나다", "하나", "사랑해요"];
 const DEAD = [["´", "é"], ["´", "á"], ["`", "è"], ["¨", "ü"], ["^", "ê"], ["~", "ñ"]];
 
@@ -62,6 +64,7 @@ const KINDS = [
   [1, one(() => REDO)],
   [3, one(clickOf)],
   [2, one((random) => ["beside", Number(random().toFixed(3))])],
+  [2, one((random) => ["rest", pick(random, RESTS_MS)])],
 ];
 
 // Composing is held apart from the walks that CI runs until the input method's open findings are fixed.
@@ -162,6 +165,7 @@ const TAKEN = {
   },
   click: ({ page, frame }, [across, along]) => clickedAt(page, frame, [across, along, false]),
   beside: ({ page, frame }, [across]) => clickedAt(page, frame, [across, 0, true]),
+  rest: ({ page }, [ms]) => page.waitForTimeout(ms),
   compose: async (hands, [word]) => {
     await hands.hangul(word);
     await (await hands.ime()).commit(hangulSteps(word).at(-1).set);

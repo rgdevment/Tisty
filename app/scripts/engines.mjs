@@ -2,13 +2,14 @@ import { chromium, webkit } from "playwright";
 import { PAGE_BATTERY, SHEET_BATTERY } from "./engines/battery.mjs";
 import { CASES as PAGE_CASES, PIECES } from "./engines/cases.mjs";
 import { COMPOSING } from "./engines/composing.mjs";
+import { RESTS } from "./engines/rests.mjs";
 import { changeOf, handsOn, launched, macIn, opened, sheetOf } from "./engines/hands.mjs";
 import { served } from "./engines/served.mjs";
 
 const SETTLED_MS = 600;
 const NOISE = /^(window|page): (ResizeObserver loop|Script error\.)/;
 
-const ENTRIES = ["page.ts", "sheet.tsx"];
+const ENTRIES = ["page.ts", "sheet.tsx", "docs.tsx"];
 const ENGINES = {
   webkit: { name: "WebKit", type: webkit },
   chromium: { name: "Chromium", type: chromium },
@@ -33,6 +34,7 @@ const chosen = (asked.length > 0 ? asked : ["webkit", "chromium"]).map((one) => 
 const CASES = [
   ...(battery ? [] : PAGE_CASES),
   ...(battery ? [] : COMPOSING),
+  ...(battery ? [] : RESTS),
   ...PAGE_BATTERY,
   ...SHEET_BATTERY.map((one) => ({ ...one, entry: "sheet.tsx" })),
 ];
