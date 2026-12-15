@@ -367,6 +367,24 @@ fn many_elements_left_open_are_read_in_one_pass() {
 }
 
 #[test]
+fn many_inline_elements_on_one_line_are_read_in_one_pass() {
+    let beside_code = "`a`<kbd>b</kbd> ".repeat(3_000);
+    let started = std::time::Instant::now();
+    let made = tidied(&beside_code).body;
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert_eq!(
+        made.matches("`ab`").count(),
+        3_000,
+        "{}",
+        made.chars().take(200).collect::<String>()
+    );
+    let unknown_beside = "<kbd>a</kbd><foo>b</foo> ".repeat(3_000);
+    let started = std::time::Instant::now();
+    tidied(&unknown_beside);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
+
+#[test]
 fn a_tag_alone_in_any_list_or_a_list_in_a_quote_stays_as_code() {
     assert_eq!(written("1. <div>\n2. b\n"), "1. `<div>`\n2. b\n");
     assert_eq!(written("> - <div>\n> - b\n"), "> - `<div>`\n> - b\n");

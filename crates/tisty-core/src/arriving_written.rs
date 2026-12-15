@@ -470,9 +470,11 @@ fn pair(
     }
     let painted = matches!(open.name.as_str(), "span" | "font");
     let worded = spans.is_some_and(|spans| {
-        spans
+        let first = spans.partition_point(|one| one.at.start < inside.start);
+        spans[first..]
             .iter()
-            .filter(|one| inside.start <= one.at.start && one.at.end <= inside.end)
+            .take_while(|one| one.at.start <= inside.end)
+            .filter(|one| one.at.end <= inside.end)
             .all(|one| one.mark == Mark::Text)
     });
     if let Some(said) = worded
@@ -601,23 +603,30 @@ fn rendered(mut pieces: Vec<Piece>, spans: &[Span], text: &str) -> Edits {
         .iter()
         .filter(|one| matches!(one.mark, Mark::Code { .. }))
         .collect();
-    let mut joined: Vec<usize> = Vec::new();
-    loop {
-        let beside = written.iter().enumerate().find(|(at, span)| {
-            !joined.contains(at)
-                && pieces.iter().any(|one| {
-                    matches!(one, Piece::Code(..))
-                        && (one.at().start == span.at.end || one.at().end == span.at.start)
-                })
-        });
-        let Some((at, span)) = beside else {
-            break;
-        };
-        joined.push(at);
-        pieces.push(Piece::Code(
-            span.at.clone(),
-            unfenced(&text[span.at.clone()]).to_string(),
-        ));
+    // Walked out from each run of code, so a long line of them is read once.
+    let by_end: std::collections::HashMap<usize, &Span> =
+        written.iter().map(|one| (one.at.end, *one)).collect();
+    let by_start: std::collections::HashMap<usize, &Span> =
+        written.iter().map(|one| (one.at.start, *one)).collect();
+    let mut joined: std::collections::HashSet<usize> = std::collections::HashSet::new();
+    let mut waiting: Vec<Range<usize>> = pieces
+        .iter()
+        .filter(|one| matches!(one, Piece::Code(..)))
+        .map(|one| one.at().clone())
+        .collect();
+    while let Some(at) = waiting.pop() {
+        for span in [by_end.get(&at.start), by_start.get(&at.end)]
+            .into_iter()
+            .flatten()
+        {
+            if joined.insert(span.at.start) {
+                waiting.push(span.at.clone());
+                pieces.push(Piece::Code(
+                    span.at.clone(),
+                    unfenced(&text[span.at.clone()]).to_string(),
+                ));
+            }
+        }
     }
     pieces.sort_by_key(|one| one.at().start);
     let mut out = Edits::new();
