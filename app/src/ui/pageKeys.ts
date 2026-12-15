@@ -44,6 +44,7 @@ import {
   WHOLE,
   WRITABLE,
 } from "./pageNodes";
+import { lastPen } from "./pagePens";
 import { placeOf } from "./pagePlaces";
 import {
   endIn,
@@ -618,7 +619,8 @@ export const keysOn = (
       writer.carried = null;
       return named === "z" ? history.undo() : history.redo();
     }
-    const pair = KEYED[named];
+    // The pens have a key of their own too: the colour last used marks the words chosen again.
+    const pair = named === "shift h" ? (["==", lastPen()] as const) : KEYED[named];
     if (pair) {
       event.preventDefault();
       return formats.format(pair[0], pair[1]);
