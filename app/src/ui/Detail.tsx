@@ -796,15 +796,15 @@ export function Title({ task, onRename }: { task: Task; onRename: (title: string
   const dropped = useRef(false);
   const typed = useRef(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const shownId = useRef(task.id);
 
   useEffect(() => {
-    typed.current = false;
-    setText(task.title);
-  }, [task.id]);
-
-  useEffect(() => {
-    if (field.current !== field.current?.ownerDocument.activeElement) setText(task.title);
-  }, [task.title]);
+    const another = shownId.current !== task.id;
+    shownId.current = task.id;
+    if (another) typed.current = false;
+    if (another || field.current !== field.current?.ownerDocument.activeElement)
+      setText(task.title);
+  }, [task.id, task.title]);
 
   const settle = () => {
     const edited = typed.current;
