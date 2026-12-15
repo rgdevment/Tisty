@@ -1,11 +1,17 @@
-const ACCENTS = /[̀-ͯ]/g;
+const ACCENTS = /[\u0300-\u036f]/g;
 // Only the width forms take NFKC, which would also read `①` as `1`.
-const WIDTH_FORMS = /[　！-￮]/u;
-const KANA = /^[぀-ヿ]$/u;
-const DAKUTEN = /^[゙゚]$/u;
+const WIDTH_FORMS = /[\u3000\uff01-\uffee]/gu;
+const VOICED_KANA = /[\u3040-\u30ff][\u3099\u309a]/gu;
+const KANA = /^[\u3040-\u30ff]$/u;
+const DAKUTEN = /^[\u3099\u309a]$/u;
+
+const widened = (text: string): string => text.replace(WIDTH_FORMS, (one) => one.normalize("NFKC"));
 
 export const unaccented = (text: string): string =>
   text.toLowerCase().normalize("NFD").replace(ACCENTS, "");
+
+export const folded = (text: string): string =>
+  unaccented(widened(text)).replace(VOICED_KANA, (kana) => kana.normalize("NFC"));
 
 const voiced = (kana: string, mark: string): string | null => {
   if (!KANA.test(kana) || !DAKUTEN.test(mark)) return null;
@@ -20,19 +26,12 @@ const joinedOnto = (chunks: string[], letters: string): boolean => {
   return kana !== null;
 };
 
-const foldedLetter = (one: string): string => {
-  const chunks: string[] = [];
-  for (const letter of unaccented(WIDTH_FORMS.test(one) ? one.normalize("NFKC") : one))
-    if (!joinedOnto(chunks, letter)) chunks.push(letter);
-  return chunks.join("");
-};
-
-/** `took` hears each piece the text grows by and where in the text it began. */
+/** Folds letter by letter, as Ctrl+F needs; `took` hears each piece and where in the text it began. */
 export const foldWith = (text: string, took?: (letters: string, at: number) => void): string => {
   const chunks: string[] = [];
   let at = 0;
   for (const one of text) {
-    const letters = foldedLetter(one);
+    const letters = folded(one);
     if (letters && !joinedOnto(chunks, letters)) {
       chunks.push(letters);
       took?.(letters, at);
@@ -41,5 +40,3 @@ export const foldWith = (text: string, took?: (letters: string, at: number) => v
   }
   return chunks.join("");
 };
-
-export const folded = (text: string): string => foldWith(text);

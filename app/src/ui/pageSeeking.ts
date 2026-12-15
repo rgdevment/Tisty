@@ -14,7 +14,7 @@ const trails = (one: string) => /^\p{M}*$/u.test(folded(one));
 const widthAt = (text: string, at: number) => ((text.codePointAt(at) ?? 0) > 0xffff ? 2 : 1);
 
 export const spansIn = (text: string, sought: string): Array<readonly [number, number]> => {
-  const wanted = folded(sought);
+  const wanted = foldWith(sought);
   if (!wanted.trim()) return [];
   const from: number[] = [];
   const plain = foldWith(text, (letters, at) => {

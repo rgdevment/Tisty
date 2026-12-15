@@ -49,7 +49,14 @@ fn drawn_blank(c: char) -> bool {
 
 pub fn folded(text: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
-    let wide: String = text.chars().map(widened).collect();
+    // Only the width forms take NFKC, which would also read `①` as `1`.
+    let mut wide = String::with_capacity(text.len());
+    for one in text.chars() {
+        match one as u32 {
+            0x3000 | 0xFF01..=0xFFEE => wide.extend(one.to_string().nfkc()),
+            _ => wide.push(one),
+        }
+    }
     let mut out = String::with_capacity(wide.len());
     for one in wide
         .to_lowercase()
@@ -69,15 +76,6 @@ pub fn folded(text: &str) -> String {
         }
     }
     out
-}
-
-// Only the width forms take NFKC, which would also read `①` as `1`.
-fn widened(one: char) -> String {
-    use unicode_normalization::UnicodeNormalization;
-    match one as u32 {
-        0x3000 | 0xFF01..=0xFFEE => one.to_string().nfkc().collect(),
-        _ => one.to_string(),
-    }
 }
 
 fn voiced(kana: char, mark: char) -> Option<char> {
