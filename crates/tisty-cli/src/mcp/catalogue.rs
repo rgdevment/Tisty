@@ -315,7 +315,7 @@ apart; «you» is this session only, and the same client elsewhere is «(another
 A whole's index gives each part a line: its stage and steps, its state's first line, `(old)` \
 when what moved since is newer, its own step up next, its corrections and key notes. It counts \
 «Parts: X of N closed», and names under «Ready to say done» each part with every step ticked: \
-`task_resolve` each once the whole part is done and proven. The whole's own state ages with its parts. \
+`task_resolve` each once the whole part is done and proven, adding a round still planned as steps first. The whole's own state ages with its parts. \
 A step not to be done is discarded with `why` and \
 stays in sight; `undiscard` undoes it. A note about one step names it in `step`, which reads that step as begun unless the note is \
 `important`. A pull request, \

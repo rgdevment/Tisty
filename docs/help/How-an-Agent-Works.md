@@ -382,7 +382,7 @@ When a step of the agent's turns out to be yours, like trying it by hand, publis
 ```json
 > task_edit_steps {"task": "…", "action": "remove", "step": "Try the payment on the phone", "to_person": true}
 { "to_person": true, "companion_made": true,
-  "said": "Handed 1 step(s) to the person's task \"Confirmation webhook: your part\", made for them now: it never holds yours open. 2 left on \"Confirmation webhook\"; call `task_resolve` (`outcome: \"done\"`) once the whole task is done." }
+  "said": "Handed 1 step(s) to the person's task \"Confirmation webhook: your part\", made for them now: it never holds yours open. 2 left on \"Confirmation webhook\"; add a round still planned as steps, and call `task_resolve` (`outcome: \"done\"`) once the whole task is done." }
 ```
 
 - Each task has one companion of yours, so your tasks stay few.
