@@ -30,6 +30,9 @@ const one = (made) => (random) => [made(random)];
 
 // A person's pauses, past the page's rest; the fuzz's page has no Docs, so no save runs meanwhile.
 const RESTS_MS = [400, 1000];
+const REST_CHANCE = 0.05;
+// Drawn from their own seed and laid between the steps, so every seed keeps the walk it always had.
+const RESTS_SEED = 0x5bd1e995;
 const KOREAN = ["안녕하세요", "한글", "가나다", "하나", "사랑해요"];
 const DEAD = [["´", "é"], ["´", "á"], ["`", "è"], ["¨", "ü"], ["^", "ê"], ["~", "ñ"]];
 
@@ -64,7 +67,6 @@ const KINDS = [
   [1, one(() => REDO)],
   [3, one(clickOf)],
   [2, one((random) => ["beside", Number(random().toFixed(3))])],
-  [2, one((random) => ["rest", pick(random, RESTS_MS)])],
 ];
 
 // Composing is held apart from the walks that CI runs until the input method's open findings are fixed.
@@ -89,7 +91,12 @@ export const stepsFor = (seed, start, count, composing = false) => {
   const kinds = composing ? [...KINDS, ...COMPOSED_KINDS] : KINDS;
   const steps = start.doc ? [clickOf(random)] : [];
   while (steps.length < count) steps.push(...stepsOf(random, kinds));
-  return steps.slice(0, count);
+  return restedIn(seed, steps.slice(0, count));
+};
+
+const restedIn = (seed, steps) => {
+  const random = randomOf(seed ^ RESTS_SEED);
+  return steps.flatMap((step, at) => (at > 0 && random() < REST_CHANCE ? [["rest", pick(random, RESTS_MS)], step] : [step]));
 };
 
 export const deletes = ([kind, key]) => kind === "choose" || (kind === "press" && DELETES.has(key));
