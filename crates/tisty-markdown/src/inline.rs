@@ -159,7 +159,7 @@ fn words_of(piece: Range<usize>, text: &str, placed: bool, told: Told, out: &mut
     }
     told.parted(piece, |part, tells| {
         told.marked(tells, out, |out| {
-            out.push_str(&spaced(&escaped(&text[part])))
+            out.push_str(&dashed(&spaced(&escaped(&text[part]))))
         });
     });
 }
@@ -437,7 +437,7 @@ fn words(said: &str, out: &mut String) {
     if entity(said) {
         out.push_str(said);
     } else {
-        out.push_str(&spaced(&escaped(said)));
+        out.push_str(&dashed(&spaced(&escaped(said))));
     }
 }
 
@@ -579,6 +579,11 @@ pub(crate) fn spaced(said: &str) -> String {
         after_space = space;
     }
     out
+}
+
+// A dash in prose is held to the word before it, so it never starts a line.
+fn dashed(said: &str) -> String {
+    said.replace(" —", "\u{a0}—").replace(" –", "\u{a0}–")
 }
 
 pub fn escaped(said: &str) -> String {
