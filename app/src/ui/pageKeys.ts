@@ -94,6 +94,8 @@ const LINES = "p, h1, h2, h3, h4, h5, h6, li, figure.code, .footnote";
 
 const LABELS = ".page > :is(h1, h2, h3, h4, h5, h6)";
 
+const HELD_ALONE = new Set(["Control", "Meta", "Shift", "Alt"]);
+
 const FOCUS_KEPT =
   ".page .check, .page input[type=checkbox], .page [contenteditable='false'] a[href^='#']";
 
@@ -672,6 +674,9 @@ export const keysOn = (
   const moved = (event: Event) => {
     const key = "key" in event ? String(event.key) : null;
     const held = event as KeyboardEvent;
+    const chosenAgain =
+      key !== null && (HELD_ALONE.has(key) || (modKey(held) && letterOf(held) === "a"));
+    if (!chosenAgain) ladder = null;
     const walked = key === null || held.isComposing ? null : caretWalk(held);
     lastWay = key === null ? 0 : wayOf(key, walked ? letterOf(held) : null);
     if (key !== null && !walked && !key.startsWith("Arrow") && !/^(Home|End|Page)/.test(key))

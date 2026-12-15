@@ -448,17 +448,37 @@ describe("Ctrl+A climbing from a line to the page", () => {
     });
   });
 
-  it("takes the whole task chosen outside shaping back with one Ctrl+Z", () => {
+  it("takes an empty title alone again after the caret left it and came back", () => {
+    written(
+      "#\n\nCuerpo\n",
+      '<h1 data-at="0-2"></h1><p data-at="3-9"><span data-src="3-9">Cuerpo</span></p>',
+    );
+    const title = document.querySelector("h1") as Element;
+    document.getSelection()?.collapse(title, 0);
+    pressed("a");
+    document.querySelector(".page")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    document.getSelection()?.collapse(title, 0);
+    pressed("a");
+    expect(chosenText()).toBe("");
+    pressed("a");
+    expect(chosenText()).toContain("Cuerpo");
+  });
+
+  it("keeps a task's section names when the page chosen outside shaping is typed over", () => {
     document.documentElement.classList.add("untitled");
     try {
       const text = written(STEPPED, STEPPED_PLACED);
       document.getSelection()?.collapse(wordsIn('[data-src="16-19"]'), 1);
       pressed("a");
       expect(chosenText()).toBe("uno");
+      typedKey("insertText", "x");
+      expect(text()).toBe(STEPPED.replace("uno", "x"));
+      pressed("z");
+      expect(text()).toBe(STEPPED);
+      document.getSelection()?.collapse(wordsIn('[data-src="16-19"]'), 1);
+      pressed("a");
       pressed("a");
       typedKey("insertText", "x");
-      expect(text()).not.toBe(STEPPED);
-      pressed("z");
       expect(text()).toBe(STEPPED);
     } finally {
       document.documentElement.classList.remove("untitled");
