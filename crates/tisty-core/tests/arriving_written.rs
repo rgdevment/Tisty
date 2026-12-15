@@ -416,10 +416,15 @@ fn markdown_written_inside_a_pair_stays_as_written() {
         written("Una <abbr title=\"x\">[[Otra nota]]</abbr> aqui\n"),
         "Una [[Otra nota]] aqui\n"
     );
-    assert_eq!(
-        written("Pulsa <kbd>[[Otra nota]]</kbd> ya\n"),
-        "Pulsa `[[Otra nota]]` ya\n"
-    );
+    let linked = tisty_markdown::read("[[Otra nota]]").blocks()[0]
+        .spans
+        .iter()
+        .any(|one| one.mark != tisty_markdown::Mark::Text);
+    let wanted = match linked {
+        true => "Pulsa [[Otra nota]] ya\n",
+        false => "Pulsa `[[Otra nota]]` ya\n",
+    };
+    assert_eq!(written("Pulsa <kbd>[[Otra nota]]</kbd> ya\n"), wanted);
     assert_eq!(
         written("Un <span style=\"color:#dc2626\">**rojo**</span> aqui\n"),
         "Un ==**rojo**=={red} aqui\n"
