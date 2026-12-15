@@ -29,6 +29,7 @@ const kept = (id: string, body: string) => {
   return { id, title: titleOf(body), print: printed.get(id) };
 };
 const later = () => new Promise((done) => setTimeout(done, SAVE_MS));
+let refusing: string | null = null;
 const landing = new Set<() => void>();
 const landed = <T,>(saved: T) => {
   setTimeout(() => {
@@ -41,6 +42,7 @@ const answered = async (cmd: string, args: Record<string, unknown>) => {
   const id = String(args?.id ?? "");
   if (cmd === "doc_read") return disk.get(id) ?? "";
   if (cmd === "doc_opened") return { body: disk.get(id) ?? "", print: printed.get(id) ?? "" };
+  if (cmd === "doc_write" && refusing) return later().then(() => Promise.reject({ code: refusing }));
   if (cmd === "doc_write") return later().then(() => landed(kept(id, String(args.body))));
   if (cmd === "doc_merge")
     return later().then(() => ({ ...kept(id, String(args.mine)), body: String(args.mine) }));
@@ -110,6 +112,7 @@ const open = async (doc: string) => {
   document.getElementById("root")?.replaceChildren();
   errors.length = 0;
   told.length = 0;
+  refusing = null;
   count += 1;
   file = `case${count}-0001`;
   kept(file, doc);
@@ -138,6 +141,9 @@ Object.assign(window, {
     errors: () => [...errors],
     consistent: async () => "ok",
     heard: () => [],
+    refuse: (code: string | null) => {
+      refusing = code;
+    },
     tell: (said: string) => {
       told.push(said);
     },
