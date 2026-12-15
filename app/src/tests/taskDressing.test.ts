@@ -70,7 +70,7 @@ const laidOf = (one: Edited) => {
   const laid = patched(sheet(), one.near, by, [one.from, one.from + one.removed]);
   expect(laid).not.toBeNull();
   // Keys typed since outran the core: the page shows the words laid, not the newest ones.
-  writer = writerOf(document, { text: () => `${one.t1}Más palabras.\n` } as Hands);
+  writer = writerOf(document, { text: () => `Más palabras antes.\n\n${one.t1}` } as Hands);
   writer.laidFrom = one.t1;
   // The frame's drawing is still the one before the key, as while keys are typed.
   wornLaid(document, laid ?? [], live, reachOf(drawn.t0));
