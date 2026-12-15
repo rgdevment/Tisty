@@ -68,6 +68,13 @@ export const layingOn = (
 
   // A task's hints and buttons are laid again across its page with each block, so the page opens them all again.
   const tasked = () => page.documentElement.classList.contains("untitled");
+  const openedWith = (laid: readonly Element[]) => {
+    if (!tasked()) return opened(page, laid);
+    const buttons = page.querySelectorAll(
+      ".page > :is(.add-step, .add-section), .page > * > .drop-section",
+    );
+    opened(page, [...laid, ...buttons]);
+  };
 
   const wholeOnItsWay = () => wholeAt !== null && performance.now() - wholeAt < LANDING_PATIENCE_MS;
 
@@ -174,7 +181,7 @@ export const layingOn = (
     if (!sheet || !laid) return redrawn({ from, removed, by });
     writer.laidFrom = hands.text() === now ? null : now;
     hands.dressed(sheet, laid);
-    opened(page, tasked() ? undefined : laid);
+    openedWith(laid);
     rested(now);
     if (hands.text() === now) drawnLaid(laid);
   };
@@ -215,7 +222,7 @@ export const layingOn = (
     // A task's steps may be dated or offered as parts by their words, which the browser just wrote.
     if (taken.length || tasked()) {
       hands.dressed(sheet, taken);
-      opened(page, tasked() ? undefined : taken);
+      openedWith(taken);
     }
     if (taken.length) drawnLaid(taken);
     rested(now);
