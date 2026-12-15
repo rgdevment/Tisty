@@ -46,23 +46,29 @@ pub fn unknown_icons(body: &str) -> Vec<String> {
     found
 }
 
-// The lines Tisty reads as its own words: past the front matter, outside code and comments.
+// The lines Tisty reads as its own words: past the front matter, outside code, maths and comments.
 fn said_lines(body: &str) -> Vec<String> {
     let body = body.trim_start_matches('\u{feff}');
     let body = &body[tisty_markdown::front::span(body).map_or(0, |at| at.end)..];
     let mut fence = Fencing::default();
     let mut aside = false;
     let mut out = Vec::new();
+    let lines: Vec<&str> = body.lines().collect();
+    let maths = crate::arriving::displayed(&lines);
 
-    for line in body.lines() {
-        if fence.inside(line) {
+    for (at, line) in lines.into_iter().enumerate() {
+        if fence.inside(line) || maths[at] {
             continue;
         }
         if !aside && (line.starts_with("    ") || line.starts_with('\t')) {
             continue;
         }
+        let words: String = crate::arriving::apart(line)
+            .into_iter()
+            .filter_map(|(kept, part)| (!kept).then_some(part))
+            .collect();
         out.push(
-            commented(&outside_code_spans(line), &mut aside)
+            commented(&words, &mut aside)
                 .into_iter()
                 .filter_map(|(note, part)| (!note).then_some(part))
                 .collect(),
@@ -129,45 +135,6 @@ pub(crate) fn strays(line: &str) -> Vec<(std::ops::Range<usize>, String, &'stati
 
 fn worded(line: &str) -> Option<&'static str> {
     strays(line).first().map(|one| one.2)
-}
-
-fn outside_code_spans(line: &str) -> String {
-    let bytes = line.as_bytes();
-    let ticks = |from: usize| bytes[from..].iter().take_while(|c| **c == b'`').count();
-    let mut out = String::with_capacity(line.len());
-    let mut at = 0;
-
-    while at < bytes.len() {
-        if bytes[at] != b'`' {
-            let one = line[at..].chars().next().unwrap_or('\0');
-            out.push(one);
-            at += one.len_utf8();
-            continue;
-        }
-        let open = ticks(at);
-        let mut scan = at + open;
-        let mut shut = None;
-        while scan < bytes.len() {
-            if bytes[scan] != b'`' {
-                scan += 1;
-                continue;
-            }
-            let many = ticks(scan);
-            if many == open {
-                shut = Some(scan + many);
-                break;
-            }
-            scan += many;
-        }
-        match shut {
-            Some(end) => at = end,
-            None => {
-                out.push_str(&line[at..at + open]);
-                at += open;
-            }
-        }
-    }
-    out
 }
 
 /// A line cut where HTML comments start and end, each piece saying whether it sits inside one;

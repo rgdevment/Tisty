@@ -752,3 +752,156 @@ fn an_unknown_icon_alone_and_a_known_one_in_a_foreign_colour_still_mend_as_befor
         Err("a colour outside the palette")
     );
 }
+
+#[test]
+fn a_formula_with_tags_inside_is_left_as_written() {
+    for said in [
+        "Una $a<b>c</b>$ aqui\n",
+        "$$\na<b>c</b>\n$$\n",
+        "Antes\n\n$$\nx<sup>2</sup> + ::nope:: \n$$\n\nDespues\n",
+        "En linea $$x<sup>2</sup>$$ y $y<i>z</i>$.\n",
+    ] {
+        let made = tidied(said);
+        assert_eq!(made.body, said);
+        assert!(made.changed.is_empty(), "{said:?}: {:?}", made.changed);
+        assert_eq!(speaks(said), Ok(()), "{said:?}");
+    }
+}
+
+#[test]
+fn a_dollar_that_opens_no_formula_does_not_hide_html_from_speaks() {
+    for said in [
+        "precio $5 y <b>x</b>",
+        "un $ suelto <b>x</b> y $",
+        "sin cerrar $a<b>c</b>",
+        "\\$a<b>c</b>$",
+        "`$` <b>x</b> `$`",
+        "`a $` <b>x</b> $",
+        "$5 <b>x</b> $10",
+        "$$\n<div>x</div>\n\nmas $$\n",
+        "<div>x</div>",
+    ] {
+        assert_eq!(speaks(said), Err("HTML"), "{said:?}");
+    }
+}
+
+const TABLE: &str =
+    "<table>\n<tr><th>Mes</th><th>Ventas</th></tr>\n<tr><td>Enero</td><td>10</td></tr>\n</table>";
+
+const PRE: &str = "<pre><code class=\"language-rust\">fn main() {}\n\nlet a = 1;\n</code></pre>";
+
+#[test]
+fn a_table_or_a_pre_written_in_html_comes_in_as_it_would_pasted() {
+    for html in [
+        TABLE,
+        PRE,
+        "<table><tr><td>Ventas</td><td>10</td></tr><tr><td>Gastos</td><td>5</td></tr></table>",
+        "<table><tr><td colspan=\"2\">junta</td></tr><tr><td>a</td><td>b</td></tr></table>",
+    ] {
+        let made = plain(&format!("# Informe\n\n{html}\n\nFin\n"));
+        let pasted = tisty_core::arriving::from_pasted_html(html);
+        assert_eq!(
+            made,
+            format!("# Informe\n\n{}\n\nFin\n", pasted.trim()),
+            "{html:?}"
+        );
+    }
+    assert!(plain(TABLE).starts_with("| Mes"), "{:?}", plain(TABLE));
+    assert!(plain(PRE).starts_with("```rust\nfn main() {}\n\nlet a = 1;"));
+}
+
+#[test]
+fn a_table_split_by_a_blank_line_or_inside_a_quote_stays_one_table() {
+    let split = "<table>\n<tr><th>Mes</th><th>Ventas</th></tr>\n\n<tr><td>Enero</td><td>10</td></tr>\n</table>\n";
+    assert_eq!(plain(split), plain(TABLE));
+
+    let quoted: String = TABLE.lines().map(|one| format!("> {one}\n")).collect();
+    let wanted: String = plain(TABLE)
+        .lines()
+        .map(|one| match one.is_empty() {
+            true => ">\n".to_string(),
+            false => format!("> {one}\n"),
+        })
+        .collect();
+    assert_eq!(plain(&quoted), wanted);
+}
+
+#[test]
+fn a_break_inside_a_cell_written_in_html_comes_in_in_tistys_words() {
+    let made = plain(
+        "<table><tr><th>a</th><th>b</th></tr><tr><td>uno<br>dos</td><td>c</td></tr></table>\n",
+    );
+    assert!(!made.contains("<br"), "{made:?}");
+}
+
+#[test]
+fn a_fold_written_in_html_comes_in_as_the_language_folds() {
+    assert_eq!(
+        plain("<details>\n<summary>Más</summary>\n\nDentro **x**\n\n</details>\n"),
+        ":::details Más\n\nDentro **x**\n\n:::\n"
+    );
+    let one_line = "<details><summary>Más</summary>Dentro</details>";
+    assert_eq!(
+        plain(&format!("{one_line}\n")).trim(),
+        tisty_core::arriving::from_pasted_html(one_line).trim()
+    );
+}
+
+#[test]
+fn a_tag_the_language_cannot_say_keeps_both_its_ends() {
+    let made = plain("a <foo>b\nc</foo> d\n");
+    assert!(
+        made.contains("`<foo>`") && made.contains("`</foo>`"),
+        "{made:?}"
+    );
+}
+
+#[test]
+fn a_link_that_runs_a_script_arrives_as_its_words_alone() {
+    let made = tisty_core::arriving::arrived(
+        "Un [x **y**](javascript:alert(1)) y [r][d] y <javascript:alert(1)> y [ok](https://e.com) y `[c](javascript:c)`\n\n[d]: javascript:void(0)\n",
+    );
+    let body = made.body;
+    assert!(speaks(&body).is_ok(), "{body:?}");
+    assert!(body.ends_with("`\n"), "{body:?}");
+    for gone in ["**](", "]: javascript", "<javascript", "[r]"] {
+        assert!(!body.contains(gone), "{gone} in {body:?}");
+    }
+    for kept in [
+        "Un x **y** y r y",
+        "[ok](https://e.com)",
+        "`[c](javascript:c)`",
+    ] {
+        assert!(body.contains(kept), "{kept} not in {body:?}");
+    }
+}
+
+#[test]
+fn a_comment_or_an_instruction_in_html_keeps_its_words() {
+    let made = tidied("<!-- uno --> <span>dos</span>\n").body;
+    assert!(
+        made.contains("<!-- uno -->") && made.contains("dos"),
+        "{made:?}"
+    );
+    for said in ["<?php echo 1; ?>\n", "<?xml version=\"1.0\"?>\n"] {
+        assert_eq!(tidied(said).body, said);
+    }
+}
+
+#[test]
+fn a_long_line_of_dollars_that_never_shut_is_read_in_one_pass() {
+    let said = "$a ".repeat(200_000);
+    let started = std::time::Instant::now();
+    assert!(speaks(&said).is_ok());
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
+
+#[test]
+fn a_fold_or_a_scripted_link_inside_a_quote_keeps_its_words() {
+    assert_eq!(
+        plain("> <details>\n> <summary>Más</summary>\n>\n> dentro\n>\n> </details>\n"),
+        "> :::details Más\n>\n> dentro\n>\n> :::\n"
+    );
+    let made = tisty_core::arriving::arrived("> Ver [`a]b` c](javascript:x)\n").body;
+    assert_eq!(made, "> Ver `a]b` c\n");
+}
