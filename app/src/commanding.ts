@@ -12,6 +12,7 @@ import { FIND_KEY } from "./ui/finding";
 import type { Choice } from "./ui/Menu";
 import { shortcut } from "./ui/macKeys";
 import type { Pickable } from "./ui/Picker";
+import { barPinned, pinBar } from "./ui/QuietBar";
 import { READER_KEY } from "./ui/ReaderMode";
 import { FOLD_KEY } from "./ui/SideEdge";
 import { WHOLE_ASKED } from "./ui/wholeKeys";
@@ -84,6 +85,13 @@ export function actions(a: Acting): Pickable[] {
             off: !focusOffered(),
             keys: FOCUS_KEY,
             onPick: () => window.dispatchEvent(new CustomEvent(FOCUS_ASKED)),
+          },
+          {
+            key: "quietBar",
+            icon: "▭",
+            label: t(barPinned() ? "quietBarUnpin" : "quietBarPin"),
+            words: `${soughtBy("quietBarPin")} ${soughtBy("quietBarWords")}`,
+            onPick: () => pinBar(!barPinned()),
           },
           {
             key: "reader",
