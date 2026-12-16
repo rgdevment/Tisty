@@ -73,7 +73,7 @@ export const begunOn = (writer: Writer, caret: Caret, laying: Laying) => {
   };
 
   // A line begun and not written loses its stand-in on a press back, and the next key still begins it there.
-  const dropBegun = () => {
+  const dropBegun = (going = false) => {
     const ghosts = [...page.querySelectorAll(GHOST)];
     // The title's slot is the page's own, so an empty page keeps it and waits there.
     if (ghosts.some((one) => one.matches(TITLE_SLOT))) return;
@@ -83,10 +83,11 @@ export const begunOn = (writer: Writer, caret: Caret, laying: Laying) => {
     const lost = ghosts.find((one) => standing !== null && one.contains(standing));
     const above = lost?.previousElementSibling ?? null;
     // Above a fence, a table or a figure there is no line to go back to, so the begun one stays with the caret.
-    // A task's section name is drawn whole, not written in place, so it takes no caret either.
+    // A page break and a hint lay their own line when it goes, so the line goes with the key.
     const worded = above?.matches(WORDED_TOPS) && !above.matches('[contenteditable="false"]');
     const last = worded && above ? lastText(above) : null;
-    if (lost && above && !last) return;
+    const laysOwn = above?.matches("hr, .hint, .hint-gone");
+    if (lost && above && !last && !laysOwn && !going) return;
     for (const one of ghosts) one.remove();
     if (writer.kept) writer.kept = { ...writer.kept, node: page.body, offset: -1 };
     if (lost && held && last) held.collapse(last, last.data.length);
