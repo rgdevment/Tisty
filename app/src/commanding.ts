@@ -4,11 +4,13 @@ import { PICK_UP_AND_RELAY } from "./featureFlags";
 import { FOCUS_ASKED, focused, focusOffered } from "./focusing";
 import { waysOut } from "./leaving";
 import { t } from "./locales";
+import { READER_ASKED, readerHere, readerOffered } from "./readerMode";
 import { FOCUS_KEY } from "./ui/Focusing";
 import { FIND_KEY } from "./ui/finding";
 import type { Choice } from "./ui/Menu";
 import { shortcut } from "./ui/macKeys";
 import type { Pickable } from "./ui/Picker";
+import { READER_KEY } from "./ui/ReaderMode";
 import { FOLD_KEY } from "./ui/SideEdge";
 import { WHOLE_ASKED } from "./ui/wholeKeys";
 import type { Chosen } from "./views";
@@ -106,6 +108,14 @@ export function actions(a: Acting): Pickable[] {
             off: !focusOffered(),
             keys: FOCUS_KEY,
             onPick: () => window.dispatchEvent(new CustomEvent(FOCUS_ASKED)),
+          },
+          {
+            key: "reader",
+            icon: "❐",
+            label: t(readerHere() ? "readerOff" : "readerOn"),
+            off: !readerOffered(),
+            keys: READER_KEY,
+            onPick: () => window.dispatchEvent(new CustomEvent(READER_ASKED)),
           },
           ...waysOut(false),
         ])

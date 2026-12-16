@@ -1401,7 +1401,8 @@ export default function Sheet(props: Readonly<Props>) {
           onPart={reading || fixed || !props.onPart ? undefined : parted}
           onCut={reading || !fixed ? undefined : cut}
           onWiden={reading || fixed ? undefined : widen}
-          onTable={reading || fixed ? undefined : tables.onTable}
+          onTable={fixed ? undefined : reading ? tables.onView : tables.onTable}
+          tablesRead={reading}
           onFormat={reading || fixed || !onPage ? undefined : pageFormat}
           onMend={reading || fixed ? undefined : mended}
           onMenu={fixed ? undefined : menued}

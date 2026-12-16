@@ -83,6 +83,7 @@ import PdfTicks from "./PdfTicks";
 import Picking, { type Picked } from "./Picking";
 import { usePreviewing } from "./previewing";
 import { pdfOf, STAMPING, type Stamp, type Stamping, seenNow, stampOf } from "./printing";
+import { Reader, useReaderMode } from "./ReaderMode";
 import Ribbon, { Onward } from "./Ribbon";
 import { ClashBar, SaveLine, StuckBar } from "./SaveBars";
 import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
@@ -518,6 +519,11 @@ export default function Docs({
   const shelved = Boolean(own?.away);
   const bolted = Boolean(own?.locked) || shelved;
   const agent = useAgentDoc(open?.file ?? null, body);
+  const reader = useReaderMode(
+    open?.file,
+    Boolean(open) && !bolted && !inDiary && !agent.held && agent.doc === null && !agent.writing,
+  );
+  const still = bolted || reader;
   const [facts, setFacts] = useState<(Partial<DocFacts> & { file: string }) | null>(null);
   const factsOf = open?.file;
   useEffect(() => {
@@ -536,7 +542,7 @@ export default function Docs({
     };
   }, [factsOf, saved]);
   // An agent's file is kept byte for byte, so the paper it is shown on stays on this computer.
-  const laidHere = bolted || agent.held || agent.doc !== null;
+  const laidHere = still || agent.held || agent.doc !== null;
   // An agent's file has its own card and no column: what the column told is on the card.
   const agentsHold = useMemo(() => agentsTree(folders), [folders]);
   const inAgents = agentsHold.has(own?.folder ?? "");
@@ -562,7 +568,7 @@ export default function Docs({
     if (inDiary && !Diary) void diaryLoaded().then((ready) => setDiary(() => ready));
   }, [inDiary, Diary]);
 
-  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !bolted);
+  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !still);
   const stood = useRef(new Map<string, number>());
   const from = useRef<{ doc: string; page: string } | null>(null);
   const seek = own?.file ? stood.current.get(own.file) : undefined;
@@ -583,7 +589,7 @@ export default function Docs({
   const leafy = Boolean(own && !own.pageOf);
   const { linkable, headsOf } = useLinkable(known, open?.file);
   const slashAsks = useSlashAsks({
-    bolted,
+    bolted: still,
     leafy,
     lodged: { agents: inAgents, diary: inDiary, agentFile: agent.doc !== null || agent.held },
     file: open?.file,
@@ -664,7 +670,7 @@ export default function Docs({
     file: open?.file,
     fenced: true,
     title: called || t("untitledDoc"),
-    writable: !bolted && !clashed,
+    writable: !still && !clashed,
     cardsShown,
     // Words a save could not land are only on the screen, and going back would take them unseen.
     before: async () => {
@@ -719,6 +725,9 @@ export default function Docs({
   const need = !open ? 0 : beside ? (fits ? least + ASIDE_ROOM : forced) : least;
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
+  useEffect(() => {
+    if (reader) setMarkdownOf(null);
+  }, [reader]);
   const plain = agent.writing;
   // A hook's `hook-` lines and a skill's header change in forms of their own, so they stay out of reach.
   // Whether the header is apart is settled once per edit, so one mended by typing never leaves under the cursor.
@@ -739,7 +748,7 @@ export default function Docs({
           markdown: Boolean(open) && markdownOf === open?.file,
           onTurn: (markdown) => setMarkdownOf(markdown ? (open?.file ?? null) : null),
         };
-  const pageMore = bolted || agentShown || plain ? null : <PageMore {...viewing} />;
+  const pageMore = still || agentShown || plain ? null : <PageMore {...viewing} />;
   // The day it speaks of stands under the title, on screen as on paper; a sheet or an agent's file has none.
   const factsHere = open && facts?.file === open.file ? facts : null;
   const dated: Dated | undefined =
@@ -1013,7 +1022,7 @@ export default function Docs({
                 <Notes
                   title={called || t("untitledDoc")}
                   body={body}
-                  reading={bolted}
+                  reading={still}
                   onWrite={wrote}
                   onEditor={brainstorm ? undefined : () => setInEditor(open.file)}
                   known={known}
@@ -1080,7 +1089,7 @@ export default function Docs({
                   onSeen={(at) => {
                     if (own?.file) stood.current.set(own.file, at);
                   }}
-                  reading={bolted || agent.held}
+                  reading={still || agent.held}
                   label={shownTitle || t("untitledDoc")}
                   onDoc={toDoc}
                   onTag={onTag}
@@ -1116,7 +1125,7 @@ export default function Docs({
                           told={told}
                           onOpen={(page) => onDoc?.(page.file)}
                           onPut={
-                            bolted
+                            still
                               ? undefined
                               : (page) => {
                                   if (putting.current?.(page) === false) {
@@ -1125,7 +1134,7 @@ export default function Docs({
                                 }
                           }
                           onMove={
-                            bolted
+                            still
                               ? undefined
                               : (page, before) => {
                                   const how = ordering.current?.(page.file, before);
@@ -1146,7 +1155,7 @@ export default function Docs({
                   onOutline={setHeads}
                   onInsert={(put) => {
                     const named =
-                      put && !bolted ? (page: Filed) => put(page.file, page.title) : null;
+                      put && !still ? (page: Filed) => put(page.file, page.title) : null;
                     putting.current = named;
                     paged.current?.(named);
                   }}
@@ -1203,7 +1212,7 @@ export default function Docs({
             key={open.file}
             file={open.file}
             style={wall}
-            writable={!bolted}
+            writable={!still}
             onPutBack={wrote}
             onError={onError}
           />
@@ -1326,6 +1335,7 @@ export default function Docs({
         )}
       </div>
       {open && <Focused body={body} page={pageNow} />}
+      {open && <Reader doc={open.file} on={reader} page={pageNow} />}
       {seeing && (
         <div className="absolute inset-0 z-40 flex flex-col bg-veil">
           <div className={`flex h-9 shrink-0 items-center gap-2 pl-3 ${clearOfChrome}`}>

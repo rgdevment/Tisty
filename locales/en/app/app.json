@@ -3438,5 +3438,10 @@
   "focusTypewriter": "Typewriter",
   "focusTypewriterWhy": "The line you write stays in the middle of the window.",
   "focusFull": "Full screen",
-  "focusFullWhy": "Focus mode fills the screen, with no title bar. F11 also turns it on and off."
+  "focusFullWhy": "Focus mode fills the screen, with no title bar. F11 also turns it on and off.",
+  "readerEdit": "Edit",
+  "readerOn": "Read without editing",
+  "readerOff": "Back to editing",
+  "readerEntered": "Reader mode: nothing you press changes the document. {{name}} to edit",
+  "readerLeft": "You are editing the document again"
 }
