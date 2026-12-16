@@ -31,7 +31,8 @@ export const escapesFrom = (page: Document) => {
   heardOn.add(page);
   page.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    queueMicrotask(() => {
+    // A task, not a microtask: a real key runs microtasks between listeners, before the page has had its say.
+    window.setTimeout(() => {
       if (!event.defaultPrevented) window.dispatchEvent(new Event(ESCAPED));
     });
   });
