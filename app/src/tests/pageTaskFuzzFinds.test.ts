@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { marksKept } from "../ui/pageMarksKept";
 import { type Hands, type PageWriting, writtenOn } from "../ui/pageWriting";
 
 const escaped = (said: string) => said.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -299,5 +300,192 @@ describe("a task's parted line that opens with heading marks", () => {
     document.dispatchEvent(new Event("selectionchange"));
     enter();
     expect(text()).not.toContain("\\");
+  });
+});
+
+describe("marksKept", () => {
+  it("puts a backslash before marks an Enter split left at a line start", () => {
+    const [one, landed] = marksKept("\\> ## Algo", { from: 3, to: 3, insert: "\n\n" }, 5);
+    expect(one).toEqual({ from: 3, to: 3, insert: "\n\n\\" });
+    expect(landed).toBe(5);
+  });
+
+  it("puts a backslash after a hard break", () => {
+    const [one] = marksKept("a## x", { from: 1, to: 1, insert: "\\\n" }, 3);
+    expect(one).toEqual({ from: 1, to: 1, insert: "\\\n\\" });
+  });
+
+  it("puts a backslash where a delete uncovers marks", () => {
+    const [one, landed] = marksKept("\\> ## x", { from: 0, to: 3, insert: "" }, 0);
+    expect(one).toEqual({ from: 0, to: 3, insert: "\\" });
+    expect(landed).toBe(0);
+  });
+
+  it("moves the caret by one only when it was after the marks", () => {
+    const edit = { from: 0, to: 3, insert: "" };
+    expect(marksKept("\\> ## x", edit, 3)[1]).toBe(4);
+    expect(marksKept("\\> ## x", edit, 0)[1]).toBe(0);
+  });
+
+  it("leaves marks the edit wrote alone", () => {
+    const edit = { from: 0, to: 0, insert: "## " };
+    const [one, landed] = marksKept("x", edit, 3);
+    expect(one).toBe(edit);
+    expect(landed).toBe(3);
+  });
+
+  it("leaves a line that already was a heading alone", () => {
+    const edit = { from: 0, to: 0, insert: "\n" };
+    const [one, landed] = marksKept("## Notas", edit, 1);
+    expect(one).toBe(edit);
+    expect(landed).toBe(1);
+  });
+
+  it("changes nothing inside a fence", () => {
+    const edit = { from: 4, to: 7, insert: "" };
+    const [one] = marksKept("```\n\\> ## a\n```", edit, 4);
+    expect(one).toBe(edit);
+  });
+
+  it("keeps leading blanks before the backslash", () => {
+    const [blank, at] = marksKept("\\>    ## x", { from: 0, to: 3, insert: "" }, 5);
+    expect(blank).toEqual({ from: 0, to: 6, insert: "   \\" });
+    expect(at).toBe(6);
+  });
+
+  it("keeps the marks as words when Backspace twice clears a quote mark on a task", () => {
+    document.documentElement.classList.add("untitled");
+    try {
+      open("\\> ## Algo\n", 3);
+      const node = document.querySelector(".page p [data-src]")?.firstChild as Text;
+      document.getSelection()?.collapse(node, 3);
+      document.dispatchEvent(new Event("selectionchange"));
+      back();
+      back();
+      expect(text()).toBe("\\## Algo\n");
+    } finally {
+      document.documentElement.classList.remove("untitled");
+    }
+  });
+});
+
+describe("a choice reaching a section name on a task", () => {
+  const PAGE =
+    '<h2 contenteditable="false" data-at="0-3"><span data-src="3-4">Aa</span></h2>' +
+    '<p data-at="5-9"><span data-src="5-9">Uno1</span></p>' +
+    '<h2 contenteditable="false" data-at="10-13"><span data-src="13-14">Bb</span></h2>' +
+    '<p data-at="15-19"><span data-src="15-19">Dos2</span></p>' +
+    '<p data-at="20-24"><span data-src="20-24">Tre3</span></p>' +
+    '<h2 contenteditable="false" data-at="25-28"><span data-src="28-29">Cc</span></h2>' +
+    '<p data-at="30-34"><span data-src="30-34">Cua4</span></p>';
+
+  const textIn = (selector: string) =>
+    document.querySelector(`${selector} [data-src]`)?.firstChild as Text;
+
+  const laid = (task = true) => {
+    if (task) document.documentElement.classList.add("untitled");
+    writer("x\n");
+    document.querySelector(".page")!.innerHTML = PAGE;
+    writing?.drawn();
+  };
+
+  afterEach(() => document.documentElement.classList.remove("untitled", "shaping"));
+
+  const chosen = (from: Text, at: number, to: Text, end: number) => {
+    document.getSelection()?.setBaseAndExtent(from, at, to, end);
+  };
+
+  const key = (init: KeyboardEventInit) =>
+    sheet().dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }),
+    );
+
+  const backward = () => {
+    chosen(textIn(".page p:nth-of-type(3)"), 2, textIn(".page h2:nth-of-type(1)"), 1);
+  };
+
+  const keptBackward = () => {
+    const held = document.getSelection();
+    expect(held?.anchorNode).toBe(textIn(".page p:nth-of-type(3)"));
+    expect(held?.anchorOffset).toBe(2);
+    expect(held?.focusNode).toBe(textIn(".page p:nth-of-type(2)"));
+    expect(held?.focusOffset).toBe(0);
+  };
+
+  it.each([
+    ["a letter", { key: "a" }],
+    ["Backspace", { key: "Backspace" }],
+    ["Ctrl+X", { key: "x", ctrlKey: true }],
+    ["Ctrl+V", { key: "v", ctrlKey: true }],
+  ])("%s keeps a choice going up to its section's first text", (_name, init) => {
+    laid();
+    backward();
+    key(init);
+    keptBackward();
+  });
+
+  it.each(["cut", "paste"])("a %s event keeps the choice to its section", (name) => {
+    laid();
+    backward();
+    sheet().dispatchEvent(new Event(name, { bubbles: true, cancelable: true }));
+    keptBackward();
+  });
+
+  it("keeps a choice going down to the last text before the next name", () => {
+    laid();
+    chosen(textIn(".page p:nth-of-type(2)"), 1, textIn(".page h2:nth-of-type(3)"), 1);
+    key({ key: "Delete" });
+    const held = document.getSelection();
+    expect(held?.anchorNode).toBe(textIn(".page p:nth-of-type(2)"));
+    expect(held?.focusNode).toBe(textIn(".page p:nth-of-type(3)"));
+    expect(held?.focusOffset).toBe(4);
+  });
+
+  it.each([
+    ["Ctrl+C", { key: "c", ctrlKey: true }],
+    ["Ctrl+B", { key: "b", ctrlKey: true }],
+  ])("%s leaves the choice whole", (_name, init) => {
+    laid();
+    backward();
+    key(init);
+    expect(document.getSelection()?.focusNode).toBe(textIn(".page h2:nth-of-type(1)"));
+    expect(document.getSelection()?.focusOffset).toBe(1);
+  });
+
+  it("changes nothing outside a task", () => {
+    laid(false);
+    backward();
+    key({ key: "a" });
+    sheet().dispatchEvent(new Event("cut", { bubbles: true, cancelable: true }));
+    expect(document.getSelection()?.focusNode).toBe(textIn(".page h2:nth-of-type(1)"));
+    expect(document.getSelection()?.focusOffset).toBe(1);
+  });
+
+  it("changes nothing while the shape is being changed", () => {
+    document.documentElement.classList.add("shaping");
+    laid();
+    backward();
+    key({ key: "a" });
+    expect(document.getSelection()?.focusNode).toBe(textIn(".page h2:nth-of-type(1)"));
+  });
+});
+
+describe("a begun line under a task's section name", () => {
+  afterEach(() => document.documentElement.classList.remove("untitled"));
+
+  it.each([
+    ["Backspace", back],
+    ["Delete", forward],
+  ])("%s keeps the line and the caret in it", (_name, drop) => {
+    document.documentElement.classList.add("untitled");
+    open("## Notas\n", 8);
+    document.querySelector(".page")!.innerHTML =
+      '<h2 contenteditable="false" data-at="0-8"><span data-src="3-8">Notas</span></h2>';
+    writing?.drawn();
+    begunUnder(".page h2", 9);
+    expect(ghost()).not.toBeNull();
+    drop();
+    expect(ghost()).not.toBeNull();
+    expect(ghost()?.contains(document.getSelection()?.anchorNode ?? null)).toBe(true);
   });
 });
