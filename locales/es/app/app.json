@@ -316,7 +316,7 @@
   "partsClosedShown": "{{name}} cerradas",
   "partsLeft": "Faltan {{name}}",
   "partsBeyond": "{{name}} más fuera de esta vista",
-  "closeLettingGo": "Cerrar y soltar las abiertas",
+  "closeLettingGo": "Cerrar y descartar las abiertas",
   "closeLettingGoWhy": "Las partes abiertas se descartan con ella; deshacer las devuelve",
   "partOfHeading": "Parte de",
   "partOfOther": "Es parte de otra…",
