@@ -1,5 +1,6 @@
 import type { Afoot as Going, Ready, Underway } from "../core";
 import { fill, t, type Word } from "../locales";
+import { keepsWords } from "./wordsBack";
 
 interface Alarming {
   error: string;
@@ -25,6 +26,7 @@ export function Alarm({
   return (
     <div
       role="alert"
+      onMouseDown={keepsWords}
       className="shadow-lift fixed inset-x-0 top-11 z-[60] mx-auto flex w-fit max-w-[70%] items-start gap-2.5 rounded-[10px] border border-urgent/40 bg-bg px-3.5 py-2 text-[12.5px] leading-snug text-urgent"
     >
       <span className="select-text">{error}</span>
@@ -86,7 +88,10 @@ export function Progress({
   return (
     <>
       {settling && (
-        <p className="pointer-events-none fixed inset-x-0 top-11 z-[60] mx-auto w-fit rounded-md bg-accent-soft px-3 py-1.5 text-[11.5px] text-accent">
+        <p
+          role="status"
+          className="pointer-events-none fixed inset-x-0 top-11 z-[60] mx-auto w-fit rounded-md bg-accent-soft px-3 py-1.5 text-[11.5px] text-accent"
+        >
           {t("settlingIn")}
         </p>
       )}

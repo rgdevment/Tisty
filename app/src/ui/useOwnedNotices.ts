@@ -1,0 +1,47 @@
+import { type RefObject, useCallback, useEffect, useRef } from "react";
+import { saidPlainly } from "../refusal";
+
+interface Owning {
+  tell: (problem: unknown) => void;
+  onQuiet?: (said: string) => void;
+  onScreen: RefObject<string | null>;
+  shownFile: string | null;
+}
+
+// A notice a document raised leaves with that document; one about its save, with its next good save.
+export function useOwnedNotices({ tell, onQuiet, onScreen, shownFile }: Owning) {
+  const raised = useRef(new Map<string, string>());
+  const unsaved = useRef(new Map<string, string>());
+  const onError = useCallback(
+    (problem: unknown) => {
+      const said = typeof problem === "string" ? problem : saidPlainly(problem);
+      if (onScreen.current) raised.current.set(said, onScreen.current);
+      tell(said);
+    },
+    [tell, onScreen],
+  );
+  const onUnsaved = useCallback(
+    (id: string, said: string) => {
+      unsaved.current.set(id, said);
+      tell(said);
+    },
+    [tell],
+  );
+  const onSaved = useCallback(
+    (id: string) => {
+      const said = unsaved.current.get(id);
+      if (said === undefined) return;
+      unsaved.current.delete(id);
+      onQuiet?.(said);
+    },
+    [onQuiet],
+  );
+  useEffect(() => {
+    for (const [said, file] of raised.current) {
+      if (file === shownFile) continue;
+      raised.current.delete(said);
+      onQuiet?.(said);
+    }
+  }, [shownFile, onQuiet]);
+  return { onError, onUnsaved, onSaved };
+}

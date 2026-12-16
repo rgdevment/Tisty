@@ -99,9 +99,11 @@ import { useEarlier } from "./useEarlier";
 import { type Held, useKeeping } from "./useKeeping";
 import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
+import { useOwnedNotices } from "./useOwnedNotices";
 import { useToldAbove } from "./useToldAbove";
 import { clearOfChrome } from "./WindowChrome";
 import { useWholeKeys } from "./wholeKeys";
+import { keepsWords, useWordsBackOnReturn, wordsBack } from "./wordsBack";
 
 const GUTTER = 8;
 
@@ -117,6 +119,7 @@ interface Props {
   onKept: (doc: { id: string; title: string }) => void;
   onPaging?: (put: ((page: Filed) => boolean) | null) => void;
   onError: (problem: unknown) => void;
+  onQuiet?: (said: string) => void;
   onNote?: (text: string) => void;
   onDoc?: (id: string) => void;
   onTag?: (tag: string) => void;
@@ -155,7 +158,8 @@ export default function Docs({
   onFolder,
   onKept,
   onPaging,
-  onError,
+  onError: tell,
+  onQuiet,
   onNote,
   onDoc,
   onTag,
@@ -228,6 +232,10 @@ export default function Docs({
   const held = useRef<Held | null>(null);
   const missed = useRef(false);
   const [clashed, setClashed] = useState<Clash | null>(null);
+  const { onError, onUnsaved, onSaved } = useOwnedNotices({
+    ...{ tell, onQuiet, onScreen },
+    shownFile: open?.file ?? null,
+  });
   const {
     saving,
     waiting,
@@ -242,6 +250,7 @@ export default function Docs({
     mineStands,
   } = useKeeping({
     ...{ shaped, typed, lastRead, onScreen, held, missed, setClashed, onKept, onError },
+    ...{ onUnsaved, onSaved },
     onSent: sent,
     onWoven: wovenIn,
   });
@@ -498,7 +507,11 @@ export default function Docs({
       .then(setCeiling)
       .catch(() => {});
   }, []);
-  const brimming = ceiling > 0 && body.length > ceiling;
+  const weight = useMemo(
+    () => (ceiling > 0 && body.length * 3 > ceiling ? new TextEncoder().encode(body).length : 0),
+    [body, ceiling],
+  );
+  const brimming = weight > ceiling;
 
   const wrote = (text: string) => {
     if (!open || bolted) return;
@@ -575,6 +588,7 @@ export default function Docs({
   }, [inDiary, Diary]);
 
   const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !bolted);
+  useWordsBackOnReturn(Boolean(open));
   const stood = useRef(new Map<string, number>());
   const from = useRef<{ doc: string; page: string } | null>(null);
   const seek = own?.file ? stood.current.get(own.file) : undefined;
@@ -1212,7 +1226,7 @@ export default function Docs({
           saving={saving}
           said={
             brimming
-              ? fill("docBrimming", weighed(body.length))
+              ? fill("docBrimming", weighed(weight))
               : packed > MANY
                 ? fill("docCrowded", String(packed))
                 : ""
@@ -1276,6 +1290,8 @@ export default function Docs({
         )}
         {shelved && open && (
           <div
+            role="status"
+            onMouseDown={keepsWords}
             style={wall}
             className="mx-auto mb-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-10 text-[11.5px]"
           >
@@ -1336,6 +1352,8 @@ export default function Docs({
         )}
         {bolted && !shelved && open && (
           <div
+            role="status"
+            onMouseDown={keepsWords}
             style={wall}
             className="mx-auto mb-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-10 text-[11.5px]"
           >
@@ -1406,7 +1424,10 @@ export default function Docs({
           onMade={onKept}
           onLost={(doc) => picked.file === open?.file && putting.current?.(doc) === true}
           onError={(problem) => onError(saidPlainly(problem))}
-          onDone={() => setPicked(null)}
+          onDone={() => {
+            setPicked(null);
+            wordsBack();
+          }}
           onDrawn={drawNew}
         />
       )}

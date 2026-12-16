@@ -43,6 +43,7 @@ import type { Moved } from "../paging";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import { named } from "../previews";
+import { saidPlainly } from "../refusal";
 import { settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
 import { cardedAt, movedCard, putCard } from "./carded";
@@ -100,6 +101,7 @@ import { useTables } from "./tableSheet";
 import { feedsFrom } from "./tails";
 import { darkNow } from "./theming";
 import { usePictures } from "./usePictures";
+import { keysAdrift, WORDS_BACK } from "./wordsBack";
 
 const BAR = { buttons: formatButtons, css: BAR_CSS, lit: penLit };
 
@@ -1047,7 +1049,12 @@ export default function Sheet(props: Readonly<Props>) {
       // A cell still open holds words the window would miss, so it is saved first.
       tables.whenIdle(() => piece("table", { at: at[0], nth }));
     },
-    fail: (problem) => said.current.onFail?.(problem),
+    // A table that would not take the change says so for a moment; the next try reads it anew.
+    fail: (problem) => {
+      const note = said.current.onNote;
+      if (note) note(saidPlainly(problem));
+      else said.current.onFail?.(problem);
+    },
     seat: () => seated.current,
     lost,
     aside: () => {
@@ -1220,6 +1227,24 @@ export default function Sheet(props: Readonly<Props>) {
     // A task's page sits under its title and fields, which keep the keys the person is typing in.
     if (!said.current.inline) room.current?.focus({ preventScroll: true });
   }, []);
+
+  useEffect(() => {
+    if (props.inline) return;
+    const back = () => {
+      const page = shown.current;
+      if (!keysAdrift(room.current, page)) return;
+      const writing = open.current?.view;
+      if (writing) return writing.focus();
+      const writer = pageWriter.current?.hands;
+      if (!page || !writer) return;
+      const stood = writer.caretAt();
+      if (stood === null) return;
+      page.focus();
+      writer.placeAt(stood);
+    };
+    window.addEventListener(WORDS_BACK, back);
+    return () => window.removeEventListener(WORDS_BACK, back);
+  }, [props.inline]);
 
   // A block opened in the other mode keeps that mode's keys, so turning the mode closes it.
   useEffect(() => {

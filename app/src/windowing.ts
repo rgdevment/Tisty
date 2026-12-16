@@ -122,6 +122,7 @@ export function useWindow() {
     (problem: unknown) => setError(typeof problem === "string" ? problem : saidPlainly(problem)),
     [],
   );
+  const hush = useCallback((said: string) => setError((was) => (was === said ? null : was)), []);
 
   const [held, setHeld] = useState<Task | undefined>();
   const acted = useRef<string | null>(null);
@@ -275,6 +276,7 @@ export function useWindow() {
     carried,
     lookForAStar,
     told,
+    hush,
     held,
     setHeld,
     acted,

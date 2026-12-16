@@ -34,6 +34,7 @@ import Rifts from "./Rifts";
 import Sure from "./Sure";
 import Versions from "./Versions";
 import Welcome from "./Welcome";
+import { wordsBack } from "./wordsBack";
 
 export interface Torn {
   named: string;
@@ -220,6 +221,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
             setError(null);
             setBehind(false);
             setStumbled(false);
+            wordsBack();
           }}
         />
       )}
