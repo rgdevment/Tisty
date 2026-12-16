@@ -96,7 +96,7 @@ import { sizedPapers } from "./sizedPapers";
 import { useSlashAsks } from "./slashAsks";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
-import { runFrom } from "./tails";
+import { tailless } from "./tails";
 import { cardFor, useAgentShelf } from "./useAgentCard";
 import { useAgentDoc } from "./useAgentDoc";
 import { useEarlier } from "./useEarlier";
@@ -110,7 +110,6 @@ import { useWordsBackOnReturn, wordsBackAfter } from "./wordsBack";
 
 const GUTTER = 8;
 const READABLE = 520;
-
 const NONE: string[] = [];
 
 interface Props {
@@ -140,11 +139,6 @@ interface Props {
   fresh?: number;
   visit?: object;
 }
-
-const tailless = (said: string): string => {
-  const even = said.replace(/\r\n/g, "\n");
-  return even.slice(0, runFrom(even, "\n"));
-};
 
 const NO_TAGS: readonly string[] = [];
 const LANDING_MS = 3000;
@@ -805,13 +799,9 @@ export default function Docs({
     return { pages, written: await Promise.all(pages.map((one) => docRead(one.file))) };
   };
 
-  useLeaving({
-    book: () => book().then((read) => read && [body, ...read.written]),
-    called: called || t("untitledDoc"),
-    design,
-    dateline,
-    onError,
-  });
+  const bodies = () => book().then((read) => read && [body, ...read.written]);
+
+  useLeaving({ book: bodies, called: called || t("untitledDoc"), design, dateline, onError });
 
   const blobOf = async (stamp: Stamp): Promise<Blob | null> => {
     const read = await book();
@@ -1432,6 +1422,7 @@ export default function Docs({
               .catch(onError);
           }}
           body={body}
+          bodies={bodies}
           tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
           kept={saved}
           heads={heads}
