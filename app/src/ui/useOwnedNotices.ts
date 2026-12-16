@@ -1,20 +1,22 @@
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 import { saidPlainly } from "../refusal";
 
-interface Owning {
+export type Notices = { onQuiet?: (said: string) => void; onLoss?: (said: string) => void };
+
+interface Owning extends Notices {
   tell: (problem: unknown) => void;
-  onQuiet?: (said: string) => void;
-  onLoss?: (said: string) => void;
   onScreen: RefObject<string | null>;
-  shownFile: string | null;
+  looked: string | null;
 }
 
+// Another document still failing with the same words keeps the notice up: hiding it would hide a real loss.
+const stillUnsaved = (unsaved: Map<string, string>, said: string) =>
+  [...unsaved.values()].includes(said);
+
 // A notice a document raised leaves with that document; one about its save, with its next good save.
-export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, shownFile }: Owning) {
+export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, looked }: Owning) {
   const raised = useRef(new Map<string, string>());
   const unsaved = useRef(new Map<string, string>());
-  // Another document still failing with the same words keeps the notice up: hiding it would hide a real loss.
-  const stillUnsaved = (said: string) => [...unsaved.current.values()].includes(said);
   const onError = useCallback(
     (problem: unknown) => {
       const said = typeof problem === "string" ? problem : saidPlainly(problem);
@@ -35,16 +37,16 @@ export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, shownFile }: 
       const said = unsaved.current.get(id);
       if (said === undefined) return;
       unsaved.current.delete(id);
-      if (!stillUnsaved(said)) onQuiet?.(said);
+      if (!stillUnsaved(unsaved.current, said)) onQuiet?.(said);
     },
     [onQuiet],
   );
   useEffect(() => {
     for (const [said, file] of raised.current) {
-      if (file === shownFile) continue;
+      if (file === looked) continue;
       raised.current.delete(said);
-      if (!stillUnsaved(said)) onQuiet?.(said);
+      if (!stillUnsaved(unsaved.current, said)) onQuiet?.(said);
     }
-  }, [shownFile, onQuiet]);
+  }, [looked, onQuiet]);
   return { onError, onUnsaved, onSaved };
 }

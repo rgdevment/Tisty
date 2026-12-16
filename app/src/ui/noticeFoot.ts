@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { saidPlainly } from "../refusal";
 
+export { useFootSaid } from "./footSaid";
+export { type Notices, useOwnedNotices } from "./useOwnedNotices";
+
 let foot: HTMLElement | null = null;
 const told = new Set<() => void>();
 

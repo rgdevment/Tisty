@@ -76,12 +76,11 @@ import Contents from "./Contents";
 import { civilDay, type Dated, dayIn, longDay, shownDay } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
 import { type DocReach, useDocReach } from "./editorReach";
-import { useFootSaid } from "./footSaid";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
 import Modal from "./Modal";
 import Notes from "./Notes";
-import { lendFoot } from "./noticeFoot";
+import { lendFoot, type Notices, useFootSaid, useOwnedNotices } from "./noticeFoot";
 import PdfTicks from "./PdfTicks";
 import Picking, { type Picked } from "./Picking";
 import { usePreviewing } from "./previewing";
@@ -101,11 +100,10 @@ import { useEarlier } from "./useEarlier";
 import { type Held, useKeeping } from "./useKeeping";
 import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
-import { useOwnedNotices } from "./useOwnedNotices";
 import { useToldAbove } from "./useToldAbove";
 import { clearOfChrome } from "./WindowChrome";
 import { useWholeKeys } from "./wholeKeys";
-import { keepsWords, useWordsBackOnReturn, wordsBack } from "./wordsBack";
+import { useWordsBackOnReturn, wordsBack } from "./wordsBack";
 
 const GUTTER = 8;
 
@@ -121,8 +119,7 @@ interface Props {
   onKept: (doc: { id: string; title: string }) => void;
   onPaging?: (put: ((page: Filed) => boolean) | null) => void;
   onError: (problem: unknown) => void;
-  onQuiet?: (said: string) => void;
-  onLoss?: (said: string) => void;
+  notices?: Notices;
   onNote?: (text: string) => void;
   onDoc?: (id: string) => void;
   onTag?: (tag: string) => void;
@@ -162,8 +159,7 @@ export default function Docs({
   onKept,
   onPaging,
   onError: tell,
-  onQuiet,
-  onLoss,
+  notices,
   onNote,
   onDoc,
   onTag,
@@ -236,10 +232,8 @@ export default function Docs({
   const held = useRef<Held | null>(null);
   const missed = useRef(false);
   const [clashed, setClashed] = useState<Clash | null>(null);
-  const { onError, onUnsaved, onSaved } = useOwnedNotices({
-    ...{ tell, onQuiet, onLoss, onScreen },
-    shownFile: open?.file ?? null,
-  });
+  const looked = open?.file ?? null;
+  const { onError, onUnsaved, onSaved } = useOwnedNotices({ tell, ...notices, onScreen, looked });
   const {
     saving,
     waiting,
@@ -1096,8 +1090,7 @@ export default function Docs({
                   file={open.file}
                   place={place}
                   wholeable
-                  caret={caretFor(open.file)}
-                  onCaret={caretLeft}
+                  left={{ caret: caretFor(open.file), onCaret: caretLeft }}
                   view={viewing}
                   more={!ribboned && pageMore}
                   wholeAsked={wholeAsked}
@@ -1278,7 +1271,6 @@ export default function Docs({
         {shelved && open && (
           <div
             role="status"
-            onMouseDown={keepsWords}
             style={wall}
             className="mx-auto mb-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-10 text-[11.5px]"
           >
@@ -1340,7 +1332,6 @@ export default function Docs({
         {bolted && !shelved && open && (
           <div
             role="status"
-            onMouseDown={keepsWords}
             style={wall}
             className="mx-auto mb-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-10 text-[11.5px]"
           >

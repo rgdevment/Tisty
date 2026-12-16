@@ -180,8 +180,7 @@ export default function Stage() {
         setChosen({ named: "tags", tags: [tag] });
       }}
       onError={told}
-      onQuiet={hush}
-      onLoss={setLoss}
+      notices={{ onQuiet: hush, onLoss: setLoss }}
       onNote={noted}
       tags={tagNames}
       onShown={setShowing}

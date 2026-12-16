@@ -93,7 +93,7 @@ import Skeleton from "./Skeleton";
 import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
-import { caretLaid, caretWished, pageHeard, useWordsBackHere } from "./sheetCaret";
+import { caretPlaced, caretWished, type Left, pageHeard, useWordsBackHere } from "./sheetCaret";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { carried, firstInSight } from "./sighted";
 import { spelledAgain } from "./spelledAgain";
@@ -165,9 +165,7 @@ type Props = {
   // Each new count chooses every word: the block being written, or the page as read.
   readonly allAsked?: number;
   readonly dated?: Dated;
-  // Where the caret stood when this file was last left, to stand there again as its page is drawn.
-  readonly caret?: number;
-  readonly onCaret?: (file: string, at: number) => void;
+  readonly left?: Left;
 };
 
 // A block named by its first byte in the new words, and where on the window's screen it should stand.
@@ -416,7 +414,7 @@ export default function Sheet(props: Readonly<Props>) {
 
   const wanted = useRef(props.seek);
   const marked = useRef(props.anchor);
-  const caretWish = useRef(caretWished(file, props.caret));
+  const caretWish = useRef(caretWished(file, props.left?.caret));
   const onFile = useRef(file);
   useEffect(() => {
     if (file === onFile.current) return;
@@ -432,7 +430,7 @@ export default function Sheet(props: Readonly<Props>) {
     echoes.current = [];
     wanted.current = said.current.seek;
     marked.current = said.current.anchor;
-    caretWish.current = caretWished(file, said.current.caret);
+    caretWish.current = caretWished(file, said.current.left?.caret);
     putting.current = 0;
     setReady(false);
     setDrawn(value);
@@ -1147,17 +1145,7 @@ export default function Sheet(props: Readonly<Props>) {
       hands: writtenOn(page, { ...pageHands, turns, settle, ours }),
     };
     pageWriter.current.hands.drawn();
-    if (caretLaid(caretWish, file, page, pageWriter.current.hands, latest.current)) {
-      putting.current = -1;
-      return;
-    }
-    // A page with nothing written yet waits at its title, so the first keys after making it are not lost.
-    const slot = page.querySelector<HTMLElement>(".page > h1[data-title]");
-    if (slot && !latest.current.trim() && startedOn.current !== file) {
-      startedOn.current = file;
-      page.defaultView?.focus();
-      pageWriter.current.hands.begin(0, "# ", slot);
-    }
+    caretPlaced(page, pageWriter.current.hands, { caretWish, file, latest, putting, startedOn });
   };
 
   const pictures = usePictures({
@@ -1232,13 +1220,7 @@ export default function Sheet(props: Readonly<Props>) {
     if (!said.current.inline) room.current?.focus({ preventScroll: true });
   }, []);
 
-  useWordsBackHere(props.inline, {
-    room: () => room.current,
-    page: () => shown.current,
-    writing: () => open.current?.view,
-    writer: () => pageWriter.current?.hands,
-  });
-
+  useWordsBackHere(props.inline, { room, shown, open, pageWriter });
   // A block opened in the other mode keeps that mode's keys, so turning the mode closes it.
   useEffect(() => {
     if (props.shaping !== undefined) left();
