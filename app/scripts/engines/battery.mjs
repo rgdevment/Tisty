@@ -457,7 +457,51 @@ const ladder = [
   },
 ];
 
+// Garantía 2 of Tisty-029: a Ctrl+Z takes a short stretch of what was typed, and an action or a conversion is one step.
+const undone = (name, keys, want, { times = 1, again = 0, start = false } = {}) => ({
+  name,
+  doc: AFTER_FIN,
+  run: async (hands) => {
+    await hands.clickAt("Fin", start);
+    if (!start) await hands.press("End");
+    await keys(hands);
+    await altered(hands, AFTER_FIN);
+    for (let time = 0; time < times; time++) await hands.command("z");
+    for (let time = 0; time < again; time++) await hands.command("Shift+z");
+  },
+  want,
+});
+
+const typing = (said) => ({ typed }) => typed(said);
+const below = (said) => async ({ press, typed }) => {
+  await press("Enter");
+  await typed(said);
+};
+
+const undoing = [
+  undone("u01UndoTakesTheLastFiveWordsNotTheSentence", typing(" uno dos tres cuatro cinco seis siete"), "# T\n\nFin uno dos tres cuatro cinco\n"),
+  undone("u01UndoStopsAtTheCommaTyped", typing(" hola, mundo bonito"), "# T\n\nFin hola,\n"),
+  undone(
+    "u01PageBreakUndoneInOneStepKeepsWhatWasTypedBefore",
+    async ({ typed, command }) => {
+      await typed(" mas");
+      await command("Enter");
+    },
+    "# T\n\nFin mas\n",
+  ),
+  undone(
+    "u01WordTypedUnderAPageBreakUndoneWhole",
+    async ({ typed, command }) => {
+      await typed(" mas");
+      await command("Enter");
+      await typed("abajo");
+    },
+    "# T\n\nFin mas\n\n---\n",
+  ),
+];
+
 export const PAGE_BATTERY = [
+  ...undoing,
   ...ladder,
 
   ...shortcuts,

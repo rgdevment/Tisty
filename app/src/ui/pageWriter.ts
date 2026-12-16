@@ -48,15 +48,32 @@ export const turnOf = (was: string, now: string, at?: number, after?: number): T
 };
 
 const TYPED_TOGETHER_MS = 1000;
+const WORDS_AT_MOST = 5;
+const UNSPACED_AT_MOST = 20;
+const WIDE_STOP =
+  /[\u3001\u3002\u3009\u300b\u300d\u300f\u3011\u3015\uff01\uff09\uff0c\uff0e\uff1a\uff1b\uff1f]$/u;
+const STOP = /[.,;:!?\u2026)\]}"'\u00bb\u201d\u2019]$/u;
 
-// Keys typed one after another, with no pause and no new line, are walked back as one step.
+// A stretch ends after a stop or five words, before the space that follows, so a Ctrl+Z leaves none behind.
+const stretchEnds = (run: string, next: string) => {
+  if (!next) return false;
+  if (WIDE_STOP.test(run)) return true;
+  if (!/^\s/u.test(next)) return !/\s/u.test(run.trim()) && run.trim().length >= UNSPACED_AT_MOST;
+  if (/\s$/u.test(run)) return false;
+  const words = run.trim().split(/\s+/u).filter(Boolean);
+  return STOP.test(run) || words.length >= WORDS_AT_MOST;
+};
+
+// Keys typed one after another, with no pause and no new line, are walked back a short stretch at a time.
 const joined = (last: Turn, next: Turn): Turn | null => {
   if (last.typed === undefined || next.typed === undefined) return null;
   if (next.typed - last.typed > TYPED_TOGETHER_MS) return null;
   const end = last.from + last.added.length;
   const later = { after: next.after, typed: next.typed };
-  const lined = next.added.includes("\n") || last.added.includes("\n");
-  if (!next.removed && next.from === end && !lined)
+  // A line begun under a block comes with its first key, so the rest of that word joins it.
+  const begunWithKey = /\n[^\n]*\S$/.test(last.added);
+  const lined = next.added.includes("\n") || (last.added.includes("\n") && !begunWithKey);
+  if (!next.removed && next.from === end && !lined && !stretchEnds(last.added, next.added))
     return { ...last, ...later, added: last.added + next.added };
   if (last.added || next.added) return null;
   if (next.from + next.removed.length === last.from)
