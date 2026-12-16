@@ -4,6 +4,7 @@ import { CASES as PAGE_CASES, PIECES } from "./engines/cases.mjs";
 import { COMPOSING } from "./engines/composing.mjs";
 import { GESTURES } from "./engines/gestures.mjs";
 import { RESTS } from "./engines/rests.mjs";
+import { ROUNDTRIP } from "./engines/roundtrip.mjs";
 import { changeOf, handsOn, launched, macIn, opened, sheetOf } from "./engines/hands.mjs";
 import { served } from "./engines/served.mjs";
 
@@ -41,6 +42,7 @@ const CASES = [
   ...(battery ? [] : COMPOSING),
   ...(battery ? [] : RESTS),
   ...(battery ? [] : GESTURES),
+  ...(battery ? [] : ROUNDTRIP),
   ...PAGE_BATTERY,
   ...SHEET_BATTERY.map((one) => ({ ...one, entry: "sheet.tsx" })),
 ];
