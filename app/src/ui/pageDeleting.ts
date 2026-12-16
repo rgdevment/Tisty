@@ -133,9 +133,15 @@ export const deletingOn = (
     const last = writer.turns.undone[writer.turns.undone.length - 1];
     if (!beside || !at || !last) return null;
     const text = hands.text();
-    const laid =
-      last.from <= charsAt(text, at[0]) && last.from + last.added.length >= charsAt(text, at[1]);
-    return laid ? pieceSpan(beside) : null;
+    // The break's place runs over the line end after it, which the turn that laid it may not have written.
+    const from = charsAt(text, at[0]);
+    const to = from + text.slice(from, charsAt(text, at[1])).trimEnd().length;
+    const laid = last.from <= from && last.from + last.added.length >= to;
+    const span = laid ? pieceSpan(beside) : null;
+    // The page's last line end stays, as a break taken from the end leaves the words above it closed as before.
+    return span && span.to === text.length && text.endsWith("\n") && span.from > 0
+      ? { ...span, to: span.to - 1 }
+      : span;
   };
 
   // A picture or a file among words is drawn whole, so the browser's reach misses it; the key beside it takes it away.

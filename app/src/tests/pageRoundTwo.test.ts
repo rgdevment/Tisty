@@ -528,6 +528,18 @@ describe("a line just begun, left with Backspace", () => {
     expect(text()).toBe("Uno\n");
   });
 
+  it("takes the break away when its place runs over the line end after it, as the core draws it", async () => {
+    open("Uno\n", 3);
+    ctrl("Enter");
+    await settle();
+    const rule = document.querySelector("hr[data-at]") as HTMLElement;
+    const [from, to] = (rule.dataset.at ?? "").split("-").map(Number);
+    rule.dataset.at = `${from}-${(to ?? 0) + 1}`;
+    back();
+    expect(document.querySelector("[data-ghost]")).toBeNull();
+    expect(text()).toBe("Uno\n");
+  });
+
   it("takes a break laid mid-document away with the line begun under it, and undo follows", async () => {
     open("Uno\n\nDos\n", 3);
     ctrl("Enter");
