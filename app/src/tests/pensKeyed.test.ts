@@ -96,6 +96,31 @@ describe("Ctrl+Shift+H on the page", () => {
   });
 });
 
+describe("Ctrl+Shift+H while the Markdown view is open", () => {
+  it("is left to the editor: no mark, no change to the text", () => {
+    const text = opened();
+    chose(4, 7);
+    const page = document.querySelector(".page") as HTMLElement;
+    page.classList.add("whole");
+    page.insertAdjacentHTML(
+      "afterbegin",
+      '<div class="cm-editor"><div class="cm-content" contenteditable="true">x</div></div>',
+    );
+    const event = new KeyboardEvent("keydown", {
+      key: "H",
+      code: "KeyH",
+      ctrlKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.querySelector(".cm-content")?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.querySelector("[data-ghost]")).toBeNull();
+    expect(text()).toBe(BODY);
+  });
+});
+
 describe("Alt+F10 on the quick bar", () => {
   const HTML = '<p data-at="0-20">Rina likes her walks</p>';
   const setup = () => {

@@ -457,7 +457,117 @@ const ladder = [
   },
 ];
 
+// Garantía 2 of Tisty-029: a Ctrl+Z takes a short stretch of what was typed, and an action or a conversion is one step.
+const undone = (name, keys, want, { times = 1, again = 0, start = false } = {}) => ({
+  name,
+  doc: AFTER_FIN,
+  run: async (hands) => {
+    await hands.clickAt("Fin", start);
+    if (!start) await hands.press("End");
+    await keys(hands);
+    await altered(hands, AFTER_FIN);
+    for (let time = 0; time < times; time++) await hands.command("z");
+    for (let time = 0; time < again; time++) await hands.command("Shift+z");
+  },
+  want,
+});
+
+const typing = (said) => ({ typed }) => typed(said);
+const below = (said) => async ({ press, typed }) => {
+  await press("Enter");
+  await typed(said);
+};
+
+const undoing = [
+  undone("u01UndoTakesTheLastFiveWordsNotTheSentence", typing(" uno dos tres cuatro cinco seis siete"), "# T\n\nFin uno dos tres cuatro cinco\n"),
+  undone("u01UndoStopsAtTheCommaTyped", typing(" hola, mundo bonito"), "# T\n\nFin hola,\n"),
+  undone(
+    "u01PageBreakUndoneInOneStepKeepsWhatWasTypedBefore",
+    async ({ typed, command }) => {
+      await typed(" mas");
+      await command("Enter");
+    },
+    "# T\n\nFin mas\n",
+  ),
+  undone(
+    "u01WordTypedUnderAPageBreakUndoneWhole",
+    async ({ typed, command }) => {
+      await typed(" mas");
+      await command("Enter");
+      await typed("abajo");
+    },
+    "# T\n\nFin mas\n\n---\n",
+  ),
+  {
+    name: "u01PageBreakAfterAListUndoneInOneStep",
+    doc: "# T\n\n- uno\n- dos\n",
+    run: async (hands) => {
+      await hands.clickAt("dos");
+      await hands.press("End");
+      await hands.typed(" tres");
+      await hands.command("Enter");
+      await hands.press("Backspace");
+      await altered(hands, "# T\n\n- uno\n- dos\n");
+      await hands.command("z");
+    },
+    want: "# T\n\n- uno\n- dos tres\n",
+  },
+  undone("u02TagWithNoKeyAfterItLeftAsTyped", typing(" #etiqueta"), "# T\n\nFin \\#etiqueta\n"),
+  undone(
+    "u02TagEndedByEnterLeftAsTypedOnTheSecondUndo",
+    async ({ typed, press }) => {
+      await typed(" #etiqueta");
+      await press("Enter");
+    },
+    "# T\n\nFin \\#etiqueta\n",
+    { times: 2 },
+  ),
+  undone("u02RedoTurnsTheTagBack", typing(" #etiqueta"), "# T\n\nFin #etiqueta\n", { again: 1 }),
+  undone("u02RuleLeftAsTyped", below("---"), "# T\n\nFin\n\n\\---\n"),
+  undone("u02PenLeftAsTyped", typing(" ==a=="), "# T\n\nFin \\=\\=a==\n"),
+  undone("u02DoneBoxLeftAsTyped", below("- [x] "), "# T\n\nFin\n\n- \\[x] \n"),
+  undone("u02ImageLeftAsTyped", typing(" ![a](u.png)"), "# T\n\nFin !\\[a](u.png)\n"),
+  undone("u02DashLeftAsTyped", typing("- "), "# T\n\n\\- Fin\n", { start: true }),
+  undone("u02HeadingMarksLeftAsTyped", typing("## "), "# T\n\n\\## Fin\n", { start: true }),
+  undone("u02QuoteMarkLeftAsTyped", typing("> "), "# T\n\n\\> Fin\n", { start: true }),
+  undone("u02NumberLeftAsTyped", typing("1. "), "# T\n\n1\\. Fin\n", { start: true }),
+  undone("u02BareBoxLeftAsTyped", typing("[ ] "), "# T\n\n[ ] Fin\n", { start: true }),
+  undone("u02BoxInAnItemLeftAsTyped", below("- [ ] "), "# T\n\nFin\n\n- \\[ ] \n"),
+  undone("u02TagLeftAsTyped", typing(" #etiqueta "), "# T\n\nFin \\#etiqueta \n"),
+  undone("u02FormulaLeftAsTyped", typing(" $x^2$"), "# T\n\nFin \\$x^2$\n"),
+  undone("u02BoldLeftAsTyped", typing(" **a**"), "# T\n\nFin \\*\\*a**\n"),
+  undone("u02CodeLeftAsTyped", typing(" `a`"), "# T\n\nFin \\`a`\n"),
+  undone("u02LinkLeftAsTyped", typing(" [x](https://a.co)"), "# T\n\nFin \\[x](https://a.co)\n"),
+  undone("u02FenceLeftAsTyped", below("```"), "# T\n\nFin\n\n\\```\n"),
+  {
+    name: "u02KeyAfterAnOlderTagTakesOnlyTheKey",
+    doc: "# T\n\nHola #idea\n",
+    run: async (hands) => {
+      await hands.clickAt("idea", true);
+      await hands.press("End");
+      await hands.typed(".");
+      await altered(hands, "# T\n\nHola #idea\n");
+      await hands.command("z");
+    },
+    want: "# T\n\nHola #idea\n",
+  },
+  undone(
+    "u02KeyAfterAFenceTakenBackGoesAfterTheMarks",
+    async ({ press, typed, command }) => {
+      await press("Enter");
+      await typed("```");
+      await command("z");
+      await typed("x");
+    },
+    "# T\n\nFin\n\n\\```x\n",
+    { times: 0 },
+  ),
+  undone("u02SecondUndoTakesTheKeysAway", typing("- "), AFTER_FIN, { start: true, times: 2 }),
+  undone("u02RedoTurnsItBackIntoAHeading", typing("## "), "# T\n\n## Fin\n", { start: true, again: 1 }),
+];
+
 export const PAGE_BATTERY = [
+  ...undoing,
   ...ladder,
 
   ...shortcuts,
@@ -677,4 +787,129 @@ const boxes = [
   },
 ];
 
-export const SHEET_BATTERY = [...boxes, ...tasks, ...shaping, ...views];
+const reachWords = "# T\n\nalpha beta\n";
+
+// A word is chosen here by script; a person choosing it has the page's focus, which tells the palette which page it is.
+const inPage = (page) => page.evaluate(() => document.querySelector("iframe")?.focus());
+
+const acted = async ({ page, frame }, key) => {
+  await settled(frame);
+  await inPage(page);
+  await page.evaluate((one) => window.engines.act(one), key);
+  await page.waitForTimeout(300);
+};
+
+const actedAway = async ({ page, frame }, key) => {
+  await settled(frame);
+  await inPage(page);
+  await page.evaluate((one) => window.engines.actAway(one), key);
+  await page.waitForTimeout(300);
+};
+
+const palette = [
+  {
+    name: "paletteBoldAfterTheFocusLeftThePage",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await actedAway(hands, "format-bold");
+    },
+    want: "# T\n\nalpha **beta**\n",
+  },
+  {
+    name: "paletteHeadingOnANewLineAfterTheFocusLeftThePage",
+    doc: AFTER_FIN,
+    run: async (hands) => {
+      await hands.clickAt("Fin");
+      await hands.press("Enter");
+      await actedAway(hands, "insert-h1");
+      await hands.typed("Dos");
+    },
+    want: "# T\n\nFin\n\n# Dos\n",
+  },
+  {
+    name: "paletteBoldOnTheCaretAfterTheFocusLeftThePage",
+    doc: AFTER_FIN,
+    run: async (hands) => {
+      await hands.clickAt("Fin");
+      await hands.press("End");
+      await actedAway(hands, "format-bold");
+      await hands.typed("Z");
+    },
+    want: /^# T\n\nFin.*Z.*\n$/,
+  },
+  {
+    name: "paletteBoldWrapsTheChosenWord",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "format-bold");
+    },
+    want: "# T\n\nalpha **beta**\n",
+  },
+  {
+    name: "paletteHighlightMarksTheChosenWord",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "pen-yellow");
+    },
+    want: "# T\n\nalpha ==beta==\n",
+  },
+  {
+    name: "paletteBoldTwiceTakesItOff",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "format-bold");
+      await acted(hands, "format-bold");
+    },
+    want: reachWords,
+  },
+  {
+    name: "paletteBoldLeavesTheKeysWritingInThePage",
+    doc: reachWords,
+    run: async (hands) => {
+      await chosen(hands.frame, "beta");
+      await acted(hands, "format-bold");
+      await hands.typed("Z");
+    },
+    want: /^# T\n\nalpha .*Z.*\n$/,
+  },
+  {
+    name: "paletteHeadingInsertedAtTheCaret",
+    doc: AFTER_FIN,
+    run: async (hands) => {
+      await hands.clickAt("Fin");
+      await hands.press("Enter");
+      await acted(hands, "insert-h1");
+      await hands.typed("Dos");
+    },
+    want: "# T\n\nFin\n\n# Dos\n",
+  },
+  {
+    name: "paletteReachesThePageLastWrittenInFromAField",
+    doc: AFTER_FIN,
+    run: async (hands) => {
+      await hands.clickAt("Fin");
+      const keys = await hands.page.evaluate(() => window.engines.reachedFromAField());
+      if (!keys.includes("format-bold")) throw new Error(`a field of the window reached ${keys.join(", ")}`);
+    },
+    want: AFTER_FIN,
+  },
+  {
+    name: "paletteSearchFindsBoldInSpanishWithOrWithoutAccents",
+    doc: reachWords,
+    run: async ({ page, frame }) => {
+      await settled(frame);
+      await inPage(page);
+      for (const asked of ["negrita", "NEGRITA", "Négrita"]) {
+        const keys = await page.evaluate((one) => window.engines.reachedBy(one), asked);
+        if (!keys.includes("format-bold")) throw new Error(`"${asked}" found ${keys.join(", ")}, not format-bold`);
+      }
+    },
+    want: reachWords,
+  },
+];
+
+export const SHEET_BATTERY = [...boxes, ...tasks, ...shaping, ...views, ...palette];

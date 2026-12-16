@@ -335,7 +335,7 @@ fn a_blurb_drops_an_image_that_is_a_link() {
 
 #[test]
 fn a_blurb_keeps_an_escaped_bracket_literal() {
-    assert_eq!(blurb("t\n\\[x](y)"), "\\[x](y)");
+    assert_eq!(blurb("t\n\\[x](y)"), "[x](y)");
 }
 
 #[test]
@@ -374,12 +374,12 @@ fn a_blurb_reads_deeply_nested_links_without_slowing_down() {
 
 #[test]
 fn a_blurb_reads_a_link_after_an_escaped_backslash() {
-    assert_eq!(blurb("t\nC:\\\\[doc](x) fin"), "C:\\\\doc fin");
+    assert_eq!(blurb("t\nC:\\\\[doc](x) fin"), "C:\\doc fin");
 }
 
 #[test]
-fn a_blurb_keeps_the_backslash_and_the_bang_before_a_link() {
-    assert_eq!(blurb("t\nHola\\![sitio](u)"), "Hola\\!sitio");
+fn a_blurb_keeps_the_bang_before_a_link_as_the_page_shows_it() {
+    assert_eq!(blurb("t\nHola\\![sitio](u)"), "Hola!sitio");
 }
 
 #[test]
@@ -479,4 +479,63 @@ fn every_language_has_every_word_and_one_nearest_when_it_has_none() {
     }
     assert_eq!(words("es-CL").kind_doc, "Documento");
     assert_eq!(words("xx").kind_doc, "Document");
+}
+
+#[test]
+fn a_blurb_shows_marks_left_as_typed_without_their_backslash() {
+    let said = blurb("# T\n\n\\- uno \\#etiqueta \\$x^2$ \\*\\*a** \\`b` \\[c](d)\n\n\\## dos\n");
+    assert_eq!(said, "- uno #etiqueta $x^2$ **a** `b` [c](d) · ## dos");
+}
+
+#[test]
+fn a_blurb_leaves_out_code_fences_and_reads_the_words_after_them() {
+    let body = "# Generador\n\n```js title=\"construir.mjs\"\nimport { build } from \"vite\";\n```\n\nLuego se corre.";
+    assert_eq!(blurb(body), "Luego se corre.");
+}
+
+#[test]
+fn a_blurb_leaves_out_math_blocks_html_rules_and_front_matter() {
+    let body =
+        "# T\n\n```math\nx^2\n```\n\n$$\na = b\nc\n$$\n\n<div>\nhtml\n</div>\n\n---\n\nPalabras.";
+    assert_eq!(blurb(body), "Palabras.");
+    let front = "---\ntitle: x\n---\n# T\n\nDespués.";
+    assert_eq!(blurb(front), "T · Después.");
+}
+
+#[test]
+fn a_blurb_shows_inline_math_without_its_dollars_and_a_callout_without_its_marker() {
+    let body = "# Cuaderno\n\nLa velocidad es $v = d/t$ siempre.\n\n```math\nE = mc^2\n```\n\n$$\na = b\n$$\n\n> [!TIP] Usa unidades.";
+    assert_eq!(
+        blurb(body),
+        "La velocidad es v = d/t siempre. · Usa unidades."
+    );
+}
+
+#[test]
+fn a_blurb_reads_table_rows_as_cells_and_drops_the_rule_line() {
+    let body = "# T\n\n| Nombre | Edad |\n| --- | ---: |\n| Ana | 30 |";
+    assert_eq!(blurb(body), "Nombre · Edad · Ana · 30");
+}
+
+#[test]
+fn an_escaped_pipe_stays_in_its_cell_on_a_card() {
+    let body = "# T\n\n| x | y |\n| --- | --- |\n| a \\| b | c |";
+    assert_eq!(blurb(body), "x · y · a | b · c");
+}
+
+#[test]
+fn a_marker_in_a_plain_paragraph_is_not_a_callout_and_stays() {
+    assert_eq!(
+        blurb("# T\n\n[!IMPORTANTE] leer antes"),
+        "[!IMPORTANTE] leer antes"
+    );
+}
+
+#[test]
+fn a_blurb_never_cuts_a_long_line_though_it_reads_only_the_first_eight_kilobytes() {
+    let long = "a".repeat(20_000);
+    let body = format!("# T\n\n{long}\n\nfin");
+    assert_eq!(blurb(&body).len(), 160);
+    let tail = format!("# T\n\n{}\nlejos", "palabra\n".repeat(2000));
+    assert!(!blurb(&tail).contains("lejos"));
 }

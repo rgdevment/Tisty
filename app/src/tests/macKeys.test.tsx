@@ -946,6 +946,74 @@ describe("Cmd as the command key on a Mac, where Control is the text's", () => {
       Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
     });
 
+    describe("while the Markdown view is open over the drawn blocks", () => {
+      const viewing = () => {
+        sheet().classList.add("whole");
+        sheet().insertAdjacentHTML(
+          "afterbegin",
+          '<div class="cm-editor"><div class="cm-content" contenteditable="true">x</div></div>',
+        );
+        return document.querySelector(".cm-content") as HTMLElement;
+      };
+
+      it("leaves Ctrl+End to the editor, with no line begun under a table that ends the page", async () => {
+        on(WINDOWS);
+        const said = await written(TABLE_BODY, TABLE_PLACED);
+        const editor = viewing();
+        expect(keyOn(editor, "End", { ctrlKey: true }).defaultPrevented).toBe(false);
+        expect(document.querySelector("[data-ghost]")).toBeNull();
+        typed("Q");
+        expect(said).toEqual([]);
+      });
+
+      it("leaves Ctrl+Home to the editor, with no line begun above a table that opens the page", async () => {
+        on(WINDOWS);
+        const said = await written(
+          "| a |\n|---|\n| 1 |\n\nUno dos\n",
+          '<div class="table" data-at="0-17" contenteditable="false"><table><tr><td>1</td></tr></table></div>' +
+            '<p data-at="19-26"><span data-src="19-26">Uno dos</span></p>',
+        );
+        const editor = viewing();
+        expect(keyOn(editor, "Home", { ctrlKey: true }).defaultPrevented).toBe(false);
+        expect(document.querySelector("[data-ghost]")).toBeNull();
+        expect(said).toEqual([]);
+      });
+    });
+
+    it("lays the caret at the end of the last block, with no line begun, when a task's hint ends the page", async () => {
+      on(WINDOWS);
+      const body = "## Al cerrarla\n\n<!-- Que queda hecho -->\n";
+      const said = await written(
+        body,
+        '<h2 data-at="0-14"><span data-src="3-14">Al cerrarla</span></h2>' +
+          '<div class="hint" data-hint="Que queda hecho" data-at="16-39" contenteditable="false"></div>',
+      );
+      caretIn("Al cerrarla", 1);
+      expect(keyOn(sheet(), "End", { ctrlKey: true }).defaultPrevented).toBe(true);
+      expect(document.querySelector("[data-ghost]")).toBeNull();
+      const held = document.getSelection();
+      expect([held?.anchorNode, held?.anchorOffset]).toEqual([piece("Al cerrarla"), 11]);
+      expect(typed("Q")).toBe(true);
+      expect(said).toEqual([]);
+    });
+
+    it("lays the caret at the start of the first block, with no line begun, when a hint opens the page", async () => {
+      on(WINDOWS);
+      const body = "<!-- Que queda hecho -->\n\nUno dos\n";
+      const said = await written(
+        body,
+        '<div class="hint" data-hint="Que queda hecho" data-at="0-24" contenteditable="false"></div>' +
+          '<p data-at="26-33"><span data-src="26-33">Uno dos</span></p>',
+      );
+      caretIn("Uno dos", 3);
+      expect(keyOn(sheet(), "Home", { ctrlKey: true }).defaultPrevented).toBe(true);
+      expect(document.querySelector("[data-ghost]")).toBeNull();
+      const held = document.getSelection();
+      expect([held?.anchorNode, held?.anchorOffset]).toEqual([piece("Uno dos"), 0]);
+      expect(typed("Q")).toBe(true);
+      expect(said).toEqual([]);
+    });
+
     it("lays the caret at the end of the last block when words end the page", async () => {
       on(WINDOWS);
       await written();
