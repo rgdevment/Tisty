@@ -4,6 +4,7 @@ import { bytesIn, unitFrom } from "../placing";
 import type { Caret } from "./pageCaret";
 import { applied, type Edit, lineStart } from "./pageEdits";
 import type { Laying } from "./pageLaying";
+import { literalOf } from "./pageLiterals";
 import { keyWritten, type Place, placeOf } from "./pagePlaces";
 import { recorded, type Writer } from "./pageWriter";
 
@@ -104,9 +105,12 @@ export const nativeOn = (writer: Writer, caret: Caret, laying: Laying, typedAfte
   };
 
   // A spot the editor keeps for this very point of the page, other than the one it shows, is the slow way's to keep.
+  // So is one kept with no node at all, as past the marks a second Ctrl+B closes: the browser would write inside them.
   const keptElsewhere = (node: Node, offset: number, at: number) => {
     const kept = writer.kept;
-    return kept !== null && kept.node === node && kept.offset === offset && kept.at !== at;
+    if (kept === null) return false;
+    if (kept.offset < 0 && kept.lead === undefined) return kept.at !== at;
+    return kept.node === node && kept.offset === offset && kept.at !== at;
   };
 
   const free = () =>
@@ -217,14 +221,15 @@ export const nativeOn = (writer: Writer, caret: Caret, laying: Laying, typedAfte
     };
     const next = applied(one.text, edit);
     const after = caretAfter(one, edit);
-    recorded(writer.turns, {
+    const turn = {
       from: edit.from,
       removed: one.text.slice(edit.from, edit.to),
       added: edit.insert,
       at: one.stood,
       after,
       typed: Date.now(),
-    });
+    };
+    recorded(writer.turns, turn, one.text, undefined, literalOf(next, turn));
     const from = one.from + bytesIn(one.text, one.start, edit.from);
     const removed = bytesIn(one.text, edit.from, edit.to);
     const added = bytesIn(edit.insert);
