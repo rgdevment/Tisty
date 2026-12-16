@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { actions } from "../commanding";
+import { type Desk, DeskProvider } from "../desk";
 import type { Hands } from "../docMenus";
 import {
   FOCUS_ASKED,
@@ -741,14 +742,20 @@ describe("what the window offers", () => {
 
 describe("what a reader of the screen hears", () => {
   it("is told when the mode starts and stops, and nothing before", () => {
-    render(<FocusSaid />);
-    const status = screen.getByRole("status");
-    expect(status.textContent).toBe("");
+    const say = vi.fn();
+    render(
+      <DeskProvider value={{ say } as unknown as Desk}>
+        <FocusSaid />
+      </DeskProvider>,
+    );
+    expect(say).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
     act(() => focusTo(true));
-    expect(status.textContent).toContain(FOCUS_KEY);
-    expect(status.textContent).toContain("Esc");
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(say.mock.calls[0][0]).toContain(FOCUS_KEY);
+    expect(say.mock.calls[0][0]).toContain("Esc");
     act(() => focusTo(false));
-    expect(status.textContent).toContain("off");
+    expect(say.mock.calls[1][0]).toContain("off");
   });
 });
 

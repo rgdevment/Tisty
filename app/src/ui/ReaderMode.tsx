@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { platform } from "tisty-platform";
+import { useDeskIfAny } from "../desk";
 import { fill, t } from "../locales";
 import { READER_ASKED, readerOn, readerTo, readingHere, useReader } from "../readerMode";
 import { covered } from "./finding";
@@ -59,7 +60,7 @@ function EditButton({ doc, page }: { readonly doc: string; readonly page: Docume
       onClick={() => readerTo(doc, false)}
       title={`${t("readerEdit")} · ${READER_KEY}`}
       aria-keyshortcuts={READER_KEY}
-      className={`absolute top-1.5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hair bg-bg px-3 py-0.5 text-[12px] text-soft shadow-lift transition-opacity duration-200 hover:text-ink focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none ${
+      className={`absolute top-1.5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-hair bg-bg px-3 py-0.5 text-[12.5px] text-soft shadow-lift transition-opacity duration-200 hover:text-ink focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none motion-reduce:transition-none ${
         awake ? "opacity-100" : "pointer-events-none opacity-0"
       }`}
     >
@@ -77,19 +78,12 @@ export function Reader({
   readonly on: boolean;
   readonly page: Document | null;
 }) {
-  const [said, setSaid] = useState("");
+  const say = useDeskIfAny()?.say;
   const was = useRef(on);
   useEffect(() => {
     if (was.current === on) return;
     was.current = on;
-    setSaid(on ? fill("readerEntered", READER_KEY) : t("readerLeft"));
-  }, [on]);
-  return (
-    <>
-      <p role="status" className="sr-only">
-        {said}
-      </p>
-      {on && <EditButton doc={doc} page={page} />}
-    </>
-  );
+    say?.(on ? fill("readerEntered", READER_KEY) : t("readerLeft"));
+  }, [on, say]);
+  return on ? <EditButton doc={doc} page={page} /> : null;
 }

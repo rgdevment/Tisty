@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { actions } from "../commanding";
+import { type Desk, DeskProvider } from "../desk";
 import type { Hands } from "../docMenus";
 import { fill, t } from "../locales";
 import {
@@ -347,16 +348,21 @@ describe("the Edit button and the status line", () => {
   });
 
   it("names its key, and says the mode to the screen readers on entering and leaving", () => {
-    const view = render(<Reader doc="one" on={false} page={null} />);
-    const status = screen.getByRole("status");
-    expect(status.textContent).toBe("");
-    view.rerender(<Reader doc="one" on={true} page={null} />);
-    expect(status.textContent).toBe(fill("readerEntered", READER_KEY));
+    const say = vi.fn();
+    const held = (on: boolean) => (
+      <DeskProvider value={{ say } as unknown as Desk}>
+        <Reader doc="one" on={on} page={null} />
+      </DeskProvider>
+    );
+    const view = render(held(false));
+    expect(say).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+    view.rerender(held(true));
+    expect(say).toHaveBeenLastCalledWith(fill("readerEntered", READER_KEY));
     expect(edit()?.getAttribute("aria-keyshortcuts")).toBe(READER_KEY);
     expect(edit()?.textContent).toBe(t("readerEdit"));
-    view.rerender(<Reader doc="one" on={false} page={null} />);
-    expect(status.textContent).toBe(t("readerLeft"));
-    expect(status.className).toContain("sr-only");
+    view.rerender(held(false));
+    expect(say).toHaveBeenLastCalledWith(t("readerLeft"));
   });
 });
 
