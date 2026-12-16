@@ -70,7 +70,7 @@ import PastedNotice from "./PastedNotice";
 import { calloutIn } from "./pageCallouts";
 import { rebasedOver } from "./pageHistory";
 import { seatedNow } from "./pageLate";
-import { blockChoices, pageChoices, pasteHeard } from "./pageMenu";
+import { blockChoices, pageChoices, pasteHeard, walkedBy } from "./pageMenu";
 import type { Act } from "./pageMoving";
 import { placedAt, placeOf } from "./pagePlaces";
 import type { Seat } from "./pageWriter";
@@ -811,10 +811,6 @@ export default function Sheet(props: Readonly<Props>) {
           back();
         },
       });
-    const stepped = (step: "undo" | "redo") => () => {
-      back();
-      pageWriter.current?.hands[step]();
-    };
     const carried = (then: () => void) => () =>
       held && void copiedWords(held.words, held.shown).then(then);
     const offered = writer
@@ -846,8 +842,7 @@ export default function Sheet(props: Readonly<Props>) {
               const sheet = page?.querySelector<HTMLElement>(".page");
               void learnedWord(word.said, tongue).then((kept) => kept && spelledAgain(sheet));
             },
-            undo: stepped("undo"),
-            redo: stepped("redo"),
+            ...walkedBy(back, () => pageWriter.current?.hands),
             cut: carried(() => {
               if (liveWriter(writer) === writer) held?.cut?.();
               back();

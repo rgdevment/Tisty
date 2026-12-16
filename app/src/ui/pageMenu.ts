@@ -84,6 +84,20 @@ export const pasteHeard = (sheet: Element, sent: Promise<boolean>): Promise<bool
     });
   });
 
+// The steps back of the page, taken for the pointer: the menu is put away first, and the page is the one written in now.
+type Walking = { readonly undo: () => void; readonly redo: () => void };
+
+export const walkedBy = (back: () => void, hands: () => Walking | undefined): Walking => ({
+  undo: () => {
+    back();
+    hands()?.undo();
+  },
+  redo: () => {
+    back();
+    hands()?.redo();
+  },
+});
+
 const historyOf = (asked: PageMenuAsked, acts: PageMenuActs): Choice[] =>
   asked.history
     ? [
