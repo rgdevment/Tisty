@@ -669,6 +669,7 @@ export default function Sheet(props: Readonly<Props>) {
       formattable: writer.formattable(),
       limited: Boolean(props.agent),
       format: (mark, close) => liveWriter(writer).format(mark, close),
+      history: liveWriter(writer),
       inserts: (back) => insertsOf(writer, sections, back).choices,
     });
   };
@@ -810,6 +811,10 @@ export default function Sheet(props: Readonly<Props>) {
           back();
         },
       });
+    const stepped = (step: "undo" | "redo") => () => {
+      back();
+      pageWriter.current?.hands[step]();
+    };
     const carried = (then: () => void) => () =>
       held && void copiedWords(held.words, held.shown).then(then);
     const offered = writer
@@ -824,6 +829,7 @@ export default function Sheet(props: Readonly<Props>) {
             block: block !== null,
             callout: block ? calloutIn(block.element) : null,
             pasting: true,
+            history: true,
             pasteByKeys: platform.abilities.pasteByKeys,
           },
           {
@@ -840,6 +846,8 @@ export default function Sheet(props: Readonly<Props>) {
               const sheet = page?.querySelector<HTMLElement>(".page");
               void learnedWord(word.said, tongue).then((kept) => kept && spelledAgain(sheet));
             },
+            undo: stepped("undo"),
+            redo: stepped("redo"),
             cut: carried(() => {
               if (liveWriter(writer) === writer) held?.cut?.();
               back();

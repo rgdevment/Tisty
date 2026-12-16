@@ -17,6 +17,8 @@ export type PageMenuAsked = {
   readonly limited: boolean;
   readonly block: boolean;
   readonly callout?: CalloutKind | null;
+  /** The page keeps its own steps back, so the menu can take them for the pointer. */
+  readonly history?: boolean;
   readonly pasting: boolean;
   /** A system whose window cannot paste for the page leaves the paste to the keys, and says which. */
   readonly pasteByKeys: boolean;
@@ -25,6 +27,8 @@ export type PageMenuAsked = {
 export type PageMenuActs = {
   readonly guessed: (guess: string) => void;
   readonly learned: () => void;
+  readonly undo: () => void;
+  readonly redo: () => void;
   readonly cut: () => void;
   readonly copy: () => void;
   readonly paste: (plain: boolean) => void;
@@ -79,6 +83,14 @@ export const pasteHeard = (sheet: Element, sent: Promise<boolean>): Promise<bool
       if (!ok) ended(false);
     });
   });
+
+const historyOf = (asked: PageMenuAsked, acts: PageMenuActs): Choice[] =>
+  asked.history
+    ? [
+        { key: "undo", label: t("undoIt"), keys: pressed("Z"), onPick: acts.undo },
+        { key: "redo", label: t("redoIt"), keys: pressed("Shift Z"), onPick: acts.redo },
+      ]
+    : [];
 
 const clipboardOf = (asked: PageMenuAsked, acts: PageMenuActs): Choice[] => [
   ...(asked.words
@@ -144,7 +156,7 @@ const blocksOf = (asked: PageMenuAsked, acts: PageMenuActs): Choice[] => {
 };
 
 export const pageChoices = (asked: PageMenuAsked, acts: PageMenuActs): Choice[] =>
-  [spellingOf, clipboardOf, formatsOf, blocksOf]
+  [spellingOf, historyOf, clipboardOf, formatsOf, blocksOf]
     .map((group) => group(asked, acts))
     .filter((group) => group.length > 0)
     .flatMap((group, at) =>

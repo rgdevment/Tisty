@@ -25,6 +25,8 @@ const asking = (more: Partial<PageMenuAsked> = {}): PageMenuAsked => ({
 const acting = (): PageMenuActs => ({
   guessed: vi.fn(),
   learned: vi.fn(),
+  undo: vi.fn(),
+  redo: vi.fn(),
   cut: vi.fn(),
   copy: vi.fn(),
   paste: vi.fn(),
@@ -307,5 +309,24 @@ describe("the block rows of the menu with a callout", () => {
       "callout-kind",
     );
     expect(keysOf(asking({ block: true, callout: "note", limited: true }))).toEqual([]);
+  });
+});
+
+describe("undo and redo in the menu of a page", () => {
+  it("come first, with their keys, only for a page that keeps its steps", () => {
+    const rows = pageChoices(asking({ history: true, words: "hola", pasting: true }), acting());
+    expect(rows.slice(0, 3).map((one) => one.key)).toEqual(["undo", "redo", "cut"]);
+    expect(rows[0].keys).toMatch(/Z$/);
+    expect(rows[1].keys).toMatch(/Shift Z$/);
+    expect(rows.filter((one) => one.apart).map((one) => one.key)).toEqual(["cut", "format-bold"]);
+    expect(keysOf(asking())).toEqual([]);
+  });
+
+  it("act when picked", () => {
+    const acts = acting();
+    pick("undo", asking({ history: true }), acts);
+    pick("redo", asking({ history: true }), acts);
+    expect(acts.undo).toHaveBeenCalledTimes(1);
+    expect(acts.redo).toHaveBeenCalledTimes(1);
   });
 });

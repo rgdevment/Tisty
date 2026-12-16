@@ -103,6 +103,8 @@ describe("the menu click and the paste shortcut a Mac names", () => {
         cut: vi.fn(),
         copy: vi.fn(),
         paste: vi.fn(),
+        undo: vi.fn(),
+        redo: vi.fn(),
         format: vi.fn(),
         insert: vi.fn(),
         blockActed: vi.fn(),
