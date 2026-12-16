@@ -8,6 +8,15 @@ const WRITING_DOC = [
   `${WRITTEN}`, "",
 ].join("\n");
 
+const CODE_LINE = "const uno = 1;";
+const CODE_DOC = [
+  "# Citas", "",
+  "> una cita larga", "> que sigue aquí", "",
+  "Entre la cita y el código.", "",
+  "```js", CODE_LINE, "const dos = uno + 1;", "```", "",
+  "Fin de las citas.", "",
+].join("\n");
+
 const REAL_GAP_MS = 18;
 
 const settled = (page) => page.waitForFunction(() => window.engines.drawn());
@@ -252,5 +261,18 @@ export const COMPOSING = [
     shows: /가나다$/,
     was: "",
     now: "\n```\n가나다\n```\n",
+  },
+  {
+    name: "ime15HangulAtTheEndOfACodeLineLeavesThePageAsTheTextDraws",
+    doc: CODE_DOC,
+    run: async (hands) => {
+      await hands.clickAt("uno");
+      await hands.press("End");
+      await confirmed(hands, "가나다", "다");
+      await settled(hands.page);
+      await hands.page.waitForTimeout(600);
+    },
+    was: "",
+    now: "가나다",
   },
 ];
