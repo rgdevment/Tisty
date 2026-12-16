@@ -16,7 +16,7 @@ import { layingOn } from "./pageLaying";
 import type { Act } from "./pageMoving";
 import { nativeOn } from "./pageNative";
 import { elementOf, inCode, onSheet, opened, shownWords, undressed } from "./pageNodes";
-import { sectionChoiceOn } from "./pageSectionChoice";
+import { sectionCarryOn, sectionChoiceOn } from "./pageSectionChoice";
 import { linkList, linkMatch, tagList, tagMatch } from "./pageTags";
 import { composingKey, type Hands, writerOf } from "./pageWriter";
 import { unformattable } from "./quickly";
@@ -250,6 +250,8 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     if (event.type === "cut") held.cut?.();
   };
   page.addEventListener("keydown", sectionChoiceOn(page), true);
+  page.addEventListener("cut", sectionCarryOn(page), true);
+  page.addEventListener("paste", sectionCarryOn(page), true);
   page.addEventListener("keydown", named, true);
   page.addEventListener("keydown", keys.outOfSolids, true);
   page.addEventListener("keydown", chooser);

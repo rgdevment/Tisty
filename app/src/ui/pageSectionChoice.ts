@@ -3,6 +3,7 @@ import { elementOf, sectioned } from "./pageNodes";
 const NAMES = ".page > :is(h1, h2, h3, h4, h5, h6)";
 // A key that writes or takes words, which a choice reaching a section's name would leave unwritten.
 const WRITING = new Set(["Backspace", "Delete", "Enter", "Tab"]);
+const CARRYING = new Set(["x", "v"]);
 
 const edgeText = (from: Node, first: boolean): Text | null => {
   const walk = from.ownerDocument?.createTreeWalker(from, NodeFilter.SHOW_TEXT);
@@ -19,21 +20,42 @@ const edgeText = (from: Node, first: boolean): Text | null => {
  * and a key over it would be lost. Before the key acts, the choice is kept to the section it started in.
  */
 export const sectionChoiceOn = (page: Document) => (event: KeyboardEvent) => {
-  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key.length !== 1 && !WRITING.has(event.key)) return;
+  if (event.isComposing || event.altKey) return;
+  // Cutting and pasting take and write words too; other keys held with Ctrl or Cmd, as copying, leave the choice whole.
+  const held = event.ctrlKey || event.metaKey;
+  if (
+    held
+      ? !CARRYING.has(event.key.toLowerCase())
+      : event.key.length !== 1 && !WRITING.has(event.key)
+  )
+    return;
+  keptToSection(page);
+};
+
+/** Cutting and pasting from a menu come with no key, so the choice is kept to its section as they arrive. */
+export const sectionCarryOn = (page: Document) => () => keptToSection(page);
+
+const keptToSection = (page: Document) => {
   if (!sectioned(page)) return;
-  const held = page.getSelection();
-  if (!held || held.isCollapsed || !held.anchorNode || !held.focusNode || !held.rangeCount) return;
-  const range = held.getRangeAt(0);
+  const choice = page.getSelection();
+  if (
+    !choice ||
+    choice.isCollapsed ||
+    !choice.anchorNode ||
+    !choice.focusNode ||
+    !choice.rangeCount
+  )
+    return;
+  const range = choice.getRangeAt(0);
   const names = [...page.querySelectorAll(NAMES)].filter((one) => range.intersectsNode(one));
   if (!names.length) return;
-  const start = elementOf(held.anchorNode)?.closest(".page > *");
+  const start = elementOf(choice.anchorNode)?.closest(".page > *");
   if (!start || start.matches(NAMES)) return;
   const back =
-    held.anchorNode === held.focusNode
-      ? held.focusOffset < held.anchorOffset
+    choice.anchorNode === choice.focusNode
+      ? choice.focusOffset < choice.anchorOffset
       : Boolean(
-          held.anchorNode.compareDocumentPosition(held.focusNode) &
+          choice.anchorNode.compareDocumentPosition(choice.focusNode) &
             Node.DOCUMENT_POSITION_PRECEDING,
         );
   let edge = start;
@@ -44,5 +66,5 @@ export const sectionChoiceOn = (page: Document) => (event: KeyboardEvent) => {
   )
     if (next.matches("[data-at]") && !next.matches('[contenteditable="false"]')) edge = next;
   const text = edgeText(edge, back);
-  if (text) held.extend(text, back ? 0 : text.data.length);
+  if (text) choice.extend(text, back ? 0 : text.data.length);
 };

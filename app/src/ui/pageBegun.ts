@@ -83,7 +83,9 @@ export const begunOn = (writer: Writer, caret: Caret, laying: Laying) => {
     const lost = ghosts.find((one) => standing !== null && one.contains(standing));
     const above = lost?.previousElementSibling ?? null;
     // Above a fence, a table or a figure there is no line to go back to, so the begun one stays with the caret.
-    const last = above?.matches(WORDED_TOPS) ? lastText(above) : null;
+    // A task's section name is drawn whole, not written in place, so it takes no caret either.
+    const worded = above?.matches(WORDED_TOPS) && !above.matches('[contenteditable="false"]');
+    const last = worded && above ? lastText(above) : null;
     if (lost && above && !last) return;
     for (const one of ghosts) one.remove();
     if (writer.kept) writer.kept = { ...writer.kept, node: page.body, offset: -1 };
