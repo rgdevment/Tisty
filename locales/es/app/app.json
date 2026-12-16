@@ -317,7 +317,7 @@
   "partsLeft": "Faltan {{name}}",
   "partsBeyond": "{{name}} más fuera de esta vista",
   "closeLettingGo": "Cerrar y descartar las abiertas",
-  "closeLettingGoWhy": "Las partes abiertas se descartan con ella; deshacer las devuelve",
+  "closeLettingGoWhy": "Las partes abiertas se descartan con ella",
   "partOfHeading": "Parte de",
   "partOfOther": "Es parte de otra…",
   "partOfFind": "Busca la tarea de la que es parte",
