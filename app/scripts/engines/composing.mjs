@@ -8,8 +8,6 @@ const WRITING_DOC = [
   `${WRITTEN}`, "",
 ].join("\n");
 
-const FENCE = "found by engines-fuzz --ime, not yet filed: a fence opened right before a composition";
-
 const REAL_GAP_MS = 18;
 
 const settled = (page) => page.waitForFunction(() => window.engines.drawn());
@@ -243,8 +241,6 @@ export const COMPOSING = [
   {
     name: "ime14HangulInsideAnOpenFenceLeavesThePageAsTheTextDraws",
     doc: WRITING_DOC,
-    pending: FENCE,
-    staleToo: true,
     run: async (hands) => {
       await atTheEnd(hands);
       await hands.press("Enter");
