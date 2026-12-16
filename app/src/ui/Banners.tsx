@@ -103,7 +103,7 @@ export function Loss({ said, onClose }: { said: string; onClose: () => void }) {
           type="button"
           aria-label={t("close")}
           onClick={onClose}
-          className="-mr-1 shrink-0 rounded-md px-1 hover:bg-urgent/15"
+          className="-mr-1 shrink-0 rounded-md px-1 hover:bg-urgent/10"
         >
           ✕
         </button>

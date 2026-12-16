@@ -1,15 +1,32 @@
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { docs } from "./core";
 import { onlyKept } from "./only";
-import { stored } from "./stored";
 import type { Chosen, Slice } from "./views";
 
 type Left = { file: string | null; caret: number | null };
 
-const lastDoc = stored<Left>("tisty.lastDoc", (said) => ({
-  file: typeof said.file === "string" && said.file ? said.file : null,
-  caret: typeof said.caret === "number" && said.caret >= 0 ? said.caret : null,
-}));
+const KEY = "tisty.lastDoc";
+
+// Read where it is kept each time, so nothing held in memory outlives what the window keeps.
+const lastDoc = {
+  current: (): Left => {
+    try {
+      const said: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+      const one = said && typeof said === "object" ? (said as Record<string, unknown>) : {};
+      return {
+        file: typeof one.file === "string" && one.file ? one.file : null,
+        caret: typeof one.caret === "number" && one.caret >= 0 ? one.caret : null,
+      };
+    } catch {
+      return { file: null, caret: null };
+    }
+  },
+  put: (next: Left) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {}
+  },
+};
 
 export const docLeftOpen = (): string | null => lastDoc.current().file;
 
