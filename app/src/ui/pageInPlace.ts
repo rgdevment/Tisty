@@ -65,6 +65,7 @@ export const inPlaceOn = (
   let drawing: ReturnType<typeof setTimeout> | undefined;
   let closing: Promise<void> = Promise.resolve();
   let walking: (() => void) | null = null;
+  let live = true;
 
   const dark = () => page.documentElement.classList.contains("dark");
 
@@ -108,7 +109,7 @@ export const inPlaceOn = (
         ready && ready.text === text && ready.now === now
           ? ready.next
           : await piecePutBack(text, one.held, one.place, one.was, now).catch(() => null);
-      if (next === null) return false;
+      if (next === null || !live) return false;
       if (hands.text() !== text) continue;
       rewrite(next);
       return true;
@@ -195,6 +196,7 @@ export const inPlaceOn = (
     const place = block && placeIn(page, block, held);
     if (!place) return;
     const source = await pieceInPlace(hands.text(), held, place).catch(() => null);
+    if (!live) return;
     if (!block.isConnected) block = nthOf(held, nth);
     if (source === null || open || !block) return;
     const box = page.createElement("div");
@@ -323,6 +325,8 @@ export const inPlaceOn = (
   };
 
   const stop = () => {
+    live = false;
+    walking = null;
     clearTimeout(looking);
     clearTimeout(drawing);
     const one = open;

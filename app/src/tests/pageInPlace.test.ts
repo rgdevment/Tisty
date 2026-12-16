@@ -411,6 +411,17 @@ describe("writing a formula in its place on the page", () => {
   });
 });
 
+describe("a page left while a block opens", () => {
+  it("opens nothing on the page that came after it", async () => {
+    open(FORMULA);
+    press(formula()?.querySelector("math"));
+    open(FORMULA);
+    await flush();
+
+    expect(area()).toBeNull();
+  });
+});
+
 describe("writing a diagram in its place on the page", () => {
   it("opens the source after a single press once a double press can no longer come", async () => {
     open(DIAGRAM, "diagram");
