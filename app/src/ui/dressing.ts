@@ -38,7 +38,7 @@ import { SAY } from "./saying";
 import { signers } from "./signers";
 import { offeredAsParts } from "./staging";
 import { stickable, sticking } from "./sticking";
-import { dragging, tabled } from "./tabled";
+import { cellMenus, dragging, tabled } from "./tabled";
 import { GLIMPSES } from "./webcarding";
 import { gripped, widening } from "./widening";
 import { type Lending, lend, notWidget } from "./widgeting";
@@ -84,6 +84,7 @@ export type Reaching = {
   readonly onFormat?: (asked: Formatting) => void;
   readonly onMenu?: (asked: Menued) => void;
   readonly onTable?: (asked: TableWent) => void;
+  readonly tablesRead?: boolean;
   readonly onDay?: (at: DayAt) => void;
   readonly onDayKeep?: () => void;
   readonly onDayCancel?: () => void;
@@ -316,8 +317,9 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
   if (reach?.onStick) stickable(page);
   if (reach?.onWiden) gripped(page);
   if (reach?.onLanguage) languaged(page);
-  const writable = Boolean(reach?.onTable);
-  if (writable) tabled(page);
+  const tables = Boolean(reach?.onTable);
+  const writable = tables && !reach?.tablesRead;
+  if (tables) tabled(page, writable);
   if (reach?.onDiagram || reach?.onDiagramExport)
     diagramBars(page, { open: Boolean(reach.onDiagram), out: Boolean(reach.onDiagramExport) });
   if (reach?.onPiece) mathBars(page);
@@ -660,6 +662,14 @@ export const wired = (page: Document, reach: () => Reaching) => {
         { kind: "table", at, act: "row", row: from, column: -1, to, x: 0, y: 0 },
         reach(),
       );
+  });
+  cellMenus(page, () => {
+    const now = reach();
+    if (!now.onTable) return undefined;
+    return ({ box, row, column, x, y, word }) => {
+      const at = placeOf(box);
+      if (at) answered(page, { kind: "table", at, act: "menu", row, column, x, y, word }, now);
+    };
   });
   sticking(page, () => {
     const now = reach();
