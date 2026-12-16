@@ -589,3 +589,24 @@ fn undoing_a_throw_restores_it_and_undoing_a_restore_throws_it_again() {
         }])
     );
 }
+
+#[test]
+fn an_assistant_cannot_throw_a_document_into_the_trash() {
+    let (book, add_book) = added("dev_a-1", None, None);
+    let state = State::replay(&[
+        ev(
+            "agent_x",
+            1,
+            Op::DeviceJoin {
+                d: DeviceId("agent_x".into()),
+                k: Some(crate::event::DeviceKind::Agent),
+                p: None,
+            },
+        ),
+        ev("dev_a", 2, add_book),
+        ev("agent_x", 3, trash(book)),
+    ]);
+
+    assert!(state.docs.contains_key(&book));
+    assert!(state.trash.is_empty());
+}

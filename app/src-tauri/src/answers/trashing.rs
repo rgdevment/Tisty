@@ -64,6 +64,9 @@ pub fn doc_drop(
 pub fn trash_list(session: tauri::State<'_, Mutex<Session>>) -> Answer<Vec<Thrown>> {
     let mut session = held(&session);
     let _ = session.reload();
+    if session.config.sync.is_none() {
+        session.purge_due(jiff::Timestamp::now());
+    }
     Ok(listed(&session))
 }
 

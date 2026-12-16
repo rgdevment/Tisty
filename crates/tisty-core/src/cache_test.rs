@@ -1996,3 +1996,60 @@ fn who_dropped_a_task_survives_the_cache() {
     assert_eq!(back.tasks[&id].dropped_by, Some(crate::model::Owner::Agent));
     assert!(back.tasks[&id].dropped_by_agent());
 }
+
+#[test]
+fn a_word_about_a_trashed_document_reaches_the_row_the_cache_keeps_of_it() {
+    let f = loaded();
+    let mut store = Store::open(&f.store_root, DeviceId("dev_a".into())).unwrap();
+    let doc = Ulid::generate();
+    store
+        .append(Op::DocAdd {
+            id: doc,
+            d: crate::event::DocAdd {
+                step_of: None,
+                wrote: None,
+                guest: false,
+                sown: false,
+                made: None,
+                by: None,
+                said: None,
+                file: "a3f1-0001".into(),
+                order: "a0".into(),
+                folder: None,
+                page_of: None,
+                task_of: None,
+                edited: None,
+            },
+        })
+        .unwrap();
+    store
+        .append(Op::DocTrash {
+            id: doc,
+            with: None,
+        })
+        .unwrap();
+
+    let mut state = project(&f.store_root, &f.cache_dir).unwrap();
+    let mut cache = Cache::open(&f.cache_dir).unwrap();
+    assert!(state.trash.contains_key(&doc));
+    let said = store
+        .append(Op::DocSaid {
+            id: doc,
+            d: crate::event::Said::of("# dicho en la papelera"),
+        })
+        .unwrap();
+    state.apply(&said);
+    advance(cache.as_mut(), &state, &[said], &f.store_root, false);
+
+    let again = project(&f.store_root, &f.cache_dir).unwrap();
+
+    assert_eq!(
+        again.trash.get(&doc),
+        state.trash.get(&doc),
+        "the cache kept the row as it was before the word"
+    );
+    assert_eq!(
+        again.trash[&doc].kept.title.as_deref(),
+        Some("dicho en la papelera")
+    );
+}

@@ -69,6 +69,7 @@ pub fn holds_file(state: &State, file: &str) -> bool {
 impl State {
     pub(crate) fn binned(&mut self, event: &Event) {
         match &event.op {
+            Op::DocTrash { .. } if self.assistants.contains(&event.device) => {}
             Op::DocTrash { id, with } => self.doc_trashed(event, *id, *with),
             Op::DocRestore { id } => self.doc_restored(*id),
             Op::DocPurge { id, thrown } => self.doc_purged(*id, *thrown),
