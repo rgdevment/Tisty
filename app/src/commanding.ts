@@ -1,13 +1,19 @@
 import { type Hands, hereChoices } from "./docMenus";
 import { docActions, pageActions } from "./editorActions";
 import { PICK_UP_AND_RELAY } from "./featureFlags";
+import { FOCUS_ASKED, focused, focusOffered } from "./focusing";
 import { waysOut } from "./leaving";
 import { soughtBy, t } from "./locales";
+import { READER_ASKED, readerHere, readerOffered } from "./readerMode";
+import { openTrash } from "./trashing";
 import type { DocReach, PageReach } from "./ui/editorReach";
+import { FOCUS_KEY } from "./ui/Focusing";
 import { FIND_KEY } from "./ui/finding";
 import type { Choice } from "./ui/Menu";
 import { shortcut } from "./ui/macKeys";
 import type { Pickable } from "./ui/Picker";
+import { barPinned, pinBar } from "./ui/QuietBar";
+import { READER_KEY } from "./ui/ReaderMode";
 import { FOLD_KEY } from "./ui/SideEdge";
 import { WHOLE_ASKED } from "./ui/wholeKeys";
 import type { Chosen } from "./views";
@@ -71,6 +77,31 @@ export function actions(a: Acting): Pickable[] {
             keys: WHOLE_KEY,
             onPick: () => window.dispatchEvent(new CustomEvent(WHOLE_ASKED)),
           },
+          {
+            key: "focus",
+            icon: "◻",
+            label: t(focused() ? "focusOff" : "focusOn"),
+            words: `${soughtBy("focusOn")} ${soughtBy("focusOff")}`,
+            off: !focusOffered(),
+            keys: FOCUS_KEY,
+            onPick: () => window.dispatchEvent(new CustomEvent(FOCUS_ASKED)),
+          },
+          {
+            key: "quietBar",
+            icon: "▭",
+            label: t(barPinned() ? "quietBarUnpin" : "quietBarPin"),
+            words: `${soughtBy("quietBarPin")} ${soughtBy("quietBarWords")}`,
+            onPick: () => pinBar(!barPinned()),
+          },
+          {
+            key: "reader",
+            icon: "❐",
+            label: t(readerHere() ? "readerOff" : "readerOn"),
+            words: `${soughtBy("readerOn")} ${soughtBy("readerOff")}`,
+            off: !readerOffered(),
+            keys: READER_KEY,
+            onPick: () => window.dispatchEvent(new CustomEvent(READER_ASKED)),
+          },
           ...waysOut(false).map((one) => ({ ...one, words: soughtBy("paletteExportWords") })),
         ])
       : []),
@@ -85,6 +116,7 @@ export function actions(a: Acting): Pickable[] {
       go("lists", t("lists"), () => a.choose({ named: "lists" })),
       go("tags", t("tags"), () => a.choose({ named: "tags" })),
       go("archive", t("archive"), () => a.choose({ named: "archive" })),
+      go("trash", t("trashTitle"), openTrash),
       go("weekly", t("weekly"), () => a.choose({ named: "weekly" })),
       ...(PICK_UP_AND_RELAY
         ? [go("pickup", t("pickup"), () => a.choose({ named: "pickup" }))]
@@ -99,7 +131,7 @@ export function actions(a: Acting): Pickable[] {
     ]),
     ...choices(t("paletteMake"), [
       { key: "capture", icon: "+", label: t("captureNew"), onPick: a.capture },
-      ...hereChoices(a.hands, a.here ?? undefined),
+      ...hereChoices(a.hands, a.here ?? undefined).filter((one) => one.key !== "trash"),
     ]),
     ...choices(t("paletteWindow"), [
       { key: "find", icon: "⌕", label: t("sideSearch"), keys: FIND_KEY, onPick: a.find },

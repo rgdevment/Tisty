@@ -92,6 +92,19 @@ pub fn inverse(event: &Event, before: &State) -> Option<Vec<Op>> {
     Some(back)
 }
 
+/// A run of operations taken back as one step, the last first; nothing when one cannot be.
+pub fn inverse_all(before: &State, ops: &[Op]) -> Option<Vec<Op>> {
+    let mut now = before.clone();
+    let mut back = Vec::with_capacity(ops.len());
+    let at = jiff::Timestamp::now();
+    for op in ops {
+        let event = Event::new(crate::event::DeviceId("undoing".into()), at, op.clone());
+        back.push(inverse(&event, &now)?);
+        now.apply(&event);
+    }
+    Some(back.into_iter().rev().flatten().collect())
+}
+
 pub fn unhung(events: &[Event], now: &State, id: crate::model::DocId) -> crate::event::Filed {
     let hung = |op: &Op| {
         matches!(op, Op::DocMove { id: which, d }
@@ -437,9 +450,17 @@ fn undoing(event: &Event, before: &State) -> Option<Op> {
         | Op::DocGist { .. } => None,
         Op::DocArchive { id } => Some(Op::DocUnarchive { id: *id }),
         Op::DocUnarchive { id } => Some(Op::DocArchive { id: *id }),
+        Op::DocTrash { id, .. } => Some(Op::DocRestore { id: *id }),
+        Op::DocRestore { id } => Some(Op::DocTrash {
+            id: *id,
+            with: before.trash.get(id).and_then(|one| one.with),
+        }),
         Op::FolderArchive { id } => Some(Op::FolderUnarchive { id: *id }),
         Op::FolderUnarchive { id } => Some(Op::FolderArchive { id: *id }),
-        Op::FolderDelete { .. } | Op::DocDelete { .. } | Op::DocProposal { .. } => None,
+        Op::FolderDelete { .. }
+        | Op::DocDelete { .. }
+        | Op::DocPurge { .. }
+        | Op::DocProposal { .. } => None,
 
         Op::DocLock { .. }
         | Op::DocUnlock { .. }
@@ -490,3 +511,7 @@ mod dropping;
 #[cfg(test)]
 #[path = "undo_hanging.rs"]
 mod hanging;
+
+#[cfg(test)]
+#[path = "undo_closing.rs"]
+mod closing;

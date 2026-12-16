@@ -5,7 +5,7 @@ import { createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { t } from "/src/locales";
 
-const BRIDGED = new Set(["doc_placed", "doc_drawn", "doc_placed_near"]);
+const BRIDGED = new Set(["doc_placed", "doc_drawn", "doc_placed_near", "table_edit"]);
 const DRAWN = new Set(["doc_placed", "doc_drawn"]);
 
 const errors: string[] = [];
@@ -60,9 +60,10 @@ let text = "";
 let count = 0;
 let root: ReturnType<typeof createRoot> | null = null;
 
-type Held = { readonly doc: string; readonly inline: boolean; readonly file: string };
+// `shaping` is a task's Secciones, as its window opens the page in it.
+type Held = { readonly doc: string; readonly inline: boolean; readonly shaping: boolean; readonly file: string };
 
-const Held = ({ doc, inline, file }: Held) => {
+const Held = ({ doc, inline, shaping, file }: Held) => {
   const [value, setValue] = useState(doc);
   const { wholeAsked, allAsked } = useWholeKeys(true, !inline);
   return createElement(Sheet, {
@@ -70,6 +71,7 @@ const Held = ({ doc, inline, file }: Held) => {
     value,
     label: "harness",
     inline,
+    shaping,
     wholeable: !inline,
     wholeAsked,
     allAsked,
@@ -85,7 +87,7 @@ const Held = ({ doc, inline, file }: Held) => {
   });
 };
 
-const open = async (doc: string, inline = false) => {
+const open = async (doc: string, inline = false, shaping = false) => {
   root?.unmount();
   document.getElementById("root")?.replaceChildren();
   errors.length = 0;
@@ -97,7 +99,7 @@ const open = async (doc: string, inline = false) => {
   holder.style.cssText = "display:flex;flex-direction:column;width:900px;height:760px";
   document.getElementById("root")?.append(holder);
   root = createRoot(holder);
-  root.render(createElement(Held, { key: count, doc, inline, file: `case-${count}.md` }));
+  root.render(createElement(Held, { key: count, doc, inline, shaping, file: `case-${count}.md` }));
   const shownPage = () =>
     holder.querySelector("iframe")?.contentDocument?.querySelector(".page[contenteditable='true']");
   const until = Date.now() + 20_000;

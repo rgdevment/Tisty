@@ -100,6 +100,7 @@ pub mod text;
 pub mod tidy;
 pub mod tips;
 pub mod tongues;
+pub mod trash;
 pub mod turned;
 pub mod undo;
 pub mod untouched;
@@ -124,7 +125,7 @@ pub use paths::Paths;
 pub use refs::Ref;
 pub use state::State;
 pub use store::Store;
-pub use undo::inverse;
+pub use undo::{inverse, inverse_all};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

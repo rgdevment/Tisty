@@ -259,40 +259,6 @@ pub fn keep_file(at: String, bytes: Vec<u8>) -> Answer<()> {
     })
 }
 
-// The pictures come from the store and its sync folder alike, read whole since Word carries them inside.
-#[tauri::command(async)]
-pub fn doc_word(
-    session: tauri::State<'_, Mutex<Session>>,
-    bodies: Vec<String>,
-    at: String,
-    dateline: Option<tisty_core::leaving_word::Dateline>,
-) -> Answer<()> {
-    let (data, beside) = {
-        let session = held(&session);
-        (session.paths.data().to_path_buf(), session.dest())
-    };
-    let mut picture = |src: &str| {
-        let found = tisty_core::attach::found(src, &data, beside.as_deref()).ok()?;
-        let file = std::fs::File::open(found).ok()?;
-        let mut bytes = Vec::new();
-        std::io::Read::read_to_end(
-            &mut std::io::Read::take(file, tisty_core::arriving::WORD_AT_MOST),
-            &mut bytes,
-        )
-        .ok()?;
-        Some(bytes)
-    };
-    let made = tisty_core::leaving_word::to_word(&bodies, dateline.as_ref(), &mut picture)
-        .map_err(|e| {
-            blamed(
-                channel::WINDOW,
-                "a Word file could not be made",
-                tisty_core::Error::Io(e),
-            )
-        })?;
-    keep_file(at, made)
-}
-
 // On paper my own documents carry the name I sign with, or else the alias I use now.
 fn signed_on_paper(state: &State, kept: &tisty_core::model::Kept) -> Option<String> {
     let mine = !kept.guest && state.mine(kept);
@@ -651,19 +617,6 @@ pub fn doc_page(
 }
 
 #[tauri::command]
-pub fn doc_drop(
-    app: tauri::AppHandle,
-    session: tauri::State<'_, Mutex<Session>>,
-    id: String,
-) -> Answer<()> {
-    let dropped = held(&session).drop_doc(&id);
-    if dropped.is_ok() {
-        super::folio::stops_what_lost_its_document(&app);
-    }
-    dropped
-}
-
-#[tauri::command]
 pub async fn settle_paper(
     session: tauri::State<'_, Mutex<Session>>,
     id: String,
@@ -915,6 +868,7 @@ const CATCHING_UP_AT_ONCE: usize = 500;
 pub struct Papers {
     folders: Vec<Folded>,
     docs: Vec<Filed>,
+    trashed: usize,
 }
 
 #[derive(serde::Serialize)]
@@ -1086,6 +1040,7 @@ pub fn docs(session: tauri::State<'_, Mutex<Session>>) -> Answer<Papers> {
     Ok(Papers {
         folders: hanging(&session.state, session.store.device(), None),
         docs: gathered(&session),
+        trashed: tisty_core::trash::picked(&session.state, jiff::Timestamp::now()).len(),
     })
 }
 
@@ -1181,6 +1136,9 @@ pub fn one_step_back(session: &Session, id: &str) -> Option<String> {
 }
 
 pub(crate) fn writable(state: &State, id: &str) -> Result<(), Refusal> {
+    if tisty_core::trash::holds_file(state, id) {
+        return Err(Refusal::of("inTrash"));
+    }
     if state.shed.contains(id) && !state.docs.values().any(|one| one.file == id) {
         return Err(Refusal::of("noSuchDoc"));
     }
