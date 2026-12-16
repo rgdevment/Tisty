@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { saidPlainly } from "../refusal";
 
 let foot: HTMLElement | null = null;
 const told = new Set<() => void>();
@@ -31,4 +32,13 @@ export const escapesFrom = (page: Document) => {
       if (!event.defaultPrevented) window.dispatchEvent(new Event(ESCAPED));
     });
   });
+};
+
+// A change refused for a moment, as a table that moved, is said in passing; the next try reads it anew.
+export const toldInPassing = (
+  problem: unknown,
+  { onNote, onFail }: { onNote?: (said: string) => void; onFail?: (problem: unknown) => void },
+) => {
+  if (onNote) onNote(saidPlainly(problem));
+  else onFail?.(problem);
 };

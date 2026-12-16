@@ -55,6 +55,7 @@ import {
   withSheets,
 } from "../front";
 import { setAside } from "../keptAside";
+import { caretFor, caretLeft } from "../lastDoc";
 import { ASIDE_ROOM, DOC_FROM } from "../layout";
 import { fill, perCount, t } from "../locales";
 import { widens } from "../measureMenu";
@@ -1095,6 +1096,8 @@ export default function Docs({
                   file={open.file}
                   place={place}
                   wholeable
+                  caret={caretFor(open.file)}
+                  onCaret={caretLeft}
                   view={viewing}
                   more={!ribboned && pageMore}
                   wholeAsked={wholeAsked}
@@ -1209,7 +1212,7 @@ export default function Docs({
               <span className="sliding block h-full w-1/3 rounded-full bg-soft" />
             </span>
           </div>
-        ) : asked && unopened !== asked ? null : (
+        ) : asked && (unopened !== asked || !known.length) ? null : (
           <p style={wall} className="mx-auto w-full px-10 text-[12.5px] text-faint">
             {t("pickADoc")}
           </p>

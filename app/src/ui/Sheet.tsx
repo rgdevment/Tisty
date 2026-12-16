@@ -43,7 +43,6 @@ import type { Moved } from "../paging";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import { named } from "../previews";
-import { saidPlainly } from "../refusal";
 import { settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
 import { cardedAt, movedCard, putCard } from "./carded";
@@ -65,7 +64,7 @@ import { LivelyBelow, TitleRow, useFrameScroll, type Viewing } from "./liveSheet
 import Menu, { type Choice } from "./Menu";
 import { PASTE_PLAIN } from "./macKeys";
 import { mended as mendedText } from "./mending";
-import { escapesFrom } from "./noticeFoot";
+import { toldInPassing } from "./noticeFoot";
 import Page from "./Page";
 import { usePageFinder } from "./PageFinder";
 import PastedNotice from "./PastedNotice";
@@ -94,6 +93,7 @@ import Skeleton from "./Skeleton";
 import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
+import { caretLaid, caretWished, pageHeard, useWordsBackHere } from "./sheetCaret";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { carried, firstInSight } from "./sighted";
 import { spelledAgain } from "./spelledAgain";
@@ -102,7 +102,6 @@ import { useTables } from "./tableSheet";
 import { feedsFrom } from "./tails";
 import { darkNow } from "./theming";
 import { usePictures } from "./usePictures";
-import { keysAdrift, WORDS_BACK } from "./wordsBack";
 
 const BAR = { buttons: formatButtons, css: BAR_CSS, lit: penLit };
 
@@ -166,6 +165,9 @@ type Props = {
   // Each new count chooses every word: the block being written, or the page as read.
   readonly allAsked?: number;
   readonly dated?: Dated;
+  // Where the caret stood when this file was last left, to stand there again as its page is drawn.
+  readonly caret?: number;
+  readonly onCaret?: (file: string, at: number) => void;
 };
 
 // A block named by its first byte in the new words, and where on the window's screen it should stand.
@@ -414,6 +416,7 @@ export default function Sheet(props: Readonly<Props>) {
 
   const wanted = useRef(props.seek);
   const marked = useRef(props.anchor);
+  const caretWish = useRef(caretWished(file, props.caret));
   const onFile = useRef(file);
   useEffect(() => {
     if (file === onFile.current) return;
@@ -429,6 +432,7 @@ export default function Sheet(props: Readonly<Props>) {
     echoes.current = [];
     wanted.current = said.current.seek;
     marked.current = said.current.anchor;
+    caretWish.current = caretWished(file, said.current.caret);
     putting.current = 0;
     setReady(false);
     setDrawn(value);
@@ -1050,12 +1054,7 @@ export default function Sheet(props: Readonly<Props>) {
       // A cell still open holds words the window would miss, so it is saved first.
       tables.whenIdle(() => piece("table", { at: at[0], nth }));
     },
-    // A table that would not take the change says so for a moment; the next try reads it anew.
-    fail: (problem) => {
-      const note = said.current.onNote;
-      if (note) note(saidPlainly(problem));
-      else said.current.onFail?.(problem);
-    },
+    fail: (problem) => toldInPassing(problem, said.current),
     seat: () => seated.current,
     lost,
     aside: () => {
@@ -1148,6 +1147,10 @@ export default function Sheet(props: Readonly<Props>) {
       hands: writtenOn(page, { ...pageHands, turns, settle, ours }),
     };
     pageWriter.current.hands.drawn();
+    if (caretLaid(caretWish, file, page, pageWriter.current.hands, latest.current.length)) {
+      putting.current = -1;
+      return;
+    }
     // A page with nothing written yet waits at its title, so the first keys after making it are not lost.
     const slot = page.querySelector<HTMLElement>(".page > h1[data-title]");
     if (slot && !latest.current.trim() && startedOn.current !== file) {
@@ -1229,23 +1232,12 @@ export default function Sheet(props: Readonly<Props>) {
     if (!said.current.inline) room.current?.focus({ preventScroll: true });
   }, []);
 
-  useEffect(() => {
-    if (props.inline) return;
-    const back = () => {
-      const page = shown.current;
-      if (!keysAdrift(room.current, page)) return;
-      const writing = open.current?.view;
-      if (writing) return writing.focus();
-      const writer = pageWriter.current?.hands;
-      if (!page || !writer) return;
-      const stood = writer.caretAt();
-      if (stood === null) return;
-      page.focus();
-      writer.placeAt(stood);
-    };
-    window.addEventListener(WORDS_BACK, back);
-    return () => window.removeEventListener(WORDS_BACK, back);
-  }, [props.inline]);
+  useWordsBackHere(props.inline, {
+    room: () => room.current,
+    page: () => shown.current,
+    writing: () => open.current?.view,
+    writer: () => pageWriter.current?.hands,
+  });
 
   // A block opened in the other mode keeps that mode's keys, so turning the mode closes it.
   useEffect(() => {
@@ -1474,7 +1466,7 @@ export default function Sheet(props: Readonly<Props>) {
             shownDraw.current = drawnWith;
             undrawn.current = Boolean(failed);
             pageWritten(page?.document ?? null);
-            if (page) escapesFrom(page.document);
+            if (page) pageHeard(page.document, () => pageWriter.current, onFile, said);
             said.current.onPage?.(page);
             if (page) setReady(true);
             setTurned((many) => many + 1);
