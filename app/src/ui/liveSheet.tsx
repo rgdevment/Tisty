@@ -1,6 +1,5 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { pressed } from "tisty-editor/edit";
 import { platform } from "tisty-platform";
 import { t } from "../locales";
 import { pageReach } from "./editorReach";
@@ -122,8 +121,19 @@ const historyOf = (markdown: boolean): Choice[] => {
   const page = markdown ? null : pageReach();
   if (!page) return [];
   return [
-    { key: "undo", label: t("undoIt"), keys: pressed("Z"), apart: true, onPick: page.undo },
-    { key: "redo", label: t("redoIt"), keys: pressed("Shift Z"), onPick: page.redo },
+    {
+      key: "undo",
+      label: t("undoIt"),
+      keys: `${platform.keys.command} Z`,
+      apart: true,
+      onPick: page.undo,
+    },
+    {
+      key: "redo",
+      label: t("redoIt"),
+      keys: `${platform.keys.command} Shift Z`,
+      onPick: page.redo,
+    },
   ];
 };
 
