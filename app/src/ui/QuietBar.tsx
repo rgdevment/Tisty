@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FORMATS, pressed } from "tisty-editor/edit";
 import { platform } from "tisty-platform";
 import { useFocused } from "../focusing";
 import { t } from "../locales";
@@ -26,9 +25,16 @@ const DWELL = 400;
 const LINGER = 700;
 const RECHECK = 750;
 
-const FORMAT_GLYPHS = new Map<string, string>(
-  FORMATS.map(([word, , , , icon]) => [`format-${word}`, icon]),
-);
+// The window never loads the editor, so the glyphs of its formats are named here.
+const FORMAT_GLYPHS = new Map<string, string>([
+  ["format-bold", "bold"],
+  ["format-italic", "italic"],
+  ["format-underlined", "underline"],
+  ["format-struck", "strike"],
+  ["format-codeSpan", "code"],
+  ["format-linkIt", "link"],
+]);
+const pressed = (keys: string) => `${platform.keys.command} ${keys}`;
 const BLOCKS = ["h1", "bullets", "numbers", "todo", "table"];
 
 type Button = Choice & { readonly drawn: string };
