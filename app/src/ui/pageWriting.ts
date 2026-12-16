@@ -249,9 +249,11 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     clippedWords(event, held.words, held.shown);
     if (event.type === "cut") held.cut?.();
   };
-  page.addEventListener("keydown", sectionChoiceOn(page), true);
-  page.addEventListener("cut", sectionCarryOn(page), true);
-  page.addEventListener("paste", sectionCarryOn(page), true);
+  const sectionKeyed = sectionChoiceOn(page);
+  const sectionCarried = sectionCarryOn(page);
+  page.addEventListener("keydown", sectionKeyed, true);
+  page.addEventListener("cut", sectionCarried, true);
+  page.addEventListener("paste", sectionCarried, true);
   page.addEventListener("keydown", named, true);
   page.addEventListener("keydown", keys.outOfSolids, true);
   page.addEventListener("keydown", chooser);
@@ -331,6 +333,9 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       page.removeEventListener("keydown", input.lineBroken);
       page.removeEventListener("keydown", chooser);
       page.removeEventListener("mousedown", unchosen);
+      page.removeEventListener("keydown", sectionKeyed, true);
+      page.removeEventListener("cut", sectionCarried, true);
+      page.removeEventListener("paste", sectionCarried, true);
       page.removeEventListener("keydown", named, true);
       page.removeEventListener("keydown", keys.outOfSolids, true);
       page.removeEventListener("paste", input.pastedFiles);
