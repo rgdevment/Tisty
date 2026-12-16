@@ -40,6 +40,7 @@ import {
   viewed,
 } from "./tabled";
 import { endAfter, laidOver, rowAskedAgain } from "./tableMeanwhile";
+import { wordsBack } from "./wordsBack";
 
 type Ways = {
   /** The text as it is now, and as the page on screen was drawn from. */
@@ -148,6 +149,7 @@ export const useTables = (
   const saving = useRef(0);
   const idle = useRef<(() => void)[]>([]);
   const settling = useRef<(() => void)[]>([]);
+  const keysOwed = useRef(false);
   const saved = () => {
     saving.current -= 1;
     if (saving.current > 0) return;
@@ -159,6 +161,14 @@ export const useTables = (
   // A menu asked from a cell being written opens once its words are saved and drawn.
   const settled = () => {
     if (saving.current > 0 || !fresh()) return;
+    if (keysOwed.current) {
+      keysOwed.current = false;
+      // The ⋯ that held the focus inside the page is gone with the drawing, which leaves it on the frame's body.
+      const page = said.current.page();
+      if (page?.activeElement === page?.body)
+        page?.querySelector<HTMLElement>(".page")?.focus({ preventScroll: true });
+      wordsBack();
+    }
     const waiting = settling.current;
     settling.current = [];
     for (const one of waiting) one();
@@ -961,7 +971,10 @@ export const useTables = (
               const back = escaped.current ? menu.back : undefined;
               escaped.current = false;
               setMenu(null);
-              if (back) setTimeout(() => opened(back));
+              if (back) return void setTimeout(() => opened(back));
+              // What was picked may redraw the page, which drops the keys, so they come back once it is drawn.
+              keysOwed.current = true;
+              setTimeout(settled);
             }}
           />
         )}

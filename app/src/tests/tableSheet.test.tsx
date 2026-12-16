@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TableWent } from "../ui/paging";
 import { rowsShown, tabled } from "../ui/tabled";
 import { useTables } from "../ui/tableSheet";
+import { WORDS_BACK } from "../ui/wordsBack";
 
 const core = vi.hoisted(() => ({
   edit: vi.fn<(body: string, at: [number, number], ...edits: unknown[]) => Promise<string>>(),
@@ -315,6 +316,24 @@ describe("a table written in place", () => {
     expect(core.edit).not.toHaveBeenCalled();
     expect(screen.getByRole("menuitem", { name: /Width/ })).toBeTruthy();
     expect(page.querySelector(".table-input")).toBeNull();
+  });
+
+  it("gives the keys back to the sheet once what was picked from a column's menu is drawn", async () => {
+    const { page, ways, seen } = made();
+    const sheet = page.querySelector<HTMLElement>(".page") as HTMLElement;
+    sheet.focus = vi.fn();
+    const back = vi.fn();
+    window.addEventListener(WORDS_BACK, back);
+    seen.onTable(asked("column", -1, 1));
+    await settle();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Type/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Number/ }));
+    await settle();
+    expect(ways.whole).toHaveBeenCalledWith("next body");
+    await act(() => new Promise((done) => setTimeout(done)));
+    expect(sheet.focus).toHaveBeenCalledTimes(1);
+    expect(back).toHaveBeenCalledTimes(1);
+    window.removeEventListener(WORDS_BACK, back);
   });
 
   it("does not rewrite the text when it changed since the menu opened", async () => {
