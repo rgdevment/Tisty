@@ -306,10 +306,11 @@ pub fn blurb(body: &str) -> String {
         if gathered > BLURB_UNITS {
             break;
         }
-        let flat = spanless(&shown(&unlinked(line)))
-            .trim_start_matches(|c: char| "#>*+-".contains(c) || c.is_whitespace())
-            .trim()
-            .to_string();
+        let flat = crate::reading::unescaped(
+            spanless(&shown(&unlinked(line)))
+                .trim_start_matches(|c: char| "#>*+-".contains(c) || c.is_whitespace())
+                .trim(),
+        );
         if flat.is_empty() {
             continue;
         }
