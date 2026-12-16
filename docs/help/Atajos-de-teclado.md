@@ -26,6 +26,7 @@ Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en 
 | `Ctrl`/`⌘` + `B` (fuera de lo que escribes) | Plegar la barra lateral a sus iconos, o desplegarla. Para cambiar el ancho, arrastra su borde. Si la columna de la derecha no cabe a su lado, o la ventana mide menos de 880 píxeles de ancho, la barra lateral se pliega sola a sus iconos. Si la abres a mano, queda abierta hasta que cambias de vista o de tamaño de ventana |
 | `Ctrl`/`⌘` + `+` · `-` · `0` | Agrandar · achicar · devolver el texto de los documentos y las tareas a su tamaño. También sirve `=` en lugar de `+`, y las teclas del teclado numérico. Tisty lo recuerda en este equipo, y lo cambias también en **Configuración › Aspecto y ventana** |
 | `F1` | Abrir la ayuda de Tisty, también sin conexión. En la vista Markdown, sobre una tabla, un enlace u otra marca, abre esa parte de la guía de Markdown |
+| `Ctrl`/`⌘` + `/` | Abrir esta lista de atajos (fuera de lo que escribes: al escribir un documento abre el menú de bloques) |
 | `Enter` · `Esc` (en una pregunta) | Seguir · cancelar |
 | `Esc` | Cerrar lo que esté abierto. Escribiendo un documento, elige el bloque |
 
@@ -48,10 +49,16 @@ Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en 
 | `Esc` · `Shift` + ↑ ↓ (escribiendo un documento) | `Esc` elige el bloque entero. En una lista elige el elemento, y con otro `Esc` la lista entera · `Shift` + ↑ ↓ suma los de al lado |
 | `Ctrl`/`⌘` + `B` · `I` · `U` (escribiendo un documento) | Negrita · cursiva · subrayado |
 | `Ctrl`/`⌘` + `Shift` + `X` · `Shift` + `C` (escribiendo un documento) | Tachado · código |
+| `Ctrl`/`⌘` + `Shift` + `H` (escribiendo un documento) | Pintar con el último rotulador que usaste. La primera vez, el amarillo |
+| `Alt` + `F10` (con palabras elegidas) | Ir a la barra de formato. ← → la recorren, `Enter` aplica y `Esc` vuelve a las palabras |
+| `Ctrl` + `Alt` + `1` · `2` · `3` (escribiendo un documento; `⌘` + `Option` en un Mac) | Título · subtítulo · título pequeño |
+| `Ctrl`/`⌘` + `Shift` + `7` · `8` (escribiendo un documento) | Lista numerada · lista con viñetas |
 | `Ctrl`/`⌘` + `K` (escribiendo un documento) | Poner un enlace, o cambiar la dirección de uno ya escrito |
 | `Ctrl`/`⌘` + clic en un enlace (escribiendo un documento) | Abrir el enlace. Un clic solo pone el cursor en sus palabras |
 | `Ctrl`/`⌘` + `Z` · `Ctrl`/`⌘` + `Shift` + `Z` o `Ctrl`/`⌘` + `Y` (escribiendo un documento) | Deshacer · rehacer |
 | `Ctrl`/`⌘` + `D` (escribiendo un documento) | Duplicar el bloque donde está el cursor |
+| `Ctrl`/`⌘` + `Inicio` · `Fin` (escribiendo un documento) | Ir al principio o al final del documento. Si termina en una tabla o una fórmula, el cursor queda en una línea nueva debajo |
+| `Ctrl`/`⌘` + `S` (en un documento) | Guardar ya. Tisty guarda solo mientras escribes; así no espera, y el pie dice **Guardado** un momento |
 | `Ctrl` + `Shift` + `V` (escribiendo un documento; `⌘` + `Option` + `Shift` + `V` en un Mac) | Pegar sin formato |
 | `Ctrl`/`⌘` + `F` (en un documento o una tarea) | Buscar en la página. `Enter` va al siguiente y `Esc` cierra con lo encontrado elegido |
 | `Ctrl`/`⌘` + `C` · `X` (escribiendo un documento) | Copiar · cortar las palabras o los bloques elegidos. Pegados en Tisty conservan sus marcas; otra app los recibe con su formato, o como palabras simples |

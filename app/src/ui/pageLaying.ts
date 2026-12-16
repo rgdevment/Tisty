@@ -12,16 +12,19 @@ import {
 import { type Change, holdingOn } from "./pageHolding";
 import { lateOn } from "./pageLate";
 import { joinedApart } from "./pageLists";
+import { literalOf } from "./pageLiterals";
 import { lockedOut } from "./pageLocked";
 import { opened } from "./pageNodes";
 import { matched, patched } from "./pagePatching";
 import { placesSettled } from "./pagePlaces";
-import { recorded, type Writer, wordsLeft } from "./pageWriter";
+import { type Plain, recorded, type Writer, wordsLeft } from "./pageWriter";
 
 // What the rest of the window reads of the page catches up once the keys rest, not on each one.
 const RESTED_MS = 250;
 const NEAR_PATIENCE_MS = 3000;
 const COMPOSING_PATIENCE_MS = 10_000;
+// An input method ends a syllable and opens the next one at once, so a drawing waits this long after an end.
+const CHAINED_MS = 20;
 // A whole drawing that never lands, as one dropped on the way, stops holding the next one back.
 const LANDING_PATIENCE_MS = 2000;
 
@@ -138,14 +141,22 @@ export const layingOn = (
     resting = setTimeout(told, RESTED_MS);
   };
 
+  // A drawing waits until no composition is open, nor one just chained after the last that ended.
   const composed = async () => {
-    const open = writer.composing;
-    if (!open) return;
-    const ended = await answered(
-      open.over.then(() => true),
-      COMPOSING_PATIENCE_MS,
-    );
-    if (!ended && writer.composing === open) writer.composing = null;
+    for (;;) {
+      const open = writer.composing;
+      if (open) {
+        const ended = await answered(
+          open.over.then(() => true),
+          COMPOSING_PATIENCE_MS,
+        );
+        if (!ended && writer.composing === open) writer.composing = null;
+        continue;
+      }
+      const left = writer.composedAt + CHAINED_MS - performance.now();
+      if (left <= 0 || over) return;
+      await new Promise((done) => setTimeout(done, left));
+    }
   };
 
   const layOne = async (was: string, now: string, asked: Edit) => {
@@ -296,7 +307,12 @@ export const layingOn = (
     });
   };
 
-  const put = (wanted: Edit, at = wanted.from + wanted.insert.length, drawnWhole = false) => {
+  const put = (
+    wanted: Edit,
+    at = wanted.from + wanted.insert.length,
+    drawnWhole = false,
+    plain?: Plain,
+  ) => {
     const text = hands.text();
     const asked = unsplitPairs(text, wanted);
     const landing = landedAfter(wanted, asked, at);
@@ -307,14 +323,15 @@ export const layingOn = (
       writer.kept && writer.kept.offset < 0
         ? writer.kept.at
         : (caret.caretSpan()?.from ?? one.from);
-    recorded(writer.turns, {
+    const turn = {
       from: one.from,
       removed: text.slice(one.from, one.to),
       added: one.insert,
       at: Math.min(stood, text.length),
       after: landed,
       typed: writer.typing ? Date.now() : undefined,
-    });
+    };
+    recorded(writer.turns, turn, text, plain, writer.typing ? literalOf(next, turn) : undefined);
     const shown = caret.chosen();
     writer.leftChosen =
       shown && !shown.collapsed
