@@ -52,6 +52,7 @@ export type PageWriting = {
   readonly hintWords: (at: [number, number], hint: HTMLElement) => void;
   readonly heldAcross: (was: string, next: string) => void;
   readonly choseAll: () => boolean;
+  readonly text: () => string;
 };
 
 const SETTLED_MS = 300;
@@ -153,7 +154,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     beside.besideLine();
   });
   const input = inputOn(writer, caret, laying, history, formats, begun, native);
-  const choosing = choosingOn(writer, caret, laying, beside);
+  const choosing = choosingOn(writer, caret, laying, beside, begun);
   const inPlace = inPlaceOn(writer, caret, choosing, history.rewrite);
   const keys = keysOn(writer, caret, laying, history, formats, beside, lists, choosing, begun);
   const chooser = (event: KeyboardEvent) => {
@@ -303,6 +304,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     hintWords: fromHost(begun.hintWords),
     heldAcross: fromHost(laying.heldAcross),
     choseAll: fromHost(() => keys.choseAll()),
+    text: () => hands.text(),
     typed: fromHost(begun.typed),
     // Where the caret stood when a menu opened, so words it hands back land there whatever was clicked since.
     held: fromHost(() => {
