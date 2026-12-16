@@ -7,6 +7,12 @@ export const wordsBack = () => {
   window.setTimeout(() => window.dispatchEvent(new Event(WORDS_BACK)));
 };
 
+// What closes something the keys were lent to hands them back to the words once it is done.
+export const wordsBackAfter = (done: () => void) => () => {
+  done();
+  wordsBack();
+};
+
 export const keysAdrift = (room: Element | null, page: Window | null): boolean => {
   const at = document.activeElement;
   if (!at || at === document.body || at === document.documentElement || at === room) return true;

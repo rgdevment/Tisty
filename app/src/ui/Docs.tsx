@@ -102,8 +102,8 @@ import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
 import { useToldAbove } from "./useToldAbove";
 import { clearOfChrome } from "./WindowChrome";
-import { useWholeKeys } from "./wholeKeys";
-import { useWordsBackOnReturn, wordsBack } from "./wordsBack";
+import { useKeptNow, useWholeKeys } from "./wholeKeys";
+import { useWordsBackOnReturn, wordsBackAfter } from "./wordsBack";
 
 const GUTTER = 8;
 
@@ -248,9 +248,7 @@ export default function Docs({
     mineStands,
   } = useKeeping({
     ...{ shaped, typed, lastRead, onScreen, held, missed, setClashed, onKept, onError },
-    ...{ onUnsaved, onSaved },
-    onSent: sent,
-    onWoven: wovenIn,
+    ...{ onUnsaved, onSaved, onSent: sent, onWoven: wovenIn },
   });
   const turn = useRef(0);
   const [room, setRoom] = useState(() => window.innerWidth);
@@ -575,7 +573,9 @@ export default function Docs({
     if (inDiary && !Diary) void diaryLoaded().then((ready) => setDiary(() => ready));
   }, [inDiary, Diary]);
 
-  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !bolted);
+  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !bolted, !bolted);
+  // Ctrl+S keeps what is written at once, and the foot of the page says so for a moment.
+  const keptNow = useKeptNow(flush);
   useWordsBackOnReturn(Boolean(open));
   const stood = useRef(new Map<string, number>());
   const from = useRef<{ doc: string; page: string } | null>(null);
@@ -1003,6 +1003,7 @@ export default function Docs({
         }
       : null;
   useDocReach(docReachNow);
+  const keptHere = keptNow && open && !clashed && heldOpen !== open.file && !stalledOn(open.file);
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
@@ -1210,7 +1211,7 @@ export default function Docs({
             {t("pickADoc")}
           </p>
         )}
-        <SaveLine style={wall} saving={saving} said={footSaid} />
+        <SaveLine style={wall} saving={saving} said={keptHere ? t("docKeptNow") : footSaid} />
         <div ref={lendFoot} style={wall} className="mx-auto w-full px-10 empty:hidden" />
         {open && !clashed && heldOpen === open.file ? (
           <StuckBar
@@ -1402,10 +1403,7 @@ export default function Docs({
           onMade={onKept}
           onLost={(doc) => picked.file === open?.file && putting.current?.(doc) === true}
           onError={(problem) => onError(saidPlainly(problem))}
-          onDone={() => {
-            setPicked(null);
-            wordsBack();
-          }}
+          onDone={wordsBackAfter(() => setPicked(null))}
           onDrawn={drawNew}
         />
       )}
