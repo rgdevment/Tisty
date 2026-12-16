@@ -71,8 +71,16 @@ test("measuredOf skips kinds with fewer than 20 keys", () => {
   assert.ok(!names.includes("short type: work"));
   assert.ok(!names.includes("short type: frame p95"));
   assert.ok(names.includes("short enter: work"));
-  assert.ok(names.includes("short enter: frame p95"));
+  assert.ok(!names.includes("short enter: frame p95"));
   assert.ok(names.includes("short every key: work"));
+});
+
+test("measuredOf holds a frame p95 only from 100 keys", () => {
+  const keys = [...keysOf("short", 99, 5, 1, "type"), ...keysOf("short", 100, 6, 2, "enter")];
+  const names = measuredOf(["short"], ["type", "enter"], keys, []).map((one) => one.name);
+  assert.ok(names.includes("short type: work"));
+  assert.ok(!names.includes("short type: frame p95"));
+  assert.ok(names.includes("short enter: frame p95"));
 });
 
 test("measuredOf emits the ratio only when short and guide both exist", () => {

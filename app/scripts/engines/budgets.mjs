@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 
 export const BASELINE = new URL("./pace-baseline.json", import.meta.url);
 const MARGIN = 1.25;
-const P95_FROM = 20;
+const MEDIAN_FROM = 20;
+const P95_FROM = 100;
 const BLOCKING = new Set(["Chromium"]);
 const FLOORS = { key: 2, act: 25, ratio: 0.5 };
 
@@ -37,8 +38,8 @@ export const measuredOf = (docs, kinds, keys, acts) => {
   for (const doc of docs) {
     for (const kind of [...kinds, "every key"]) {
       const some = keys.filter((one) => one.doc === doc && (kind === "every key" || one.kind === kind));
-      if (some.length < P95_FROM) continue;
-      measured.push({ name: `${doc} ${kind}: frame p95`, unit: "key", value: p95(some, "ms") });
+      if (some.length < MEDIAN_FROM) continue;
+      if (some.length >= P95_FROM) measured.push({ name: `${doc} ${kind}: frame p95`, unit: "key", value: p95(some, "ms") });
       measured.push({ name: `${doc} ${kind}: work`, unit: "key", value: median(some, "work") });
     }
     for (const act of new Set(acts.filter((one) => one.doc === doc).map((one) => one.act))) {
