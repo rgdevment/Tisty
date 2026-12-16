@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Counted, List } from "../core";
 import { t } from "../locales";
@@ -159,6 +159,29 @@ describe("Enter on a list or tag already written whole", () => {
     const onInsert = at("list", "Trab");
     expect(enter().defaultPrevented).toBe(true);
     expect(onInsert).toHaveBeenCalledWith("@trabajo");
+  });
+
+  it("takes the row the arrows chose, even when the words name a list whole", () => {
+    const onInsert = vi.fn();
+    const both: List[] = [...lists, { id: "l3", name: "Casa-playa", order: "c", archived: false }];
+    render(
+      <SlashMenu
+        from="list"
+        query="casa"
+        lists={both}
+        tags={tags}
+        onDate={vi.fn()}
+        onInsert={onInsert}
+        onClose={vi.fn()}
+      />,
+    );
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(enter().defaultPrevented).toBe(true);
+    expect(onInsert).toHaveBeenCalledWith("@casa-playa");
   });
 
   it("still walks with the arrows when written whole", () => {

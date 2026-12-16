@@ -42,8 +42,9 @@ export default function SlashMenu({ from, query, lists, tags, onDate, onInsert, 
     const key = (e: KeyboardEvent) => {
       if (e.key === "ArrowDown") setAt((on + 1) % shown.length);
       else if (e.key === "ArrowUp") setAt((on - 1 + shown.length) % shown.length);
-      // A list or tag already written whole needs nothing from the menu: Enter saves the task as typed.
-      else if (e.key === "Enter" && whole(step, shown, query)) return;
+      // A list or tag already written whole needs nothing from the menu: Enter saves the task as typed,
+      // unless the arrows chose another row.
+      else if (e.key === "Enter" && at === 0 && whole(step, shown, query)) return;
       else if (e.key === "Enter") shown[on].run();
       else if (e.key === "Escape") onClose();
       else return;
@@ -51,7 +52,7 @@ export default function SlashMenu({ from, query, lists, tags, onDate, onInsert, 
     };
     document.addEventListener("keydown", key, true);
     return () => document.removeEventListener("keydown", key, true);
-  }, [shown, on, onClose, step, query]);
+  }, [shown, on, at, onClose, step, query]);
 
   if (shown.length === 0) {
     if (step === null) return null;
