@@ -8,8 +8,6 @@ const WRITING_DOC = [
   `${WRITTEN}`, "",
 ].join("\n");
 
-const CJK_01 = "Tisty-027 CJK 01: a drawing that lands between two syllables takes the caret off the page";
-
 const FENCE = "found by engines-fuzz --ime, not yet filed: a fence opened right before a composition";
 
 const REAL_GAP_MS = 18;
@@ -88,8 +86,6 @@ export const COMPOSING = [
   {
     name: "ime02HangulBurstOnANewPageKeepsEverySyllableWhereItWasTyped",
     doc: "",
-    pending: CJK_01,
-    staleToo: true,
     run: burstOnANewPage,
     want: `# ${TITLE}\n\n${KOREAN}`,
     shows: new RegExp(`${KOREAN}$`),
@@ -97,8 +93,6 @@ export const COMPOSING = [
   {
     name: "ime03KeyAfterAHangulBurstOnANewPageGoesAfterIt",
     doc: "",
-    pending: CJK_01,
-    staleToo: true,
     run: (hands) => burstOnANewPage(hands, "!"),
     want: `# ${TITLE}\n\n${KOREAN}!`,
     shows: new RegExp(`${KOREAN}!$`),
@@ -106,8 +100,6 @@ export const COMPOSING = [
   {
     name: "ime04HangulWordsTypedBackToBackOnANewPageKeepEverySyllable",
     doc: "",
-    pending: CJK_01,
-    staleToo: true,
     run: async (hands) => {
       await onANewPage(hands);
       await hands.hangul(KOREAN.repeat(4), caretBehind(hands));
