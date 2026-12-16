@@ -39,6 +39,9 @@ const titleAt = (text: string, line: number) => !text.slice(0, line).replace(FRO
 const BLANK = "&nbsp;";
 const NESTED = "li, blockquote, td, th, details, figure";
 
+// A line opening with a heading's marks, after any blanks.
+const HEADING_LEAD = /^([ \t]*)#{1,6}(?:[ \t]|$)/;
+
 export const typingOn = (
   writer: Writer,
   caret: Caret,
@@ -180,6 +183,15 @@ export const typingOn = (
     const to = Math.max(at, one.to);
     if (kind === "insertLineBreak" && !coded) return brokenAt(text, at, to, mend);
     const insert = kind === "insertLineBreak" ? "\n" : parted(text, at, coded);
+    // On a task a heading is a section: words parted onto a line of their own keep a leading `#` as words.
+    const marked =
+      !coded && !mend && sectioned(page)
+        ? HEADING_LEAD.exec(text.slice(to, lineEnd(text, to)))
+        : null;
+    if (marked) {
+      const lead = insert + marked[1];
+      return put({ from: at, to: to + marked[1].length, insert: `${lead}\\` }, at + lead.length);
+    }
     if (!mend) return put({ from: at, to, insert });
     const laid = mendedOver(text, { from: at, to }, insert, mend);
     return put(laid.edit, mend.last ? laid.edit.from + laid.edit.insert.length : laid.caret);

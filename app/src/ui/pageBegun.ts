@@ -11,6 +11,16 @@ import { placeOf, TITLE_SLOT } from "./pagePlaces";
 import { GHOST, titledAfterFront } from "./pageSpots";
 import { choiceKept, type Kept, type Writer } from "./pageWriter";
 
+// The blocks whose last words the caret can stand after, as a line it goes on writing.
+const WORDED_TOPS = "p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote";
+
+const lastText = (from: Node): Text | null => {
+  const walk = from.ownerDocument?.createTreeWalker(from, NodeFilter.SHOW_TEXT);
+  let last: Text | null = null;
+  while (walk?.nextNode()) last = walk.currentNode as Text;
+  return last;
+};
+
 export type Begun = ReturnType<typeof begunOn>;
 
 // The words of inline code as written between its backticks, one space each side dropped when both are there.
@@ -67,8 +77,17 @@ export const begunOn = (writer: Writer, caret: Caret, laying: Laying) => {
     const ghosts = [...page.querySelectorAll(GHOST)];
     // The title's slot is the page's own, so an empty page keeps it and waits there.
     if (ghosts.some((one) => one.matches(TITLE_SLOT))) return;
+    // A caret left in the line would go with it and the next key would find no page: it goes to the end of the block above.
+    const held = page.getSelection();
+    const standing = held?.anchorNode ?? null;
+    const lost = ghosts.find((one) => standing !== null && one.contains(standing));
+    const above = lost?.previousElementSibling ?? null;
+    // Above a fence, a table or a figure there is no line to go back to, so the begun one stays with the caret.
+    const last = above?.matches(WORDED_TOPS) ? lastText(above) : null;
+    if (lost && above && !last) return;
     for (const one of ghosts) one.remove();
     if (writer.kept) writer.kept = { ...writer.kept, node: page.body, offset: -1 };
+    if (lost && held && last) held.collapse(last, last.data.length);
   };
 
   // A line begun from a hint, a label or a button takes what it opens with and its blank lines with its first key.
