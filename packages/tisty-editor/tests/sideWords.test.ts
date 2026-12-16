@@ -17,15 +17,62 @@ const rnd = (n: number) => {
 
 const MARKS = [..."#>*_`~[]()!|-"];
 const SPACES = [
-  " ", "\t", "\n", "\r", "\v", "\f", "\u00a0", "\u1680", "\u2000", "\u2001", "\u2002", "\u2003", "\u2004",
-  "\u2005", "\u2006", "\u2007", "\u2008", "\u2009", "\u200a", "\u2028", "\u2029", "\u202f", "\u205f",
-  "\u3000", "\ufeff",
+  " ",
+  "\t",
+  "\n",
+  "\r",
+  "\v",
+  "\f",
+  "\u00a0",
+  "\u1680",
+  "\u2000",
+  "\u2001",
+  "\u2002",
+  "\u2003",
+  "\u2004",
+  "\u2005",
+  "\u2006",
+  "\u2007",
+  "\u2008",
+  "\u2009",
+  "\u200a",
+  "\u2028",
+  "\u2029",
+  "\u202f",
+  "\u205f",
+  "\u3000",
+  "\ufeff",
 ];
 // near misses that must NOT be treated as spaces
-const NOT_SPACES = ["\u180e", "\u200b", "\u200c", "\u200d", "\u2060", "\u0085", "\u001c", "\u001f", "\u2800"];
+const NOT_SPACES = [
+  "\u180e",
+  "\u200b",
+  "\u200c",
+  "\u200d",
+  "\u2060",
+  "\u0085",
+  "\u001c",
+  "\u001f",
+  "\u2800",
+];
 const WORDS = [
-  "hola", "camión", "diseño", "e\u0301", "日本語", "漢字かな", "😀", "a😀b", "\u{1d49c}", "\u{20bb7}",
-  "x", "1", "co-op", "foo_bar", "\ud800", "\udc00", "\udc00\ud800",
+  "hola",
+  "camión",
+  "diseño",
+  "e\u0301",
+  "日本語",
+  "漢字かな",
+  "😀",
+  "a😀b",
+  "\u{1d49c}",
+  "\u{20bb7}",
+  "x",
+  "1",
+  "co-op",
+  "foo_bar",
+  "\ud800",
+  "\udc00",
+  "\udc00\ud800",
 ];
 const FENCES = ["```", "````", "``", "`````", "```js", "~~~"];
 
@@ -36,11 +83,20 @@ const body = (): string => {
   const length = rnd(40);
   for (let i = 0; i < length; i++) {
     switch (rnd(6)) {
-      case 0: parts.push(pick(MARKS)); break;
-      case 1: parts.push(pick(SPACES)); break;
-      case 2: parts.push(pick(NOT_SPACES)); break;
-      case 3: parts.push(pick(FENCES)); break;
-      default: parts.push(pick(WORDS));
+      case 0:
+        parts.push(pick(MARKS));
+        break;
+      case 1:
+        parts.push(pick(SPACES));
+        break;
+      case 2:
+        parts.push(pick(NOT_SPACES));
+        break;
+      case 3:
+        parts.push(pick(FENCES));
+        break;
+      default:
+        parts.push(pick(WORDS));
     }
     if (rnd(3) === 0) parts.push(" ");
   }
@@ -88,7 +144,8 @@ describe("wordsIn against the count it replaced", () => {
     for (let code = 0; code < 0x10000; code++) {
       const one = String.fromCharCode(code);
       const probes = [one, `a${one}b`, `${one}a`, `a${one}`, `\`\`\`${one}\`\`\`${one}x`];
-      for (const probe of probes) expect(wordsIn(probe), `U+${code.toString(16)}`).toBe(oldWordsIn(probe));
+      for (const probe of probes)
+        expect(wordsIn(probe), `U+${code.toString(16)}`).toBe(oldWordsIn(probe));
     }
   });
 
@@ -112,7 +169,7 @@ describe("wordsIn against the count it replaced", () => {
     expect(wordsIn(big)).toBe(oldWordsIn(big));
     const plain = "palabra otra-cosa `x` # título\n".repeat(20000);
     expect(wordsIn(plain)).toBe(oldWordsIn(plain));
-    const fenced = "```".repeat(100001) + " tail";
+    const fenced = `${"```".repeat(100001)} tail`;
     expect(wordsIn(fenced)).toBe(oldWordsIn(fenced));
   });
 });

@@ -55,12 +55,71 @@ const rnd = (n: number) => {
 const pick = <T>(list: readonly T[]): T => list[rnd(list.length)];
 
 const BEFORE = [
-  "a", "Z", "ñ", "é", "e\u0301", "a\u0301\u0302", "\u0301", "\u0301\u0301", "1", "٣", "日", "😀", "😀\u0301",
-  "\u{1d49c}", "\u{1d49c}\u0301", "\u{20bb7}", "\u{1f1e8}\u{1f1f1}", "\u{1f468}\u200d\u{1f469}", "\ud800", "\udc00", "\udc00\ud800",
-  "x\ud800", "\ud800\u0301", "\udc00\u0301", "\u0903", "\u20dd", "\ufe0f", "\u{e0100}", "#", "/", "-", "_", ".", ":",
-  " ", "\t", "\u00a0", "(", "[", "!", ",", "\\", "\\\\", "`", "*", "@", "$", "\u200d", "\u200c", "\u{10400}", "\u{1f600}\ufe0f",
+  "a",
+  "Z",
+  "ñ",
+  "é",
+  "e\u0301",
+  "a\u0301\u0302",
+  "\u0301",
+  "\u0301\u0301",
+  "1",
+  "٣",
+  "日",
+  "😀",
+  "😀\u0301",
+  "\u{1d49c}",
+  "\u{1d49c}\u0301",
+  "\u{20bb7}",
+  "\u{1f1e8}\u{1f1f1}",
+  "\u{1f468}\u200d\u{1f469}",
+  "\ud800",
+  "\udc00",
+  "\udc00\ud800",
+  "x\ud800",
+  "\ud800\u0301",
+  "\udc00\u0301",
+  "\u0903",
+  "\u20dd",
+  "\ufe0f",
+  "\u{e0100}",
+  "#",
+  "/",
+  "-",
+  "_",
+  ".",
+  ":",
+  " ",
+  "\t",
+  "\u00a0",
+  "(",
+  "[",
+  "!",
+  ",",
+  "\\",
+  "\\\\",
+  "`",
+  "*",
+  "@",
+  "$",
+  "\u200d",
+  "\u200c",
+  "\u{10400}",
+  "\u{1f600}\ufe0f",
 ];
-const TAGS = ["tag", "Etiqueta", "ñandú", "e\u0301", "日本", "1a", "a_b-c", "x\u200dy", "😀", "\u{1d49c}x", "a\u0301"];
+const TAGS = [
+  "tag",
+  "Etiqueta",
+  "ñandú",
+  "e\u0301",
+  "日本",
+  "1a",
+  "a_b-c",
+  "x\u200dy",
+  "😀",
+  "\u{1d49c}x",
+  "a\u0301",
+];
 
 const line = (): string => {
   let out = "";
@@ -69,8 +128,8 @@ const line = (): string => {
     const n = rnd(4);
     if (n === 0) out += pick(BEFORE);
     else if (n === 1) out += pick(BEFORE) + pick(BEFORE);
-    else if (n === 2) out += "#" + pick(TAGS);
-    else out += pick(BEFORE) + "#" + pick(TAGS);
+    else if (n === 2) out += `#${pick(TAGS)}`;
+    else out += `${pick(BEFORE)}#${pick(TAGS)}`;
     if (rnd(4) === 0) out += " ";
   }
   return out;
@@ -124,10 +183,10 @@ describe("often with tied walking by UTF-16 units", () => {
   it("answers as before on a very long line of marks and on empty input", () => {
     same("");
     same("#");
-    same("\u0301".repeat(5000) + "#tag");
-    same("a" + "\u0301".repeat(5000) + "#tag");
-    same("😀" + "\u0301".repeat(5000) + "#tag");
-    same("😀\u0301".repeat(3000) + "#tag");
-    same("\ud800".repeat(3000) + "#tag");
+    same(`${"\u0301".repeat(5000)}#tag`);
+    same(`a${"\u0301".repeat(5000)}#tag`);
+    same(`😀${"\u0301".repeat(5000)}#tag`);
+    same(`${"😀\u0301".repeat(3000)}#tag`);
+    same(`${"\ud800".repeat(3000)}#tag`);
   });
 });
