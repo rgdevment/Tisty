@@ -423,6 +423,14 @@ describe("a page left while a block opens", () => {
 });
 
 describe("writing a diagram in its place on the page", () => {
+  // The wait for a second press is measured here, so the clock moves only when the test moves it.
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+  });
+  afterEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
   it("opens the source after a single press once a double press can no longer come", async () => {
     open(DIAGRAM, "diagram");
     press(figure()?.querySelector("svg"));
