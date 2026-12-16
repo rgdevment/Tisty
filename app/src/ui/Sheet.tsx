@@ -64,13 +64,14 @@ import { LivelyBelow, TitleRow, useFrameScroll, type Viewing } from "./liveSheet
 import Menu, { type Choice } from "./Menu";
 import { PASTE_PLAIN } from "./macKeys";
 import { mended as mendedText } from "./mending";
+import type { MenuShown } from "./menuShown";
 import Page from "./Page";
 import { usePageFinder } from "./PageFinder";
 import PastedNotice from "./PastedNotice";
 import { calloutIn } from "./pageCallouts";
 import { rebasedOver } from "./pageHistory";
 import { seatedNow } from "./pageLate";
-import { blockChoices, pageChoices, pasteHeard } from "./pageMenu";
+import { blockChoices, pageChoices, pasteHeard, walkedBy } from "./pageMenu";
 import type { Act } from "./pageMoving";
 import { placedAt, placeOf } from "./pagePlaces";
 import type { Seat } from "./pageWriter";
@@ -167,22 +168,6 @@ type Props = {
 
 // A block named by its first byte in the new words, and where on the window's screen it should stand.
 type Landing = { bytes: number; y: number; turn: number };
-
-type MenuShown = {
-  x: number;
-  y: number;
-  top?: number;
-  right?: number;
-  choices: Choice[];
-  label?: string;
-  find?: string;
-  foot?: string;
-  row?: Choice[];
-  none?: (sought: string) => string;
-  wide?: number;
-  tallest?: number;
-  unpicked?: (sought?: string) => void;
-};
 
 // A fenced block is written from its first line inside; anything else from where it starts.
 const sourceIn = (text: string, at: number) => {
@@ -670,6 +655,7 @@ export default function Sheet(props: Readonly<Props>) {
       formattable: writer.formattable(),
       limited: Boolean(props.agent),
       format: (mark, close) => liveWriter(writer).format(mark, close),
+      history: liveWriter(writer),
       inserts: (back) => insertsOf(writer, sections, back).choices,
     });
   };
@@ -841,6 +827,7 @@ export default function Sheet(props: Readonly<Props>) {
               const sheet = page?.querySelector<HTMLElement>(".page");
               void learnedWord(word.said, tongue).then((kept) => kept && spelledAgain(sheet));
             },
+            ...walkedBy(back, () => pageWriter.current?.hands),
             cut: carried(() => {
               if (liveWriter(writer) === writer) held?.cut?.();
               back();
