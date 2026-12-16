@@ -236,17 +236,18 @@ export const inPlaceOn = (
 
   // Writing the block left open moves the blocks under it, or draws them anew, between the press and the click:
   // a click that then lands beside every block goes to the one pressed.
-  const pressedAgain = (target: Element) => {
+  const pressedAgain = (target: Element, pressing: boolean) => {
     const was = pressedOn;
     pressedOn = null;
-    if (!was || target.closest(HELD)) return target;
+    // A click made with keys comes with no press of its own.
+    if (!was || !pressing || target.closest(HELD)) return target;
     return was.block.isConnected ? was.block : (nthOf(was.held, was.nth) ?? target);
   };
 
   const clicked = (event: MouseEvent) => {
     const hit = event.target as Element | null;
     if (event.button !== 0 || modKey(event) || !onSheet(page, event) || !hit?.closest) return;
-    const target = pressedAgain(hit);
+    const target = pressedAgain(hit, event.detail > 0);
     const formula = target.closest(SELECTOR.formula);
     if (formula && (!target.closest(".math-bar") || target.closest('[data-asked="code"]'))) {
       event.stopPropagation();
