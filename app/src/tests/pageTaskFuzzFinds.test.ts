@@ -489,3 +489,70 @@ describe("a begun line under a task's section name", () => {
     expect(ghost()?.contains(document.getSelection()?.anchorNode ?? null)).toBe(true);
   });
 });
+
+describe("room after a solid piece in a task's section name", () => {
+  const TAG = '<span class="tag" contenteditable="false" data-src="3-9">#Notas</span>';
+  const named = (after: string) => {
+    open("## #Notas\n", 9);
+    document.querySelector(".page")!.innerHTML = `<h2 data-at="0-9">${TAG}${after}</h2>`;
+    writing?.drawn();
+    return document.querySelector(".page > h2") as Element;
+  };
+
+  it("lays an unseen letter between the piece and the drop button", () => {
+    const name = named('<button class="drop-section"></button>');
+    const piece = name.querySelector(".tag") as Element;
+    const room = piece.nextSibling;
+    expect(room?.nodeType).toBe(Node.TEXT_NODE);
+    expect((room as Text).data).toBe("​");
+    expect((room?.nextSibling as Element | null)?.matches(".drop-section")).toBe(true);
+  });
+
+  it("keeps the empty room when no drop button follows the piece", () => {
+    const name = named("");
+    const room = name.querySelector(".tag")?.nextSibling;
+    expect(room?.nodeType).toBe(Node.TEXT_NODE);
+    expect((room as Text).data).toBe("");
+  });
+});
+
+describe("a begun line under a page break or a hint", () => {
+  const HINT = '<div class="hint" data-at="10-32" contenteditable="false"></div>';
+  const under = (html: string) => {
+    open("x\n", 1);
+    document.querySelector(".page")!.innerHTML = html;
+    writing?.drawn();
+  };
+
+  it.each([
+    ["Backspace", back],
+    ["Delete", forward],
+  ])("%s drops the line under an hr", (_name, drop) => {
+    under('<p data-at="0-1"><span data-src="0-1">x</span></p><hr data-at="2-5">');
+    begunUnder(".page hr", 6);
+    expect(ghost()).not.toBeNull();
+    drop();
+    expect(ghost()).toBeNull();
+  });
+
+  it.each([
+    ["Backspace", back],
+    ["Delete", forward],
+  ])("%s drops the line under a hint", (_name, drop) => {
+    under(`<h2 data-at="0-9"><span data-src="3-8">Pasos</span></h2>${HINT}`);
+    begunUnder(".page .hint", 33);
+    expect(ghost()).not.toBeNull();
+    drop();
+    expect(ghost()).toBeNull();
+  });
+
+  it("drops the line under a spent hint too", () => {
+    under(
+      '<h2 data-at="0-9"><span data-src="3-8">Pasos</span></h2><div class="hint-gone" data-at="10-32" contenteditable="false"></div>',
+    );
+    begunUnder(".page .hint-gone", 33);
+    expect(ghost()).not.toBeNull();
+    back();
+    expect(ghost()).toBeNull();
+  });
+});
