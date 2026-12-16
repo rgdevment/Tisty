@@ -731,8 +731,11 @@ export const useTables = (
           ),
         markdown: () => said.current.markdown(placeNow(nth, asked.at), box),
         widen: (by) => {
-          const fit = Number(box.dataset.fit) || 1;
-          const wide = Math.round((head.offsetWidth / fit + (by === "auto" ? 0 : by)) / STEP);
+          const now = said.current.page();
+          const drawn = (now && tablesIn(now)[nth]) || box;
+          const edge = headsIn(drawn)[column] ?? head;
+          const fit = Number(drawn.dataset.fit) || 1;
+          const wide = Math.round((edge.offsetWidth / fit + (by === "auto" ? 0 : by)) / STEP);
           const dashes = by === "auto" ? UNSET : Math.max(FEWEST, wide);
           rewritten((text, at) => widened(text, at, [[column, dashes]]));
         },
