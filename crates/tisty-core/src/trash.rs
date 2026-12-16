@@ -23,10 +23,21 @@ impl Trashed {
     }
 }
 
-pub fn due(state: &State, now: jiff::Timestamp) -> Vec<Op> {
-    picked(state)
+// A restore stamped before the deadline wins the replay, so no machine purges until every other one is heard past it.
+pub fn due(state: &State, now: jiff::Timestamp, me: &DeviceId) -> Vec<Op> {
+    let others: Vec<DeviceId> = crate::person::machines(state)
+        .into_iter()
+        .filter(|one| one != me)
+        .collect();
+    thrown(state)
         .into_iter()
         .filter(|row| row.until() <= now)
+        .filter(|row| {
+            let deadline = row.until().as_second();
+            others
+                .iter()
+                .all(|one| state.heard.get(one).is_some_and(|at| *at > deadline))
+        })
         .map(|row| Op::DocPurge {
             id: row.kept.id,
             thrown: row.at,
@@ -34,7 +45,14 @@ pub fn due(state: &State, now: jiff::Timestamp) -> Vec<Op> {
         .collect()
 }
 
-pub fn picked(state: &State) -> Vec<&Trashed> {
+pub fn picked(state: &State, now: jiff::Timestamp) -> Vec<&Trashed> {
+    thrown(state)
+        .into_iter()
+        .filter(|row| row.until() > now)
+        .collect()
+}
+
+pub fn thrown(state: &State) -> Vec<&Trashed> {
     let mut rows: Vec<&Trashed> = state
         .trash
         .values()
@@ -71,7 +89,14 @@ impl State {
         match &event.op {
             Op::DocTrash { .. } if self.assistants.contains(&event.device) => {}
             Op::DocTrash { id, with } => self.doc_trashed(event, *id, *with),
-            Op::DocRestore { id } => self.doc_restored(*id),
+            Op::DocRestore { id }
+                if self
+                    .trash
+                    .get(id)
+                    .is_some_and(|row| row.until() > event.timestamp) =>
+            {
+                self.doc_restored(*id);
+            }
             Op::DocPurge { id, thrown } => self.doc_purged(*id, *thrown),
             _ => {}
         }
@@ -115,6 +140,7 @@ impl State {
         for one in self.went_with(id) {
             self.doc_restored(one);
         }
+        self.hung_again(id);
     }
 
     fn put_back(&mut self, mut kept: Kept) {
@@ -124,10 +150,36 @@ impl State {
         {
             kept.folder = None;
         }
-        if kept.page_of.is_some_and(|up| !self.docs.contains_key(&up)) {
+        if let Some(up) = kept.page_of.filter(|up| !self.docs.contains_key(up)) {
             kept.page_of = None;
+            self.unhung.insert(kept.id, (up, kept.folder));
         }
         self.docs.insert(kept.id, kept);
+    }
+
+    fn hung_again(&mut self, up: DocId) {
+        let Some(under) = self.docs.get(&up).filter(|one| one.page_of.is_none()) else {
+            return;
+        };
+        let folder = under.folder;
+        let pages: Vec<(DocId, Option<crate::model::FolderId>)> = self
+            .unhung
+            .iter()
+            .filter(|(_, (was, _))| *was == up)
+            .map(|(page, (_, left))| (*page, *left))
+            .collect();
+        for (page, left) in pages {
+            self.unhung.remove(&page);
+            let holds_pages = self.docs.values().any(|one| one.page_of == Some(page));
+            if let Some(one) = self
+                .docs
+                .get_mut(&page)
+                .filter(|one| one.page_of.is_none() && one.folder == left && !holds_pages)
+            {
+                one.page_of = Some(up);
+                one.folder = folder;
+            }
+        }
     }
 
     fn doc_purged(&mut self, id: DocId, thrown: jiff::Timestamp) {
@@ -144,6 +196,7 @@ impl State {
             self.purge_row(one);
         }
         self.shed.insert(row.kept.file);
+        self.unhung.retain(|page, (up, _)| *page != id && *up != id);
         self.agent_notes.remove(&id);
         self.proposals.remove(&id);
         self.came.remove(&id);

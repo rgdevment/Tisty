@@ -570,7 +570,7 @@ fn a_file_in_the_trash_cannot_be_written() {
         crate::answers::papers::writable(&session.state, &file)
             .unwrap_err()
             .code,
-        "noSuchDoc"
+        "inTrash"
     );
     session.restore_doc(&id.to_string()).unwrap();
     assert!(crate::answers::papers::writable(&session.state, &file).is_ok());
@@ -620,4 +620,60 @@ fn an_attachment_only_a_trashed_document_names_survives_the_sweep_and_the_restor
     session.tidy_up(true);
 
     assert!(held());
+}
+
+#[test]
+fn a_thrown_document_waits_while_another_machine_has_not_been_heard_past_the_deadline() {
+    let desk = desk();
+    let mut session = Session::at(desk.paths.clone()).unwrap();
+    let file = a_page_under(&mut session, None);
+    let id = named(&session, &file);
+    tisty_core::docs::write_by(&session.paths.docs(), &session.writer(), &file, "# Another")
+        .unwrap();
+    session.drop_doc(&id.to_string()).unwrap();
+    let other = tisty_core::DeviceId("dev_other".into());
+    session.state.devices.insert(other.clone());
+    session.state.heard.insert(other, 0);
+
+    session.purge_due(later(31));
+
+    assert!(session.state.trash.contains_key(&id));
+    assert!(there(&desk, &file));
+    assert_eq!(
+        tisty_core::history::versions(desk.paths.data(), &file).len(),
+        1
+    );
+}
+
+#[test]
+fn a_thrown_document_goes_once_every_other_machine_has_been_heard_past_the_deadline() {
+    let desk = desk();
+    let mut session = Session::at(desk.paths.clone()).unwrap();
+    let file = a_page_under(&mut session, None);
+    let id = named(&session, &file);
+    session.drop_doc(&id.to_string()).unwrap();
+    let other = tisty_core::DeviceId("dev_other".into());
+    session.state.devices.insert(other.clone());
+    session.state.heard.insert(other, later(32).as_second());
+
+    session.purge_due(later(31));
+
+    assert!(session.state.trash.is_empty());
+    assert!(!there(&desk, &file));
+}
+
+#[test]
+fn a_document_cannot_be_restored_past_its_thirty_days() {
+    let desk = desk();
+    let mut session = Session::at(desk.paths.clone()).unwrap();
+    let file = a_page_under(&mut session, None);
+    let id = named(&session, &file);
+    session.drop_doc(&id.to_string()).unwrap();
+    session.state.trash.get_mut(&id).unwrap().at = later(-40);
+
+    let refused = session.restore_doc(&id.to_string());
+
+    assert_eq!(refused.unwrap_err().code, "notInTrash");
+    assert!(session.state.trash.contains_key(&id));
+    assert!(there(&desk, &file));
 }

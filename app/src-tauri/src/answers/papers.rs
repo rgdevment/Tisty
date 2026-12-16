@@ -1074,7 +1074,7 @@ pub fn docs(session: tauri::State<'_, Mutex<Session>>) -> Answer<Papers> {
     Ok(Papers {
         folders: hanging(&session.state, session.store.device(), None),
         docs: gathered(&session),
-        trashed: tisty_core::trash::picked(&session.state).len(),
+        trashed: tisty_core::trash::picked(&session.state, jiff::Timestamp::now()).len(),
     })
 }
 
@@ -1170,8 +1170,10 @@ pub fn one_step_back(session: &Session, id: &str) -> Option<String> {
 }
 
 pub(crate) fn writable(state: &State, id: &str) -> Result<(), Refusal> {
-    let gone = state.shed.contains(id) || tisty_core::trash::holds_file(state, id);
-    if gone && !state.docs.values().any(|one| one.file == id) {
+    if tisty_core::trash::holds_file(state, id) {
+        return Err(Refusal::of("inTrash"));
+    }
+    if state.shed.contains(id) && !state.docs.values().any(|one| one.file == id) {
         return Err(Refusal::of("noSuchDoc"));
     }
     match (state.bolted(id), state.away(id)) {

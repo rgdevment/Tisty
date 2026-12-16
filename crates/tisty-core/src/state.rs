@@ -48,6 +48,8 @@ pub struct State {
     pub shed: BTreeSet<String>,
     /// Thrown away and not yet gone: each row whole, its file still on the disk and in the cloud.
     pub trash: BTreeMap<DocId, crate::trash::Trashed>,
+    /// Pages restored while their document was still thrown away: the document they hang from again when it returns, and the folder they were left in.
+    pub unhung: BTreeMap<DocId, (DocId, Option<crate::model::FolderId>)>,
     pub forebears: BTreeSet<String>,
     pub persons: crate::person::Persons,
     pub diary_open: bool,

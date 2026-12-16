@@ -565,7 +565,7 @@
   "saididea": "Idea",
   "alreadyKept": "Ese documento ya está guardado aquí",
   "shedAlready": "Ese archivo fue borrado, y adoptarlo solo haría que lo barrieran otra vez",
-  "inTrash": "Ese archivo está en la papelera: restáuralo desde ahí",
+  "inTrash": "Está en la papelera: restáuralo desde ahí",
   "notInTrash": "Ese documento ya no está en la papelera",
   "stillKept": "El registro todavía nombra ese archivo, así que se queda",
   "archivedList": "La lista «{{name}}» está guardada. Recupérala antes de poner algo en ella.",

@@ -565,7 +565,7 @@
   "saididea": "Idea",
   "alreadyKept": "That document is already kept here",
   "shedAlready": "That file was deleted, and taking it in would only see it swept again",
-  "inTrash": "That file is in the trash: restore it from there",
+  "inTrash": "It is in the trash: restore it from there",
   "notInTrash": "That document is no longer in the trash",
   "stillKept": "The log still names that file, so it stays",
   "archivedList": "The list «{{name}}» is put away. Bring it back before filing anything in it.",

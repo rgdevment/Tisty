@@ -46,6 +46,7 @@ La flecha junto a **+ Nuevo** trae **Diagrama nuevo**, **Carpeta nueva** y lo de
 **Borrar**
 
 - Un documento borrado vuelve con **Deshacer** durante 10 segundos. Después espera 30 días en la **Papelera**, en todos tus equipos: la abres desde el menú **+** de la Biblioteca o desde la paleta, y ahí lo restauras o lo borras ya.
+- Pasados los 30 días, cada equipo espera a oír a los demás de la lista antes de borrarlo, para que no se pierda una restauración hecha sin conexión; si un equipo ya no lo usas, quítalo de la lista en **Almacén**.
 - Si borras una carpeta que tiene algo, Tisty te pregunta qué pasa con eso:
   - **Moverlo a «…»**: a la carpeta de arriba.
   - **Moverlo a Sin carpeta**.

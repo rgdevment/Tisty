@@ -11,7 +11,7 @@ use crate::{
 
 /// Tied to the event schema: an older build then misses the cache and meets the version guard.
 /// Moved on when a cache already written may hold rows the log never had, so it is built again.
-const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 46;
+const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 47;
 
 pub struct Cache {
     db: Connection,
@@ -275,6 +275,10 @@ impl Cache {
             .meta("trash")
             .and_then(|said| serde_json::from_str(&said).ok())
             .unwrap_or_default();
+        state.unhung = self
+            .meta("unhung")
+            .and_then(|said| serde_json::from_str(&said).ok())
+            .unwrap_or_default();
         state.retired = self
             .meta("retired")
             .and_then(|said| serde_json::from_str(&said).ok())
@@ -519,7 +523,7 @@ impl Cache {
                 }
             }
             tx.execute(
-                "INSERT OR REPLACE INTO meta VALUES ('schema', ?), ('fingerprint', ?), ('signed', ?), ('signed_before', ?), ('devices', ?), ('keys', ?), ('dropped', ?), ('retired', ?), ('shed', ?), ('agents', ?), ('assistants', ?), ('forebears', ?), ('hosts', ?), ('named', ?), ('runs', ?), ('heard', ?), ('sealed_at', ?), ('sealed', ?), ('persons', ?), ('sharing', ?), ('sharing_stopped', ?), ('sharing_editors', ?), ('diary_open', ?), ('relay_passed', ?), ('came', ?), ('trash', ?)",
+                "INSERT OR REPLACE INTO meta VALUES ('schema', ?), ('fingerprint', ?), ('signed', ?), ('signed_before', ?), ('devices', ?), ('keys', ?), ('dropped', ?), ('retired', ?), ('shed', ?), ('agents', ?), ('assistants', ?), ('forebears', ?), ('hosts', ?), ('named', ?), ('runs', ?), ('heard', ?), ('sealed_at', ?), ('sealed', ?), ('persons', ?), ('sharing', ?), ('sharing_stopped', ?), ('sharing_editors', ?), ('diary_open', ?), ('relay_passed', ?), ('came', ?), ('trash', ?), ('unhung', ?)",
                 rusqlite::params![
                     SCHEMA.to_string(),
                     fingerprint,
@@ -547,6 +551,7 @@ impl Cache {
                     serde_json::to_string(&state.relay_passed).unwrap_or_default(),
                     serde_json::to_string(&state.came).unwrap_or_default(),
                     serde_json::to_string(&state.trash).unwrap_or_default(),
+                    serde_json::to_string(&state.unhung).unwrap_or_default(),
                 ],
             )?;
             match last {

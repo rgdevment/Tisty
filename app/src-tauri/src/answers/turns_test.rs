@@ -406,7 +406,7 @@ fn a_save_that_reaches_a_deleted_document_never_writes_it_back() {
         turn("a", 1),
     );
 
-    assert_eq!(late.unwrap_err().code, "noSuchDoc");
+    assert_eq!(late.unwrap_err().code, "inTrash");
     assert_eq!(
         tisty_core::docs::read(&session.paths.docs(), &file).unwrap(),
         opened,

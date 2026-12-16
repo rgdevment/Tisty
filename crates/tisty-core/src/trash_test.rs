@@ -1,5 +1,5 @@
 use super::*;
-use crate::event::{DocAdd, FolderAdd, Said};
+use crate::event::{DeviceKind, DocAdd, FolderAdd, Said};
 use crate::model::FolderId;
 use crate::{Op, State};
 use ulid::Ulid;
@@ -96,7 +96,10 @@ fn only_the_top_of_a_trashed_family_is_picked_for_the_list() {
         ev("dev_a", 5, trash(loose)),
     ]);
 
-    let ids: Vec<DocId> = picked(&state).iter().map(|row| row.kept.id).collect();
+    let ids: Vec<DocId> = picked(&state, at(0))
+        .iter()
+        .map(|row| row.kept.id)
+        .collect();
 
     assert_eq!(ids, vec![loose, book]);
     assert_eq!(
@@ -324,9 +327,16 @@ fn nothing_is_due_before_thirty_days_and_everything_is_after_with_the_clock_adva
         ev("dev_a", thrown, trash(doc)),
     ]);
 
-    assert!(due(&state, at(thrown + 29 * DAY_MS)).is_empty());
-    assert!(due(&state, at(thrown + 30 * DAY_MS - 1)).is_empty());
-    let gone = due(&state, at(thrown + 30 * DAY_MS));
+    assert!(due(&state, at(thrown + 29 * DAY_MS), &DeviceId("dev_a".into())).is_empty());
+    assert!(
+        due(
+            &state,
+            at(thrown + 30 * DAY_MS - 1),
+            &DeviceId("dev_a".into())
+        )
+        .is_empty()
+    );
+    let gone = due(&state, at(thrown + 30 * DAY_MS), &DeviceId("dev_a".into()));
     assert_eq!(gone.len(), 1);
     assert_eq!(
         gone[0],
@@ -335,7 +345,10 @@ fn nothing_is_due_before_thirty_days_and_everything_is_after_with_the_clock_adva
             thrown: at(thrown)
         }
     );
-    assert_eq!(due(&state, at(thrown + 31 * DAY_MS)), gone);
+    assert_eq!(
+        due(&state, at(thrown + 31 * DAY_MS), &DeviceId("dev_a".into())),
+        gone
+    );
 
     let mut forever = state.clone();
     for op in gone {
@@ -453,7 +466,7 @@ fn restoring_a_kin_language_brings_back_the_ones_thrown_with_it() {
 
     assert_eq!(state.trash[&kin].with, Some(home));
     assert_eq!(
-        picked(&state)
+        picked(&state, at(0))
             .iter()
             .map(|row| row.kept.id)
             .collect::<Vec<_>>(),
@@ -609,4 +622,178 @@ fn an_assistant_cannot_throw_a_document_into_the_trash() {
 
     assert!(state.docs.contains_key(&book));
     assert!(state.trash.is_empty());
+}
+
+fn joined(who: &str, kind: DeviceKind, ms: i64) -> Event {
+    ev(
+        who,
+        ms,
+        Op::DeviceJoin {
+            d: DeviceId(who.into()),
+            k: Some(kind),
+            p: None,
+        },
+    )
+}
+
+fn me() -> DeviceId {
+    DeviceId("dev_a".into())
+}
+
+#[test]
+fn a_purge_waits_until_every_other_machine_has_been_heard_past_the_deadline() {
+    let (doc, add) = added("dev_a-1", None, None);
+    let thrown = 5_000;
+    let deadline = thrown + 30 * DAY_MS;
+    let mut log = vec![
+        joined("dev_a", DeviceKind::Machine, 1),
+        joined("dev_b", DeviceKind::Machine, 2),
+        ev("dev_a", 3, add),
+        ev("dev_a", thrown, trash(doc)),
+    ];
+    let quiet = merged(log.clone());
+
+    assert!(due(&quiet, at(deadline + DAY_MS), &me()).is_empty());
+
+    let (_, other) = added("dev_b-1", None, None);
+    log.push(ev("dev_b", deadline + 5_000, other));
+    let heard = merged(log);
+
+    assert_eq!(due(&heard, at(deadline + DAY_MS), &me()).len(), 1);
+}
+
+#[test]
+fn a_restore_stamped_before_the_deadline_that_arrives_late_keeps_the_document_alive() {
+    let (doc, add) = added("dev_a-1", None, None);
+    let thrown = 5_000;
+    let mut log = vec![
+        joined("dev_a", DeviceKind::Machine, 1),
+        joined("dev_b", DeviceKind::Machine, 2),
+        ev("dev_a", 3, add),
+        ev("dev_a", thrown, trash(doc)),
+    ];
+    let before = merged(log.clone());
+    assert!(due(&before, at(thrown + 31 * DAY_MS), &me()).is_empty());
+
+    log.push(ev(
+        "dev_b",
+        thrown + 29 * DAY_MS,
+        Op::DocRestore { id: doc },
+    ));
+    let after = merged(log);
+
+    assert!(due(&after, at(thrown + 31 * DAY_MS), &me()).is_empty());
+    assert!(after.docs.contains_key(&doc));
+    assert!(after.trash.is_empty());
+}
+
+#[test]
+fn a_restore_stamped_at_or_after_the_deadline_does_nothing() {
+    let (doc, add) = added("dev_a-1", None, None);
+    let thrown = 5_000;
+    for late in [thrown + 30 * DAY_MS, thrown + 30 * DAY_MS + 1_000] {
+        let state = merged(vec![
+            ev("dev_a", 1, add.clone()),
+            ev("dev_a", thrown, trash(doc)),
+            ev("dev_b", late, Op::DocRestore { id: doc }),
+        ]);
+
+        assert!(state.docs.is_empty(), "{late}");
+        assert!(state.trash.contains_key(&doc), "{late}");
+    }
+}
+
+#[test]
+fn a_removed_machine_and_an_assistant_do_not_hold_a_purge() {
+    let (doc, add) = added("dev_a-1", None, None);
+    let thrown = 5_000;
+    let state = merged(vec![
+        joined("dev_a", DeviceKind::Machine, 1),
+        joined("dev_b", DeviceKind::Machine, 2),
+        joined("dev_c", DeviceKind::Agent, 3),
+        ev("dev_a", 4, add),
+        ev("dev_a", thrown, trash(doc)),
+        ev(
+            "dev_a",
+            thrown + 1,
+            Op::DeviceRemove {
+                d: DeviceId("dev_b".into()),
+            },
+        ),
+    ]);
+    let mut assisting = state.clone();
+    assisting.assistants.insert(DeviceId("dev_c".into()));
+    assisting.agents.insert(DeviceId("dev_c".into()));
+
+    assert_eq!(due(&assisting, at(thrown + 31 * DAY_MS), &me()).len(), 1);
+}
+
+#[test]
+fn a_page_restored_before_its_document_hangs_again_when_the_document_returns() {
+    let (home, add_home) = folder("home");
+    let (book, add_book) = added("dev_a-1", Some(home), None);
+    let (page, add_page) = added("dev_a-2", None, Some(book));
+    let mut state = merged(vec![
+        ev("dev_a", 1, add_home),
+        ev("dev_a", 2, add_book),
+        ev("dev_a", 3, add_page),
+        ev("dev_a", 4, trash(book)),
+    ]);
+
+    state.apply(&ev("dev_a", 5, Op::DocRestore { id: page }));
+
+    assert_eq!(state.docs[&page].page_of, None);
+    assert_eq!(state.unhung[&page], (book, Some(home)));
+
+    state.apply(&ev("dev_a", 6, Op::DocRestore { id: book }));
+
+    assert_eq!(state.docs[&page].page_of, Some(book));
+    assert_eq!(state.docs[&page].folder, Some(home));
+    assert!(state.unhung.is_empty());
+}
+
+#[test]
+fn a_page_moved_to_another_folder_in_between_does_not_hang_again() {
+    let (home, add_home) = folder("home");
+    let (elsewhere, add_elsewhere) = folder("elsewhere");
+    let (book, add_book) = added("dev_a-1", Some(home), None);
+    let (page, add_page) = added("dev_a-2", None, Some(book));
+    let mut state = merged(vec![
+        ev("dev_a", 1, add_home),
+        ev("dev_a", 2, add_elsewhere),
+        ev("dev_a", 3, add_book),
+        ev("dev_a", 4, add_page),
+        ev("dev_a", 5, trash(book)),
+    ]);
+    state.apply(&ev("dev_a", 6, Op::DocRestore { id: page }));
+    state.docs.get_mut(&page).unwrap().folder = Some(elsewhere);
+
+    state.apply(&ev("dev_a", 7, Op::DocRestore { id: book }));
+
+    assert_eq!(state.docs[&page].page_of, None);
+    assert_eq!(state.docs[&page].folder, Some(elsewhere));
+}
+
+#[test]
+fn purging_the_document_drops_the_page_that_waited_to_hang_again() {
+    let (book, add_book) = added("dev_a-1", None, None);
+    let (page, add_page) = added("dev_a-2", None, Some(book));
+    let mut state = merged(vec![
+        ev("dev_a", 1, add_book),
+        ev("dev_a", 2, add_page),
+        ev("dev_a", 3, trash(book)),
+    ]);
+    state.apply(&ev("dev_a", 4, Op::DocRestore { id: page }));
+    assert!(state.unhung.contains_key(&page));
+
+    state.apply(&ev(
+        "dev_a",
+        5,
+        Op::DocPurge {
+            id: book,
+            thrown: at(3),
+        },
+    ));
+
+    assert!(state.unhung.is_empty());
 }

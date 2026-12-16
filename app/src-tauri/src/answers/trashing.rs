@@ -20,7 +20,7 @@ pub struct Thrown {
 pub(crate) fn listed(session: &Session) -> Vec<Thrown> {
     let state = &session.state;
     let here = session.store.device();
-    tisty_core::trash::picked(state)
+    tisty_core::trash::picked(state, jiff::Timestamp::now())
         .into_iter()
         .map(|row| {
             let along = tisty_core::trash::along(state, row.kept.id);

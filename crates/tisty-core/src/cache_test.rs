@@ -2053,3 +2053,19 @@ fn a_word_about_a_trashed_document_reaches_the_row_the_cache_keeps_of_it() {
         Some("dicho en la papelera")
     );
 }
+
+#[test]
+fn what_the_cache_gives_back_still_knows_the_pages_waiting_to_hang_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cache = Cache::open(dir.path()).unwrap().expect("a cache opens");
+    let mut state = State::default();
+    let page = ulid::Ulid::generate();
+    let book = ulid::Ulid::generate();
+    let home = ulid::Ulid::generate();
+    state.unhung.insert(page, (book, Some(home)));
+
+    cache.store(&state, "print").unwrap();
+    let back = cache.load("print", true).expect("the cache had it");
+
+    assert_eq!(back.unhung, state.unhung);
+}

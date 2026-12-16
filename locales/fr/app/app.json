@@ -565,7 +565,7 @@
   "saididea": "Idée",
   "alreadyKept": "Ce document est déjà gardé ici",
   "shedAlready": "Ce fichier a été supprimé, et le reprendre ne ferait que le voir balayé de nouveau",
-  "inTrash": "Ce fichier est dans la corbeille : restaure-le depuis là",
+  "inTrash": "Il est dans la corbeille : restaure-le depuis là",
   "notInTrash": "Ce document n'est plus dans la corbeille",
   "stillKept": "Le journal des modifications nomme encore ce fichier, il reste donc",
   "archivedList": "La liste « {{name}} » est rangée. Ressors-la avant d'y déposer quoi que ce soit.",

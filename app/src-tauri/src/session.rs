@@ -909,7 +909,13 @@ impl Session {
 
     pub fn restore_doc(&mut self, id: &str) -> Answer<()> {
         let id = id.parse().map_err(|_| Refusal::of("noSuchDoc"))?;
-        if !self.state.trash.contains_key(&id) {
+        let now = jiff::Timestamp::now();
+        if !self
+            .state
+            .trash
+            .get(&id)
+            .is_some_and(|row| row.until() > now)
+        {
             return Err(Refusal::of("notInTrash"));
         }
         self.commit(Op::DocRestore { id })?;
@@ -931,7 +937,7 @@ impl Session {
     }
 
     pub fn empty_trash(&mut self) -> Answer<usize> {
-        let all: Vec<Op> = tisty_core::trash::picked(&self.state)
+        let all: Vec<Op> = tisty_core::trash::thrown(&self.state)
             .into_iter()
             .map(|row| Op::DocPurge {
                 id: row.kept.id,
@@ -945,7 +951,7 @@ impl Session {
 
     /// With a cloud the trash is judged after a round, so a restore another machine made is heard first.
     pub fn purge_due(&mut self, now: jiff::Timestamp) {
-        let due = tisty_core::trash::due(&self.state, now);
+        let due = tisty_core::trash::due(&self.state, now, &self.config.device_id);
         if let Err(e) = self.purge(due) {
             witness::warn(
                 channel::STORE,

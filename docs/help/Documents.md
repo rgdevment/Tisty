@@ -46,6 +46,7 @@ The arrow beside **+ New** has **New diagram**, **New folder** and the rest.
 **Deleting**
 
 - A deleted document comes back with **Undo** for 10 seconds. Then it waits 30 days in the **Trash**, on every computer: open it from the Library's **+** menu or the palette, and restore it or delete it now.
+- After the 30 days, each computer waits to hear from the others on the list before deleting it, so a restore made offline is never lost; remove a computer you no longer use from the list in **Keeping**.
 - If you delete a folder that holds something, Tisty asks what happens to it:
   - **Move it to «…»**: to the folder above.
   - **Move it to Unfiled**.
