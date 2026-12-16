@@ -22,6 +22,9 @@ export const ESCAPED = "tisty:escaped";
 
 const heardOn = new WeakSet<Document>();
 
+// A notice standing takes the page's Esc first, so the key that closes it leaves the caret where it was.
+export const noticeWaiting = () => document.querySelector("[data-notice]") !== null;
+
 // The page keeps its own keys, so an Esc it left unused is passed up to whatever notice stands.
 export const escapesFrom = (page: Document) => {
   if (heardOn.has(page)) return;

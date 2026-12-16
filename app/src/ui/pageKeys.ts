@@ -12,6 +12,7 @@ import {
   moveKey,
   pageReach,
 } from "./macKeys";
+import { noticeWaiting } from "./noticeFoot";
 import type { Begun } from "./pageBegun";
 import type { Beside } from "./pageBeside";
 import type { Caret, Taken } from "./pageCaret";
@@ -544,7 +545,12 @@ export const keysOn = (
     // WebKit ends a composition before the key that ends it, which comes with keyCode 229 and no isComposing.
     if (!onSheet(page, event) || composingKey(event)) return;
     if (event.key === "Escape") {
-      if (!event.defaultPrevented && !leftHere() && writer.kept?.lead === undefined)
+      if (
+        !event.defaultPrevented &&
+        !leftHere() &&
+        writer.kept?.lead === undefined &&
+        !noticeWaiting()
+      )
         choosing.choose(event);
       return;
     }
