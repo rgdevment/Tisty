@@ -106,7 +106,6 @@ import { useKeptNow, useWholeKeys } from "./wholeKeys";
 import { useWordsBackOnReturn, wordsBackAfter } from "./wordsBack";
 
 const GUTTER = 8;
-
 const READABLE = 520;
 
 const NONE: string[] = [];
