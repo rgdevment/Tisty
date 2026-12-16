@@ -239,7 +239,7 @@ jobs:
         run: node scripts/light-viewer.mjs
 
   engines:
-    name: the page in WebKit and Chromium / ${{ matrix.part }}
+    name: the page in WebKit and Chromium / ${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
     needs: changes
     if: needs.changes.outputs.engines == 'true'
     runs-on: ${{ matrix.os }}
@@ -249,7 +249,24 @@ jobs:
       matrix:
         include:
           # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
+          # It runs in four slices at once, each well inside the limit; app/scripts/engines/shard.test.mjs holds the set whole.
           - part: same
+            shard: "1/4"
+            os: macos-latest
+            cache: workspace-macOS
+          - part: same
+            shard: "2/4"
+            os: macos-latest
+            cache: workspace-macOS
+          - part: same
+            shard: "3/4"
+            os: macos-latest
+            cache: workspace-macOS
+          - part: same
+            shard: "4/4"
+            os: macos-latest
+            cache: workspace-macOS
+          - part: paper
             os: macos-latest
             cache: workspace-macOS
           - part: paced
@@ -280,9 +297,9 @@ jobs:
       - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} webkit chromium
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
-      - if: matrix.part == 'same'
-        run: node app/scripts/engines.mjs
-      - if: matrix.part == 'same'
+      - if: matrix.shard
+        run: node app/scripts/engines.mjs --shard ${{ matrix.shard }}
+      - if: matrix.part == 'paper'
         run: node app/scripts/engines-paper.mjs
       - if: matrix.part == 'paced'
         run: node app/scripts/engines-pace.mjs
@@ -295,16 +312,25 @@ jobs:
       - if: matrix.part == 'paced'
         run: node app/scripts/engines-a11y.mjs
       - if: matrix.part == 'windowed'
-        run: node --test app/scripts/engines/budgets.test.mjs
+        run: node --test app/scripts/engines/budgets.test.mjs app/scripts/engines/shard.test.mjs
       - if: matrix.part == 'windowed'
         run: node app/scripts/engines-pace.mjs --docs
 
   engines-mac:
-    name: the page in WebKit and Chromium / macos native
+    name: the page in WebKit and Chromium / macos native ${{ matrix.shard || matrix.part }}
     needs: changes
     if: needs.changes.outputs.window_native == 'true'
     runs-on: macos-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: "1/4"
+          - shard: "2/4"
+          - shard: "3/4"
+          - shard: "4/4"
+          - part: fuzz
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -326,8 +352,10 @@ jobs:
       - run: npx playwright install webkit chromium
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
-      - run: node app/scripts/engines.mjs --native
-      - run: node app/scripts/engines-fuzz.mjs --native --seeds 8
+      - if: matrix.shard
+        run: node app/scripts/engines.mjs --native --shard ${{ matrix.shard }}
+      - if: matrix.part == 'fuzz'
+        run: node app/scripts/engines-fuzz.mjs --native --seeds 8
 
   engines-summed:
     name: the page writes the same in WebKit and Chromium
