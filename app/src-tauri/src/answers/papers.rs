@@ -651,19 +651,6 @@ pub fn doc_page(
 }
 
 #[tauri::command]
-pub fn doc_drop(
-    app: tauri::AppHandle,
-    session: tauri::State<'_, Mutex<Session>>,
-    id: String,
-) -> Answer<()> {
-    let dropped = held(&session).drop_doc(&id);
-    if dropped.is_ok() {
-        super::folio::stops_what_lost_its_document(&app);
-    }
-    dropped
-}
-
-#[tauri::command]
 pub async fn settle_paper(
     session: tauri::State<'_, Mutex<Session>>,
     id: String,
@@ -915,6 +902,7 @@ const CATCHING_UP_AT_ONCE: usize = 500;
 pub struct Papers {
     folders: Vec<Folded>,
     docs: Vec<Filed>,
+    trashed: usize,
 }
 
 #[derive(serde::Serialize)]
@@ -1086,6 +1074,7 @@ pub fn docs(session: tauri::State<'_, Mutex<Session>>) -> Answer<Papers> {
     Ok(Papers {
         folders: hanging(&session.state, session.store.device(), None),
         docs: gathered(&session),
+        trashed: tisty_core::trash::picked(&session.state).len(),
     })
 }
 
@@ -1181,7 +1170,8 @@ pub fn one_step_back(session: &Session, id: &str) -> Option<String> {
 }
 
 pub(crate) fn writable(state: &State, id: &str) -> Result<(), Refusal> {
-    if state.shed.contains(id) && !state.docs.values().any(|one| one.file == id) {
+    let gone = state.shed.contains(id) || tisty_core::trash::holds_file(state, id);
+    if gone && !state.docs.values().any(|one| one.file == id) {
         return Err(Refusal::of("noSuchDoc"));
     }
     match (state.bolted(id), state.away(id)) {

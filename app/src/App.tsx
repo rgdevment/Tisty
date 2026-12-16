@@ -25,6 +25,7 @@ import Sidebar from "./ui/Sidebar";
 import type { LibraryActs } from "./ui/SideLibrary";
 import Spine from "./ui/Spine";
 import Stage from "./ui/Stage";
+import Trash from "./ui/Trash";
 import WindowChrome from "./ui/WindowChrome";
 import { TextSizeKeys } from "./ui/wholeKeys";
 import { useWindow } from "./windowing";
@@ -160,6 +161,7 @@ export default function App() {
         <AgentsDropping />
         <FolderDropping folders={papers.folders} />
         <DropUndo />
+        <Trash onChanged={papersChanged} onTrouble={setError} />
         <NewDocKey onNew={acts.newDoc} />
         <TextSizeKeys />
         <Calendars />

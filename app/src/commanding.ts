@@ -3,6 +3,7 @@ import { type Hands, hereChoices } from "./docMenus";
 import { PICK_UP_AND_RELAY } from "./featureFlags";
 import { waysOut } from "./leaving";
 import { t } from "./locales";
+import { openTrash } from "./trashing";
 import { FIND_KEY } from "./ui/finding";
 import type { Choice } from "./ui/Menu";
 import { shortcut } from "./ui/macKeys";
@@ -62,6 +63,7 @@ export function actions(a: Acting): Pickable[] {
       go("lists", t("lists"), () => a.choose({ named: "lists" })),
       go("tags", t("tags"), () => a.choose({ named: "tags" })),
       go("archive", t("archive"), () => a.choose({ named: "archive" })),
+      go("trash", t("trashTitle"), openTrash),
       go("weekly", t("weekly"), () => a.choose({ named: "weekly" })),
       ...(PICK_UP_AND_RELAY
         ? [go("pickup", t("pickup"), () => a.choose({ named: "pickup" }))]
@@ -76,7 +78,7 @@ export function actions(a: Acting): Pickable[] {
     ]),
     ...choices(t("paletteMake"), [
       { key: "capture", icon: "+", label: t("captureNew"), onPick: a.capture },
-      ...hereChoices(a.hands, a.here ?? undefined),
+      ...hereChoices(a.hands, a.here ?? undefined).filter((one) => one.key !== "trash"),
     ]),
     ...choices(t("paletteWindow"), [
       { key: "find", icon: "⌕", label: t("sideSearch"), keys: FIND_KEY, onPick: a.find },
