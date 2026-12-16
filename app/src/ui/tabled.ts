@@ -1,4 +1,4 @@
-import { asking, BOXES, type TableAct, tablesIn } from "tisty-editor/read";
+import { asking, BOXES, type TableAct, TYPES, tablesIn } from "tisty-editor/read";
 import { fill, t } from "../locales";
 import { carrying } from "./carrying";
 import { letterOf, modKey, moveKey } from "./macKeys";
@@ -27,7 +27,21 @@ export const rowsCount = (page: Document, nth: number): number => {
   return box ? rowsOf(box).length : 0;
 };
 
-const headed = (head: Element): string => head.textContent?.replace("⋯", "").trim() ?? "";
+// The type's words live in a mark of their own, which is no part of the column's name.
+const headed = (head: Element): string =>
+  Array.from(head.childNodes)
+    .filter((one) => !(one.nodeType === Node.ELEMENT_NODE && (one as Element).matches(".col-type")))
+    .map((one) => one.textContent ?? "")
+    .join("")
+    .replace("⋯", "")
+    .trim();
+
+export const typeSaid = (head: HTMLElement): string => {
+  const label = TYPES.find(([word]) => word === head.dataset.type)?.[1];
+  if (!label) return "";
+  const currency = head.dataset.type === "money" ? head.dataset.currency : "";
+  return currency ? `${t(label)} · ${currency}` : t(label);
+};
 
 // The page arrives inert; the window adds what lets each table be written in place.
 export const tabled = (page: Document) => {
@@ -44,7 +58,16 @@ export const dressedTable = (page: Document, box: Element) => {
   headsOf(box).forEach((head, column) => {
     head.setAttribute("aria-sort", "none");
     const name = headed(head) || String(column + 1);
-    head.append(asking(page, "column", fill("tableColumnMenu", name), "⋯", { column }));
+    const type = typeSaid(head);
+    if (type) {
+      const shown = page.createElement("span");
+      shown.className = "col-type";
+      shown.setAttribute("aria-hidden", "true");
+      shown.textContent = type;
+      head.append(shown);
+    }
+    const label = type ? fill("tableColumnMenuTyped", name, type) : fill("tableColumnMenu", name);
+    head.append(asking(page, "column", label, "⋯", { column }));
   });
   rowsOf(box).forEach((row, at) => {
     row.dataset.row = String(at);
@@ -192,6 +215,7 @@ export const typing = (
   label: string,
   done: (said: string, how: Leaving) => void,
   inRows = false,
+  menu?: () => void,
 ): HTMLInputElement => {
   const input = holder.ownerDocument.createElement("input");
   input.className = "table-input";
@@ -209,6 +233,12 @@ export const typing = (
     // The view's own switch closes the cell and goes on to the page, which turns once its words are saved.
     if (modKey(event) && letterOf(event) === "e") return end("blur");
     event.stopPropagation();
+    if (menu && event.key === "Enter" && event.altKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      end("blur");
+      menu();
+      return;
+    }
     // In a row, ↓ goes to the cell under it and Ctrl+Enter leaves the table for the line under it.
     const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
     const ways: Record<string, Leaving | undefined> = {
@@ -223,7 +253,10 @@ export const typing = (
     event.preventDefault();
     end(how);
   });
-  input.addEventListener("blur", () => end("blur"));
+  input.addEventListener("blur", (event) => {
+    if ((event.relatedTarget as Element | null)?.closest?.(".cell-bar")) return;
+    end("blur");
+  });
   holder.append(input);
   input.focus();
   input.select();
@@ -296,4 +329,63 @@ export const dragging = (
       },
     });
   });
+};
+
+const LETTER = /[\p{L}\p{M}'’]/u;
+
+export const wordNear = (said: string, at: number): string => {
+  let from = Math.min(at, said.length);
+  let to = from;
+  while (from > 0 && LETTER.test(said[from - 1])) from--;
+  while (to < said.length && LETTER.test(said[to])) to++;
+  const word = said.slice(from, to).replace(/^['’]+|['’]+$/g, "");
+  return /\p{L}/u.test(word) ? word : "";
+};
+
+const wordPointed = (page: Document, x: number, y: number, cell: Element): string => {
+  const range = page.caretRangeFromPoint?.(x, y);
+  const node = range?.startContainer;
+  if (!range || node?.nodeType !== Node.TEXT_NODE || !cell.contains(node)) return "";
+  return wordNear((node as Text).data, range.startOffset);
+};
+
+export type CellAsked = {
+  readonly box: HTMLElement;
+  readonly row: number;
+  readonly column: number;
+  readonly x: number;
+  readonly y: number;
+  readonly word: string;
+};
+
+export const cellMenus = (page: Document, ask: () => ((asked: CellAsked) => void) | undefined) => {
+  page.addEventListener(
+    "contextmenu",
+    (event) => {
+      const asked = ask();
+      const target = event.target as Element | null;
+      const box = target?.closest?.<HTMLElement>(`${BOXES}.dressed`);
+      const cell = target?.closest?.<HTMLTableCellElement>("td, th");
+      if (!asked || !box || !cell || target?.closest(".table-bar")) return;
+      const row = cell.tagName === "TH" ? -1 : cell.closest<HTMLElement>("tbody > tr")?.dataset.row;
+      if (row === undefined) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const input = target?.closest<HTMLInputElement>(".table-input");
+      const edge = cell.getBoundingClientRect();
+      const word = input
+        ? wordNear(input.value, input.selectionStart ?? 0)
+        : wordPointed(page, event.clientX, event.clientY, cell);
+      const keyed = Boolean(input) || (event.clientX === 0 && event.clientY === 0);
+      asked({
+        box,
+        row: Number(row),
+        column: cell.cellIndex,
+        x: keyed ? edge.left : event.clientX,
+        y: keyed ? edge.bottom : event.clientY,
+        word,
+      });
+    },
+    true,
+  );
 };

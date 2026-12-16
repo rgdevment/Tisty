@@ -123,3 +123,4 @@ export {
 } from "./side";
 export { bytesAt, charsAt, spanned } from "./spans";
 export { zoomOf } from "./zoomed";
+export { TYPES } from "./edit/tableTypes";
