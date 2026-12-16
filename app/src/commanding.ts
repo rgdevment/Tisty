@@ -1,8 +1,10 @@
 import { matched } from "tisty-editor/read";
 import { type Hands, hereChoices } from "./docMenus";
 import { PICK_UP_AND_RELAY } from "./featureFlags";
+import { FOCUS_ASKED, focused, focusOffered } from "./focusing";
 import { waysOut } from "./leaving";
 import { t } from "./locales";
+import { FOCUS_KEY } from "./ui/Focusing";
 import { FIND_KEY } from "./ui/finding";
 import type { Choice } from "./ui/Menu";
 import { shortcut } from "./ui/macKeys";
@@ -96,6 +98,14 @@ export function actions(a: Acting): Pickable[] {
             label: t("paletteWhole"),
             keys: WHOLE_KEY,
             onPick: () => window.dispatchEvent(new CustomEvent(WHOLE_ASKED)),
+          },
+          {
+            key: "focus",
+            icon: "◻",
+            label: t(focused() ? "focusOff" : "focusOn"),
+            off: !focusOffered(),
+            keys: FOCUS_KEY,
+            onPick: () => window.dispatchEvent(new CustomEvent(FOCUS_ASKED)),
           },
           ...waysOut(false),
         ])

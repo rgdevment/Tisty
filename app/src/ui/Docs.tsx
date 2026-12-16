@@ -74,6 +74,7 @@ import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
 import { civilDay, type Dated, dayIn, longDay, shownDay } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
+import { Focused, useFocusMode } from "./Focusing";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
 import Modal from "./Modal";
@@ -252,6 +253,7 @@ export default function Docs({
   const [pdfAsked, setPdfAsked] = useState(false);
   const [stamping, setStamping] = useState<Stamping>(STAMPING);
   const drawn = useRef<Window | null>(null);
+  const [pageNow, setPageNow] = useState<Document | null>(null);
   const putting = useRef<((page: Filed) => boolean) | null>(null);
   const paged = useRef(onPaging);
   paged.current = onPaging;
@@ -696,6 +698,7 @@ export default function Docs({
   const noted = Boolean(open) && notedIn(body);
   const brainstorm = noted && brainstormIn(body);
   const onNotes = noted && (brainstorm || inEditor !== open?.file);
+  const focused = useFocusMode(Boolean(open) && !onNotes && !inDiary);
   const laid = useMemo(() => laidIn(body), [body]);
   const design = above ? (aboveWears ?? "tisty") : laid.design;
   const leaf =
@@ -710,7 +713,8 @@ export default function Docs({
     if (fits && shown === true) setShown(null);
   }, [fits, shown]);
 
-  const beside = Boolean(open) && !onNotes && !inDiary && !agentShown && (shown ?? fits);
+  const beside =
+    Boolean(open) && !onNotes && !inDiary && !agentShown && !focused && (shown ?? fits);
   const forced = Math.max(least, Math.min(least + ASIDE_ROOM, room - RAIL - GUTTER));
   const need = !open ? 0 : beside ? (fits ? least + ASIDE_ROOM : forced) : least;
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
@@ -967,7 +971,7 @@ export default function Docs({
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      {open && !beside && !onNotes && !inDiary && !agentShown && (
+      {open && !beside && !onNotes && !inDiary && !agentShown && !focused && (
         <button
           type="button"
           onClick={() => setShown(true)}
@@ -1046,6 +1050,7 @@ export default function Docs({
                   design={design}
                   onPage={(page) => {
                     drawn.current = page;
+                    setPageNow(page?.document ?? null);
                   }}
                   file={open.file}
                   place={place}
@@ -1320,6 +1325,7 @@ export default function Docs({
           </div>
         )}
       </div>
+      {open && <Focused body={body} page={pageNow} />}
       {seeing && (
         <div className="absolute inset-0 z-40 flex flex-col bg-veil">
           <div className={`flex h-9 shrink-0 items-center gap-2 pl-3 ${clearOfChrome}`}>
