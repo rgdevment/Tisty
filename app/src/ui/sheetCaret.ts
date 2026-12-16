@@ -44,13 +44,15 @@ export const caretLaid = (
   file: string | undefined,
   page: Document,
   hands: PageWriting,
-  length: number,
+  text: string,
 ): boolean => {
   const wished = wish.current;
   if (!wished || wished.file !== file) return false;
   wish.current = null;
+  // A page with no words yet waits at its title, where its first keys are laid.
+  if (!text.trim()) return false;
   page.defaultView?.focus();
-  hands.placeAt(Math.min(wished.at, length));
+  hands.placeAt(Math.min(wished.at, text.length));
   return true;
 };
 

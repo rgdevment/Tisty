@@ -10,6 +10,8 @@ export const wordsBack = () => {
 export const keysAdrift = (room: Element | null, page: Window | null): boolean => {
   const at = document.activeElement;
   if (!at || at === document.body || at === document.documentElement || at === room) return true;
+  // The window's own buttons only hide or shrink it, so the keys they hold belong to the words.
+  if (at.closest("[data-chrome]")) return true;
   return Boolean(page && at === page.frameElement && !page.document.hasFocus());
 };
 

@@ -1147,7 +1147,7 @@ export default function Sheet(props: Readonly<Props>) {
       hands: writtenOn(page, { ...pageHands, turns, settle, ours }),
     };
     pageWriter.current.hands.drawn();
-    if (caretLaid(caretWish, file, page, pageWriter.current.hands, latest.current.length)) {
+    if (caretLaid(caretWish, file, page, pageWriter.current.hands, latest.current)) {
       putting.current = -1;
       return;
     }
