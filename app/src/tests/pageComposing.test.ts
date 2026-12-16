@@ -131,6 +131,17 @@ describe("a letter written with a dead key", () => {
     expect(marked.data).toContain("´");
     composing("compositionend", "é");
     expect(text()).toContain("Queé");
+    await vi.waitFor(() => expect(near).toHaveBeenCalledTimes(2));
+    expect(marked.isConnected && marked.data).toContain("´");
+    answer({
+      count: 2,
+      sum: summed([0, 6]),
+      from: 1,
+      to: 2,
+      html: '<p data-at="8-17"><span data-src="8-17">Queé tal</span></p>',
+      heads: null,
+      whole: false,
+    });
     await vi.waitFor(() => expect(marked.isConnected && marked.data.includes("´")).toBe(false));
   });
 });
@@ -238,6 +249,59 @@ describe("compositions chained one right after the other", () => {
       composing("compositionend", "");
       await vi.advanceTimersByTimeAsync(100);
       await vi.waitFor(() => expect(line().data).toBe("Que tal"));
+    } finally {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    }
+  });
+});
+
+describe("a drawing older than the syllables an input method wrote since", () => {
+  const syllable = (said: string) => {
+    const node = words();
+    composing("compositionstart", "");
+    asked("insertCompositionText", said, true);
+    node.appendData(said);
+    document.getSelection()?.collapse(node, node.length);
+    composing("compositionend", said);
+  };
+  const drawn = (said: string, end: number): PlacedNear => ({
+    count: 2,
+    sum: summed([0, 6]),
+    from: 1,
+    to: 2,
+    html: `<p data-at="8-${end}"><span data-src="8-${end}">${said}</span></p>`,
+    heads: null,
+    whole: false,
+  });
+
+  it("leaves them and the caret after them, and the next drawing lays them all", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      const answers: ((one: PlacedNear) => void)[] = [];
+      const near = vi.fn(
+        () =>
+          new Promise<PlacedNear>((done) => {
+            answers.push(done);
+          }),
+      );
+      const text = opened(near as unknown as Hands["near"]);
+      caretAfter("tal");
+      const line = words();
+      syllable("가");
+      await vi.waitFor(() => expect(near).toHaveBeenCalledTimes(1));
+      syllable("나");
+      answers[0](drawn("Qu tal가", 17));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(line.isConnected && line.data).toBe("Qu tal가나");
+      expect(document.getSelection()?.anchorNode).toBe(line);
+      expect(document.getSelection()?.anchorOffset).toBe(line.length);
+      await vi.waitFor(() => expect(near).toHaveBeenCalledTimes(2));
+      answers[1](drawn("Qu tal가나", 20));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(text()).toBe("# Hola\n\nQu tal가나\n");
+      expect(document.querySelector(".page > p")?.getAttribute("data-at")).toBe("8-20");
+      expect(document.getSelection()?.anchorNode?.textContent).toBe("Qu tal가나");
+      expect(document.getSelection()?.anchorOffset).toBe("Qu tal가나".length);
     } finally {
       vi.useFakeTimers({ shouldAdvanceTime: true });
     }
