@@ -92,7 +92,7 @@ import { sizedPapers } from "./sizedPapers";
 import { useSlashAsks } from "./slashAsks";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
-import { runFrom } from "./tails";
+import { tailless } from "./tails";
 import { cardFor, useAgentShelf } from "./useAgentCard";
 import { useAgentDoc } from "./useAgentDoc";
 import { useEarlier } from "./useEarlier";
@@ -101,12 +101,10 @@ import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
 import { useToldAbove } from "./useToldAbove";
 import { clearOfChrome } from "./WindowChrome";
-import { useWholeKeys } from "./wholeKeys";
+import { useKeptNow, useWholeKeys } from "./wholeKeys";
 
 const GUTTER = 8;
-
 const READABLE = 520;
-
 const NONE: string[] = [];
 
 interface Props {
@@ -136,15 +134,8 @@ interface Props {
   visit?: object;
 }
 
-const tailless = (said: string): string => {
-  const even = said.replace(/\r\n/g, "\n");
-  return even.slice(0, runFrom(even, "\n"));
-};
-
 const NO_TAGS: readonly string[] = [];
-
 const LANDING_MS = 3000;
-
 const NOTES_ROOM = { maxWidth: "95%" };
 const FREE_ROOM = {};
 
@@ -436,8 +427,7 @@ export default function Docs({
       .then(() => Promise.all([opening(wanted.file), sheetLoaded()]))
       .then(([{ body: text, print, left, base }, ready]) => {
         if (turn.current !== mine) return;
-        // Somebody typed while this was in flight: reading it back over them would lose the
-        // words and drop the caret at the end.
+        // Somebody typed while this was in flight: reading it back over them would lose the words and drop the caret at the end.
         if (typed.current !== wrote_at) return;
         const last = lastRead.current.get(wanted.file);
         const changed = !left && last !== undefined && tailless(last.text) !== tailless(text);
@@ -574,7 +564,9 @@ export default function Docs({
     if (inDiary && !Diary) void diaryLoaded().then((ready) => setDiary(() => ready));
   }, [inDiary, Diary]);
 
-  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !bolted);
+  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !bolted, !bolted);
+  // Ctrl+S keeps what is written at once, and the foot of the page says so for a moment.
+  const keptNow = useKeptNow(flush);
   const stood = useRef(new Map<string, number>());
   const from = useRef<{ doc: string; page: string } | null>(null);
   const seek = own?.file ? stood.current.get(own.file) : undefined;
@@ -1210,11 +1202,13 @@ export default function Docs({
           style={wall}
           saving={saving}
           said={
-            brimming
-              ? fill("docBrimming", weighed(body.length))
-              : packed > MANY
-                ? fill("docCrowded", String(packed))
-                : ""
+            keptNow && open && !clashed && heldOpen !== open.file && !stalledOn(open.file)
+              ? t("docKeptNow")
+              : brimming
+                ? fill("docBrimming", weighed(body.length))
+                : packed > MANY
+                  ? fill("docCrowded", String(packed))
+                  : ""
           }
         />
         {open && !clashed && heldOpen === open.file ? (
