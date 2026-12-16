@@ -3,12 +3,20 @@ import "tisty-editor/tokens.css";
 import "/src/index.css";
 import { createElement, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { t } from "/src/locales";
 
 const BRIDGED = new Set(["doc_placed", "doc_drawn", "doc_placed_near"]);
 const DRAWN = new Set(["doc_placed", "doc_drawn"]);
 
 const errors: string[] = [];
 const told: string[] = [];
+// The notices the page gives on purpose, which the window shows in a bar of its own.
+const NOTICES = () => [t("headingIsSection")];
+const shown = (notice: string) => {
+  const bar = document.createElement("output");
+  bar.textContent = notice;
+  document.body.append(bar);
+};
 const noted = (where: string) => (event: ErrorEvent | PromiseRejectionEvent) => {
   const why = "reason" in event ? event.reason : (event.error ?? event.message);
   errors.push(`${where}: ${why?.stack ?? why}`);
@@ -69,8 +77,11 @@ const Held = ({ doc, inline, file }: Held) => {
       text = next;
       setValue(next);
     },
-    onFail: (problem: unknown) =>
-      errors.push(`sheet: ${problem instanceof Error ? problem.message : JSON.stringify(problem)}`),
+    onFail: (problem: unknown) => {
+      // A notice the page gives on purpose is shown, as the window shows it, and is no error.
+      if (typeof problem === "string" && NOTICES().includes(problem)) return shown(problem);
+      errors.push(`sheet: ${problem instanceof Error ? problem.message : JSON.stringify(problem)}`);
+    },
   });
 };
 
@@ -79,6 +90,7 @@ const open = async (doc: string, inline = false) => {
   document.getElementById("root")?.replaceChildren();
   errors.length = 0;
   told.length = 0;
+  for (const one of document.querySelectorAll("body > output")) one.remove();
   text = doc;
   count += 1;
   const holder = document.createElement("div");
