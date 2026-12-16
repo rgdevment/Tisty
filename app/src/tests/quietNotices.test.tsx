@@ -71,4 +71,11 @@ describe("a notice of lost work", () => {
     fireEvent.click(screen.getByRole("button", { name: t("close") }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps clear of the sidebar and the window's buttons", () => {
+    render(<Loss said="Not saved" onClose={() => {}} />);
+    const band = screen.getByRole("alert").parentElement as HTMLElement;
+    expect(band.style.left).toContain("--tisty-side");
+    expect(band.style.right).toBe("132px");
+  });
 });

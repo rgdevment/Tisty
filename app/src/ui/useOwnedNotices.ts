@@ -13,6 +13,8 @@ interface Owning {
 export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, shownFile }: Owning) {
   const raised = useRef(new Map<string, string>());
   const unsaved = useRef(new Map<string, string>());
+  // Another document still failing with the same words keeps the notice up: hiding it would hide a real loss.
+  const stillUnsaved = (said: string) => [...unsaved.current.values()].includes(said);
   const onError = useCallback(
     (problem: unknown) => {
       const said = typeof problem === "string" ? problem : saidPlainly(problem);
@@ -33,7 +35,7 @@ export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, shownFile }: 
       const said = unsaved.current.get(id);
       if (said === undefined) return;
       unsaved.current.delete(id);
-      onQuiet?.(said);
+      if (!stillUnsaved(said)) onQuiet?.(said);
     },
     [onQuiet],
   );
@@ -41,7 +43,7 @@ export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, shownFile }: 
     for (const [said, file] of raised.current) {
       if (file === shownFile) continue;
       raised.current.delete(said);
-      onQuiet?.(said);
+      if (!stillUnsaved(said)) onQuiet?.(said);
     }
   }, [shownFile, onQuiet]);
   return { onError, onUnsaved, onSaved };

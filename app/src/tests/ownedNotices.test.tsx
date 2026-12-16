@@ -80,6 +80,19 @@ describe("a notice about a save", () => {
     expect(tell).toHaveBeenCalledWith("Not saved");
   });
 
+  it("stays while another document still fails with the same words", () => {
+    const { result, rerender, onQuiet } = setup({ shownFile: "a.md", onScreen: "a.md" });
+    act(() => result.current.onUnsaved("a.md", "Disk full"));
+    act(() => result.current.onUnsaved("b.md", "Disk full"));
+    act(() => result.current.onSaved("a.md"));
+    expect(onQuiet).not.toHaveBeenCalled();
+    act(() => result.current.onError("Disk full"));
+    rerender({ shownFile: "c.md" });
+    expect(onQuiet).not.toHaveBeenCalled();
+    act(() => result.current.onSaved("b.md"));
+    expect(onQuiet).toHaveBeenCalledWith("Disk full");
+  });
+
   it("is not hushed by a save that had nothing to hush", () => {
     const { result, onQuiet } = setup({ shownFile: "a.md", onScreen: "a.md" });
     act(() => result.current.onSaved("a.md"));

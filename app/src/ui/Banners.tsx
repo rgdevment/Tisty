@@ -85,24 +85,29 @@ export function Alarm({
 
 // Only what can lose work stands red at the top, in the window's own band above the page.
 export function Loss({ said, onClose }: { said: string; onClose: () => void }) {
+  // Its band runs between the sidebar and the window's buttons, so it never covers what is used.
   return (
     <div
-      role="alert"
-      data-notice=""
-      onMouseDown={keepsWords}
-      className="fixed top-1 left-1/2 z-[60] flex w-max max-w-[min(640px,60vw)] -translate-x-1/2 items-center gap-2 rounded-md bg-urgent/10 px-2.5 py-1 text-[11.5px] leading-snug text-urgent"
+      className="pointer-events-none fixed top-1 z-[60] flex justify-center"
+      style={{ left: "calc(var(--tisty-side-live, var(--tisty-side, 0px)) + 8px)", right: 132 }}
     >
-      <span title={said} className="line-clamp-2 min-w-0 select-text">
-        {said}
-      </span>
-      <button
-        type="button"
-        aria-label={t("close")}
-        onClick={onClose}
-        className="-mr-1 shrink-0 rounded-md px-1 hover:bg-urgent/15"
+      <div
+        role="alert"
+        data-notice=""
+        className="pointer-events-auto flex max-w-[640px] min-w-0 items-center gap-2 rounded-md bg-urgent/10 px-2.5 py-1 text-[11.5px] leading-snug text-urgent"
       >
-        ✕
-      </button>
+        <span title={said} className="line-clamp-2 min-w-0 select-text">
+          {said}
+        </span>
+        <button
+          type="button"
+          aria-label={t("close")}
+          onClick={onClose}
+          className="-mr-1 shrink-0 rounded-md px-1 hover:bg-urgent/15"
+        >
+          ✕
+        </button>
+      </div>
     </div>
   );
 }
