@@ -160,6 +160,11 @@ const writtenIn = (page: Document) => {
     near: (...asked) => drawing(heldBack(docPlacedNear(...asked))),
     dressed: () => {},
     translated: (_html, plain) => Promise.resolve(plain),
+    // The bench's core answers only drawings: pasted words land as they came, as when the core cannot translate them.
+    translator: {
+      fromHtml: () => Promise.reject(new Error("the bench's core translates no html")),
+      fromText: () => Promise.resolve(null),
+    },
     ask: () => {},
     blocks: () => {},
     acts: () => {},
@@ -218,7 +223,14 @@ const consistent = async () => {
   fresh.innerHTML = await docPlaced(text);
   const shown = places(sheet);
   const drawn = places(fresh.content);
-  return shown === drawn ? "ok" : `the page shows [${shown}] but the text draws [${drawn}]`;
+  if (shown === drawn) return "ok";
+  // A page that never catches up says how it ends and what is still on its way, so a flake on CI tells which step fell.
+  const tail = [...sheet.children]
+    .slice(-2)
+    .map((one) => one.outerHTML.replace(/\s+/g, " ").slice(0, 240))
+    .join(" | ");
+  const left = `${awaited} drawings on their way, ${answersHeld?.length ?? 0} held`;
+  return `the page shows [${shown}] but the text draws [${drawn}]; it ends ${tail}; ${left}; the text ends ${JSON.stringify(text.slice(-24))}`;
 };
 
 const CONTAINERS = "details[data-at], blockquote[data-callout][data-at]";
@@ -246,6 +258,7 @@ Object.assign(window, {
     colonsDrawn,
     drawn: () => awaited === 0,
     text: () => text,
+    caret: () => writer?.caretAt() ?? null,
     shown: () => frame?.contentDocument?.querySelector<HTMLElement>(".page")?.innerText ?? "",
     errors: () => [...errors],
     heard: () => [...heard],

@@ -1,8 +1,9 @@
 import { byteFrom, type Reckoned, unitFrom } from "../placing";
 import { blankAt, changeOf, lineEnd, lineStart, pastFeeds, type Span } from "./pageEdits";
+import { fencedAt } from "./pageFences";
 import { foldReached } from "./pageFolds";
 import { closing, opening } from "./pageLists";
-import { balanced, wordsFrom } from "./pageMarks";
+import { balanced, foldsShut, wordsFrom } from "./pageMarks";
 import { carriedOf, mended } from "./pageMends";
 import {
   atGhost,
@@ -35,20 +36,6 @@ import { choiceKept, type Kept, keptUnlaid, type Point, type Writer } from "./pa
 export type Caret = ReturnType<typeof caretOn>;
 
 export type Taken = ReturnType<Caret["taken"]>;
-
-const FENCE = /^[ \t]*(?:>[ \t]?)*[ \t]*(`{3,}|~{3,})(.*)$/;
-
-// Inside a fenced block blank lines are the code's own, so the lines before a place tell whether it is fenced.
-const fencedAt = (text: string, at: number) => {
-  let open: string | null = null;
-  for (const line of text.slice(0, lineStart(text, at)).split("\n")) {
-    const [, fence, rest] = FENCE.exec(line.replace(/\r$/, "")) ?? [];
-    if (!fence) continue;
-    if (open === null) open = fence;
-    else if (fence[0] === open[0] && fence.length >= open.length && !rest?.trim()) open = null;
-  }
-  return open !== null;
-};
 
 // Whole lines taken away take the blank line that parted them from the next block too, or from the one before at the end.
 const linesWhole = (text: string, span: Span): Span => {
@@ -235,7 +222,7 @@ export const caretOn = (writer: Writer) => {
     const choice = takenFrom();
     if (!choice || choice.span.from >= choice.span.to) return null;
     const text = hands.text();
-    const span = balanced(text, choice.span);
+    const span = foldsShut(text, balanced(text, choice.span));
     const { mend } = choice;
     const left = mend ? mended(text, { ...span, insert: "" }, mend).insert : "";
     return { ...span, carried: carriedOf(text, span, mend), left };
