@@ -97,7 +97,7 @@ import { useSlashAsks } from "./slashAsks";
 import { SweepLine } from "./sweepLine";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
-import { tailless } from "./tails";
+import { sameTailless } from "./tails";
 import { cardFor, useAgentShelf } from "./useAgentCard";
 import { useAgentDoc } from "./useAgentDoc";
 import { useEarlier } from "./useEarlier";
@@ -422,7 +422,7 @@ export default function Docs({
         // Somebody typed while this was in flight: reading it back over them would lose the words and drop the caret.
         if (typed.current !== wrote_at) return;
         const last = lastRead.current.get(wanted.file);
-        const changed = !left && last !== undefined && tailless(last.text) !== tailless(text);
+        const changed = !left && last !== undefined && !sameTailless(last.text, text);
         const own = changed && ownSince(wanted.file, last.print, print);
         const astir = changed && !own;
         if (changed || before !== wanted.file) {
@@ -486,7 +486,7 @@ export default function Docs({
     setBody(text);
     shaped.current = text;
     const last = busy(open.file) ? undefined : lastRead.current.get(open.file);
-    const back = last !== undefined && !last.unwoven && tailless(last.text) === tailless(text);
+    const back = last !== undefined && !last.unwoven && sameTailless(last.text, text);
     if (back) {
       // A chapter moved and moved back inside the beat would otherwise be written in the order it passed through.
       setWaiting(false);
@@ -631,8 +631,8 @@ export default function Docs({
   const spoken = tongues.length > 0 && (
     <Tongues tongues={tongues} here={(above ?? own)?.id ?? ""} onOpen={toTongue} />
   );
-  const told = useMemo(() => (pages.length > 0 ? namesIn(body) : NONE), [body, pages.length]);
   const named = useMemo(() => namesIn(body), [body]);
+  const told = pages.length > 0 ? named : NONE;
   // A card says what its document is now: new words, a rename, an archive, a deletion or a new page draws it again.
   const docsHeard = useMemo(
     () =>
