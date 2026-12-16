@@ -2,7 +2,7 @@ import { byteFrom, type Reckoned, unitFrom } from "../placing";
 import { blankAt, changeOf, lineEnd, lineStart, pastFeeds, type Span } from "./pageEdits";
 import { foldReached } from "./pageFolds";
 import { closing, opening } from "./pageLists";
-import { balanced, wordsFrom } from "./pageMarks";
+import { balanced, foldsShut, wordsFrom } from "./pageMarks";
 import { carriedOf, mended } from "./pageMends";
 import {
   atGhost,
@@ -235,7 +235,7 @@ export const caretOn = (writer: Writer) => {
     const choice = takenFrom();
     if (!choice || choice.span.from >= choice.span.to) return null;
     const text = hands.text();
-    const span = balanced(text, choice.span);
+    const span = foldsShut(text, balanced(text, choice.span));
     const { mend } = choice;
     const left = mend ? mended(text, { ...span, insert: "" }, mend).insert : "";
     return { ...span, carried: carriedOf(text, span, mend), left };
