@@ -51,7 +51,7 @@ export default function Cheer({ task, onUndo, onDismiss }: Props) {
             {fill("cheerKept", task.title)}
           </span>
           {letGo && (
-            <span title={letGo} className="block truncate text-[11.5px] text-faint">
+            <span title={letGo} className="line-clamp-2 text-[11.5px] text-faint">
               {letGo}
             </span>
           )}
