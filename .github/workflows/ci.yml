@@ -4,13 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   # A pull request's run created after its merge carries main's ref, and would cancel main's own run.
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # A run by hand gets a group of its own, so it never cancels a push run on main that the release waits for.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -239,43 +241,18 @@ jobs:
         run: node scripts/light-viewer.mjs
 
   engines:
-    name: the page in WebKit and Chromium / ${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
+    name: the page in WebKit and Chromium / ${{ matrix.part }}
     needs: changes
     if: needs.changes.outputs.engines == 'true'
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
-          # It runs in four slices at once, each well inside the limit; app/scripts/engines/shard.test.mjs holds the set whole.
-          - part: same
-            shard: "1/4"
-            os: macos-latest
-            cache: workspace-macOS
-          - part: same
-            shard: "2/4"
-            os: macos-latest
-            cache: workspace-macOS
-          - part: same
-            shard: "3/4"
-            os: macos-latest
-            cache: workspace-macOS
-          - part: same
-            shard: "4/4"
-            os: macos-latest
-            cache: workspace-macOS
-          - part: paper
-            os: macos-latest
-            cache: workspace-macOS
           - part: paced
-            os: ubuntu-24.04
-            cache: crates-on-linux
           # The same keys inside the real Docs window, held to this runner's baseline in app/scripts/engines/pace-baseline.json.
           - part: windowed
-            os: ubuntu-24.04
-            cache: crates-on-linux
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -286,7 +263,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: v1-rust
-          shared-key: ${{ matrix.cache }}
+          shared-key: crates-on-linux
           save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -294,13 +271,9 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} webkit chromium
+      - run: npx playwright install --with-deps webkit chromium
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
-      - if: matrix.shard
-        run: node app/scripts/engines.mjs --shard ${{ matrix.shard }}
-      - if: matrix.part == 'paper'
-        run: node app/scripts/engines-paper.mjs
       - if: matrix.part == 'paced'
         run: node app/scripts/engines-pace.mjs
       - if: matrix.part == 'paced'
@@ -316,21 +289,39 @@ jobs:
       - if: matrix.part == 'windowed'
         run: node app/scripts/engines-pace.mjs --docs
 
+  # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
+  # A macOS runner can keep a pull request waiting for hours, so macOS runs on main and by hand, and the release requires it.
   engines-mac:
-    name: the page in WebKit and Chromium / macos native ${{ matrix.shard || matrix.part }}
+    name: the page in WebKit and Chromium / ${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
     needs: changes
-    if: needs.changes.outputs.window_native == 'true'
+    if: >-
+      github.event_name != 'pull_request'
+      && (needs.changes.outputs.engines == 'true' || needs.changes.outputs.window_native == 'true')
     runs-on: macos-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        # Each part of the bank runs in four slices at once; app/scripts/engines/shard.test.mjs holds each set whole.
         include:
-          - shard: "1/4"
-          - shard: "2/4"
-          - shard: "3/4"
-          - shard: "4/4"
-          - part: fuzz
+          - part: same
+            shard: "1/4"
+          - part: same
+            shard: "2/4"
+          - part: same
+            shard: "3/4"
+          - part: same
+            shard: "4/4"
+          - part: paper
+          - part: macos native
+            shard: "1/4"
+          - part: macos native
+            shard: "2/4"
+          - part: macos native
+            shard: "3/4"
+          - part: macos native
+            shard: "4/4"
+          - part: macos native fuzz
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -353,8 +344,10 @@ jobs:
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.shard
-        run: node app/scripts/engines.mjs --native --shard ${{ matrix.shard }}
-      - if: matrix.part == 'fuzz'
+        run: node app/scripts/engines.mjs ${{ matrix.part == 'macos native' && '--native' || '' }} --shard ${{ matrix.shard }}
+      - if: matrix.part == 'paper'
+        run: node app/scripts/engines-paper.mjs
+      - if: matrix.part == 'macos native fuzz'
         run: node app/scripts/engines-fuzz.mjs --native --seeds 8
 
   engines-summed:
@@ -366,6 +359,7 @@ jobs:
     steps:
       - name: Every part ran in both engines, or the branch never touched the window
         env:
+          EVENT: ${{ github.event_name }}
           LOOKED: ${{ needs.changes.result }}
           ENGINES: ${{ needs.changes.outputs.engines }}
           NATIVE: ${{ needs.changes.outputs.window_native }}
@@ -375,8 +369,14 @@ jobs:
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           [ "$RESULT" = "success" ] || { [ "$ENGINES" = "false" ] && [ "$RESULT" = "skipped" ]; } \
             || { echo "::error::the page in WebKit and Chromium ended as $RESULT"; exit 1; }
-          [ "$MAC" = "success" ] || { [ "$NATIVE" = "false" ] && [ "$MAC" = "skipped" ]; } \
-            || { echo "::error::the macOS native engine check ended as $MAC"; exit 1; }
+          if [ "$EVENT" = "pull_request" ]; then
+            [ "$MAC" = "skipped" ] || [ "$MAC" = "success" ] \
+              || { echo "::error::the page in WebKit and Chromium on macOS ended as $MAC"; exit 1; }
+            [ "$MAC" = "success" ] || echo "::notice::macOS runs once this lands on main, and the release requires it"
+          else
+            [ "$MAC" = "success" ] || { [ "$ENGINES" = "false" ] && [ "$NATIVE" = "false" ] && [ "$MAC" = "skipped" ]; } \
+              || { echo "::error::the page in WebKit and Chromium on macOS ended as $MAC"; exit 1; }
+          fi
 
   engines-edge:
     name: the page writes as it should in Edge on Windows

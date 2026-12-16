@@ -54,17 +54,21 @@ test("every job that shards engines.mjs in CI runs each of its shards", () => {
       assert.match(step.run, /--shard \$\{\{ matrix\.shard \}\}/, `${id} runs its shard from the matrix`);
       assert.equal(step.if, "matrix.shard", `${id} runs engines.mjs on each leg that has a shard, and only there`);
     }
-    const shards = (job.strategy?.matrix?.include ?? [])
-      .filter((leg) => leg.shard !== undefined)
-      .map((leg) => shardAsked(["--shard", String(leg.shard)]));
-    assert.ok(shards.length > 0, `${id} has no leg with a shard`);
-    const total = shards[0].total;
-    assert.ok(shards.every((one) => one.total === total), `${id} counts its shards one way`);
-    assert.deepEqual(
-      shards.map(({ index }) => index).sort((a, b) => a - b),
-      Array.from({ length: total }, (_, at) => at + 1),
-      `${id} runs each of its ${total} shards once`,
+    const parts = Map.groupBy(
+      (job.strategy?.matrix?.include ?? []).filter((leg) => leg.shard !== undefined),
+      (leg) => leg.part ?? "",
     );
+    assert.ok(parts.size > 0, `${id} has no leg with a shard`);
+    for (const [part, legs] of parts) {
+      const shards = legs.map((leg) => shardAsked(["--shard", String(leg.shard)]));
+      const total = shards[0].total;
+      assert.ok(shards.every((one) => one.total === total), `${id} ${part} counts its shards one way`);
+      assert.deepEqual(
+        shards.map(({ index }) => index).sort((a, b) => a - b),
+        Array.from({ length: total }, (_, at) => at + 1),
+        `${id} ${part} runs each of its ${total} shards once`,
+      );
+    }
     assert.equal(job.strategy["fail-fast"], false, `${id} lets every shard finish`);
   }
   assert.ok(sharded > 0, "no job in CI shards engines.mjs: this test no longer knows what to look for");
