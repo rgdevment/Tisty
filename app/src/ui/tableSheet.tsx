@@ -57,6 +57,10 @@ type Ways = {
 // The types written by picking from a list or a calendar rather than typing in the cell.
 const PICKED = new Set(["date", "select", "tags", "link"]);
 
+// What a table only read answers: its order and its filters, shown on screen and never written.
+const SEEN_ACTS = new Set<TableWent["act"]>(["sort", "unsort", "unfilter", "column"]);
+const SEEN_CHOICES = new Set(["up", "down", "filter"]);
+
 type Place = { readonly nth: number; readonly row: number; readonly column: number };
 
 type Started = Seated & {
@@ -102,6 +106,7 @@ export const useTables = (
   ways: Ways,
 ): {
   onTable: (asked: TableWent) => void;
+  onView: (asked: TableWent) => void;
   menu: ReactNode;
   freshAt: (byte: number) => void;
   busy: () => boolean;
@@ -540,12 +545,18 @@ export const useTables = (
     if (turned > 0) relay.current();
   }, [turned]);
 
+  // A cell saved while the menu stood redraws the table, so its place is read again as the choice is made.
+  const placeNow = (nth: number, was: [number, number]): [number, number] => {
+    const page = said.current.page();
+    return (fresh() && page && tablePlace(page, nth)) || was;
+  };
+
   const rowChoices = (asked: TableWent, nth: number): Choice[] => {
     const page = said.current.page();
     const rows = page ? rowsCount(page, nth) : 0;
     const moved = (to: number) => () => {
       viewing(nth, (one) => ({ ...one, sort: undefined }));
-      edited(asked.at, [{ kind: "rowMove", from: asked.row, to }]);
+      edited(placeNow(nth, asked.at), [{ kind: "rowMove", from: asked.row, to }]);
     };
     return [
       {
@@ -568,7 +579,7 @@ export const useTables = (
         key: "copy",
         label: t("tableRowCopy"),
         icon: "⧉",
-        onPick: () => edited(asked.at, [{ kind: "rowCopy", row: asked.row }]),
+        onPick: () => edited(placeNow(nth, asked.at), [{ kind: "rowCopy", row: asked.row }]),
       },
       {
         key: "remove",
@@ -576,7 +587,7 @@ export const useTables = (
         icon: "✕",
         danger: true,
         apart: true,
-        onPick: () => edited(asked.at, [{ kind: "rowRemove", row: asked.row }]),
+        onPick: () => edited(placeNow(nth, asked.at), [{ kind: "rowRemove", row: asked.row }]),
       },
     ];
   };
@@ -620,7 +631,7 @@ export const useTables = (
         asking: () => filtering(nth, column, name),
         // A new type reads its cells anew, so a filter made for the old one goes.
         retype: (words) =>
-          edited(asked.at, [{ kind: "retype", column, words }], null, () => {
+          edited(placeNow(nth, asked.at), [{ kind: "retype", column, words }], null, () => {
             const was = views.current.get(nth);
             if (was)
               views.current.set(nth, {
@@ -631,15 +642,15 @@ export const useTables = (
         rename: () => opened({ nth, row: -1, column }),
         insert: (right) => {
           const at = column + (right ? 1 : 0);
-          edited(asked.at, [{ kind: "columnAdd", at }], null, () =>
+          edited(placeNow(nth, asked.at), [{ kind: "columnAdd", at }], null, () =>
             remapped(nth, (one) => (one >= at ? one + 1 : one)),
           );
         },
         remove: () =>
-          edited(asked.at, [{ kind: "columnRemove", column }], null, () =>
+          edited(placeNow(nth, asked.at), [{ kind: "columnRemove", column }], null, () =>
             remapped(nth, (one) => (one === column ? null : one > column ? one - 1 : one)),
           ),
-        markdown: () => said.current.markdown(asked.at, box),
+        markdown: () => said.current.markdown(placeNow(nth, asked.at), box),
       },
     );
   };
@@ -647,7 +658,8 @@ export const useTables = (
   const sorted = (nth: number, column: number, down: boolean) =>
     viewing(nth, (was) => ({ ...was, sort: { column, down, order: [] } }));
 
-  const onTable = (asked: TableWent) => {
+  const onTable = (asked: TableWent, seenOnly = false) => {
+    if (seenOnly && !SEEN_ACTS.has(asked.act)) return;
     const now = said.current;
     const page = now.page();
     const nth = page ? nthOf(page, asked.at) : -1;
@@ -709,14 +721,18 @@ export const useTables = (
     }
     if (asked.act === "row")
       setMenu({ ...at, label: t("tableRow"), choices: kept(rowChoices(asked, nth)) });
-    if (asked.act === "column")
-      setMenu({ ...at, label: fill("tableColumn", name), choices: kept(columnMenu(asked, nth)) });
+    if (asked.act === "column") {
+      const all = columnMenu(asked, nth);
+      const choices = seenOnly ? all.filter((one) => SEEN_CHOICES.has(one.key)) : all;
+      setMenu({ ...at, label: fill("tableColumn", name), choices: kept(choices) });
+    }
   };
 
   const open = () => Boolean(said.current.page()?.querySelector(".table-input"));
   const busy = () => open() || saving.current > 0;
   return {
     onTable,
+    onView: (asked: TableWent) => onTable(asked, true),
     freshAt: (byte) => {
       born.current = byte;
     },

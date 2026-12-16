@@ -10,7 +10,7 @@ import {
   sourceOf,
   unfolded,
 } from "tisty-editor/read";
-import { widgetsDrawn } from "tisty-sheet";
+import { widgetSourceOf, widgetsDrawn } from "tisty-sheet";
 import { openLink } from "../core";
 import type { Signing } from "../crediting";
 import type { DayAt } from "../diary";
@@ -84,6 +84,7 @@ export type Reaching = {
   readonly onFormat?: (asked: Formatting) => void;
   readonly onMenu?: (asked: Menued) => void;
   readonly onTable?: (asked: TableWent) => void;
+  readonly tablesRead?: boolean;
   readonly onDay?: (at: DayAt) => void;
   readonly onDayKeep?: () => void;
   readonly onDayCancel?: () => void;
@@ -123,7 +124,6 @@ export const fitted = (page: Document, wide?: number, zoom?: number) => {
 };
 
 const STRANGER: Attaching = { more: false };
-const sources = new WeakMap<Element, string>();
 
 export const pictures = (
   page: Document,
@@ -214,9 +214,8 @@ const fetched = (img: HTMLImageElement, at: string, live: () => boolean) => {
 };
 
 export const widgets = (page: Document, reach?: Reaching): Lending[] =>
-  widgetsDrawn(page, { refused: notWidget, lent: lend }, (drawn, figure, source, bar) => {
+  widgetsDrawn(page, { refused: notWidget, lent: lend }, (drawn, figure, _source, bar) => {
     placeCopied(figure, drawn);
-    sources.set(drawn, source);
     if (reach?.onPiece) {
       bar.append(asking(page, "code", t("codeShow")), asking(page, "apart", t("viewApart")));
     }
@@ -318,8 +317,9 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
   if (reach?.onStick) stickable(page);
   if (reach?.onWiden) gripped(page);
   if (reach?.onLanguage) languaged(page);
-  const writable = Boolean(reach?.onTable);
-  if (writable) tabled(page);
+  const tables = Boolean(reach?.onTable);
+  const writable = tables && !reach?.tablesRead;
+  if (tables) tabled(page, writable);
   if (reach?.onDiagram || reach?.onDiagramExport)
     diagramBars(page, { open: Boolean(reach.onDiagram), out: Boolean(reach.onDiagramExport) });
   if (reach?.onPiece) mathBars(page);
@@ -541,7 +541,7 @@ export const answered = (page: Document, asked: Went, reach: Reaching) => {
   if (asked.kind === "apart") {
     const block = placedAt(page, ".page > *", asked.at);
     const drawn = widgetsIn(block)[asked.nth ?? 0];
-    const source = drawn ? sources.get(drawn) : undefined;
+    const source = drawn ? widgetSourceOf(drawn) : undefined;
     if (drawn && source) reach.onPiece?.("widget", widgetPlace(page, drawn), source, false);
   }
 };
@@ -561,7 +561,7 @@ export const nthAt = (page: Document, drawn: string, at: [number, number]) =>
 
 const widgetAt = (page: Document, at: [number, number]) => {
   const drawn = placedAt(page, "figure.widget", at);
-  const source = drawn ? sources.get(drawn) : undefined;
+  const source = drawn ? widgetSourceOf(drawn) : undefined;
   return drawn && source ? { source, place: widgetPlace(page, drawn) } : null;
 };
 

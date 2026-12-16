@@ -64,6 +64,8 @@ import { LivelyBelow, TitleRow, useFrameScroll, type Viewing } from "./liveSheet
 import Menu, { type Choice } from "./Menu";
 import { PASTE_PLAIN } from "./macKeys";
 import { mended as mendedText } from "./mending";
+import type { MenuShown } from "./menuShown";
+import { toldInPassing } from "./noticeFoot";
 import Page from "./Page";
 import { usePageFinder } from "./PageFinder";
 import PastedNotice from "./PastedNotice";
@@ -92,6 +94,7 @@ import Skeleton from "./Skeleton";
 import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
+import { caretPlaced, type Left, pageHeard, useCaretWish, useWordsBackHere } from "./sheetCaret";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { carried, firstInSight } from "./sighted";
 import { spelledAgain } from "./spelledAgain";
@@ -163,26 +166,11 @@ type Props = {
   // Each new count chooses every word: the block being written, or the page as read.
   readonly allAsked?: number;
   readonly dated?: Dated;
+  readonly left?: Left;
 };
 
 // A block named by its first byte in the new words, and where on the window's screen it should stand.
 type Landing = { bytes: number; y: number; turn: number };
-
-type MenuShown = {
-  x: number;
-  y: number;
-  top?: number;
-  right?: number;
-  choices: Choice[];
-  label?: string;
-  find?: string;
-  foot?: string;
-  row?: Choice[];
-  none?: (sought: string) => string;
-  wide?: number;
-  tallest?: number;
-  unpicked?: (sought?: string) => void;
-};
 
 // A fenced block is written from its first line inside; anything else from where it starts.
 const sourceIn = (text: string, at: number) => {
@@ -411,6 +399,7 @@ export default function Sheet(props: Readonly<Props>) {
 
   const wanted = useRef(props.seek);
   const marked = useRef(props.anchor);
+  const caretWish = useCaretWish(file, props.left?.caret);
   const onFile = useRef(file);
   useEffect(() => {
     if (file === onFile.current) return;
@@ -663,7 +652,7 @@ export default function Sheet(props: Readonly<Props>) {
   const reachNow = useRef<() => PageReach | null>(() => null);
   reachNow.current = () => {
     const writer = pageWriter.current?.hands;
-    if (!writer || !onPage) return null;
+    if (!writer || !onPage || reading) return null;
     const sections =
       shown.current?.document.documentElement.classList.contains("untitled") ?? false;
     return reachOf(shown.current, {
@@ -1049,7 +1038,7 @@ export default function Sheet(props: Readonly<Props>) {
       // A cell still open holds words the window would miss, so it is saved first.
       tables.whenIdle(() => piece("table", { at: at[0], nth }));
     },
-    fail: (problem) => said.current.onFail?.(problem),
+    fail: (problem) => toldInPassing(problem, said.current),
     seat: () => seated.current,
     lost,
     aside: () => {
@@ -1142,13 +1131,7 @@ export default function Sheet(props: Readonly<Props>) {
       hands: writtenOn(page, { ...pageHands, turns, settle, ours }),
     };
     pageWriter.current.hands.drawn();
-    // A page with nothing written yet waits at its title, so the first keys after making it are not lost.
-    const slot = page.querySelector<HTMLElement>(".page > h1[data-title]");
-    if (slot && !latest.current.trim() && startedOn.current !== file) {
-      startedOn.current = file;
-      page.defaultView?.focus();
-      pageWriter.current.hands.begin(0, "# ", slot);
-    }
+    caretPlaced(page, pageWriter.current.hands, { caretWish, file, latest, putting, startedOn });
   };
 
   const pictures = usePictures({
@@ -1217,12 +1200,7 @@ export default function Sheet(props: Readonly<Props>) {
     };
   }, [reading, whole, left]);
 
-  // The sheet takes the keys without a caret, so nothing pulls the view to where one would be.
-  useEffect(() => {
-    // A task's page sits under its title and fields, which keep the keys the person is typing in.
-    if (!said.current.inline) room.current?.focus({ preventScroll: true });
-  }, []);
-
+  useWordsBackHere(props.inline, { room, shown, open, pageWriter });
   // A block opened in the other mode keeps that mode's keys, so turning the mode closes it.
   useEffect(() => {
     if (props.shaping !== undefined) left();
@@ -1427,7 +1405,8 @@ export default function Sheet(props: Readonly<Props>) {
           onPart={reading || fixed || !props.onPart ? undefined : parted}
           onCut={reading || !fixed ? undefined : cut}
           onWiden={reading || fixed ? undefined : widen}
-          onTable={reading || fixed ? undefined : tables.onTable}
+          onTable={fixed ? undefined : reading ? tables.onView : tables.onTable}
+          tablesRead={reading}
           onFormat={reading || fixed || !onPage ? undefined : pageFormat}
           onMend={reading || fixed ? undefined : mended}
           onMenu={fixed ? undefined : menued}
@@ -1450,6 +1429,7 @@ export default function Sheet(props: Readonly<Props>) {
             shownDraw.current = drawnWith;
             undrawn.current = Boolean(failed);
             pageWritten(page?.document ?? null);
+            if (page) pageHeard(page.document, () => pageWriter.current, onFile, said);
             said.current.onPage?.(page);
             if (page) setReady(true);
             setTurned((many) => many + 1);

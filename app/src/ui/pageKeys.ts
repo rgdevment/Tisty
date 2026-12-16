@@ -14,6 +14,7 @@ import {
   pageJump,
   pageReach,
 } from "./macKeys";
+import { noticeWaiting } from "./noticeFoot";
 import type { Begun } from "./pageBegun";
 import type { Beside } from "./pageBeside";
 import type { Caret, Taken } from "./pageCaret";
@@ -575,7 +576,8 @@ export const keysOn = (
 
   const outOfSolids = (event: KeyboardEvent) => {
     keptBehind = keptUnlaid(writer.kept);
-    if (composingKey(event) || !onSheet(page, event)) return;
+    // Chosen blocks go whole, so the caret kept unseen among them takes no piece out first.
+    if (composingKey(event) || !onSheet(page, event) || choosing.choosing()) return;
     if (event.key !== "Backspace" && event.key !== "Delete") return;
     const held = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
     if (held || !opensBeforeWhole()) return outOfPieces();
@@ -597,7 +599,12 @@ export const keysOn = (
     if (jump && (loose || onSheet(page, event))) return jumped(event, jump === "start");
     if (!onSheet(page, event)) return;
     if (event.key === "Escape") {
-      if (!event.defaultPrevented && !leftHere() && writer.kept?.lead === undefined)
+      if (
+        !event.defaultPrevented &&
+        !leftHere() &&
+        writer.kept?.lead === undefined &&
+        !noticeWaiting()
+      )
         choosing.choose(event);
       return;
     }
