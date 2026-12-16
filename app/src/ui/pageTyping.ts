@@ -1,9 +1,10 @@
 import { charsAt } from "tisty-editor/read";
+import { t } from "../locales";
 import type { Begun } from "./pageBegun";
 import { blank } from "./pageBlocks";
 import { type Caret, FRONT } from "./pageCaret";
 import { lineEnd, type Span } from "./pageEdits";
-import { fenceJustOpened, fenceNamed, fenceOpened } from "./pageFences";
+import { fencedAt, fenceJustOpened, fenceNamed, fenceOpened } from "./pageFences";
 import type { Formats } from "./pageFormats";
 import { inOneCodeBlock, leftOver } from "./pageInputEdges";
 import { mendedOver, type Putting } from "./pageLaidOver";
@@ -47,6 +48,11 @@ export const typingOn = (
   { put, putOver }: Putting,
 ) => {
   const { page, hands } = writer;
+  let headingTold = false;
+  const headingSaid = () => {
+    if (!headingTold) hands.lost?.(t("headingIsSection"));
+    headingTold = true;
+  };
   let composing: Composing | null = null;
 
   const blankAround = (range: AbstractRange): Span | null => {
@@ -117,11 +123,14 @@ export const typingOn = (
         const from = one.from - (marks[1]?.length ?? 0);
         return put({ from, to: one.from, insert: "" }, from);
       }
-      // On a task's page a heading is a section of its own, so marks typed for one stay words.
+      // On a task's page a heading is a section of its own, so marks typed for one stay words, and the page says why once.
       if (typed === " " && /^#{1,6}$/.test(opened) && sectioned(page)) {
         const from = one.from - opened.length;
+        headingSaid();
         return put({ from, to: one.from, insert: `\\${opened} ` }, one.from + 2);
       }
+      // Its first `#` was kept a word as it was typed, so the space after the marks is when the page says why.
+      if (typed === " " && /^\\#{1,6}$/.test(opened) && sectioned(page)) headingSaid();
       if (formats.carriedKey(text, one, typed)) return;
     }
     writer.carried = null;
@@ -172,14 +181,16 @@ export const typingOn = (
         return;
       }
     }
+    // A key may come before the drawing that shows the fence as code, so the words say whether the line is fenced.
+    const fenced = coded || fencedAt(text, one.from);
     const named =
-      kind === "insertParagraph" && coded && one.from === one.to && fenceNamed(text, one.from);
+      kind === "insertParagraph" && fenced && one.from === one.to && fenceNamed(text, one.from);
     if (named) return put(named.edit, named.caret);
-    if (kind === "insertParagraph" && coded && fenceJustOpened(text, one.from)) return;
-    const at = one.from === one.to && !coded ? closedRun(text, one.from) : one.from;
+    if (kind === "insertParagraph" && fenced && fenceJustOpened(text, one.from)) return;
+    const at = one.from === one.to && !fenced ? closedRun(text, one.from) : one.from;
     const to = Math.max(at, one.to);
-    if (kind === "insertLineBreak" && !coded) return brokenAt(text, at, to, mend);
-    const insert = kind === "insertLineBreak" ? "\n" : parted(text, at, coded);
+    if (kind === "insertLineBreak" && !fenced) return brokenAt(text, at, to, mend);
+    const insert = kind === "insertLineBreak" ? "\n" : parted(text, at, fenced);
     if (!mend) return put({ from: at, to, insert });
     const laid = mendedOver(text, { from: at, to }, insert, mend);
     return put(laid.edit, mend.last ? laid.edit.from + laid.edit.insert.length : laid.caret);
