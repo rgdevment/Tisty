@@ -25,10 +25,10 @@ export const choosingOn = (writer: Writer, caret: Caret, laying: Laying, beside:
   let chosen: { anchor: number; head: number } | null = null;
   let item: Element | null = null;
   // Where the chosen item starts, so the item drawn anew in its place is chosen again.
-  let itemAt: string | null = null;
+  let itemAt: number | null = null;
   const held = (one: Element | null) => {
     item = one;
-    itemAt = one?.getAttribute("data-at")?.split("-")[0] ?? null;
+    itemAt = (one && placeOf(one)?.[0]) ?? null;
   };
 
   const tops = () => {
@@ -42,8 +42,10 @@ export const choosingOn = (writer: Writer, caret: Caret, laying: Laying, beside:
 
   const shown = () => {
     for (const one of page.querySelectorAll(`.${CHOSEN}`)) one.classList.remove(CHOSEN);
-    if (item && !item.isConnected)
-      held(itemAt === null ? null : page.querySelector(`.page li[data-at^="${itemAt}-"]`));
+    if (item && !item.isConnected) {
+      const items = Array.from(page.querySelectorAll(".page li[data-at]"));
+      held(items.find((one) => itemAt !== null && placeOf(one)?.[0] === itemAt) ?? null);
+    }
     if (item) return item.classList.add(CHOSEN);
     const both = ends();
     if (!both) return;
