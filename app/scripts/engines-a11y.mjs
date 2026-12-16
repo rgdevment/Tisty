@@ -52,6 +52,14 @@ const spotOf = async (page, frame, words) => {
   return { x: sheet.x + spot.x, y: sheet.y + spot.y };
 };
 
+const quietBarReady = async (page) => {
+  const frame = await opening(page, SHORT);
+  const spot = await spotOf(page, frame, "palabras");
+  await page.mouse.click(spot.x - 20, spot.y);
+  await page.waitForTimeout(300);
+  return frame;
+};
+
 const STATES = {
   document: async (page) => opening(page, PIECES),
   slashMenu: async (page) => {
@@ -71,6 +79,29 @@ const STATES = {
     await page.waitForTimeout(600);
     return frame;
   },
+  quietBar: async (page) => {
+    const frame = await quietBarReady(page);
+    const box = await (await frame.frameElement()).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y - 10);
+    await page.mouse.move(box.x + box.width / 2 + 2, box.y - 8);
+    await page.waitForSelector("[role='toolbar'][aria-keyshortcuts]", { timeout: 5000 });
+    await page.waitForTimeout(300);
+    return frame;
+  },
+  quietBarFocused: async (page) => {
+    const frame = await quietBarReady(page);
+    await page.keyboard.press("ControlOrMeta+F1");
+    await page.waitForTimeout(500);
+    return frame;
+  },
+  quietBarMenu: async (page) => {
+    const frame = await quietBarReady(page);
+    await page.keyboard.press("ControlOrMeta+F1");
+    await page.waitForTimeout(300);
+    await page.locator("[role='toolbar'] button[aria-haspopup='menu']").click();
+    await page.waitForTimeout(500);
+    return frame;
+  },
   notice: async (page) => {
     const frame = await opening(page, SHORT);
     await page.evaluate(() => window.engines.refuse("documentHeldOpen"));
@@ -88,6 +119,9 @@ const TASK_STATE = async (page) => opening(page, TASK_PAGE, true);
 const STATE_SHOWN = {
   slashMenu: () => Boolean(document.querySelector("[role='menu'], [role='listbox']")),
   floatingBar: () => Boolean(document.querySelector("[role='toolbar']")),
+  quietBar: () => Boolean(document.querySelector("[role='toolbar'][aria-keyshortcuts]")),
+  quietBarFocused: () => Boolean(document.querySelector("[role='toolbar'][aria-keyshortcuts]")?.contains(document.activeElement)),
+  quietBarMenu: () => Boolean(document.querySelector("[role='menu']")),
   notice: () => /another program has this document open|otro programa tiene abierto/i.test(document.body.innerText),
 };
 
