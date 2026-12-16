@@ -54,6 +54,7 @@ pub mod merging;
 pub mod mothers;
 pub mod paging;
 pub mod papers;
+pub mod papers_word;
 pub mod parts;
 pub mod pasting;
 pub mod placing;
