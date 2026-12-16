@@ -10,6 +10,7 @@ import { draggingOn } from "./pageDragging";
 import type { Edit } from "./pageEdits";
 import { formatsOn } from "./pageFormats";
 import { historyOn } from "./pageHistory";
+import { inPlaceOn } from "./pageInPlace";
 import { inputOn } from "./pageInput";
 import { keysOn } from "./pageKeys";
 import { layingOn } from "./pageLaying";
@@ -59,6 +60,18 @@ const SETTLED_MS = 300;
 const EDGE_FIRST = ["keydown", "beforeinput", "compositionstart"] as const;
 
 const LEFT_BEHIND = ["keydown", "mousedown", "compositionstart", "paste", "drop"] as const;
+
+const HELD_STILL = new Set([
+  "Shift",
+  "Control",
+  "Alt",
+  "AltGraph",
+  "Meta",
+  "CapsLock",
+  "Fn",
+  "Tab",
+  "Escape",
+]);
 
 const BESIDE_BEHIND = new Set([
   "Backspace",
@@ -144,6 +157,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     beside.rest();
     beside.besideLine();
     choosing.shown();
+    inPlace.relaid();
     input.caughtUp();
   };
 
@@ -153,9 +167,12 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
   });
   const input = inputOn(writer, caret, laying, history, formats, begun, native);
   const choosing = choosingOn(writer, caret, laying, beside, begun);
+  const inPlace = inPlaceOn(writer, caret, choosing, history.rewrite);
   const keys = keysOn(writer, caret, laying, history, formats, beside, lists, choosing, begun);
   const chooser = (event: KeyboardEvent) => {
-    if (onSheet(page, event) && choosing.keyed(event)) event.stopImmediatePropagation();
+    if (!onSheet(page, event)) return;
+    const acted = inPlace.entered(event) || inPlace.walked(event) || choosing.keyed(event);
+    if (acted) event.stopImmediatePropagation();
   };
   const unchosen = () => choosing.letGo(false);
   const dragging = draggingOn(writer, caret, laying);
@@ -179,6 +196,23 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       return act(...asked);
     };
 
+  // A control drawn away under the keys leaves them on the page's body: the next key finds the words again.
+  let stood: number | null = null;
+  const leaving = (event: Event) => {
+    const from = event.type === "focusout" ? event.target : page.activeElement;
+    if ((from as Element | null)?.matches?.(".page")) stood = caret.caretSpan()?.from ?? stood;
+  };
+  const strayed = (event: KeyboardEvent) => {
+    if (event.target !== page.body && event.target !== page.documentElement) return;
+    if (HELD_STILL.has(event.key) || event.isComposing) return;
+    if (writer.kept && writer.kept.offset < 0) return;
+    const at = caret.caretSpan()?.from ?? stood;
+    page.querySelector<HTMLElement>(".page")?.focus({ preventScroll: true });
+    if (at !== null) caret.placeAt(at);
+  };
+  page.addEventListener("mousedown", leaving, true);
+  page.addEventListener("focusout", leaving, true);
+  page.addEventListener("keydown", strayed, true);
   for (const one of LEFT_BEHIND) page.addEventListener(one, otherInput, true);
   for (const first of EDGE_FIRST) page.addEventListener(first, keys.edgeLaid, true);
   page.addEventListener("mousedown", keys.edgeClicked, true);
@@ -188,6 +222,8 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
   page.addEventListener("compositionend", input.ended);
   page.addEventListener("mousedown", keys.moved);
   page.addEventListener("click", begun.quoted);
+  page.addEventListener("click", inPlace.clicked, true);
+  page.addEventListener("mousedown", inPlace.pressed, true);
   page.addEventListener("dblclick", begun.codeDoubled);
   page.addEventListener("keydown", begun.codeKeyed);
   page.addEventListener("mousedown", keys.ticking);
@@ -314,6 +350,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     stop: () => {
       input.behindDropped();
       clearTimeout(settling);
+      inPlace.stop();
       writer.turns.left = hands.text();
       writer.composing?.end();
       writer.composing = null;
@@ -341,12 +378,17 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       beside.stop();
       page.removeEventListener("mousedown", keys.moved);
       page.removeEventListener("click", begun.quoted);
+      page.removeEventListener("click", inPlace.clicked, true);
+      page.removeEventListener("mousedown", inPlace.pressed, true);
       page.removeEventListener("dblclick", begun.codeDoubled);
       page.removeEventListener("keydown", begun.codeKeyed);
       page.removeEventListener("mousedown", keys.ticking);
       page.removeEventListener("keydown", keys.moved);
       page.removeEventListener("beforeinput", input.asked);
       page.removeEventListener("input", native.written);
+      page.removeEventListener("keydown", strayed, true);
+      page.removeEventListener("mousedown", leaving, true);
+      page.removeEventListener("focusout", leaving, true);
       for (const one of LEFT_BEHIND) page.removeEventListener(one, otherInput, true);
       for (const first of EDGE_FIRST) page.removeEventListener(first, keys.edgeLaid, true);
       page.removeEventListener("mousedown", keys.edgeClicked, true);
