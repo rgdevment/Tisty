@@ -77,6 +77,7 @@ import { PageMore, type Viewing } from "./liveSheet";
 import Notes from "./Notes";
 import { lendFoot, type Notices, useFootSaid, useOwnedNotices } from "./noticeFoot";
 import Picking, { type Picked } from "./Picking";
+import { QuietBar } from "./QuietBar";
 import { Reader, useStill } from "./ReaderMode";
 import Ribbon, { Onward } from "./Ribbon";
 import { ClashBar, SaveLine, StuckBar } from "./SaveBars";
@@ -84,6 +85,7 @@ import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
 import { pageFor } from "./sheets";
 import { sizedPapers } from "./sizedPapers";
 import { useSlashAsks } from "./slashAsks";
+import { SweepLine } from "./sweepLine";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
 import { tailless } from "./tails";
@@ -1035,6 +1037,7 @@ export default function Docs({
         )}
         <SaveLine style={wall} saving={saving} said={keptHere ? t("docKeptNow") : footSaid} />
         <div ref={lendFoot} style={wall} className="mx-auto w-full px-10 empty:hidden" />
+        <SweepLine file={open?.file} />
         {open && !clashed && heldOpen === open.file ? (
           <StuckBar
             style={wall}
@@ -1179,6 +1182,7 @@ export default function Docs({
       </div>
       {open && <Focused body={body} page={pageNow} />}
       {open && <Reader doc={open.file} on={reader} page={pageNow} />}
+      {open && <QuietBar page={pageNow} still={reader} />}
       {pdf.view}
 
       {picked && (
