@@ -299,7 +299,7 @@ const windowed = async () => {
 };
 
 
-const server = await served(WINDOWED ? "docs.tsx" : undefined);
+const server = await served(WINDOWED ? "docsPaced.tsx" : undefined);
 try {
   const size = (doc) => `${Math.round(Buffer.byteLength(doc) / 1024)} KB`;
   const sizes = Object.entries(DOCS).map(([name, doc]) => `${name} ${size(doc)}`).join(", ");
