@@ -170,3 +170,32 @@ fn undoing_the_closing_ops_brings_the_parts_back() {
     assert_eq!(now.tasks[&held.whole].status, Status::Open);
     assert_eq!(now.tasks[&held.parts[0]].part_of, Some(held.whole));
 }
+
+#[test]
+fn a_closing_in_the_window_remembers_the_parts_it_added_there() {
+    let _turn = turn();
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    std::fs::create_dir_all(paths.docs()).unwrap();
+    let mut session = Session::at(paths).unwrap();
+    let whole = Ulid::generate();
+    session
+        .commit(Op::TaskAdd {
+            id: whole,
+            d: TaskAdd::new("move house", "a0"),
+        })
+        .unwrap();
+    for title in ["book the van", "pack the books"] {
+        let (_, ops) = super::super::parts::part_added(&session.state, whole, title).unwrap();
+        session.commit_all(ops).unwrap();
+    }
+
+    super::super::mothers::kept_back(&mut session, whole, Some(Vec::new())).unwrap();
+    let ops = session
+        .state
+        .completing(whole, jiff::Timestamp::now().in_tz("UTC").unwrap());
+    remember(&session.state, whole, &ops);
+    session.commit_all(ops).unwrap();
+
+    assert_eq!(said(whole), ["book the van", "pack the books"]);
+}
