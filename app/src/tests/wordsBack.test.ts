@@ -44,6 +44,17 @@ describe("keys adrift", () => {
     expect(keysAdrift(room, null)).toBe(false);
   });
 
+  it("are adrift when a window button kept the focus after hiding the window", () => {
+    const chrome = document.createElement("div");
+    chrome.dataset.chrome = "";
+    const close = document.createElement("button");
+    chrome.append(close);
+    document.body.append(chrome);
+    close.focus();
+    expect(keysAdrift(null, null)).toBe(true);
+    chrome.remove();
+  });
+
   it("are adrift when the page's frame holds focus but its document does not", () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);

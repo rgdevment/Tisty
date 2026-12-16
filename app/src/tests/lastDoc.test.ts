@@ -97,6 +97,17 @@ describe("opening again on the document left open", () => {
     await waitFor(() => expect(setChosen).toHaveBeenCalledTimes(1));
   });
 
+  it("keeps the place when the list did not come back", async () => {
+    const last = await load({ file: "a.md", caret: 4 });
+    core.docs.mockResolvedValue(null);
+    const setChosen = vi.fn();
+    renderHook(() => last.useLeftDoc(docsChosen, setChosen));
+    await waitFor(() => expect(core.docs).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(setChosen).not.toHaveBeenCalled();
+    expect(last.docLeftOpen()).toBe("a.md");
+  });
+
   it("changes nothing when the document is still listed", async () => {
     const { last, setChosen } = await mounted([{ file: "a.md" }]);
     await waitFor(() => expect(core.docs).toHaveBeenCalled());

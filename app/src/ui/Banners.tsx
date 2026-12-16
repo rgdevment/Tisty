@@ -32,7 +32,6 @@ export function Alarm({
   const line = (
     <div
       data-notice=""
-      onMouseDown={keepsWords}
       className={
         foot
           ? "flex w-full items-center gap-x-3 gap-y-1 pb-2 text-[11.5px] leading-snug"
@@ -44,12 +43,18 @@ export function Alarm({
         {error}
       </span>
       {stuck && (
-        <button type="button" onClick={onTakeMe} className={ACT}>
+        <button type="button" onMouseDown={keepsWords} onClick={onTakeMe} className={ACT}>
           {t("stuckTakeMe")}
         </button>
       )}
       {offer?.installs && (
-        <button type="button" disabled={!!underway} onClick={onInstall} className={ACT}>
+        <button
+          type="button"
+          onMouseDown={keepsWords}
+          disabled={!!underway}
+          onClick={onInstall}
+          className={ACT}
+        >
           {t(
             underway
               ? offer.route === "store"
@@ -60,12 +65,13 @@ export function Alarm({
         </button>
       )}
       {onDownload && (
-        <button type="button" onClick={onDownload} className={ACT}>
+        <button type="button" onMouseDown={keepsWords} onClick={onDownload} className={ACT}>
           {t("updateFromWeb")}
         </button>
       )}
       <button
         type="button"
+        onMouseDown={keepsWords}
         aria-label={t("close")}
         onClick={onClose}
         className="-mr-1 ml-auto shrink-0 rounded-md px-1 text-faint hover:bg-hover hover:text-ink"

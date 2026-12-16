@@ -40,7 +40,8 @@ export function useLeftDoc(chosen: Chosen, setChosen: Dispatch<SetStateAction<Ch
     let live = true;
     docs()
       .then((found) => {
-        if (!live || found?.docs.some((one) => one.file === left && !one.gone)) return;
+        // Only a list that came back and lacks it says it is gone; no answer says nothing.
+        if (!live || !found || found.docs.some((one) => one.file === left && !one.gone)) return;
         leftOn(null);
         setChosen((was) => (was.named === "docs" && was.doc === left ? tasksAtStart() : was));
       })
