@@ -826,7 +826,6 @@ export default function Sheet(props: Readonly<Props>) {
             block: block !== null,
             callout: block ? calloutIn(block.element) : null,
             pasting: true,
-            history: true,
             pasteByKeys: platform.abilities.pasteByKeys,
           },
           {
