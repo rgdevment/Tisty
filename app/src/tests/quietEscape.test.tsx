@@ -137,6 +137,15 @@ describe("the quiet notice and Escape", () => {
     await waitFor(() => expect(notice()).toBeNull());
   });
 
+  it("stays for an Escape a field takes to clear or leave itself", async () => {
+    await noticed();
+    const field = document.createElement("input");
+    document.body.append(field);
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(notice()).not.toBeNull();
+    field.remove();
+  });
+
   it("stays for other keys", async () => {
     await noticed();
     fireEvent.keyDown(window, { key: "Enter" });

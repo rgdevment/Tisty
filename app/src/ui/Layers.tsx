@@ -150,8 +150,12 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
       if (error) quietGone();
       else if (loss) lossGone();
     };
+    // A field takes its own Esc, to clear or leave it, and the notice stays.
     const pressed = (event: KeyboardEvent) => {
-      if (event.key === "Escape") away(event);
+      const field = (event.target as Element | null)?.closest?.(
+        "input, textarea, select, [contenteditable]",
+      );
+      if (event.key === "Escape" && !field) away(event);
     };
     window.addEventListener("keydown", pressed);
     window.addEventListener(ESCAPED, away);
