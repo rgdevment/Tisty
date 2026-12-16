@@ -2,7 +2,10 @@
 // Pasting (E-04, and parts of E-02, E-05, E-11 and E-12) reaches the system's clipboard, and a table's cells
 // are written through the core: this bench does neither.
 // A case with `pending` stands for a finding still open (`pendingNative`, only where the browser writes the
-// plain words itself): it is run and told of, and never fails the run.
+// plain words itself; `pendingMac`, only with a Mac's keys): it is run and told of, and never fails the run.
+
+// As late as a busy machine answers, so the keys come before the drawings they wait on.
+const SLOW_CORE_MS = 150;
 
 const settled = async (frame) => {
   await frame.parentFrame().waitForFunction(() => window.engines.drawn());
@@ -54,7 +57,7 @@ const altered = async ({ page }, doc) => {
 };
 
 // Words are dragged with the mouse as the app takes them: pressed on the chosen ones and let go elsewhere.
-const dragged = async ({ page, frame }, words, onto) => {
+export const dragged = async ({ page, frame }, words, onto) => {
   await settled(frame);
   await chosen(frame, words);
   await page.waitForTimeout(300);
@@ -192,6 +195,30 @@ const code = [
       await typed("[a](b) *x*");
     },
     "# T\n\nFin\n\n```python\n[a](b) *x*\n```\n",
+  ),
+  // A slow machine draws the fence as code after the Enter that names it: the words, not the drawing, say it is fenced.
+  fromFin(
+    "e02FenceNamedBeforeItIsDrawnAsCode",
+    async ({ typed, press, coreSlowed }) => {
+      await coreSlowed(SLOW_CORE_MS, async () => {
+        await typed("```python");
+        await press("Enter");
+      });
+      await typed("[a](b) *x*");
+    },
+    "# T\n\nFin\n\n```python\n[a](b) *x*\n```\n",
+  ),
+  fromFin(
+    "e02LinesTypedInAFenceBeforeItIsDrawnStayOneApart",
+    async ({ typed, press, coreSlowed }) => {
+      await coreSlowed(SLOW_CORE_MS, async () => {
+        await typed("```");
+        await typed("uno");
+        await press("Enter");
+        await typed("dos");
+      });
+    },
+    "# T\n\nFin\n\n```\nuno\ndos\n```\n",
   ),
   {
     name: "e02DownArrowLeavesACodeBlockAtTheEnd",
@@ -506,7 +533,8 @@ const undoing = [
       await hands.press("End");
       await hands.typed(" tres");
       await hands.command("Enter");
-      await hands.press("Backspace");
+      // Backspace on the line begun under a break just laid takes the break too (BF-16), so the break is taken back by undo
+      // alone, the line begun under it with it.
       await altered(hands, "# T\n\n- uno\n- dos\n");
       await hands.command("z");
     },

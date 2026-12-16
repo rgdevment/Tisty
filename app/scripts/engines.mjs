@@ -2,17 +2,17 @@ import { chromium, webkit } from "playwright";
 import { PAGE_BATTERY, SHEET_BATTERY } from "./engines/battery.mjs";
 import { CASES as PAGE_CASES, PIECES } from "./engines/cases.mjs";
 import { COMPOSING } from "./engines/composing.mjs";
+import { fitted } from "./engines/fitted.mjs";
+import { GESTURES } from "./engines/gestures.mjs";
+import { RESTS } from "./engines/rests.mjs";
 import { changeOf, handsOn, launched, macIn, opened, sheetOf } from "./engines/hands.mjs";
 import { served } from "./engines/served.mjs";
 
 const SETTLED_MS = 600;
 const DRAWN_PATIENCE_MS = 10_000;
-const FITS_PATIENCE_MS = 5000;
-const FITS_POLL_MS = 100;
-const FITS_LATE_MS = 1000;
 const NOISE = /^(window|page): (ResizeObserver loop|Script error\.)/;
 
-const ENTRIES = ["page.ts", "sheet.tsx"];
+const ENTRIES = ["page.ts", "sheet.tsx", "docs.tsx"];
 const ENGINES = {
   webkit: { name: "WebKit", type: webkit },
   chromium: { name: "Chromium", type: chromium },
@@ -37,24 +37,11 @@ const chosen = (asked.length > 0 ? asked : ["webkit", "chromium"]).map((one) => 
 const CASES = [
   ...(battery ? [] : PAGE_CASES),
   ...(battery ? [] : COMPOSING),
+  ...(battery ? [] : RESTS),
+  ...(battery ? [] : GESTURES),
   ...PAGE_BATTERY,
   ...SHEET_BATTERY.map((one) => ({ ...one, entry: "sheet.tsx" })),
 ];
-
-// The writer lays a block only once the composition before it has ended and its chained wait gone by, with no call to the
-// core in flight meanwhile, so `drawn()` can hold while the page still lags the text: it is judged once it shows what the
-// text draws, or given up on.
-// A page that catches up late is told, so a writer grown slow never passes unseen.
-const fitted = async (page, name, engine) => {
-  const from = Date.now();
-  for (;;) {
-    const fits = await page.evaluate(() => window.engines.consistent());
-    const waited = Date.now() - from;
-    if (fits === "ok" && waited > FITS_LATE_MS) console.log(`late ${name} in ${engine}: the page caught up with the text after ${waited} ms`);
-    if (fits === "ok" || waited >= FITS_PATIENCE_MS) return fits;
-    await page.waitForTimeout(FITS_POLL_MS);
-  }
-};
 
 const listening = (page) => page.evaluate(() => window.engines.hear());
 
@@ -152,10 +139,10 @@ const judged = (runs, stopped) => {
   let failed = 0;
   const waiting = new Set();
   for (const one of CASES) {
-    const faults = runs.flatMap(({ engine, agent, results }) => {
+    const faults = runs.flatMap(({ engine, mac, agent, results }) => {
       if (!results.has(one.name)) return [];
       const { written, broken } = faultsOf(one, engine.name, results.get(one.name), agent);
-      const open = one.pending ?? (native ? one.pendingNative : undefined);
+      const open = one.pending ?? (native ? one.pendingNative : undefined) ?? (mac ? one.pendingMac : undefined);
       if (!open) return [...broken, ...written];
       // A fix lands from another branch, so a mark left behind is told and never fails the run.
       if (written.length > 0) waiting.add(one.name);
