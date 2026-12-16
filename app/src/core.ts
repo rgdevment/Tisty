@@ -1131,6 +1131,8 @@ export const weighs = (reference: string): Promise<number> => invoke("weighs", {
 
 export const roomy = (): Promise<number> => invoke("roomy");
 export const reopen = (id: string): Promise<Task> => invoke("reopen", { id });
+export const letGo = (id: string): Promise<string[]> => invoke("let_go", { id });
+export const undoClose = (id: string): Promise<Task> => invoke("undo_close", { id });
 // The last words typed on its page have to land before letting it go puts the page away.
 export const discard = (id: string): Promise<Task> =>
   closed(id, true, (staying) => invoke("discard", { id, staying }));
@@ -1363,8 +1365,12 @@ export interface Heard {
 
 export const sealingHeard = (): Promise<Heard[]> => invoke("sealing_heard");
 export const sealingPhrase = (said: string): Promise<void> => invoke("sealing_phrase", { said });
-export const docWord = (bodies: string[], at: string, dateline?: Dateline): Promise<void> =>
-  invoke("doc_word", { bodies, at, dateline: dateline ?? null });
+export const docWord = (
+  bodies: string[],
+  at: string,
+  dateline?: Dateline,
+  drawings: readonly { source: string; png: string }[] = [],
+): Promise<void> => invoke("doc_word", { bodies, at, dateline: dateline ?? null, drawings });
 
 export const parted = (): Promise<void> => invoke("parted");
 export const partingWaits = (shown: boolean): Promise<void> => invoke("parting_waits", { shown });
