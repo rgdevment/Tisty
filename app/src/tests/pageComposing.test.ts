@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type PlacedNear, summed } from "../placing";
+import { placeOf } from "../ui/pagePlaces";
 import { type Hands, type PageWriting, writtenOn } from "../ui/pageWriting";
 
 const BODY = "# Hola\n\nQu tal\n";
@@ -15,16 +16,19 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const opened = (near: Hands["near"] = () => Promise.reject(new Error("no core here"))) => {
-  let text = BODY;
-  document.body.innerHTML = `<article class="page">${PLACED}</article>`;
+const opened = (
+  near: Hands["near"] = () => Promise.reject(new Error("no core here")),
+  { body = BODY, placed = PLACED, redraw = () => {} } = {},
+) => {
+  let text = body;
+  document.body.innerHTML = `<article class="page">${placed}</article>`;
   writing = writtenOn(document, {
     text: () => text,
     write: (next) => {
       text = next;
     },
     shown: () => {},
-    redraw: () => {},
+    redraw,
     near,
     dressed: () => {},
     translator: { fromHtml: async () => "", fromText: async () => null },
@@ -302,6 +306,49 @@ describe("a drawing older than the syllables an input method wrote since", () =>
       expect(document.querySelector(".page > p")?.getAttribute("data-at")).toBe("8-20");
       expect(document.getSelection()?.anchorNode?.textContent).toBe("Qu tal가나");
       expect(document.getSelection()?.anchorOffset).toBe("Qu tal가나".length);
+    } finally {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    }
+  });
+
+  it("moves the blocks below by both syllables, never drawing the page whole", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      const answers: ((one: PlacedNear) => void)[] = [];
+      const near = vi.fn(
+        () =>
+          new Promise<PlacedNear>((done) => {
+            answers.push(done);
+          }),
+      );
+      const redraw = vi.fn();
+      const below = '<p data-at="16-19"><span data-src="16-19">Fin</span></p>';
+      const text = opened(near as unknown as Hands["near"], {
+        body: "# Hola\n\nQu tal\n\nFin\n",
+        placed: `${PLACED}${below}`,
+        redraw,
+      });
+      const lower = (by: number, said: string, end: number): PlacedNear => ({
+        ...drawn(said, end),
+        count: 3,
+        sum: summed([0, 6, 16 + by, 19 + by]),
+      });
+      caretAfter("tal");
+      syllable("가");
+      await vi.waitFor(() => expect(near).toHaveBeenCalledTimes(1));
+      syllable("나");
+      answers[0](lower(3, "Qu tal가", 17));
+      await vi.advanceTimersByTimeAsync(100);
+      await vi.waitFor(() => expect(near).toHaveBeenCalledTimes(2));
+      answers[1](lower(6, "Qu tal가나", 20));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(text()).toBe("# Hola\n\nQu tal가나\n\nFin\n");
+      const places = [...document.querySelectorAll(".page > p")].map((one) => placeOf(one));
+      expect(places).toEqual([
+        [8, 20],
+        [22, 25],
+      ]);
+      expect(redraw).not.toHaveBeenCalled();
     } finally {
       vi.useFakeTimers({ shouldAdvanceTime: true });
     }

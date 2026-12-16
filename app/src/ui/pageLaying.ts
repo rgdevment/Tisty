@@ -186,7 +186,7 @@ export const layingOn = (
     }
   };
 
-  const layOne = async (was: string, now: string, asked: Edit, askedAt: number) => {
+  const layOne = async (was: string, now: string, asked: Edit, endedBefore: number) => {
     if (over) return;
     unsaid = null;
     clearTimeout(resting);
@@ -216,7 +216,7 @@ export const layingOn = (
     await composed();
     if (over) return;
     // Laid now, this older drawing would take away the words an input method wrote since, and the caret in them.
-    const outrun = hands.text() !== now && writer.composedAt >= askedAt && drawing > 1;
+    const outrun = hands.text() !== now && writer.compositionsEnded > endedBefore && drawing > 1;
     if (near && outrun) {
       unshown = shownAcross(unshown, edit.from, edit.to, by);
       return;
@@ -336,8 +336,8 @@ export const layingOn = (
     caughtUp(was);
     unlaid += 1;
     drawing += 1;
-    const askedAt = performance.now();
-    const step = laying.then(() => layOne(was, now, asked, askedAt)).catch(recovered);
+    const endedBefore = writer.compositionsEnded;
+    const step = laying.then(() => layOne(was, now, asked, endedBefore)).catch(recovered);
     laying = step.finally(() => {
       unlaid -= 1;
       drawing -= 1;
