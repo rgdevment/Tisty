@@ -59,6 +59,7 @@ import { setAside } from "../keptAside";
 import { ASIDE_ROOM, DOC_FROM } from "../layout";
 import { fill, perCount, t } from "../locales";
 import { widens } from "../measureMenu";
+import { ownSince } from "../ownWrites";
 import { filed, inTextOrder, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
 import { crowd, MANY, weighed } from "../previews";
@@ -74,6 +75,7 @@ import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
 import { civilDay, type Dated, dayIn, longDay, shownDay } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
+import { type DocReach, useDocReach } from "./editorReach";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
 import Modal from "./Modal";
@@ -140,9 +142,7 @@ const tailless = (said: string): string => {
 };
 
 const NO_TAGS: readonly string[] = [];
-
 const LANDING_MS = 3000;
-
 const NOTES_ROOM = { maxWidth: "95%" };
 const FREE_ROOM = {};
 
@@ -206,11 +206,16 @@ export default function Docs({
   }, [stirred]);
   const [looking, setLooking] = useState(0);
   const sent = useCallback((said: string) => setPacked(crowd(said)), []);
+  const [rechecked, setRechecked] = useState(0);
+  const backIsOwn = useRef(false);
   const wovenIn = useCallback(
-    (text: string, woven: string) => {
+    (text: string, woven: string, own: boolean) => {
       shaped.current = woven;
       setBody(woven);
       setPacked(crowd(woven));
+      backIsOwn.current = own;
+      setRechecked((many) => many + 1);
+      if (own) return;
       mark(changedIn(text, woven));
       setStirred(true);
     },
@@ -286,7 +291,8 @@ export default function Docs({
   }, [open, marked]);
 
   useEffect(() => {
-    if (!(stirred || compacted) || !open) {
+    // The step back of a window's own write would take that write off, not what the notice tells.
+    if (!(stirred || compacted) || !open || backIsOwn.current) {
       setBackable(false);
       return;
     }
@@ -301,7 +307,7 @@ export default function Docs({
     return () => {
       mine = false;
     };
-  }, [open, stirred, compacted]);
+  }, [open, stirred, compacted, saved, rechecked]);
 
   const reread = useCallback(async (file: string) => {
     const { body: text, print } = await docOpened(file, turned());
@@ -428,13 +434,18 @@ export default function Docs({
       .then(() => Promise.all([opening(wanted.file), sheetLoaded()]))
       .then(([{ body: text, print, left, base }, ready]) => {
         if (turn.current !== mine) return;
-        // Somebody typed while this was in flight: reading it back over them would lose the
-        // words and drop the caret at the end.
+        // Somebody typed while this was in flight: reading it back over them would lose the words and drop the caret.
         if (typed.current !== wrote_at) return;
-        const last = lastRead.current.get(wanted.file)?.text;
-        const astir = !left && last !== undefined && tailless(last) !== tailless(text);
+        const last = lastRead.current.get(wanted.file);
+        const changed = !left && last !== undefined && tailless(last.text) !== tailless(text);
+        const own = changed && ownSince(wanted.file, last.print, print);
+        const astir = changed && !own;
+        if (changed || before !== wanted.file) {
+          backIsOwn.current = own;
+          setRechecked((many) => many + 1);
+        }
         // A round that brought other things reads this one again; the same words leave the block being written open.
-        const same = before === wanted.file && !astir;
+        const same = before === wanted.file && !changed;
         // A draft back from a restart is woven over the body it was typed on, never written over the disk.
         if (left && base !== undefined)
           remembered(lastRead.current, wanted.file, { text: base, print });
@@ -443,7 +454,7 @@ export default function Docs({
         shaped.current = text;
         // Words woven in by the window's own save are already told; reading them back is no reason to forget it.
         setStirred((was) => astir || (was && before === wanted.file));
-        if (astir) mark(changedIn(last, text));
+        if (astir) mark(changedIn(last.text, text));
         setSheet(() => ready);
         setOpen((was) => (was ? steady(was, wanted) : wanted));
         setClashed(null);
@@ -686,7 +697,6 @@ export default function Docs({
   });
 
   const { told: aboveTold, design: aboveWears } = useToldAbove(above?.file, fresh);
-
   const inOrder = aboveTold
     ? aboveTold
         .map((file) => sisters.find((one) => one.file === file))
@@ -718,8 +728,7 @@ export default function Docs({
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
   const plain = agent.writing;
-  // A hook's `hook-` lines and a skill's header change in forms of their own, so they stay out of reach.
-  // Whether the header is apart is settled once per edit, so one mended by typing never leaves under the cursor.
+  // A hook's `hook-` lines and a skill's header stay out of reach; whether the header is apart is settled once per edit.
   const apart = useRef<{ file: string; apart: boolean } | null>(null);
   if (!plain || !open || !agent.doc) apart.current = null;
   else if (apart.current?.file !== open.file)
@@ -931,6 +940,16 @@ export default function Docs({
     if (beside) setShown(true);
   };
 
+  const turnSheets = (on: boolean) => {
+    if (on) keptBeside();
+    reshape((now) => withSheets(on ? now : withLandscape(now, false), on));
+  };
+
+  const turnLandscape = (turned: boolean) => {
+    if (sheets) keptBeside();
+    reshape((now) => withLandscape(now, turned));
+  };
+
   const resize = (paper: Paper) => {
     if (!open) return;
     if (sheets) keptBeside();
@@ -966,6 +985,19 @@ export default function Docs({
   const measure = useMeasure(open?.id);
   const widensHere =
     !onNotes && !inDiary && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
+  const docReachNow = useRef<() => DocReach | null>(() => null);
+  docReachNow.current = () =>
+    open && !onNotes && !inDiary && !agentShown
+      ? {
+          id: open.id,
+          history: past.show,
+          design: dressIn && { now: design, set: dressIn },
+          sheets: laidHere ? undefined : { on: sheets, set: (on) => turnSheets(on) },
+          landscape: laidHere || !sheets ? undefined : { on: landscape, set: turnLandscape },
+          widens: widensHere,
+        }
+      : null;
+  useDocReach(docReachNow);
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
@@ -1046,6 +1078,7 @@ export default function Docs({
                 <Sheet
                   sheet={sheetOf}
                   design={design}
+                  lang={own?.lang}
                   onPage={(page) => {
                     drawn.current = page;
                   }}
@@ -1422,22 +1455,8 @@ export default function Docs({
           onLeaf={resize}
           sheets={sheets}
           landscape={landscape}
-          onSheets={
-            laidHere
-              ? undefined
-              : (on) => {
-                  if (on) keptBeside();
-                  reshape((now) => withSheets(on ? now : withLandscape(now, false), on));
-                }
-          }
-          onLandscape={
-            laidHere
-              ? undefined
-              : (turned) => {
-                  if (sheets) keptBeside();
-                  reshape((now) => withLandscape(now, turned));
-                }
-          }
+          onSheets={laidHere ? undefined : turnSheets}
+          onLandscape={laidHere ? undefined : turnLandscape}
           design={design}
           onDesign={dressIn}
           measure={measure}
