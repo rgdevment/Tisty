@@ -91,6 +91,7 @@ import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
 import { pageFor } from "./sheets";
 import { sizedPapers } from "./sizedPapers";
 import { useSlashAsks } from "./slashAsks";
+import { SweepLine } from "./sweepLine";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
 import { runFrom } from "./tails";
@@ -1207,6 +1208,7 @@ export default function Docs({
         )}
         <SaveLine style={wall} saving={saving} said={keptHere ? t("docKeptNow") : footSaid} />
         <div ref={lendFoot} style={wall} className="mx-auto w-full px-10 empty:hidden" />
+        <SweepLine file={open?.file} />
         {open && !clashed && heldOpen === open.file ? (
           <StuckBar
             style={wall}
