@@ -1,4 +1,4 @@
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { escapesFrom } from "./noticeFoot";
 import type { PageWriting } from "./pageWriting";
 import { keysAdrift, WORDS_BACK } from "./wordsBack";
@@ -14,13 +14,29 @@ export const caretWished = (file: string | undefined, at: number | undefined): C
   file && at !== undefined ? { file, at } : null;
 
 type Reach = {
-  room: RefObject<Element | null>;
+  room: RefObject<HTMLElement | null>;
   shown: RefObject<Window | null>;
   open: RefObject<{ view: { focus: () => void } } | null>;
   pageWriter: RefObject<{ hands: PageWriting } | null>;
 };
 
+// A file opened anew wishes for the caret it was left with, read as it comes in.
+export function useCaretWish(file: string | undefined, at: number | undefined) {
+  const wish = useRef(caretWished(file, at));
+  const seen = useRef(file);
+  if (seen.current !== file) {
+    seen.current = file;
+    wish.current = caretWished(file, at);
+  }
+  return wish;
+}
+
 export function useWordsBackHere(inline: boolean | undefined, reach: Reach) {
+  // The sheet takes the keys without a caret; a task's page leaves them to its title and fields.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it takes the keys once, as the sheet first shows.
+  useEffect(() => {
+    if (!inline) reach.room.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     if (inline) return;
     const back = () => {
