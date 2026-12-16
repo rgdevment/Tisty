@@ -107,7 +107,6 @@ import { useWordsBackOnReturn, wordsBackAfter } from "./wordsBack";
 
 const GUTTER = 8;
 const READABLE = 520;
-
 const NONE: string[] = [];
 
 interface Props {
@@ -854,7 +853,6 @@ export default function Docs({
   };
 
   const preview = () => see(stamping);
-
   const asking = useRef({ preview: () => {}, toPdf: () => {} });
 
   useEffect(() => {
@@ -900,9 +898,7 @@ export default function Docs({
   };
 
   asking.current = { preview, toPdf };
-
   usePreviewing(Boolean(seeing));
-
   const showing = seeing;
   useEffect(() => {
     return () => {
