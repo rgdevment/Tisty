@@ -96,6 +96,17 @@ describe("the quiet notice and Escape", () => {
     await waitFor(() => expect(notice()).toBeNull());
   });
 
+  it("spends the Escape that closes it, so the page does not choose a block with it", async () => {
+    await noticed();
+    const closing = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    window.dispatchEvent(closing);
+    expect(closing.defaultPrevented).toBe(true);
+    await waitFor(() => expect(notice()).toBeNull());
+    const after = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
   it("goes when the page passes up an Escape it left unused", async () => {
     await noticed();
     act(() => {

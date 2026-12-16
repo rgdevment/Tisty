@@ -148,8 +148,11 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
       if (event.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]'))
         return;
       const { error, loss, quietGone, lossGone } = now.current;
+      if (!error && !loss) return;
+      // The page hears that this Esc was spent, so it does not also choose the block under the caret.
+      event.preventDefault();
       if (error) quietGone();
-      else if (loss) lossGone();
+      else lossGone();
     };
     // A field takes its own Esc, to clear or leave it, and the notice stays.
     const pressed = (event: KeyboardEvent) => {
