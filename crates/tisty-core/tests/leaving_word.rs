@@ -276,7 +276,7 @@ Text"
 }
 
 #[test]
-fn no_day_when_the_page_opens_with_an_aligned_block_the_print_leaves_out() {
+fn no_day_when_the_page_opens_with_an_aligned_block() {
     let xml = word_with(
         &["<div align=\"center\">
 
@@ -587,4 +587,97 @@ fn east_asian_styles_keep_every_other_style_and_stay_well_formed_for_word() {
     assert!(styles.contains(r#"w:styleId="Heading1""#));
     assert!(styles.contains(r#"w:styleId="Dateline""#));
     assert_eq!(styles.matches("<w:docDefaults>").count(), 1);
+}
+
+// Only tags the page draws: one it does not know it shows as written, and Word shows it so too.
+const RAW_HTML: [&str; 8] = [
+    "details", "summary", "div", "kbd", "br", "sub", "mark", "u>",
+];
+
+fn shows_html(xml: &str) -> Option<String> {
+    RAW_HTML.iter().find_map(|tag| {
+        [
+            format!("<{tag}"),
+            format!("&lt;{tag}"),
+            format!("&lt;/{tag}"),
+        ]
+        .into_iter()
+        .find(|one| xml.contains(one.as_str()))
+    })
+}
+
+#[test]
+fn html_written_in_a_document_never_reaches_word_as_tags() {
+    let xml = word_with(
+        &[
+            "# Marcas\n\n<details><summary>Plegable</summary>\n\nDentro\n\n</details>\n\n<div align=\"center\">Centro</div>\n\nPulsa <kbd>Ctrl</kbd> y sigue.<br>\nFin H<sub>2</sub>O <mark>visto</mark> <u>bajo</u>",
+        ],
+        None,
+    );
+
+    assert_eq!(shows_html(&xml), None, "{xml}");
+    for words in [
+        "Plegable", "Dentro", "Centro", "Ctrl", "sigue", "Fin", "visto", "bajo",
+    ] {
+        assert!(xml.contains(words), "{words:?} missing from {xml}");
+    }
+}
+
+#[test]
+fn a_widget_reaches_word_as_a_block_of_code_with_its_source_escaped() {
+    let xml = word_with(
+        &["# Panel\n\n```widget\n<div class=\"grid\"><b>1.240</b></div>\n```"],
+        None,
+    );
+    let code = xml
+        .split("<w:p>")
+        .find(|one| {
+            one.contains("&lt;div class=&quot;grid&quot;&gt;")
+                || one.contains("&lt;div class=\"grid\"&gt;")
+        })
+        .unwrap_or_else(|| panic!("the widget's source is not in {xml}"));
+
+    assert!(code.contains(r#"<w:pStyle w:val="Code"/>"#), "{code}");
+    assert!(!xml.contains("<div"), "{xml}");
+}
+
+#[test]
+fn an_aligned_block_a_link_definition_and_written_html_keep_their_words_in_word() {
+    let xml = word_with(
+        &[
+            "# Bloques\n\n<div align=\"center\">\n\nCentrado\n\n</div>\n\n[guía]: https://tisty.app/guia\n\n<p>Uno &amp; dos</p>\n<!-- una pista que no se lee -->\n<script>oculto()</script>\n\n> <p>Citado</p>",
+        ],
+        None,
+    );
+
+    for words in [
+        "Centrado",
+        "[guía] https://tisty.app/guia",
+        "Uno &amp; dos",
+        "Citado",
+    ] {
+        assert!(xml.contains(words), "{words:?} missing from {xml}");
+    }
+    for unsaid in ["pista", "oculto", "&lt;p", "&lt;!--"] {
+        assert!(!xml.contains(unsaid), "{unsaid:?} reached {xml}");
+    }
+}
+
+#[test]
+fn written_html_in_a_list_item_cells_a_lone_less_than_and_a_stray_closing_keep_their_words() {
+    let xml = word_with(
+        &[
+            "# Html\n\n- uno\n\n  <p>Detalle</p>\n\n<table><tr><td>Nombre</td><td>Edad</td></tr></table>\n\n<p>1 < 2 y sigue</p>\n\n</style>\n<p>Tras el cierre</p>",
+        ],
+        None,
+    );
+
+    for words in [
+        "Detalle",
+        "Nombre Edad",
+        "1 &lt; 2 y sigue",
+        "Tras el cierre",
+    ] {
+        assert!(xml.contains(words), "{words:?} missing from {xml}");
+    }
 }
