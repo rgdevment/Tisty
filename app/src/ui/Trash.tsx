@@ -89,8 +89,8 @@ export default function Trash({ onChanged, onTrouble }: Readonly<Props>) {
           {rows.map((one) => (
             <li key={one.id} className="flex items-center gap-3 px-1 py-2">
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13.5px]">{titled(one)}</div>
-                <div className="truncate text-[12px] text-faint">{besideOf(one)}</div>
+                <div className="truncate text-[13px]">{titled(one)}</div>
+                <div className="truncate text-[11.5px] text-faint">{besideOf(one)}</div>
               </div>
               <button
                 type="button"
