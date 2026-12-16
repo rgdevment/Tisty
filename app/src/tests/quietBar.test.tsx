@@ -387,10 +387,15 @@ describe("walking the bar with the keys", () => {
     expect(screen.getAllByRole("button")).toHaveLength(4);
   });
 
-  it("closes on Escape, stops it there and hands focus back to the page frame", async () => {
+  it("closes on Escape, stops it there and hands the keys back to the page's sheet", async () => {
     mount();
     await summon();
     const focus = vi.spyOn(frame, "focus");
+    const sheet = doc.createElement("div");
+    sheet.className = "page";
+    sheet.tabIndex = 0;
+    doc.body.append(sheet);
+    const sheetFocus = vi.spyOn(sheet, "focus");
     const outer = vi.fn();
     window.addEventListener("keydown", outer);
     const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
@@ -401,6 +406,7 @@ describe("walking the bar with the keys", () => {
     expect(bar()).toBeNull();
     expect(outer).not.toHaveBeenCalled();
     expect(focus).toHaveBeenCalled();
+    expect(sheetFocus).toHaveBeenCalled();
   });
 
   it("stays on Escape when pinned", async () => {

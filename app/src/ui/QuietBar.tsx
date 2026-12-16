@@ -111,6 +111,8 @@ export function QuietBar({
   const backToPage = useCallback(() => {
     frameOf(page)?.focus({ preventScroll: true });
     page?.defaultView?.focus();
+    // The frame alone takes no keys: the page writes only once its own sheet holds the focus.
+    page?.querySelector<HTMLElement>(".page")?.focus({ preventScroll: true });
   }, [page]);
 
   // A pinned bar outlives the sheet turning to Markdown, to reading or to code, so it asks again.
