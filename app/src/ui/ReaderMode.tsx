@@ -14,6 +14,20 @@ export const readerAsked = (event: KeyboardEvent): boolean =>
   modKey(event) && event.shiftKey && !event.altKey && !event.repeat && letterOf(event) === "r";
 
 // Esc never leaves it: reading is left only on purpose, by the shortcut, the palette or «Edit».
+type Writer = { readonly held: boolean; readonly doc: unknown; readonly writing: boolean };
+
+// A locked document is read still too; the reader is offered only while no agent holds the page.
+export const useStill = (
+  doc: string | undefined,
+  bolted: boolean,
+  diary: boolean,
+  agent: Writer,
+) => {
+  const able = Boolean(doc) && !bolted && !diary && !agent.held && agent.doc === null;
+  const reader = useReaderMode(doc, able && !agent.writing);
+  return { reader, still: bolted || reader };
+};
+
 export function useReaderMode(doc: string | undefined, able: boolean): boolean {
   const on = useReader(doc);
   useEffect(() => {

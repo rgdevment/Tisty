@@ -85,7 +85,7 @@ import PdfTicks from "./PdfTicks";
 import Picking, { type Picked } from "./Picking";
 import { usePreviewing } from "./previewing";
 import { pdfOf, STAMPING, type Stamp, type Stamping, seenNow, stampOf } from "./printing";
-import { Reader, useReaderMode } from "./ReaderMode";
+import { Reader, useStill } from "./ReaderMode";
 import Ribbon, { Onward } from "./Ribbon";
 import { ClashBar, SaveLine, StuckBar } from "./SaveBars";
 import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
@@ -103,7 +103,7 @@ import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
 import { useToldAbove } from "./useToldAbove";
 import { clearOfChrome } from "./WindowChrome";
-import { useWholeKeys } from "./wholeKeys";
+import { useKeptNow, useWholeKeys } from "./wholeKeys";
 
 const GUTTER = 8;
 
@@ -515,11 +515,7 @@ export default function Docs({
   const shelved = Boolean(own?.away);
   const bolted = Boolean(own?.locked) || shelved;
   const agent = useAgentDoc(open?.file ?? null, body);
-  const reader = useReaderMode(
-    open?.file,
-    Boolean(open) && !bolted && !inDiary && !agent.held && agent.doc === null && !agent.writing,
-  );
-  const still = bolted || reader;
+  const { reader, still } = useStill(open?.file, bolted, inDiary, agent);
   const [facts, setFacts] = useState<(Partial<DocFacts> & { file: string }) | null>(null);
   const factsOf = open?.file;
   useEffect(() => {
@@ -564,7 +560,9 @@ export default function Docs({
     if (inDiary && !Diary) void diaryLoaded().then((ready) => setDiary(() => ready));
   }, [inDiary, Diary]);
 
-  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !still);
+  const { wholeAsked, allAsked } = useWholeKeys(Boolean(open), !still, !still);
+  // Ctrl+S keeps what is written at once, and the foot of the page says so for a moment.
+  const keptNow = useKeptNow(flush);
   const stood = useRef(new Map<string, number>());
   const from = useRef<{ doc: string; page: string } | null>(null);
   const seek = own?.file ? stood.current.get(own.file) : undefined;
@@ -1076,6 +1074,7 @@ export default function Docs({
                 <Sheet
                   sheet={sheetOf}
                   design={design}
+                  lang={own?.lang}
                   onPage={(page) => {
                     drawn.current = page;
                     setPageNow(page?.document ?? null);
@@ -1206,11 +1205,13 @@ export default function Docs({
           style={wall}
           saving={saving}
           said={
-            brimming
-              ? fill("docBrimming", weighed(body.length))
-              : packed > MANY
-                ? fill("docCrowded", String(packed))
-                : ""
+            keptNow && open && !clashed && heldOpen !== open.file && !stalledOn(open.file)
+              ? t("docKeptNow")
+              : brimming
+                ? fill("docBrimming", weighed(body.length))
+                : packed > MANY
+                  ? fill("docCrowded", String(packed))
+                  : ""
           }
         />
         {open && !clashed && heldOpen === open.file ? (
