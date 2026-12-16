@@ -106,3 +106,39 @@ describe("a document's weight at the foot", () => {
     expect(brimmingWeight("a".repeat(200000), 512000)).toBeNull();
   });
 });
+
+describe("a notice drawn anywhere", () => {
+  it("answers its buttons without taking the keys, and gives them back once pressed", async () => {
+    const { renderHook } = await import("@testing-library/react");
+    const { useNoticesKeepWords } = await import("../ui/wordsBack");
+    vi.useFakeTimers();
+    const told = vi.fn();
+    window.addEventListener("tisty:words-back", told);
+    const { unmount } = renderHook(() => useNoticesKeepWords());
+    const notice = document.createElement("section");
+    notice.setAttribute("role", "status");
+    const button = document.createElement("button");
+    notice.append(button);
+    document.body.append(notice);
+    const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    button.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    button.click();
+    vi.runAllTimers();
+    expect(told).toHaveBeenCalledTimes(1);
+
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const inside = document.createElement("button");
+    dialog.append(inside);
+    notice.append(dialog);
+    const kept = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    inside.dispatchEvent(kept);
+    expect(kept.defaultPrevented).toBe(false);
+
+    unmount();
+    notice.remove();
+    window.removeEventListener("tisty:words-back", told);
+    vi.useRealTimers();
+  });
+});

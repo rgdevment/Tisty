@@ -45,3 +45,30 @@ export const useWordsBackOnReturn = (shown: boolean) => {
     };
   }, [shown]);
 };
+
+const NOTICES = '[role="status"], [role="alert"], output, [data-notice]';
+
+const noticeButton = (target: EventTarget | null) => {
+  const button = (target as Element | null)?.closest?.("button");
+  return button?.closest(NOTICES) && !button.closest('[role="dialog"], [role="menu"]')
+    ? button
+    : null;
+};
+
+// Any notice, however it is drawn, answers its buttons without taking the keys from the words.
+export const useNoticesKeepWords = () => {
+  useEffect(() => {
+    const pressed = (event: MouseEvent) => {
+      if (noticeButton(event.target)) event.preventDefault();
+    };
+    const done = (event: MouseEvent) => {
+      if (noticeButton(event.target)) wordsBack();
+    };
+    document.addEventListener("mousedown", pressed, true);
+    document.addEventListener("click", done, true);
+    return () => {
+      document.removeEventListener("mousedown", pressed, true);
+      document.removeEventListener("click", done, true);
+    };
+  }, []);
+};

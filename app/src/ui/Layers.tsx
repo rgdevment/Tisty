@@ -35,7 +35,7 @@ import Rifts from "./Rifts";
 import Sure from "./Sure";
 import Versions from "./Versions";
 import Welcome from "./Welcome";
-import { wordsBack } from "./wordsBack";
+import { useNoticesKeepWords, wordsBack } from "./wordsBack";
 
 export interface Torn {
   named: string;
@@ -126,6 +126,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
     underway,
   } = useDesk();
   const foot = useFoot();
+  useNoticesKeepWords();
   const quietGone = () => {
     setError(null);
     setBehind(false);
