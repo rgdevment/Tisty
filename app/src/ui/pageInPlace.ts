@@ -63,6 +63,8 @@ export const inPlaceOn = (
   let open: Open | null = null;
   let looking: ReturnType<typeof setTimeout> | undefined;
   let drawing: ReturnType<typeof setTimeout> | undefined;
+  let closing: Promise<void> = Promise.resolve();
+  let walking: (() => void) | null = null;
 
   const dark = () => page.documentElement.classList.contains("dark");
 
@@ -114,7 +116,7 @@ export const inPlaceOn = (
     return false;
   };
 
-  const close = async (chosen: boolean) => {
+  const closed = async (chosen: boolean) => {
     const one = open;
     if (!one) return;
     open = null;
@@ -131,6 +133,11 @@ export const inPlaceOn = (
     one.area.setAttribute("aria-invalid", "true");
     one.block.after(one.box);
     one.area.focus({ preventScroll: true });
+  };
+
+  const close = (chosen: boolean) => {
+    closing = closed(chosen);
+    return closing;
   };
 
   const fresh = (one: Open, ready: Ready | null) =>
@@ -182,7 +189,7 @@ export const inPlaceOn = (
     const held = heldOf(asked);
     const nth = placeIn(page, asked, held)?.nth;
     if (nth === undefined) return;
-    if (open) await close(false);
+    await (open ? close(false) : closing);
     // Writing the block left open draws the blocks near it anew, the one asked for among them.
     let block = asked.isConnected ? asked : nthOf(held, nth);
     const place = block && placeIn(page, block, held);
@@ -203,6 +210,8 @@ export const inPlaceOn = (
     area.addEventListener("keydown", keyed);
     area.addEventListener("blur", left);
     open = { block, box, area, held, place, was: source, ready: null };
+    // A caret still waiting from a block just written would take the keys back to the page.
+    writer.kept = null;
     choosing.letGo(false);
     block.after(box);
     area.focus({ preventScroll: true });
@@ -239,6 +248,7 @@ export const inPlaceOn = (
   };
 
   const entered = (event: KeyboardEvent) => {
+    caughtUp();
     const one = choosing.only();
     const plain = !event.shiftKey && !event.altKey && !modKey(event) && !composingKey(event);
     if (event.key !== "Enter" || !plain || !one?.matches(HELD)) return false;
@@ -281,19 +291,29 @@ export const inPlaceOn = (
     const beside = all[at + way];
     if (at < 0 || !beside?.matches(HELD)) return false;
     const was = caret.caretSpan()?.from;
-    setTimeout(() => {
+    const check = () => {
+      if (walking !== check) return;
+      walking = null;
       const now = topOfCaret();
       const there = now ? tops().indexOf(now) : -1;
       const stayed = there === at && caret.caretSpan()?.from === was;
       const passed = there < 0 || (way < 0 ? there < at : there > at);
       if ((stayed || passed) && beside.isConnected && !open) choosing.pick(beside);
-    });
+    };
+    walking = check;
+    setTimeout(check);
     return false;
   };
 
+  // A key can come before the arrow's moment has passed, so it finds the drawing already chosen.
+  const caughtUp = () => walking?.();
+
   const relaid = () => {
     const one = open;
-    if (!one || (one.box.isConnected && one.block.isConnected)) return;
+    if (!one) return;
+    const lost = page.activeElement !== one.area && one.box.isConnected && page.hasFocus();
+    if (lost) one.area.focus({ preventScroll: true });
+    if (one.box.isConnected && one.block.isConnected) return;
     const block = one.block.isConnected ? one.block : nthOf(one.held, one.place.nth);
     if (!block) return;
     one.block = block;
