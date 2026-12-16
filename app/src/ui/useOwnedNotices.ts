@@ -14,7 +14,13 @@ const stillUnsaved = (unsaved: Map<string, string>, said: string) =>
   [...unsaved.values()].includes(said);
 
 // A notice a document raised leaves with that document; one about its save, with its next good save.
-export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, looked }: Owning) {
+type Owned = {
+  onError: (problem: unknown) => void;
+  onUnsaved: (id: string, said: string) => void;
+  onSaved: (id: string) => void;
+};
+
+export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, looked }: Owning): Owned {
   const raised = useRef(new Map<string, string>());
   const unsaved = useRef(new Map<string, string>());
   const onError = useCallback(
