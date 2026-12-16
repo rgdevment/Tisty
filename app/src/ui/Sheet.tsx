@@ -65,6 +65,7 @@ import { LivelyBelow, TitleRow, useFrameScroll, type Viewing } from "./liveSheet
 import Menu, { type Choice } from "./Menu";
 import { PASTE_PLAIN } from "./macKeys";
 import { mended as mendedText } from "./mending";
+import { escapesFrom } from "./noticeFoot";
 import Page from "./Page";
 import { usePageFinder } from "./PageFinder";
 import PastedNotice from "./PastedNotice";
@@ -1473,6 +1474,7 @@ export default function Sheet(props: Readonly<Props>) {
             shownDraw.current = drawnWith;
             undrawn.current = Boolean(failed);
             pageWritten(page?.document ?? null);
+            if (page) escapesFrom(page.document);
             said.current.onPage?.(page);
             if (page) setReady(true);
             setTurned((many) => many + 1);

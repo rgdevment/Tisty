@@ -38,7 +38,6 @@ import {
   keepFile,
   opened,
   type Paper,
-  roomy,
   type Task,
   taskOf,
   viewDoc,
@@ -62,7 +61,7 @@ import { widens } from "../measureMenu";
 import { ownSince } from "../ownWrites";
 import { filed, inTextOrder, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
-import { crowd, MANY, weighed } from "../previews";
+import { crowd } from "../previews";
 import { saidPlainly } from "../refusal";
 import { busy, cut, holds, stalledOn, turned, unansweredWords } from "../saving";
 import { steady } from "../steady";
@@ -76,10 +75,12 @@ import Contents from "./Contents";
 import { civilDay, type Dated, dayIn, longDay, shownDay } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
 import { type DocReach, useDocReach } from "./editorReach";
+import { useFootSaid } from "./footSaid";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
 import Modal from "./Modal";
 import Notes from "./Notes";
+import { lendFoot } from "./noticeFoot";
 import PdfTicks from "./PdfTicks";
 import Picking, { type Picked } from "./Picking";
 import { usePreviewing } from "./previewing";
@@ -120,6 +121,7 @@ interface Props {
   onPaging?: (put: ((page: Filed) => boolean) | null) => void;
   onError: (problem: unknown) => void;
   onQuiet?: (said: string) => void;
+  onLoss?: (said: string) => void;
   onNote?: (text: string) => void;
   onDoc?: (id: string) => void;
   onTag?: (tag: string) => void;
@@ -160,6 +162,7 @@ export default function Docs({
   onPaging,
   onError: tell,
   onQuiet,
+  onLoss,
   onNote,
   onDoc,
   onTag,
@@ -233,7 +236,7 @@ export default function Docs({
   const missed = useRef(false);
   const [clashed, setClashed] = useState<Clash | null>(null);
   const { onError, onUnsaved, onSaved } = useOwnedNotices({
-    ...{ tell, onQuiet, onScreen },
+    ...{ tell, onQuiet, onLoss, onScreen },
     shownFile: open?.file ?? null,
   });
   const {
@@ -501,17 +504,7 @@ export default function Docs({
     onShown?.(open?.file ?? null);
   }, [open, onShown]);
 
-  const [ceiling, setCeiling] = useState(0);
-  useEffect(() => {
-    roomy()
-      .then(setCeiling)
-      .catch(() => {});
-  }, []);
-  const weight = useMemo(
-    () => (ceiling > 0 && body.length * 3 > ceiling ? new TextEncoder().encode(body).length : 0),
-    [body, ceiling],
-  );
-  const brimming = weight > ceiling;
+  const footSaid = useFootSaid(body, packed);
 
   const wrote = (text: string) => {
     if (!open || bolted) return;
@@ -1221,17 +1214,8 @@ export default function Docs({
             {t("pickADoc")}
           </p>
         )}
-        <SaveLine
-          style={wall}
-          saving={saving}
-          said={
-            brimming
-              ? fill("docBrimming", weighed(weight))
-              : packed > MANY
-                ? fill("docCrowded", String(packed))
-                : ""
-          }
-        />
+        <SaveLine style={wall} saving={saving} said={footSaid} />
+        <div ref={lendFoot} style={wall} className="mx-auto w-full px-10 empty:hidden" />
         {open && !clashed && heldOpen === open.file ? (
           <StuckBar
             style={wall}

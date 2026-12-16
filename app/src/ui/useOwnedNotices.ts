@@ -4,12 +4,13 @@ import { saidPlainly } from "../refusal";
 interface Owning {
   tell: (problem: unknown) => void;
   onQuiet?: (said: string) => void;
+  onLoss?: (said: string) => void;
   onScreen: RefObject<string | null>;
   shownFile: string | null;
 }
 
 // A notice a document raised leaves with that document; one about its save, with its next good save.
-export function useOwnedNotices({ tell, onQuiet, onScreen, shownFile }: Owning) {
+export function useOwnedNotices({ tell, onQuiet, onLoss, onScreen, shownFile }: Owning) {
   const raised = useRef(new Map<string, string>());
   const unsaved = useRef(new Map<string, string>());
   const onError = useCallback(
@@ -23,9 +24,9 @@ export function useOwnedNotices({ tell, onQuiet, onScreen, shownFile }: Owning) 
   const onUnsaved = useCallback(
     (id: string, said: string) => {
       unsaved.current.set(id, said);
-      tell(said);
+      (onLoss ?? tell)(said);
     },
-    [tell],
+    [tell, onLoss],
   );
   const onSaved = useCallback(
     (id: string) => {

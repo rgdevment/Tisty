@@ -83,6 +83,7 @@ export default function Stage() {
     tight,
     told,
     hush,
+    setLoss,
     underway,
   } = desk;
   const tagNames = useMemo(() => data.tags.map((one) => one.tag), [data.tags]);
@@ -180,6 +181,7 @@ export default function Stage() {
       }}
       onError={told}
       onQuiet={hush}
+      onLoss={setLoss}
       onNote={noted}
       tags={tagNames}
       onShown={setShowing}

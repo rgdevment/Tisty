@@ -38,6 +38,7 @@ export function useWindow() {
   const tight = useTight();
   const { aloud, say } = useAloud();
   const [error, setError] = useState<string | null>(null);
+  const [loss, setLoss] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | undefined>();
   const [captured, setCaptured] = useState<Task | undefined>();
   const [cheered, setCheered] = useState<Task | undefined>();
@@ -122,7 +123,11 @@ export function useWindow() {
     (problem: unknown) => setError(typeof problem === "string" ? problem : saidPlainly(problem)),
     [],
   );
-  const hush = useCallback((said: string) => setError((was) => (was === said ? null : was)), []);
+  const hush = useCallback((said: string) => {
+    const gone = (was: string | null) => (was === said ? null : was);
+    setError(gone);
+    setLoss(gone);
+  }, []);
 
   const [held, setHeld] = useState<Task | undefined>();
   const acted = useRef<string | null>(null);
@@ -209,6 +214,8 @@ export function useWindow() {
     say,
     error,
     setError,
+    loss,
+    setLoss,
     selected,
     setSelected,
     captured,

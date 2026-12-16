@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { folderShown } from "../agentsSync";
 import {
   FOLDER_NAME_AT_MOST,
@@ -18,7 +18,7 @@ import { fill, t } from "../locales";
 import { offerMoved, saidPlainly } from "../refusal";
 import type { ShapeChoice } from "../reshaping";
 import type { Buttons } from "../sure";
-import { Alarm, Progress } from "./Banners";
+import { Alarm, Loss, Progress } from "./Banners";
 import BringingBack from "./BringingBack";
 import Cheer from "./Cheer";
 import Closing from "./Closing";
@@ -28,6 +28,7 @@ import ListNaming from "./ListNaming";
 import Menu, { type Choice } from "./Menu";
 import Naming from "./Naming";
 import Notice from "./Notice";
+import { ESCAPED, useFoot } from "./noticeFoot";
 import Raised from "./Raised";
 import Reshape from "./Reshape";
 import Rifts from "./Rifts";
@@ -88,6 +89,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
     lookAgain,
     listHands,
     lookPapers,
+    loss,
     makingFolder,
     makingDiagram,
     menu,
@@ -99,6 +101,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
     papersChanged,
     ready,
     renaming,
+    say,
     setBacking,
     setAsked,
     setBehind,
@@ -108,6 +111,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
     setGreet,
     setGreeted,
     setLeaving,
+    setLoss,
     setMakingFolder,
     setMakingDiagram,
     setMenu,
@@ -121,6 +125,41 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
     torn,
     underway,
   } = useDesk();
+  const foot = useFoot();
+  const quietGone = () => {
+    setError(null);
+    setBehind(false);
+    setStumbled(false);
+    wordsBack();
+  };
+  const lossGone = () => {
+    setLoss(null);
+    wordsBack();
+  };
+  const now = useRef({ error, loss, say, quietGone, lossGone });
+  now.current = { error, loss, say, quietGone, lossGone };
+  // The line itself is quiet; the window's one voice says it, once, as it comes.
+  useEffect(() => {
+    if (error) now.current.say(error);
+  }, [error]);
+  useEffect(() => {
+    const away = (event: Event) => {
+      if (event.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]'))
+        return;
+      const { error, loss, quietGone, lossGone } = now.current;
+      if (error) quietGone();
+      else if (loss) lossGone();
+    };
+    const pressed = (event: KeyboardEvent) => {
+      if (event.key === "Escape") away(event);
+    };
+    window.addEventListener("keydown", pressed);
+    window.addEventListener(ESCAPED, away);
+    return () => {
+      window.removeEventListener("keydown", pressed);
+      window.removeEventListener(ESCAPED, away);
+    };
+  }, []);
   return (
     <>
       {backing !== null && (
@@ -190,10 +229,13 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
         />
       )}
 
+      {loss && <Loss said={loss} onClose={lossGone} />}
+
       {error && (
         <Alarm
           error={error}
-          stuck={stuck}
+          foot={foot}
+          stuck={stuck && error === t("stuckApart")}
           offer={behind ? ready : null}
           underway={underway}
           onTakeMe={() => {
@@ -217,12 +259,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
               }
             });
           }}
-          onClose={() => {
-            setError(null);
-            setBehind(false);
-            setStumbled(false);
-            wordsBack();
-          }}
+          onClose={quietGone}
         />
       )}
 
