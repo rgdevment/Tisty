@@ -51,7 +51,9 @@ import { copiedWords } from "./copying";
 import Dateline, { type Dated } from "./Dateline";
 import { exportChoices, fileName } from "./drawing/exporting";
 import { type Anchor, nthAt, type StepsSeen } from "./dressing";
+import { type PageReach, useSheetReach } from "./editorReach";
 import { embedGone } from "./embeds";
+import { reachOf } from "./formatChoices";
 import { FrameThumb } from "./frameThumb";
 import { useKeptHeight } from "./heights";
 import { edited, HOST } from "./hosting";
@@ -147,6 +149,7 @@ type Props = {
   readonly more?: ReactNode;
   readonly sheet?: SheetSize;
   readonly design?: Design;
+  readonly lang?: string | null;
   /** The page as it is drawn, for whoever prints it the way it is seen. */
   readonly onPage?: (page: Window | null) => void;
   readonly lately?: readonly [number, number] | null;
@@ -641,6 +644,37 @@ export default function Sheet(props: Readonly<Props>) {
 
   const liveWriter = (opened: PageWriting) => pageWriter.current?.hands ?? opened;
 
+  const insertsOf = (writer: PageWriting, sections: boolean, onPicked = () => {}) =>
+    insertChoices({
+      kinds: said.current.asking?.kinds ?? [],
+      steps: stagesIn(latest.current),
+      sections,
+      pick: (one) => {
+        onPicked();
+        shown.current?.focus();
+        // A table is written from its cells, so the page is drawn whole and its first head opens.
+        const table = one.key === "table";
+        const laid = liveWriter(writer).slashed(one, table);
+        if (table && laid)
+          tables.freshAt(bytesAt(latest.current, laid.from + laid.insert.indexOf("|")));
+      },
+    });
+
+  const reachNow = useRef<() => PageReach | null>(() => null);
+  reachNow.current = () => {
+    const writer = pageWriter.current?.hands;
+    if (!writer || !onPage) return null;
+    const sections =
+      shown.current?.document.documentElement.classList.contains("untitled") ?? false;
+    return reachOf(shown.current, {
+      formattable: writer.formattable(),
+      limited: Boolean(props.agent),
+      format: (mark, close) => liveWriter(writer).format(mark, close),
+      inserts: (back) => insertsOf(writer, sections, back).choices,
+    });
+  };
+  useSheetReach(shown, reachNow);
+
   // The blocks the `/` menu offers, put where the caret stands on the page; a slash left unanswered is written.
   const blockMenu = (at: { x: number; y: number; top?: number }, slash: boolean) => {
     const writer = pageWriter.current?.hands;
@@ -650,19 +684,8 @@ export default function Sheet(props: Readonly<Props>) {
       shown.current?.document.documentElement.classList.contains("untitled") ?? false;
     let picked = false;
     const back = () => shown.current?.focus();
-    const { choices, row } = insertChoices({
-      kinds: said.current.asking?.kinds ?? [],
-      steps: stagesIn(latest.current),
-      sections,
-      pick: (one) => {
-        picked = true;
-        back();
-        // A table is written from its cells, so the page is drawn whole and its first head opens.
-        const table = one.key === "table";
-        const laid = liveWriter(writer).slashed(one, table);
-        if (table && laid)
-          tables.freshAt(bytesAt(latest.current, laid.from + laid.insert.indexOf("|")));
-      },
+    const { choices, row } = insertsOf(writer, sections, () => {
+      picked = true;
     });
     let closed = false;
     const stood = writer.caretAt();
@@ -1369,6 +1392,7 @@ export default function Sheet(props: Readonly<Props>) {
           bar={BAR}
           sheet={props.sheet}
           design={props.design}
+          lang={props.lang}
           body={drawn}
           label={label}
           folds={file}
