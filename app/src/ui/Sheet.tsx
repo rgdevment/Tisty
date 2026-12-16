@@ -93,11 +93,9 @@ const sourceIn = (text: string, at: number) => {
 
 // Pictures, diagrams and the sheets they push down can arrive this long after a page is drawn.
 const HELD_FOR = 4000;
-
 // The Insert menu is as wide as its rows need, its shortcuts in one row over them, and its list scrolls past this.
 const INSERT_WIDE = 320;
 const INSERT_TALL = 440;
-
 const NAMED_WAIT = 3000;
 const NAMED_STEP = 100;
 
@@ -194,8 +192,7 @@ export default function Sheet(props: Readonly<Props>) {
   const [ownMarkdown, setOwnMarkdown] = useState(false);
   const markdown = props.view?.markdown ?? ownMarkdown;
   const setMarkdown = props.view?.onTurn ?? setOwnMarkdown;
-  // Preview is the core's own page written on in place; only the Markdown view is an editor of plain words.
-  // A document and a task's page are both written on as the core draws them.
+  // Preview is the core's own page written on in place, a document's and a task's alike; only the Markdown view edits plain words.
   const writable = !reading;
   const drawer = props.draw;
   const draw = useMemo(
@@ -894,7 +891,6 @@ export default function Sheet(props: Readonly<Props>) {
     intoFile({ defaultPath: named(reference) })
       .then((where) => (where ? copyAttached(reference, where) : undefined))
       .catch((error_) => said.current.onFail?.(error_));
-
   const openKept = (reference: string) =>
     opened(reference).catch((error_) => said.current.onFail?.(error_));
   const pageHands: Hands = {
