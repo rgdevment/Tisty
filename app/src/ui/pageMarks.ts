@@ -758,6 +758,8 @@ export const balanced = (text: string, chosen: Span): Span => {
 };
 
 const FOLD = /<details\b|<\/details\s*>/gi;
+
+// How many folds the words open and leave open, a closing with none open before it counting for nothing.
 const leftOpen = (words: string) => {
   let open = 0;
   for (const [mark] of words.matchAll(FOLD))
