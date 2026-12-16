@@ -30,6 +30,9 @@ export const PENDING = [
   "table-menu-focus: after a column's type is picked from its menu the keys go back to the page: waits on that, as today " +
     "the focus stays on the window and the next keys are lost (--start 'typed table' --seed 671123 --replay " +
     "'[[\"click\",0.14,0.984],[\"retype\",0.431,0.044],[\"type\",\" \"]]')",
+  "task-caret-lost: on a task's page the caret stays on the page after Delete on the blank line under a pasted fence: " +
+    "waits on that, as today it leaves the page and the next key finds no place (--start task --seed 4 --replay " +
+    "'[[\"click\",0.924,0.333],[\"press\",\"Escape\"],[\"type\",\"m\"],[\"paste\",{\"plain\":\"```\\ncódigo\\n```\"}],[\"press\",\"Delete\"],[\"menu\"]]')",
   "task-emptied-section: on a task's page a key typed in a section left empty is written in it: waits on that, as today the first key is lost " +
     "and the next goes under the next section's name (--start task --seed 633885 --replay " +
     "'[[\"click\",0.441,0.529],[\"press\",\"Escape\"],[\"press\",\"Backspace\"],[\"type\",\"k\"],[\"type\",\"ü\"]]')",
@@ -55,6 +58,14 @@ const toldIn = (key) =>
   });
 const NO_PLACE = toldIn("keyNoPlace");
 const BELOW = toldIn("keysBelowBlock");
+// On a task's page `## ` stays as words, and the page says so once (UX-09): tolerated, never asked for.
+const HEADING = toldIn("headingIsSection");
+const ESCAPED_HEADS = /^[ \t]*\\#{1,6}[ \t]/gm;
+const headingTyped = (step, was, now) =>
+  (step[0] === "mark" && /^#{1,6} $/.test(step[1])) ||
+  (step[0] === "type" &&
+    step[1] === " " &&
+    (now.match(ESCAPED_HEADS) ?? []).length > (was.match(ESCAPED_HEADS) ?? []).length);
 
 // What the page may say and not be broken: in Secciones it turns away keys outside a name and says that nothing
 // was written, which is right, or where the key went instead, which is pending `sections-name`.
@@ -87,11 +98,19 @@ const landedUnderEmptied = (was, now) => {
 // shape: `task-paste-chosen`, a paste over a chosen block that wrote nothing and found no place, and
 // `task-emptied-section`, a key or a paste that went on a line under another section's name.
 const excused = (frame, held, was, step, state) => {
-  if (!held.start.inline || held.start.shaping || held.pending || !state.errors) return state;
+  if (!held.start.inline || !state.errors) return state;
+  if (headingTyped(step, was.text, state.text ?? "")) {
+    const told = state.errors.filter((said) => HEADING.includes(said));
+    FORGIVEN.get(frame)?.spared.push(...told);
+    state = { ...state, errors: state.errors.filter((said) => !told.includes(said)) };
+  }
+  if (held.start.shaping || held.pending) return state;
   const pasted = step[0] === "paste" && was.chosen && state.text === was.text;
+  // Pending `task-caret-lost`: a key typed with the caret off the page finds no place and changes nothing.
+  const lost = (step[0] === "type" || step[0] === "menu") && was.anchored === false && state.text === was.text;
   const emptied = (step[0] === "type" || step[0] === "paste") && landedUnderEmptied(was.text, state.text ?? "");
-  if (!pasted && !emptied) return state;
-  const told = state.errors.filter((said) => (pasted ? NO_PLACE : BELOW).includes(said));
+  if (!pasted && !emptied && !lost) return state;
+  const told = state.errors.filter((said) => (pasted || lost ? NO_PLACE : BELOW).includes(said));
   FORGIVEN.get(frame)?.spared.push(...told);
   return { ...state, errors: state.errors.filter((said) => !told.includes(said)) };
 };
@@ -259,6 +278,7 @@ const stateOf = async (page, frame) => {
         inLine: Boolean(line && !line.closest("[contenteditable='false']") && document.querySelector(".page")?.contains(line)),
         shaping: document.documentElement.classList.contains("shaping"),
         chosen: Boolean(document.querySelector(".chosen-block")),
+        anchored: Boolean(at && document.querySelector(".page")?.contains(at)),
         focused: document.hasFocus() && Boolean(document.activeElement?.closest?.(".page")),
         here: holder?.closest?.(".page > [data-at]")?.getAttribute("data-at") ?? null,
         inCode: Boolean(holder?.closest?.("figure.code, pre")),
@@ -296,7 +316,9 @@ const faultAfter = async (page, frame, was, step, at, last, held) => {
   // Pending `table-menu-focus`: a key typed while the page has not got the focus back from a menu goes nowhere.
   const unfocused = !held.pending && step[0] === "type" && was.focused === false && now.text === was.text;
   const bare = held.start.inline && !held.pending && onBareMark(was);
-  const squeezed = unfocused || bare ? null : spaceCollapsed(was, now, step);
+  // Pending `task-caret-lost`: on a task's page a key typed with the caret off the page is not written.
+  const offPage = held.start.inline && !held.pending && was.anchored === false && now.text === was.text;
+  const squeezed = unfocused || bare || offPage ? null : spaceCollapsed(was, now, step);
   if (squeezed) return { fault: { at, kind: "spaces", said: squeezed } };
   const unmade = await blockAdded(page, frame, was, step);
   if (unmade) return { fault: { at, kind: "blocks", said: unmade } };
