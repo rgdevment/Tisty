@@ -980,6 +980,40 @@ describe("Cmd as the command key on a Mac, where Control is the text's", () => {
       });
     });
 
+    it("lays the caret at the end of the last block, with no line begun, when a task's hint ends the page", async () => {
+      on(WINDOWS);
+      const body = "## Al cerrarla\n\n<!-- Que queda hecho -->\n";
+      const said = await written(
+        body,
+        '<h2 data-at="0-14"><span data-src="3-14">Al cerrarla</span></h2>' +
+          '<div class="hint" data-hint="Que queda hecho" data-at="16-39" contenteditable="false"></div>',
+      );
+      caretIn("Al cerrarla", 1);
+      expect(keyOn(sheet(), "End", { ctrlKey: true }).defaultPrevented).toBe(true);
+      expect(document.querySelector("[data-ghost]")).toBeNull();
+      const held = document.getSelection();
+      expect([held?.anchorNode, held?.anchorOffset]).toEqual([piece("Al cerrarla"), 11]);
+      expect(typed("Q")).toBe(true);
+      expect(said).toEqual([]);
+    });
+
+    it("lays the caret at the start of the first block, with no line begun, when a hint opens the page", async () => {
+      on(WINDOWS);
+      const body = "<!-- Que queda hecho -->\n\nUno dos\n";
+      const said = await written(
+        body,
+        '<div class="hint" data-hint="Que queda hecho" data-at="0-24" contenteditable="false"></div>' +
+          '<p data-at="26-33"><span data-src="26-33">Uno dos</span></p>',
+      );
+      caretIn("Uno dos", 3);
+      expect(keyOn(sheet(), "Home", { ctrlKey: true }).defaultPrevented).toBe(true);
+      expect(document.querySelector("[data-ghost]")).toBeNull();
+      const held = document.getSelection();
+      expect([held?.anchorNode, held?.anchorOffset]).toEqual([piece("Uno dos"), 0]);
+      expect(typed("Q")).toBe(true);
+      expect(said).toEqual([]);
+    });
+
     it("lays the caret at the end of the last block when words end the page", async () => {
       on(WINDOWS);
       await written();

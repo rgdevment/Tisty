@@ -445,6 +445,8 @@ export const keysOn = (
       toLineEdge({ toStart: false, visual: true }, true);
   };
 
+  const TASK_HINTS = ".hint, .hint-gone, .step-hint";
+
   // Ctrl+Home and Ctrl+End reach the page's edge in one press. A table, a formula or a picture at that edge
   // takes no caret, so the line beyond it is begun, as a press there begins it, and nothing typed joins its source.
   const jumped = (event: KeyboardEvent, toStart: boolean) => {
@@ -453,8 +455,14 @@ export const keysOn = (
     const tops = Array.from(page.querySelectorAll(".page > [data-at]:not(.front)"));
     const top = toStart ? tops[0] : tops[tops.length - 1];
     const shaping = page.documentElement.classList.contains("shaping");
+    // A task's section hint takes no caret either, but it is the section's own place to write, not a block to pass.
+    const hinted = top?.matches(TASK_HINTS);
     const beyond =
-      top && !shaping && holdsNoCaret(top) && !(edge && (top === edge || top.contains(edge)));
+      top &&
+      !shaping &&
+      !hinted &&
+      holdsNoCaret(top) &&
+      !(edge && (top === edge || top.contains(edge)));
     if (!beyond && !edge) return;
     event.preventDefault();
     if (beyond && (toStart ? leftOver(top) : leftUnder(top))) return;
