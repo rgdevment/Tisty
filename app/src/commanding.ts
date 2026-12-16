@@ -1,10 +1,11 @@
-import { matched } from "tisty-editor/read";
 import { type Hands, hereChoices } from "./docMenus";
+import { docActions, pageActions } from "./editorActions";
 import { PICK_UP_AND_RELAY } from "./featureFlags";
 import { FOCUS_ASKED, focused, focusOffered } from "./focusing";
 import { waysOut } from "./leaving";
-import { t } from "./locales";
+import { soughtBy, t } from "./locales";
 import { READER_ASKED, readerHere, readerOffered } from "./readerMode";
+import type { DocReach, PageReach } from "./ui/editorReach";
 import { FOCUS_KEY } from "./ui/Focusing";
 import { FIND_KEY } from "./ui/finding";
 import type { Choice } from "./ui/Menu";
@@ -29,6 +30,9 @@ export interface Acting {
   capture: () => void;
   find: () => void;
   fold: () => void;
+  page?: PageReach | null;
+  doc?: DocReach | null;
+  findPage?: (() => void) | null;
 }
 
 const WHOLE_KEY = shortcut("E");
@@ -39,8 +43,12 @@ const choices = (group: string, all: Choice[]): Pickable[] =>
     .map((one) => ({
       key: one.key,
       glyph: one.icon,
+      figure: one.glyph,
       label: one.label,
+      words: one.words,
       keys: one.keys,
+      mark: one.mark,
+      on: one.on,
       group,
       onPick: one.onPick as () => void,
     }));
@@ -56,6 +64,39 @@ export function actions(a: Acting): Pickable[] {
   const reading = a.chosen.named === "docs" && a.chosen.doc && a.hands.showing === a.chosen.doc;
   const board = a.board;
   return [
+    ...pageActions(a.page ?? null),
+    ...(reading
+      ? choices(t("paletteDoc"), [
+          {
+            key: "whole",
+            icon: "⇄",
+            label: t("paletteWhole"),
+            words: soughtBy("paletteWhole"),
+            keys: WHOLE_KEY,
+            onPick: () => window.dispatchEvent(new CustomEvent(WHOLE_ASKED)),
+          },
+          {
+            key: "focus",
+            icon: "◻",
+            label: t(focused() ? "focusOff" : "focusOn"),
+            words: `${soughtBy("focusOn")} ${soughtBy("focusOff")}`,
+            off: !focusOffered(),
+            keys: FOCUS_KEY,
+            onPick: () => window.dispatchEvent(new CustomEvent(FOCUS_ASKED)),
+          },
+          {
+            key: "reader",
+            icon: "❐",
+            label: t(readerHere() ? "readerOff" : "readerOn"),
+            words: `${soughtBy("readerOn")} ${soughtBy("readerOff")}`,
+            off: !readerOffered(),
+            keys: READER_KEY,
+            onPick: () => window.dispatchEvent(new CustomEvent(READER_ASKED)),
+          },
+          ...waysOut(false).map((one) => ({ ...one, words: soughtBy("paletteExportWords") })),
+        ])
+      : []),
+    ...(reading ? docActions(a.doc ?? null, a.findPage ?? null) : []),
     ...choices(t("paletteGo"), [
       go("today", t("todayIs"), () => a.choose({ named: "tasks", slice: "today" })),
       go("upcoming", t("upcoming"), () => a.choose({ named: "tasks", slice: "upcoming" })),
@@ -92,36 +133,7 @@ export function actions(a: Acting): Pickable[] {
         onPick: a.fold,
       },
     ]),
-    ...(reading
-      ? choices(t("paletteDoc"), [
-          {
-            key: "whole",
-            icon: "⇄",
-            label: t("paletteWhole"),
-            keys: WHOLE_KEY,
-            onPick: () => window.dispatchEvent(new CustomEvent(WHOLE_ASKED)),
-          },
-          {
-            key: "focus",
-            icon: "◻",
-            label: t(focused() ? "focusOff" : "focusOn"),
-            off: !focusOffered(),
-            keys: FOCUS_KEY,
-            onPick: () => window.dispatchEvent(new CustomEvent(FOCUS_ASKED)),
-          },
-          {
-            key: "reader",
-            icon: "❐",
-            label: t(readerHere() ? "readerOff" : "readerOn"),
-            off: !readerOffered(),
-            keys: READER_KEY,
-            onPick: () => window.dispatchEvent(new CustomEvent(READER_ASKED)),
-          },
-          ...waysOut(false),
-        ])
-      : []),
   ];
 }
 
-export const sifted = (all: Pickable[], asked: string): Pickable[] =>
-  asked.trim() ? all.filter((one) => matched(`${one.group ?? ""} ${one.label}`, asked)) : all;
+export { asksWords, sifted } from "./paletteSearch";
