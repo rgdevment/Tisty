@@ -35,6 +35,9 @@ export const choosingOn = (
   let emptiedAt: number | null = null;
   // The words before that take: a drawing of them is older than the take, so the mark waits for the next one.
   let emptiedFrom = "";
+  // The blocks the take removed, and the words just after it, seen while the page still draws them.
+  let emptiedTaken: readonly Element[] = [];
+  let emptiedTo: string | null = null;
   let chosen: { anchor: number; head: number } | null = null;
   let item: Element | null = null;
   // Where the chosen item starts, so the item drawn anew in its place is chosen again.
@@ -67,7 +70,13 @@ export const choosingOn = (
 
   const shown = () => {
     for (const one of page.querySelectorAll(`.${CHOSEN}`)) one.classList.remove(CHOSEN);
-    if (emptiedAt !== null && hands.text() !== emptiedFrom) {
+    // The words change before the page draws them: a drawing that still shows the taken blocks waits for the
+    // one that drops them, unless other words came in between.
+    const early = emptiedAt !== null && emptiedTaken.some((one) => one.isConnected);
+    if (early && hands.text() !== emptiedFrom) {
+      emptiedTo ??= hands.text();
+      if (emptiedTo !== hands.text()) emptiedAt = null;
+    } else if (emptiedAt !== null && hands.text() !== emptiedFrom) {
       const all = tops();
       const at = all.findIndex((one) => placeOf(one)?.[0] === emptiedAt);
       emptiedAt = null;
@@ -203,6 +212,8 @@ export const choosingOn = (
     shown();
     emptiedAt = emptied ? (placeOf(name)?.[0] ?? null) : null;
     emptiedFrom = text;
+    emptiedTaken = emptied ? all.slice(both[0], both[1] + 1) : [];
+    emptiedTo = null;
     laying.put({ from, to, insert: "" }, from);
   };
 

@@ -258,6 +258,27 @@ describe("a section emptied by taking its blocks", () => {
     });
   });
 
+  it("keeps the line for the drawing of the take, not a late one of the page before it", async () => {
+    document.documentElement.classList.add("untitled");
+    let waiting: string | null = null;
+    await writer(NAMED, {
+      redraw: (now: string) => {
+        waiting = now;
+      },
+    });
+    caretIn("Hacer algo", 3);
+    key("Escape");
+    key("Backspace");
+    await settle();
+    writing?.drawn();
+    expect(waiting).not.toBeNull();
+    sheet().innerHTML = drawn(waiting ?? "");
+    writing?.drawn();
+    expect(ghost()).not.toBeNull();
+    type("x");
+    expect(text()).toBe("## Pasos\n\nx\n");
+  });
+
   it("begins nothing when another paragraph stays in the section", async () => {
     document.documentElement.classList.add("untitled");
     await writer("## Pasos\n\nUno\n\nDos\n");
