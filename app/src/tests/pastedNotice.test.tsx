@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { dropLater, undo } from "../dropLater";
 import { t } from "../locales";
 import PastedNotice from "../ui/PastedNotice";
-import { PASTED_SHAPED, type PastedShaped } from "../ui/pagePasting";
+import { PASTED_SHAPED, type PastedShaped, tabledBy } from "../ui/pagePasting";
 
 function Room() {
   const room = useRef<HTMLDivElement>(null);
@@ -66,5 +66,45 @@ describe("the notice of a paste that became headings or lists", () => {
       vi.advanceTimersByTime(10_500);
     });
     expect(screen.queryByText(t("pastedShaped"))).toBeNull();
+  });
+});
+
+describe("the notice of a paste that became a table", () => {
+  it("names a table when the paste says it was one", () => {
+    render(<Room />);
+    told({ asText: () => false, gone: () => false, tabled: true });
+    expect(screen.getByText(t("pastedTabled"))).toBeTruthy();
+    expect(screen.queryByText(t("pastedShaped"))).toBeNull();
+  });
+
+  it("names headings or lists when it does not", () => {
+    render(<Room />);
+    told({ asText: () => false, gone: () => false, tabled: false });
+    expect(screen.getByText(t("pastedShaped"))).toBeTruthy();
+    expect(screen.queryByText(t("pastedTabled"))).toBeNull();
+  });
+});
+
+describe("telling a table from other shaped letters", () => {
+  it("is true when every line is a row", () => {
+    expect(tabledBy("| a | b |\n|---|---|\n| 1 | 2 |")).toBe(true);
+    expect(tabledBy("  | a | b |  \r\n| 1 | 2 |\r\n")).toBe(true);
+  });
+
+  it("skips blank lines", () => {
+    expect(tabledBy("\n| a |\n   \n\t\n| b |\n\n")).toBe(true);
+  });
+
+  it("is false with a heading among the rows", () => {
+    expect(tabledBy("# Title\n| a | b |\n| 1 | 2 |")).toBe(false);
+  });
+
+  it("is false for nothing, or only blanks", () => {
+    expect(tabledBy("")).toBe(false);
+    expect(tabledBy("  \n\n")).toBe(false);
+  });
+
+  it("is false for a line with only one bar", () => {
+    expect(tabledBy("| a")).toBe(false);
   });
 });
