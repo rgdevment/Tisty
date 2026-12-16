@@ -3,17 +3,13 @@
 import { dragged } from "./battery.mjs";
 
 const BOLD_ENDS = "BF-07: a second Ctrl+B keeps the bold for a letter or a period after it";
-const ALL_IN_STEPS = "Ctrl+A takes the whole page at once, not the block first (being fixed)";
 const UNDO_IN_STRETCHES = "Ctrl+Z takes everything typed without a 1 s pause (approved: undo by stretches)";
-const PAST_A_TABLE = "BF-17: Ctrl+End stops at a final table, it takes two presses";
 const BREAK_BACK = "BF-16: Backspace after a page break does not take it away";
 const TASK_HEADING = "UX-09: a typed ## in a task stays as words and nothing says titles are its sections";
 const SHORTCUTS = "Ctrl+/ shows no list of shortcuts (approved)";
 const NEW_KEY = "new: no shortcut yet";
-const SAVED_SAID = "new: Ctrl+S should say Saved";
 const PDF_ASKED = "new: Ctrl+P should open the PDF preview";
 const CTRL_E = "Mario decides: Ctrl+E switches to the Markdown view, not inline code";
-const HOME_ON_A_MAC = "new: Cmd+Up in WebKit leaves the caret at the title's end, not its start";
 const TRIPLE_JOINS = "new: a triple click takes the paragraph's break too, so the next one joins it";
 
 const PARAGRAPH = "# T\n\nAntes\n";
@@ -68,7 +64,7 @@ const keyedThenSaid = (key, shape, missing) => async (hands) => {
   await hands.press("Escape");
 };
 
-const listKey = (name, key, want) => ({
+const listKey = (name, key, want, pending = NEW_KEY) => ({
   name,
   doc: PARAGRAPH,
   run: async (hands) => {
@@ -77,7 +73,7 @@ const listKey = (name, key, want) => ({
     await hands.typed("Z");
   },
   want,
-  pending: NEW_KEY,
+  ...(pending ? { pending } : {}),
 });
 
 export const GESTURES = [
@@ -118,7 +114,6 @@ export const GESTURES = [
       await typed("X");
     },
     want: "# T\n\nX\n\nDos\n",
-    pending: ALL_IN_STEPS,
   },
   {
     name: "g8_03DashAPauseAndAWordMakeAList",
@@ -154,7 +149,6 @@ export const GESTURES = [
       await hands.typed("X");
     },
     want: /\| 1 \| 2 \|\n\nX\n?$/,
-    pending: PAST_A_TABLE,
   },
   {
     name: "g8_05CtrlHomeReachesTheTitle",
@@ -165,7 +159,6 @@ export const GESTURES = [
       await hands.typed("X");
     },
     want: TABLE_LAST.replace("# T", "# XT"),
-    pendingMac: HOME_ON_A_MAC,
   },
   {
     name: "g8_06BackspaceTakesAPageBreakAway",
@@ -219,10 +212,9 @@ export const GESTURES = [
       await typed("Z");
     },
     want: /^# T\n\n## (Z?Antes|AntesZ)\n$/,
-    pending: NEW_KEY,
   },
-  listKey("g8_10CtrlShiftSevenMakesANumberedList", "Shift+7", /^# T\n\n1\. (Z?Antes|AntesZ)\n$/),
-  listKey("g8_10CtrlShiftEightMakesABulletedList", "Shift+8", /^# T\n\n[-*] (Z?Antes|AntesZ)\n$/),
+  listKey("g8_10CtrlShiftSevenMakesANumberedList", "Shift+7", /^# T\n\n1\. (Z?Antes|AntesZ)\n$/, null),
+  listKey("g8_10CtrlShiftEightMakesABulletedList", "Shift+8", /^# T\n\n[-*] (Z?Antes|AntesZ)\n$/, null),
   listKey("g8_10CtrlShiftNineMakesAStep", "Shift+9", /^# T\n\n- \[ \] (Z?Antes|AntesZ)\n$/),
   {
     name: "g8_11CtrlSSaysSaved",
@@ -230,7 +222,6 @@ export const GESTURES = [
     doc: PARAGRAPH,
     run: keyedThenSaid("s", /guardado|saved/, "Ctrl+S said nothing"),
     want: /^# T\n\nAntes x\n$/,
-    pending: SAVED_SAID,
   },
   {
     name: "g8_12CtrlPOpensThePdfPreview",
