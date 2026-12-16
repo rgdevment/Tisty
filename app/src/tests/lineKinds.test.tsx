@@ -192,6 +192,35 @@ describe("a line's kind asked on the page", () => {
   });
 });
 
+describe("a line's kind asked while the Markdown view is open", () => {
+  it("is left to the editor: no title, no list, no change to the text", async () => {
+    on(WINDOWS);
+    const text = await written();
+    const page = document.querySelector(".page") as HTMLElement;
+    page.classList.add("whole");
+    page.insertAdjacentHTML(
+      "afterbegin",
+      '<div class="cm-editor"><div class="cm-content" contenteditable="true">x</div></div>',
+    );
+    const editor = document.querySelector(".cm-content") as HTMLElement;
+    const kinds: KeyboardEventInit[] = [
+      { key: "2", code: "Digit2", ctrlKey: true, altKey: true },
+      { key: "*", code: "Digit8", ctrlKey: true, shiftKey: true },
+      { key: "&", code: "Digit7", ctrlKey: true, shiftKey: true },
+    ];
+    for (const one of kinds) {
+      document
+        .getSelection()
+        ?.collapse(document.querySelector("[data-src]")?.firstChild as Text, 1);
+      const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...one });
+      editor.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(document.querySelector("[data-ghost]")).toBeNull();
+    expect(text()).toBe(BODY);
+  });
+});
+
 describe("Ctrl+S in the window", () => {
   const keyOn = (target: EventTarget, init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent("keydown", {

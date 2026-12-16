@@ -946,6 +946,40 @@ describe("Cmd as the command key on a Mac, where Control is the text's", () => {
       Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
     });
 
+    describe("while the Markdown view is open over the drawn blocks", () => {
+      const viewing = () => {
+        sheet().classList.add("whole");
+        sheet().insertAdjacentHTML(
+          "afterbegin",
+          '<div class="cm-editor"><div class="cm-content" contenteditable="true">x</div></div>',
+        );
+        return document.querySelector(".cm-content") as HTMLElement;
+      };
+
+      it("leaves Ctrl+End to the editor, with no line begun under a table that ends the page", async () => {
+        on(WINDOWS);
+        const said = await written(TABLE_BODY, TABLE_PLACED);
+        const editor = viewing();
+        expect(keyOn(editor, "End", { ctrlKey: true }).defaultPrevented).toBe(false);
+        expect(document.querySelector("[data-ghost]")).toBeNull();
+        typed("Q");
+        expect(said).toEqual([]);
+      });
+
+      it("leaves Ctrl+Home to the editor, with no line begun above a table that opens the page", async () => {
+        on(WINDOWS);
+        const said = await written(
+          "| a |\n|---|\n| 1 |\n\nUno dos\n",
+          '<div class="table" data-at="0-17" contenteditable="false"><table><tr><td>1</td></tr></table></div>' +
+            '<p data-at="19-26"><span data-src="19-26">Uno dos</span></p>',
+        );
+        const editor = viewing();
+        expect(keyOn(editor, "Home", { ctrlKey: true }).defaultPrevented).toBe(false);
+        expect(document.querySelector("[data-ghost]")).toBeNull();
+        expect(said).toEqual([]);
+      });
+    });
+
     it("lays the caret at the end of the last block when words end the page", async () => {
       on(WINDOWS);
       await written();

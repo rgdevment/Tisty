@@ -580,7 +580,9 @@ export const keysOn = (
   const keyed = (event: KeyboardEvent) => {
     // WebKit ends a composition before the key that ends it, which comes with keyCode 229 and no isComposing.
     if (composingKey(event)) return;
-    const jump = pageJump(event);
+    // The Markdown view lays its own editor over the drawn blocks, which stay hidden under it: its keys are its own.
+    const viewed = Boolean(page.querySelector(".page.whole"));
+    const jump = viewed ? null : pageJump(event);
     // A window closed hands the focus to the frame, not to the sheet, and the page's edges are still asked for.
     const loose = event.target === page.body || event.target === page.documentElement;
     if (jump && loose) caret.writable();
@@ -620,7 +622,7 @@ export const keysOn = (
       const at = empty ? sourceAt(hands.text(), ...across, writer.reckoned) : null;
       return at === null ? caret.laidAt(across) : caret.placeAt(at);
     }
-    const kind = lineKindAsked(event);
+    const kind = viewed ? null : lineKindAsked(event);
     if (kind) return kindAsked(event, kind);
     if (!modKey(event) || event.altKey) return;
     if (event.key === "Enter") return broke(event);
@@ -637,7 +639,8 @@ export const keysOn = (
       return named === "z" ? history.undo() : history.redo();
     }
     // The pens have a key of their own too: the colour last used marks the words chosen again.
-    const pair = named === "shift h" ? (["==", lastPen()] as const) : KEYED[named];
+    const pen = named === "shift h" && !viewed;
+    const pair = pen ? (["==", lastPen()] as const) : KEYED[named];
     if (pair) {
       event.preventDefault();
       return formats.format(pair[0], pair[1]);
