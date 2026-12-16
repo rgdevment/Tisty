@@ -698,7 +698,6 @@ export default function Docs({
   });
 
   const { told: aboveTold, design: aboveWears } = useToldAbove(above?.file, fresh);
-
   const inOrder = aboveTold
     ? aboveTold
         .map((file) => sisters.find((one) => one.file === file))
