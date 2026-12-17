@@ -7,6 +7,10 @@ pub mod reaching;
 mod reminders;
 mod tending;
 
+#[cfg(test)]
+#[path = "store_test.rs"]
+mod store_test;
+
 use std::sync::Arc;
 
 use tauri::Manager;
