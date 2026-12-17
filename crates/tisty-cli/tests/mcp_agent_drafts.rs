@@ -91,7 +91,7 @@ fn answer(said: &Value) -> &Value {
     &said["result"]["structuredContent"]
 }
 
-fn refused<'a>(said: &'a Value) -> &'a str {
+fn refused(said: &Value) -> &str {
     assert_eq!(said["result"]["isError"], true, "{said}");
     text_of(said)
 }
