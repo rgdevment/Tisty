@@ -12,6 +12,7 @@ export function useOpened(
   selected: string | undefined,
   data: Snapshot | null,
   fail: (problem: unknown) => void,
+  choose: (next: (was: string | undefined) => string | undefined) => void,
 ) {
   const [held, setHeld] = useState<Held | undefined>();
   const [failed, setFailed] = useState<string | undefined>();
@@ -23,6 +24,8 @@ export function useOpened(
   const seen = useRef<string | undefined>(undefined);
   const told = useRef(fail);
   told.current = fail;
+  const chosenBy = useRef(choose);
+  chosenBy.current = choose;
 
   const put = useCallback((task: Task, print?: string) => {
     turn.current += 1;
@@ -65,6 +68,8 @@ export function useOpened(
         if (turn.current !== began) return;
         setFailed(selected);
         told.current(problem);
+        // Let go of it, so pressing its row again asks anew.
+        chosenBy.current((was) => (was === selected ? undefined : was));
       });
   }, [selected, print]);
 

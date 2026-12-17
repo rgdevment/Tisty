@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Row, Snapshot, Task } from "../core";
 import { useOpened } from "../opened";
@@ -49,6 +50,7 @@ const shot = (tasks: Row[], more: Partial<Snapshot> = {}): Snapshot => ({
 });
 
 const quiet = () => {};
+const keep = () => {};
 
 const asked = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd).length;
 
@@ -62,7 +64,7 @@ describe("the task its own view reads", () => {
     const tasks = { "1": whole("1") };
     ipc.answer = (cmd, args) => Promise.resolve(cmd === "task_of" ? tasks[args.id as "1"] : null);
     const first = shot([row(whole("1"), "p1")]);
-    const { result, rerender } = renderHook(({ data }) => useOpened("1", data, quiet), {
+    const { result, rerender } = renderHook(({ data }) => useOpened("1", data, quiet, keep), {
       initialProps: { data: first },
     });
 
@@ -79,7 +81,7 @@ describe("the task its own view reads", () => {
 
   it("never takes a row for the whole task", async () => {
     ipc.answer = () => new Promise(() => {});
-    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "p1")]), quiet));
+    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "p1")]), quiet, keep));
 
     act(() => result.current.setHeld(row(whole("1"), "p1") as Task));
 
@@ -92,7 +94,9 @@ describe("the task its own view reads", () => {
       new Promise((done) => {
         answerOld = done as (task: Task) => void;
       });
-    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "here:1")]), quiet));
+    const { result } = renderHook(() =>
+      useOpened("1", shot([row(whole("1"), "here:1")]), quiet, keep),
+    );
     await waitFor(() => expect(asked("task_of")).toBe(1));
 
     act(() => result.current.setHeld(whole("1", { title: "answered" }), "here:1"));
@@ -111,7 +115,7 @@ describe("the open task beside the others the window answers for", () => {
         answerOpen = done as (task: Task) => void;
       });
     const { result } = renderHook(() =>
-      useOpened("1", shot([row(whole("1"), "p1"), row(whole("2"), "p2")]), quiet),
+      useOpened("1", shot([row(whole("1"), "p1"), row(whole("2"), "p2")]), quiet, keep),
     );
     await waitFor(() => expect(asked("task_of")).toBe(1));
     expect(result.current.waiting).toBe(true);
@@ -126,16 +130,39 @@ describe("the open task beside the others the window answers for", () => {
   it("stops waiting and says so when the task cannot be read", async () => {
     ipc.answer = () => Promise.reject(new Error("gone"));
     const fail = vi.fn();
-    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "p1")]), fail));
+    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "p1")]), fail, keep));
 
     await waitFor(() => expect(result.current.waiting).toBe(false));
     expect(result.current.held).toBeUndefined();
     expect(fail).toHaveBeenCalledTimes(1);
   });
 
+  it("lets go of a task that cannot be read, so pressing its row again asks anew", async () => {
+    let fails = true;
+    ipc.answer = (cmd) =>
+      cmd !== "task_of"
+        ? Promise.resolve(null)
+        : fails
+          ? Promise.reject(new Error("busy"))
+          : Promise.resolve(whole("1"));
+    const data = shot([row(whole("1"), "p1")]);
+    const { result } = renderHook(() => {
+      const [selected, choose] = useState<string | undefined>("1");
+      return { choose, ...useOpened(selected, data, quiet, choose) };
+    });
+    await waitFor(() => expect(asked("task_of")).toBe(1));
+    await act(async () => {});
+
+    fails = false;
+    act(() => result.current.choose("1"));
+
+    await waitFor(() => expect(result.current.held?.id).toBe("1"));
+    expect(asked("task_of")).toBe(2);
+  });
+
   it("keeps the very same open task however many others are answered for", async () => {
     ipc.answer = (cmd) => Promise.resolve(cmd === "task_of" ? whole("1") : null);
-    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "p1")]), quiet));
+    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "p1")]), quiet, keep));
     await waitFor(() => expect(result.current.held?.id).toBe("1"));
     const open = result.current.held;
 
@@ -148,7 +175,7 @@ describe("the open task beside the others the window answers for", () => {
 
   it("asks again for a task the list does not hold each time it is opened", async () => {
     ipc.answer = (cmd) => Promise.resolve(cmd === "task_of" ? whole("7") : null);
-    const { result, rerender } = renderHook(({ id }) => useOpened(id, shot([]), quiet), {
+    const { result, rerender } = renderHook(({ id }) => useOpened(id, shot([]), quiet, keep), {
       initialProps: { id: "7" as string | undefined },
     });
     await waitFor(() => expect(result.current.held?.id).toBe("7"));

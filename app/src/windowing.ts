@@ -154,7 +154,7 @@ export function useWindow() {
     reach,
     setError,
   });
-  const { held, setHeld, show, waiting } = useOpened(selected, data, told);
+  const { held, setHeld, show, waiting } = useOpened(selected, data, told, setSelected);
   const asked = useRef(0);
   const answered = useRef(new Map<string, number>());
   useCalledTasks({ setChosen, setHeld: show, setSelected });
