@@ -73,6 +73,27 @@ fn a_ratio_divides_the_first_value_by_the_second() {
 }
 
 #[test]
+fn a_ratio_of_timed_rounds_divides_the_fastest_rounds() {
+    let over = Measured::of_times(
+        "a",
+        &[
+            Duration::from_millis(90),
+            Duration::from_millis(30),
+            Duration::from_millis(60),
+        ],
+    );
+    let under = Measured::of_times(
+        "b",
+        &[
+            Duration::from_millis(10),
+            Duration::from_millis(40),
+            Duration::from_millis(50),
+        ],
+    );
+    assert!((ratio("r", &over, &under).value - 3.0).abs() < 1e-6);
+}
+
+#[test]
 fn a_ratio_over_nothing_does_not_divide_by_zero() {
     let over = Measured::once("a", Unit::Ms, 1.0);
     let under = Measured::once("b", Unit::Ms, 0.0);

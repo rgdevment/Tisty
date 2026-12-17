@@ -3,17 +3,17 @@
   "floors": { "ms": 3, "bytes": 0, "count": 0, "ratio": 1 },
   "held": {
     "snapshot bytes 1000 open": {
-      "base": 5350000,
+      "base": 1606000,
       "margin": 1.15,
       "why": "what one refresh carries to the window; stamps vary a few percent between runs"
     },
     "snapshot, all but the tags: 1000 open over 100 open": {
-      "base": 13.5,
+      "base": 15,
       "margin": 1.6,
       "why": "ten times the tasks may cost ten times, never a square"
     },
     "snapshot, counting the tags: 1000 open over 100 open": {
-      "base": 660,
+      "base": 720,
       "margin": 1.6,
       "why": "tags times documents times tasks today; a fix shows as lower"
     },

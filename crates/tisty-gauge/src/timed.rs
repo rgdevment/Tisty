@@ -15,6 +15,8 @@ pub struct Measured {
     pub unit: Unit,
     pub value: f64,
     pub p95: Option<f64>,
+    #[serde(skip)]
+    pub least: Option<f64>,
     pub rounds: usize,
 }
 
@@ -25,6 +27,7 @@ impl Measured {
             unit,
             value,
             p95: None,
+            least: None,
             rounds: 1,
         }
     }
@@ -40,6 +43,7 @@ impl Measured {
             unit: Unit::Ms,
             value: middle(&ms),
             p95: Some(p95(&ms)),
+            least: ms.first().copied(),
             rounds: ms.len(),
         }
     }
@@ -67,7 +71,11 @@ pub fn timed<T>(work: impl FnOnce() -> T) -> (Duration, T) {
 }
 
 pub fn ratio(name: impl Into<String>, over: &Measured, under: &Measured) -> Measured {
-    Measured::once(name, Unit::Ratio, over.value / under.value.max(0.001))
+    let (over, under) = match (over.least, under.least) {
+        (Some(over), Some(under)) => (over, under),
+        _ => (over.value, under.value),
+    };
+    Measured::once(name, Unit::Ratio, over / under.max(0.001))
 }
 
 #[cfg(test)]
