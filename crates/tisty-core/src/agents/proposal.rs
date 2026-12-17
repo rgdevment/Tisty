@@ -64,7 +64,7 @@ fn hook_proposable(approved: &str, proposed: &str) -> Result<(), Unfit> {
 }
 
 // A mark that reads as nothing or as a plain space can change what a line runs while the card shows it unchanged.
-fn hides(c: char) -> bool {
+pub(super) fn hides(c: char) -> bool {
     super::invisible(c) || (c.is_control() && c != '\t') || (c.is_whitespace() && !c.is_ascii())
 }
 

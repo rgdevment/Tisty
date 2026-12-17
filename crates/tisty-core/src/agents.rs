@@ -1,6 +1,7 @@
 mod agreeing;
 mod builtin;
 mod card;
+mod draft;
 mod found;
 mod gate;
 mod homes;
@@ -23,6 +24,11 @@ pub use builtin::{BUILTIN, Bundled, builtin, shipped, shipped_skills, skill_of, 
 pub use card::{
     Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, invisible, leveled, meant_for,
     rendered, script_split,
+};
+pub use draft::{
+    COPILOT_ENVELOPE, DRAFT_BYTES_AT_MOST, DRAFT_FILES_AT_MOST, DRAFTS_WAITING_AT_MOST, MEMORY,
+    Making, SKILL_FILE, Undrafted, Whom, documents, draft_print, drafted, making_of, suggested,
+    taken_by, tisty_memory, trigger_of, whoms,
 };
 pub use found::{Found, Place, Skip, brought_in, found};
 pub use gate::{Admitted, Asked, Gate, Seen, gate, gate_holding, unclaimed};

@@ -58,6 +58,7 @@ pub struct State {
     pub agent_notes: BTreeMap<DocId, crate::model::AgentNote>,
     pub proposals: BTreeMap<DocId, crate::model::Proposed>,
     pub came: BTreeMap<DocId, crate::model::Came>,
+    pub drafts: BTreeMap<crate::event::DraftId, crate::model::Drafted>,
     pub(crate) fill: Fill,
     pub(crate) tombstones: BTreeSet<Ulid>,
 }
@@ -512,6 +513,7 @@ impl State {
             Op::DocUncompacted { id } => self.doc_marked(id, |doc| doc.compacted = None),
             Op::DocGist { id, d } => self.gist_said(event, id, d),
             Op::DocProposal { id, d } => self.proposal_said(event, id, d),
+            Op::AgentDraft { id, d } => self.draft_said(event, id, d),
             Op::DeviceJoin { d, k, p } => self.device_joined(event, d, k, p),
             Op::DeviceKey { d, p } => self.key_published(event, d, p),
             Op::DeviceRotate { d, p } => {
