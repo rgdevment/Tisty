@@ -78,15 +78,33 @@ pub fn snapshots(
 ) -> tisty_core::Result<Vec<Measured>> {
     let mut took = Vec::new();
     let mut tags = Vec::new();
-    let mut rest = Vec::new();
     let mut last = None;
     for _ in 0..rounds {
         let (one, photo) = timed(|| photographed(desk, sown.today));
         let (counting, _) = timed(|| tisty_session::summing::tags_in_use(desk.state()));
         took.push(one);
         tags.push(counting);
-        rest.push(one.saturating_sub(counting));
         last = Some(photo?);
+    }
+    let mut untagged = desk.state().clone();
+    for kept in untagged.docs.values_mut() {
+        kept.tags.clear();
+    }
+    for task in untagged.tasks.values_mut() {
+        task.tags
+            .retain(|one| one.as_str() == tisty_core::model::AGENT_TAG);
+    }
+    let paths = desk.paths().clone();
+    let mut rest = Vec::new();
+    for _ in 0..rounds {
+        let (one, photo) = timed(|| {
+            tisty_session::photo::taken(&untagged, &paths, desk.config(), None, None, sown.today)
+                .map(|photo| serde_json::to_vec(&photo).map(|json| json.len()))
+        });
+        photo.map_err(|refused| {
+            tisty_core::Error::Io(std::io::Error::other(format!("{refused:?}")))
+        })??;
+        rest.push(one);
     }
     let photo = last.ok_or_else(|| tisty_core::Error::Io(std::io::Error::other("no rounds")))?;
     Ok(vec![
