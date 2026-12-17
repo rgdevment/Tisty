@@ -60,6 +60,13 @@ const quietBarReady = async (page) => {
   return frame;
 };
 
+// The page reads its command key from the engine's user agent, and WebKit says Macintosh on every system, so Control is no key there.
+const summoned = async (page) => {
+  const mac = await page.evaluate(() => navigator.userAgent.includes("Macintosh"));
+  await page.keyboard.press(mac ? "Meta+F1" : "Control+F1");
+  await page.waitForFunction(() => document.querySelector("[role='toolbar'][aria-keyshortcuts]")?.contains(document.activeElement), null, { timeout: 5000 });
+};
+
 const STATES = {
   document: async (page) => opening(page, PIECES),
   slashMenu: async (page) => {
@@ -90,14 +97,13 @@ const STATES = {
   },
   quietBarFocused: async (page) => {
     const frame = await quietBarReady(page);
-    await page.keyboard.press("ControlOrMeta+F1");
+    await summoned(page);
     await page.waitForTimeout(500);
     return frame;
   },
   quietBarMenu: async (page) => {
     const frame = await quietBarReady(page);
-    await page.keyboard.press("ControlOrMeta+F1");
-    await page.waitForTimeout(300);
+    await summoned(page);
     await page.locator("[role='toolbar'] button[aria-haspopup='menu']").click();
     await page.waitForTimeout(500);
     return frame;
