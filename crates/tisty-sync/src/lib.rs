@@ -412,7 +412,8 @@ pub fn carry_through(
         }
         let there = dest.join(STORE).join(device);
         plainly(&there)?;
-        if ours_went_missing(&store.join(device), &there) {
+        let mine = store.join(device);
+        if ours_went_missing(&mine, &there, alike.of(device, &there, &mine)) {
             witness::warn(
                 channel::SYNC,
                 "the folder holds more of this machine's history than this machine does, so it was not written over",

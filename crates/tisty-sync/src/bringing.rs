@@ -528,7 +528,7 @@ pub(crate) fn bring(
         }
         if named.eq_ignore_ascii_case(device) {
             if !alike.settled(named, &entry.path(), &mine, Toward::Home)
-                && ours_went_missing(&mine, &entry.path())
+                && ours_went_missing(&mine, &entry.path(), alike.of(named, &entry.path(), &mine))
             {
                 let Some(theirs) = staging(alike, named, &entry.path(), &mine, &aside) else {
                     continue;
@@ -554,7 +554,7 @@ pub(crate) fn bring(
                     {
                         moved.disowned.push(named.to_string());
                     }
-                    Some(_held) if ours_went_missing(&mine, &theirs) => {
+                    Some(_held) if ours_went_missing(&mine, &theirs, &Default::default()) => {
                         witness::warn(
                             channel::SYNC,
                             "this machine's own history was shorter here than in the shared folder, so it was taken back",
