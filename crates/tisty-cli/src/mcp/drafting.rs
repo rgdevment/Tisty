@@ -100,19 +100,28 @@ fn in_its_one_file(
     let main = |card: &Card| {
         card.level == assistant && card.kind == agents::Kind::Rule && card.name == "AGENTS.md"
     };
+    let shared = all
+        .iter()
+        .any(|(_, card)| main(card) && card.computer.is_none());
     let file = all
         .iter()
         .find(|(_, card)| main(card) && mine(card))
-        .or_else(|| {
-            all.iter()
-                .find(|(_, card)| main(card) && card.computer.is_none())
-        })
         .map(|(file, _)| file.clone())
         .ok_or_else(|| {
+            let then = match shared {
+                true => {
+                    "Its AGENTS.md in AGENTS is for every computer, and a memory is this \
+                         computer's alone: ask the person to make this computer's own with New \
+                         rule in Agents › this computer › that assistant, or propose a change to \
+                         the shared one with `doc_edit` if they want it everywhere."
+                }
+                false => {
+                    "It is not in AGENTS yet: ask the person to bring it in from the Agents \
+                          folder, then propose the memory again."
+                }
+            };
             Refused::Tool(format!(
-                "Nothing was proposed: {assistant} reads one rules file, AGENTS.md, and it is not \
-                 in AGENTS yet. Ask the person to bring it in from the Agents folder, then \
-                 propose the memory again."
+                "Nothing was proposed: {assistant} reads one rules file, AGENTS.md. {then}"
             ))
         })?;
     let kept = state
@@ -262,14 +271,15 @@ fn hook_of(agent: &serde_json::Map<String, Value>) -> Result<Option<DraftHook>, 
 }
 
 fn cards(paths: &Paths, state: &State) -> Result<Vec<(String, Card)>, Refused> {
-    let mut found = Vec::new();
-    for kept in state.docs.values().filter(|one| agents::holds(state, one)) {
-        let body = tisty_core::docs::read(&paths.docs(), &kept.file).map_err(hitch)?;
-        if let Some(card) = Card::of(&body) {
-            found.push((kept.file.clone(), card));
-        }
-    }
-    Ok(found)
+    Ok(state
+        .docs
+        .values()
+        .filter(|one| agents::holds(state, one))
+        .filter_map(|kept| {
+            let body = tisty_core::docs::read(&paths.docs(), &kept.file).ok()?;
+            Card::of(&body).map(|card| (kept.file.clone(), card))
+        })
+        .collect())
 }
 
 fn taken(state: &State, making: Making, file: &str) -> Refused {

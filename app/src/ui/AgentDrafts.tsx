@@ -165,7 +165,7 @@ export default function AgentDrafts({ active }: { active: boolean }) {
   const [drafts, again] = useDrafts(active);
   if (drafts.length === 0) return null;
   return (
-    <section aria-label={t("agentDraftsTitle")} className="mt-4">
+    <section aria-label={fill("agentDraftsTitle", String(drafts.length))} className="mt-4">
       <h2 className="text-[10.5px] font-semibold tracking-[0.05em] text-faint uppercase">
         {fill("agentDraftsTitle", String(drafts.length))}
       </h2>

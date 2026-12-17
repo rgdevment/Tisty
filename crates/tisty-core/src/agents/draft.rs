@@ -292,7 +292,8 @@ pub fn documents(
             let assistant = whom.assistant.as_deref().ok_or(Undrafted::Whom)?;
             let path = rule_path(making, assistant, &made.name).ok_or(Undrafted::Whom)?;
             let file = made.files.first().ok_or(Undrafted::NoFiles)?;
-            let text = match assistant == "copilot" && !file.text.starts_with("---") {
+            let fronted = tisty_markdown::front::span(&file.text).is_some();
+            let text = match assistant == "copilot" && !fronted {
                 true => format!("{COPILOT_ENVELOPE}{}", file.text),
                 false => file.text.clone(),
             };

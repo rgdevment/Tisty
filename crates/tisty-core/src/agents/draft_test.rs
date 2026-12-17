@@ -337,6 +337,14 @@ fn copilot_gets_the_apply_to_envelope_only_when_the_text_does_not_bring_its_own(
 }
 
 #[test]
+fn copilot_still_gets_the_envelope_when_the_text_opens_with_a_rule_line_and_no_front_matter() {
+    let mut ruled = rule("style", "copilot");
+    ruled.files[0].text = "---\n# Style\n".into();
+    let docs = documents(&ruled, &here(Some("copilot")), &me()).unwrap();
+    assert!(docs[0].1.contains(COPILOT_ENVELOPE), "{}", docs[0].1);
+}
+
+#[test]
 fn a_memory_for_gemini_lands_on_its_own_file() {
     let made = memory("gemini");
     let docs = documents(&made, &here(Some("gemini")), &me()).unwrap();
