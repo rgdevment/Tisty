@@ -5,6 +5,7 @@ mod guarding;
 mod held;
 mod papers;
 mod place;
+mod quiet;
 mod segments;
 mod shape;
 pub use tisty_core::turned;
