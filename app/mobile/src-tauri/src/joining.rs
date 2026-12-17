@@ -74,12 +74,8 @@ impl Phone {
         }
         let (_, at) = place_of(&invite)?;
         self.already(&at)?;
-        let name = self.with(|ledger| {
-            Ok(knock::name_of(
-                ledger.state(),
-                &ledger.config().device_id,
-            ))
-        })?;
+        let name =
+            self.with(|ledger| Ok(knock::name_of(ledger.state(), &ledger.config().device_id)))?;
         let scanned = Scanned {
             provider: invite.provider.clone(),
             email: at.email.clone(),
