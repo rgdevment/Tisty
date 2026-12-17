@@ -23,6 +23,9 @@ vouched() { head_vouches "$1" "$2" > /dev/null; }
 
 as_lines "$main_9002335a_macos_sliced" "$work/sliced.jsonl"
 green "$work/sliced.jsonl" "$work/green.jsonl"
+# The fixtures are runs from before the fuzz had a job of its own.
+jq -c 'select(.name == "the page in WebKit and Chromium / paced") | .name = "the page in WebKit and Chromium / fuzz"' "$work/green.jsonl" > "$work/fuzz.jsonl"
+cat "$work/fuzz.jsonl" >> "$work/green.jsonl"
 jq -c 'select(.name | startswith("the page in WebKit and Chromium / ") | not)' "$work/green.jsonl" > "$work/bare.jsonl"
 jq -nc '{name: "the page in WebKit and Chromium / ${{ matrix.part }}", conclusion: "skipped", steps: []}' >> "$work/bare.jsonl"
 
@@ -34,7 +37,7 @@ if vouched "$work/sliced.jsonl" "$SUMMED_JOB"; then fail "a red slice keeps the 
 
 if vouched "$work/bare.jsonl" "$SUMMED_JOB"; then fail "the sum passed with the engines skipped does not vouch"; else pass "the sum passed with the engines skipped does not vouch"; fi
 
-for gone in "same 2/4" "paper" "macos native 4/4" "macos native fuzz" "paced" "windowed"; do
+for gone in "same 2/4" "paper" "macos native 4/4" "macos native fuzz" "paced" "fuzz" "windowed"; do
   jq -c --arg n "the page in WebKit and Chromium / $gone" 'select(.name != $n)' "$work/green.jsonl" > "$work/gone.jsonl"
   if vouched "$work/gone.jsonl" "$SUMMED_JOB"; then fail "without '$gone' the run does not vouch"; else pass "without '$gone' the run does not vouch"; fi
 done

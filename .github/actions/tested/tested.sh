@@ -9,7 +9,7 @@ FRONTEND_JOB="frontend"
 SUMMED_JOB="the page writes the same in WebKit and Chromium"
 DESKTOP_JOB="the desktop window works when driven like a person"
 ENGINE_PREFIX="the page in WebKit and Chromium / "
-ENGINE_PARTS='["paced", "windowed", "same", "paper", "macos native", "macos native fuzz"]'
+ENGINE_PARTS='["paced", "fuzz", "windowed", "same", "paper", "macos native", "macos native fuzz"]'
 
 PAUSE=${TESTED_PAUSE:-30}
 
