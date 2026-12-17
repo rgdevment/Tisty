@@ -28,5 +28,18 @@
       "why": "the tick and the round that follows it"
     }
   },
-  "runners": {}
+  "runners": {
+    "ubuntu24": {
+      "Chromium": {
+        "click to the row painted done": 115.2,
+        "click to the sound": 1.7,
+        "ms React draws for a tick": 231.4
+      },
+      "WebKit": {
+        "click to the row painted done": 108,
+        "click to the sound": 6,
+        "ms React draws for a tick": 132
+      }
+    }
+  }
 }

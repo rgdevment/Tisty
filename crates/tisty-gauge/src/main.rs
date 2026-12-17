@@ -99,7 +99,7 @@ fn measured(args: &Args) -> Result<ExitCode, String> {
         std::fs::write(&at, was).map_err(|e| e.to_string())?;
     }
     if args.has("--measure") || !budgets.runners.contains_key(&runner) {
-        let base = serde_json::to_string_pretty(&Budgets::base_for(&measured))
+        let base = serde_json::to_string_pretty(&budgets.base_for(&measured))
             .map_err(|e| e.to_string())?;
         println!("the times for runners.{runner} in {file}, measured here:\n{base}");
     }

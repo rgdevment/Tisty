@@ -116,10 +116,14 @@ impl Budgets {
         lines
     }
 
-    pub fn base_for(measured: &[Measured]) -> BTreeMap<String, f64> {
+    pub fn base_for(&self, measured: &[Measured]) -> BTreeMap<String, f64> {
         measured
             .iter()
-            .filter(|one| one.unit == Unit::Ms && one.rounds > 1)
+            .filter(|one| match one.unit {
+                Unit::Ms => one.rounds > 1,
+                Unit::Ratio => !self.held.contains_key(&one.name),
+                Unit::Bytes | Unit::Count => false,
+            })
             .map(|one| (one.name.clone(), (one.value * 100.0).round() / 100.0))
             .collect()
     }
@@ -146,7 +150,7 @@ fn shown(value: Option<f64>, unit: Unit) -> String {
 
 pub fn summary(lines: &[Line], runner: &str) -> String {
     let mut out = format!(
-        "### What a tick, a snapshot, a page and a sync round cost\n\nRunner `{runner}`: median of the rounds; held lines fail past their limit.\n\n| Measure | Median | p95 | Base | Limit | |\n| :-- | --: | --: | --: | --: | :-- |\n"
+        "### What a tick, a snapshot, a page and a sync round cost\n\nRunner `{runner}`: times are the median of the rounds, ratios divide the fastest rounds; held lines fail past their limit.\n\n| Measure | Median | p95 | Base | Limit | |\n| :-- | --: | --: | --: | --: | :-- |\n"
     );
     for one in lines {
         let mark = match one.verdict {

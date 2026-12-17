@@ -152,7 +152,7 @@ fn the_summary_marks_what_was_not_measured() {
 }
 
 #[test]
-fn a_base_keeps_only_millisecond_measures_with_several_rounds() {
+fn a_base_keeps_timed_measures_and_ratios_not_held_alike_everywhere() {
     let many = Measured::of_times(
         "many",
         &[
@@ -165,8 +165,12 @@ fn a_base_keeps_only_millisecond_measures_with_several_rounds() {
         many,
         Measured::once("once", Unit::Ms, 5.0),
         Measured::once("bytes", Unit::Bytes, 5.0),
+        Measured::once("count", Unit::Count, 5.0),
+        Measured::once("scaling", Unit::Ratio, 8.086),
+        Measured::once("tick", Unit::Ratio, 3.0),
     ];
-    let base = Budgets::base_for(&measured);
-    assert_eq!(base.len(), 1);
+    let base = budgets().base_for(&measured);
+    assert_eq!(base.len(), 2);
     assert!((base["many"] - 20.0).abs() < 1e-9);
+    assert!((base["scaling"] - 8.09).abs() < 1e-9);
 }
