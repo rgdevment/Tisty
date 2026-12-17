@@ -69,7 +69,7 @@ const KINDS = [
   [1, one(() => ["press", "Meta+Backspace"])],
   [10, one((random) => ["press", pick(random, ARROWS)])],
   [4, one((random) => ["press", pick(random, WORD_ARROWS)])],
-  [2, one((random) => ["press", pick(random, ["Home", "End"])])],
+  [2, one((random) => ["press", pick(random, ["Home", "End", "Meta+Home", "Meta+End"])])],
   [
     4,
     one((random) => {
@@ -199,6 +199,8 @@ const OFF_MAC = {
   "Meta+Shift+z": ["Control+y"],
   "Meta+ArrowLeft": ["Home"],
   "Meta+ArrowRight": ["End"],
+  "Meta+Home": ["Control+Home"],
+  "Meta+End": ["Control+End"],
   "Alt+ArrowLeft": ["Control+ArrowLeft"],
   "Alt+ArrowRight": ["Control+ArrowRight"],
   "Alt+Shift+ArrowLeft": ["Control+Shift+ArrowLeft"],
@@ -214,23 +216,28 @@ const pressed = async ({ press, onMac }, key, many = 1) => {
 
 const drawnOut = (page) => page.waitForFunction(() => window.engines.drawn(), null, { timeout: 10_000 });
 
-// A paste reaches the page as the browser hands it over: a beforeinput carrying what the clipboard holds.
+// A paste reaches the page as the browser hands it over: a paste event holding the clipboard, then a beforeinput with what the browser made of it, `made`.
 // Ctrl+V would read the system's own clipboard, so the bench hands over its own instead.
-const pastedIn = async ({ page, frame }, { plain = "", own = "", html = "" }) => {
+const pastedIn = async ({ page, frame }, { plain = "", own = "", html = "", made = null }) => {
   await frame.evaluate(
-    ([words, mine, web]) => {
-      const held = new DataTransfer();
-      if (words) held.setData("text/plain", words);
-      if (mine) held.setData("text/x-tisty-markdown", mine);
-      if (web) held.setData("text/html", web);
+    ([words, mine, web, browser]) => {
+      const holding = (said) => {
+        const held = new DataTransfer();
+        for (const [type, value] of Object.entries(said)) if (value) held.setData(type, value);
+        return held;
+      };
+      const clipboard = { "text/plain": words, "text/x-tisty-markdown": mine, "text/html": web };
       const anchor = getSelection().anchorNode;
       const target = (anchor?.nodeType === Node.TEXT_NODE ? anchor.parentElement : anchor) ?? document.activeElement;
+      const pasting = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(pasting, "clipboardData", { value: holding(clipboard) });
+      if (!(target ?? document.body).dispatchEvent(pasting)) return;
       const asked = new InputEvent("beforeinput", { inputType: "insertFromPaste", bubbles: true, cancelable: true });
       // WebKit takes no dataTransfer in the event's own dictionary.
-      Object.defineProperty(asked, "dataTransfer", { value: held });
+      Object.defineProperty(asked, "dataTransfer", { value: holding(browser ?? clipboard) });
       (target ?? document.body).dispatchEvent(asked);
     },
-    [plain || mine(own), own, html],
+    [plain || mine(own), own, html, made],
   );
   await page.waitForTimeout(KEY_WAIT_MS);
   await drawnOut(page);

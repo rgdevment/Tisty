@@ -46,6 +46,22 @@ const SLOW_CORE_MS = 150;
 
 const MISSING_PICTURE = PIECES.replace("](mini.png)", "](missing.png)");
 
+const MAC_TABLE = "Mes\tVentas\tMargen\nEne\t10\t2\nFeb\t20\t3\n";
+const MAC_TAB = '<span class="Apple-tab-span" style="white-space:pre">\t</span>';
+const MAC_MADE_TABLE = {
+  "text/plain": "Mes\tVentas\tMargenEne\t10\t2Feb\t20\t3",
+  "text/html": [["Mes", "Ventas", "Margen"], ["Ene", "10", "2"], ["Feb", "20", "3"]]
+    .map((row) => `<div>${row.join(MAC_TAB)}</div>`)
+    .join("")
+    .concat('<br class="Apple-interchange-newline">'),
+};
+const MAC_MADE_OWN = {
+  "text/plain": "PegadoUn párrafo propio.",
+  "text/html": "<h2>Pegado</h2><p>Un párrafo <b>propio</b>.</p>",
+};
+
+const FENCED_INSIDE = "# Título md\n\n- item\n\n```js\nconsole.log(1)\n```\n\n$$x^2$$";
+
 const FORMULA_IN_WORDS = "# Fórmula\n\nAntes $x^2$ después\n";
 
 const KEPT_UNDER_AN_ITEM = {
@@ -155,6 +171,10 @@ const caretInWords = async (frame, words, offset) => {
 const ENDS_IN_CODE = "# Código\n\nAntes\n\n```js\nconst a = 1;\n```\n";
 
 const MID_CODE = "# Código\n\nPalabras aquí\n\n```js\na * b\nc\n```\n\nDespués *sí* fin\n";
+
+const STEPS_UNDER_A_LIST = "# Título\n\nUn párrafo.\n\n- uno\n- dos\n\n- [ ] casilla uno\n- [ ] casilla dos\n";
+
+const LAST_FOLD = "# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n";
 
 const TWO_PARAGRAPHS = "# Líneas\n\nUno dos\n\nTres cuatro\n";
 
@@ -313,6 +333,175 @@ const diagramAt = async (page, frame, across) => {
     return { drawn: Math.round(drawn), room: sheet.clientWidth, scroll: sheet.scrollWidth, scrolls };
   });
 };
+
+const SHUT_BLOCKS = {
+  Formula: "```math\na^2 + b^2 = c^2\n```",
+  Code: "```js\nconst a = 1;\n```",
+  Diagram: "```mermaid\nflowchart LR\n  A --> B\n```",
+  Widget: "```widget\n<b>42</b>\n```",
+  Table: "| a | b |\n|---|---|\n| 1 | 2 |",
+  DisplayFormula: "$$x^2+y^2=z^2$$",
+};
+
+const ghostClicked = async ({ page, frame }) => {
+  await drawnFirst(frame);
+  const spot = await frame.evaluate(() => {
+    const box = document.querySelector(".page [data-ghost]")?.getBoundingClientRect();
+    if (!box) throw new Error("no line begun on the page");
+    return { x: box.left + 8, y: box.top + box.height / 2 };
+  });
+  const sheet = await (await frame.frameElement()).boundingBox();
+  await page.mouse.click(sheet.x + spot.x, sheet.y + spot.y);
+  await page.waitForTimeout(150);
+};
+
+const LINE_LOST_BY = {
+  Down: (hands) => hands.press("ArrowDown"),
+  Right: (hands) => hands.press("ArrowRight"),
+  ClickOnIt: ghostClicked,
+};
+
+
+const inPlaceOpened = async ({ page, frame }, asked) => {
+  await drawnFirst(frame);
+  const spot = await frame.evaluate((one) => {
+    const box = document.querySelector(one)?.getBoundingClientRect();
+    if (!box) throw new Error(`no ${one} on the page`);
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }, asked);
+  const sheet = await (await frame.frameElement()).boundingBox();
+  await page.mouse.click(sheet.x + spot.x, sheet.y + spot.y);
+  await frame.waitForSelector(".in-place textarea");
+};
+
+const IN_PLACE = { Formula: ["div.math[data-at]", SHUT_BLOCKS.Formula], Diagram: ["figure.diagram[data-at]", SHUT_BLOCKS.Diagram] };
+
+const shutInPlace = Object.entries(IN_PLACE).flatMap(([shape, [asked, block]]) => [
+  {
+    name: `${shape.toLowerCase()}LeftWithEscapeThenDownTypesBelowItAtTheEnd`,
+    doc: `# Repro\n\nAntes.\n\n${block}\n`,
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await inPlaceOpened(hands, asked);
+      await hands.press("Escape");
+      await hands.press("ArrowDown");
+      await hands.typed("Sigue texto");
+    },
+    want: `# Repro\n\nAntes.\n\n${block}\n\nSigue texto\n`,
+  },
+  {
+    name: `${shape.toLowerCase()}LeftWithEscapeTypesBelowItBeforeTheNextParagraph`,
+    doc: `# Repro\n\nAntes.\n\n${block}\n\nDespués.\n`,
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await inPlaceOpened(hands, asked);
+      await hands.press("Escape");
+      await hands.typed("Sigue texto");
+    },
+    want: `# Repro\n\nAntes.\n\n${block}\n\nSigue texto\n\nDespués.\n`,
+  },
+]);
+
+const TYPED_FENCES = {
+  Formula: ["math", "x^2 + y"],
+  Diagram: ["mermaid", "flowchart LR"],
+  Widget: ["widget", '<div class="grid"><b>Total</b> 3600000</div>'],
+  Code: ["js", "let a = 1;"],
+};
+const UNDER_A_TABLE = "# Finanzas\n\nResumen.\n\n| Mes | Monto |\n|---|---|\n| Mar | 2100000 |\n";
+
+const writtenInPlace = async (frame, body) => {
+  await drawnFirst(frame);
+  const held = await frame.evaluate(() => {
+    const area = document.activeElement;
+    return area?.matches?.(".in-place textarea") ? area.value : null;
+  });
+  if (held !== body) throw new Error(`the keys are not written in place: ${JSON.stringify(held)}`);
+};
+
+const fencesTyped = Object.entries(TYPED_FENCES).flatMap(([shape, [tongue, body]]) => {
+  const want = `# Finanzas\n\nResumen.\n\n\`\`\`${tongue}\n${body}\n\`\`\`\n\n| Mes | Monto |\n|---|---|\n| Mar | 2100000 |\n`;
+  const opened = async ({ clickAt, press, typed }) => {
+    await clickAt("Resumen.");
+    await press("Enter");
+    await typed(`\`\`\`${tongue}`);
+    await press("Enter");
+  };
+  return [
+    {
+      name: `${shape.toLowerCase()}FenceTypedKeepsEveryKeyInIt`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.typed(body);
+        if (tongue !== "js") await writtenInPlace(hands.frame, body);
+        await hands.press("Escape");
+      },
+      want,
+    },
+    {
+      name: `${shape.toLowerCase()}FenceTypedThenUndoneLeavesNoCodeOpen`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.typed(body);
+        await hands.press("Escape");
+        await hands.command("z");
+        await drawnFirst(hands.frame);
+        const open = await hands.frame.evaluate(() => Boolean(document.querySelector(".in-place textarea")));
+        if (open) throw new Error("an undo opened the block's code in place");
+      },
+      want: /^# Finanzas\n\nResumen\.\n\n/,
+    },
+    {
+      name: `${shape.toLowerCase()}FenceTypedAheadOfThePageKeepsEveryKeyInIt`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.busyTyped([], body);
+        await hands.press("Escape");
+      },
+      want,
+    },
+    {
+      name: `${shape.toLowerCase()}FenceTypedWithASlowCoreKeepsEveryKeyInIt`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.coreSlowed(SLOW_CORE_MS, () => hands.typed(body));
+        await hands.press("Escape");
+      },
+      want,
+    },
+  ];
+});
+
+const shutEdges = Object.entries(SHUT_BLOCKS).flatMap(([shape, block]) => [
+  ...Object.entries(LINE_LOST_BY).flatMap(([gesture, lost]) => shape === "DisplayFormula" && gesture === "ClickOnIt" ? [] : [{
+    name: `lineBegunUnderA${shape}AtTheEndKeepsItsFenceAfter${gesture}`,
+    doc: `# Bloque\n\nAntes.\n\n${block}\n`,
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.command("End");
+      if (shape === "Code") await hands.press("ArrowDown", 2);
+      await lost(hands);
+      await hands.typed("Sigue");
+    },
+    want: `# Bloque\n\nAntes.\n\n${block}\n\nSigue\n`,
+  }]),
+  ...(shape === "Code" ? [] : [{
+    name: `lineBegunOverA${shape}OpeningThePageKeepsItsFenceAfterUp`,
+    doc: `${block}\n\nDespués.\n`,
+    run: async ({ clickAt, command, press, typed }) => {
+      await clickAt("Después");
+      await command("Home");
+      if (shape === "Code") await command("Home");
+      await press("ArrowUp");
+      await typed("Sigue");
+    },
+    want: `Sigue\n\n${block}\n\nDespués.\n`,
+  }]),
+]);
 
 export const CASES = [
   {
@@ -3205,6 +3394,50 @@ export const CASES = [
     want: /^Antes\n\n<sin espacio>\n*$/,
   },
   {
+    name: "plainTablePastedOnAMacReachesTheCoreWithItsLines",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: MAC_TABLE, made: MAC_MADE_TABLE }]);
+      const asked = await hands.page.evaluate(() => window.engines.translated());
+      if (asked.join() !== MAC_TABLE) throw new Error(`the core was asked to translate ${JSON.stringify(asked)}`);
+    },
+    want: `Antes\n\n${MAC_TABLE}\n`,
+  },
+  {
+    name: "ownWordsPastedOnAMacKeepTheirMarks",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { own: "## Pegado\n\nUn párrafo **propio**.", made: MAC_MADE_OWN }]);
+    },
+    want: "Antes\n\n## Pegado\n\nUn párrafo **propio**.\n",
+  },
+  {
+    name: "codeWithAFencePastedInCodeStaysInItsBlock",
+    doc: "```\ncódigo\n```\n\nDespués\n",
+    run: async (hands) => {
+      await hands.clickAt("código");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: FENCED_INSIDE }]);
+    },
+    want: `\`\`\`\`\ncódigo\n${FENCED_INSIDE}\n\`\`\`\`\n\nDespués\n`,
+  },
+  {
+    name: "codeWithAFencePastedInAFenceJustTypedStaysInItsBlock",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await hands.typed("```");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: FENCED_INSIDE }]);
+    },
+    want: `Antes\n\n\`\`\`\`\n${FENCED_INSIDE}\n\`\`\`\`\n`,
+  },
+  {
     name: "unknownTagLineCopiedCarriesItWithoutBackslashOrEntities",
     doc: "Antes\n\n<hola mundo>\n\nDespués\n",
     run: async ({ clickAt, command, copied, frame }) => {
@@ -3216,6 +3449,81 @@ export const CASES = [
     },
     was: "",
     now: "",
+  },  {
+    name: "shiftUpAfterEscapeOnAStepTakesOnlyTheStepAbove",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp");
+      await shownChosen(frame, ["casilla uno", "casilla dos"]);
+      await press("Backspace");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n",
+  },
+  {
+    name: "shiftUpAfterEscapeTakesOneItemAtATimeUpToTheParagraph",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp", 3);
+      await shownChosen(frame, ["uno / dos / casilla uno / casilla dos"]);
+      await press("Shift+ArrowUp");
+      await shownChosen(frame, ["Un párrafo.", "uno / dos / casilla uno / casilla dos"]);
+      await press("Shift+ArrowDown", 4);
+      await press("Backspace");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n\n- [ ] casilla uno\n",
+  },
+  {
+    name: "moveAfterShiftUpOnAStepTakesOnlyTheTwoSteps",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame, onMac }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp");
+      await press(`${(await onMac()) ? "Control+Alt" : "Alt"}+ArrowUp`);
+      await shownChosen(frame, ["casilla uno", "casilla dos"]);
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- [ ] casilla uno\n\n- [ ] casilla dos\n- dos\n",
+  },
+  {
+    name: "enterOnAWholeListChosenOpensTheOneFormulaInIt",
+    doc: "# T\n\n- uno\n- dos\n\n  ```math\n  x^2\n  ```\n",
+    run: async ({ clickAt, press, typed, frame, page }) => {
+      await clickAt("uno");
+      await press("Escape", 2);
+      await press("Enter");
+      await frame.locator(".in-place textarea").waitFor({ timeout: 3000 });
+      await typed("+1");
+      await press("Escape");
+      await page.waitForFunction(() => window.engines.text().includes("x^2+1"));
+    },
+    want: "# T\n\n- uno\n- dos\n\n  ```math\n  x^2+1\n  ```\n",
+  },
+  {
+    name: "duplicatingAParagraphAndTheFirstItemKeepsTheCopyApart",
+    doc: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n",
+    run: async ({ clickAt, press, command }) => {
+      await clickAt("Un párrafo");
+      await press("Escape");
+      await press("Shift+ArrowDown");
+      await command("d");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n\nUn párrafo.\n\n- uno\n- dos\n",
+  },
+  {
+    name: "shiftDownFromAnItemTakesTheParagraphUnderTheList",
+    doc: "# Título\n\n- uno\n- dos\n\nEntre.\n\n- [ ] casilla uno\n",
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("dos");
+      await press("Escape");
+      await press("Shift+ArrowDown");
+      await shownChosen(frame, ["dos", "Entre."]);
+      await press("Backspace");
+    },
+    want: "# Título\n\n- uno\n\n- [ ] casilla uno\n",
   },
   ...Object.entries(FIXED_CHARTS).map(([kind, body]) => ({
     name: `aFixed${kind}FitsTheColumnAtEveryMeasure`,
@@ -3260,7 +3568,145 @@ export const CASES = [
     was: "",
     now: "",
   },
+  {
+    name: "downOnTheLastLineOfAFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await press("ArrowDown");
+      await caretOutOf(frame, "details");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "enterTwiceOnTheLastLineOfAFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await typed("Fuera");
+      await press("Enter", 2);
+      await typed("Afuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentroFuera\n\n:::\n\nAfuera\n?$/,
+  },
+  {
+    name: "enterThenDownInAFoldAtTheEndLeavesNoBlankLineInIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await press("Enter");
+      await press("ArrowDown");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "downOnTheNameOfAShutFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await clickAt("Repro");
+      await caretInWords(frame, "Resumen", 7);
+      await press("ArrowDown");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "escapeDownUnderAFormulaTypesBelowIt",
+    doc: "# Repro\n\nAntes.\n\n```math\na^2 + b^2 = c^2\n```\n",
+    run: async ({ clickAt, command, typed, press }) => {
+      await clickAt("Antes");
+      await command("End");
+      await press("ArrowDown");
+      await press("Escape");
+      await press("ArrowDown");
+      await typed("Sigue texto");
+    },
+    want: "# Repro\n\nAntes.\n\n```math\na^2 + b^2 = c^2\n```\n\nSigue texto\n",
+  },
+  {
+    name: "typedDisplayFormulaThenSlashOpensItsOwnLine",
+    doc: "# Repro\n\nAntes.\n",
+    run: async ({ clickAt, command, typed, press }) => {
+      await clickAt("Antes");
+      await command("End");
+      await press("Enter");
+      await typed("$$x^2+y^2=z^2$$");
+      await typed("/tabla");
+      await press("Escape");
+    },
+    want: "# Repro\n\nAntes.\n\n$$x^2+y^2=z^2$$\n\ntabla\n",
+  },
+  ...shutInPlace,
+  ...["Formula", "Table"].flatMap((shape) => {
+    const block = SHUT_BLOCKS[shape];
+    const doc = `# Bloque\n\nAntes.\n\n${block}\n`;
+    const want = `# Bloque\n\nAntes.\n\n${block}\n\nSigue\n`;
+    return [
+      {
+        name: `lineBegunUnderA${shape}KeepsItsFenceWithKeysAheadOfThePage`,
+        doc,
+        run: async ({ clickAt, command, busyTyped }) => {
+          await clickAt("Antes");
+          await command("End");
+          await busyTyped(["ArrowDown"], "Sigue");
+        },
+        want,
+      },
+      {
+        name: `lineBegunUnderA${shape}KeepsItsFenceWithASlowCore`,
+        doc,
+        run: async ({ clickAt, command, press, typed, coreSlowed }) => {
+          await clickAt("Antes");
+          await command("End");
+          await coreSlowed(SLOW_CORE_MS, async () => {
+            await press("ArrowDown");
+            await typed("Sigue");
+          });
+        },
+        want,
+      },
+    ];
+  }),
+  {
+    name: "letterAtTheStartOfALineRightUnderAFormulaWritesInThatLine",
+    doc: "# Fórmula\n\n$$\nx^2\n$$\nTexto\n",
+    run: async ({ clickAt, typed }) => {
+      await clickAt("Texto", true);
+      await typed("Z");
+    },
+    want: "# Fórmula\n\n$$\nx^2\n$$\nZTexto\n",
+  },
+  ...shutEdges,
+  ...fencesTyped,
 ];
+
+const shownChosen = async (frame, words) => {
+  await drawnFirst(frame);
+  const shown = await frame.evaluate(() =>
+    Array.from(document.querySelectorAll(".page .chosen-block"), (one) =>
+      one.innerText.trim().replace(/\s*\n\s*/g, " / "),
+    ),
+  );
+  const wanted = words.join(" | ");
+  if (shown.join(" | ") !== wanted) throw new Error(`the page shows ${JSON.stringify(shown)} chosen, not ${wanted}`);
+};
+
+const caretOutOf = async (frame, selector) => {
+  await drawnFirst(frame);
+  const inside = await frame.evaluate(
+    (said) => Boolean(getSelection().anchorNode?.parentElement?.closest(`.page ${said}`)),
+    selector,
+  );
+  if (inside) throw new Error(`the caret is still in ${selector}`);
+};
+
+const foldOpenedAt = async (frame, clickAt, words) => {
+  await drawnFirst(frame);
+  await foldsOpened(frame);
+  await clickAt(words);
+};
 
 const drawnWholeUnder = async (frame) => {
   await drawnFirst(frame);
