@@ -8,6 +8,11 @@ pub const DRAFT_BYTES_AT_MOST: usize = 256 * 1024;
 pub const DRAFTS_WAITING_AT_MOST: usize = 16;
 pub const SKILL_FILE: &str = "SKILL.md";
 pub const MEMORY: &str = "tisty-memory";
+// Codex reads at most this much of its one rules file, so a memory there stays inside it.
+pub const ONE_FILE_AT_MOST: usize = 32 * 1024;
+pub const ONE_FILE_MEMORY: [&str; 2] = ["codex", "dsh"];
+const MEMORY_OPENS: &str = "<!-- tisty-memory -->";
+const MEMORY_CLOSES: &str = "<!-- /tisty-memory -->";
 const NAME_AT_MOST: usize = 64;
 const SKILL_DEPTH_AT_MOST: usize = 4;
 const RESERVED: &str = "tisty";
@@ -351,6 +356,17 @@ pub fn tisty_memory(card: &super::Card) -> bool {
     let leaf = card.name.rsplit('/').next().unwrap_or(&card.name);
     card.kind == Kind::Rule
         && (leaf == format!("{MEMORY}.md") || leaf == format!("{MEMORY}.instructions.md"))
+}
+
+pub fn memory_section(text: &str) -> String {
+    format!(
+        "{MEMORY_OPENS}\n{}\n{MEMORY_CLOSES}",
+        text.trim_end_matches('\n')
+    )
+}
+
+pub fn holds_memory(body: &str) -> bool {
+    body.lines().any(|line| line.trim() == MEMORY_OPENS)
 }
 
 pub fn draft_print(made: &DraftMade) -> String {

@@ -561,8 +561,9 @@ Tisty writes is one file per assistant and computer: add to those this way.
 `rules/<name>.md`, copilot `instructions/<name>.instructions.md`), skill (`body` is its SKILL.md \
 with `name:` and `description:`, `files` the rest; global or here; for every assistant, claude, \
 or codex for the shared skills folder), hook (`name` with .ps1, .sh, .py or .js, `body` the script, \
-`hook` its event, tools, timeout and agents; global or here) or memory (claude, copilot or gemini \
-on this computer, in a file of Tisty's own, never the assistant's own memory). `for` and \
+`hook` its event, tools, timeout and agents; global or here) or memory (on this computer: claude, \
+copilot or gemini in a file of Tisty's own; codex or dsh in a marked section of its one \
+`AGENTS.md`, within 32 KiB; never the assistant's own memory). `for` and \
 `assistant` are your suggestion: the person picks whom it is for. Make something new only when \
 the person asks for it; a change to what exists is `doc_edit`.
 

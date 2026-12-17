@@ -20,6 +20,14 @@ pub(super) fn asks(name: &str, args: &Value) -> bool {
 
 pub(super) fn drafted(paths: &Paths, state: &State, args: &Value) -> Result<Value, Refused> {
     let made = made_of(paths, args)?;
+    if made.kind == Making::Memory.word()
+        && let Some(one) = made
+            .assistant
+            .as_deref()
+            .filter(|one| agents::ONE_FILE_MEMORY.contains(one))
+    {
+        return in_its_one_file(paths, state, &made, one);
+    }
     let making = agents::making_of(&made).ok_or_else(|| refused(&made, Undrafted::Kind))?;
     agents::drafted(&made, &agents::shipped_skills()).map_err(|why| refused(&made, why))?;
     let whom = agents::suggested(&made).ok_or_else(|| refused(&made, Undrafted::Whom))?;
@@ -69,6 +77,75 @@ pub(super) fn drafted(paths: &Paths, state: &State, args: &Value) -> Result<Valu
     };
     store.append(Op::AgentDraft { id, d }).map_err(hitch)?;
     Ok(answered(&made, &print, Some(id), alike.is_some()))
+}
+
+// An assistant that reads one rules file keeps Tisty's memory in a marked section of it, proposed like any change.
+fn in_its_one_file(
+    paths: &Paths,
+    state: &State,
+    made: &DraftMade,
+    assistant: &str,
+) -> Result<Value, Refused> {
+    if made.whom != "here" || made.files.len() != 1 || made.hook.is_some() {
+        return Err(refused(made, Undrafted::Whom));
+    }
+    let text = &made.files[0].text;
+    let checked = DraftMade {
+        assistant: Some("claude".to_string()),
+        ..made.clone()
+    };
+    agents::drafted(&checked, &agents::shipped_skills()).map_err(|why| refused(made, why))?;
+    let mine = |card: &Card| card.computer.as_ref() == Some(&made.computer);
+    let all = cards(paths, state)?;
+    let main = |card: &Card| {
+        card.level == assistant && card.kind == agents::Kind::Rule && card.name == "AGENTS.md"
+    };
+    let file = all
+        .iter()
+        .find(|(_, card)| main(card) && mine(card))
+        .or_else(|| {
+            all.iter()
+                .find(|(_, card)| main(card) && card.computer.is_none())
+        })
+        .map(|(file, _)| file.clone())
+        .ok_or_else(|| {
+            Refused::Tool(format!(
+                "Nothing was proposed: {assistant} reads one rules file, AGENTS.md, and it is not \
+                 in AGENTS yet. Ask the person to bring it in from the Agents folder, then \
+                 propose the memory again."
+            ))
+        })?;
+    let kept = state
+        .docs
+        .values()
+        .find(|one| one.file == file)
+        .ok_or_else(|| Refused::Tool(super::mistaken::no_document_called(state, &file)))?;
+    let base = match state.proposals.get(&kept.id) {
+        Some(waiting) => waiting.body.clone(),
+        None => tisty_core::docs::read(&paths.docs(), &file).map_err(hitch)?,
+    };
+    let named = super::doc_named(state, &file);
+    if agents::holds_memory(&base) {
+        return Err(Refused::Tool(format!(
+            "Nothing was proposed: {named} already holds Tisty's memory, between \
+             `<!-- tisty-memory -->` and `<!-- /tisty-memory -->`. Add to it there with \
+             `doc_edit` (`mode: \"patch\"`)."
+        )));
+    }
+    let section = agents::memory_section(text);
+    let whole = format!("{}\n\n{section}\n", base.trim_end_matches('\n'));
+    let bytes = agents::rendered(&whole)
+        .map(|one| one.len())
+        .unwrap_or(whole.len());
+    if bytes > agents::ONE_FILE_AT_MOST {
+        return Err(Refused::Tool(format!(
+            "Nothing was proposed: {named} would grow to {bytes} bytes, past the {} KiB {assistant} \
+             reads of it. Keep the memory shorter.",
+            agents::ONE_FILE_AT_MOST / 1024
+        )));
+    }
+    let asked = json!({ "mode": "append", "doc": file, "content": section });
+    super::proposing::proposed(paths, state, "doc_edit", &asked, &file)
 }
 
 fn same_draft(one: &DraftMade, other: &DraftMade) -> bool {
@@ -294,8 +371,8 @@ fn whom_said(making: Option<Making>) -> String {
              `doc_edit`, or ask the person to bring it into Agents first"
             .to_string(),
         Some(Making::Memory) => "a memory is for one assistant on this computer: `for: \
-             \"here\"` with `assistant` claude, copilot or gemini. Codex reads one file: \
-             propose your change to its AGENTS.md with `doc_edit`"
+             \"here\"` with `assistant` claude, copilot or gemini (a file of Tisty's it reads), or \
+             codex or dsh (a marked section of its one AGENTS.md, proposed like any change)"
             .to_string(),
         Some(Making::Skill) => "a skill is `for` \"global\" (every computer) or \"here\" (this \
              one), with `assistant` global (every assistant), claude, or codex (the shared \

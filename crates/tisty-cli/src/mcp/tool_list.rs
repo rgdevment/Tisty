@@ -270,7 +270,7 @@ fn doc_tools() -> Vec<Value> {
                             "kind": { "type": "string", "enum": ["rule", "skill", "hook", "memory"], "description": "rule or memory: one assistant here; skill, hook: global or here" },
                             "name": { "type": "string", "description": "Rule or skill: lowercase, digits, `-`; hook: its file name, .ps1/.sh/.py/.js; memory: none" },
                             "for": { "type": "string", "enum": ["here", "global"], "description": "Your suggestion; the person chooses" },
-                            "assistant": { "type": "string", "description": "rule: claude, copilot; memory: claude, copilot, gemini; skill: global, claude, codex" },
+                            "assistant": { "type": "string", "description": "rule: claude, copilot; memory: claude, copilot, gemini, codex, dsh; skill: global, claude, codex" },
                             "files": { "type": "array", "items": { "type": "object", "properties": { "path": { "type": "string" }, "content": { "type": "string" } }, "required": ["path", "content"] }, "description": "A skill's files besides SKILL.md (in `body`)" },
                             "hook": { "type": "object", "properties": { "event": { "type": "string", "enum": ["start", "prompt", "before-tool", "after-tool", "stop"] }, "tools": { "type": "string", "enum": ["any", "shell", "write", "mcp"] }, "timeout": { "type": "integer" }, "agents": { "type": "array", "items": { "type": "string" } } }, "required": ["event", "tools", "timeout", "agents"], "description": "When a hook runs: tools only on before-tool or after-tool; timeout 1-600 s" }
                         },
