@@ -568,11 +568,9 @@ jobs:
             exit 0
           fi
           [ "$SLICES" = "success" ] || { echo "::error::the page in Edge ended as $SLICES"; exit 1; }
-          if [ "$EVENT" = "push" ]; then
-            [ "$KEYS" = "success" ] || { echo "::error::the page in Edge with the window's keys ended as $KEYS"; exit 1; }
-          else
-            [ "$KEYS" = "skipped" ] || { echo "::error::the window's keys in Edge ended as $KEYS on a pull request"; exit 1; }
-          fi
+          # Whatever launched the window's keys must have passed them; a push must have launched them.
+          [ "$KEYS" = "success" ] || { [ "$EVENT" != "push" ] && [ "$KEYS" = "skipped" ]; } \
+            || { echo "::error::the page in Edge with the window's keys ended as $KEYS"; exit 1; }
 
   # The one place where the real installer meets a clean machine: what tests and clippy build never gets installed, started or removed.
   # A pull request builds the window without LTO and in many more units, which takes a third of the time of the release profile and
