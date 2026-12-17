@@ -330,3 +330,90 @@ fn an_attachment_not_in_the_log_is_not_found_in_the_cloud() {
 
     assert_eq!(refused.code, "cloudLater");
 }
+
+struct Beside {
+    desk: Ledger,
+    carrier: tisty_carrier::Folder,
+    here: Here,
+    reference: String,
+    _room: tempfile::TempDir,
+}
+
+fn holding_a_big_attachment_beside_a_folder() -> Beside {
+    let room = tempfile::tempdir().unwrap();
+    let base = room.path().join("desk");
+    let paths = Paths::new(base.join("data"), base.join("config"));
+    let mut desk = Ledger::open(paths.clone()).unwrap();
+    let shared = room.path().join("shared");
+    std::fs::create_dir_all(&shared).unwrap();
+    let source = room.path().join("video-source.mp4");
+    let big = usize::try_from(tisty_core::attach::COPIED_UP_TO).unwrap() + 1;
+    std::fs::write(&source, vec![0u8; big]).unwrap();
+    let kept =
+        tisty_core::attach::keep(&source, paths.data(), tisty_core::attach::COPIED_IN_DOC).unwrap();
+    desk.commit_all(vec![kept.told(tisty_core::attach::Via::Window)])
+        .unwrap();
+    Beside {
+        here: Here {
+            data: paths.data().to_path_buf(),
+            aside: base.join("cache"),
+            device: desk.config().device_id.0.clone(),
+        },
+        carrier: tisty_carrier::Folder::at(shared),
+        reference: kept.at,
+        desk,
+        _room: room,
+    }
+}
+
+impl Beside {
+    fn carry(&self, holds: Holds) -> tisty_carrier::Moved {
+        let mut saying = |_| {};
+        self.carrier
+            .carry(
+                &self.here,
+                Round {
+                    way: Way::Both,
+                    alive: &[],
+                    holds,
+                    saying: &mut saying,
+                },
+            )
+            .unwrap()
+    }
+
+    fn here(&self) -> PathBuf {
+        tisty_core::attach::resolve(&self.reference, &self.here.data).unwrap()
+    }
+
+    fn there(&self) -> PathBuf {
+        tisty_core::attach::resolve(&self.reference, self.carrier.place().unwrap()).unwrap()
+    }
+}
+
+#[test]
+fn a_big_attachment_stays_through_a_folder_round_that_holds_mine() {
+    let beside = holding_a_big_attachment_beside_a_folder();
+    assert!(beside.here().is_file());
+
+    let moved = beside.carry(Holds::Mine);
+
+    assert!(
+        moved.let_go.is_empty(),
+        "a Mine round let go: {:?}",
+        moved.let_go
+    );
+    assert!(beside.here().is_file(), "the big attachment was let go");
+    assert!(beside.desk.state().kept.len() == 1);
+}
+
+#[test]
+fn a_big_attachment_is_let_go_by_a_folder_round_that_holds_shared() {
+    let beside = holding_a_big_attachment_beside_a_folder();
+
+    let moved = beside.carry(Holds::Shared);
+
+    assert_eq!(moved.let_go, std::slice::from_ref(&beside.reference));
+    assert!(!beside.here().exists(), "the copy here was not let go");
+    assert!(beside.there().is_file(), "the copy up there is missing");
+}
