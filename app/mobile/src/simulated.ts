@@ -374,7 +374,12 @@ export const simulate = (options: Options = {}): Simulation => {
     phone_round: round,
     phone_scan: ({ said }) => {
       if (!said.startsWith("TISTYJOIN1.")) throw { code: "joinUnreadable" };
-      return { provider: "webdav", email: "mario@dav.example", until: now().getTime() + 300_000 };
+      return {
+        provider: "webdav",
+        email: "mario@dav.example",
+        until: now().getTime() + 300_000,
+        name: "Phone 7f3a",
+      };
     },
     phone_join: ({ password }) => {
       if (offline) throw { code: "cloudNotNow" };

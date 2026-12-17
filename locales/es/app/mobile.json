@@ -62,12 +62,11 @@
   "mobileJoinGone": "El código ya no vale. Pide uno nuevo en el escritorio.",
   "mobileAttachSavedPlain": "Guardado",
   "mobileAttachTapPlain": "Toca para descargar",
-  "mobileCameraDenied": "Sin permiso para la cámara no se puede leer el código. Actívalo en los ajustes de Android.",
+  "mobileCameraDenied": "Sin permiso para la cámara no se puede leer el código. Actívalo en los ajustes del teléfono.",
   "mobilePasswordTitle": "Escribe la contraseña de tu WebDAV",
   "mobilePasswordBody": "La contraseña queda guardada y sellada en este teléfono, y solo se envía a {{name}}.",
   "mobilePassword": "Contraseña",
   "mobileContinue": "Continuar",
   "mobileJoinPassword": "No se pudo entrar con esa contraseña. Revísala e inténtalo de nuevo.",
-  "mobileThisPhone": "Android",
   "mobileJoinUnusable": "No se pudo usar ese código. Revisa que venga del Tisty de tu computador y vuelve a intentarlo."
 }
