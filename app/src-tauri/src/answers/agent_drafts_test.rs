@@ -404,3 +404,110 @@ fn a_gemini_memory_lands_after_apply_here_and_adds_its_line_to_gemini_md() {
     let main = std::fs::read_to_string(room.home.join(".gemini/GEMINI.md")).unwrap();
     assert!(main.contains("@tisty-memory.md"), "{main}");
 }
+
+fn hook_made(room: &mut Room) -> (String, String) {
+    let made = hook(room);
+    let (id, print) = proposed(room, &made);
+    let doc = approving(
+        room,
+        &id,
+        &print,
+        &Whom {
+            here: true,
+            assistant: None,
+        },
+    )
+    .unwrap();
+    let body = bodies(&room.session)
+        .into_iter()
+        .find(|(file, _)| *file == doc.id)
+        .unwrap()
+        .1;
+    (doc.id, body)
+}
+
+fn proposing_body(room: &mut Room, file: &str, body: &str) -> String {
+    let id = room
+        .session
+        .state
+        .docs
+        .values()
+        .find(|one| one.file == file)
+        .unwrap()
+        .id;
+    let base = tisty_core::docs::read(&room.session.paths.docs(), file).unwrap();
+    room.session
+        .commit(Op::DocProposal {
+            id,
+            d: tisty_core::event::Proposal {
+                body: Some(body.to_string()),
+                base: Some(tisty_core::docs::print_of_text(&base)),
+                settles: None,
+                taken: false,
+            },
+        })
+        .unwrap();
+    base
+}
+
+fn card_proposal(room: &Room, file: &str) -> serde_json::Value {
+    let card = crate::answers::agent_docs::card_of(&room.session, Some(&room.homes), &here(), file)
+        .unwrap()
+        .unwrap();
+    serde_json::to_value(card).unwrap()["proposal"].clone()
+}
+
+#[test]
+fn a_proposal_that_changes_when_a_hook_runs_says_before_and_after_and_one_on_the_script_alone_says_null()
+ {
+    let mut room = opened();
+    let (file, body) = hook_made(&mut room);
+    let script_only = body.replace("echo checked", "echo checked twice");
+    assert_ne!(script_only, body);
+    proposing_body(&mut room, &file, &script_only);
+    assert!(card_proposal(&room, &file)["retimed"].is_null());
+
+    let retimed = body.replace("hook-timeout: 30", "hook-timeout: 45");
+    assert_ne!(retimed, body);
+    proposing_body(&mut room, &file, &retimed);
+    let shown = card_proposal(&room, &file);
+    let pair = shown["retimed"]
+        .as_array()
+        .expect("a trigger change is told");
+    assert!(
+        pair[0].as_str().unwrap().contains("hook-timeout: 30"),
+        "{pair:?}"
+    );
+    assert!(
+        pair[1].as_str().unwrap().contains("hook-timeout: 45"),
+        "{pair:?}"
+    );
+}
+
+#[test]
+fn approving_a_proposal_that_retimes_a_hook_leaves_it_unregistered_and_waiting_here() {
+    use crate::answers::agent_proposals::approve as take;
+    let mut room = opened();
+    let (file, body) = hook_made(&mut room);
+    let retimed = body.replace("hook-timeout: 30", "hook-timeout: 45");
+    let base = proposing_body(&mut room, &file, &retimed);
+    let over = tisty_core::docs::print_of_text(&base);
+    let print = card_proposal(&room, &file)["print"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    take(&mut room.session, &file, &print, &over).unwrap();
+    room.session.reload().unwrap();
+
+    let kept = tisty_core::docs::read(&room.session.paths.docs(), &file).unwrap();
+    assert!(kept.contains("hook-timeout: 45"), "{kept}");
+    let mut after = ledger(&room);
+    assert!(after.hook_yes(&file).is_none());
+    round_now(&room.session, &room.homes, &mut after);
+    assert!(after.hook_yes(&file).is_none());
+    assert_eq!(
+        gated(&room.session, &after).seen(&file),
+        Some(Seen::HookWaiting)
+    );
+}

@@ -9,6 +9,7 @@ mod person;
 struct Served {
     home: TempDir,
     claude: ulid::Ulid,
+    root: ulid::Ulid,
 }
 
 impl Served {
@@ -17,8 +18,8 @@ impl Served {
         let person = person::Person::at(home.path());
         person.begins("algo mio");
         person.lets_the_agent_in();
-        let (_, claude) = person.keeps_agents();
-        Self { home, claude }
+        let (root, claude) = person.keeps_agents();
+        Self { home, claude, root }
     }
 
     fn person(&self) -> person::Person {
@@ -282,4 +283,132 @@ fn reading_a_draft_by_its_id_says_it_is_not_approved_and_gives_every_file() {
     assert_eq!(files.len(), 2);
     assert_eq!(files[0]["path"], "SKILL.md");
     assert_eq!(files[1]["text"], "Notes.\n");
+}
+
+fn codex_memory(for_: &str, assistant: &str) -> Value {
+    json!({ "kind": "memory", "for": for_, "assistant": assistant })
+}
+
+fn codex_main(served: &Served, computer: Option<&str>) -> String {
+    main_of(served, "codex", computer)
+}
+
+fn main_of(served: &Served, level: &str, computer: Option<&str>) -> String {
+    let mark = computer
+        .map(|one| format!(", on-{one}"))
+        .unwrap_or_default();
+    let body = format!(
+        "---\nagent: [{level}/rule/AGENTS.md{mark}]\ntitle: {level}\n---\n# Codex\nRules.\n"
+    );
+    served.person().writes_doc_in(&body, served.root)
+}
+
+fn body_of(served: &Served, file: &str) -> String {
+    std::fs::read_to_string(
+        served
+            .home
+            .path()
+            .join("data/docs")
+            .join(format!("{file}.md")),
+    )
+    .unwrap()
+}
+
+fn proposals(served: &Served) -> Vec<String> {
+    served
+        .person()
+        .state()
+        .proposals
+        .values()
+        .map(|one| one.body.clone())
+        .collect()
+}
+
+#[test]
+fn a_memory_for_codex_or_dsh_is_a_marked_section_proposed_on_its_agents_md_and_makes_no_draft() {
+    for assistant in ["codex", "dsh"] {
+        let served = Served::new();
+        let me = served.person().device();
+        let file = main_of(&served, assistant, Some(&me));
+        let before = body_of(&served, &file);
+        answer(&served.proposes("Node 22 builds it.\n", codex_memory("here", assistant)));
+        assert_eq!(served.drafts(), 0, "{assistant}");
+        assert_eq!(body_of(&served, &file), before);
+        let waiting = proposals(&served);
+        assert_eq!(waiting.len(), 1, "{assistant}");
+        assert!(
+            waiting[0]
+                .ends_with("<!-- tisty-memory -->\nNode 22 builds it.\n<!-- /tisty-memory -->\n"),
+            "{}",
+            waiting[0]
+        );
+    }
+}
+
+#[test]
+fn a_memory_for_codex_never_goes_into_the_agents_md_for_every_computer() {
+    let served = Served::new();
+    let file = codex_main(&served, None);
+    let said =
+        served.untouched_by(|| served.proposes("Use pnpm.\n", codex_memory("here", "codex")));
+    assert!(refused(&said).contains("this computer's own"), "{said}");
+    assert!(proposals(&served).is_empty());
+    assert!(!body_of(&served, &file).contains("tisty-memory"));
+}
+
+#[test]
+fn a_memory_for_codex_without_its_agents_md_in_agents_is_refused_with_a_way_on() {
+    let served = Served::new();
+    let said =
+        served.untouched_by(|| served.proposes("Use pnpm.\n", codex_memory("here", "codex")));
+    assert!(refused(&said).contains("bring it in"), "{said}");
+    assert_eq!(served.drafts(), 0);
+    assert!(proposals(&served).is_empty());
+}
+
+#[test]
+fn a_memory_section_already_in_the_approved_text_or_in_the_pending_proposal_is_refused() {
+    let served = Served::new();
+    let me = served.person().device();
+    codex_main(&served, Some(&me));
+    answer(&served.proposes("One.\n", codex_memory("here", "codex")));
+    let again = served.proposes("Two.\n", codex_memory("here", "codex"));
+    assert!(
+        refused(&again).contains("already holds Tisty's memory"),
+        "{again}"
+    );
+    assert_eq!(proposals(&served).len(), 1);
+
+    let approved = Served::new();
+    let me = approved.person().device();
+    let held = format!(
+        "---\nagent: [codex/rule/AGENTS.md, on-{me}]\ntitle: codex\n---\n# Codex\n<!-- tisty-memory -->\nOld.\n<!-- /tisty-memory -->\n"
+    );
+    approved.person().writes_doc_in(&held, approved.root);
+    let said = approved.proposes("New.\n", codex_memory("here", "codex"));
+    assert!(
+        refused(&said).contains("already holds Tisty's memory"),
+        "{said}"
+    );
+    assert!(proposals(&approved).is_empty());
+}
+
+#[test]
+fn a_memory_that_would_grow_agents_md_past_thirty_two_kib_is_refused_and_global_is_refused() {
+    let served = Served::new();
+    let me = served.person().device();
+    codex_main(&served, Some(&me));
+    let big = "word ".repeat(7000);
+    let said = served.proposes(&big, codex_memory("here", "codex"));
+    let text = refused(&said);
+    assert!(
+        text.contains("32 KiB") || text.contains("past the"),
+        "{text}"
+    );
+    assert!(proposals(&served).is_empty());
+
+    let global = served.proposes("Small.\n", codex_memory("global", "codex"));
+    refused(&global);
+    assert!(proposals(&served).is_empty());
+    assert_eq!(served.drafts(), 0);
 }
