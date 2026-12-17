@@ -1437,9 +1437,14 @@ jobs:
 
           latest=$(jq -r '.latest // ""' release-manifest.json 2>/dev/null || echo "")
           ahead=$(jq -r '.latestPrerelease // ""' release-manifest.json 2>/dev/null || echo "")
+          # Copies keep the newest date they believed and the bases announced here, so a move is named before it happens.
+          published=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          feeds=$(jq -nc --arg raw "https://raw.githubusercontent.com/${{ github.repository }}/manifest/" \
+            '["https://www.tisty.app/update/", "https://rgment.dev/update/tisty/", $raw]')
+          dated='. + {published: $p, feeds: $f}'
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
-            jq -n --arg l "${latest:-0.0.0}" --arg c "$v" \
-              '{schema: 1, latest: $l, latestPrerelease: $c}' > release-manifest.json
+            jq -n --arg l "${latest:-0.0.0}" --arg c "$v" --arg p "$published" --argjson f "$feeds" \
+              "{schema: 1, latest: \$l, latestPrerelease: \$c} | $dated" > release-manifest.json
             [ -s "$RUNNER_TEMP/channel.json" ] && cp "$RUNNER_TEMP/channel.json" candidate.json
           else
             # A candidate of a later series is not retired by a fix to an earlier one: whoever
@@ -1450,10 +1455,11 @@ jobs:
               keep="$ahead"
             fi
             if [ -n "$keep" ]; then
-              jq -n --arg l "$v" --arg c "$keep" \
-                '{schema: 1, latest: $l, latestPrerelease: $c}' > release-manifest.json
+              jq -n --arg l "$v" --arg c "$keep" --arg p "$published" --argjson f "$feeds" \
+                "{schema: 1, latest: \$l, latestPrerelease: \$c} | $dated" > release-manifest.json
             else
-              jq -n --arg l "$v" '{schema: 1, latest: $l}' > release-manifest.json
+              jq -n --arg l "$v" --arg p "$published" --argjson f "$feeds" \
+                "{schema: 1, latest: \$l} | $dated" > release-manifest.json
               rm -f candidate.json candidate.json.sig
             fi
             [ -s "$RUNNER_TEMP/channel.json" ] && cp "$RUNNER_TEMP/channel.json" latest.json

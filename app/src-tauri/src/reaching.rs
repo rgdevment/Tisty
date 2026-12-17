@@ -11,9 +11,6 @@ use tisty_core::witness::{self, Fact, channel};
 
 pub const KEPT_AS: &str = "refresh";
 
-const POLICY: &str = "https://raw.githubusercontent.com/rgdevment/Tisty/manifest/cloud.json";
-const POLICY_SIGNED: &str =
-    "https://raw.githubusercontent.com/rgdevment/Tisty/manifest/cloud.json.sig";
 const POLICY_ASKED: &str = "cloud-policy-asked";
 const POLICY_EVERY: Duration = Duration::from_secs(60 * 60);
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -366,7 +363,7 @@ fn policy_key() -> Option<&'static str> {
 
 const POLICY_SPARE: &str = include_str!("../spare/cloud-policy.pub").trim_ascii();
 
-pub fn heed(home: &Path, provider: &str) {
+pub fn heed(home: &Path, provider: &str, sources: &[String]) {
     let Some(key) = policy_key() else {
         return;
     };
@@ -374,11 +371,22 @@ pub fn heed(home: &Path, provider: &str) {
     if !policy::ask_now(&home.join(POLICY_ASKED), POLICY_EVERY) {
         return;
     }
-    let (Some(said), Some(signed)) = (brought(POLICY), brought(POLICY_SIGNED)) else {
+    let Some(asking) = crate::update::Asker::new() else {
         return;
     };
-    let signature = String::from_utf8_lossy(&signed);
-    if let Err(why) = policy::accepted(home, &said, &signature, &keys, provider) {
+    let mut refused = None;
+    for base in sources {
+        let Some((said, signed)) = asking.pair(&format!("{base}{}", crate::update::POLICY), "")
+        else {
+            continue;
+        };
+        let signature = String::from_utf8_lossy(&signed);
+        match policy::accepted(home, &said, &signature, &keys, provider) {
+            Ok(_) => return,
+            Err(why) => refused = Some(why),
+        }
+    }
+    if let Some(why) = refused {
         witness::warn(
             channel::CLOUD,
             "the signed word on the cloud was not taken, so the last one taken still stands",
@@ -387,6 +395,7 @@ pub fn heed(home: &Path, provider: &str) {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn brought(url: &str) -> Option<Vec<u8>> {
     read_up_to(url, policy::READ_AT_MOST as u64)
 }

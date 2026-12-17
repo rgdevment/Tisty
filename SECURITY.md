@@ -221,8 +221,12 @@ Being explicit here matters more than sounding reassuring.
   (`latest.json`, `candidate.json`) — carries a minisign signature of its own,
   under a key kept apart from the updater's and only where the release publishes
   the feed. A copy built with its public half announces no version from a
-  manifest it cannot verify, and installs nothing unless the channel the updater
-  read is the very one that key signed.
+  manifest it cannot verify, and the updater never reads a channel of its own:
+  Tisty hands it only a channel file that key signed and that names the very
+  version offered. The manifest is dated, and a copy skips one older than the
+  newest it already believed, so an address that falls into the wrong hands
+  cannot walk it back; pressing **Check for updates** asks every address and
+  keeps the newest.
   What a signature cannot do is make the feed speak: whoever could write to it
   could still leave it unchanged. Copies from before the feed was signed read it
   as they always did, and update the same way.
