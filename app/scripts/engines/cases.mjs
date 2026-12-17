@@ -156,6 +156,10 @@ const ENDS_IN_CODE = "# Código\n\nAntes\n\n```js\nconst a = 1;\n```\n";
 
 const MID_CODE = "# Código\n\nPalabras aquí\n\n```js\na * b\nc\n```\n\nDespués *sí* fin\n";
 
+const STEPS_UNDER_A_LIST = "# Título\n\nUn párrafo.\n\n- uno\n- dos\n\n- [ ] casilla uno\n- [ ] casilla dos\n";
+
+const LAST_FOLD = "# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n";
+
 const TWO_PARAGRAPHS = "# Líneas\n\nUno dos\n\nTres cuatro\n";
 
 const TWO_BOLD_PARAGRAPHS = "# Líneas\n\n**Uno dos**\n\n**Tres cuatro**\n";
@@ -287,6 +291,31 @@ const lastPiece = {
   },
   was: "\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
   now: "",
+};
+
+const MEASURES_ACROSS = [672, 872, 1112, 1640];
+
+const FIXED_CHARTS = {
+  BarChart: 'xychart-beta\n  title "Ventas"\n  x-axis [ene, feb, mar, abr]\n  y-axis "Monto" 0 --> 100\n  bar [30, 55, 70, 90]',
+  RadarChart: "radar-beta\n  axis a, b, c\n  curve x{1, 2, 3}",
+  SankeyChart: "sankey-beta\nA,B,10\nA,C,5\nB,D,7",
+};
+
+const LONG_FLOW = "flowchart LR\n  A --> B --> C --> D --> E --> F --> G --> H";
+
+const diagramDoc = (body) => `Antes\n\n\`\`\`mermaid\n${body}\n\`\`\`\n\nDespués\n`;
+
+const diagramAt = async (page, frame, across) => {
+  await page.evaluate((wide) => {
+    document.querySelector("#root iframe").style.width = `${wide}px`;
+  }, across);
+  await page.waitForTimeout(150);
+  return frame.evaluate(() => {
+    const sheet = document.querySelector("figure.diagram .diagram-sheet");
+    const drawn = sheet.querySelector("svg").getBoundingClientRect().width;
+    const scrolls = getComputedStyle(sheet).overflowX !== "visible" && sheet.scrollWidth > sheet.clientWidth + 1;
+    return { drawn: Math.round(drawn), room: sheet.clientWidth, scroll: sheet.scrollWidth, scrolls };
+  });
 };
 
 export const CASES = [
@@ -3191,8 +3220,196 @@ export const CASES = [
     },
     was: "",
     now: "",
+  },  {
+    name: "shiftUpAfterEscapeOnAStepTakesOnlyTheStepAbove",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp");
+      await shownChosen(frame, ["casilla uno", "casilla dos"]);
+      await press("Backspace");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n",
+  },
+  {
+    name: "shiftUpAfterEscapeTakesOneItemAtATimeUpToTheParagraph",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp", 3);
+      await shownChosen(frame, ["uno / dos / casilla uno / casilla dos"]);
+      await press("Shift+ArrowUp");
+      await shownChosen(frame, ["Un párrafo.", "uno / dos / casilla uno / casilla dos"]);
+      await press("Shift+ArrowDown", 4);
+      await press("Backspace");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n\n- [ ] casilla uno\n",
+  },
+  {
+    name: "moveAfterShiftUpOnAStepTakesOnlyTheTwoSteps",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame, onMac }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp");
+      await press(`${(await onMac()) ? "Control+Alt" : "Alt"}+ArrowUp`);
+      await shownChosen(frame, ["casilla uno", "casilla dos"]);
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- [ ] casilla uno\n\n- [ ] casilla dos\n- dos\n",
+  },
+  {
+    name: "enterOnAWholeListChosenOpensTheOneFormulaInIt",
+    doc: "# T\n\n- uno\n- dos\n\n  ```math\n  x^2\n  ```\n",
+    run: async ({ clickAt, press, typed, frame, page }) => {
+      await clickAt("uno");
+      await press("Escape", 2);
+      await press("Enter");
+      await frame.locator(".in-place textarea").waitFor({ timeout: 3000 });
+      await typed("+1");
+      await press("Escape");
+      await page.waitForFunction(() => window.engines.text().includes("x^2+1"));
+    },
+    want: "# T\n\n- uno\n- dos\n\n  ```math\n  x^2+1\n  ```\n",
+  },
+  {
+    name: "duplicatingAParagraphAndTheFirstItemKeepsTheCopyApart",
+    doc: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n",
+    run: async ({ clickAt, press, command }) => {
+      await clickAt("Un párrafo");
+      await press("Escape");
+      await press("Shift+ArrowDown");
+      await command("d");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n\nUn párrafo.\n\n- uno\n- dos\n",
+  },
+  {
+    name: "shiftDownFromAnItemTakesTheParagraphUnderTheList",
+    doc: "# Título\n\n- uno\n- dos\n\nEntre.\n\n- [ ] casilla uno\n",
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("dos");
+      await press("Escape");
+      await press("Shift+ArrowDown");
+      await shownChosen(frame, ["dos", "Entre."]);
+      await press("Backspace");
+    },
+    want: "# Título\n\n- uno\n\n- [ ] casilla uno\n",
+  },
+  ...Object.entries(FIXED_CHARTS).map(([kind, body]) => ({
+    name: `aFixed${kind}FitsTheColumnAtEveryMeasure`,
+    doc: diagramDoc(body),
+    run: async ({ page, frame }) => {
+      await frame.waitForSelector("figure.diagram.drawn svg");
+      const cut = [];
+      for (const across of MEASURES_ACROSS) {
+        const said = await diagramAt(page, frame, across);
+        if (said.drawn > said.room + 1 || said.scroll > said.room + 1)
+          cut.push(`at ${across}px it draws ${said.drawn}px in ${said.room}px of column`);
+      }
+      if (cut.length > 0) throw new Error(cut.join("; "));
+    },
+    was: "",
+    now: "",
+  })),
+  {
+    name: "aLongFlowchartScrollsInsideItsBlockOnANarrowPage",
+    doc: diagramDoc(LONG_FLOW),
+    run: async ({ page, frame }) => {
+      await frame.waitForSelector("figure.diagram.drawn svg");
+      const said = await diagramAt(page, frame, MEASURES_ACROSS[0]);
+      if (!said.scrolls) throw new Error(`it draws ${said.drawn}px in ${said.room}px and its block does not scroll`);
+    },
+    was: "",
+    now: "",
+  },
+  {
+    name: "aLongFlowchartFitsThePaperWhenPrinted",
+    doc: diagramDoc(LONG_FLOW),
+    run: async ({ page, frame }) => {
+      await frame.waitForSelector("figure.diagram.drawn svg");
+      await page.emulateMedia({ media: "print" });
+      try {
+        const said = await diagramAt(page, frame, MEASURES_ACROSS[0]);
+        if (said.drawn > said.room + 1) throw new Error(`on paper it draws ${said.drawn}px in ${said.room}px`);
+      } finally {
+        await page.emulateMedia({ media: "screen" });
+      }
+    },
+    was: "",
+    now: "",
+  },
+  {
+    name: "downOnTheLastLineOfAFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await press("ArrowDown");
+      await caretOutOf(frame, "details");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "enterTwiceOnTheLastLineOfAFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await typed("Fuera");
+      await press("Enter", 2);
+      await typed("Afuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentroFuera\n\n:::\n\nAfuera\n?$/,
+  },
+  {
+    name: "enterThenDownInAFoldAtTheEndLeavesNoBlankLineInIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await press("Enter");
+      await press("ArrowDown");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "downOnTheNameOfAShutFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await clickAt("Repro");
+      await caretInWords(frame, "Resumen", 7);
+      await press("ArrowDown");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
   },
 ];
+
+const shownChosen = async (frame, words) => {
+  await drawnFirst(frame);
+  const shown = await frame.evaluate(() =>
+    Array.from(document.querySelectorAll(".page .chosen-block"), (one) =>
+      one.innerText.trim().replace(/\s*\n\s*/g, " / "),
+    ),
+  );
+  const wanted = words.join(" | ");
+  if (shown.join(" | ") !== wanted) throw new Error(`the page shows ${JSON.stringify(shown)} chosen, not ${wanted}`);
+};
+
+const caretOutOf = async (frame, selector) => {
+  await drawnFirst(frame);
+  const inside = await frame.evaluate(
+    (said) => Boolean(getSelection().anchorNode?.parentElement?.closest(`.page ${said}`)),
+    selector,
+  );
+  if (inside) throw new Error(`the caret is still in ${selector}`);
+};
+
+const foldOpenedAt = async (frame, clickAt, words) => {
+  await drawnFirst(frame);
+  await foldsOpened(frame);
+  await clickAt(words);
+};
 
 const drawnWholeUnder = async (frame) => {
   await drawnFirst(frame);

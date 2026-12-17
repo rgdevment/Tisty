@@ -18,6 +18,7 @@ FLAGS = (
     "window",
     "engines",
     "window_native",
+    "pace",
     "installer",
     "guide_static",
     "guide_journey",
@@ -87,6 +88,8 @@ RUST_ISOLATED_CRATES = (
     "crates/tisty-flags/",
     "crates/tisty-locales/",
 )
+
+PACE_CRATES = ("crates/tisty-gauge/",)
 
 RUST_SHARING_CRATES = (
     "crates/tisty-sharing/",
@@ -256,6 +259,9 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             if path.startswith("crates/tisty-core/"):
                 _mark(scope, "guide_journey")
             return True
+        if path.startswith(PACE_CRATES):
+            _mark(scope, "rust", "rust_fmt", "pace")
+            return True
         if path.startswith(RUST_SHARING_CRATES):
             _mark(scope, "rust", "rust_fmt", "guide_journey")
             return True
@@ -268,7 +274,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         # Unknown new crate: escalate conservatively.
         return False
 
-    # The phone's shell builds only for Android; its APK job and the crates on Android follow it.
+    # The phone's shell builds for Android and iOS; the APK job and the crate checks on both phones follow it.
     if path.startswith(("app/mobile/src-tauri/", "app/mobile/reminders/", "app/mobile/debug/")):
         if path in ("app/mobile/src-tauri/Cargo.toml", "app/mobile/reminders/Cargo.toml"):
             _mark(scope, "deps_rust", "notices")
@@ -309,7 +315,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         return True
 
     if path.startswith("app/scripts/engines"):
-        _mark(scope, "window", "engines", "window_native")
+        _mark(scope, "window", "engines", "window_native", "pace")
         return True
 
     if path in (
@@ -425,6 +431,9 @@ def classify(paths: list[str], event: str) -> tuple[dict[str, bool], list[str]]:
         scope["installer"] = True
     if scope["engines"]:
         scope["window_native"] = True
+    # What a tick, a snapshot and a sync round cost moves with the store's crates and the window alike.
+    if scope["rust_os"] or scope["window"]:
+        scope["pace"] = True
     if scope["window"]:
         scope["installer"] = True
 
