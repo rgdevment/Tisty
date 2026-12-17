@@ -79,5 +79,6 @@
   "mobileSignInDenied": "L'autorisation n'a pas été donnée dans {{name}}. Sans elle, Tisty ne peut pas synchroniser.",
   "mobileSignInNoAnswer": "{{name}} n'a pas répondu à temps. Réessaie.",
   "mobileSignInFailed": "Impossible de se connecter à {{name}}. Réessaie.",
-  "mobileCloudNotOffered": "Cette version de Tisty n'inclut pas {{name}}. Installe celle de la boutique."
+  "mobileCloudNotOffered": "Cette version de Tisty n'inclut pas {{name}}. Installe celle de la boutique.",
+  "mobileGoogleNoServices": "Ce téléphone n'a pas les services Google Play, dont Tisty a besoin pour accéder à Google Drive. Sur ce téléphone, l'ordinateur peut utiliser OneDrive ou WebDAV."
 }

@@ -15,6 +15,8 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
@@ -31,8 +33,21 @@ class Asked {
 // no page, no redirect and no lasting token on the phone, only a short one asked again when it runs out.
 @TauriPlugin
 class GooglePlugin(private val activity: Activity) : Plugin(activity) {
+    private fun withServices(): Boolean =
+        GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity) == ConnectionResult.SUCCESS
+
+    // A phone without Play services cannot reach Drive this way, and the screen says so before anything opens.
+    @Command
+    fun available(invoke: Invoke) {
+        invoke.resolve(JSObject().put("available", withServices()))
+    }
+
     @Command
     fun token(invoke: Invoke) {
+        if (!withServices()) {
+            invoke.reject("this phone has no Google Play services", "noServices")
+            return
+        }
         val said = invoke.parseArgs(Asked::class.java)
         val stale = said.stale?.takeIf { it.isNotEmpty() }
         if (stale == null) {

@@ -24,6 +24,12 @@ pub const CLOSED: &str = "cloudClosed";
 pub const DENIED: &str = "cloudDenied";
 pub const FAILED: &str = "cloudFailed";
 pub const OTHER_ACCOUNT: &str = "cloudOtherAccount";
+pub const NO_SERVICES: &str = "cloudNoServices";
+
+/// Whether the phone has what the cloud's sign-in needs beyond the build: Google Drive needs Play services.
+pub fn ready(provider: &str) -> bool {
+    provider != GOOGLE || crate::platform::google_services()
+}
 
 /// A cloud this build can sign in to; the button of one it cannot says so instead of opening a page.
 pub fn offers(provider: &str) -> bool {
@@ -82,6 +88,7 @@ pub fn refused(hitch: Hitch) -> String {
     match hitch {
         Hitch::Lost => DENIED.to_string(),
         Hitch::Missing(what) if what == crate::platform::NOT_OFFERED => NOT_OFFERED.to_string(),
+        Hitch::Missing(what) if what == crate::platform::NO_SERVICES => NO_SERVICES.to_string(),
         other => format!("{FAILED}: {}", other.code()),
     }
 }

@@ -8,6 +8,11 @@ use tisty_carrier::{Hitch, Secrets};
 
 const ONLY_ON_A_PHONE: &str = "the phone's shell runs only on a phone";
 pub const NOT_OFFERED: &str = "notOffered";
+pub const NO_SERVICES: &str = "noServices";
+
+pub fn google_services() -> bool {
+    false
+}
 
 pub struct Folders {
     pub files: PathBuf,

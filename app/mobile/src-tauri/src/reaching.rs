@@ -130,6 +130,9 @@ pub fn google_signed_in(
     if !google_offered() {
         return Err(crate::consenting::NOT_OFFERED.to_string());
     }
+    if !crate::platform::google_services() {
+        return Err(crate::consenting::NO_SERVICES.to_string());
+    }
     let access = crate::platform::google_token(tisty_google::SCOPE, None, true, None)
         .map_err(crate::consenting::refused)?;
     let renew = Arc::new(PlayRenew::starting_with(access));

@@ -16,6 +16,8 @@ const GOOGLE_CLASS: &str = "GooglePlugin";
 const LOST: &str = "lost";
 // Google answered that it does not know this build's package and signature.
 pub const NOT_OFFERED: &str = "notOffered";
+// The phone has no Google Play services, which Google's way into Drive on Android needs.
+pub const NO_SERVICES: &str = "noServices";
 
 static KEYSTORE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 static SIGN_IN: OnceLock<PluginHandle<Wry>> = OnceLock::new();
@@ -119,6 +121,19 @@ struct Asked<'a> {
 }
 
 #[derive(serde::Deserialize)]
+struct Available {
+    available: bool,
+}
+
+/// Whether Google Play services is on this phone and ready; without it Drive is not reached.
+pub fn google_services() -> bool {
+    GOOGLE
+        .get()
+        .and_then(|handle| handle.run_mobile_plugin::<Available>("available", ()).ok())
+        .is_some_and(|said| said.available)
+}
+
+#[derive(serde::Deserialize)]
 struct Access {
     access: String,
 }
@@ -147,7 +162,8 @@ pub fn google_token(
         .map_err(|e| match e {
             PluginInvokeError::InvokeRejected(said) => match said.code.as_deref() {
                 Some(LOST) => Hitch::Lost,
-                Some("notOffered") => Hitch::Missing(NOT_OFFERED.into()),
+                Some(NOT_OFFERED) => Hitch::Missing(NOT_OFFERED.into()),
+                Some(NO_SERVICES) => Hitch::Missing(NO_SERVICES.into()),
                 _ => Hitch::Troubled(said.message.unwrap_or_default()),
             },
             other => Hitch::Broke(other.to_string()),

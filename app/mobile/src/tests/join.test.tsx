@@ -468,6 +468,7 @@ describe("Join", () => {
         email: ONEDRIVE_EMAIL,
         until: Date.now() + 300_000,
         offered: false,
+        ready: true,
       }),
     });
     render(<App />);
@@ -480,6 +481,42 @@ describe("Join", () => {
     );
     await user.click(button);
     expect(count(seen, "phone_join_signed")).toBe(0);
+  });
+
+  it("says a phone without Google Play services cannot reach Google Drive and opens nothing", async () => {
+    const { seen, user } = boot({
+      [SCAN]: () => ({ content: codeOf("google") }),
+      phone_scan: () => ({
+        provider: "google",
+        email: ONEDRIVE_EMAIL,
+        until: Date.now() + 300_000,
+        offered: true,
+        ready: false,
+      }),
+    });
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: t("mobileJoinAsk") }));
+    const button = (await screen.findByRole("button", {
+      name: t("mobileSignInGo", t("cloudGoogle")),
+    })) as HTMLButtonElement;
+
+    expect(button.disabled).toBe(true);
+    expect(screen.getByRole("note").textContent).toBe(t("mobileGoogleNoServices"));
+    await user.click(button);
+    expect(count(seen, "phone_join_signed")).toBe(0);
+  });
+
+  it("words a sign-in refused for want of Google Play services", async () => {
+    const { user } = boot({
+      ...onedrive,
+      phone_join_signed: () => Promise.reject({ code: "cloudNoServices" }),
+    });
+    render(<App />);
+
+    await user.click(await toSignIn(user));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t("mobileGoogleNoServices"));
   });
 
   it("takes down the join on Cancel while the browser is open", async () => {

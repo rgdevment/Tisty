@@ -26,6 +26,8 @@ pub struct Scanned {
     pub until: i64,
     /// False when this build has no client for the cloud the code names, so its button says so.
     pub offered: bool,
+    /// False when the phone lacks what that cloud's sign-in needs: Google Play services, for Drive.
+    pub ready: bool,
 }
 
 pub struct Joining {
@@ -93,6 +95,7 @@ impl Phone {
             email: at.email.clone(),
             until: invite.until,
             offered: consenting::offers(&at.provider),
+            ready: consenting::ready(&at.provider),
         };
         self.pending().scanned = Some(invite);
         Ok(scanned)

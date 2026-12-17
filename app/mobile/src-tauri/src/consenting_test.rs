@@ -215,3 +215,15 @@ fn a_build_google_does_not_know_is_told_as_not_offered() {
     assert_eq!(said, NOT_OFFERED);
     assert!(refused(Hitch::Missing("else".into())).starts_with(FAILED));
 }
+
+#[test]
+fn a_phone_without_play_services_is_told_so_for_google_drive_alone() {
+    assert_eq!(
+        refused(Hitch::Missing(crate::platform::NO_SERVICES.into())),
+        NO_SERVICES
+    );
+    // Off a phone there are no Play services, which only Google Drive needs.
+    assert!(!ready(GOOGLE));
+    assert!(ready(ONEDRIVE));
+    assert!(ready(WEBDAV));
+}

@@ -61,6 +61,7 @@ export interface Scanned {
   readonly email: string;
   readonly until: number;
   readonly offered: boolean;
+  readonly ready: boolean;
 }
 
 export interface Settled {

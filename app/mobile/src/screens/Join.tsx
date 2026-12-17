@@ -40,6 +40,7 @@ const SIGN_IN_SAID: Record<string, Word> = {
   cloudDenied: "mobileSignInDenied",
   cloudNoAnswer: "mobileSignInNoAnswer",
   cloudNotOffered: "mobileCloudNotOffered",
+  cloudNoServices: "mobileGoogleNoServices",
 };
 
 const Steps = ({ stage }: { stage: Stage }) => {
@@ -264,6 +265,11 @@ export const Join = ({ onIn }: { onIn: () => void }) => {
                 {t("mobileCloudNotOffered", nameOf(stage.scanned))}
               </p>
             )}
+            {stage.scanned.offered && !stage.scanned.ready && (
+              <p role="note" className="trouble">
+                {t("mobileGoogleNoServices")}
+              </p>
+            )}
             {stage.said && (
               <p role="alert" className="trouble">
                 {t(stage.said, nameOf(stage.scanned), stage.scanned.email)}
@@ -274,7 +280,7 @@ export const Join = ({ onIn }: { onIn: () => void }) => {
             <button
               type="button"
               className="primary"
-              disabled={!stage.scanned.offered}
+              disabled={!stage.scanned.offered || !stage.scanned.ready}
               onClick={() => void signIn()}
             >
               {t("mobileSignInGo", nameOf(stage.scanned))}
