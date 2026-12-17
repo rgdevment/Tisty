@@ -221,3 +221,9 @@ export const fencedFile = (text: string, at: string): string => {
 
 export const touched = (place: Place): boolean =>
   place.said.state === "outside" || place.said.state === "both" || place.said.state === "unproven";
+
+const TISTY_MEMORY = /(^|\/)tisty-memory(\.instructions)?\.md$/;
+
+/** A rule in Tisty's own memory file for an agent: the card calls it a memory, the engine writes it as a rule. */
+export const tistyMemory = (doc: Pick<AgentDoc, "kind" | "name">): boolean =>
+  doc.kind === "rule" && TISTY_MEMORY.test(doc.name);
