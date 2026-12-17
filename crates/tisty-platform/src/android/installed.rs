@@ -65,7 +65,7 @@ fn written(dir: &Path, at: &Path, id: &str) -> io::Result<()> {
 fn published(aside: &Path, at: &Path) -> io::Result<()> {
     match fs::hard_link(aside, at) {
         Ok(()) => Ok(()),
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists && read(at).is_some() => Ok(()),
+        Err(_) if read(at).is_some() => Ok(()),
         Err(_) => fs::rename(aside, at),
     }
 }
