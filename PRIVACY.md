@@ -478,15 +478,16 @@ download made by hand from the releases page would. Nothing about you, nothing
 about what you have written.
 
 The installer's address arrives over the network, which is why it is fenced
-twice. Its host has to be one where this project's releases live, or nothing is
-downloaded at all; the host is what is checked, not the rest of the address. And
+twice. It has to be one of this project's own release downloads on `github.com`,
+and the download may only be handed on, over HTTPS, to GitHub's download host,
+or nothing is downloaded at all. And
 what does arrive is checked against a key compiled into the copy you already
 have, before a single byte is run or written to disk.
 
 **If you turned on Install updates automatically** (off until you do, and not
 offered on the Store's copy), the same requests go out on their own once the
 version check finds a newer version, with the same fences: the address must be
-on a host where this project's releases live, and the installer is checked
+one of this project's release downloads, and the installer is checked
 against the key in your copy before it is written to disk. It then waits in
 Tisty's cache, in `update/`, and installs when you quit or open Tisty, never
 while you work. If that install fails, *Help and about* says so and offers
@@ -528,10 +529,12 @@ only if you press it does Tisty make one request per picture to the address the
 file names, with a user agent that says `tisty/<version>`. That site sees your
 IP address, as with any picture a browser loads. Tisty refuses an address that
 leads to this computer or to your own network, and checks again on a redirect.
-It takes only an answer that says it is a picture, up to 20 MB, and keeps
-nothing: the picture is gone when the window closes, and the next time you open
-the file it asks again. This is the viewer's alone. A document in your store
-draws no picture from the internet.
+It connects to the very address it checked, straight to the site and never
+through a proxy your system names, so a name that changes its answer between
+the check and the request cannot slip past. It takes only an answer that says
+it is a picture, up to 20 MB, and keeps nothing: the picture is gone when the
+window closes, and the next time you open the file it asks again. This is the
+viewer's alone. A document in your store draws no picture from the internet.
 
 Tisty's own screens carry a few links of their own: the repository, the pages
 for sponsorship and for a coffee, the AlternativeTo listing, the pages of the
@@ -549,7 +552,8 @@ once for its title and its description, and then asks for the picture the page
 names, which can sit on another site — and each request is like any other
 visit: the site learns an address to answer to and the time of day. It refuses
 an address that leads to this computer or to your own network, and checks again
-on a redirect, as the viewer does. Tisty reads its
+on a redirect, and connects only to the address it checked, as the viewer
+does. Tisty reads its
 answer up to 256 KiB and the picture it offers up to
 400 KiB, and stops there — read to the limit off the wire, so a page cannot
 decide how much of your machine it takes. What comes back is kept here, so the

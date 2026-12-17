@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "app/src-tauri"]
+members = ["crates/*", "app/src-tauri", "app/mobile/src-tauri"]
 exclude = ["crates/tisty-share-server", "crates/tisty-share-worker", "crates/tisty-share-wasm", "contracts/dist/rust"]
 
 [workspace.package]
@@ -75,6 +75,7 @@ url = "2"
 percent-encoding = "2"
 base64 = "0.23"
 zeroize = "1"
+qrcode = { version = "0.15", default-features = false }
 hmac = { version = "0.13", features = ["zeroize"] }
 hkdf = "0.13"
 # What seals an envelope, and what opens it in every browser with nothing but WebCrypto.
