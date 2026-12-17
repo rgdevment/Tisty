@@ -210,6 +210,7 @@ export function carrying(
   let armed = 0;
   let looking = false;
   let looked = 0;
+  let waited: ReturnType<typeof setTimeout> | undefined;
   const glanceLater = () => {
     clearTimeout(glancing);
     if (gone) return;
@@ -224,14 +225,14 @@ export function carrying(
     looking = true;
     const mine = ++looked;
     const done = () => {
-      clearTimeout(waited);
       if (mine !== looked) return;
+      clearTimeout(waited);
       looked++;
       looking = false;
       glanceLater();
     };
     // A glance that never comes back must not end every glance after it.
-    const waited = setTimeout(done, TAKING_LONG);
+    waited = setTimeout(done, TAKING_LONG);
     void stirred().finally(done);
   };
   // Coming to the front or leaving it changes the pace at once, not after a wait set for the other.
@@ -280,6 +281,7 @@ export function carrying(
       rung.stop();
       clearInterval(beat);
       clearTimeout(glancing);
+      clearTimeout(waited);
       void told.then((stop) => stop());
       window.removeEventListener("focus", focused);
       window.removeEventListener("blur", retimed);
