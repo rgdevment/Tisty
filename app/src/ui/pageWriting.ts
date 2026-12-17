@@ -169,6 +169,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
   const input = inputOn(writer, caret, laying, history, formats, begun, native);
   const choosing = choosingOn(writer, caret, laying, beside, begun);
   const inPlace = inPlaceOn(writer, caret, choosing, history.rewrite);
+  caret.typedInto(inPlace.typedInto);
   const keys = keysOn(writer, caret, laying, history, formats, beside, lists, choosing, begun);
   const chooser = (event: KeyboardEvent) => {
     if (!onSheet(page, event)) return;
@@ -291,6 +292,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
   page.addEventListener("keydown", sectionKeyed, true);
   page.addEventListener("cut", sectionCarried, true);
   page.addEventListener("paste", sectionCarried, true);
+  page.addEventListener("paste", input.clipboardHeld, true);
   page.addEventListener("keydown", named, true);
   page.addEventListener("keydown", keys.outOfSolids, true);
   page.addEventListener("keydown", chooser);
@@ -375,6 +377,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       page.removeEventListener("keydown", sectionKeyed, true);
       page.removeEventListener("cut", sectionCarried, true);
       page.removeEventListener("paste", sectionCarried, true);
+      page.removeEventListener("paste", input.clipboardHeld, true);
       page.removeEventListener("keydown", named, true);
       page.removeEventListener("keydown", keys.outOfSolids, true);
       page.removeEventListener("paste", input.pastedFiles);

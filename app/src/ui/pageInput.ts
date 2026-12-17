@@ -1,5 +1,6 @@
 import { charsAt } from "tisty-editor/read";
 import { t } from "../locales";
+import type { Clipboard } from "./clipboarding";
 import type { Begun } from "./pageBegun";
 import { behindOn } from "./pageBehind";
 import type { Caret, Standing } from "./pageCaret";
@@ -149,7 +150,7 @@ export const inputOn = (
     hands.lost?.(t("keyNoPlace"));
   };
 
-  const begunTaken = (line: Kept, kind: string, typed: string, carried: DataTransfer | null) => {
+  const begunTaken = (line: Kept, kind: string, typed: string, carried: Clipboard | null) => {
     const dropped = kind === "insertFromPasteAsQuotation" || kind === "insertFromDrop";
     if (kind === "insertFromPaste" || (carried && dropped))
       return pasting.pastedOnBegun(line, carried);
@@ -168,7 +169,7 @@ export const inputOn = (
     kind: string,
     block: Element,
     data: string | null,
-    carried: DataTransfer | null,
+    carried: Clipboard | null,
     above = false,
     trimmed = false,
   ) => {
@@ -205,7 +206,7 @@ export const inputOn = (
     kind: string,
     standing: Standing,
     data: string | null,
-    carried: DataTransfer | null,
+    carried: Clipboard | null,
   ) => {
     const look = page.documentElement.classList;
     if (!look.contains("untitled") || !look.contains("shaping")) return null;
@@ -225,7 +226,7 @@ export const inputOn = (
     asked: string,
     named: StaticRange | undefined,
     given: string | null,
-    brought: DataTransfer | null,
+    brought: Clipboard | null,
     standing: Standing,
   ) => {
     const name = nameKept(asked, standing, given, brought);
@@ -247,16 +248,24 @@ export const inputOn = (
     // Under a block drawn whole the key opens a line of its own; a delete there has no words beside it to take.
     const shaping = page.documentElement.classList.contains("shaping");
     const begunLine = writer.kept?.lead !== undefined;
-    const whole = range && !spread && !begunLine && !shaping ? besideWhole(range) : null;
+    const waiting = writer.kept;
+    const fenced =
+      standing.lagging &&
+      waiting !== null &&
+      waiting.offset < 0 &&
+      waiting.lead === undefined &&
+      caret.inTypedFence(waiting.at);
+    const loose = !spread && !begunLine && !shaping && !fenced;
+    const whole = range && loose ? besideWhole(range) : null;
     if (whole && kind.startsWith("delete")) return;
     if (whole) return void besideTaken(kind, whole.block, data, carried, whole.above);
     const bare =
       kind === "deleteContentBackward" && !spread ? deleting.caretFreed(standing.range) : null;
     if (bare) return laying.put(bare.edit, bare.caret);
-    const shelf = range && !spread ? breakAt(range) : null;
+    const shelf = range && !spread && !fenced ? breakAt(range) : null;
     if (shelf) return void besideTaken(kind, shelf, data, carried);
     // A caret dropped on a table, a picture or a widget has no words under it to write among.
-    if (range && !spread && unwritable(range.startContainer)) {
+    if (range && !spread && !fenced && unwritable(range.startContainer)) {
       const block = elementOf(range.startContainer)?.closest(BLOCK_UNWRITTEN)?.closest(".page > *");
       if (!block) return noPlace(kind);
       if (besideTaken(kind, block, data, carried)) hands.lost?.(t("keysBelowBlock"));
@@ -337,7 +346,7 @@ export const inputOn = (
     kind: string,
     named: StaticRange | undefined,
     data: string | null,
-    carried: DataTransfer | null,
+    carried: Clipboard | null,
   ) => {
     const caught = behind.caughtUp() ?? caret.standing();
     const standing = kind === "insertFromDrop" && named ? { range: named, lagging: false } : caught;
@@ -379,7 +388,9 @@ export const inputOn = (
       const turned = swapped(page, aimed);
       return turned ? keyTaken("insertText", turned.aimed, turned.pair, null) : undefined;
     }
-    keyTaken(lineKind(event.inputType), named, event.data, event.dataTransfer);
+    const pasted = event.inputType.startsWith("insertFromPaste");
+    const carried = pasted ? pasting.givenOr(event.dataTransfer) : event.dataTransfer;
+    keyTaken(lineKind(event.inputType), named, event.data, carried);
   };
 
   const markHeld = (event: KeyboardEvent) => {
@@ -436,6 +447,7 @@ export const inputOn = (
     started: typing.started,
     ended: typing.ended,
     pastedFiles: pasting.pastedFiles,
+    clipboardHeld: pasting.clipboardHeld,
     plainAsked: pasting.plainAsked,
     plainNext: pasting.plainNext,
     markHeld,
