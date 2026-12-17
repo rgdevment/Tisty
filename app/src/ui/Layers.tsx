@@ -253,7 +253,10 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
           }}
           onDownload={
             stumbled && ready && ready.route !== "store"
-              ? () => openLink(downloadPage(locale())).catch((problem) => setError(saidPlainly(problem)))
+              ? () =>
+                  openLink(downloadPage(locale())).catch((problem) =>
+                    setError(saidPlainly(problem)),
+                  )
               : undefined
           }
           onInstall={() => {

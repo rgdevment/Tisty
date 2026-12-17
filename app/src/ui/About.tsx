@@ -100,7 +100,7 @@ export default function About({
   const failed =
     (card: "update" | "candidates" | "autoUpdates" | "lookAlone" | "ownSource") =>
     (problem: unknown) =>
-    cards.fail({ card, text: saidPlainly(problem) });
+      cards.fail({ card, text: saidPlainly(problem) });
 
   const lookAgain = () => {
     setLooking(true);
