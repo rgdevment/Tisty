@@ -337,6 +337,46 @@ pub fn feed_keys() -> Option<[&'static str; 2]> {
     feed_key().map(|key| [key, FEED_SPARE])
 }
 
+pub fn feed_pq_keys() -> Vec<&'static str> {
+    [
+        option_env!("TISTY_FEED_PQ_KEY"),
+        option_env!("TISTY_FEED_PQ_KEY_SPARE"),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|key| !key.is_empty())
+    .collect()
+}
+
+/// The keys a feed file may answer to: SLH-DSA in `.minisig2` first, then Ed25519 in `.sig`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Trust<'a> {
+    pub pq: Vec<&'a str>,
+    pub ed: Vec<&'a str>,
+}
+
+impl Trust<'static> {
+    pub fn of_this_build() -> Option<Self> {
+        let trust = Trust {
+            pq: feed_pq_keys(),
+            ed: feed_keys().map(Vec::from).unwrap_or_default(),
+        };
+        (!trust.pq.is_empty() || !trust.ed.is_empty()).then_some(trust)
+    }
+}
+
+impl Trust<'_> {
+    pub fn signatures(&self) -> impl Iterator<Item = (&'static str, &[&str])> {
+        [(PQ_SIGNATURE, &self.pq), (ED_SIGNATURE, &self.ed)]
+            .into_iter()
+            .filter(|(_, keys)| !keys.is_empty())
+            .map(|(suffix, keys)| (suffix, keys.as_slice()))
+    }
+}
+
+pub const PQ_SIGNATURE: &str = ".minisig2";
+pub const ED_SIGNATURE: &str = ".sig";
+
 pub fn trusted(said: &[u8], signature: &[u8], keys: &[&str], name: &str) -> bool {
     std::str::from_utf8(signature)
         .is_ok_and(|signature| tisty_carrier::policy::signed_as(said, signature, keys, name))
@@ -609,18 +649,12 @@ impl Asker {
         )
     }
 
-    pub fn pair(&self, url: &str, past: &str) -> Option<(Vec<u8>, Vec<u8>)> {
-        pair(&|one| self.get(one), url, past)
+    pub fn fetch(&self, url: &str) -> Option<Vec<u8>> {
+        self.get(url)
     }
 }
 
 type Get<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
-
-fn pair(get: Get, url: &str, past: &str) -> Option<(Vec<u8>, Vec<u8>)> {
-    let said = get(&format!("{url}{past}"))?;
-    let signature = get(&format!("{url}.sig{past}"))?;
-    Some((said, signature))
-}
 
 #[derive(Debug, PartialEq, Eq)]
 enum Signed {
@@ -631,14 +665,24 @@ enum Signed {
 }
 
 // The file and its signature are cached apart, so a pair that does not do is asked again past the cache.
-fn read_signed(get: Get, url: &str, keys: &[&str], wanted: impl Fn(&[u8]) -> bool) -> Signed {
+fn read_signed(get: Get, url: &str, trust: &Trust, wanted: impl Fn(&[u8]) -> bool) -> Signed {
     let fresh = format!("?at={}", jiff::Timestamp::now().as_second());
     let mut found = Signed::Nothing;
     for past in ["", fresh.as_str()] {
-        let Some((said, signature)) = pair(get, url, past) else {
+        let Some(said) = get(&format!("{url}{past}")) else {
             return found;
         };
-        if !trusted(&said, &signature, keys, named(url)) {
+        let mut offered = false;
+        let vouched = trust.signatures().any(|(suffix, keys)| {
+            get(&format!("{url}{suffix}{past}")).is_some_and(|signature| {
+                offered = true;
+                trusted(&said, &signature, keys, named(url))
+            })
+        });
+        if !vouched {
+            if !offered {
+                return found;
+            }
             found = Signed::Unsigned;
         } else if wanted(&said) {
             return Signed::Said(said);
@@ -675,7 +719,7 @@ pub fn fetch(standing: &Standing, every: bool) -> Heard {
     };
     let get = |url: &str| asking.get(url);
     let sources = standing.sources();
-    let Some(keys) = feed_keys() else {
+    let Some(trust) = Trust::of_this_build() else {
         unkeyed();
         return sources
             .iter()
@@ -689,13 +733,13 @@ pub fn fetch(standing: &Standing, every: bool) -> Heard {
                 })
             });
     };
-    walk_manifest(&get, &sources, &keys, standing.newest, every)
+    walk_manifest(&get, &sources, &trust, standing.newest, every)
 }
 
 pub(crate) fn walk_manifest(
     get: Get,
     sources: &[String],
-    keys: &[&str],
+    trust: &Trust,
     newest: Option<jiff::Timestamp>,
     every: bool,
 ) -> Heard {
@@ -703,7 +747,7 @@ pub(crate) fn walk_manifest(
     let mut best: Option<Accepted> = None;
     for base in sources {
         let url = format!("{base}{MANIFEST}");
-        match read_signed(get, &url, keys, |said| believed(said, newest).is_some()) {
+        match read_signed(get, &url, trust, |said| believed(said, newest).is_some()) {
             Signed::Said(said) => {
                 let Some(one) = believed(&said, newest) else {
                     continue;
@@ -741,14 +785,14 @@ pub fn channel(want: &str, standing: &Standing) -> Channel {
     let Some(asking) = Asker::new() else {
         return Channel::Unreached;
     };
-    let keys = feed_keys();
-    if keys.is_none() {
+    let trust = Trust::of_this_build();
+    if trust.is_none() {
         unkeyed();
     }
     walk_channel(
         &|url| asking.get(url),
         &standing.sources(),
-        keys.as_ref().map(<[&str; 2]>::as_slice),
+        trust.as_ref(),
         want,
     )
 }
@@ -756,15 +800,15 @@ pub fn channel(want: &str, standing: &Standing) -> Channel {
 pub(crate) fn walk_channel(
     get: Get,
     sources: &[String],
-    keys: Option<&[&str]>,
+    trust: Option<&Trust>,
     want: &str,
 ) -> Channel {
     let (mut elsewhere, mut unbelieved) = (false, false);
     for file in feeds_for(want) {
         for base in sources {
             let url = format!("{base}{file}");
-            let heard = match keys {
-                Some(keys) => read_signed(get, &url, keys, |said| offers(said, want)),
+            let heard = match trust {
+                Some(trust) => read_signed(get, &url, trust, |said| offers(said, want)),
                 None => read_unsigned(get, &url, |said| offers(said, want)),
             };
             match heard {

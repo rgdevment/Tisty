@@ -367,7 +367,10 @@ pub fn heed(home: &Path, provider: &str, sources: &[String]) {
     let Some(key) = policy_key() else {
         return;
     };
-    let keys = [key, POLICY_SPARE];
+    let trust = crate::update::Trust {
+        pq: crate::update::feed_pq_keys(),
+        ed: vec![key, POLICY_SPARE],
+    };
     if !policy::ask_now(&home.join(POLICY_ASKED), POLICY_EVERY) {
         return;
     }
@@ -376,14 +379,19 @@ pub fn heed(home: &Path, provider: &str, sources: &[String]) {
     };
     let mut refused = None;
     for base in sources {
-        let Some((said, signed)) = asking.pair(&format!("{base}{}", crate::update::POLICY), "")
-        else {
+        let url = format!("{base}{}", crate::update::POLICY);
+        let Some(said) = asking.fetch(&url) else {
             continue;
         };
-        let signature = String::from_utf8_lossy(&signed);
-        match policy::accepted(home, &said, &signature, &keys, provider) {
-            Ok(_) => return,
-            Err(why) => refused = Some(why),
+        for (suffix, keys) in trust.signatures() {
+            let Some(signed) = asking.fetch(&format!("{url}{suffix}")) else {
+                continue;
+            };
+            let signature = String::from_utf8_lossy(&signed);
+            match policy::accepted(home, &said, &signature, keys, provider) {
+                Ok(_) => return,
+                Err(why) => refused = Some(why),
+            }
         }
     }
     if let Some(why) = refused {

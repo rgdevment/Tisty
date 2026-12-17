@@ -70,7 +70,7 @@ Tisty looks for a new version in this order, and moves to the next address when 
 - **What each one sees**: this computer's network address and `tisty/<version>`. Nothing else.
 - **Who that is**: the two domains go through Cloudflare and hand the request on to GitHub; raw and the downloads are GitHub's.
 - **How often**: when Tisty opens and every six hours while it runs. **Check for updates** asks every address and keeps the newest.
-- **Everything is signed**: the manifest, the channel files and the installer. A file whose signature does not hold is never used, so a wrong address can only fail.
+- **Everything is signed**: the manifest and the channel files with SLH-DSA (and Ed25519 as a fallback), the installer with its own key. A file whose signature does not hold is never used, so a wrong address can only fail.
 - **To stop it**: turn off **Check for updates automatically** in *Help and about*. Tisty then asks only when you press **Check for updates**.
 
 [Each request in detail](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-request-tisty-makes-on-its-own).

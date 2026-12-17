@@ -418,7 +418,7 @@ on their own are described in their own sections.
 | | |
 | :--- | :--- |
 | **Why** | To tell you a newer Tisty exists |
-| **What it asks for** | `release-manifest.json`, and its signature beside it, `release-manifest.json.sig`, from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tisty.app/update/`; `https://rgment.dev/update/tisty/`; `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/`; and the addresses a signed manifest announced, which Tisty keeps |
+| **What it asks for** | `release-manifest.json`, and its signatures beside it: `release-manifest.json.minisig2` (SLH-DSA), and `release-manifest.json.sig` (Ed25519) only if that one is missing or does not hold, from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tisty.app/update/`; `https://rgment.dev/update/tisty/`; `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/`; and the addresses a signed manifest announced, which Tisty keeps |
 | **Who sees it** | The two domains are served through Cloudflare and hand the request on to GitHub with a redirect, so Cloudflare and GitHub both see it; raw goes to GitHub alone; your own source goes wherever you point it. Whoever runs a domain decides, by that redirect, which host the request reaches next, and Tisty follows it only over HTTPS and at most three times |
 | **Method** | GET. Nothing is uploaded |
 | **What it sends** | The headers a request cannot avoid, which include this computer's network address, and a user agent that says `tisty/<version>` — the same thing the download itself would reveal. No identifier, no store, no task, no name |
@@ -429,7 +429,9 @@ on their own are described in their own sections.
 The file it downloads contains version numbers, the date it was published, and
 the addresses above where the same files are served, and nothing else. All of it
 is signed, and an address it names is only ever asked for these same signed
-files, so nothing that arrives from it can send you anywhere. It sits in a branch
+files, so nothing that arrives from it can send you anywhere. Each file carries
+two minisign signatures: SLH-DSA, which Tisty checks first, and Ed25519, which
+older copies read and which Tisty falls back to. It sits in a branch
 of its own that holds those files and nothing else, which is why the addresses
 above stay the same however many versions come out.
 

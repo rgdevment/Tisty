@@ -1171,6 +1171,28 @@ fn the_manifest_installed_copies_read_still_reads_with_the_dates_and_feeds_added
 }
 
 const SIGNED_KEY: &str = include_str!("update_signed/key.pub");
+const PQ_KEY: &str = include_str!("update_signed/pq_key.pub");
+
+fn ed_trust() -> Trust<'static> {
+    Trust {
+        pq: vec![],
+        ed: vec![SIGNED_KEY],
+    }
+}
+
+fn pq_trust() -> Trust<'static> {
+    Trust {
+        pq: vec![PQ_KEY],
+        ed: vec![],
+    }
+}
+
+fn both_trust() -> Trust<'static> {
+    Trust {
+        pq: vec![PQ_KEY],
+        ed: vec![SIGNED_KEY],
+    }
+}
 
 fn fixture(name: &str) -> Vec<u8> {
     match name {
@@ -1195,6 +1217,21 @@ fn fixture(name: &str) -> Vec<u8> {
         "candidate_candidate.json" => &include_bytes!("update_signed/candidate_candidate.json")[..],
         "candidate_candidate.json.sig" => {
             &include_bytes!("update_signed/candidate_candidate.json.sig")[..]
+        }
+        "pq_manifest_new.json.minisig2" => {
+            &include_bytes!("update_signed/manifest_new.json.minisig2")[..]
+        }
+        "pq_manifest_old.json.minisig2" => {
+            &include_bytes!("update_signed/manifest_old.json.minisig2")[..]
+        }
+        "pq_manifest_misnamed.json.minisig2" => {
+            &include_bytes!("update_signed/manifest_new.json.minisig2.misnamed")[..]
+        }
+        "pq_manifest_otherkey.json.minisig2" => {
+            &include_bytes!("update_signed/manifest_new.json.minisig2.otherkey")[..]
+        }
+        "pq_latest_stable.json.minisig2" => {
+            &include_bytes!("update_signed/latest_stable.json.minisig2")[..]
         }
         other => panic!("no fixture named {other}"),
     }
@@ -1227,6 +1264,13 @@ impl Net {
         self
     }
 
+    fn pq_signed(mut self, url: &str, file: &str, signature: &str) -> Self {
+        self.files.insert(url.to_owned(), fixture(file));
+        self.files
+            .insert(format!("{url}.minisig2"), fixture(signature));
+        self
+    }
+
     fn bare(mut self, url: &str, file: &str) -> Self {
         self.files.insert(url.to_owned(), fixture(file));
         self
@@ -1245,10 +1289,15 @@ fn manifests(net: &Net, sources: &[&str], newest: Option<&str>, every: bool) -> 
     walk_manifest(
         &|url| net.get(url),
         &sources,
-        &[SIGNED_KEY],
+        &ed_trust(),
         newest.map(stamp),
         every,
     )
+}
+
+fn manifests_with(net: &Net, sources: &[&str], trust: &Trust) -> Heard {
+    let sources: Vec<String> = sources.iter().map(|one| (*one).to_owned()).collect();
+    walk_manifest(&|url| net.get(url), &sources, trust, None, false)
 }
 
 fn heard(one: Heard) -> (&'static str, Option<Accepted>) {
@@ -1305,7 +1354,16 @@ fn a_file_signed_by_another_key_is_heard_as_unsigned() {
     let other = include_str!("../../../crates/tisty-carrier/src/cloud/signed/key.pub").trim();
     let sources = vec![A.to_owned()];
 
-    let one = walk_manifest(&|url| net.get(url), &sources, &[other], None, false);
+    let one = walk_manifest(
+        &|url| net.get(url),
+        &sources,
+        &Trust {
+            pq: vec![],
+            ed: vec![other],
+        },
+        None,
+        false,
+    );
 
     assert_eq!(heard(one).0, "unsigned");
 }
@@ -1414,7 +1472,7 @@ fn a_pair_that_the_cache_served_apart_is_asked_again_past_the_cache() {
     };
     let sources = vec![A.to_owned()];
 
-    let one = walk_manifest(&get, &sources, &[SIGNED_KEY], None, false);
+    let one = walk_manifest(&get, &sources, &ed_trust(), None, false);
 
     assert_eq!(heard(one).0, "said");
     let calls = calls.borrow();
@@ -1426,7 +1484,7 @@ const LATEST_AT_A: &str = "https://a.example/latest.json";
 const LATEST_AT_B: &str = "https://b.example/latest.json";
 const CANDIDATE_AT_B: &str = "https://b.example/candidate.json";
 
-fn channels(net: &Net, sources: &[&str], keys: Option<&[&str]>, want: &str) -> Channel {
+fn channels(net: &Net, sources: &[&str], keys: Option<&Trust>, want: &str) -> Channel {
     let sources: Vec<String> = sources.iter().map(|one| (*one).to_owned()).collect();
     walk_channel(&|url| net.get(url), &sources, keys, want)
 }
@@ -1439,7 +1497,7 @@ fn json(text: &str) -> serde_json::Value {
 fn a_stable_channel_is_found_in_the_first_source_that_has_it_signed() {
     let net = Net::default().signed(LATEST_AT_B, "latest_stable.json");
 
-    let found = channels(&net, &[A, B], Some(&[SIGNED_KEY]), "1.59.0");
+    let found = channels(&net, &[A, B], Some(&ed_trust()), "1.59.0");
 
     assert_eq!(
         found,
@@ -1460,7 +1518,7 @@ fn a_candidate_is_looked_for_among_candidates_in_every_source_before_the_stable_
         .signed(LATEST_AT_A, "latest_candidate.json")
         .signed(CANDIDATE_AT_B, "candidate_candidate.json");
 
-    let found = channels(&net, &[A, B], Some(&[SIGNED_KEY]), "1.60.0-rc1");
+    let found = channels(&net, &[A, B], Some(&ed_trust()), "1.60.0-rc1");
 
     assert_eq!(
         found,
@@ -1473,7 +1531,7 @@ fn a_candidate_that_was_retired_is_found_gone_when_the_stable_feed_has_another_v
     let net = Net::default().signed(LATEST_AT_A, "latest_stable.json");
 
     assert_eq!(
-        channels(&net, &[A, B], Some(&[SIGNED_KEY]), "1.60.0-rc1"),
+        channels(&net, &[A, B], Some(&ed_trust()), "1.60.0-rc1"),
         Channel::Elsewhere
     );
 }
@@ -1483,7 +1541,7 @@ fn a_signed_channel_of_another_version_is_elsewhere() {
     let net = Net::default().signed(LATEST_AT_A, "latest_stable.json");
 
     assert_eq!(
-        channels(&net, &[A], Some(&[SIGNED_KEY]), "1.58.0"),
+        channels(&net, &[A], Some(&ed_trust()), "1.58.0"),
         Channel::Elsewhere
     );
 }
@@ -1497,7 +1555,7 @@ fn a_channel_signed_under_another_name_is_not_believed() {
     );
 
     assert_eq!(
-        channels(&net, &[A], Some(&[SIGNED_KEY]), "1.59.0"),
+        channels(&net, &[A], Some(&ed_trust()), "1.59.0"),
         Channel::Unbelieved
     );
 }
@@ -1513,7 +1571,7 @@ fn a_channel_that_is_elsewhere_in_one_source_wins_over_one_unbelieved_in_another
         .signed(LATEST_AT_B, "latest_stable.json");
 
     assert_eq!(
-        channels(&net, &[A, B], Some(&[SIGNED_KEY]), "1.58.0"),
+        channels(&net, &[A, B], Some(&ed_trust()), "1.58.0"),
         Channel::Elsewhere
     );
 }
@@ -1523,7 +1581,7 @@ fn a_channel_that_nobody_answers_is_unreached() {
     let net = Net::default();
 
     assert_eq!(
-        channels(&net, &[A, B], Some(&[SIGNED_KEY]), "1.59.0"),
+        channels(&net, &[A, B], Some(&ed_trust()), "1.59.0"),
         Channel::Unreached
     );
     assert_eq!(channels(&net, &[A, B], None, "1.59.0"), Channel::Unreached);
@@ -1555,4 +1613,183 @@ fn a_file_that_is_no_channel_is_elsewhere_when_read_unsigned() {
     let net = Net::default().bare(LATEST_AT_A, "manifest_new.json");
 
     assert_eq!(channels(&net, &[A], None, "1.59.0"), Channel::Elsewhere);
+}
+
+const PQ_ONLY_MANIFEST: &str = "pq_manifest_new.json.minisig2";
+
+#[test]
+fn a_feed_signed_only_with_slh_dsa_is_believed_by_a_trust_holding_only_the_pq_key() {
+    let net = Net::default().pq_signed(MANIFEST_AT_A, "manifest_new.json", PQ_ONLY_MANIFEST);
+    let sources = vec![A.to_owned()];
+
+    let one = walk_manifest(&|url| net.get(url), &sources, &pq_trust(), None, false);
+
+    assert_eq!(heard(one).0, "said");
+}
+
+#[test]
+fn a_feed_signed_only_with_slh_dsa_is_believed_by_a_trust_holding_both_keys() {
+    let net = Net::default().pq_signed(MANIFEST_AT_A, "manifest_new.json", PQ_ONLY_MANIFEST);
+    let sources = vec![A.to_owned()];
+
+    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
+
+    assert_eq!(heard(one).0, "said");
+}
+
+#[test]
+fn a_feed_signed_only_with_ed25519_is_believed_through_the_fallback() {
+    let net = Net::default().signed(MANIFEST_AT_A, "manifest_new.json");
+    let sources = vec![A.to_owned()];
+
+    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
+
+    assert_eq!(heard(one).0, "said");
+}
+
+#[test]
+fn a_feed_signed_only_with_ed25519_is_not_believed_and_heard_as_nothing_by_a_trust_holding_only_the_pq_key()
+ {
+    let net = Net::default().signed(MANIFEST_AT_A, "manifest_new.json");
+    let sources = vec![A.to_owned()];
+
+    let one = walk_manifest(&|url| net.get(url), &sources, &pq_trust(), None, false);
+
+    assert_eq!(heard(one).0, "nothing");
+}
+
+#[test]
+fn a_pq_signature_over_other_bytes_falls_back_to_a_valid_ed25519_signature() {
+    let net = Net::default()
+        .signed(MANIFEST_AT_A, "manifest_new.json")
+        .pq_signed(
+            MANIFEST_AT_A,
+            "manifest_new.json",
+            "pq_manifest_old.json.minisig2",
+        );
+    let mut net = net;
+    net.files.insert(
+        format!("{MANIFEST_AT_A}.sig"),
+        fixture("manifest_new.json.sig"),
+    );
+    let sources = vec![A.to_owned()];
+
+    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
+
+    assert_eq!(heard(one).0, "said");
+}
+
+#[test]
+fn a_pq_signature_by_another_key_falls_back_to_a_valid_ed25519_signature() {
+    let mut net = Net::default().signed(MANIFEST_AT_A, "manifest_new.json");
+    net.files.insert(
+        format!("{MANIFEST_AT_A}.minisig2"),
+        fixture("pq_manifest_otherkey.json.minisig2"),
+    );
+    let sources = vec![A.to_owned()];
+
+    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
+
+    assert_eq!(heard(one).0, "said");
+}
+
+#[test]
+fn two_invalid_signatures_are_heard_as_unsigned_and_the_walk_moves_to_the_next_source() {
+    let mut net = Net::default()
+        .pq_signed(
+            MANIFEST_AT_A,
+            "manifest_new.json",
+            "pq_manifest_old.json.minisig2",
+        )
+        .signed_by(MANIFEST_AT_B, "manifest_old.json", "manifest_old.json");
+    net.files.insert(
+        format!("{MANIFEST_AT_A}.sig"),
+        fixture("manifest_old.json.sig"),
+    );
+
+    let one = manifests_with(&net, &[A], &both_trust());
+    assert_eq!(heard(one).0, "unsigned");
+
+    let one = manifests_with(&net, &[A, B], &both_trust());
+    let (kind, accepted) = heard(one);
+    assert_eq!(kind, "said");
+    assert!(accepted.unwrap().said.contains("1.5"));
+    assert!(
+        net.asked
+            .borrow()
+            .iter()
+            .any(|url| url.starts_with(MANIFEST_AT_B))
+    );
+}
+
+#[test]
+fn a_pq_signature_naming_another_file_is_refused() {
+    let net = Net::default().pq_signed(
+        MANIFEST_AT_A,
+        "manifest_new.json",
+        "pq_manifest_misnamed.json.minisig2",
+    );
+
+    let one = manifests_with(&net, &[A], &pq_trust());
+
+    assert_eq!(heard(one).0, "unsigned");
+}
+
+#[test]
+fn a_channel_signed_only_with_slh_dsa_is_found() {
+    let net = Net::default().pq_signed(
+        LATEST_AT_A,
+        "latest_stable.json",
+        "pq_latest_stable.json.minisig2",
+    );
+
+    let found = channels(&net, &[A], Some(&pq_trust()), "1.59.0");
+
+    assert_eq!(
+        found,
+        Channel::Found(json(r#"{"version":"1.59.0","from":"latest"}"#))
+    );
+}
+
+#[test]
+fn a_pq_signature_fixture_fits_what_the_policy_reader_takes() {
+    for file in [
+        "update_signed/manifest_new.json.minisig2",
+        "update_signed/latest_stable.json.minisig2",
+    ] {
+        let size = std::fs::metadata(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("src")
+                .join(file),
+        )
+        .unwrap()
+        .len() as usize;
+        assert!(size < tisty_carrier::policy::READ_AT_MOST, "{file}");
+    }
+}
+
+#[test]
+fn a_trust_lists_its_signatures_pq_first_and_leaves_out_an_empty_one() {
+    let both = both_trust();
+    let order: Vec<_> = both
+        .signatures()
+        .map(|(suffix, keys)| (suffix, keys.len()))
+        .collect();
+    assert_eq!(order, vec![(".minisig2", 1), (".sig", 1)]);
+
+    assert_eq!(
+        pq_trust()
+            .signatures()
+            .map(|(suffix, _)| suffix)
+            .collect::<Vec<_>>(),
+        vec![".minisig2"]
+    );
+    assert_eq!(
+        ed_trust()
+            .signatures()
+            .map(|(suffix, _)| suffix)
+            .collect::<Vec<_>>(),
+        vec![".sig"]
+    );
+    assert_eq!(Trust::default().signatures().count(), 0);
 }
