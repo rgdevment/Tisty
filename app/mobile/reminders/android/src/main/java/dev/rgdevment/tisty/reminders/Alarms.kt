@@ -15,6 +15,7 @@ import java.util.Locale
 object Alarms {
     const val TASK = "dev.rgdevment.tisty.reminders.TASK"
     private const val RING = "dev.rgdevment.tisty.reminders.RING"
+    private const val RING_IDLE = "dev.rgdevment.tisty.reminders.RING_IDLE"
     private const val KEY = "key"
     private const val HEARD = "tisty-reminders"
     private const val QUIET = "tisty-reminders-quiet"
@@ -32,9 +33,9 @@ object Alarms {
     fun shows(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     // The key rides in the data so each ring is its own PendingIntent and cancelling one leaves the rest.
-    private fun ringing(context: Context, key: String, flags: Int): PendingIntent? {
+    private fun ringing(context: Context, key: String, flags: Int, action: String = RING): PendingIntent? {
         val intent = Intent(context, RingReceiver::class.java)
-            .setAction(RING)
+            .setAction(action)
             .setData(Uri.fromParts("tisty-ring", key, null))
             .putExtra(KEY, key)
         return PendingIntent.getBroadcast(context, 0, intent, flags or PendingIntent.FLAG_IMMUTABLE)
@@ -45,24 +46,36 @@ object Alarms {
             return false
         }
         val at = maxOf(ring.atMillis, now + SOON_MS)
-        val pending = ringing(context, ring.key, PendingIntent.FLAG_UPDATE_CURRENT) ?: return false
-        val alarms = manager(context)
         try {
             if (exact(context)) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+                val pending = ringing(context, ring.key, PendingIntent.FLAG_UPDATE_CURRENT) ?: return false
+                manager(context).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
             } else {
-                alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, pending)
+                inexact(context, ring.key, at)
             }
         } catch (e: SecurityException) {
-            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, pending)
+            inexact(context, ring.key, at)
         }
         return true
     }
 
+    // A window alarm waits out Doze, so a second one that may ring in Doze backs it; whichever comes first rings.
+    private fun inexact(context: Context, key: String, at: Long) {
+        val alarms = manager(context)
+        ringing(context, key, PendingIntent.FLAG_UPDATE_CURRENT)?.let {
+            alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, it)
+        }
+        ringing(context, key, PendingIntent.FLAG_UPDATE_CURRENT, RING_IDLE)?.let {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, it)
+        }
+    }
+
     fun unbook(context: Context, key: String) {
-        ringing(context, key, PendingIntent.FLAG_NO_CREATE)?.let {
-            manager(context).cancel(it)
-            it.cancel()
+        listOf(RING, RING_IDLE).forEach { action ->
+            ringing(context, key, PendingIntent.FLAG_NO_CREATE, action)?.let {
+                manager(context).cancel(it)
+                it.cancel()
+            }
         }
     }
 
