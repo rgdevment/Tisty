@@ -43,12 +43,10 @@ async fn phone_round(phone: Held<'_>) -> Result<Settled, String> {
     away(&phone, Phone::round).await
 }
 
-// Trusts whatever key the log names, so only a debug build offers it.
+// Trusts whatever key the log names, so a release build never carries it.
+#[cfg(debug_assertions)]
 #[tauri::command]
 async fn phone_trust(phone: Held<'_>) -> Result<usize, String> {
-    if !cfg!(debug_assertions) {
-        return Err("only a debug build trusts every machine".to_string());
-    }
     away(&phone, Phone::trust_every_machine).await
 }
 
@@ -67,21 +65,38 @@ async fn phone_read(phone: Held<'_>, id: String) -> Result<String, String> {
     away(&phone, move |phone| phone.read(&id)).await
 }
 
+#[cfg(debug_assertions)]
+fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        phone_standing,
+        phone_connect,
+        phone_round,
+        phone_trust,
+        phone_tasks,
+        phone_docs,
+        phone_read,
+    ]
+}
+
+#[cfg(not(debug_assertions))]
+fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        phone_standing,
+        phone_connect,
+        phone_round,
+        phone_tasks,
+        phone_docs,
+        phone_read,
+    ]
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     platform::started();
     let built = tauri::Builder::default()
         .plugin(platform::plugin())
         .manage(Arc::new(Phone::new()))
-        .invoke_handler(tauri::generate_handler![
-            phone_standing,
-            phone_connect,
-            phone_round,
-            phone_trust,
-            phone_tasks,
-            phone_docs,
-            phone_read,
-        ])
+        .invoke_handler(commands())
         .run(tauri::generate_context!());
     if let Err(e) = built {
         log::error!("the phone's shell did not start: {e}");

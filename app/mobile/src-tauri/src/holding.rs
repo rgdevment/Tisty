@@ -218,6 +218,7 @@ impl Phone {
         done
     }
 
+    #[cfg(debug_assertions)]
     pub fn trust_every_machine(&self) -> Result<usize, String> {
         self.with(|ledger| {
             Ok(tisty_core::vouched::confirm_each(
