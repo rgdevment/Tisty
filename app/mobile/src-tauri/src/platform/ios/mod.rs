@@ -10,6 +10,9 @@ use tisty_core::signing::KeySeal;
 use zeroize::Zeroizing;
 
 const LOST: &str = "lost";
+const NOT_ON_IOS_YET: &str = "signing in through the browser is not on iOS yet";
+pub const NOT_OFFERED: &str = "notOffered";
+pub const NO_SERVICES: &str = "noServices";
 
 pub struct Folders {
     pub files: PathBuf,
@@ -39,6 +42,31 @@ pub fn plugin() -> TauriPlugin<Wry> {
 
 pub fn scanner() -> TauriPlugin<Wry> {
     tauri_plugin_barcode_scanner::init()
+}
+
+// Drive and OneDrive come with the iOS sign-in phase: until then Google says it is not offered here.
+pub fn google_services() -> bool {
+    true
+}
+
+pub fn sign_in() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("signin").build()
+}
+
+pub fn browse(_: &str) -> Result<(), String> {
+    Err(NOT_ON_IOS_YET.to_string())
+}
+
+pub fn returned() -> Result<Option<String>, String> {
+    Err(NOT_ON_IOS_YET.to_string())
+}
+
+pub fn google() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("google").build()
+}
+
+pub fn google_token(_: &str, _: Option<&str>, _: bool, _: Option<&str>) -> Result<String, Hitch> {
+    Err(Hitch::Missing(NOT_OFFERED.into()))
 }
 
 pub fn show(path: &Path) -> Result<(), String> {
