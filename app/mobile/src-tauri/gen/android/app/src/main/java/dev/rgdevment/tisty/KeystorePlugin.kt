@@ -126,6 +126,7 @@ class KeystorePlugin(private val activity: Activity) : Plugin(activity) {
             JSObject()
                 .put("files", activity.filesDir.absolutePath)
                 .put("noBackup", activity.noBackupFilesDir.absolutePath)
+                .put("cache", activity.cacheDir.absolutePath)
         )
     }
 }

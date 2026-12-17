@@ -3,5 +3,11 @@
   "identifier": "default",
   "description": "The phone's window",
   "windows": ["main"],
-  "permissions": ["core:default", "barcode-scanner:allow-scan", "barcode-scanner:allow-cancel", "barcode-scanner:allow-request-permissions"]
+  "permissions": [
+    "core:default",
+    "tisty-reminders:default",
+    "barcode-scanner:allow-scan",
+    "barcode-scanner:allow-cancel",
+    "barcode-scanner:allow-request-permissions"
+  ]
 }

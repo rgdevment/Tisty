@@ -31,6 +31,7 @@ tisty-carrier.workspace = true
 tisty-core.workspace = true
 tisty-markdown.workspace = true
 tisty-platform.workspace = true
+tisty-reminders.workspace = true
 tisty-session.workspace = true
 tisty-share-proto.workspace = true
 tisty-webdav.workspace = true
@@ -45,7 +46,9 @@ android_logger = "0.15"
 jni = "0.22"
 ndk-context = "0.1"
 rustls-platform-verifier = "0.7"
+zeroize.workspace = true
 
 [dev-dependencies]
+getrandom.workspace = true
 tempfile.workspace = true
 ulid.workspace = true

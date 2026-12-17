@@ -5,7 +5,7 @@ use tisty_core::attach;
 use tisty_session::finding::{self, Where};
 use tisty_session::{Desk, Refusal};
 
-use crate::holding::Phone;
+use crate::holding::{Phone, sealed_of};
 use crate::tending::said;
 use crate::{Held, away, platform, reaching};
 
@@ -157,10 +157,7 @@ impl Phone {
             let at = tisty_carrier::cloud_of(ledger.config().sync.as_ref())
                 .cloned()
                 .ok_or("this phone has no cloud yet")?;
-            let sealed = ledger
-                .state()
-                .sealed_cloud()
-                .map(|(cloud, named)| (cloud.to_string(), named.to_string()));
+            let sealed = sealed_of(ledger.state(), ledger.config(), &paths)?;
             let carrier = reaching::carrier(
                 &paths,
                 &at,

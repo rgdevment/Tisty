@@ -5847,6 +5847,7 @@ version = "0.1.0"
 dependencies = [
  "android_logger",
  "base64 0.23.1",
+ "getrandom 0.4.3",
  "jiff 1.1.0",
  "jni 0.22.4",
  "log",
@@ -5862,10 +5863,12 @@ dependencies = [
  "tisty-core",
  "tisty-markdown",
  "tisty-platform",
+ "tisty-reminders",
  "tisty-session",
  "tisty-share-proto",
  "tisty-webdav",
  "ulid",
+ "zeroize",
 ]
 
 [[package]]
@@ -5911,12 +5914,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "tisty-reminders"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tisty-session"
 version = "0.1.0"
 dependencies = [
  "jiff 1.1.0",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "tisty-carrier",
  "tisty-core",

@@ -33,17 +33,6 @@ const KNOWN = {
   "plugin:barcode-scanner|cancel": true,
 } as const satisfies Record<Name, true>;
 
-// Waiting for the pull requests that bring the join and the reminders into the shell.
-const PENDING = new Set([
-  "phone_scan",
-  "phone_join",
-  "phone_joined",
-  "reminders_book",
-  "reminders_standing",
-  "reminders_ask",
-  "reminders_opened",
-]);
-
 const registered = (): Set<string> => {
   const block = /generate_handler!\s*\[([\s\S]*?)\]\s*\)/.exec(lib);
   if (!block) throw new Error("no generate_handler! in lib.rs");
@@ -73,15 +62,11 @@ describe("the shell's commands", () => {
     expect([...answered].sort()).toEqual([...names].sort());
   });
 
-  it("are all registered in tauri::generate_handler!, except the pending ones", () => {
+  it("are all registered in tauri::generate_handler!", () => {
     const handlers = registered();
     const missing = names
-      .filter((name) => !name.startsWith("plugin:") && !PENDING.has(name))
+      .filter((name) => !name.startsWith("plugin:"))
       .filter((name) => !handlers.has(name));
     expect(missing).toEqual([]);
-  });
-
-  it("keep the pending list to commands that still exist", () => {
-    for (const name of PENDING) expect(names).toContain(name);
   });
 });
