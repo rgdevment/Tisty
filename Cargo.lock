@@ -5844,6 +5844,7 @@ dependencies = [
  "tempfile",
  "tisty-carrier",
  "tisty-core",
+ "tisty-share-proto",
  "ulid",
 ]
 
