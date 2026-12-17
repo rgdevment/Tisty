@@ -46,6 +46,20 @@ const SLOW_CORE_MS = 150;
 
 const MISSING_PICTURE = PIECES.replace("](mini.png)", "](missing.png)");
 
+const MAC_TABLE = "Mes\tVentas\tMargen\nEne\t10\t2\nFeb\t20\t3\n";
+const MAC_TAB = '<span class="Apple-tab-span" style="white-space:pre">\t</span>';
+const MAC_MADE_TABLE = {
+  "text/plain": "Mes\tVentas\tMargenEne\t10\t2Feb\t20\t3",
+  "text/html": [["Mes", "Ventas", "Margen"], ["Ene", "10", "2"], ["Feb", "20", "3"]]
+    .map((row) => `<div>${row.join(MAC_TAB)}</div>`)
+    .join("")
+    .concat('<br class="Apple-interchange-newline">'),
+};
+const MAC_MADE_OWN = {
+  "text/plain": "PegadoUn párrafo propio.",
+  "text/html": "<h2>Pegado</h2><p>Un párrafo <b>propio</b>.</p>",
+};
+
 const FORMULA_IN_WORDS = "# Fórmula\n\nAntes $x^2$ después\n";
 
 const KEPT_UNDER_AN_ITEM = {
@@ -3207,6 +3221,28 @@ export const CASES = [
       await htmlSourceShows(hands.frame, "<sin espacio>");
     },
     want: /^Antes\n\n<sin espacio>\n*$/,
+  },
+  {
+    name: "plainTablePastedOnAMacReachesTheCoreWithItsLines",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: MAC_TABLE, made: MAC_MADE_TABLE }]);
+      const asked = await hands.page.evaluate(() => window.engines.translated());
+      if (asked.join() !== MAC_TABLE) throw new Error(`the core was asked to translate ${JSON.stringify(asked)}`);
+    },
+    want: `Antes\n\n${MAC_TABLE}\n`,
+  },
+  {
+    name: "ownWordsPastedOnAMacKeepTheirMarks",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { own: "## Pegado\n\nUn párrafo **propio**.", made: MAC_MADE_OWN }]);
+    },
+    want: "Antes\n\n## Pegado\n\nUn párrafo **propio**.\n",
   },
   {
     name: "unknownTagLineCopiedCarriesItWithoutBackslashOrEntities",
