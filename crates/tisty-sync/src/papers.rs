@@ -613,7 +613,7 @@ pub(crate) fn held_back_prints(
     if waiting.is_empty() {
         return held;
     }
-    let Ok(ledger) = tisty_core::store::ledger(store) else {
+    let Ok(ledger) = crate::ledgered::ledger(store) else {
         return held;
     };
     for named in waiting {

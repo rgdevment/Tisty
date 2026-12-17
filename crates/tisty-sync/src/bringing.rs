@@ -32,7 +32,7 @@ fn claimed(
 ) -> Result<Option<String>, ()> {
     let told = match knew {
         Some(told) => told,
-        None => match tisty_core::store::ledger(store) {
+        None => match crate::ledgered::ledger(store) {
             Ok(told) => knew.insert(told),
             Err(e) => {
                 witness::warn(
@@ -49,7 +49,7 @@ fn claimed(
 
 fn removed(store: &Path, named: &str, knew: &mut Option<tisty_core::store::Ledger>) -> bool {
     if knew.is_none() {
-        *knew = tisty_core::store::ledger(store).ok();
+        *knew = crate::ledgered::ledger(store).ok();
     }
     knew.as_ref()
         .is_some_and(|told| told.was_removed(&tisty_core::DeviceId(named.to_string())))

@@ -3,6 +3,7 @@ mod awaited;
 mod bringing;
 mod guarding;
 mod held;
+mod ledgered;
 mod papers;
 mod place;
 mod quiet;
@@ -884,7 +885,7 @@ pub fn stitch(
     }
 
     let who = tisty_core::event::DeviceId(device.to_string());
-    let told = tisty_core::store::ledger(&store).map_err(|e| Trouble::Unreadable(e.to_string()))?;
+    let told = ledgered::ledger(&store).map_err(|e| Trouble::Unreadable(e.to_string()))?;
     if !told.may_write(&who) {
         return Err(Trouble::NotAllowed(device.to_string()));
     }
