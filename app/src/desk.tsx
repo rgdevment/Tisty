@@ -16,6 +16,27 @@ import type { Mode, useWindow } from "./windowing";
 
 type State = ReturnType<typeof useWindow>;
 
+const NOTHING: Task[] = [];
+const NONE = {};
+const joins = new WeakMap<object, WeakMap<object, object>>();
+
+// The same pair of answers gives back the same map, so what the list keeps from it holds.
+const joined = <T extends object>(found: T | undefined, held: T | undefined): T => {
+  const first = found ?? NONE;
+  const then = held ?? NONE;
+  let after = joins.get(first);
+  if (!after) {
+    after = new WeakMap();
+    joins.set(first, after);
+  }
+  let both = after.get(then);
+  if (!both) {
+    both = { ...found, ...held };
+    after.set(then, both);
+  }
+  return both as T;
+};
+
 export function deskOf(state: State, data: Snapshot) {
   const {
     tight,
@@ -211,17 +232,17 @@ export function deskOf(state: State, data: Snapshot) {
       choices: taskChoices(task, { noted, fail: (e) => setError(saidPlainly(e)) }),
     });
 
-  const shown = found?.tasks ?? (chosen.named === "search" ? [] : data.tasks);
+  const shown = found?.tasks ?? (chosen.named === "search" ? NOTHING : data.tasks);
 
   const shut = () => {
     setReturning(selected ?? null);
     setSelected(undefined);
   };
 
-  const wholes = { ...found?.wholes, ...data.wholes };
-  const standings = { ...found?.standings, ...data.standings };
-  const paces = { ...found?.paces, ...data.paces };
-  const heldUp = { ...found?.held_up, ...data.held_up };
+  const wholes = joined(found?.wholes, data.wholes);
+  const standings = joined(found?.standings, data.standings);
+  const paces = joined(found?.paces, data.paces);
+  const heldUp = joined(found?.held_up, data.held_up);
   const detailing = (one: Task) =>
     detailOf(one, {
       data,
