@@ -3,8 +3,7 @@
   "productName": "Tisty",
   "identifier": "dev.rgdevment.tisty",
   "build": {
-    "frontendDist": "../dist",
-    "beforeBuildCommand": { "script": "npm run mobile:build", "cwd": ".." }
+    "frontendDist": "../debug"
   },
   "app": {
     "withGlobalTauri": true,
