@@ -442,7 +442,11 @@ pub fn update_source(
         None => None,
         Some(one) => Some(update::base(one).ok_or_else(|| Refusal::of("updateSourceBad"))?),
     };
-    held(&session).keep(|c| {
+    let mut held = held(&session);
+    if held.config.update_source == wanted {
+        return Ok(wanted);
+    }
+    held.keep(|c| {
         c.update_source = wanted.clone();
         c.checked_at = None;
         c.update_heard_at = None;
