@@ -2,7 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chosenPlace } from "../carrying";
 import { type Carried, type Carrying, copied, syncState, taskOf, watchedAgents } from "../core";
-import { useDesk } from "../desk";
+import { useDeskActs } from "../desk";
 import { stamped } from "../format";
 import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -47,7 +47,7 @@ const BUTTON =
   "rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent";
 
 export default function PickUp() {
-  const { carries, opening, setChosen, setError } = useDesk();
+  const { carries, opening, setChosen, setError } = useDeskActs();
   const [rows, setRows] = useState<RelayRow[] | null>(null);
   const [older, setOlder] = useState(0);
   const [olderShown, setOlderShown] = useState(false);
