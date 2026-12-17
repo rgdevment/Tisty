@@ -69,5 +69,15 @@
   "mobileContinue": "Continuar",
   "mobileJoinPassword": "No se pudo entrar con esa contraseña. Revísala e inténtalo de nuevo.",
   "mobileThisPhone": "Android",
-  "mobileJoinUnusable": "No se pudo usar ese código. Revisa que venga del Tisty de tu computador y vuelve a intentarlo."
+  "mobileJoinUnusable": "No se pudo usar ese código. Revisa que venga del Tisty de tu computador y vuelve a intentarlo.",
+  "mobileSignInTitle": "Entra en {{name}}",
+  "mobileSignInBody": "{{name}} se abre en tu navegador. Entra con {{other}}, la cuenta que usa tu computador.",
+  "mobileSignInGo": "Continuar en el navegador",
+  "mobileSignInWaitTitle": "Termina de entrar en el navegador",
+  "mobileSignInWaitBody": "Cuando {{name}} te pida permiso, acéptalo y vuelve a Tisty.",
+  "mobileSignInOtherAccount": "Entraste con otra cuenta. Entra con {{other}}, la que usa tu computador.",
+  "mobileSignInDenied": "No se dio permiso en {{name}}. Sin él, Tisty no puede sincronizar.",
+  "mobileSignInNoAnswer": "El navegador no respondió a tiempo. Inténtalo de nuevo.",
+  "mobileSignInFailed": "No se pudo entrar en {{name}}. Inténtalo de nuevo.",
+  "mobileCloudNotOffered": "Esta versión de Tisty no incluye {{name}}. Instala la de la tienda."
 }

@@ -11,9 +11,11 @@ use zeroize::Zeroizing;
 
 const PLUGIN_PACKAGE: &str = "dev.rgdevment.tisty";
 const PLUGIN_CLASS: &str = "KeystorePlugin";
+const SIGN_IN_CLASS: &str = "SignInPlugin";
 const LOST: &str = "lost";
 
 static KEYSTORE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
+static SIGN_IN: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 static VERIFIER: OnceLock<()> = OnceLock::new();
 
 pub struct Folders {
@@ -46,6 +48,47 @@ pub fn plugin() -> TauriPlugin<Wry> {
             Ok(())
         })
         .build()
+}
+
+pub fn sign_in() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("signin")
+        .setup(|_, api| {
+            let handle = api.register_android_plugin(PLUGIN_PACKAGE, SIGN_IN_CLASS)?;
+            let _ = SIGN_IN.set(handle);
+            Ok(())
+        })
+        .build()
+}
+
+#[derive(serde::Serialize)]
+struct Page<'a> {
+    url: &'a str,
+}
+
+#[derive(serde::Deserialize)]
+struct Returned {
+    url: String,
+}
+
+fn signing_in() -> Result<&'static PluginHandle<Wry>, String> {
+    SIGN_IN
+        .get()
+        .ok_or_else(|| "the sign-in plugin is not loaded".to_string())
+}
+
+/// Opens the provider's page in a Custom Tab: the person's own browser, never the app's webview.
+pub fn browse(url: &str) -> Result<(), String> {
+    signing_in()?
+        .run_mobile_plugin::<()>("browse", Page { url })
+        .map_err(|e| e.to_string())
+}
+
+/// The last link the browser handed back to the app, taken so it is read once.
+pub fn returned() -> Result<Option<String>, String> {
+    let said: Returned = signing_in()?
+        .run_mobile_plugin("returned", ())
+        .map_err(|e| e.to_string())?;
+    Ok(Some(said.url).filter(|url| !url.is_empty()))
 }
 
 pub fn scanner() -> TauriPlugin<Wry> {

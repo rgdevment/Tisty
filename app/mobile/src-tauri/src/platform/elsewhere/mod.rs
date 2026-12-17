@@ -21,6 +21,18 @@ pub fn scanner() -> TauriPlugin<Wry> {
     tauri::plugin::Builder::new("barcode-scanner").build()
 }
 
+pub fn sign_in() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("signin").build()
+}
+
+pub fn browse(_: &str) -> Result<(), String> {
+    Err(ONLY_ON_A_PHONE.to_string())
+}
+
+pub fn returned() -> Result<Option<String>, String> {
+    Err(ONLY_ON_A_PHONE.to_string())
+}
+
 pub fn show(_: &Path) -> Result<(), String> {
     Err(ONLY_ON_A_PHONE.to_string())
 }

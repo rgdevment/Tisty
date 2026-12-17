@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tisty_carrier::{Cloud, Hitch, Remote, Secrets, Shared, Tokens};
-use tisty_core::config::{CloudAt, WEBDAV};
+use tisty_carrier::{Cloud, Hitch, Remote, Renew, Secrets, Shared};
+use tisty_core::config::{CloudAt, GOOGLE, ONEDRIVE, WEBDAV};
 use tisty_core::{Config, Paths};
 use tisty_session::knock::Door;
 use tisty_share_proto::cloud::CloudKey;
@@ -36,9 +36,6 @@ pub fn home_of(paths: &Paths, at: &CloudAt) -> PathBuf {
 }
 
 pub fn plain(paths: &Paths, at: &CloudAt) -> Result<Arc<dyn Remote>, String> {
-    if at.provider != WEBDAV {
-        return Err(format!("the phone does not reach {} yet", at.provider));
-    }
     plain_over(
         paths,
         at,
@@ -51,18 +48,33 @@ fn plain_over(
     at: &CloudAt,
     secrets: Arc<dyn Secrets>,
 ) -> Result<Arc<dyn Remote>, String> {
-    if at.provider != WEBDAV {
-        return Err(format!("the phone does not reach {} yet", at.provider));
+    let renew = renew_of(&at.provider)?;
+    tisty_session::reach::remote_of(&home_of(paths, at), at, secrets, renew, KEPT_AS)
+        .map(|(remote, _)| remote)
+}
+
+/// How the phone renews each cloud's token: the window's own way, but for Google, which Android lets in another way.
+fn renew_of(provider: &str) -> Result<Arc<dyn Renew>, String> {
+    match provider {
+        GOOGLE => google_renew(),
+        ONEDRIVE | WEBDAV => tisty_session::reach::renew_of(provider),
+        other => Err(format!("the phone does not reach {other}")),
     }
-    let dav = tisty_webdav::DavAt::of_account(&at.account).map_err(|e| format!("{e:?}"))?;
-    let tokens = Arc::new(Tokens::new(
-        secrets,
-        Arc::new(tisty_webdav::Password),
-        KEPT_AS,
-        home_of(paths, at),
-    ));
-    let server = tisty_webdav::WebDav::new(tokens, dav).map_err(|e| format!("{e:?}"))?;
-    Ok(Arc::new(tisty_carrier::off::OffRuntime(server)))
+}
+
+pub fn google_offered() -> bool {
+    false
+}
+
+fn google_renew() -> Result<Arc<dyn Renew>, String> {
+    Err(format!("the phone does not reach {GOOGLE} yet"))
+}
+
+pub fn google_signed_in(
+    _: &crate::consenting::Consenting,
+    _: &std::path::Path,
+) -> Result<crate::consenting::Signed, String> {
+    Err(crate::consenting::NOT_OFFERED.to_string())
 }
 
 pub fn carrier(

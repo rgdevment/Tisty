@@ -6,4 +6,6 @@ mod system;
 #[path = "elsewhere/mod.rs"]
 mod system;
 
-pub use system::{folders, plugin, reach_ready, scanner, secrets, show, started};
+pub use system::{
+    browse, folders, plugin, reach_ready, returned, scanner, secrets, show, sign_in, started,
+};
