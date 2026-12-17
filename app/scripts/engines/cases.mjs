@@ -60,6 +60,8 @@ const MAC_MADE_OWN = {
   "text/html": "<h2>Pegado</h2><p>Un párrafo <b>propio</b>.</p>",
 };
 
+const FENCED_INSIDE = "# Título md\n\n- item\n\n```js\nconsole.log(1)\n```\n\n$$x^2$$";
+
 const FORMULA_IN_WORDS = "# Fórmula\n\nAntes $x^2$ después\n";
 
 const KEPT_UNDER_AN_ITEM = {
@@ -3243,6 +3245,16 @@ export const CASES = [
       await taken(hands, ["paste", { own: "## Pegado\n\nUn párrafo **propio**.", made: MAC_MADE_OWN }]);
     },
     want: "Antes\n\n## Pegado\n\nUn párrafo **propio**.\n",
+  },
+  {
+    name: "codeWithAFencePastedInCodeStaysInItsBlock",
+    doc: "```\ncódigo\n```\n\nDespués\n",
+    run: async (hands) => {
+      await hands.clickAt("código");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: FENCED_INSIDE }]);
+    },
+    want: `\`\`\`\`\ncódigo\n${FENCED_INSIDE}\n\`\`\`\`\n\nDespués\n`,
   },
   {
     name: "unknownTagLineCopiedCarriesItWithoutBackslashOrEntities",
