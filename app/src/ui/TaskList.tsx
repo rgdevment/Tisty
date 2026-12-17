@@ -1,3 +1,4 @@
+import { defaultRangeExtractor, observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import { memo, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { platform } from "tisty-platform";
 import { type Axis, banded, monthly, regrouped, shelved } from "../archive";
@@ -6,7 +7,7 @@ import { useComing } from "../coming";
 import { type List, partsOf, type Task, type Whole } from "../core";
 import { type Signing, useSigning } from "../crediting";
 import type { Paced, Standing } from "../deadlines";
-import { type Fleeting, useFleetingHeld, useFleetingOf } from "../fleeting";
+import { type Fleeting, useFleeting, useFleetingHeld, useFleetingOf } from "../fleeting";
 import { cadence, dueLabel, lateLabel, running, stamped, whenLabel } from "../format";
 import { group, useGrouped } from "../grouping";
 import { fill, t } from "../locales";
@@ -232,38 +233,80 @@ export default function TaskList({
   const width = "mx-auto w-full max-w-[820px]";
 
   const asked = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    asked.current?.scrollIntoView?.({
-      block: "nearest",
-      behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
-  }, [reveal]);
 
   const listed = useRef<HTMLDivElement>(null);
   // The one row Tab lands on is read by the rows themselves, so moving it draws two rows, not the list.
   const reached = useFleetingHeld<string | null>(null);
   const setReached = reached.set;
 
-  const drawn = sheets
+  // The rows in the order the keys walk them, whether or not a long sheet has them on screen.
+  const drawn: Drawn[] = sheets
     .flatMap((leaf) => leaf.rows.filter((row) => !hidden(row.band, leaf.owner)))
-    .flatMap((row) => [row.key, ...under(row.task.id).map((part) => `${row.key}/${part.id}`)]);
-  const drawnOnce = new Set(drawn);
-  const opening = drawn[0] ?? null;
+    .flatMap((row) => [
+      { key: row.key, task: row.task.id },
+      ...under(row.task.id).map((part) => ({
+        key: `${row.key}/${part.id}`,
+        task: part.id,
+        whole: part.part_of,
+      })),
+    ]);
+  const drawnAt = new Map(drawn.map((row, at) => [row.key, at]));
+  const opening = drawn[0]?.key ?? null;
   useLayoutEffect(() => {
     const now = reached.get();
-    if (now === null || !drawnOnce.has(now)) reached.set(opening);
+    if (now === null || !drawnAt.has(now)) reached.set(opening);
+  });
+  const placed = new Map<string, Place>();
+  for (const leaf of sheets) {
+    const sheet = sheetOf(title, leaf);
+    leaf.rows.forEach((row, index) => {
+      placed.set(row.key, { sheet, index });
+      for (const part of under(row.task.id)) placed.set(`${row.key}/${part.id}`, { sheet, index });
+    });
+  }
+  const [long, setLong] = useState<ReadonlySet<string>>(new Set());
+  const longNow = sheets
+    .filter((leaf) => leaf.rows.length > LONG)
+    .map((leaf) => sheetOf(title, leaf));
+  useLayoutEffect(() => {
+    if (longNow.some((sheet) => !long.has(sheet))) setLong((was) => new Set([...was, ...longNow]));
   });
 
+  const lengthiesRef = useRef(new Map<string, (index: number) => void>());
+  const pending = useRef<{ focus?: string; reveal?: boolean }>({});
+  const rowAt = (key: string) =>
+    Array.from(listed.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []).find(
+      (row) => row.dataset.row === key,
+    );
+  const bringNear = (key: string) => {
+    const place = placed.get(key);
+    if (place) lengthiesRef.current.get(place.sheet)?.(place.index);
+  };
+  const settle = () => {
+    const focus = pending.current.focus;
+    const there = focus ? rowAt(focus) : undefined;
+    if (there) {
+      pending.current.focus = undefined;
+      there.focus();
+    }
+    if (pending.current.reveal && asked.current) {
+      pending.current.reveal = false;
+      asked.current.scrollIntoView?.({ block: "nearest" });
+    }
+  };
+
   const walk = (from: string, by: number, leaving?: string) => {
-    const rows = Array.from(listed.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
-    const now = rows.findIndex((row) => row.dataset.row === from);
-    let at = now + by;
-    while (leaving && (rows[at]?.dataset.task === leaving || rows[at]?.dataset.whole === leaving))
-      at += by;
-    const next = rows[at];
+    let at = (drawnAt.get(from) ?? -1) + by;
+    while (leaving && (drawn[at]?.task === leaving || drawn[at]?.whole === leaving)) at += by;
+    const next = drawn[at];
     if (!next) return;
-    setReached(next.dataset.row ?? null);
-    next.focus();
+    setReached(next.key);
+    const there = rowAt(next.key);
+    if (there) there.focus();
+    else {
+      pending.current.focus = next.key;
+      bringNear(next.key);
+    }
   };
 
   const menued = (event: React.MouseEvent, task: Task) => {
@@ -336,6 +379,8 @@ export default function TaskList({
     [completes, folding, confirms, words, gives, reopens, tray],
   );
   const latest = {
+    drawn,
+    bringNear,
     typed,
     menued,
     walk,
@@ -375,6 +420,22 @@ export default function TaskList({
     reopen: (task) => live.current.onReopen?.(task),
     leaveClosed: (task) => live.current.onLeaveClosed?.(task),
   }));
+
+  useEffect(() => {
+    if (asked.current) {
+      asked.current.scrollIntoView?.({
+        block: "nearest",
+        behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      });
+      return;
+    }
+    const key = reveal ? live.current.drawn.find((row) => row.task === reveal)?.key : undefined;
+    if (!key) return;
+    pending.current.reveal = true;
+    live.current.bringNear(key);
+  }, [reveal]);
 
   const line = (task: Task, at: string, nested = false): React.ReactNode => {
     if (dense) {
@@ -527,12 +588,30 @@ export default function TaskList({
                   </button>
                 )}
 
-                {leaf.rows.map((row) => (
-                  <div key={row.key}>
-                    {!hidden(row.band, leaf.owner) && line(row.task, row.key)}
-                    {!hidden(row.band, leaf.owner) && first.has(row.key) && ask?.(row.task.id)}
-                  </div>
-                ))}
+                {leaf.rows.length > LONG || long.has(sheetOf(title, leaf))
+                  ? !hidden(leaf.band, leaf.owner) && (
+                      <Lengthy
+                        sheet={sheetOf(title, leaf)}
+                        rows={leaf.rows}
+                        scrollerRef={listed}
+                        reached={reached}
+                        placed={placed}
+                        registryRef={lengthiesRef}
+                        settle={settle}
+                        draw={(row) => (
+                          <>
+                            {line(row.task, row.key)}
+                            {first.has(row.key) && ask?.(row.task.id)}
+                          </>
+                        )}
+                      />
+                    )
+                  : leaf.rows.map((row) => (
+                      <div key={row.key}>
+                        {!hidden(row.band, leaf.owner) && line(row.task, row.key)}
+                        {!hidden(row.band, leaf.owner) && first.has(row.key) && ask?.(row.task.id)}
+                      </div>
+                    ))}
               </section>
             </div>
           ))}
@@ -822,6 +901,105 @@ const DenseRow = memo(function DenseRow({
     </div>
   );
 });
+
+// Past this many rows a sheet draws only what is near the screen, and stays so while the view lasts.
+const LONG = 150;
+const ROW_GUESS = 52;
+const UNMEASURED = { width: 820, height: 900 };
+
+interface Drawn {
+  key: string;
+  task: string;
+  whole?: string;
+}
+
+interface Place {
+  sheet: string;
+  index: number;
+}
+
+const sheetOf = (title: string, leaf: { owner: Owner; band: string }) =>
+  `${title}|${leaf.owner}:${leaf.band || "all"}`;
+
+function Lengthy<T extends { key: string }>({
+  sheet,
+  rows,
+  scrollerRef,
+  reached,
+  placed,
+  registryRef,
+  settle,
+  draw,
+}: {
+  sheet: string;
+  rows: readonly T[];
+  scrollerRef: RefObject<HTMLDivElement | null>;
+  reached: Fleeting<string | null>;
+  placed: ReadonlyMap<string, Place>;
+  registryRef: RefObject<Map<string, (index: number) => void>>;
+  settle: () => void;
+  draw: (row: T) => React.ReactNode;
+}) {
+  // The virtualizer answers from one object it changes in place, which the compiler would hold still.
+  "use no memo";
+  const topRef = useRef<HTMLDivElement>(null);
+  const [margin, setMargin] = useState(0);
+  useLayoutEffect(() => {
+    const top = topRef.current;
+    const scroller = scrollerRef.current;
+    if (!top || !scroller) return;
+    const next =
+      top.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    setMargin((was) => (Math.abs(was - next) < 1 ? was : next));
+  });
+  const anchor = useFleeting(reached);
+  const place = anchor === null ? undefined : placed.get(anchor);
+  const keep = place?.sheet === sheet ? place.index : -1;
+  const lines = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollerRef.current,
+    estimateSize: () => ROW_GUESS,
+    overscan: 8,
+    scrollMargin: margin,
+    getItemKey: (index) => rows[index].key,
+    initialRect: UNMEASURED,
+    // A list not laid out yet, or under a test, has no height: it draws a screenful rather than nothing.
+    observeElementRect: (instance, change) =>
+      observeElementRect(instance, (rect) => change(rect.height > 0 ? rect : UNMEASURED)),
+    // The row Tab lands on stays drawn wherever the list is scrolled, or Tab would skip the list.
+    rangeExtractor: (range) => {
+      const shown = defaultRangeExtractor(range);
+      return keep < 0 || shown.includes(keep) ? shown : [...shown, keep].sort((a, b) => a - b);
+    },
+    measureElement: (element, entry) =>
+      entry?.borderBoxSize?.[0]?.blockSize || element.getBoundingClientRect().height || ROW_GUESS,
+  });
+  useEffect(() => {
+    const registry = registryRef.current;
+    registry.set(sheet, (index) => lines.scrollToIndex(index, { align: "auto" }));
+    return () => {
+      registry.delete(sheet);
+    };
+  }, [sheet, lines, registryRef]);
+  useLayoutEffect(() => {
+    settle();
+  });
+  return (
+    <div ref={topRef} className="relative" style={{ height: lines.getTotalSize() }}>
+      {lines.getVirtualItems().map((item) => (
+        <div
+          key={item.key}
+          data-index={item.index}
+          ref={lines.measureElement}
+          className="absolute top-0 left-0 w-full"
+          style={{ transform: `translateY(${item.start - margin}px)` }}
+        >
+          {draw(rows[item.index])}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const QUOTED = /«([^»]+)»/;
 
