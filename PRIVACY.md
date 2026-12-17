@@ -532,8 +532,8 @@ It connects to the very address it checked, straight to the site and never
 through a proxy your system names, so a name that changes its answer between
 the check and the request cannot slip past. It takes only an answer that says
 it is a picture, up to 20 MB, and keeps nothing: the picture is gone when the
-window closes, and the next time you open the file it asks again. This is the viewer's alone. A document in your store
-draws no picture from the internet.
+window closes, and the next time you open the file it asks again. This is the
+viewer's alone. A document in your store draws no picture from the internet.
 
 Tisty's own screens carry a few links of their own: the repository, the pages
 for sponsorship and for a coffee, the AlternativeTo listing, the pages of the
