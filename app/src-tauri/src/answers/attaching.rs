@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use tisty_core::witness::{self, Fact, channel};
 use tisty_session::reading::unopened as refused;
 
+use crate::clocking::Clock;
 use crate::{Answer, Refusal, Session, Task, finding, held, herald, or_behind, show, weighed};
 
 // Two keepings at once can each miss the other and store one file twice, so one keeps at a time.
@@ -160,8 +161,16 @@ pub(crate) fn noted(session: &tauri::State<'_, Mutex<Session>>, kept: &tisty_cor
 
 #[tauri::command]
 pub fn owed(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Vec<String>> {
+    owed_by(&session, &mut Clock::start("owed"), id)
+}
+
+pub(crate) fn owed_by(
+    session: &Mutex<Session>,
+    clock: &mut Clock,
+    id: String,
+) -> Answer<Vec<String>> {
     let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
-    let session = held(&session);
+    let session = clock.held(session);
     let today = jiff::ZonedDateTime::now().date();
     Ok(session
         .state
@@ -179,6 +188,35 @@ pub fn complete(
     also: Option<Vec<String>>,
     summary: Option<String>,
     staying: Option<Vec<String>>,
+    rung: Option<bool>,
+) -> Answer<Task> {
+    let task = completed(
+        &session,
+        &mut Clock::start("complete"),
+        id,
+        also,
+        summary,
+        staying,
+    )?;
+    // The window rang its tick at the click; a closing it did not ring still sounds here.
+    if task.status == tisty_core::Status::Done && rung != Some(true) {
+        let _ = herald::told(
+            &app,
+            tisty_core::herald::Happening::Done {
+                title: task.title.clone(),
+            },
+        );
+    }
+    Ok(task)
+}
+
+pub(crate) fn completed(
+    session: &Mutex<Session>,
+    clock: &mut Clock,
+    id: String,
+    also: Option<Vec<String>>,
+    summary: Option<String>,
+    staying: Option<Vec<String>>,
 ) -> Answer<Task> {
     let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
     let also = also
@@ -189,7 +227,8 @@ pub fn complete(
                 .map_err(|_| Refusal::about("notADate", day))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let mut session = held(&session);
+    let mut session = clock.held(session);
+    let began = session.writes();
     super::mothers::kept_back(&mut session, id, staying)?;
     let task = tisty_session::tasks::complete(
         &mut *session,
@@ -199,15 +238,7 @@ pub fn complete(
         jiff::ZonedDateTime::now(),
         |state, ops| super::closing_undo::remember(state, id, ops),
     )?;
-    drop(session);
-    if task.status == tisty_core::Status::Done {
-        let _ = herald::told(
-            &app,
-            tisty_core::herald::Happening::Done {
-                title: task.title.clone(),
-            },
-        );
-    }
+    session.answered(began);
     Ok(task)
 }
 
