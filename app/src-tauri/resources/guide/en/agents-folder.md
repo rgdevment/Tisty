@@ -658,7 +658,7 @@ What it can propose:
 - **A new rule**, for Claude (`rules/<name>.md`) or Copilot (`instructions/<name>.instructions.md`) on this computer. Codex and Gemini read one rules file each, so there it proposes the change to that file.
 - **A skill**, with its `SKILL.md` and its files, for all your computers or only this one.
 - **A hook**: the script, when it runs, with which tools, for which agents and for how many seconds at most. The card shows those on top, set apart from the script. Approving it runs nothing: it runs only where you register it.
-- **A memory** of this computer, for Claude, Copilot or Gemini. Tisty writes it to a file of its own the agent reads (`tisty-memory.md`), never to the memory the agent keeps by itself.
+- **A memory** of this computer. For Claude, Copilot or Gemini, Tisty writes it to a file of its own the agent reads (`tisty-memory.md`). Codex and DeepSeek Harness read one `AGENTS.md`: there the memory comes as a proposed change to that document, in a marked section and within 32 KiB. It never goes to the memory the agent keeps by itself.
 
 If a document already has the same place, Tisty asks the agent to propose its change on that document.
 If that file already exists on this computer and you never brought it in, the card says so and won't let you approve: bring it in first, or choose another **For whom**.

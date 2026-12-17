@@ -1964,6 +1964,7 @@ When you ask it to, your agent also proposes **something new**: a rule, a skill,
 | Skill | This computer or all; every agent, Claude or the shared folder | `skills/<name>/…` |
 | Hook | This computer or all | `tisty run-hook` runs it, after **Register** |
 | Memory | Claude, Copilot or Gemini on this computer | `tisty-memory.md`, a file of Tisty's, never the agent's own memory |
+| Memory | Codex or DeepSeek Harness on this computer | A marked section of its `AGENTS.md`, coming as a proposed change to that document, within 32 KiB |
 
 Codex and Gemini read one rules file each: there the agent proposes the change to that file, not a new rule.
 

@@ -658,7 +658,7 @@ Lo que puede proponerte:
 - **Una regla nueva**, para Claude (`rules/<nombre>.md`) o Copilot (`instructions/<nombre>.instructions.md`) de este equipo. Codex y Gemini leen un solo archivo de reglas, así que ahí te propone el cambio a ese archivo.
 - **Una skill**, con su `SKILL.md` y sus archivos, para todos tus equipos o solo este.
 - **Un hook**: el script, cuándo corre, con qué herramientas, para qué agentes y cuántos segundos como máximo. La ficha muestra eso destacado, arriba del script. Aprobarlo no corre nada: corre solo donde lo registres.
-- **Una memoria** de este equipo, para Claude, Copilot o Gemini. Tisty la escribe en un archivo suyo que el agente lee (`tisty-memory.md`), nunca en la memoria que el agente maneja solo.
+- **Una memoria** de este equipo. Para Claude, Copilot o Gemini, Tisty la escribe en un archivo suyo que el agente lee (`tisty-memory.md`). Codex y DeepSeek Harness leen un solo `AGENTS.md`: ahí la memoria llega como un cambio propuesto a ese documento, en una sección marcada y dentro de 32 KiB. Nunca va a la memoria que el agente maneja solo.
 
 Si ya hay un documento con el mismo destino, Tisty le pide al agente que te proponga el cambio sobre ese documento.
 Si en este equipo ya existe ese archivo y nunca lo trajiste, la ficha te lo dice y no deja aprobar: tráelo primero o elige otro **Para quién**.

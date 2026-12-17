@@ -1964,6 +1964,7 @@ Cuando se lo pides, tu agente también te propone **algo nuevo**: una regla, una
 | Skill | Este equipo o todos; todos los agentes, Claude o la carpeta compartida | `skills/<nombre>/…` |
 | Hook | Este equipo o todos | Lo corre `tisty run-hook`, después de **Registrar** |
 | Memoria | Claude, Copilot o Gemini de este equipo | `tisty-memory.md`, un archivo de Tisty, nunca la memoria propia del agente |
+| Memoria | Codex o DeepSeek Harness de este equipo | Una sección marcada de su `AGENTS.md`, que llega como un cambio propuesto a ese documento, dentro de 32 KiB |
 
 Codex y Gemini leen un solo archivo de reglas: ahí el agente te propone el cambio a ese archivo, no una regla nueva.
 
