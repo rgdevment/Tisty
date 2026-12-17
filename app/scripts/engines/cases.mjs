@@ -156,6 +156,8 @@ const ENDS_IN_CODE = "# Código\n\nAntes\n\n```js\nconst a = 1;\n```\n";
 
 const MID_CODE = "# Código\n\nPalabras aquí\n\n```js\na * b\nc\n```\n\nDespués *sí* fin\n";
 
+const STEPS_UNDER_A_LIST = "# Título\n\nUn párrafo.\n\n- uno\n- dos\n\n- [ ] casilla uno\n- [ ] casilla dos\n";
+
 const TWO_PARAGRAPHS = "# Líneas\n\nUno dos\n\nTres cuatro\n";
 
 const TWO_BOLD_PARAGRAPHS = "# Líneas\n\n**Uno dos**\n\n**Tres cuatro**\n";
@@ -3216,6 +3218,81 @@ export const CASES = [
     },
     was: "",
     now: "",
+  },  {
+    name: "shiftUpAfterEscapeOnAStepTakesOnlyTheStepAbove",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp");
+      await shownChosen(frame, ["casilla uno", "casilla dos"]);
+      await press("Backspace");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n",
+  },
+  {
+    name: "shiftUpAfterEscapeTakesOneItemAtATimeUpToTheParagraph",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp", 3);
+      await shownChosen(frame, ["uno / dos / casilla uno / casilla dos"]);
+      await press("Shift+ArrowUp");
+      await shownChosen(frame, ["Un párrafo.", "uno / dos / casilla uno / casilla dos"]);
+      await press("Shift+ArrowDown", 4);
+      await press("Backspace");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n\n- [ ] casilla uno\n",
+  },
+  {
+    name: "moveAfterShiftUpOnAStepTakesOnlyTheTwoSteps",
+    doc: STEPS_UNDER_A_LIST,
+    run: async ({ clickAt, press, frame, onMac }) => {
+      await clickAt("casilla dos");
+      await press("Escape");
+      await press("Shift+ArrowUp");
+      await press(`${(await onMac()) ? "Control+Alt" : "Alt"}+ArrowUp`);
+      await shownChosen(frame, ["casilla uno", "casilla dos"]);
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n- [ ] casilla uno\n\n- [ ] casilla dos\n- dos\n",
+  },
+  {
+    name: "enterOnAWholeListChosenOpensTheOneFormulaInIt",
+    doc: "# T\n\n- uno\n- dos\n\n  ```math\n  x^2\n  ```\n",
+    run: async ({ clickAt, press, typed, frame, page }) => {
+      await clickAt("uno");
+      await press("Escape", 2);
+      await press("Enter");
+      await frame.locator(".in-place textarea").waitFor({ timeout: 3000 });
+      await typed("+1");
+      await press("Escape");
+      await page.waitForFunction(() => window.engines.text().includes("x^2+1"));
+    },
+    want: "# T\n\n- uno\n- dos\n\n  ```math\n  x^2+1\n  ```\n",
+  },
+  {
+    name: "duplicatingAParagraphAndTheFirstItemKeepsTheCopyApart",
+    doc: "# Título\n\nUn párrafo.\n\n- uno\n- dos\n",
+    run: async ({ clickAt, press, command }) => {
+      await clickAt("Un párrafo");
+      await press("Escape");
+      await press("Shift+ArrowDown");
+      await command("d");
+    },
+    want: "# Título\n\nUn párrafo.\n\n- uno\n\nUn párrafo.\n\n- uno\n- dos\n",
+  },
+  {
+    name: "shiftDownFromAnItemTakesTheParagraphUnderTheList",
+    doc: "# Título\n\n- uno\n- dos\n\nEntre.\n\n- [ ] casilla uno\n",
+    run: async ({ clickAt, press, frame }) => {
+      await clickAt("dos");
+      await press("Escape");
+      await press("Shift+ArrowDown");
+      await shownChosen(frame, ["dos", "Entre."]);
+      await press("Backspace");
+    },
+    want: "# Título\n\n- uno\n\n- [ ] casilla uno\n",
   },
   ...Object.entries(FIXED_CHARTS).map(([kind, body]) => ({
     name: `aFixed${kind}FitsTheColumnAtEveryMeasure`,
@@ -3261,6 +3338,17 @@ export const CASES = [
     now: "",
   },
 ];
+
+const shownChosen = async (frame, words) => {
+  await drawnFirst(frame);
+  const shown = await frame.evaluate(() =>
+    Array.from(document.querySelectorAll(".page .chosen-block"), (one) =>
+      one.innerText.trim().replace(/\s*\n\s*/g, " / "),
+    ),
+  );
+  const wanted = words.join(" | ");
+  if (shown.join(" | ") !== wanted) throw new Error(`the page shows ${JSON.stringify(shown)} chosen, not ${wanted}`);
+};
 
 const drawnWholeUnder = async (frame) => {
   await drawnFirst(frame);

@@ -1343,7 +1343,10 @@ describe("blocks chosen with Escape", () => {
     expect(press("Escape").defaultPrevented).toBe(true);
     expect(chosenNow()).toEqual(["p"]);
     press("ArrowDown", { shiftKey: true });
+    expect(chosenNow()).toEqual(["p", "li"]);
+    press("ArrowDown", { shiftKey: true });
     expect(chosenNow()).toEqual(["p", "ul"]);
+    press("ArrowUp", { shiftKey: true });
     press("ArrowUp", { shiftKey: true });
     press("ArrowUp", { shiftKey: true });
     expect(chosenNow()).toEqual(["h1", "p"]);
@@ -1390,10 +1393,40 @@ describe("blocks chosen with Escape", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("takes in one item above with Shift+↑ from an item, and Backspace takes away only those two", () => {
+    const said = writer("- a\n- b\n- c\n");
+    pageOf(
+      '<ul data-at="0-13"><li data-at="0-3"><span data-src="2-3">a</span></li><li data-at="4-7"><span data-src="6-7">b</span></li><li data-at="8-11"><span data-src="10-11">c</span></li></ul>',
+    );
+    writing?.drawn();
+    caretIn("c", 1);
+    press("Escape");
+    expect(chosenNow()).toEqual(["li"]);
+    press("ArrowUp", { shiftKey: true });
+    expect(chosenNow()).toEqual(["li", "li"]);
+    press("Backspace");
+    expect(said[said.length - 1]).toBe("- a\n");
+  });
+
+  it("takes one item from a paragraph above a list with Shift+↓, then the whole list as the list", () => {
+    writer("Uno\n\n- a\n- b\n");
+    pageOf(
+      '<p data-at="0-3"><span data-src="0-3">Uno</span></p><ul data-at="5-14"><li data-at="5-8"><span data-src="7-8">a</span></li><li data-at="9-12"><span data-src="11-12">b</span></li></ul>',
+    );
+    writing?.drawn();
+    caretIn("Uno", 1);
+    press("Escape");
+    press("ArrowDown", { shiftKey: true });
+    expect(chosenNow()).toEqual(["p", "li"]);
+    press("ArrowDown", { shiftKey: true });
+    expect(chosenNow()).toEqual(["p", "ul"]);
+  });
+
   it("takes the chosen blocks away in one step, which Ctrl+Z brings back", () => {
     const said = writer();
     caretIn("Uno ", 1);
     press("Escape");
+    press("ArrowDown", { shiftKey: true });
     press("ArrowDown", { shiftKey: true });
     press("Backspace");
     expect(said[said.length - 1]).toBe("# Hola\n");
@@ -1655,6 +1688,7 @@ describe("blocks chosen with Escape", () => {
       const said = writer();
       caretIn("Uno ", 1);
       press("Escape");
+      press("ArrowDown", { shiftKey: true });
       press("ArrowDown", { shiftKey: true });
       press("d", { ctrlKey: true });
       expect(last(said)).toBe(
