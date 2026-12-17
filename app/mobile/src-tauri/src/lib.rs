@@ -59,6 +59,11 @@ fn booked(app: &tauri::AppHandle, phone: &Phone) {
 }
 
 #[tauri::command]
+async fn reminders_book(app: tauri::AppHandle, phone: Held<'_>) -> Result<usize, String> {
+    away(&phone, move |phone| reminders::book(&app, phone)).await
+}
+
+#[tauri::command]
 async fn reminders_standing(
     app: tauri::AppHandle,
     phone: Held<'_>,
@@ -139,6 +144,7 @@ pub fn run() {
             phone_tasks,
             phone_docs,
             phone_read,
+            reminders_book,
             reminders_standing,
             reminders_ask,
             reminders_ask_exact,

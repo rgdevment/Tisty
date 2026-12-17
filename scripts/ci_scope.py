@@ -270,7 +270,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
 
     # The phone's shell builds only for Android; its APK job and the crates on Android follow it.
     if path.startswith("app/mobile/"):
-        if path == "app/mobile/src-tauri/Cargo.toml":
+        if path in ("app/mobile/src-tauri/Cargo.toml", "app/mobile/reminders/Cargo.toml"):
             _mark(scope, "deps_rust", "notices")
         _mark(scope, "rust", "rust_fmt")
         return True
