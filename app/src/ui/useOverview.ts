@@ -50,7 +50,7 @@ export function useOverview(read: Read) {
     : state.mode === "cloud"
       ? cloudNamed(status?.provider ?? state.cloudProvider)
       : leaf(state.chosen ?? "");
-  const line = foot && state ? told(foot, state, named).line : undefined;
+  const line = foot && state ? told(foot, state, named, minute).line : undefined;
 
   const ownSaid = said(own);
   const keepChecked = desk?.setLastChecked;

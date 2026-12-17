@@ -189,6 +189,7 @@ export default function HookScore({
   place: (name: string | null) => string;
   version: (name: string | null) => string;
 }>) {
+  const minute = useMinute();
   const [open, setOpen] = useState(false);
   const score = meter.score;
   const grade = score?.grade ?? null;
@@ -222,7 +223,9 @@ export default function HookScore({
         )}
         <span className="text-[11.5px] text-soft">{factsSaid(meter, event).join(" · ")}</span>
         <span className="flex items-center gap-3">
-          {sparkShown(meter) && <Sparkline bars={calendar(meter)} label={t("hookSparkSaid")} />}
+          {sparkShown(meter) && (
+            <Sparkline bars={calendar(meter, minute)} label={t("hookSparkSaid")} />
+          )}
           <button
             type="button"
             aria-expanded={open}

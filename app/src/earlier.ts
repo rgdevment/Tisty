@@ -66,5 +66,5 @@ export const awayOf = (one: Earlier): string => {
   return machine ? fill("earlierAwayOn", machine) : t("earlierAway");
 };
 
-export const saidOf = (one: Earlier, signing?: Signing): string =>
-  [whenOf(one), writerOf(one, signing), weigh(one.bytes)].filter(Boolean).join(" · ");
+export const saidOf = (one: Earlier, signing?: Signing, now = new Date()): string =>
+  [whenOf(one, now), writerOf(one, signing), weigh(one.bytes)].filter(Boolean).join(" · ");

@@ -353,7 +353,7 @@ export default function Earlier({
                 className="min-w-0 flex-1 truncate text-[12.5px] text-soft"
                 title={one ? writerWhy(one, signing) : undefined}
               >
-                {one ? saidOf(one, signing) : ""}
+                {one ? saidOf(one, signing, minute) : ""}
               </span>
             )}
             {one && (
