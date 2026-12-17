@@ -11,8 +11,8 @@ figure.code:has(> .code-lang) {
 .page figure.code[data-at] > pre {
   padding-top: 30px;
 }
-.page figure.code[data-at] > figcaption ~ pre {
-  padding-top: 12px;
+.page figure.code[data-at] > figcaption {
+  margin-bottom: -18px;
 }
 .code-lang {
   position: absolute;
@@ -92,6 +92,9 @@ figure.code figcaption {
 @media print {
   .page figure.code[data-at] > pre {
     padding-top: 12px;
+  }
+  .page figure.code[data-at] > figcaption {
+    margin-bottom: 0;
   }
   .code-lang {
     display: none;
