@@ -52,13 +52,16 @@ const plainWait = (
 
 const causeOf = (run: Run) => (run.result?.state === "waiting" ? run.result.cause : undefined);
 
-export const useTicking = (on: boolean) => {
-  const [, tick] = useState(0);
+/** The time now, read again each second while `on`: a count down says it from this, never from a clock of its own. */
+export const useTicking = (on: boolean): number => {
+  const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!on) return;
-    const ticking = setInterval(() => tick((was) => was + 1), 1_000);
+    setNow(Date.now());
+    const ticking = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(ticking);
   }, [on]);
+  return now;
 };
 
 const comingDownSaid = (left: Weight): string =>
@@ -317,10 +320,10 @@ export function Plan({
 }
 
 export function Underway({ run, onHide }: { run: Run; onHide: () => void }) {
-  useTicking(run.pausedUntil !== undefined);
+  const now = useTicking(run.pausedUntil !== undefined);
   const share = Math.min(100, Math.round(shareOf(run) * 100));
   const fetching = fetchingLeft(run) !== undefined;
-  const paused = fetching ? looksAgainSaid(run) : pauseSaid(run);
+  const paused = fetching ? looksAgainSaid(run, now) : pauseSaid(run, now);
   const along = alongSaid(run);
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-2">

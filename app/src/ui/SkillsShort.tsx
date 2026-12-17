@@ -5,6 +5,7 @@ import { useDeskIfAny } from "../desk";
 import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { type Short, shortLeft, skillsShort, skillsToAll } from "../skillMaking";
+import { useStored } from "../stored";
 import Modal from "./Modal";
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
 
 export function useShort(): Short[] {
   const [found, setFound] = useState<Short[]>([]);
-  const left = shortLeft.use();
+  const left = useStored(shortLeft);
   useEffect(() => {
     let live = true;
     const look = () => {

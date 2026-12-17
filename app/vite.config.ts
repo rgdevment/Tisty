@@ -3,7 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defines, OVERRIDE, parseFlags, turnedOn } from "./src/flagsFile";
 import { globeShaders } from "./src/ui/brainsty/globeShader";
@@ -30,6 +31,33 @@ const featuresFile = (function up(from: string): string {
 const flags = turnedOn(parseFlags(readFileSync(featuresFile, "utf8")), process.env[OVERRIDE]);
 const EDITOR_PAGE = /[\\/]src[\\/]ui[\\/]Page\.tsx$/;
 
+// The React Compiler memoizes the window's own components and hooks. The packages beside it keep
+// their own memos, and the tests are not compiled. TISTY_COMPILER_LOG=1 says what it left as written, and why.
+type Heard = { kind: string; fnName?: string | null; reason?: unknown; detail?: unknown };
+const preset = reactCompilerPreset({
+  panicThreshold: "none",
+  logger: process.env.TISTY_COMPILER_LOG
+    ? {
+        logEvent(file: string | null, event: Heard) {
+          if (event.kind === "CompileSuccess") return;
+          const said = event.detail ?? event.reason;
+          const words = typeof said === "object" ? JSON.stringify(said) : String(said ?? "");
+          console.warn(`[react-compiler] ${event.kind} ${file} ${event.fnName ?? ""} ${words}`);
+        },
+      }
+    : undefined,
+});
+const compiler = {
+  ...preset,
+  rolldown: {
+    ...preset.rolldown,
+    filter: {
+      ...preset.rolldown.filter,
+      id: { exclude: [/[\\/]node_modules[\\/]/, /[\\/]packages[\\/]/, /[\\/]src[\\/]tests[\\/]/] },
+    },
+  },
+};
+
 // The viewer builds apart so no React meets its Solid; in development its own server answers under the same address.
 const lightViewer: Plugin = {
   name: "tisty-light-viewer",
@@ -53,7 +81,7 @@ const lightViewer: Plugin = {
 export default defineConfig(async ({ command }) => ({
   resolve: { alias: { "@locales": locales } },
   define: defines(flags),
-  plugins: [react(), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" })],
+  plugins: [react(), babel({ presets: [compiler] }), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" })],
   optimizeDeps: { rolldownOptions: { plugins: [globeShaders()] } },
   build: {
     rolldownOptions: {

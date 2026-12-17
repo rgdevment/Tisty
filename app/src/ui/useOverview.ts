@@ -5,6 +5,7 @@ import { attention, firstSteps, type Item, type Known, tiles, whole } from "../a
 import type { About, Carrying, CloudStatus, Ready, Reviewed, Settings, Wired } from "../core";
 import { cloudNamed } from "../locales";
 import type { SettingsDesk } from "../settingsDesk";
+import { useStored } from "../stored";
 import { leaf } from "./Mode";
 import { told } from "./SyncFoot";
 import { checkedOf, type Seen, waitingIn } from "./Upkeep";
@@ -31,7 +32,7 @@ const said = <T>(one: T | null): string | null => (one === null ? null : JSON.st
 const unsaid = <T>(one: string | null): T | null => (one === null ? null : (JSON.parse(one) as T));
 
 export function useOverview(read: Read) {
-  hushedHere.use();
+  useStored(hushedHere);
   const { state, status, audit, seen, desk } = read;
   const { foot } = useFoot(state, status);
   const own = audit && seen ? checkedOf(audit, seen) : null;
