@@ -58,15 +58,15 @@ fn a_provider_the_phone_does_not_know_is_refused_by_name() {
 }
 
 #[test]
-fn a_door_for_a_provider_the_phone_does_not_reach_is_refused_by_name() {
+fn a_door_for_google_in_a_build_google_does_not_know_says_so() {
     let room = tempfile::tempdir().unwrap();
     let paths = paths_in(room.path());
     let config = Config::load_or_init(&paths).unwrap();
-    let held = Arc::new(crate::holding::Unsaved::holding("secret"));
+    let held = Arc::new(crate::holding::Unsaved::holding("ana@example.org"));
     let hitch = door(&paths, &config, &google_at(), "cloud-1", held)
         .err()
         .unwrap();
-    assert!(hitch.contains("google"), "{hitch}");
+    assert!(hitch.contains("Google Drive"), "{hitch}");
 }
 
 #[test]

@@ -71,13 +71,13 @@
   "mobileThisPhone": "Android",
   "mobileJoinUnusable": "Ce code n'a pas pu être utilisé. Vérifie qu'il vient de Tisty sur ton ordinateur et réessaie.",
   "mobileSignInTitle": "Connecte-toi à {{name}}",
-  "mobileSignInBody": "{{name}} s'ouvre dans ton navigateur. Connecte-toi avec {{other}}, le compte qu'utilise ton ordinateur.",
-  "mobileSignInGo": "Continuer dans le navigateur",
-  "mobileSignInWaitTitle": "Termine la connexion dans le navigateur",
+  "mobileSignInBody": "Tisty ouvre {{name}} pour que tu te connectes. Utilise {{other}}, le compte qu'utilise ton ordinateur.",
+  "mobileSignInGo": "Se connecter avec {{name}}",
+  "mobileSignInWaitTitle": "Termine la connexion à {{name}}",
   "mobileSignInWaitBody": "Quand {{name}} te demande l'autorisation, accepte-la et reviens dans Tisty.",
   "mobileSignInOtherAccount": "C'était un autre compte. Connecte-toi avec {{other}}, celui qu'utilise ton ordinateur.",
   "mobileSignInDenied": "L'autorisation n'a pas été donnée dans {{name}}. Sans elle, Tisty ne peut pas synchroniser.",
-  "mobileSignInNoAnswer": "Le navigateur n'a pas répondu à temps. Réessaie.",
+  "mobileSignInNoAnswer": "{{name}} n'a pas répondu à temps. Réessaie.",
   "mobileSignInFailed": "Impossible de se connecter à {{name}}. Réessaie.",
   "mobileCloudNotOffered": "Cette version de Tisty n'inclut pas {{name}}. Installe celle de la boutique."
 }

@@ -33,6 +33,14 @@ pub fn returned() -> Result<Option<String>, String> {
     Err(ONLY_ON_A_PHONE.to_string())
 }
 
+pub fn google() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("google").build()
+}
+
+pub fn google_token(_: &str, _: Option<&str>, _: bool) -> Result<String, Hitch> {
+    Err(Hitch::Broke(ONLY_ON_A_PHONE.into()))
+}
+
 pub fn show(_: &Path) -> Result<(), String> {
     Err(ONLY_ON_A_PHONE.to_string())
 }

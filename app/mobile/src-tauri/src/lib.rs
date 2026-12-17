@@ -203,6 +203,7 @@ pub fn run() {
         .plugin(platform::plugin())
         .plugin(platform::scanner())
         .plugin(platform::sign_in())
+        .plugin(platform::google())
         .plugin(tisty_reminders::init())
         .manage(Arc::new(Phone::new()))
         .setup(|app| {

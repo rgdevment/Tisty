@@ -7,5 +7,6 @@ mod system;
 mod system;
 
 pub use system::{
-    browse, folders, plugin, reach_ready, returned, scanner, secrets, show, sign_in, started,
+    browse, folders, google, google_token, plugin, reach_ready, returned, scanner, secrets, show,
+    sign_in, started,
 };

@@ -275,7 +275,7 @@ export const Join = ({ onIn }: { onIn: () => void }) => {
               disabled={!stage.scanned.offered}
               onClick={() => void signIn()}
             >
-              {t("mobileSignInGo")}
+              {t("mobileSignInGo", nameOf(stage.scanned))}
             </button>
             <button type="button" className="secondary" onClick={cancel}>
               {t("cancel")}
@@ -287,7 +287,7 @@ export const Join = ({ onIn }: { onIn: () => void }) => {
         <>
           <main className="join centered">
             <span className="spinner" aria-hidden="true" />
-            <h1>{t("mobileSignInWaitTitle")}</h1>
+            <h1>{t("mobileSignInWaitTitle", nameOf(stage.scanned))}</h1>
             <p>{t("mobileSignInWaitBody", nameOf(stage.scanned))}</p>
           </main>
           <div className="join-foot">

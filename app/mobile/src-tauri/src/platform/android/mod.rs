@@ -12,10 +12,12 @@ use zeroize::Zeroizing;
 const PLUGIN_PACKAGE: &str = "dev.rgdevment.tisty";
 const PLUGIN_CLASS: &str = "KeystorePlugin";
 const SIGN_IN_CLASS: &str = "SignInPlugin";
+const GOOGLE_CLASS: &str = "GooglePlugin";
 const LOST: &str = "lost";
 
 static KEYSTORE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 static SIGN_IN: OnceLock<PluginHandle<Wry>> = OnceLock::new();
+static GOOGLE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 static VERIFIER: OnceLock<()> = OnceLock::new();
 
 pub struct Folders {
@@ -89,6 +91,57 @@ pub fn returned() -> Result<Option<String>, String> {
         .run_mobile_plugin("returned", ())
         .map_err(|e| e.to_string())?;
     Ok(Some(said.url).filter(|url| !url.is_empty()))
+}
+
+pub fn google() -> TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("google")
+        .setup(|_, api| {
+            let handle = api.register_android_plugin(PLUGIN_PACKAGE, GOOGLE_CLASS)?;
+            let _ = GOOGLE.set(handle);
+            Ok(())
+        })
+        .build()
+}
+
+#[derive(serde::Serialize)]
+struct Asked<'a> {
+    scope: &'a str,
+    account: Option<&'a str>,
+    interactive: bool,
+}
+
+#[derive(serde::Deserialize)]
+struct Access {
+    access: String,
+}
+
+/// A short access token from Play services; `interactive` lets Google ask the person, else a grant gone is `Lost`.
+pub fn google_token(
+    scope: &str,
+    account: Option<&str>,
+    interactive: bool,
+) -> Result<String, Hitch> {
+    let handle = GOOGLE
+        .get()
+        .ok_or_else(|| Hitch::Broke("the Google plugin is not loaded".into()))?;
+    let said: Access = handle
+        .run_mobile_plugin(
+            "token",
+            Asked {
+                scope,
+                account,
+                interactive,
+            },
+        )
+        .map_err(|e| match e {
+            PluginInvokeError::InvokeRejected(said) => match said.code.as_deref() {
+                Some(LOST) => Hitch::Lost,
+                Some("notOffered") => Hitch::Broke("Google does not know this build".into()),
+                _ => Hitch::Troubled(said.message.unwrap_or_default()),
+            },
+            other => Hitch::Broke(other.to_string()),
+        })?;
+    Ok(said.access)
 }
 
 pub fn scanner() -> TauriPlugin<Wry> {

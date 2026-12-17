@@ -43,7 +43,7 @@ const ONEDRIVE_EMAIL = "mario@example.com";
 
 const toSignIn = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole("button", { name: t("mobileJoinAsk") }));
-  return screen.findByRole("button", { name: t("mobileSignInGo") });
+  return screen.findByRole("button", { name: t("mobileSignInGo", t("cloudOneDrive")) });
 };
 
 const onedrive = { [SCAN]: () => ({ content: codeOf("onedrive") }) };
@@ -388,7 +388,9 @@ describe("Join", () => {
 
     await user.click(await toSignIn(user));
 
-    expect(await screen.findByRole("heading", { name: t("mobileSignInWaitTitle") })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: t("mobileSignInWaitTitle", t("cloudOneDrive")) }),
+    ).toBeTruthy();
     expect(screen.getByText(t("mobileSignInWaitBody", t("cloudOneDrive")))).toBeTruthy();
   });
 
@@ -404,7 +406,9 @@ describe("Join", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       t("mobileSignInOtherAccount", t("cloudOneDrive"), ONEDRIVE_EMAIL),
     );
-    expect(screen.getByRole("button", { name: t("mobileSignInGo") })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: t("mobileSignInGo", t("cloudOneDrive")) }),
+    ).toBeTruthy();
   });
 
   it("stays silent when the sign-in was dropped by a cancel", async () => {
@@ -433,7 +437,11 @@ describe("Join", () => {
       t("mobileSignInDenied", t("cloudOneDrive"), ONEDRIVE_EMAIL),
     );
     expect(
-      (screen.getByRole("button", { name: t("mobileSignInGo") }) as HTMLButtonElement).disabled,
+      (
+        screen.getByRole("button", {
+          name: t("mobileSignInGo", t("cloudOneDrive")),
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(false);
   });
 
@@ -464,7 +472,9 @@ describe("Join", () => {
     render(<App />);
 
     await user.click(await toSignIn(user));
-    expect(await screen.findByRole("heading", { name: t("mobileSignInWaitTitle") })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: t("mobileSignInWaitTitle", t("cloudOneDrive")) }),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: t("cancel") }));
 
     expect(await screen.findByRole("button", { name: t("mobileJoinAsk") })).toBeTruthy();
@@ -489,6 +499,8 @@ describe("Join", () => {
     const field = await toPassword(user);
 
     expect(field).toBeTruthy();
-    expect(screen.queryByRole("button", { name: t("mobileSignInGo") })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t("mobileSignInGo", t("cloudOneDrive")) }),
+    ).toBeNull();
   });
 });
