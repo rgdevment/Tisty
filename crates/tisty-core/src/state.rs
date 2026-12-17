@@ -327,6 +327,10 @@ impl State {
         self.sharing_stopped.extend(stopped.map(str::to_owned));
     }
 
+    fn idea_unflagged(&mut self, id: &DocId, idea: &crate::event::Idea) {
+        self.doc_marked(id, |doc| doc.ideas_flagged.retain(|one| one.idea != *idea));
+    }
+
     fn applied(&mut self, event: &Event) {
         if let Some(id) = event.entity_id().filter(|id| self.tombstones.contains(id)) {
             crate::witness::trace(
@@ -506,9 +510,7 @@ impl State {
             Op::DocFlag { id, d } => self.doc_flagged(event, id, d),
             Op::DocUnflag { id } => self.doc_marked(id, |doc| doc.flagged = None),
             Op::IdeaFlag { id, idea, d } => self.idea_flagged(event, id, idea, d),
-            Op::IdeaUnflag { id, idea } => {
-                self.doc_marked(id, |doc| doc.ideas_flagged.retain(|one| one.idea != *idea))
-            }
+            Op::IdeaUnflag { id, idea } => self.idea_unflagged(id, idea),
             Op::DocCompacted { id, print, before } => self.doc_compacted(event, id, print, before),
             Op::DocUncompacted { id } => self.doc_marked(id, |doc| doc.compacted = None),
             Op::DocGist { id, d } => self.gist_said(event, id, d),
