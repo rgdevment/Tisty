@@ -167,6 +167,8 @@ export const Join = ({ onIn }: { onIn: () => void }) => {
     } catch (thrown) {
       const { code } = refusalOf(thrown);
       if (code === "cloudDropped") return;
+      // Closed without finishing: back to the button, with nothing to explain.
+      if (code === "cloudClosed") return void go({ at: "signin", scanned });
       go({ at: "signin", scanned, said: SIGN_IN_SAID[code] ?? "mobileSignInFailed" });
       return;
     }

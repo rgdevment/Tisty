@@ -13,6 +13,7 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
@@ -23,18 +24,28 @@ class Asked {
     lateinit var scope: String
     var account: String? = null
     var interactive: Boolean = false
+    var stale: String? = null
 }
 
 // Google lets an Android app into Drive through Play services, matched by its package and signature:
 // no page, no redirect and no lasting token on the phone, only a short one asked again when it runs out.
 @TauriPlugin
 class GooglePlugin(private val activity: Activity) : Plugin(activity) {
-    private var asked: String = ""
-
     @Command
     fun token(invoke: Invoke) {
         val said = invoke.parseArgs(Asked::class.java)
-        asked = said.scope
+        val stale = said.stale?.takeIf { it.isNotEmpty() }
+        if (stale == null) {
+            authorized(invoke, said)
+            return
+        }
+        // Play services hands back the token it holds until told it is spent, so the one Drive refused goes first.
+        Identity.getAuthorizationClient(activity)
+            .clearToken(ClearTokenRequest.builder().setToken(stale).build())
+            .addOnCompleteListener { authorized(invoke, said) }
+    }
+
+    private fun authorized(invoke: Invoke, said: Asked) {
         val request = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(said.scope)))
         said.account?.takeIf { it.isNotEmpty() }?.let { request.setAccount(Account(it, "com.google")) }
         Identity.getAuthorizationClient(activity)
@@ -42,7 +53,7 @@ class GooglePlugin(private val activity: Activity) : Plugin(activity) {
             .addOnSuccessListener { result ->
                 val pending = result.pendingIntent
                 when {
-                    !result.hasResolution() -> granted(invoke, result)
+                    !result.hasResolution() -> granted(invoke, result, said.scope)
                     !said.interactive || pending == null ->
                         invoke.reject("the person has to allow Tisty again", "lost")
                     else -> startIntentSenderForResult(
@@ -59,15 +70,15 @@ class GooglePlugin(private val activity: Activity) : Plugin(activity) {
     fun allowed(invoke: Invoke, result: ActivityResult) {
         try {
             val said = Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(result.data)
-            granted(invoke, said)
+            granted(invoke, said, invoke.parseArgs(Asked::class.java).scope)
         } catch (e: Exception) {
             refused(invoke, e)
         }
     }
 
-    private fun granted(invoke: Invoke, result: AuthorizationResult) {
+    private fun granted(invoke: Invoke, result: AuthorizationResult, scope: String) {
         val token = result.accessToken
-        if (token.isNullOrEmpty() || asked !in result.grantedScopes) {
+        if (token.isNullOrEmpty() || scope !in result.grantedScopes) {
             invoke.reject("Google gave no access to Tisty's own space in Drive", "lost")
             return
         }

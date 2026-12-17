@@ -424,6 +424,21 @@ describe("Join", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("goes back to the button without a word when the page was closed unfinished", async () => {
+    const { user } = boot({
+      ...onedrive,
+      phone_join_signed: () => Promise.reject({ code: "cloudClosed" }),
+    });
+    render(<App />);
+
+    await user.click(await toSignIn(user));
+
+    expect(
+      await screen.findByRole("button", { name: t("mobileSignInGo", t("cloudOneDrive")) }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("explains a denied sign-in and lets it be tried again", async () => {
     const { user } = boot({
       ...onedrive,

@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
+import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -27,6 +28,13 @@ class SignInPlugin(private val activity: Activity) : Plugin(activity) {
     @Volatile
     private var returned: String? = null
 
+    // Set while the page is open; the app back in front with no link means the person closed it.
+    @Volatile
+    private var browsing = false
+
+    @Volatile
+    private var closed = false
+
     // A link that started the app after Android let it go is read here, and dropped by Rust if no sign-in waits on it.
     override fun load(webView: WebView) {
         super.load(webView)
@@ -35,6 +43,14 @@ class SignInPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun onNewIntent(intent: Intent) {
         heard(intent)
+    }
+
+    // Android hands a link over before it resumes the activity, so a resume with none is a page left unfinished.
+    override fun onResume(activity: AppCompatActivity) {
+        if (browsing && returned == null) {
+            closed = true
+        }
+        browsing = false
     }
 
     private fun heard(intent: Intent?) {
@@ -54,10 +70,13 @@ class SignInPlugin(private val activity: Activity) : Plugin(activity) {
             return
         }
         returned = null
+        closed = false
         try {
+            browsing = true
             CustomTabsIntent.Builder().build().launchUrl(activity, asked)
             invoke.resolve()
         } catch (e: ActivityNotFoundException) {
+            browsing = false
             invoke.reject("no browser opens it", "noBrowser")
         }
     }
@@ -65,7 +84,9 @@ class SignInPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun returned(invoke: Invoke) {
         val said = returned
+        val left = closed
         returned = null
-        invoke.resolve(JSObject().put("url", said ?: ""))
+        closed = false
+        invoke.resolve(JSObject().put("url", said ?: "").put("closed", left && said == null))
     }
 }

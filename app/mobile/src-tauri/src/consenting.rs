@@ -18,6 +18,9 @@ const LOOKED_EVERY: Duration = Duration::from_millis(250);
 pub const NOT_OFFERED: &str = "cloudNotOffered";
 pub const DROPPED: &str = "cloudDropped";
 pub const NO_ANSWER: &str = "cloudNoAnswer";
+// Only Android's plugin can tell the page was closed.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub const CLOSED: &str = "cloudClosed";
 pub const DENIED: &str = "cloudDenied";
 pub const FAILED: &str = "cloudFailed";
 pub const OTHER_ACCOUNT: &str = "cloudOtherAccount";
@@ -78,6 +81,7 @@ impl std::fmt::Debug for Signed {
 pub fn refused(hitch: Hitch) -> String {
     match hitch {
         Hitch::Lost => DENIED.to_string(),
+        Hitch::Missing(what) if what == crate::platform::NOT_OFFERED => NOT_OFFERED.to_string(),
         other => format!("{FAILED}: {}", other.code()),
     }
 }

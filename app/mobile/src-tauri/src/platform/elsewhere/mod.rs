@@ -7,6 +7,7 @@ use tauri_plugin_barcode_scanner as _;
 use tisty_carrier::{Hitch, Secrets};
 
 const ONLY_ON_A_PHONE: &str = "the phone's shell runs only on a phone";
+pub const NOT_OFFERED: &str = "notOffered";
 
 pub struct Folders {
     pub files: PathBuf,
@@ -37,7 +38,7 @@ pub fn google() -> TauriPlugin<Wry> {
     tauri::plugin::Builder::new("google").build()
 }
 
-pub fn google_token(_: &str, _: Option<&str>, _: bool) -> Result<String, Hitch> {
+pub fn google_token(_: &str, _: Option<&str>, _: bool, _: Option<&str>) -> Result<String, Hitch> {
     Err(Hitch::Broke(ONLY_ON_A_PHONE.into()))
 }
 

@@ -195,3 +195,23 @@ fn an_error_asking_whose_account_it_is_maps_through_refused() {
     );
     assert_eq!(broke.unwrap_err(), format!("{FAILED}: broke"));
 }
+
+#[test]
+fn a_page_closed_without_an_answer_ends_the_wait_as_closed() {
+    let dropping = AtomicBool::new(false);
+    let ended = handed_back(
+        &dropping,
+        || Err(CLOSED.to_string()),
+        |_| None,
+        Duration::from_secs(5),
+        NOW,
+    );
+    assert_eq!(ended.unwrap_err(), CLOSED);
+}
+
+#[test]
+fn a_build_google_does_not_know_is_told_as_not_offered() {
+    let said = refused(Hitch::Missing(crate::platform::NOT_OFFERED.into()));
+    assert_eq!(said, NOT_OFFERED);
+    assert!(refused(Hitch::Missing("else".into())).starts_with(FAILED));
+}

@@ -14,6 +14,8 @@ const PLUGIN_CLASS: &str = "KeystorePlugin";
 const SIGN_IN_CLASS: &str = "SignInPlugin";
 const GOOGLE_CLASS: &str = "GooglePlugin";
 const LOST: &str = "lost";
+// Google answered that it does not know this build's package and signature.
+pub const NOT_OFFERED: &str = "notOffered";
 
 static KEYSTORE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
 static SIGN_IN: OnceLock<PluginHandle<Wry>> = OnceLock::new();
@@ -70,6 +72,8 @@ struct Page<'a> {
 #[derive(serde::Deserialize)]
 struct Returned {
     url: String,
+    #[serde(default)]
+    closed: bool,
 }
 
 fn signing_in() -> Result<&'static PluginHandle<Wry>, String> {
@@ -90,6 +94,9 @@ pub fn returned() -> Result<Option<String>, String> {
     let said: Returned = signing_in()?
         .run_mobile_plugin("returned", ())
         .map_err(|e| e.to_string())?;
+    if said.closed {
+        return Err(crate::consenting::CLOSED.to_string());
+    }
     Ok(Some(said.url).filter(|url| !url.is_empty()))
 }
 
@@ -108,6 +115,7 @@ struct Asked<'a> {
     scope: &'a str,
     account: Option<&'a str>,
     interactive: bool,
+    stale: Option<&'a str>,
 }
 
 #[derive(serde::Deserialize)]
@@ -116,10 +124,12 @@ struct Access {
 }
 
 /// A short access token from Play services; `interactive` lets Google ask the person, else a grant gone is `Lost`.
+/// `stale` is the token handed out before, which Play services is told to drop so it never comes back.
 pub fn google_token(
     scope: &str,
     account: Option<&str>,
     interactive: bool,
+    stale: Option<&str>,
 ) -> Result<String, Hitch> {
     let handle = GOOGLE
         .get()
@@ -131,12 +141,13 @@ pub fn google_token(
                 scope,
                 account,
                 interactive,
+                stale,
             },
         )
         .map_err(|e| match e {
             PluginInvokeError::InvokeRejected(said) => match said.code.as_deref() {
                 Some(LOST) => Hitch::Lost,
-                Some("notOffered") => Hitch::Broke("Google does not know this build".into()),
+                Some("notOffered") => Hitch::Missing(NOT_OFFERED.into()),
                 _ => Hitch::Troubled(said.message.unwrap_or_default()),
             },
             other => Hitch::Broke(other.to_string()),

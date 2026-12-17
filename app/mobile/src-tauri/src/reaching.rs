@@ -76,12 +76,15 @@ pub fn google_offered() -> bool {
 #[derive(Default)]
 pub(crate) struct PlayRenew {
     first: Mutex<Option<String>>,
+    // Asked for again only when spent or about to be, so Play services is told to drop it first.
+    last: Mutex<Option<String>>,
 }
 
 impl PlayRenew {
     pub(crate) fn starting_with(access: String) -> Self {
         Self {
             first: Mutex::new(Some(access)),
+            last: Mutex::default(),
         }
     }
 }
@@ -93,14 +96,17 @@ impl Renew for PlayRenew {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take();
+        let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
         let access = match first {
             Some(access) => access,
             None => crate::platform::google_token(
                 tisty_google::SCOPE,
                 Some(account).filter(|account| !account.is_empty()),
                 false,
+                last.as_deref(),
             )?,
         };
+        *last = Some(access.clone());
         Ok(Renewed {
             access,
             lasts: GOOGLE_LASTS,
@@ -124,7 +130,7 @@ pub fn google_signed_in(
     if !google_offered() {
         return Err(crate::consenting::NOT_OFFERED.to_string());
     }
-    let access = crate::platform::google_token(tisty_google::SCOPE, None, true)
+    let access = crate::platform::google_token(tisty_google::SCOPE, None, true, None)
         .map_err(crate::consenting::refused)?;
     let renew = Arc::new(PlayRenew::starting_with(access));
     let signed = crate::consenting::learned(GOOGLE, "", renew, aside, |tokens| {
