@@ -6,6 +6,7 @@ import { useComing } from "../coming";
 import { type List, partsOf, type Task, type Whole } from "../core";
 import { type Signing, useSigning } from "../crediting";
 import type { Paced, Standing } from "../deadlines";
+import { type Fleeting, useFleetingHeld, useFleetingOf } from "../fleeting";
 import { cadence, dueLabel, lateLabel, running, stamped, whenLabel } from "../format";
 import { group, useGrouped } from "../grouping";
 import { fill, t } from "../locales";
@@ -19,6 +20,7 @@ import {
   useFirstMeeting,
 } from "../owners";
 import { edge, placed, said, tint } from "../quadrants";
+import { noonOf, useToday } from "../today";
 import { agentNamed, agentTag } from "../who";
 import AgentWord from "./AgentWord";
 import Grouping from "./Axis";
@@ -161,6 +163,7 @@ export default function TaskList({
   const joining = coming?.stage === "log" && coming.joining === true;
   const offered = axis === undefined && bands === "day";
   const grouped = useGrouped();
+  const day = useToday();
   const by = axis ?? (offered ? grouped : undefined);
   const rows = useMemo(
     () =>
@@ -171,9 +174,9 @@ export default function TaskList({
         : bands === "month"
           ? monthly(top)
           : bands === "day"
-            ? banded(top, standings)
+            ? banded(top, standings, noonOf(day))
             : top.map((task) => ({ kind: "one" as const, key: task.id, task, band: "" })),
-    [top, bands, by, lists, offered, standings],
+    [top, bands, by, lists, offered, standings, day],
   );
   const heads = useMemo(() => new Set(rows.map((row) => row.band)).size > 1, [rows]);
   const first = useMemo(() => {
@@ -237,13 +240,19 @@ export default function TaskList({
   }, [reveal]);
 
   const listed = useRef<HTMLDivElement>(null);
-  const [reached, setReached] = useState<string | null>(null);
+  // The one row Tab lands on is read by the rows themselves, so moving it draws two rows, not the list.
+  const reached = useFleetingHeld<string | null>(null);
+  const setReached = reached.set;
 
   const drawn = sheets
     .flatMap((leaf) => leaf.rows.filter((row) => !hidden(row.band, leaf.owner)))
     .flatMap((row) => [row.key, ...under(row.task.id).map((part) => `${row.key}/${part.id}`)]);
-  const anchor = reached !== null && drawn.includes(reached) ? reached : drawn[0];
-  const stops = (id: string) => anchor === id;
+  const drawnOnce = new Set(drawn);
+  const opening = drawn[0] ?? null;
+  useLayoutEffect(() => {
+    const now = reached.get();
+    if (now === null || !drawnOnce.has(now)) reached.set(opening);
+  });
 
   const walk = (from: string, by: number, leaving?: string) => {
     const rows = Array.from(listed.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []);
@@ -374,7 +383,7 @@ export default function TaskList({
           key={at}
           task={task}
           at={at}
-          tabbable={stops(at)}
+          reached={reached}
           selected={selected === task.id}
           folding={folding}
           acts={acts}
@@ -388,7 +397,7 @@ export default function TaskList({
           at={at}
           nested={nested}
           agents={owned && ownerOf(task) === "agent"}
-          tabbable={stops(at)}
+          reached={reached}
           selected={selected === task.id}
           fresh={fresh === task.id}
           closing={closing === task.id}
@@ -569,7 +578,7 @@ interface RowProps {
   at: string;
   nested: boolean;
   agents: boolean;
-  tabbable: boolean;
+  reached: Fleeting<string | null>;
   selected: boolean;
   fresh: boolean;
   closing: boolean;
@@ -595,7 +604,7 @@ const Row = memo(function Row({
   at,
   nested,
   agents,
-  tabbable,
+  reached,
   selected,
   fresh,
   closing,
@@ -613,6 +622,7 @@ const Row = memo(function Row({
   can,
   acts,
 }: RowProps) {
+  const tabbable = useFleetingOf(reached, (now) => now === at);
   const open = task.status === "open";
   const settles = agents ? can.confirms && open && Boolean(task.resolved) : can.completes && open;
   const shortcuts: string[] = [];
@@ -750,18 +760,19 @@ const Row = memo(function Row({
 const DenseRow = memo(function DenseRow({
   task,
   at,
-  tabbable,
+  reached,
   selected,
   folding,
   acts,
 }: {
   task: Task;
   at: string;
-  tabbable: boolean;
+  reached: Fleeting<string | null>;
   selected: boolean;
   folding: boolean;
   acts: RowActs;
 }) {
+  const tabbable = useFleetingOf(reached, (now) => now === at);
   return (
     <div
       data-row={at}

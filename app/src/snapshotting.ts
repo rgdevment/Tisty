@@ -4,6 +4,7 @@ import { adopt, t } from "./locales";
 import { saidPlainly } from "./refusal";
 import { steady } from "./steady";
 import { useTicked } from "./ticking";
+import { onDayTurn } from "./today";
 import { asView, type Chosen } from "./views";
 import { knowAgents } from "./who";
 
@@ -59,6 +60,17 @@ export function useSnapshot({ seen, reach, acted, setError }: Hands) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Past midnight what is due, late or today has moved though no task did, so every row is drawn anew.
+  useEffect(
+    () =>
+      onDayTurn(() => {
+        snapshot(asView(typeof asked === "string" ? { named: asked } : asked, reach))
+          .then(setData)
+          .catch((e) => setError(saidPlainly(e)));
+      }),
+    [asked, reach, setError],
+  );
 
   const shown = useTicked(data);
 
