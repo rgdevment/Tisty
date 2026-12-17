@@ -303,6 +303,11 @@ mod tests;
 #[path = "remote_fakes.rs"]
 mod fakes;
 
+// The same doubles for the tests of the crates that build on the round; never in a build that ships.
+#[cfg(all(feature = "testing", not(test)))]
+#[path = "remote_fakes.rs"]
+pub mod fakes;
+
 #[cfg(test)]
 #[path = "remote_folder_backed.rs"]
 mod folder_backed;
