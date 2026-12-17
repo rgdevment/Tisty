@@ -614,9 +614,10 @@ const Row = memo(function Row({
   acts,
 }: RowProps) {
   const open = task.status === "open";
-  const keeps =
-    (agents ? can.confirms && open && Boolean(task.resolved) : can.completes && open) ||
-    can.folding;
+  const settles = agents ? can.confirms && open && Boolean(task.resolved) : can.completes && open;
+  const shortcuts: string[] = [];
+  if (settles || can.folding) shortcuts.push(KEEP_SHORTCUT);
+  if (!nested && folds) shortcuts.push("ArrowRight ArrowLeft");
   return (
     <div
       ref={revealed ? askedRef : undefined}
@@ -628,11 +629,7 @@ const Row = memo(function Row({
       aria-label={[spokenLabel(task), held && t("heldUp"), paced && paceSaid(paced)]
         .filter(Boolean)
         .join(" — ")}
-      aria-keyshortcuts={
-        [keeps ? KEEP_SHORTCUT : "", !nested && folds ? "ArrowRight ArrowLeft" : ""]
-          .filter(Boolean)
-          .join(" ") || undefined
-      }
+      aria-keyshortcuts={shortcuts.length ? shortcuts.join(" ") : undefined}
       onFocus={() => acts.focus(at)}
       onKeyDown={(event) => acts.key(event, task, at)}
       onContextMenu={(event) => acts.menu(event, task)}
