@@ -1,8 +1,21 @@
 import { type Coming, type Habit, type Row, readingOf, type Snapshot, type Task } from "./core";
+import { openStage } from "./layered";
 import { steady } from "./steady";
 
+// The same cut the core makes, so a row put in place by an answer reads as the core would send it.
 export const rowOf = (task: Task, print?: string): Row => {
-  const { description: _, log: __, records: ___, marks: ____, ...row } = task;
+  const { description: _, marks: __, log, records, ...rest } = task;
+  const quoted = [
+    task.resolved?.entry,
+    task.reopen_asked?.entry,
+    task.owner_asked?.entry,
+    task.handed?.entry,
+  ];
+  const row: Row = { ...rest };
+  const notes = (log ?? []).filter((one) => quoted.includes(one.id));
+  const open = (records ?? []).filter((one) => openStage(one.stage));
+  if (notes.length) row.log = notes;
+  if (open.length) row.records = open;
   return print === undefined ? row : { ...row, print };
 };
 

@@ -120,6 +120,39 @@ describe("the task a command answers with", () => {
     expect(rowIn(next, "2")).toBe(next.tasks[1]);
   });
 
+  it("keeps of the answer only the note its row quotes and the records still open", () => {
+    const answered = task("2", {
+      resolved: { at: "2026-06-01T09:00:00Z", by: "dev_agent", entry: "said" },
+      log: [
+        { id: "said", at: "2026-06-01T09:00:00Z", body: "done, see the PR" },
+        { id: "other", at: "2026-06-01T09:00:00Z", body: "an old note" },
+      ],
+      records: [
+        {
+          id: "r1",
+          kind: "pr",
+          title: "open one",
+          stage: "open",
+          at: "2026-06-01T09:00:00Z",
+          by: "d",
+        },
+        {
+          id: "r2",
+          kind: "pr",
+          title: "merged one",
+          stage: "merged",
+          at: "2026-06-01T09:00:00Z",
+          by: "d",
+        },
+      ],
+    } as Partial<Task>);
+
+    const row = rowOf(answered);
+
+    expect(row.log?.map((one) => one.id)).toEqual(["said"]);
+    expect(row.records?.map((one) => one.id)).toEqual(["r1"]);
+  });
+
   it("leaves the list as it was when it does not hold the task", () => {
     const was = shot([row("1", "p1")]);
 

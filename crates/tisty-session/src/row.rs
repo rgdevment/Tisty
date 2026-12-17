@@ -1,8 +1,9 @@
 use std::hash::Hasher;
 
 use tisty_core::Task;
+use tisty_core::model::RecordStage::{Discarded, Merged, Solved};
 
-/// A task as a list shows it: what only its own view reads stays out, and the print still moves with it.
+/// A task as a list shows it: only the notes it quotes and the records still open, and a print that moves with the rest.
 #[derive(serde::Serialize, Debug, Clone, PartialEq)]
 pub struct Row {
     #[serde(flatten)]
@@ -59,7 +60,7 @@ fn light(task: &Task) -> Task {
         priority,
         order,
         description: _,
-        log: _,
+        log,
         steps,
         date,
         deadline,
@@ -92,11 +93,17 @@ fn light(task: &Task) -> Task {
         stated_at,
         stated_by,
         steps_moved_at,
-        records: _,
+        records,
         marks: _,
         layered,
         volume,
     } = task;
+    let quoted = [
+        resolved.as_ref().map(|one| one.entry),
+        reopen_asked.as_ref().map(|one| one.entry),
+        owner_asked.as_ref().map(|one| one.entry),
+        handed.as_ref().and_then(|one| one.entry),
+    ];
     Task {
         id: *id,
         title: title.clone(),
@@ -104,7 +111,11 @@ fn light(task: &Task) -> Task {
         priority: *priority,
         order: order.clone(),
         description: None,
-        log: Vec::new(),
+        log: log
+            .iter()
+            .filter(|entry| quoted.contains(&Some(entry.id)))
+            .cloned()
+            .collect(),
         steps: steps.clone(),
         date: date.clone(),
         deadline: deadline.clone(),
@@ -137,7 +148,11 @@ fn light(task: &Task) -> Task {
         stated_at: *stated_at,
         stated_by: stated_by.clone(),
         steps_moved_at: *steps_moved_at,
-        records: Vec::new(),
+        records: records
+            .iter()
+            .filter(|one| !matches!(one.stage, Merged | Solved | Discarded))
+            .cloned()
+            .collect(),
         marks: Default::default(),
         layered: *layered,
         volume: *volume,

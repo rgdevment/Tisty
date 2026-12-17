@@ -34,6 +34,7 @@ const shot = (): Snapshot => ({
       priority: "unset",
       order: "a1",
       steps: [],
+      log: [],
       volume: {},
     },
   ],

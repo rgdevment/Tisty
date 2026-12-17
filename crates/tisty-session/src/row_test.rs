@@ -75,13 +75,38 @@ fn a_row_leaves_out_what_only_the_task_view_reads_and_keeps_the_rest() {
     let row = Row::of(task);
 
     let mut wanted = keys(serde_json::to_value(task).unwrap());
-    for body in ["description", "log", "records", "marks"] {
+    for body in ["description", "log", "marks"] {
         assert!(wanted.remove(body), "{body} was never sent to leave out");
     }
     wanted.insert("print".to_string());
     assert_eq!(keys(serde_json::to_value(&row).unwrap()), wanted);
     assert_eq!(row.steps, task.steps);
+    assert_eq!(row.records, task.records);
     assert_eq!(row.volume, task.volume);
+}
+
+#[test]
+fn a_row_keeps_the_note_it_quotes_and_lets_a_merged_record_go() {
+    let room = tempfile::tempdir().unwrap();
+    let (desk, id, note) = written(&room);
+    let mut task = desk.state().tasks[&id].clone();
+    task.resolved = Some(
+        serde_json::from_value(serde_json::json!({
+            "at": "2026-03-02T09:00:00Z",
+            "by": "dev_agent",
+            "entry": note.to_string(),
+        }))
+        .unwrap(),
+    );
+    task.log.push(task.log[0].clone());
+    task.log[1].id = Ulid::generate();
+    task.records[0].stage = RecordStage::Merged;
+
+    let row = Row::of(&task);
+
+    assert_eq!(row.log.len(), 1);
+    assert_eq!(row.log[0].id, note);
+    assert!(row.records.is_empty());
 }
 
 #[test]
