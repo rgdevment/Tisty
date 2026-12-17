@@ -52,7 +52,10 @@ export const Join = ({ onIn }: { onIn: () => void }) => {
       if (!code) return void go({ at: "intro" });
       const asked = await call("phone_join_ask", { code });
       if (!go({ at: "wait", asked })) return;
-      const admission = await call("phone_join_wait", {});
+      let admission = await call("phone_join_wait", {});
+      while (admission === "waiting" && attempt.current === mine)
+        admission = await call("phone_join_wait", {});
+      if (attempt.current !== mine) return;
       if (admission !== "in") {
         go({ at: "intro", said: admission === "refused" ? "mobileJoinRefused" : "mobileJoinGone" });
         return;

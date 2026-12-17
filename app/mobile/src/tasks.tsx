@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { call, type List, type Refusal, refusalOf, type Task } from "./bridge";
 import { Bell, Calendar, Tick } from "./icons";
 import { usePhone } from "./phone";
@@ -14,7 +21,7 @@ export const tintOf = (color?: string): string =>
 export interface Loaded<T> {
   readonly value: T | null;
   readonly failed: Refusal | null;
-  readonly set: (value: T) => void;
+  readonly set: Dispatch<SetStateAction<T | null>>;
 }
 
 export const useLoaded = <T,>(load: () => Promise<T>, key: string): Loaded<T> => {
@@ -57,8 +64,12 @@ export const useTicking = (changed: (task: Task) => void) => {
             text: t("mobileDoneToast", task.title),
             undo: async () => {
               phone.tell(null);
-              changed(await call("phone_undo", { id: task.id }));
-              phone.wrote();
+              try {
+                changed(await call("phone_undo", { id: task.id }));
+                phone.wrote();
+              } catch (thrown) {
+                phone.tell({ text: t("mobileRefusal", refusalOf(thrown).code) });
+              }
             },
           });
         }

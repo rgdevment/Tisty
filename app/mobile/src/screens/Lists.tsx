@@ -27,11 +27,11 @@ export const Lists = ({ nav }: { nav: Nav }) => {
   const phone = usePhone();
   const { remember } = phone;
   const photo = useLoaded(() => call("phone_photo", { view: {} }), `${phone.turn}`);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     if (!photo.value) return;
     remember(photo.value.lists);
-    setOpen((one) => one ?? photo.value?.lists[0]?.id ?? null);
+    setOpen((one) => (one === undefined ? (photo.value?.lists[0]?.id ?? null) : one));
   }, [photo.value, remember]);
 
   const now = new Date();

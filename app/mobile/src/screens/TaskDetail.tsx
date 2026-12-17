@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { call, refusalOf, type Task } from "../bridge";
 import { Backward, Bell, Calendar, Clock, Tick } from "../icons";
 import type { Nav } from "../nav";
@@ -33,6 +33,14 @@ export const TaskDetail = ({
   const task = loaded.value;
   const now = new Date();
   const list = phone.lists.find((one) => one.id === task?.list);
+  const { lists, remember } = phone;
+  useEffect(() => {
+    if (lists.length > 0) return;
+    call("phone_photo", { view: { most: 1 } }).then(
+      (photo) => remember(photo.lists),
+      () => undefined,
+    );
+  }, [lists.length, remember]);
 
   const step = async (stepId: string, done: boolean) => {
     if (!task) return;

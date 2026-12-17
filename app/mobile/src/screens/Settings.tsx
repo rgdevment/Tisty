@@ -37,7 +37,8 @@ export const Settings = () => {
   const { standing, offline, syncing, trouble } = phone;
   if (!standing) return null;
   const look = lookOf(standing, phone);
-  const cantSync = offline || syncing || Boolean(standing.needs);
+  const unplugged = offline && typeof navigator !== "undefined" && navigator.onLine === false;
+  const cantSync = unplugged || syncing || Boolean(standing.needs);
   const cloud = [CLOUDS[standing.provider ?? ""] ?? standing.provider, standing.cloud]
     .filter(Boolean)
     .join(" · ");

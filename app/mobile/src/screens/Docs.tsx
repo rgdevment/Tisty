@@ -33,7 +33,8 @@ export const chosen = (
   folder: string | null,
 ): readonly Paper[] => {
   const sought = folded(query.trim());
-  const newest = [...docs].sort((a, b) => (b.edited ?? "").localeCompare(a.edited ?? ""));
+  const when = (one: Paper) => (one.edited ? Date.parse(one.edited) : 0);
+  const newest = [...docs].sort((a, b) => when(b) - when(a));
   if (sought) return newest.filter((one) => folded(one.title).includes(sought));
   if (folder) return newest.filter((one) => one.folder === folder);
   return newest.slice(0, RECENT_SHOWN);

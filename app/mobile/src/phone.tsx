@@ -105,11 +105,16 @@ export const PhoneProvider = ({ children }: { children: ReactNode }) => {
       void sync();
     };
     const gone = () => setOffline(true);
+    const shown = () => {
+      if (document.visibilityState === "visible") void sync();
+    };
     window.addEventListener("online", back);
     window.addEventListener("offline", gone);
+    document.addEventListener("visibilitychange", shown);
     return () => {
       window.removeEventListener("online", back);
       window.removeEventListener("offline", gone);
+      document.removeEventListener("visibilitychange", shown);
       clearTimeout(soon.current);
       clearTimeout(fades.current);
     };

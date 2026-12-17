@@ -155,13 +155,16 @@ export const Reading = ({ nav, id }: { nav: Nav; id: string }) => {
   const { set } = loaded;
   const now = new Date();
 
-  const here = (kept: Attached) => {
-    if (!doc) return;
-    set({
-      ...doc,
-      attachments: doc.attachments.map((one) => (one.reference === kept.reference ? kept : one)),
-    });
-  };
+  const here = (kept: Attached) =>
+    set(
+      (one) =>
+        one && {
+          ...one,
+          attachments: one.attachments.map((each) =>
+            each.reference === kept.reference ? kept : each,
+          ),
+        },
+    );
 
   return (
     <>
