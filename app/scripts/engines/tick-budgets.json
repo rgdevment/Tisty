@@ -31,13 +31,13 @@
   "runners": {
     "ubuntu24": {
       "Chromium": {
-        "click to the row painted done": 115.2,
-        "click to the sound": 1.7,
-        "ms React draws for a tick": 231.4
+        "click to the row painted done": 113.6,
+        "click to the sound": 2.2,
+        "ms React draws for a tick": 213.3
       },
       "WebKit": {
-        "click to the row painted done": 108,
-        "click to the sound": 6,
+        "click to the row painted done": 89,
+        "click to the sound": 5,
         "ms React draws for a tick": 132
       }
     }
