@@ -60,6 +60,53 @@ vi.mock("../ui/TaskList", async (actual) => {
   };
 });
 
+// Each part of the window is timed apart, to see which one a change costs.
+const areas = vi.hoisted(() => {
+  const ms: Record<string, number> = {};
+  const apart = async (id: string, actual: () => Promise<unknown>) => {
+    const { Profiler: Timed, createElement } = await import("react");
+    const Real = ((await actual()) as { default: React.ComponentType<object> }).default;
+    return {
+      default: (props: object) =>
+        createElement(
+          Timed,
+          {
+            id,
+            onRender: (_: string, __: string, took: number) => {
+              ms[id] = (ms[id] ?? 0) + took;
+            },
+          },
+          createElement(Real, props),
+        ),
+    };
+  };
+  return { ms, apart };
+});
+vi.mock("../ui/Sidebar", (actual) => areas.apart("sidebar", actual));
+vi.mock("../ui/Stage", (actual) => areas.apart("stage", actual));
+vi.mock("../ui/Layers", (actual) => areas.apart("layers", actual));
+vi.mock("../ui/Margins", (actual) => areas.apart("margins", actual));
+
+const papers = (count: number) => ({
+  folders: Array.from({ length: 20 }, (_, at) => ({
+    id: `F${at}`,
+    name: `folder ${at}`,
+    parent: null,
+    icon: null,
+    holds: count / 20,
+    archived: false,
+    away: false,
+  })),
+  docs: Array.from({ length: count }, (_, at) => ({
+    id: `D${at}`,
+    file: `d${at}.md`,
+    title: `document ${at}`,
+    folder: `F${at % 20}`,
+    archived: false,
+    away: false,
+  })),
+});
+
 const many = (count: number): Task[] =>
   Array.from({ length: count }, (_, at) => ({
     id: `T${String(at).padStart(5, "0")}`,
@@ -102,7 +149,7 @@ const seed = (count: number) => {
       case "settle_in":
         return Promise.resolve({ ran: false, brought: false, agrees: true });
       case "docs":
-        return Promise.resolve({ folders: [], docs: [] });
+        return Promise.resolve(papers(400));
       case "sync_state":
         return Promise.resolve({ asked: true });
       case "snapshot":
@@ -124,10 +171,11 @@ interface Tally {
   commits: number;
   ms: number;
   lists: number;
+  areas: Record<string, number>;
 }
 
 const measured = () => {
-  const tally: Tally = { commits: 0, ms: 0, lists: 0 };
+  const tally: Tally = { commits: 0, ms: 0, lists: 0, areas: {} };
   const onRender: ProfilerOnRenderCallback = (_id, _phase, actual) => {
     tally.commits += 1;
     tally.ms += actual;
@@ -136,8 +184,14 @@ const measured = () => {
     tally.commits = 0;
     tally.ms = 0;
     lists.drawn = 0;
+    for (const id of Object.keys(areas.ms)) delete areas.ms[id];
   };
-  const read = (): Tally => ({ ...tally, ms: Math.round(tally.ms), lists: lists.drawn });
+  const read = (): Tally => ({
+    ...tally,
+    ms: Math.round(tally.ms),
+    lists: lists.drawn,
+    areas: Object.fromEntries(Object.entries(areas.ms).map(([id, ms]) => [id, Math.round(ms)])),
+  });
   return { onRender, reset, read };
 };
 
