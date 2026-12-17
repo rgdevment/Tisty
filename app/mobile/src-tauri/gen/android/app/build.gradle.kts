@@ -14,8 +14,23 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// The release workflow hands the upload key through these; without all four the release stays unsigned.
+val uploadKey: Map<String, String>? = listOf(
+    "TISTY_UPLOAD_KEYSTORE", "TISTY_UPLOAD_STORE_PASSWORD", "TISTY_UPLOAD_KEY_ALIAS", "TISTY_UPLOAD_KEY_PASSWORD"
+).associateWith { System.getenv(it).orEmpty() }.takeIf { key -> key.values.all { it.isNotEmpty() } }
+
 android {
     compileSdk = 37
+    signingConfigs {
+        uploadKey?.let { key ->
+            create("upload") {
+                storeFile = file(key.getValue("TISTY_UPLOAD_KEYSTORE"))
+                storePassword = key.getValue("TISTY_UPLOAD_STORE_PASSWORD")
+                keyAlias = key.getValue("TISTY_UPLOAD_KEY_ALIAS")
+                keyPassword = key.getValue("TISTY_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
     namespace = "dev.rgdevment.tisty"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
@@ -39,6 +54,7 @@ android {
             }
         }
         getByName("release") {
+            uploadKey?.let { signingConfig = signingConfigs.getByName("upload") }
             ndk {
                 abiFilters += listOf("arm64-v8a")
             }
