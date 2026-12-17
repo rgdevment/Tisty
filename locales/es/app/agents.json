@@ -826,5 +826,6 @@
   "agentDraftWhomUnfit": "Ese «Para quién» no sirve para este tipo de archivo.",
   "agentDraftNoYes": "Este equipo todavía no dio el sí a Agentes. Dalo en Configuración › Agentes para aprobar.",
   "agentDraftTaken": "Ya hay un documento con ese destino: «{{name}}». Pídele al agente que proponga el cambio sobre él, o elige otro «Para quién».",
-  "agentDraftForeign": "En este equipo ya existe {{name}}, y Tisty nunca lo trajo. Tráelo a Agentes primero, o elige otro «Para quién»."
+  "agentDraftForeign": "En este equipo ya existe {{name}}, y Tisty nunca lo trajo. Tráelo a Agentes primero, o elige otro «Para quién».",
+  "agentProposalRetimed": "También cambia cuándo corre, con qué herramientas, para qué agentes o su tiempo máximo. Antes y después:"
 }

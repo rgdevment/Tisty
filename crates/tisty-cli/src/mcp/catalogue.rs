@@ -552,8 +552,9 @@ reaches those files: you propose, and the person approves in the window. Say so;
 
 What you can do, as the person asks:
 - **Change what exists:** `doc_edit` on that document (`rewrite` with `print`, `patch`, or \
-`append`) keeps your text apart as a proposal; a later write stacks on it. On a hook only the \
-lines inside its code block are proposed. Codex and Gemini read one rules file each, and a memory \
+`append`) keeps your text apart as a proposal; a later write stacks on it. On a hook you \
+propose its script and, when asked, its `hook-event`, `hook-tools`, `hook-timeout` and \
+`hook-agents` lines; approving never registers it. Codex and Gemini read one rules file each, and a memory \
 Tisty writes is one file per assistant and computer: add to those this way.
 - **Make something new** the assistant reads beside what it has: `doc_create` with `agent` and \
 `body`, the file's text. `kind` rule (one assistant on this computer: claude reads \

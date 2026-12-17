@@ -826,5 +826,6 @@
   "agentDraftWhomUnfit": "That “For whom” does not fit this kind of file.",
   "agentDraftNoYes": "This computer has not said yes to Agents yet. Say it in Settings › Agents to approve.",
   "agentDraftTaken": "A document already has that place: “{{name}}”. Ask the agent to propose its change on it, or choose another “For whom”.",
-  "agentDraftForeign": "{{name}} already exists on this computer, and Tisty never brought it in. Bring it into Agents first, or choose another “For whom”."
+  "agentDraftForeign": "{{name}} already exists on this computer, and Tisty never brought it in. Bring it into Agents first, or choose another “For whom”.",
+  "agentProposalRetimed": "It also changes when it runs, with which tools, for which agents or its time limit. Before and after:"
 }

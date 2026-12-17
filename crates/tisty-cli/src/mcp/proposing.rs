@@ -133,13 +133,7 @@ pub(super) fn proposed(
         )));
     }
     let proposal = mended.text;
-    agents::proposable(&asked.approved, &proposal).map_err(|why| {
-        let why = match (why, is_hook(&asked.approved)) {
-            (Unfit::Retargeted, true) => Unfit::HookFront,
-            _ => why,
-        };
-        unfit(&asked.named, why)
-    })?;
+    agents::proposable(&asked.approved, &proposal).map_err(|why| unfit(&asked.named, why))?;
     let print = tisty_core::docs::print_of_text(&proposal);
     let said = match (proposal == asked.approved, asked.pending) {
         (true, Some(waiting)) => Some(Proposal {
@@ -345,10 +339,16 @@ fn unfit(named: &str, why: Unfit) -> Refused {
             "Keep the fence lines as they are and propose again.",
         ),
         Unfit::HookFront => (
-            "is a hook: when it runs, for which assistants, its timeout and every line outside \
+            "is a hook: its `agent:` line, its title and every line outside its trigger and \
              its script are the person's alone",
-            "Propose only the lines inside its code block, by `rewrite` or `patch`, and tell the \
-             person what you would change in the rest.",
+            "Propose the script inside its code block and, if you must, its `hook-event`, \
+             `hook-tools`, `hook-timeout` or `hook-agents` lines, by `rewrite` or `patch`.",
+        ),
+        Unfit::HookTrigger => (
+            "would get a trigger no hook can run with",
+            "`hook-event` is start, prompt, before-tool, after-tool or stop; `hook-tools` is any, \
+             or shell, write or mcp on before-tool and after-tool; `hook-timeout` 1 to 600 \
+             seconds; `hook-agents` a list of the assistants it runs for. Fix them and propose again.",
         ),
         Unfit::HookLines => (
             "is a hook, whose script stays within 400 lines so the person can read all of it \

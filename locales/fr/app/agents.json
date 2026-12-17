@@ -826,5 +826,6 @@
   "agentDraftWhomUnfit": "Ce « Pour qui » ne convient pas à ce type de fichier.",
   "agentDraftNoYes": "Cet ordinateur n’a pas encore dit oui à Agents. Dites-le dans Réglages › Agents pour approuver.",
   "agentDraftTaken": "Un document occupe déjà cette place : « {{name}} ». Demandez à l’agent de proposer sa modification dessus, ou choisissez un autre « Pour qui ».",
-  "agentDraftForeign": "{{name}} existe déjà sur cet ordinateur, et Tisty ne l’a jamais importé. Importez-le d’abord dans Agents, ou choisissez un autre « Pour qui »."
+  "agentDraftForeign": "{{name}} existe déjà sur cet ordinateur, et Tisty ne l’a jamais importé. Importez-le d’abord dans Agents, ou choisissez un autre « Pour qui ».",
+  "agentProposalRetimed": "Elle change aussi quand il s’exécute, avec quels outils, pour quels agents ou son délai. Avant et après :"
 }

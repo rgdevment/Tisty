@@ -203,7 +203,7 @@ fn taken(state: &State, making: Making, file: &str) -> Refused {
              `doc_edit` (`mode: \"append\"`), which waits for the person as a proposal."
         ),
         Making::Hook => format!(
-            "A hook named so is already {named}: propose your change to its script with \
+            "A hook named so is already {named}: propose your change to its script or trigger with \
              `doc_edit` on it, or pick another name."
         ),
         Making::Rule | Making::Skill => format!(

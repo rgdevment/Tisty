@@ -80,6 +80,8 @@ export interface Proposal {
   readonly against: "registered" | "approved" | null;
   /** On a hook, the script signals the proposal adds over what it is compared against; never a clean bill. */
   readonly signals: readonly Signal[];
+  /** On a hook whose trigger the proposal changes: its front lines before and after. */
+  readonly retimed?: readonly [string, string] | null;
 }
 
 export type Hand = "here" | "elsewhere" | "agent" | "earlier" | "outside";

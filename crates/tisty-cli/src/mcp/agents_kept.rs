@@ -53,7 +53,7 @@ pub(super) fn folder_left_out(
 
 const PROPOSE: &str = "To change its text, propose it with `doc_edit`: `mode: \"rewrite\"` with \
                        `print` and full `content`, `mode: \"patch\"`, or `mode: \"append\"` at \
-                       its end (on a hook, only `rewrite` or `patch` inside its code block), and \
+                       its end (on a hook, `rewrite` or `patch` of its script or its trigger lines), and \
                        nothing else with them. The person approves or discards it \
                        on the document's card.";
 const TELL: &str = "To make a new rule, skill, hook or memory there, propose it with `doc_create` \
