@@ -9,6 +9,7 @@ import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
 import { saidPlainly } from "./refusal";
+import { useTongue } from "./speaking";
 import AgentsDropping from "./ui/AgentsDropping";
 import AgentsKeeper from "./ui/AgentsKeeper";
 import { WEEK } from "./ui/Ahead";
@@ -32,8 +33,14 @@ import WindowChrome from "./ui/WindowChrome";
 import { TextSizeKeys } from "./ui/wholeKeys";
 import { useWindow } from "./windowing";
 
+// Words are read from the language at hand, not from props, so memoized drawing is drawn anew when it changes.
 export default function App() {
   const held = useWindow();
+  const tongue = useTongue();
+  return <Drawn key={tongue} held={held} />;
+}
+
+function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const kept = useBreadth();
   const focused = useFocused();
   const filled = useFilled();
