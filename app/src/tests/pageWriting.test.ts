@@ -1857,6 +1857,18 @@ describe("a collapsible written on the page", () => {
         `<p data-at="${13 + name.length}-${14 + name.length}"><span data-src="${13 + name.length}-${14 + name.length}">x</span></p></details>`,
     );
 
+  it("leaves the fold with Enter on a blank last line, keeping one blank line before its closer", () => {
+    const body = ":::details R\n\nx\n\n\n\n:::\n";
+    const said = writer(body);
+    pageOf(
+      '<details data-at="0-26" open><summary>R</summary><p data-at="14-15"><span data-src="14-15">x</span></p></details>',
+    );
+    writing?.drawn();
+    writing?.placeAt(body.indexOf("\n\n\n:::") + 2);
+    asked("insertParagraph");
+    expect(said[said.length - 1]).toBe(":::details R\n\nx\n\n:::\n");
+  });
+
   it("writes its name in the summary, letter after letter across each redraw", () => {
     const said = writer(FOLD);
     drawnFold("");

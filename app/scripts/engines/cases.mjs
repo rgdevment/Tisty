@@ -158,6 +158,8 @@ const MID_CODE = "# Código\n\nPalabras aquí\n\n```js\na * b\nc\n```\n\nDespué
 
 const STEPS_UNDER_A_LIST = "# Título\n\nUn párrafo.\n\n- uno\n- dos\n\n- [ ] casilla uno\n- [ ] casilla dos\n";
 
+const LAST_FOLD = "# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n";
+
 const TWO_PARAGRAPHS = "# Líneas\n\nUno dos\n\nTres cuatro\n";
 
 const TWO_BOLD_PARAGRAPHS = "# Líneas\n\n**Uno dos**\n\n**Tres cuatro**\n";
@@ -3337,6 +3339,50 @@ export const CASES = [
     was: "",
     now: "",
   },
+  {
+    name: "downOnTheLastLineOfAFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await press("ArrowDown");
+      await caretOutOf(frame, "details");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "enterTwiceOnTheLastLineOfAFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await typed("Fuera");
+      await press("Enter", 2);
+      await typed("Afuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentroFuera\n\n:::\n\nAfuera\n?$/,
+  },
+  {
+    name: "enterThenDownInAFoldAtTheEndLeavesNoBlankLineInIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await press("Enter");
+      await press("ArrowDown");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "downOnTheNameOfAShutFoldAtTheEndLeavesIt",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame }) => {
+      await clickAt("Repro");
+      await caretInWords(frame, "Resumen", 7);
+      await press("ArrowDown");
+      await typed("Fuera");
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
 ];
 
 const shownChosen = async (frame, words) => {
@@ -3348,6 +3394,21 @@ const shownChosen = async (frame, words) => {
   );
   const wanted = words.join(" | ");
   if (shown.join(" | ") !== wanted) throw new Error(`the page shows ${JSON.stringify(shown)} chosen, not ${wanted}`);
+};
+
+const caretOutOf = async (frame, selector) => {
+  await drawnFirst(frame);
+  const inside = await frame.evaluate(
+    (said) => Boolean(getSelection().anchorNode?.parentElement?.closest(`.page ${said}`)),
+    selector,
+  );
+  if (inside) throw new Error(`the caret is still in ${selector}`);
+};
+
+const foldOpenedAt = async (frame, clickAt, words) => {
+  await drawnFirst(frame);
+  await foldsOpened(frame);
+  await clickAt(words);
 };
 
 const drawnWholeUnder = async (frame) => {
