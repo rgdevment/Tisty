@@ -75,7 +75,7 @@ export function deskOf(state: State, data: Snapshot) {
     hangIt,
     showing,
     held,
-    setHeld,
+    show,
     waiting,
     greet,
     leaving,
@@ -258,7 +258,7 @@ export function deskOf(state: State, data: Snapshot) {
     });
 
   const opening = (one: Task) => {
-    setHeld(one);
+    show(one);
     setSelected(one.id);
   };
 

@@ -154,10 +154,10 @@ export function useWindow() {
     reach,
     setError,
   });
-  const { held, setHeld, waiting } = useOpened(selected, data);
+  const { held, setHeld, show, waiting } = useOpened(selected, data, told);
   const asked = useRef(0);
   const answered = useRef(new Map<string, number>());
-  useCalledTasks({ setChosen, setHeld, setSelected });
+  useCalledTasks({ setChosen, setHeld: show, setSelected });
   const { waking, settleWaking } = useWakeOffer(data);
   const { alone, settleAlone } = useAloneOffer(data);
   useOnlyAlive(data?.lists, chosen, setChosen);
@@ -187,6 +187,7 @@ export function useWindow() {
     const turn = ++asked.current;
     work
       .then((one) => {
+        if (!one) return load();
         if ((answered.current.get(one.id) ?? 0) > turn) return load();
         answered.current.set(one.id, turn);
         const { print, asks } = place(one);
@@ -296,6 +297,7 @@ export function useWindow() {
     hush,
     held,
     setHeld,
+    show,
     waiting,
     dismiss,
     parcels,

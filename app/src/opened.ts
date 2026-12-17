@@ -7,58 +7,72 @@ interface Held {
   print?: string;
 }
 
-const KEPT = 8;
-
 // The task's own view reads it whole: the row the list holds only says when to ask for it again.
-export function useOpened(selected: string | undefined, data: Snapshot | null) {
-  const [held, setHeld] = useState<ReadonlyMap<string, Held>>(new Map());
+export function useOpened(
+  selected: string | undefined,
+  data: Snapshot | null,
+  fail: (problem: unknown) => void,
+) {
+  const [held, setHeld] = useState<Held | undefined>();
   const [failed, setFailed] = useState<string | undefined>();
-  const turns = useRef(new Map<string, number>());
-
-  const bump = useCallback((id: string) => {
-    const turn = (turns.current.get(id) ?? 0) + 1;
-    turns.current.set(id, turn);
-    return turn;
-  }, []);
+  const turn = useRef(0);
+  const chosen = useRef(selected);
+  chosen.current = selected;
+  const now = useRef(held);
+  now.current = held;
+  const seen = useRef<string | undefined>(undefined);
+  const told = useRef(fail);
+  told.current = fail;
 
   const put = useCallback((task: Task, print?: string) => {
-    setHeld((was) => {
-      const next = new Map(was);
-      next.delete(task.id);
-      next.set(task.id, { task, print });
-      for (const id of next.keys()) if (next.size > KEPT) next.delete(id);
-      return next;
-    });
+    turn.current += 1;
+    setHeld({ task, print });
   }, []);
 
   const hold = useCallback(
     (task: Task | Row | undefined, print?: string) => {
-      if (!task || "print" in task) return;
-      bump(task.id);
-      put(task, print);
+      if (task && !("print" in task) && task.id === chosen.current) put(task, print);
     },
-    [bump, put],
+    [put],
   );
 
-  const mine = selected ? held.get(selected) : undefined;
+  const show = useCallback(
+    (task: Task | Row) => {
+      if (!("print" in task)) put(task);
+    },
+    [put],
+  );
+
   const print = selected ? rowIn(data, selected)?.print : undefined;
-  const stale = selected !== undefined && (!mine || (print !== undefined && mine.print !== print));
 
   useEffect(() => {
-    if (!stale || !selected) return;
-    const began = bump(selected);
+    if (!selected) {
+      seen.current = undefined;
+      return;
+    }
+    const fresh = seen.current !== selected;
+    seen.current = selected;
+    const mine = now.current?.task.id === selected ? now.current : undefined;
+    if (!fresh && mine && (print === undefined || mine.print === print)) return;
+    const began = ++turn.current;
     setFailed(undefined);
     taskOf(selected)
       .then((task) => {
-        if (!task) return setFailed(selected);
-        if (turns.current.get(selected) === began) put(task, print);
+        if (!task) throw new Error("gone");
+        if (turn.current === began) setHeld({ task, print });
       })
-      .catch(() => setFailed(selected));
-  }, [stale, selected, print, bump, put]);
+      .catch((problem: unknown) => {
+        if (turn.current !== began) return;
+        setFailed(selected);
+        told.current(problem);
+      });
+  }, [selected, print]);
 
+  const mine = held?.task.id === selected ? held : undefined;
   return {
     held: mine?.task,
     setHeld: hold,
-    waiting: stale && !mine && failed !== selected,
+    show,
+    waiting: selected !== undefined && !mine && failed !== selected,
   };
 }
