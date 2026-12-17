@@ -80,3 +80,27 @@ fn a_fragment_after_the_query_is_not_read_into_the_code() {
     let heard = handed.heard(&format!("{BACK}?code=abc&state={state}#_=_"));
     assert_eq!(heard.unwrap().unwrap(), "abc");
 }
+
+#[test]
+fn an_address_that_only_starts_like_the_redirect_is_not_this_sign_ins_answer() {
+    let handed = begun();
+    let state = said(&handed.url, "state").unwrap();
+    assert!(
+        handed
+            .heard(&format!("{BACK}x?code=abc&state={state}"))
+            .is_none()
+    );
+    assert!(
+        handed
+            .heard(&format!("{BACK}#?code=abc&state={state}"))
+            .is_none()
+    );
+}
+
+#[test]
+fn a_state_hidden_in_the_fragment_is_not_read() {
+    let handed = begun();
+    let state = said(&handed.url, "state").unwrap();
+    let heard = handed.heard(&format!("{BACK}?code=abc#state={state}"));
+    assert!(matches!(heard, Some(Err(Hitch::Broke(_))) | None));
+}
