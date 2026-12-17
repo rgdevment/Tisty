@@ -38,7 +38,8 @@ fn stamped(store: &Path) -> Option<String> {
         }
         for entry in std::fs::read_dir(device.path()).ok()? {
             let entry = entry.ok()?;
-            let told = entry.metadata().ok()?;
+            // A listing lags a segment still held open for writing; a stat by path does not.
+            let told = std::fs::metadata(entry.path()).ok()?;
             let written = told.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
             if written + RACY > now {
                 return None;

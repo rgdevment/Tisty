@@ -214,3 +214,38 @@ fn a_segment_rewritten_with_the_same_length_and_a_new_time_is_read_again() {
     assert!(after.named.contains(&id("bbbb")));
     assert!(!after.named.contains(&id("aaaa")));
 }
+
+#[test]
+fn a_segment_grown_through_a_handle_still_open_is_read_again() {
+    use std::io::Write;
+
+    let dir = tempfile::tempdir().unwrap();
+    let scratch = tempfile::tempdir().unwrap();
+    join(dir.path(), "uno", "uno");
+    join(dir.path(), "uno", "dos");
+    aged(dir.path(), 30);
+    let before = same_as_fresh(dir.path());
+    assert!(before.may_write(&id("dos")));
+
+    // The very line the store writes for the removal, taken from a scratch copy.
+    let target = segment_of(dir.path(), "uno");
+    let name = target.file_name().unwrap();
+    std::fs::create_dir(scratch.path().join("uno")).unwrap();
+    std::fs::copy(&target, scratch.path().join("uno").join(name)).unwrap();
+    remove(scratch.path(), "uno", "dos");
+    let grown = std::fs::read(segment_of(scratch.path(), "uno")).unwrap();
+    let old = std::fs::read(&target).unwrap();
+    assert!(grown.starts_with(&old) && grown.len() > old.len());
+
+    let mut held = std::fs::File::options().append(true).open(&target).unwrap();
+    held.write_all(&grown[old.len()..]).unwrap();
+    held.flush().unwrap();
+    held.set_modified(SystemTime::now() - Duration::from_secs(20))
+        .unwrap();
+
+    let after = same_as_fresh(dir.path());
+    assert_ne!(before, after);
+    assert!(after.was_removed(&id("dos")));
+    assert!(!after.may_write(&id("dos")));
+    drop(held);
+}
