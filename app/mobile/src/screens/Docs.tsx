@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { call, type Folder, type Paper } from "../bridge";
-import { Clip, DocTab, FolderIcon, Lens } from "../icons";
+import { DocTab, FolderIcon, Lens } from "../icons";
 import type { Nav } from "../nav";
 import { usePhone } from "../phone";
 import { hueOf, useLoaded } from "../tasks";
@@ -90,7 +90,7 @@ export const Docs = ({ nav }: { nav: Nav }) => {
                   aria-pressed={folder === one.id}
                   onClick={() => setFolder(folder === one.id ? null : one.id)}
                 >
-                  <span style={{ color: hueOf(one.color) }}>
+                  <span style={{ color: hueOf(one.color ?? undefined) }}>
                     <FolderIcon size={22} />
                   </span>
                   <span className="folder-line">
@@ -123,12 +123,6 @@ export const Docs = ({ nav }: { nav: Nav }) => {
                       .join(" · ")}
                   </span>
                 </span>
-                {one.attachments > 0 && (
-                  <span className="clip">
-                    <Clip size={14} />
-                    {one.attachments}
-                  </span>
-                )}
               </button>
             ))}
             {searching && shown.length === 0 && (

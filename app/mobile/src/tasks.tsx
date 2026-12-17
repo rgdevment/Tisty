@@ -65,7 +65,7 @@ export const useTicking = (changed: (task: Task) => void) => {
             undo: async () => {
               phone.tell(null);
               try {
-                changed(await call("phone_undo", { id: task.id }));
+                changed(await call("phone_reopen", { id: task.id }));
                 phone.wrote();
               } catch (thrown) {
                 phone.tell({ text: t("mobileRefusal", refusalOf(thrown).code) });

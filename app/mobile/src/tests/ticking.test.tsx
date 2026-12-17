@@ -18,7 +18,7 @@ describe("Undo", () => {
     process.on("unhandledRejection", noted);
     const sim = simulate({ pace: 0 });
     const bridge = ((name, args) =>
-      name === "phone_undo"
+      name === "phone_reopen"
         ? Promise.reject({ code: "noSuchTask", name: "t4" })
         : sim.bridge(name, args)) as Bridge;
     use(bridge);
