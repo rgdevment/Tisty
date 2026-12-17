@@ -65,38 +65,22 @@ async fn phone_read(phone: Held<'_>, id: String) -> Result<String, String> {
     away(&phone, move |phone| phone.read(&id)).await
 }
 
-#[cfg(debug_assertions)]
-fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
-    tauri::generate_handler![
-        phone_standing,
-        phone_connect,
-        phone_round,
-        phone_trust,
-        phone_tasks,
-        phone_docs,
-        phone_read,
-    ]
-}
-
-#[cfg(not(debug_assertions))]
-fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
-    tauri::generate_handler![
-        phone_standing,
-        phone_connect,
-        phone_round,
-        phone_tasks,
-        phone_docs,
-        phone_read,
-    ]
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     platform::started();
     let built = tauri::Builder::default()
         .plugin(platform::plugin())
         .manage(Arc::new(Phone::new()))
-        .invoke_handler(commands())
+        .invoke_handler(tauri::generate_handler![
+            phone_standing,
+            phone_connect,
+            phone_round,
+            #[cfg(debug_assertions)]
+            phone_trust,
+            phone_tasks,
+            phone_docs,
+            phone_read,
+        ])
         .run(tauri::generate_context!());
     if let Err(e) = built {
         log::error!("the phone's shell did not start: {e}");
