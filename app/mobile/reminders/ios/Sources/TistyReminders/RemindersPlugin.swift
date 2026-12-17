@@ -210,7 +210,11 @@ final class Taps: NSObject, UNUserNotificationCenterDelegate {
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    var shown: UNNotificationPresentationOptions = [.banner, .list]
+    // The app needs iOS 15, but a plain cargo build compiles this at Tauri's floor, iOS 13.
+    var shown: UNNotificationPresentationOptions = [.alert]
+    if #available(iOS 14.0, *) {
+      shown = [.banner, .list]
+    }
     if notification.request.content.sound != nil {
       shown.insert(.sound)
     }
