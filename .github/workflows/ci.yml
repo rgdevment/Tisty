@@ -255,6 +255,30 @@ jobs:
       - run: cargo check -p tisty-mobile --target aarch64-apple-ios-sim
       - run: cargo check -p tisty-mobile --target aarch64-apple-ios
 
+  # The same shell for the iPhone and its simulator: the crates take the phone's branch there too, not Linux's.
+  crates-on-ios:
+    name: check / ios
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: crates-on-ios
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The page is the window job's to build and test: the shell's context only needs its folder here.
+      - run: mkdir -p app/mobile/dist
+      - run: cargo check -p tisty-mobile --target aarch64-apple-ios-sim
+      - run: cargo check -p tisty-mobile --target aarch64-apple-ios
+
   # The phone's shell built as Tauri builds it, Kotlin and Gradle included, for arm64 alone.
   apk-on-android:
     name: build / android arm64 apk
