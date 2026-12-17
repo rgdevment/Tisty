@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Profiler, type ProfilerOnRenderCallback } from "react";
+import React, { Profiler, type ProfilerOnRenderCallback } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import type { Snapshot, Task } from "../core";
@@ -11,10 +11,11 @@ const ipc = vi.hoisted(() => ({
   asked: [] as string[],
 }));
 
+// Each answer comes on a later turn, as from the core, so what a change sets off is not drawn in one batch.
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.asked.push(cmd);
-    return ipc.answer(cmd, args ?? {});
+    return new Promise((done) => setTimeout(done, 0)).then(() => ipc.answer(cmd, args ?? {}));
   },
 }));
 
@@ -49,7 +50,17 @@ vi.mock("@tauri-apps/api/window", () => ({
 }));
 
 // The list is counted from outside, so the same count reads the same before and after its insides change.
-const lists = vi.hoisted(() => ({ drawn: 0 }));
+const lists = vi.hoisted(() => ({ drawn: 0, rows: 0 }));
+vi.mock("../ui/Spoke", async (actual) => {
+  const real = await actual<typeof import("../ui/Spoke")>();
+  return {
+    ...real,
+    spokenLabel: (task: Task) => {
+      lists.rows += 1;
+      return real.spokenLabel(task);
+    },
+  };
+});
 vi.mock("../ui/TaskList", async (actual) => {
   const real = (await actual<typeof import("../ui/TaskList")>()).default;
   return {
@@ -154,6 +165,8 @@ const seed = (count: number) => {
         return Promise.resolve({ asked: true });
       case "snapshot":
         return Promise.resolve(structuredClone(shot()));
+      case "task_story":
+        return Promise.resolve({ id: String(args.id ?? ""), pages: [] });
       case "owed":
       case "docs_with_task":
       case "let_go":
@@ -171,11 +184,12 @@ interface Tally {
   commits: number;
   ms: number;
   lists: number;
+  rows: number;
   areas: Record<string, number>;
 }
 
 const measured = () => {
-  const tally: Tally = { commits: 0, ms: 0, lists: 0, areas: {} };
+  const tally: Tally = { commits: 0, ms: 0, lists: 0, rows: 0, areas: {} };
   const onRender: ProfilerOnRenderCallback = (_id, _phase, actual) => {
     tally.commits += 1;
     tally.ms += actual;
@@ -184,12 +198,14 @@ const measured = () => {
     tally.commits = 0;
     tally.ms = 0;
     lists.drawn = 0;
+    lists.rows = 0;
     for (const id of Object.keys(areas.ms)) delete areas.ms[id];
   };
   const read = (): Tally => ({
     ...tally,
     ms: Math.round(tally.ms),
     lists: lists.drawn,
+    rows: lists.rows,
     areas: Object.fromEntries(Object.entries(areas.ms).map(([id, ms]) => [id, Math.round(ms)])),
   });
   return { onRender, reset, read };
@@ -197,8 +213,8 @@ const measured = () => {
 
 // The middle of the rounds, so one slow garbage collection does not speak for the rest.
 const middle = (all: Tally[]) => {
-  const ms = all.map((one) => one.ms).sort((a, b) => a - b);
-  return { ...all[0], ms: ms[Math.floor(ms.length / 2)], each: all.map((one) => one.ms) };
+  const sorted = [...all].sort((one, other) => one.ms - other.ms);
+  return { ...sorted[Math.floor(sorted.length / 2)], each: all.map((one) => one.ms) };
 };
 
 const quiet = async () => {
@@ -210,7 +226,20 @@ const quiet = async () => {
   }
 };
 
+// Development React keeps a stack for each element until ten thousand a second, so a side that draws
+// more passes the cap and draws the rest cheaply. Both sides keep none, and the time is the drawing's.
+const stacksOff = () => {
+  const inside = (React as unknown as Record<string, Record<string, unknown>>)
+    .__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+  Object.defineProperty(inside, "recentlyCreatedOwnerStacks", {
+    configurable: true,
+    get: () => 1e9,
+    set: () => {},
+  });
+};
+
 const opened = async (count: number) => {
+  stacksOff();
   seed(count);
   const meter = measured();
   render(
@@ -246,6 +275,13 @@ const refreshed = async (meter: ReturnType<typeof measured>, at: number) => {
   return meter.read();
 };
 
+const selected = async (meter: ReturnType<typeof measured>, at: number) => {
+  meter.reset();
+  fireEvent.click(screen.getByText(`task number ${at}`));
+  await quiet();
+  return meter.read();
+};
+
 const walked = async (meter: ReturnType<typeof measured>, at: number) => {
   const first = screen.getByText(`task number ${at}`).closest<HTMLElement>("[data-row]");
   if (!first) throw new Error("no row");
@@ -267,18 +303,26 @@ describe("what one change costs the window", () => {
   it.runIf(process.env.TISTY_MEASURE)(
     "prints the cost of a tick, a refresh and a step of the focus with a thousand tasks",
     async () => {
-      const meter = await opened(1000);
-      const rounds = [21, 22, 23, 24, 25];
+      const meter = await opened(Number(process.env.TISTY_MEASURE_TASKS ?? 1000));
+      const mounted = document.querySelectorAll("[data-row][data-task]").length;
+      const rounds = [1, 2, 3, 4, 5];
       const tick: Tally[] = [];
       const refresh: Tally[] = [];
       const step: Tally[] = [];
-      for (const at of rounds) tick.push(await ticked(meter, at));
+      const select: Tally[] = [];
+      for (const at of rounds) step.push(await walked(meter, at));
+      for (const at of rounds) tick.push(await ticked(meter, at + 5));
       for (const at of rounds) refresh.push(await refreshed(meter, at + 10));
-      for (const at of rounds) step.push(await walked(meter, at + 20));
+      for (const at of rounds) select.push(await selected(meter, at + 15));
+      const said = {
+        mounted,
+        tick: middle(tick),
+        refresh: middle(refresh),
+        step: middle(step),
+        select: middle(select),
+      };
       // biome-ignore lint/suspicious/noConsole: the numbers are what this run is for.
-      console.log(
-        JSON.stringify({ tick: middle(tick), refresh: middle(refresh), step: middle(step) }),
-      );
+      console.log(JSON.stringify(said));
     },
     120000,
   );
