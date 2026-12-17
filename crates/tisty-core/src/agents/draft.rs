@@ -217,7 +217,10 @@ fn text_fits(making: Making, one: &crate::event::DraftFile) -> Result<(), Undraf
     }
     let code = making == Making::Hook || (making == Making::Skill && !markdown(&one.path));
     let hidden = match code {
-        true => one.text.chars().any(super::proposal::hides),
+        true => one
+            .text
+            .lines()
+            .any(|line| line.chars().any(super::proposal::hides)),
         false => one
             .text
             .chars()
