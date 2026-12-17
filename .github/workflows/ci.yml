@@ -260,7 +260,7 @@ jobs:
         with:
           name: tisty-android-arm64-debug
           path: app/mobile/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
-          retention-days: 7
+          retention-days: 3
 
   tests:
     name: tests
