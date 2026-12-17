@@ -12,7 +12,7 @@ const PLUGIN_CLASS: &str = "KeystorePlugin";
 const LOST: &str = "lost";
 
 static KEYSTORE: OnceLock<PluginHandle<Wry>> = OnceLock::new();
-static VERIFIER: OnceLock<Result<(), String>> = OnceLock::new();
+static VERIFIER: OnceLock<()> = OnceLock::new();
 
 pub struct Folders {
     pub files: PathBuf,
@@ -56,7 +56,6 @@ fn keystore() -> Result<&'static PluginHandle<Wry>, Hitch> {
 
 /// Asked off the main thread only: the plugin answers on it, so a call from there would wait on itself.
 pub fn folders() -> Result<Folders, String> {
-    verifier_ready()?;
     let said: Said = keystore()
         .map_err(|e| format!("{e:?}"))?
         .run_mobile_plugin("folders", ())
@@ -66,23 +65,23 @@ pub fn folders() -> Result<Folders, String> {
 }
 
 // Without it the first https request panics: the verifier asks Android's trust store through the app's context.
-fn verifier_ready() -> Result<(), String> {
-    VERIFIER
-        .get_or_init(|| {
-            let context = ndk_context::android_context();
-            #[allow(unsafe_code)]
-            // SAFETY: tao fills the context with the process's JavaVM and activity before any command runs.
-            let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) };
-            vm.attach_current_thread(|env| -> Result<(), jni::errors::Error> {
-                #[allow(unsafe_code)]
-                // SAFETY: the activity is a global reference that outlives the process's every thread.
-                let activity =
-                    unsafe { jni::objects::JObject::from_raw(env, context.context().cast()) };
-                rustls_platform_verifier::android::init_with_env(env, activity)
-            })
-            .map_err(|e| e.to_string())
-        })
-        .clone()
+pub fn reach_ready() -> Result<(), String> {
+    if VERIFIER.get().is_some() {
+        return Ok(());
+    }
+    let context = ndk_context::android_context();
+    #[allow(unsafe_code)]
+    // SAFETY: tao fills the context with the process's JavaVM and activity before any command runs.
+    let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) };
+    vm.attach_current_thread(|env| -> Result<(), jni::errors::Error> {
+        #[allow(unsafe_code)]
+        // SAFETY: the activity is a global reference that outlives the process's every thread.
+        let activity = unsafe { jni::objects::JObject::from_raw(env, context.context().cast()) };
+        rustls_platform_verifier::android::init_with_env(env, activity)
+    })
+    .map_err(|e| e.to_string())?;
+    let _ = VERIFIER.set(());
+    Ok(())
 }
 
 pub fn secrets(home: &Path, scope: &str) -> Result<Arc<dyn Secrets>, Hitch> {

@@ -43,8 +43,12 @@ async fn phone_round(phone: Held<'_>) -> Result<Settled, String> {
     away(&phone, Phone::round).await
 }
 
+// Trusts whatever key the log names, so only a debug build offers it.
 #[tauri::command]
 async fn phone_trust(phone: Held<'_>) -> Result<usize, String> {
+    if !cfg!(debug_assertions) {
+        return Err("only a debug build trusts every machine".to_string());
+    }
     away(&phone, Phone::trust_every_machine).await
 }
 

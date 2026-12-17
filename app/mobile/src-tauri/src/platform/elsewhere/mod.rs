@@ -21,6 +21,10 @@ pub fn folders() -> Result<Folders, String> {
     Err(ONLY_ON_A_PHONE.to_string())
 }
 
+pub fn reach_ready() -> Result<(), String> {
+    Err(ONLY_ON_A_PHONE.to_string())
+}
+
 pub fn secrets(_: &Path, _: &str) -> Result<Arc<dyn Secrets>, Hitch> {
     Err(Hitch::Broke(ONLY_ON_A_PHONE.into()))
 }

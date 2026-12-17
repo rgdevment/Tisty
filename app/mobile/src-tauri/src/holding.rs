@@ -1,6 +1,7 @@
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use tisty_carrier::{Reached, Tokens, Way};
+use tisty_carrier::{Hitch, Reached, Secrets, Tokens, Way};
 use tisty_core::Paths;
 use tisty_core::config::{CloudAt, Sync, WEBDAV};
 use tisty_core::witness;
@@ -27,6 +28,38 @@ pub struct Standing {
 pub struct Doc {
     pub id: String,
     pub title: Option<String>,
+}
+
+// The password is tried before it is kept, so a wrong one never takes the place of one that works.
+struct Unsaved(Mutex<BTreeMap<String, String>>);
+
+impl Unsaved {
+    fn holding(password: &str) -> Self {
+        Self(Mutex::new(BTreeMap::from([(
+            reaching::KEPT_AS.to_string(),
+            password.to_string(),
+        )])))
+    }
+
+    fn held(&self) -> MutexGuard<'_, BTreeMap<String, String>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl Secrets for Unsaved {
+    fn read(&self, key: &str) -> Result<Option<String>, Hitch> {
+        Ok(self.held().get(key).cloned())
+    }
+
+    fn write(&self, key: &str, value: &str) -> Result<(), Hitch> {
+        self.held().insert(key.to_string(), value.to_string());
+        Ok(())
+    }
+
+    fn forget(&self, key: &str) -> Result<(), Hitch> {
+        self.held().remove(key);
+        Ok(())
+    }
 }
 
 fn said(refusal: Refusal) -> String {
@@ -82,31 +115,39 @@ impl Phone {
 
     /// Kept only once the server took the password and showed it refuses a write over another copy.
     pub fn connect(&self, address: &str, user: &str, password: &str) -> Result<String, String> {
+        let _alone = self.rounding.lock().unwrap_or_else(PoisonError::into_inner);
         let dav = tisty_webdav::DavAt::under(address, user).map_err(|e| format!("{e:?}"))?;
         let at = CloudAt {
             provider: WEBDAV.to_string(),
             account: dav.account(),
             email: dav.shown(),
         };
+        let paths =
+            self.with(
+                |ledger| match tisty_carrier::cloud_of(ledger.config().sync.as_ref()) {
+                    Some(was) if !was.same_account(&at) => {
+                        Err("this phone already syncs with another cloud".to_string())
+                    }
+                    _ => Ok(ledger.paths().clone()),
+                },
+            )?;
+        crate::platform::reach_ready()?;
+        let trying = Tokens::new(
+            Arc::new(Unsaved::holding(password)),
+            Arc::new(tisty_webdav::Password),
+            reaching::KEPT_AS,
+            reaching::home_of(&paths, &at),
+        );
+        let guards = tisty_carrier::off::away(|| {
+            tisty_webdav::WebDav::new(Arc::new(trying), dav)?.guards_writes()
+        });
+        if !matches!(guards, Ok(true)) {
+            return Err(format!("the server does not guard its writes: {guards:?}"));
+        }
+        reaching::tokens_of(&paths, &at)
+            .and_then(|kept| kept.write(reaching::KEPT_AS, password))
+            .map_err(|e| format!("{e:?}"))?;
         self.with(|ledger| {
-            let paths = ledger.paths().clone();
-            let tokens = reaching::tokens_of(&paths, &at).map_err(|e| format!("{e:?}"))?;
-            tokens
-                .write(reaching::KEPT_AS, password)
-                .map_err(|e| format!("{e:?}"))?;
-            let held = Tokens::new(
-                tokens.clone(),
-                Arc::new(tisty_webdav::Password),
-                reaching::KEPT_AS,
-                reaching::home_of(&paths, &at),
-            );
-            let guards = tisty_carrier::off::away(|| {
-                tisty_webdav::WebDav::new(Arc::new(held), dav)?.guards_writes()
-            });
-            if !matches!(guards, Ok(true)) {
-                let _ = tokens.forget(reaching::KEPT_AS);
-                return Err(format!("the server does not guard its writes: {guards:?}"));
-            }
             ledger.config_mut().sync = Some(Sync::Cloud(at.clone()));
             ledger.config().save(&paths).map_err(|e| e.to_string())?;
             Ok(at.email.clone())
@@ -115,6 +156,7 @@ impl Phone {
 
     pub fn round(&self) -> Result<Settled, String> {
         let _alone = self.rounding.lock().unwrap_or_else(PoisonError::into_inner);
+        crate::platform::reach_ready()?;
         let (setting, home) = self.with(|ledger| {
             let paths = ledger.paths().clone();
             let at = tisty_carrier::cloud_of(ledger.config().sync.as_ref())
