@@ -434,7 +434,8 @@ export default function TaskList({
     const key = reveal ? live.current.drawn.find((row) => row.task === reveal)?.key : undefined;
     if (!key) return;
     pending.current.reveal = true;
-    live.current.bringNear(key);
+    // Scrolling from inside the commit would ask the virtualizer to draw while React still is.
+    queueMicrotask(() => live.current.bringNear(key));
   }, [reveal]);
 
   const line = (task: Task, at: string, nested = false): React.ReactNode => {
