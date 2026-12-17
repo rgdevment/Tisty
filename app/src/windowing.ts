@@ -20,6 +20,7 @@ import { DOC_ASIDE_FROM } from "./layout";
 import { useListening } from "./listening";
 import { useMarking } from "./marking";
 import { useOnly, useOnlyAlive, useWholesAlive } from "./only";
+import { useOpened } from "./opened";
 import { saidPlainly } from "./refusal";
 import { useCalledTasks, useWakeOffer } from "./reminding";
 import { asksShape, type ShapeChoice } from "./reshaping";
@@ -133,8 +134,6 @@ export function useWindow() {
     setLoss(gone);
   }, []);
 
-  const [held, setHeld] = useState<Task | undefined>();
-  const acted = useRef<string | null>(null);
   const overlays = useOverlays();
   const { setGreet, setStarring, setOffering, greeted, setLeaving } = overlays;
   const dismiss = useCallback(() => setCaptured(undefined), []);
@@ -150,12 +149,12 @@ export function useWindow() {
     cheer: setCheered,
   });
   const { reach, further } = useReach(chosen);
-  const { data, load, latest, settling, stuck, setStuck } = useSnapshot({
+  const { data, load, place, latest, settling, stuck, setStuck } = useSnapshot({
     seen,
     reach,
-    acted,
     setError,
   });
+  const { held, setHeld } = useOpened(selected, data);
   useCalledTasks({ setChosen, setHeld, setSelected });
   const { waking, settleWaking } = useWakeOffer(data);
   const { alone, settleAlone } = useAloneOffer(data);
@@ -184,8 +183,8 @@ export function useWindow() {
     setError(null);
     work
       .then((one) => {
-        setHeld(one);
-        acted.current = one?.id ?? null;
+        const { print, asks } = place(one);
+        setHeld(one, print);
         // A hit still shows in the search results it came from, so what came back replaces it
         // there too, or the detail would go on reading the copy from before.
         setFound((was) =>
@@ -193,7 +192,7 @@ export function useWindow() {
             ? { ...was, tasks: was.tasks.map((hit) => (hit.id === one.id ? one : hit)) }
             : was,
         );
-        load();
+        if (asks) load();
         carries.current?.changed();
       })
       .catch((e) => setError(saidPlainly(e)));
@@ -291,7 +290,6 @@ export function useWindow() {
     hush,
     held,
     setHeld,
-    acted,
     dismiss,
     parcels,
     asking,

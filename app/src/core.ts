@@ -167,10 +167,13 @@ export interface Habit {
   on?: string;
 }
 
+// A task as a list holds it: its description, notes, records and marks come only with the task itself.
+export type Row = Omit<Task, "description" | "log" | "records" | "marks"> & { print?: string };
+
 export interface Snapshot extends Dated {
-  tasks: Task[];
+  tasks: Row[];
   total: number;
-  soonest: Record<string, Task[]>;
+  soonest: Record<string, Row[]>;
   ahead: Coming[];
   routines: Habit[];
   lists: List[];

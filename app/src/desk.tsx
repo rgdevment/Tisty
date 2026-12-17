@@ -76,7 +76,6 @@ export function deskOf(state: State, data: Snapshot) {
     showing,
     held,
     setHeld,
-    acted,
     greet,
     leaving,
     torn,
@@ -88,14 +87,8 @@ export function deskOf(state: State, data: Snapshot) {
     act,
     dropping,
   } = state;
-  const fresh =
-    data.tasks.find((candidate) => candidate.id === selected) ??
-    found?.tasks.find((candidate) => candidate.id === selected) ??
-    data.ahead?.find((candidate) => candidate.task.id === selected)?.task ??
-    data.routines?.find((candidate) => candidate.task.id === selected)?.task;
-  const task = fresh ?? (held?.id === selected ? held : undefined) ?? undefined;
+  const task = held?.id === selected ? held : undefined;
   const open = task !== undefined;
-  if (fresh && fresh !== held && acted.current !== fresh.id) setHeld(fresh);
 
   const wanted = chosen.tags ?? [];
   const taggedDocs = wanted.length
