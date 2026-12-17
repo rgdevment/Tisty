@@ -33,7 +33,7 @@
   "mobileUnsynced": "Not syncing",
   "mobileNewer": "A newer version is out",
   "mobileSyncingLine": "Bringing what changed on your other devices",
-  "mobileRefusal": "That did not work: {{name}}",
+  "mobileFailed": "That couldn't be done. Try again in a moment.",
   "mobileUpdateTitle": "Tisty {{name}} is out",
   "mobileUpdateBody": "Your desktop already uses the new version, and until you update, this device does not sync. Meanwhile you can read and complete what you already have here.",
   "mobileThisDevice": "This device",

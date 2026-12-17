@@ -5,7 +5,7 @@ import type { Nav } from "../nav";
 import { usePhone } from "../phone";
 import { hueOf, useLoaded } from "../tasks";
 import { clock, daysFrom } from "../when";
-import { locale, t } from "../words";
+import { locale, plainly, t } from "../words";
 
 const RECENT_SHOWN = 20;
 
@@ -76,7 +76,7 @@ export const Docs = ({ nav }: { nav: Nav }) => {
       </header>
       <main className="scroll">
         {papers.failed && !papers.value && (
-          <p className="empty trouble">{t("mobileRefusal", papers.failed.code)}</p>
+          <p className="empty trouble">{plainly(papers.failed)}</p>
         )}
         {!searching && folders.length > 0 && (
           <section className="band">

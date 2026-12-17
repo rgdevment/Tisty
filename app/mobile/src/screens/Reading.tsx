@@ -6,7 +6,7 @@ import type { Nav } from "../nav";
 import { usePhone } from "../phone";
 import { useLoaded } from "../tasks";
 import { weighed } from "../when";
-import { locale, say, t } from "../words";
+import { locale, plainly, say, t } from "../words";
 import { editedSaid } from "./Docs";
 
 const isDark = (): boolean => document.documentElement.dataset.theme === "dark";
@@ -87,7 +87,7 @@ export const AttachmentRow = ({
     if (loading) return;
     if (one.here) {
       await call("phone_open", { reference: one.reference }).catch((thrown) =>
-        phone.tell({ text: t("mobileRefusal", refusalOf(thrown).code) }),
+        phone.tell({ text: plainly(refusalOf(thrown)) }),
       );
       return;
     }
@@ -172,9 +172,7 @@ export const Reading = ({ nav, id }: { nav: Nav; id: string }) => {
         </button>
         <span className="tag">{t("mobileReadOnly")}</span>
       </header>
-      {loaded.failed && !doc && (
-        <p className="empty trouble">{t("mobileRefusal", loaded.failed.code)}</p>
-      )}
+      {loaded.failed && !doc && <p className="empty trouble">{plainly(loaded.failed)}</p>}
       {doc && (
         <main className="reading">
           {(doc.place || doc.edited) && (

@@ -267,7 +267,7 @@ export const simulate = (options: Options = {}): Simulation => {
 
   const known = (id: string): Task => {
     const one = tasks.get(id);
-    if (!one) throw { code: "noSuchTask", name: id };
+    if (!one) throw { code: "notATaskId" };
     return one;
   };
 

@@ -3,7 +3,7 @@ import { call, type Reminding, type Standing, version } from "../bridge";
 import { CloudIcon } from "../icons";
 import { usePhone } from "../phone";
 import { clock } from "../when";
-import { locale, t, type Word } from "../words";
+import { locale, plainly, t, type Word } from "../words";
 
 type Look = { title: string; line: string; tone: "" | "warn" | "busy" };
 
@@ -84,9 +84,7 @@ export const Settings = () => {
               <span className="status-line">{look.line}</span>
             </span>
           </div>
-          {trouble && !offline && (
-            <p className="queued trouble">{t("mobileRefusal", trouble.name ?? trouble.code)}</p>
-          )}
+          {trouble && !offline && <p className="queued trouble">{plainly(trouble)}</p>}
           <button
             type="button"
             className="primary"

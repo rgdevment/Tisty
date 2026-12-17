@@ -33,7 +33,7 @@
   "mobileUnsynced": "Pas synchronisé",
   "mobileNewer": "Une version plus récente existe",
   "mobileSyncingLine": "Récupération de ce qui a changé sur tes autres appareils",
-  "mobileRefusal": "Ça n'a pas marché : {{name}}",
+  "mobileFailed": "Ça n'a pas pu se faire. Réessaie dans un instant.",
   "mobileUpdateTitle": "Tisty {{name}} est disponible",
   "mobileUpdateBody": "Ton ordinateur utilise déjà la nouvelle version et, tant que tu ne mets pas à jour, cet appareil ne se synchronise pas. En attendant, tu peux lire et terminer ce que tu as déjà ici.",
   "mobileThisDevice": "Cet appareil",

@@ -72,7 +72,7 @@ describe("the phone around a round", () => {
     const { user } = boot({ phone_round: () => settled({ refused: { code: "boom", name: "x" } }) });
     await inSettings(user);
 
-    expect(await screen.findByText(t("mobileRefusal", "x"))).toBeTruthy();
+    expect(await screen.findByText(t("mobileFailed"))).toBeTruthy();
     expect(screen.queryByText(t("mobileUpdateTitle", ""))).toBeNull();
     expect(screen.queryByText(t("mobileOfflineNote"))).toBeNull();
   });
