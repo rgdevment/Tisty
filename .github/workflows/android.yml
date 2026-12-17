@@ -8,6 +8,16 @@ on:
         description: Version to stamp, as the release resolved it.
         required: true
         type: string
+    # The caller passes them by name: an environment secret it does not pass reads empty here, with no error.
+    secrets:
+      ANDROID_KEYSTORE_B64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
   workflow_dispatch:
     inputs:
       version:
@@ -139,7 +149,8 @@ jobs:
           apk="${apks[0]}" aab="${aabs[0]}"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
 
-          badging=$("$tools/aapt2" dump badging "$apk" | head -1)
+          badging=$("$tools/aapt2" dump badging "$apk")
+          badging="${badging%%$'\n'*}"
           echo "$badging"
           grep -q "versionCode='$CODE'" <<< "$badging" || { echo "::error::the APK's versionCode is not $CODE"; exit 1; }
           grep -q "versionName='$VERSION'" <<< "$badging" || { echo "::error::the APK's versionName is not $VERSION"; exit 1; }
@@ -158,8 +169,10 @@ jobs:
           fi
 
           if [ "$SIGNED" = "true" ]; then
-            "$tools/apksigner" verify --print-certs "$apk" | grep 'SHA-256 digest' | head -1
-            jarsigner -verify "$aab" | grep -q '^jar verified' || { echo "::error::the AAB's signature does not verify"; exit 1; }
+            certs=$("$tools/apksigner" verify --print-certs "$apk") || { echo "::error::the APK's signature does not verify"; exit 1; }
+            grep -m1 'SHA-256 digest' <<< "$certs"
+            verified=$(jarsigner -verify "$aab") || true
+            grep -q '^jar verified' <<< "$verified" || { echo "::error::the AAB's signature does not verify"; exit 1; }
             state="signed with the upload key"
           else
             state="unsigned: the release environment holds no upload key"
