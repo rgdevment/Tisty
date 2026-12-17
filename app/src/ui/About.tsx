@@ -425,7 +425,7 @@ export default function About({
                     placeholder="https://"
                     value={source ?? build.ownSource ?? ""}
                     onChange={(e) => setSource(e.target.value)}
-                    className="min-w-0 flex-1 rounded-[8px] border border-line bg-transparent px-2 py-1 text-[12.5px]"
+                    className="min-w-0 flex-1 rounded-[10px] border border-line bg-transparent px-2 py-1 text-[12.5px]"
                   />
                   <button type="submit" className={mild}>
                     {t("ownSourceSave")}
