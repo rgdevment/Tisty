@@ -62,6 +62,8 @@ export interface Scanned {
   readonly until: number;
   /** What the computer shows for this phone while it asks to come in. */
   readonly name: string;
+  readonly offered: boolean;
+  readonly ready: boolean;
 }
 
 export interface Settled {
@@ -107,6 +109,7 @@ export interface Commands {
   phone_round: Command<Bare, Settled>;
   phone_scan: Command<{ said: string }, Scanned>;
   phone_join: Command<{ password: string }, null>;
+  phone_join_signed: Command<Bare, null>;
   phone_joined: Command<Bare, boolean>;
   phone_join_cancel: Command<Bare, null>;
   reminders_book: Command<Bare, number>;
