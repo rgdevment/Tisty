@@ -46,6 +46,22 @@ const SLOW_CORE_MS = 150;
 
 const MISSING_PICTURE = PIECES.replace("](mini.png)", "](missing.png)");
 
+const MAC_TABLE = "Mes\tVentas\tMargen\nEne\t10\t2\nFeb\t20\t3\n";
+const MAC_TAB = '<span class="Apple-tab-span" style="white-space:pre">\t</span>';
+const MAC_MADE_TABLE = {
+  "text/plain": "Mes\tVentas\tMargenEne\t10\t2Feb\t20\t3",
+  "text/html": [["Mes", "Ventas", "Margen"], ["Ene", "10", "2"], ["Feb", "20", "3"]]
+    .map((row) => `<div>${row.join(MAC_TAB)}</div>`)
+    .join("")
+    .concat('<br class="Apple-interchange-newline">'),
+};
+const MAC_MADE_OWN = {
+  "text/plain": "PegadoUn párrafo propio.",
+  "text/html": "<h2>Pegado</h2><p>Un párrafo <b>propio</b>.</p>",
+};
+
+const FENCED_INSIDE = "# Título md\n\n- item\n\n```js\nconsole.log(1)\n```\n\n$$x^2$$";
+
 const FORMULA_IN_WORDS = "# Fórmula\n\nAntes $x^2$ después\n";
 
 const KEPT_UNDER_AN_ITEM = {
@@ -385,6 +401,80 @@ const shutInPlace = Object.entries(IN_PLACE).flatMap(([shape, [asked, block]]) =
     want: `# Repro\n\nAntes.\n\n${block}\n\nSigue texto\n\nDespués.\n`,
   },
 ]);
+
+const TYPED_FENCES = {
+  Formula: ["math", "x^2 + y"],
+  Diagram: ["mermaid", "flowchart LR"],
+  Widget: ["widget", '<div class="grid"><b>Total</b> 3600000</div>'],
+  Code: ["js", "let a = 1;"],
+};
+const UNDER_A_TABLE = "# Finanzas\n\nResumen.\n\n| Mes | Monto |\n|---|---|\n| Mar | 2100000 |\n";
+
+const writtenInPlace = async (frame, body) => {
+  await drawnFirst(frame);
+  const held = await frame.evaluate(() => {
+    const area = document.activeElement;
+    return area?.matches?.(".in-place textarea") ? area.value : null;
+  });
+  if (held !== body) throw new Error(`the keys are not written in place: ${JSON.stringify(held)}`);
+};
+
+const fencesTyped = Object.entries(TYPED_FENCES).flatMap(([shape, [tongue, body]]) => {
+  const want = `# Finanzas\n\nResumen.\n\n\`\`\`${tongue}\n${body}\n\`\`\`\n\n| Mes | Monto |\n|---|---|\n| Mar | 2100000 |\n`;
+  const opened = async ({ clickAt, press, typed }) => {
+    await clickAt("Resumen.");
+    await press("Enter");
+    await typed(`\`\`\`${tongue}`);
+    await press("Enter");
+  };
+  return [
+    {
+      name: `${shape.toLowerCase()}FenceTypedKeepsEveryKeyInIt`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.typed(body);
+        if (tongue !== "js") await writtenInPlace(hands.frame, body);
+        await hands.press("Escape");
+      },
+      want,
+    },
+    {
+      name: `${shape.toLowerCase()}FenceTypedThenUndoneLeavesNoCodeOpen`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.typed(body);
+        await hands.press("Escape");
+        await hands.command("z");
+        await drawnFirst(hands.frame);
+        const open = await hands.frame.evaluate(() => Boolean(document.querySelector(".in-place textarea")));
+        if (open) throw new Error("an undo opened the block's code in place");
+      },
+      want: /^# Finanzas\n\nResumen\.\n\n/,
+    },
+    {
+      name: `${shape.toLowerCase()}FenceTypedAheadOfThePageKeepsEveryKeyInIt`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.busyTyped([], body);
+        await hands.press("Escape");
+      },
+      want,
+    },
+    {
+      name: `${shape.toLowerCase()}FenceTypedWithASlowCoreKeepsEveryKeyInIt`,
+      doc: UNDER_A_TABLE,
+      run: async (hands) => {
+        await opened(hands);
+        await hands.coreSlowed(SLOW_CORE_MS, () => hands.typed(body));
+        await hands.press("Escape");
+      },
+      want,
+    },
+  ];
+});
 
 const shutEdges = Object.entries(SHUT_BLOCKS).flatMap(([shape, block]) => [
   ...Object.entries(LINE_LOST_BY).flatMap(([gesture, lost]) => shape === "DisplayFormula" && gesture === "ClickOnIt" ? [] : [{
@@ -3304,6 +3394,50 @@ export const CASES = [
     want: /^Antes\n\n<sin espacio>\n*$/,
   },
   {
+    name: "plainTablePastedOnAMacReachesTheCoreWithItsLines",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: MAC_TABLE, made: MAC_MADE_TABLE }]);
+      const asked = await hands.page.evaluate(() => window.engines.translated());
+      if (asked.join() !== MAC_TABLE) throw new Error(`the core was asked to translate ${JSON.stringify(asked)}`);
+    },
+    want: `Antes\n\n${MAC_TABLE}\n`,
+  },
+  {
+    name: "ownWordsPastedOnAMacKeepTheirMarks",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { own: "## Pegado\n\nUn párrafo **propio**.", made: MAC_MADE_OWN }]);
+    },
+    want: "Antes\n\n## Pegado\n\nUn párrafo **propio**.\n",
+  },
+  {
+    name: "codeWithAFencePastedInCodeStaysInItsBlock",
+    doc: "```\ncódigo\n```\n\nDespués\n",
+    run: async (hands) => {
+      await hands.clickAt("código");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: FENCED_INSIDE }]);
+    },
+    want: `\`\`\`\`\ncódigo\n${FENCED_INSIDE}\n\`\`\`\`\n\nDespués\n`,
+  },
+  {
+    name: "codeWithAFencePastedInAFenceJustTypedStaysInItsBlock",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await hands.typed("```");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: FENCED_INSIDE }]);
+    },
+    want: `Antes\n\n\`\`\`\`\n${FENCED_INSIDE}\n\`\`\`\`\n`,
+  },
+  {
     name: "unknownTagLineCopiedCarriesItWithoutBackslashOrEntities",
     doc: "Antes\n\n<hola mundo>\n\nDespués\n",
     run: async ({ clickAt, command, copied, frame }) => {
@@ -3545,6 +3679,7 @@ export const CASES = [
     want: "# Fórmula\n\n$$\nx^2\n$$\nZTexto\n",
   },
   ...shutEdges,
+  ...fencesTyped,
 ];
 
 const shownChosen = async (frame, words) => {
