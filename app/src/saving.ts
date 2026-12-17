@@ -163,8 +163,8 @@ export const settled = async (): Promise<void> => {
   await landed();
 };
 
-export const settledFor = async (task: string): Promise<void> => {
-  for (const one of holders) one.flush();
+export const settledFor = async (task: string, flush = true): Promise<void> => {
+  if (flush) for (const one of holders) one.flush();
   const its = [taskKey(task), `settle:${task}`];
   for (let round = 0; round < 2; round += 1)
     await Promise.allSettled(its.map((key) => lines.get(key)?.last));

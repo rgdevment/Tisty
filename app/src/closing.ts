@@ -100,6 +100,6 @@ export const closed = async (
   const { staying, theirs } = await answerFor(id, drop, asking);
   if (staying === null) return invoke<Task>("task_of", { id });
   // A page closed with the task settles on leaving, after the first wait.
-  await (theirs ? settled() : settledFor(id));
+  await (theirs ? settled() : settledFor(id, false));
   return closing(staying);
 };
