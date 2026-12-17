@@ -202,7 +202,11 @@ fn a_document_is_read_by_its_file_though_the_log_names_it_by_id() {
     let read = drawn(&ledger, &id.to_string()).unwrap();
 
     assert_eq!(read.id, id.to_string());
-    assert!(read.pieces.concat().contains("Lo que queda para el viernes."));
+    assert!(
+        read.pieces
+            .concat()
+            .contains("Lo que queda para el viernes.")
+    );
 }
 
 #[test]
