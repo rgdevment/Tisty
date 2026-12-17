@@ -57,7 +57,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust_os == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # A part takes ten to thirteen minutes: one that is stuck is cut at twenty-five, not at the end of the hour.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
