@@ -21,7 +21,7 @@ import {
   useFirstMeeting,
 } from "../owners";
 import { edge, placed, said, tint } from "../quadrants";
-import { noonOf, useToday } from "../today";
+import { noonOf, useNoon, useToday } from "../today";
 import { agentNamed, agentTag } from "../who";
 import AgentWord from "./AgentWord";
 import Grouping from "./Axis";
@@ -717,6 +717,7 @@ const Row = memo(function Row({
   acts,
 }: RowProps) {
   const tabbable = useFleetingOf(reached, (now) => now === at);
+  const today = useNoon();
   const open = task.status === "open";
   const settles = agents ? can.confirms && open && Boolean(task.resolved) : can.completes && open;
   const shortcuts: string[] = [];
@@ -754,8 +755,8 @@ const Row = memo(function Row({
       ) : can.completes && open ? (
         <button
           type="button"
-          aria-label={task.resolved?.drop ? saidWhen(task) : fill("completeIt", task.title)}
-          title={task.resolved?.drop ? saidWhen(task) : fill("completeIt", task.title)}
+          aria-label={task.resolved?.drop ? saidWhen(task, today) : fill("completeIt", task.title)}
+          title={task.resolved?.drop ? saidWhen(task, today) : fill("completeIt", task.title)}
           tabIndex={-1}
           onClick={(e) => {
             e.stopPropagation();
@@ -867,6 +868,7 @@ const DenseRow = memo(function DenseRow({
   acts: RowActs;
 }) {
   const tabbable = useFleetingOf(reached, (now) => now === at);
+  const today = useNoon();
   return (
     <div
       data-row={at}
@@ -893,7 +895,7 @@ const DenseRow = memo(function DenseRow({
       <span className="truncate text-[13px] text-soft">{task.title}</span>
       <span className="flex items-baseline gap-1.5 text-[11.5px] whitespace-nowrap text-faint tabular-nums">
         <Lozenge task={task} />
-        {task.completed_at ? stamped(task.completed_at) : ""}
+        {task.completed_at ? stamped(task.completed_at, today) : ""}
       </span>
       {folding && task.status !== "dropped" ? (
         <button
@@ -1078,12 +1080,12 @@ function Edge({ onReach }: { onReach: () => void }) {
   return <div ref={mark} aria-hidden="true" className="h-px shrink-0" />;
 }
 
-function dated(task: Task, stands?: Standing): React.ReactNode[] {
+function dated(task: Task, today: Date, stands?: Standing): React.ReactNode[] {
   const bits: React.ReactNode[] = [];
   if (task.date && !(task.deadline && running(stands))) {
     bits.push(
       <span key="date" className={stands === "late" ? "text-hue-amber" : "text-accent"}>
-        {stands === "late" ? lateLabel(task.date) : whenLabel(task.date)}
+        {stands === "late" ? lateLabel(task.date, today) : whenLabel(task.date, today)}
       </span>,
     );
   }
@@ -1093,7 +1095,7 @@ function dated(task: Task, stands?: Standing): React.ReactNode[] {
     const near = stands === "underway" || stands === "due_soon";
     bits.push(
       <span key="deadline" className={tone}>
-        ⚑ {near ? dueLabel(task.deadline) : whenLabel(task.deadline)}
+        ⚑ {near ? dueLabel(task.deadline, today) : whenLabel(task.deadline, today)}
       </span>,
     );
   }
@@ -1159,6 +1161,7 @@ function Meta({
   held?: boolean;
   signing: Signing;
 }) {
+  const today = useNoon();
   const bits: React.ReactNode[] = [];
   if (held) {
     bits.push(
@@ -1168,7 +1171,7 @@ function Meta({
       </span>,
     );
   }
-  bits.push(...dated(task, stands));
+  bits.push(...dated(task, today, stands));
   if (task.repeat) {
     bits.push(
       <span key="repeat" title={cadence(task.repeat)}>
@@ -1225,17 +1228,18 @@ function Volume({
   folded?: boolean;
   onFold?: () => void;
 }) {
+  const today = useNoon();
   const v = task.volume ?? {};
   const counted = whole && whole.open + whole.closed > 0 && (
     <Counted whole={whole} folded={folded ?? false} onFold={onFold} key="whole" />
   );
 
   if (task.resolved && task.status === "open") {
-    const when = stamped(task.resolved.at);
+    const when = stamped(task.resolved.at, today);
     return (
       <span className="flex items-baseline gap-1.5 pt-px text-[11.5px] whitespace-nowrap">
         {counted && <span className="text-faint">{counted}</span>}
-        <span title={saidWhen(task)} className="text-hue-teal">
+        <span title={saidWhen(task, today)} className="text-hue-teal">
           <span aria-hidden="true">◆ </span>
           {when}
         </span>

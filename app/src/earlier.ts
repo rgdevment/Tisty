@@ -42,7 +42,8 @@ export type Compared =
 export const docCompared = (id: string, was: string, now: string | null): Promise<Compared> =>
   invoke("doc_compared", { id, was, now });
 
-export const whenOf = (one: Earlier): string => stamped(one.wrote ?? one.replaced);
+export const whenOf = (one: Earlier, now = new Date()): string =>
+  stamped(one.wrote ?? one.replaced, now);
 
 // A version the log never named has nobody to say wrote it, which is not the same as the person.
 export const writerOf = (one: Earlier, signing: Signing = "named"): string | undefined => {

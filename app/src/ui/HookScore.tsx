@@ -19,6 +19,7 @@ import {
   weakestSaid,
 } from "../hookMeter";
 import { fill, perCount, t } from "../locales";
+import { useMinute } from "../today";
 import type { HookEvent } from "../userHooks";
 import Sparkline from "./Sparkline";
 
@@ -118,6 +119,7 @@ function Details({
   place: (name: string | null) => string;
   version: (name: string | null) => string;
 }>) {
+  const minute = useMinute();
   const score = meter.score;
   const signals = score?.signals ?? null;
   const unchecked = meter.unchecked > 0 ? countsSaid(meter.counts) : [];
@@ -157,7 +159,7 @@ function Details({
         <Section label={t("hookMoreSlowest")}>
           {meter.slowest.map((one) => (
             <p key={`${one.at}:${one.tookMs}`} className="tabular-nums">
-              {slowSaid(one, event)}
+              {slowSaid(one, event, minute)}
             </p>
           ))}
         </Section>
