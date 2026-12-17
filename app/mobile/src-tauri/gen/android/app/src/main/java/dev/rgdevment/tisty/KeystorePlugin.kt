@@ -34,6 +34,9 @@ class KeystorePlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun kept(): SecretKey? = keystore().getKey(alias, null) as SecretKey?
 
+    @Synchronized
+    private fun keyForSealing(): SecretKey = kept() ?: made()
+
     private fun made(): SecretKey {
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(
@@ -55,7 +58,7 @@ class KeystorePlugin(private val activity: Activity) : Plugin(activity) {
         try {
             val open = Base64.decode(invoke.parseArgs(Bytes::class.java).data, Base64.NO_WRAP)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, kept() ?: made())
+            cipher.init(Cipher.ENCRYPT_MODE, keyForSealing())
             answered(invoke, cipher.iv + cipher.doFinal(open))
         } catch (e: Exception) {
             invoke.reject("the Keystore did not seal: ${e.javaClass.simpleName}", "broke")
