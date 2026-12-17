@@ -20,6 +20,13 @@ const locales = (function up(from: string): string {
   const above = dirname(from);
   return above === from ? join(repository, "locales") : up(above);
 })(app);
+// Found the same way, so a mutation sandbox still leaves the repository's packages out of the compiler.
+const packages = (function up(from: string): string {
+  const here = join(from, "packages");
+  if (existsSync(join(here, "tisty-light-viewer"))) return here;
+  const above = dirname(from);
+  return above === from ? join(repository, "packages") : up(above);
+})(app);
 const featuresFile = (function up(from: string): string {
   const here = join(from, "features.toml");
   if (existsSync(here)) return here;
@@ -33,6 +40,8 @@ const EDITOR_PAGE = /[\\/]src[\\/]ui[\\/]Page\.tsx$/;
 
 // The React Compiler memoizes the window's own components and hooks. The packages beside it keep
 // their own memos, and the tests are not compiled. TISTY_COMPILER_LOG=1 says what it left as written, and why.
+const inside = (folder: string) =>
+  new RegExp(`^${folder.replaceAll("\\", "/").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`);
 type Heard = { kind: string; fnName?: string | null; reason?: unknown; detail?: unknown };
 const preset = reactCompilerPreset({
   panicThreshold: "none",
@@ -53,7 +62,7 @@ const compiler = {
     ...preset.rolldown,
     filter: {
       ...preset.rolldown.filter,
-      id: { exclude: [/[\\/]node_modules[\\/]/, /[\\/]packages[\\/]/, /[\\/]src[\\/]tests[\\/]/] },
+      id: { exclude: [/[\\/]node_modules[\\/]/, inside(packages), /[\\/]src[\\/]tests[\\/]/] },
     },
   },
 };
