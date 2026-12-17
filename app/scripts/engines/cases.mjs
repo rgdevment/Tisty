@@ -3257,6 +3257,18 @@ export const CASES = [
     want: `\`\`\`\`\ncódigo\n${FENCED_INSIDE}\n\`\`\`\`\n\nDespués\n`,
   },
   {
+    name: "codeWithAFencePastedInAFenceJustTypedStaysInItsBlock",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await hands.typed("```");
+      await hands.press("Enter");
+      await taken(hands, ["paste", { plain: FENCED_INSIDE }]);
+    },
+    want: `Antes\n\n\`\`\`\`\n${FENCED_INSIDE}\n\`\`\`\`\n`,
+  },
+  {
     name: "unknownTagLineCopiedCarriesItWithoutBackslashOrEntities",
     doc: "Antes\n\n<hola mundo>\n\nDespués\n",
     run: async ({ clickAt, command, copied, frame }) => {
