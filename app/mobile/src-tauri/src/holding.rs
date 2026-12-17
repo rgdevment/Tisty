@@ -84,6 +84,10 @@ impl Phone {
         }
     }
 
+    pub(crate) fn alone(&self) -> MutexGuard<'_, ()> {
+        self.rounding.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn ledger(&self) -> Result<MutexGuard<'_, Option<Ledger>>, String> {
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         if held.is_none() {
@@ -92,7 +96,10 @@ impl Phone {
         Ok(held)
     }
 
-    fn with<T>(&self, then: impl FnOnce(&mut Ledger) -> Result<T, String>) -> Result<T, String> {
+    pub(crate) fn with<T>(
+        &self,
+        then: impl FnOnce(&mut Ledger) -> Result<T, String>,
+    ) -> Result<T, String> {
         let mut held = self.ledger()?;
         match held.as_mut() {
             Some(ledger) => then(ledger),

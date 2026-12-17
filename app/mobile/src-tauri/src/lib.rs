@@ -1,16 +1,18 @@
 mod holding;
+mod papers;
 mod platform;
 pub mod reaching;
+mod tending;
 
 use std::sync::Arc;
 
 use holding::{Doc, Phone, Standing};
 use tisty_session::round::Settled;
 
-type Held<'a> = tauri::State<'a, Arc<Phone>>;
+pub(crate) type Held<'a> = tauri::State<'a, Arc<Phone>>;
 
 // Every command leaves the main thread: the Keystore plugin answers on it.
-async fn away<T: Send + 'static>(
+pub(crate) async fn away<T: Send + 'static>(
     phone: &Held<'_>,
     work: impl FnOnce(&Phone) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
@@ -70,6 +72,7 @@ pub fn run() {
     platform::started();
     let built = tauri::Builder::default()
         .plugin(platform::plugin())
+        .plugin(platform::scanner())
         .manage(Arc::new(Phone::new()))
         .invoke_handler(tauri::generate_handler![
             phone_standing,
@@ -80,6 +83,15 @@ pub fn run() {
             phone_tasks,
             phone_docs,
             phone_read,
+            tending::phone_photo,
+            tending::phone_task,
+            tending::phone_complete,
+            tending::phone_reopen,
+            tending::phone_step,
+            papers::phone_papers,
+            papers::phone_doc,
+            papers::phone_bring,
+            papers::phone_open,
         ])
         .run(tauri::generate_context!());
     if let Err(e) = built {
