@@ -113,6 +113,94 @@ impl Nudge {
     }
 }
 
+/// What this app's own writes left behind, so the watch does not wake the window for its own echo.
+#[derive(Clone, Default)]
+pub struct Own(std::sync::Arc<std::sync::Mutex<Left>>);
+
+#[derive(Default)]
+struct Left {
+    store: std::collections::VecDeque<(std::path::PathBuf, String)>,
+    papers: std::collections::VecDeque<(String, String)>,
+}
+
+const LEFT_AT_MOST: usize = 32;
+
+fn kept_last<T>(all: &mut std::collections::VecDeque<T>, one: T) {
+    if all.len() >= LEFT_AT_MOST {
+        all.pop_front();
+    }
+    all.push_back(one);
+}
+
+impl Own {
+    fn left(&self) -> std::sync::MutexGuard<'_, Left> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub fn wrote(&self, folder: &std::path::Path, left: &str) {
+        kept_last(
+            &mut self.left().store,
+            (folder.to_path_buf(), left.to_string()),
+        );
+    }
+
+    pub fn wrote_paper(&self, id: &str, told: String) {
+        kept_last(&mut self.left().papers, (id.to_string(), told));
+    }
+
+    /// Only when every other folder stands as it was and this app's own folder is just as it left it.
+    fn explains(&self, was: &str, now: &str) -> bool {
+        let parts = |print: &str| -> Vec<String> {
+            print
+                .split('|')
+                .filter(|one| !one.is_empty())
+                .map(str::to_string)
+                .collect()
+        };
+        let (was, now) = (parts(was), parts(now));
+        self.left().store.iter().rev().any(|(folder, left)| {
+            let inside = |one: &&String| {
+                one.rsplit_once(':')
+                    .is_some_and(|(at, _)| std::path::Path::new(at).parent() == Some(folder))
+            };
+            let mine: Vec<&String> = now.iter().filter(inside).collect();
+            let elsewhere = |all: &[String]| -> Vec<String> {
+                all.iter().filter(|one| !inside(one)).cloned().collect()
+            };
+            mine.iter()
+                .map(|one| one.as_str())
+                .collect::<Vec<_>>()
+                .join("|")
+                == *left
+                && elsewhere(&was) == elsewhere(&now)
+        })
+    }
+
+    /// Only when no document went away and each one that moved moved to what this app wrote.
+    fn explains_papers(&self, was: &str, now: &str) -> bool {
+        let told = |print: &str| -> std::collections::BTreeMap<String, String> {
+            print
+                .split('|')
+                .filter_map(|one| one.split_once(':'))
+                .map(|(id, told)| (id.to_string(), told.to_string()))
+                .collect()
+        };
+        let (was, now) = (told(was), told(now));
+        let left = self.left();
+        was.keys().all(|id| now.contains_key(id))
+            && now
+                .iter()
+                .filter(|(id, told)| was.get(*id) != Some(*told))
+                .all(|(id, told)| {
+                    left.papers
+                        .iter()
+                        .any(|(mine, wrote)| mine == id && wrote == told)
+                })
+    }
+}
+
 pub struct Speaking {
     words: Words,
     now: std::sync::Mutex<Heralds>,
@@ -210,9 +298,18 @@ const EVERY: std::time::Duration = std::time::Duration::from_secs(30);
 const RELAY_PUSHED_EVERY: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 const LISTENS: std::time::Duration = std::time::Duration::from_secs(1);
 
-pub fn watch(app: tauri::AppHandle, paths: tisty_core::Paths, nudge: Nudge, moved: Nudge) {
+pub fn watch(
+    app: tauri::AppHandle,
+    paths: tisty_core::Paths,
+    nudge: Nudge,
+    moved: Nudge,
+    own: Own,
+) {
     std::thread::spawn(move || {
-        let mut watching = Watching::default();
+        let mut watching = Watching {
+            own,
+            ..Watching::default()
+        };
         let mut since = jiff::Timestamp::now();
         let mut heard = tisty_core::stirring::rung(&paths);
         let mut round = std::time::Instant::now();
@@ -237,6 +334,7 @@ pub fn watch(app: tauri::AppHandle, paths: tisty_core::Paths, nudge: Nudge, move
             round = std::time::Instant::now();
             let now = jiff::Timestamp::now();
             let mut kept: Option<jiff::Timestamp> = None;
+            watching.alone = only_the_main_window_writes(&app);
 
             let Some((owed, read, stirred)) = survived(
                 || watching.owed(&paths, since, now),
@@ -291,6 +389,13 @@ fn rebooked(app: &tauri::AppHandle, watching: &mut Watching, paths: &tisty_core:
     );
 }
 
+// A document window writes without telling the main one, which then hears of it only from the watch.
+fn only_the_main_window_writes(app: &tauri::AppHandle) -> bool {
+    app.webview_windows()
+        .keys()
+        .all(|label| matches!(label.as_str(), "main" | "quick"))
+}
+
 #[derive(Default)]
 struct Watching {
     print: String,
@@ -298,6 +403,8 @@ struct Watching {
     state: tisty_core::State,
     looked: bool,
     known: bool,
+    own: Own,
+    alone: bool,
     #[cfg(tisty_flag = "relay")]
     relayed: Option<std::time::SystemTime>,
     #[cfg(tisty_flag = "relay")]
@@ -324,7 +431,8 @@ impl Watching {
                 Ok(state) => {
                     self.state = state;
                     self.known = true;
-                    stirred = self.looked;
+                    stirred =
+                        self.looked && !(self.alone && self.own.explains(&self.print, &print));
                     self.print = print;
                 }
                 Err(_) => read = false,
@@ -332,7 +440,8 @@ impl Watching {
         }
         let papers = tisty_core::docs::print(&paths.docs());
         if papers != self.papers {
-            stirred = stirred || self.looked;
+            let echo = self.alone && self.own.explains_papers(&self.papers, &papers);
+            stirred = stirred || (self.looked && !echo);
             self.papers = papers;
         }
         self.looked = true;

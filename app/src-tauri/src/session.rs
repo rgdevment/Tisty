@@ -8,7 +8,8 @@ mod brain;
 pub struct Session {
     pub paths: Paths,
     pub config: Config,
-    pub state: State,
+    /// Shared with a snapshot taken off the lock: a write copies it only while one is being taken.
+    pub state: std::sync::Arc<State>,
     pub store: Store,
     pub cache: Option<tisty_core::cache::Cache>,
     pub corpus: tisty_core::docs::Corpus,
@@ -29,6 +30,7 @@ pub struct Session {
     behind: bool,
     pub reach: crate::reaching::Reaching,
     pub nudge: crate::herald::Nudge,
+    pub own: crate::herald::Own,
     brain_nudge: crate::herald::Nudge,
     pub brain_moved: crate::herald::Nudge,
     pub headed: std::sync::Arc<std::sync::Mutex<tisty_core::brain::Headed>>,
@@ -104,7 +106,7 @@ impl Session {
             locale: config.locale.clone(),
             paths,
             config,
-            state,
+            state: std::sync::Arc::new(state),
             store,
             cache,
             corpus: tisty_core::docs::Corpus::default(),
@@ -118,6 +120,7 @@ impl Session {
             writes: 0,
             behind: false,
             nudge: crate::herald::Nudge::default(),
+            own: crate::herald::Own::default(),
             brain_nudge: crate::herald::Nudge::default(),
             brain_moved: crate::herald::Nudge::default(),
             headed: std::sync::Arc::default(),
@@ -341,7 +344,7 @@ impl Session {
     pub fn adopt(&mut self, fresh: Projected) {
         self.behind = self.writes != fresh.writes
             || tisty_core::cache::fingerprint(&self.paths.store()) != fresh.print;
-        self.state = fresh.state;
+        self.state = std::sync::Arc::new(fresh.state);
         self.print = fresh.print;
         self.set_aside |= fresh.set_aside;
     }
@@ -1122,7 +1125,7 @@ impl Session {
         self.behind |= self.stale();
         let event = self.store.append(op)?;
         self.writes += 1;
-        self.state.apply(&event);
+        std::sync::Arc::make_mut(&mut self.state).apply(&event);
         self.print = self.carry(std::slice::from_ref(&event));
         self.nudge.give();
         self.brain_nudge.give();
@@ -1133,13 +1136,24 @@ impl Session {
         self.behind |= self.stale();
         let events = self.store.append_batch(ops)?;
         self.writes += 1;
+        let state = std::sync::Arc::make_mut(&mut self.state);
         for event in &events {
-            self.state.apply(event);
+            state.apply(event);
         }
         self.print = self.carry(&events);
         self.nudge.give();
         self.brain_nudge.give();
         Ok(())
+    }
+
+    /// For a command whose window reads its own write back: the watch then has no news to wake it with.
+    pub fn answered(&self, began: u64) {
+        if self.writes == began {
+            return;
+        }
+        if let Some((folder, left)) = self.store.left() {
+            self.own.wrote(folder, left);
+        }
     }
 
     /// For a writer that knows the store moved underneath: a commit would stamp over what it missed.
