@@ -34,6 +34,7 @@ pub mod folio_pace;
 pub mod folio_reviewed;
 pub mod folio_terms;
 pub mod folio_today;
+pub mod handed;
 pub mod loopback;
 #[cfg(feature = "net")]
 pub mod net;
