@@ -524,3 +524,28 @@ fn an_op_that_throws_the_cache_out_in_one_tail_leaves_no_stale_cache_behind() {
     assert_eq!(again, replayed(&store_root));
     assert!(again.docs[&paper].archived, "a stale cache answered");
 }
+
+#[test]
+fn a_closed_segment_that_grew_is_read_whole_not_caught_up() {
+    let room = tempfile::tempdir().unwrap();
+    let store_root = room.path().join("store");
+    let cache_dir = room.path().join("cache");
+    drop(two_devices(&store_root));
+    let closed = store_root.join("dev_b").join("000001.tisty");
+    std::fs::rename(active_of(&store_root, "dev_b"), &closed).unwrap();
+    cache::project_telling(&store_root, &cache_dir).unwrap();
+
+    let elsewhere = room.path().join("elsewhere");
+    let mut lent = Store::open(&elsewhere, DeviceId("dev_b".into())).unwrap();
+    let late = note(&mut lent, "b tarde");
+    drop(lent);
+    let line = std::fs::read(active_of(&elsewhere, "dev_b")).unwrap();
+    let mut said = std::fs::read(&closed).unwrap();
+    said.extend_from_slice(&line);
+    std::fs::write(&closed, said).unwrap();
+
+    let (state, how) = cache::project_telling(&store_root, &cache_dir).unwrap();
+    assert_ne!(how, cache::Read::CaughtUp);
+    assert_eq!(state, replayed(&store_root));
+    assert!(state.tasks.contains_key(&late));
+}
