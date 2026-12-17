@@ -32,7 +32,9 @@ impl Handed {
 
     /// `None` for an address that is not this sign-in's answer: another link, or one left from an older sign-in.
     pub fn heard(&self, returned: &str) -> Option<Result<String, Hitch>> {
-        let query = returned.strip_prefix(&self.redirect)?.strip_prefix('?')?;
+        // A browser may hand the address back with a slash after it; nothing else past it is ours.
+        let rest = returned.strip_prefix(&self.redirect)?;
+        let query = rest.strip_prefix('?').or_else(|| rest.strip_prefix("/?"))?;
         let query = query.split('#').next().unwrap_or_default();
         said_in(query, &self.state, self.who)
     }

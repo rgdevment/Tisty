@@ -104,3 +104,16 @@ fn a_state_hidden_in_the_fragment_is_not_read() {
     let heard = handed.heard(&format!("{BACK}?code=abc#state={state}"));
     assert!(matches!(heard, Some(Err(Hitch::Broke(_))) | None));
 }
+
+#[test]
+fn the_address_handed_back_with_a_slash_after_it_still_gives_the_code() {
+    let handed = begun();
+    let state = said(&handed.url, "state").unwrap();
+    let heard = handed.heard(&format!("{BACK}/?code=abc&state={state}"));
+    assert_eq!(heard.unwrap().unwrap(), "abc");
+    assert!(
+        handed
+            .heard(&format!("{BACK}//?code=abc&state={state}"))
+            .is_none()
+    );
+}
