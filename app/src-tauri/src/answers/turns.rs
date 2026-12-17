@@ -45,7 +45,8 @@ impl Turns {
         if let Some(was) = self.0.get_mut(file)
             && was.hand == turn.hand
         {
-            was.landed = Some(turn.n);
+            // With the session let go while a page is written, an older save can end after a newer one.
+            was.landed = Some(was.landed.map_or(turn.n, |landed| landed.max(turn.n)));
         }
     }
 

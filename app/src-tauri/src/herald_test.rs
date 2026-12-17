@@ -802,3 +802,40 @@ fn far_is_not_held_back_by_the_here_floor() {
     lay(&paths, "dev-b", 8);
     assert_eq!(watching.relayed(&paths), ["far"]);
 }
+
+#[test]
+fn a_write_no_window_asked_for_before_an_answered_one_still_stirs_the_window() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (paths, mut session, mut watching) = beside_the_session(&tmp, true);
+
+    unasked(&mut session, "settled in the background");
+    task(&mut session, "what the window filed");
+
+    assert!(stirred(&mut watching, &paths));
+}
+
+#[test]
+fn an_answered_task_write_has_only_the_documents_read_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (paths, mut session, mut watching) = beside_the_session(&tmp, true);
+
+    task(&mut session, "what the window filed");
+
+    assert!(!stirred(&mut watching, &paths));
+    assert!(watching.glanced, "its documents may have moved with it");
+    assert!(!stirred(&mut watching, &paths));
+    assert!(!watching.glanced, "nothing moved since");
+}
+
+#[test]
+fn a_write_answered_whole_wakes_the_window_for_nothing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (paths, mut session, mut watching) = beside_the_session(&tmp, true);
+
+    let began = session.writes();
+    unasked(&mut session, "told of a page the window saved");
+    session.answered_fully(began);
+
+    assert!(!stirred(&mut watching, &paths));
+    assert!(!watching.glanced);
+}

@@ -34,11 +34,15 @@ pub(crate) fn saved(
             Back::Again(alone) if still_as_laid(&root, &id, &laid) => alone,
             Back::Again(_) => return laid.kept(id, &body),
         };
+        // Thrown away or locked while the page was being written: the page holds the words, the log tells nothing of them.
+        if writable(&now.state, &id).is_err() {
+            return laid.kept(id, &body);
+        }
         if let Some(told) = told {
             now.own.wrote_paper(&id, told);
         }
         let kept = settled_in(&mut now, alone, id, &body, laid);
-        now.answered(began);
+        now.answered_fully(began);
         kept
     });
     super::turns::ended(&mut now, &file, turn, out, |_| true)

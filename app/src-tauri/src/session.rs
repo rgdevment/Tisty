@@ -31,6 +31,8 @@ pub struct Session {
     pub reach: crate::reaching::Reaching,
     pub nudge: crate::herald::Nudge,
     pub own: crate::herald::Own,
+    /// Each commit's own folder before and after, by its count, kept until a command answers for it.
+    stepped: std::collections::VecDeque<(u64, std::path::PathBuf, String, String)>,
     brain_nudge: crate::herald::Nudge,
     pub brain_moved: crate::herald::Nudge,
     pub headed: std::sync::Arc<std::sync::Mutex<tisty_core::brain::Headed>>,
@@ -121,6 +123,7 @@ impl Session {
             behind: false,
             nudge: crate::herald::Nudge::default(),
             own: crate::herald::Own::default(),
+            stepped: std::collections::VecDeque::new(),
             brain_nudge: crate::herald::Nudge::default(),
             brain_moved: crate::herald::Nudge::default(),
             headed: std::sync::Arc::default(),
@@ -1125,6 +1128,7 @@ impl Session {
         self.behind |= self.stale();
         let event = self.store.append(op)?;
         self.writes += 1;
+        self.stepped();
         std::sync::Arc::make_mut(&mut self.state).apply(&event);
         self.print = self.carry(std::slice::from_ref(&event));
         self.nudge.give();
@@ -1136,6 +1140,7 @@ impl Session {
         self.behind |= self.stale();
         let events = self.store.append_batch(ops)?;
         self.writes += 1;
+        self.stepped();
         let state = std::sync::Arc::make_mut(&mut self.state);
         for event in &events {
             state.apply(event);
@@ -1146,13 +1151,35 @@ impl Session {
         Ok(())
     }
 
-    /// For a command whose window reads its own write back: the watch then has no news to wake it with.
-    pub fn answered(&self, began: u64) {
-        if self.writes == began {
-            return;
+    fn stepped(&mut self) {
+        const KEPT: usize = 32;
+        if self.stepped.len() >= KEPT {
+            self.stepped.pop_front();
         }
-        if let Some((folder, left)) = self.store.left() {
-            self.own.wrote(folder, left);
+        if let Some((folder, before, after)) = self.store.left() {
+            let step = (
+                self.writes,
+                folder.to_path_buf(),
+                before.into(),
+                after.into(),
+            );
+            self.stepped.push_back(step);
+        }
+    }
+
+    /// For a command whose window reads its tasks back: the watch only has its documents to tell it.
+    pub fn answered(&self, began: u64) {
+        self.vouched(began, false);
+    }
+
+    /// For a command whose window reads all it wrote back: the watch has nothing to tell it.
+    pub fn answered_fully(&self, began: u64) {
+        self.vouched(began, true);
+    }
+
+    fn vouched(&self, began: u64, fully: bool) {
+        for (_, folder, before, after) in self.stepped.iter().filter(|one| one.0 > began) {
+            self.own.wrote(folder, before, after, fully);
         }
     }
 

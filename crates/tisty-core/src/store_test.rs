@@ -2232,11 +2232,12 @@ fn a_clean_append_leaves_the_folder_as_the_fingerprint_reads_it() {
     assert!(mine.left().is_none(), "nothing was written yet");
 
     mine.append(add("mine")).unwrap();
-    let (folder, left) = mine.left().unwrap();
+    let (folder, before, left) = mine.left().unwrap();
 
     assert_eq!(folder, tmp.path().join("dev_a"));
     assert_eq!(left, crate::cache::folder_print(folder).join("|"));
     assert!(left.contains("active.tisty:"), "{left}");
+    assert_ne!(before, left, "the write is between the two");
 }
 
 #[test]
@@ -2244,10 +2245,11 @@ fn what_a_write_left_follows_the_next_write() {
     let tmp = tempfile::tempdir().unwrap();
     let mut mine = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
     mine.append(add("one")).unwrap();
-    let first = mine.left().unwrap().1.to_string();
+    let first = mine.left().unwrap().2.to_string();
     mine.append_batch(vec![add("two"), add("three")]).unwrap();
-    let (folder, second) = mine.left().unwrap();
+    let (folder, before, second) = mine.left().unwrap();
 
+    assert_eq!(first, before, "one write starts where the last one left");
     assert_ne!(first, second);
     assert_eq!(second, crate::cache::folder_print(folder).join("|"));
 }
