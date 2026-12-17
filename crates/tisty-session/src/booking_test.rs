@@ -410,3 +410,13 @@ fn a_system_that_cannot_show_notices_says_so() {
     assert!(!booking(&book).shows());
     assert_eq!(book.asked(), 1);
 }
+
+#[test]
+fn the_key_stays_what_the_window_booked_before_it_moved_here() {
+    let pan = ring("comprar pan", "2026-08-12T13:00:00Z");
+
+    assert_eq!(
+        pan.key(),
+        "tisty-705d287db69235008aed867e-01KA7B3VJ9RZ0Q8M5N2X4Y6W1T"
+    );
+}
