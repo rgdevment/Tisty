@@ -37,8 +37,9 @@ android {
         applicationId = "dev.rgdevment.tisty"
         minSdk = 28
         targetSdk = 37
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        // The release workflow names both outright: the CLI's tauri.properties came out at 1 and 1.0.
+        versionCode = (System.getenv("TISTY_VERSION_CODE") ?: tauriProperties.getProperty("tauri.android.versionCode", "1")).toInt()
+        versionName = System.getenv("TISTY_VERSION_NAME") ?: tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
     buildTypes {
         getByName("debug") {

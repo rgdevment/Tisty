@@ -122,7 +122,8 @@ jobs:
       - name: An APK and an AAB for arm64 from the phone's shell
         working-directory: app/mobile
         env:
-          CODE: ${{ steps.version.outputs.code }}
+          TISTY_VERSION_CODE: ${{ steps.version.outputs.code }}
+          TISTY_VERSION_NAME: ${{ steps.version.outputs.version }}
           TISTY_UPLOAD_STORE_PASSWORD: ${{ steps.key.outputs.signed == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           TISTY_UPLOAD_KEY_ALIAS: ${{ steps.key.outputs.signed == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
           TISTY_UPLOAD_KEY_PASSWORD: ${{ steps.key.outputs.signed == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
@@ -131,8 +132,7 @@ jobs:
           [ -d "$NDK_HOME" ] || { echo "::error::no NDK on the runner"; exit 1; }
           # Named outright: from app/ the CLI would find the window's crate first.
           export TAURI_APP_PATH="$PWD/src-tauri" TAURI_FRONTEND_PATH="$PWD"
-          npx --yes @tauri-apps/cli@2.13.0 android build --apk --aab --target aarch64 --ci \
-            --config "{\"bundle\":{\"android\":{\"versionCode\":$CODE}}}"
+          npx --yes @tauri-apps/cli@2.13.0 android build --apk --aab --target aarch64 --ci
 
       - name: The build carries this version, arm64 alone and no debug command
         id: check
