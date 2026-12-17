@@ -101,6 +101,31 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["engines"])
         self.assertTrue(scope["window_native"])
 
+    def test_phone_shell_runs_rust_without_the_window(self) -> None:
+        scope, unclassified = ci_scope.classify(
+            ["app/mobile/src-tauri/src/lib.rs", "app/mobile/debug/debug.js"], "pull_request"
+        )
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["rust"])
+        self.assertTrue(scope["rust_fmt"])
+        self.assertFalse(scope["window"])
+
+    def test_phone_window_runs_the_window_without_rust(self) -> None:
+        scope, unclassified = ci_scope.classify(
+            [
+                "app/mobile/index.html",
+                "app/mobile/main.tsx",
+                "app/mobile/vite.config.ts",
+                "app/mobile/src/App.tsx",
+                "app/mobile/src/tests/today.test.tsx",
+            ],
+            "pull_request",
+        )
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["window"])
+        self.assertFalse(scope["rust"])
+        self.assertFalse(scope["rust_fmt"])
+
     def test_npm_lockfile_runs_engines_native_notices_and_installer_on_pr(self) -> None:
         scope, unclassified = ci_scope.classify(["package-lock.json"], "pull_request")
         self.assertEqual(unclassified, [])
