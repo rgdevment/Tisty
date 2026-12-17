@@ -8,14 +8,14 @@
       "why": "what one refresh carries to the window; stamps vary a few percent between runs"
     },
     "snapshot, all but the tags: 1000 open over 100 open": {
-      "base": 15,
+      "base": 12,
       "margin": 1.6,
       "why": "ten times the tasks may cost ten times, never a square"
     },
     "snapshot, counting the tags: 1000 open over 100 open": {
-      "base": 720,
+      "base": 54,
       "margin": 1.6,
-      "why": "tags times documents times tasks today; a fix shows as lower"
+      "why": "tags are counted in one walk; a return to a walk per tag is hundreds of times"
     },
     "sync: a tick on one machine: changes not seen on the other machine": {
       "base": 0,

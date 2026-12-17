@@ -110,7 +110,7 @@ try {
   await server?.close();
   rmSync(room, { recursive: true, force: true });
 }
-if (MEASURING || !held?.runners?.[RUNNER]) console.log(`the times for runners.${RUNNER}, measured here:\n${JSON.stringify(bases, null, 2)}`);
+console.log(`the times for runners.${RUNNER}, measured here:\n${JSON.stringify(bases, null, 2)}`);
 if (faults.length && !MEASURING) {
   for (const fault of faults) console.error(`x  ${fault}`);
   console.error(`\na tick in the window broke ${faults.length} of its budgets`);

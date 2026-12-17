@@ -98,11 +98,9 @@ fn measured(args: &Args) -> Result<ExitCode, String> {
         was.push_str(&summary);
         std::fs::write(&at, was).map_err(|e| e.to_string())?;
     }
-    if args.has("--measure") || !budgets.runners.contains_key(&runner) {
-        let base = serde_json::to_string_pretty(&budgets.base_for(&measured))
-            .map_err(|e| e.to_string())?;
-        println!("the times for runners.{runner} in {file}, measured here:\n{base}");
-    }
+    let base =
+        serde_json::to_string_pretty(&budgets.base_for(&measured)).map_err(|e| e.to_string())?;
+    println!("the times for runners.{runner} in {file}, measured here:\n{base}");
     let failed = budget::failed(&lines);
     if failed.is_empty() || args.has("--measure") {
         return Ok(ExitCode::SUCCESS);
