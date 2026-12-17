@@ -101,6 +101,35 @@ describe("the task its own view reads", () => {
   });
 });
 
+describe("the open task beside the others the window answers for", () => {
+  it("keeps the open task, and its ask, when a command answers for another one", async () => {
+    let answerOpen: (task: Task) => void = () => {};
+    ipc.answer = () =>
+      new Promise((done) => {
+        answerOpen = done as (task: Task) => void;
+      });
+    const { result } = renderHook(() =>
+      useOpened("1", shot([row(whole("1"), "p1"), row(whole("2"), "p2")])),
+    );
+    await waitFor(() => expect(asked("task_of")).toBe(1));
+    expect(result.current.waiting).toBe(true);
+
+    act(() => result.current.setHeld(whole("2", { title: "other" }), "here:3"));
+    await act(async () => answerOpen(whole("1")));
+
+    expect(result.current.held?.id).toBe("1");
+    expect(result.current.waiting).toBe(false);
+  });
+
+  it("stops waiting when the task cannot be read", async () => {
+    ipc.answer = () => Promise.reject(new Error("gone"));
+    const { result } = renderHook(() => useOpened("1", shot([row(whole("1"), "p1")])));
+
+    await waitFor(() => expect(result.current.waiting).toBe(false));
+    expect(result.current.held).toBeUndefined();
+  });
+});
+
 describe("putting a command's answer in its row", () => {
   const started = async (list: Snapshot) => {
     let next: Snapshot = list;

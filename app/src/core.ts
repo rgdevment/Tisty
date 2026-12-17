@@ -156,13 +156,13 @@ export interface Counted {
 }
 
 export interface Coming {
-  task: Task;
+  task: Row;
   on: string;
   due: boolean;
 }
 
 export interface Habit {
-  task: Task;
+  task: Row;
   series?: Series;
   on?: string;
 }

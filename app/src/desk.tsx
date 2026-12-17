@@ -76,6 +76,7 @@ export function deskOf(state: State, data: Snapshot) {
     showing,
     held,
     setHeld,
+    waiting,
     greet,
     leaving,
     torn,
@@ -88,7 +89,8 @@ export function deskOf(state: State, data: Snapshot) {
     dropping,
   } = state;
   const task = held?.id === selected ? held : undefined;
-  const open = task !== undefined;
+  // While the whole task is asked for, the room for it stays, so the list does not jump.
+  const open = task !== undefined || waiting;
 
   const wanted = chosen.tags ?? [];
   const taggedDocs = wanted.length

@@ -154,7 +154,9 @@ export function useWindow() {
     reach,
     setError,
   });
-  const { held, setHeld } = useOpened(selected, data);
+  const { held, setHeld, waiting } = useOpened(selected, data);
+  const asked = useRef(0);
+  const answered = useRef(new Map<string, number>());
   useCalledTasks({ setChosen, setHeld, setSelected });
   const { waking, settleWaking } = useWakeOffer(data);
   const { alone, settleAlone } = useAloneOffer(data);
@@ -179,10 +181,14 @@ export function useWindow() {
     setAfoot,
   });
 
-  const act = (work: Promise<Task>) => {
+  // Wide: the answer is one task, but the work moved others too, so the list is asked again.
+  const act = (work: Promise<Task>, wide = false) => {
     setError(null);
+    const turn = ++asked.current;
     work
       .then((one) => {
+        if ((answered.current.get(one.id) ?? 0) > turn) return load();
+        answered.current.set(one.id, turn);
         const { print, asks } = place(one);
         setHeld(one, print);
         // A hit still shows in the search results it came from, so what came back replaces it
@@ -192,7 +198,7 @@ export function useWindow() {
             ? { ...was, tasks: was.tasks.map((hit) => (hit.id === one.id ? one : hit)) }
             : was,
         );
-        if (asks) load();
+        if (asks || wide) load();
         carries.current?.changed();
       })
       .catch((e) => setError(saidPlainly(e)));
@@ -290,6 +296,7 @@ export function useWindow() {
     hush,
     held,
     setHeld,
+    waiting,
     dismiss,
     parcels,
     asking,
