@@ -1,0 +1,42 @@
+{
+  "margin": 1.5,
+  "floors": { "ms": 3, "bytes": 0, "count": 0, "ratio": 1 },
+  "held": {
+    "snapshot bytes 1000 open": {
+      "base": 5350000,
+      "margin": 1.15,
+      "why": "what one refresh carries to the window; stamps vary a few percent between runs"
+    },
+    "snapshot, all but the tags: 1000 open over 100 open": {
+      "base": 8.3,
+      "margin": 1.8,
+      "why": "ten times the tasks may cost ten times, never a square"
+    },
+    "snapshot, counting the tags: 1000 open over 100 open": {
+      "base": 660,
+      "margin": 1.6,
+      "why": "tags times documents times tasks today; a fix shows as lower"
+    },
+    "open: 1000 open over 100 open": {
+      "base": 3.7,
+      "margin": 1.6,
+      "why": "opening with ten times the tasks"
+    },
+    "read again after an agent wrote: 1000 open over 100 open": {
+      "base": 3.7,
+      "margin": 1.6,
+      "why": "reading the store again with ten times the tasks"
+    },
+    "sync: a tick on one machine: changes not seen on the other machine": {
+      "base": 0,
+      "margin": 1,
+      "why": "every change crosses in one round each way"
+    },
+    "sync: an agent writes on one machine: changes not seen on the other machine": {
+      "base": 0,
+      "margin": 1,
+      "why": "an agent's change crosses like the person's"
+    }
+  },
+  "runners": {}
+}

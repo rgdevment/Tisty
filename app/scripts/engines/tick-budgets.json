@@ -1,0 +1,32 @@
+{
+  "margin": 1.5,
+  "floors": { "ms": 10, "count": 0 },
+  "held": {
+    "snapshots asked in the 30 s after a tick": {
+      "base": 1,
+      "margin": 1,
+      "why": "one refresh for one tick, with no echo after the push"
+    },
+    "document lists asked in the 30 s after a tick": {
+      "base": 0,
+      "margin": 1,
+      "why": "a tick touches no document"
+    },
+    "sync rounds in the 30 s after a tick": {
+      "base": 1,
+      "margin": 1,
+      "why": "one push four seconds after the change"
+    },
+    "React commits for a tick": {
+      "base": 6,
+      "margin": 1.5,
+      "why": "the row, the sound, the snapshot and what they set off"
+    },
+    "React commits in the 30 s after a tick": {
+      "base": 8,
+      "margin": 1.5,
+      "why": "the tick and the round that follows it"
+    }
+  },
+  "runners": {}
+}
