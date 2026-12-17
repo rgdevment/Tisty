@@ -51,4 +51,79 @@ describe("Join", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: t("admitAsk") })).toBeTruthy());
     expect(screen.queryByRole("heading", { name: t("mobileInTitle") })).toBeNull();
   });
+
+  it("keeps waiting while the desktop has not answered and then reaches authorized", async () => {
+    const sim = simulate({ joined: false, pace: 0 });
+    let asked = 0;
+    const bridge = ((name, args) => {
+      if (name === "phone_join_wait") {
+        asked += 1;
+        if (asked === 1) return Promise.resolve("waiting" as Admission);
+      }
+      return sim.bridge(name, args);
+    }) as Bridge;
+    use(bridge);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: t("admitAsk") }));
+    expect(await screen.findByRole("heading", { name: t("mobileWaitTitle") })).toBeTruthy();
+
+    // The screen asks again after a pause of 1.5 s.
+    expect(
+      await screen.findByRole("heading", { name: t("mobileInTitle") }, { timeout: 8000 }),
+    ).toBeTruthy();
+    expect(asked).toBe(2);
+  });
+
+  it("goes back to the start on Cancel while waiting", async () => {
+    const sim = simulate({ joined: false, pace: 0 });
+    const bridge = ((name, args) => {
+      return name === "phone_join_wait"
+        ? Promise.resolve("waiting" as Admission)
+        : sim.bridge(name, args);
+    }) as Bridge;
+    use(bridge);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: t("admitAsk") }));
+    expect(await screen.findByRole("heading", { name: t("mobileWaitTitle") })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("cancel") }));
+    expect(await screen.findByRole("button", { name: t("admitAsk") })).toBeTruthy();
+
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 1900));
+    });
+
+    expect(screen.getByRole("button", { name: t("admitAsk") })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: t("mobileWaitTitle") })).toBeNull();
+  });
+
+  it("does not ask the desktop again after Cancel", async () => {
+    const sim = simulate({ joined: false, pace: 0 });
+    let asked = 0;
+    const bridge = ((name, args) => {
+      if (name === "phone_join_wait") {
+        asked += 1;
+        return Promise.resolve("waiting" as Admission);
+      }
+      return sim.bridge(name, args);
+    }) as Bridge;
+    use(bridge);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: t("admitAsk") }));
+    expect(await screen.findByRole("heading", { name: t("mobileWaitTitle") })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("cancel") }));
+    expect(await screen.findByRole("button", { name: t("admitAsk") })).toBeTruthy();
+    const before = asked;
+
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 1900));
+    });
+
+    expect(asked).toBe(before);
+  });
 });

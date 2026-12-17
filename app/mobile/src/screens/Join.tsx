@@ -9,6 +9,8 @@ type Stage =
   | { readonly at: "wait"; readonly asked: Asked }
   | { readonly at: "in"; readonly coming: Coming | null; readonly settled: boolean };
 
+const ASK_AGAIN = 1500;
+
 const NUMBER: Record<Stage["at"], number> = { intro: 1, scan: 2, wait: 3, in: 3 };
 
 const Steps = ({ stage }: { stage: Stage }) => {
@@ -53,8 +55,11 @@ export const Join = ({ onIn }: { onIn: () => void }) => {
       const asked = await call("phone_join_ask", { code });
       if (!go({ at: "wait", asked })) return;
       let admission = await call("phone_join_wait", {});
-      while (admission === "waiting" && attempt.current === mine)
+      while (admission === "waiting" && attempt.current === mine) {
+        await new Promise((done) => setTimeout(done, ASK_AGAIN));
+        if (attempt.current !== mine) return;
         admission = await call("phone_join_wait", {});
+      }
       if (attempt.current !== mine) return;
       if (admission !== "in") {
         go({ at: "intro", said: admission === "refused" ? "mobileJoinRefused" : "mobileJoinGone" });

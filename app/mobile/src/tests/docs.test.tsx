@@ -82,6 +82,15 @@ describe("chosen", () => {
     expect(chosen(docs, "", null).map((one) => one.id)).toEqual(["b", "a", "c"]);
   });
 
+  it("orders by the real instant when the offsets differ", () => {
+    // 12:00 at -03:00 is 15:00Z, later than 14:00Z although it sorts first as text.
+    const mixed = [
+      paper("z", "En Z", "2026-06-10T14:00:00Z"),
+      paper("l", "Con offset", "2026-06-10T12:00:00-03:00"),
+    ];
+    expect(chosen(mixed, "", null).map((one) => one.id)).toEqual(["l", "z"]);
+  });
+
   it("filters by folder", () => {
     expect(chosen(docs, "", "f1").map((one) => one.id)).toEqual(["a", "c"]);
   });

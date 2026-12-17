@@ -33,6 +33,13 @@ export const Sheet = ({ doc }: { doc: Drawn }) => {
     page.write(shell(doc.pieces.join(""), dark, ON_A_PHONE));
     page.close();
     page.documentElement.classList.add("tall");
+    // The sheet comes inert; a phone must still swipe wide tables and code, but nothing in it navigates.
+    page.querySelector(".page")?.removeAttribute("inert");
+    const held = (event: Event) => {
+      if ((event.target as Element | null)?.closest?.("a, input, button, label, summary"))
+        event.preventDefault();
+    };
+    page.addEventListener("click", held);
     dressed(page, dark, designNamed(doc.design ?? undefined));
     const measure = () => live && page.body && setHeight(page.body.scrollHeight);
     const read = readAs(page, { say, locale: locale(), live: () => live });
@@ -43,6 +50,7 @@ export const Sheet = ({ doc }: { doc: Drawn }) => {
     return () => {
       live = false;
       watching?.disconnect();
+      page.removeEventListener("click", held);
       for (const drop of read.kept) drop();
     };
   }, [doc, shade]);
