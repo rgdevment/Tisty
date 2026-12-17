@@ -272,8 +272,19 @@ export default function TaskList({
     if (longNow.some((sheet) => !long.has(sheet))) setLong((was) => new Set([...was, ...longNow]));
   });
 
+  // The open task's row stays drawn, so closing its detail can hand the focus back to it.
+  const openKey = selected ? drawn.find((row) => row.task === selected)?.key : undefined;
+  const heldAt = (sheet: string) => {
+    const place = openKey ? placed.get(openKey) : undefined;
+    return place?.sheet === sheet ? place.index : -1;
+  };
+
   const lengthiesRef = useRef(new Map<string, (index: number) => void>());
-  const pending = useRef<{ focus?: string; reveal?: boolean }>({});
+  // What waits for a far row to be drawn lapses soon, so it never takes the focus long after.
+  const pending = useRef<{ focus?: string; reveal?: boolean; until: number }>({ until: 0 });
+  const waitFor = (what: { focus?: string; reveal?: boolean }) => {
+    pending.current = { ...what, until: performance.now() + PATIENCE };
+  };
   const rowAt = (key: string) =>
     Array.from(listed.current?.querySelectorAll<HTMLElement>("[data-row]") ?? []).find(
       (row) => row.dataset.row === key,
@@ -283,6 +294,7 @@ export default function TaskList({
     if (place) lengthiesRef.current.get(place.sheet)?.(place.index);
   };
   const settle = () => {
+    if (performance.now() > pending.current.until) pending.current = { until: 0 };
     const focus = pending.current.focus;
     const there = focus ? rowAt(focus) : undefined;
     if (there) {
@@ -304,7 +316,7 @@ export default function TaskList({
     const there = rowAt(next.key);
     if (there) there.focus();
     else {
-      pending.current.focus = next.key;
+      waitFor({ focus: next.key });
       bringNear(next.key);
     }
   };
@@ -381,6 +393,7 @@ export default function TaskList({
   const latest = {
     drawn,
     bringNear,
+    waitFor,
     typed,
     menued,
     walk,
@@ -433,7 +446,7 @@ export default function TaskList({
     }
     const key = reveal ? live.current.drawn.find((row) => row.task === reveal)?.key : undefined;
     if (!key) return;
-    pending.current.reveal = true;
+    live.current.waitFor({ reveal: true });
     // Scrolling from inside the commit would ask the virtualizer to draw while React still is.
     queueMicrotask(() => live.current.bringNear(key));
   }, [reveal]);
@@ -598,6 +611,7 @@ export default function TaskList({
                         reached={reached}
                         placed={placed}
                         registryRef={lengthiesRef}
+                        held={heldAt(sheetOf(title, leaf))}
                         settle={settle}
                         draw={(row) => (
                           <>
@@ -907,6 +921,7 @@ const DenseRow = memo(function DenseRow({
 const LONG = 150;
 const ROW_GUESS = 52;
 const UNMEASURED = { width: 820, height: 900 };
+const PATIENCE = 1500;
 
 interface Drawn {
   key: string;
@@ -929,6 +944,7 @@ function Lengthy<T extends { key: string }>({
   reached,
   placed,
   registryRef,
+  held,
   settle,
   draw,
 }: {
@@ -938,6 +954,7 @@ function Lengthy<T extends { key: string }>({
   reached: Fleeting<string | null>;
   placed: ReadonlyMap<string, Place>;
   registryRef: RefObject<Map<string, (index: number) => void>>;
+  held: number;
   settle: () => void;
   draw: (row: T) => React.ReactNode;
 }) {
@@ -945,13 +962,24 @@ function Lengthy<T extends { key: string }>({
   "use no memo";
   const topRef = useRef<HTMLDivElement>(null);
   const [margin, setMargin] = useState(0);
-  useLayoutEffect(() => {
+  const measure = () => {
     const top = topRef.current;
     const scroller = scrollerRef.current;
     if (!top || !scroller) return;
     const next =
       top.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
     setMargin((was) => (Math.abs(was - next) < 1 ? was : next));
+  };
+  useLayoutEffect(measure);
+  // What lies above can grow or wrap without this sheet drawing again, so scrolling measures anew.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    scroller?.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      scroller?.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
   });
   const anchor = useFleeting(reached);
   const place = anchor === null ? undefined : placed.get(anchor);
@@ -969,8 +997,10 @@ function Lengthy<T extends { key: string }>({
       observeElementRect(instance, (rect) => change(rect.height > 0 ? rect : UNMEASURED)),
     // The row Tab lands on stays drawn wherever the list is scrolled, or Tab would skip the list.
     rangeExtractor: (range) => {
-      const shown = defaultRangeExtractor(range);
-      return keep < 0 || shown.includes(keep) ? shown : [...shown, keep].sort((a, b) => a - b);
+      const shown = new Set(defaultRangeExtractor(range));
+      if (keep >= 0) shown.add(keep);
+      if (held >= 0) shown.add(held);
+      return [...shown].sort((a, b) => a - b);
     },
     measureElement: (element, entry) =>
       entry?.borderBoxSize?.[0]?.blockSize || element.getBoundingClientRect().height || ROW_GUESS,
