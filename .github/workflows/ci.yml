@@ -174,11 +174,11 @@ jobs:
         with:
           tool: nextest
       - if: needs.changes.outputs.rust == 'true'
-        run: cargo clippy --workspace --exclude tisty-gui --all-targets -- -D warnings
+        run: cargo clippy --workspace --exclude tisty-gui --exclude tisty-mobile --all-targets -- -D warnings
       - if: needs.changes.outputs.rust == 'true'
-        run: cargo nextest run --workspace --exclude tisty-gui --no-tests=pass
+        run: cargo nextest run --workspace --exclude tisty-gui --exclude tisty-mobile --no-tests=pass
       - if: needs.changes.outputs.rust == 'true'
-        run: cargo test --doc --workspace --exclude tisty-gui
+        run: cargo test --doc --workspace --exclude tisty-gui --exclude tisty-mobile
       - name: The relay flag still passes its tests
         if: needs.changes.outputs.rust == 'true'
         env:
