@@ -59,8 +59,14 @@ object Shelf {
 
     fun peekTapped(context: Context): String? = taps(context).getString(TAPPED, null)
 
-    fun all(context: Context): List<Ring> =
-        prefs(context).all.values.mapNotNull { (it as? String)?.let(Ring::of) }
+    fun all(context: Context): List<Ring> {
+        val read = prefs(context).all.mapValues { (_, value) -> (value as? String)?.let(Ring::of) }
+        val unread = read.filterValues { it == null }.keys
+        if (unread.isNotEmpty()) {
+            remove(context, unread)
+        }
+        return read.values.filterNotNull()
+    }
 
     fun get(context: Context, key: String): Ring? =
         prefs(context).getString(key, null)?.let(Ring::of)
