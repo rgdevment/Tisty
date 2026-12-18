@@ -156,7 +156,13 @@ const NAMED_OUTSIDE_LAYERS = {
 };
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-export const CONSUMERS = ["app/src-tauri/src", "crates/tisty-cli/src", "crates/tisty-session/src", "app/mobile/src-tauri/src"];
+export const CONSUMERS = [
+  "app/src-tauri/src",
+  "crates/tisty-cli/src",
+  "crates/tisty-session/src",
+  "app/mobile/src-tauri/src",
+  "crates/tisty-plugin/src",
+];
 
 export const modulesOf = (lib) => [...lib.matchAll(/^pub mod ([a-z0-9_]+);/gm)].map(([, name]) => name);
 
