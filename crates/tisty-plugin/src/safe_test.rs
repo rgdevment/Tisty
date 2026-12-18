@@ -122,3 +122,28 @@ fn a_crash_after_every_plugin_loaded_names_no_suspect() {
 
     assert_eq!(launches.begin(true), Start::Safe(Safe { suspect: None }));
 }
+
+#[test]
+fn an_official_that_brings_tisty_down_comes_back_from_the_installer_without_safe_mode() {
+    let mut launches = Launches::default();
+    for _ in 0..3 {
+        launches.begin(true);
+        launches.loading("agentes");
+    }
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+    assert_eq!(launches.take_restore().as_deref(), Some("agentes"));
+    assert_eq!(launches.take_restore(), None);
+}
+
+#[test]
+fn an_official_crash_is_seen_even_in_safe_mode() {
+    let mut launches = Launches::default();
+    crash(&mut launches, "kanban");
+    crash(&mut launches, "kanban");
+    launches.begin(true);
+    launches.loading("cerebro");
+
+    assert!(matches!(launches.begin(true), Start::Safe(_)));
+    assert_eq!(launches.take_restore().as_deref(), Some("cerebro"));
+}

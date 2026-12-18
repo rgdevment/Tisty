@@ -78,7 +78,7 @@ fn listed_at(version: &str, permissions: &[&str]) -> Admission {
 }
 
 fn installed(admission: &Admission, path: Path) -> Installed {
-    choose(admission, path, true).unwrap().unwrap()
+    choose(admission, path, true, &[]).unwrap().unwrap()
 }
 
 fn paused(result: Result<Update, Refusal>) -> Paused {
@@ -110,14 +110,21 @@ fn the_same_permissions_update_straight_away_keeping_what_was_granted() {
 }
 
 #[test]
-fn a_new_optional_permission_pauses_with_one_ask() {
+fn a_new_optional_permission_stays_off_without_pausing() {
     let (a, b) = (perm("store.own", true), perm("tasks.write", false));
     let was = installed(&loose("1.0.0", &[&a]), Path::All);
 
-    let paused = paused(update(&was, &loose("1.1.0", &[&a, &b])));
+    let record = ready(update(&was, &loose("1.1.0", &[&a, &b])));
 
-    assert_eq!(ids(&paused.asks), ["tasks.write"]);
-    assert_eq!(ids(&paused.record.granted), ["store.own"]);
+    assert_eq!(ids(&record.granted), ["store.own"]);
+    assert_eq!(
+        record
+            .off()
+            .iter()
+            .map(|one| one.id.as_str())
+            .collect::<Vec<_>>(),
+        ["tasks.write"]
+    );
 }
 
 #[test]
@@ -154,8 +161,8 @@ fn an_optional_refused_at_install_that_turns_required_is_asked() {
 
 #[test]
 fn a_folder_widened_to_the_whole_workspace_is_asked() {
-    let narrow = r#"{"id":"docs.read","required":false,"folder":"A"}"#;
-    let wide = perm("docs.read", false);
+    let narrow = r#"{"id":"docs.read","required":true,"folder":"A"}"#;
+    let wide = perm("docs.read", true);
     let was = installed(&loose("1.0.0", &[narrow]), Path::All);
 
     let paused = paused(update(&was, &loose("1.1.0", &[&wide])));
@@ -165,9 +172,21 @@ fn a_folder_widened_to_the_whole_workspace_is_asked() {
 }
 
 #[test]
+fn an_optional_folder_widened_is_turned_off_not_asked() {
+    let narrow = r#"{"id":"docs.read","required":false,"folder":"A"}"#;
+    let wide = perm("docs.read", false);
+    let was = installed(&loose("1.0.0", &[narrow]), Path::All);
+
+    let record = ready(update(&was, &loose("1.1.0", &[&wide])));
+
+    assert!(record.granted.is_empty());
+    assert_eq!(record.off().len(), 1);
+}
+
+#[test]
 fn more_network_hosts_are_asked() {
-    let few = r#"{"id":"network","required":false,"hosts":["a.com"]}"#;
-    let more = r#"{"id":"network","required":false,"hosts":["a.com","b.com"]}"#;
+    let few = r#"{"id":"network","required":true,"hosts":["a.com"]}"#;
+    let more = r#"{"id":"network","required":true,"hosts":["a.com","b.com"]}"#;
     let was = installed(&listed_at("1.0.0", &[few]), Path::All);
 
     let paused = paused(update(&was, &listed_at("1.1.0", &[more])));
@@ -255,10 +274,59 @@ fn two_asks() -> Paused {
 #[test]
 fn approving_all_grants_every_ask() {
     let record = approve(two_asks(), Path::All, true).unwrap().unwrap();
+    assert_eq!(ids(&record.granted), ["store.own", "sync.round"]);
+    assert_eq!(
+        record
+            .off()
+            .iter()
+            .map(|one| one.id.as_str())
+            .collect::<Vec<_>>(),
+        ["tasks.write"]
+    );
+}
+
+#[test]
+fn an_optional_left_off_can_be_allowed_later_within_the_ceiling() {
+    let record = approve(two_asks(), Path::All, true).unwrap().unwrap();
+    let off = record.off()[0].clone();
+
+    let record = allow(record, &off, false).unwrap();
+
     assert_eq!(
         ids(&record.granted),
-        ["store.own", "tasks.write", "sync.round"]
+        ["store.own", "sync.round", "tasks.write"]
     );
+    assert!(record.off().is_empty());
+    assert_eq!(
+        allow(record, &off, false),
+        Err(Refusal::NotOffered("tasks.write".to_owned()))
+    );
+}
+
+#[test]
+fn an_optional_over_the_ceiling_cannot_be_allowed() {
+    let (a, b) = (perm("store.own", true), perm("sync.round", false));
+    let record = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    let over = record.declared[1].clone();
+
+    assert!(record.off().is_empty());
+    assert_eq!(
+        allow(record, &over, true),
+        Err(Refusal::NotOffered("sync.round".to_owned()))
+    );
+}
+
+#[test]
+fn allowing_a_risky_optional_needs_the_warning() {
+    let (a, b) = (perm("store.own", true), perm("sync.round", false));
+    let record = installed(&listed_at("1.0.0", &[&a, &b]), Path::RequiredOnly);
+    let off = record.off()[0].clone();
+
+    assert_eq!(
+        allow(record.clone(), &off, false),
+        Err(Refusal::WarningUnread("sync.round".to_owned()))
+    );
+    assert!(allow(record, &off, true).is_ok());
 }
 
 #[test]

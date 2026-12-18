@@ -1,4 +1,5 @@
 pub mod api;
+pub mod health;
 pub mod install;
 pub mod manifest;
 pub mod package;
@@ -83,6 +84,10 @@ pub enum Refusal {
     },
     #[error("{0} is risky or critical and its warning was not accepted")]
     WarningUnread(String),
+    #[error("{0} is installed already: it changes through an update")]
+    AlreadyInstalled(String),
+    #[error("{0} was not declared as an optional permission within the ceiling")]
+    NotOffered(String),
     #[error("the update is for {0}, not for the plugin installed")]
     OtherPlugin(String),
     #[error("the update's version {0} is not newer than the one installed")]

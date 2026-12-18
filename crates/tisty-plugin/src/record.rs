@@ -2,6 +2,7 @@ use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use crate::manifest::{Permission, Reach};
+use crate::permission::rule_of;
 use crate::trust::Provenance;
 use crate::{RESERVED_IDS, Refusal, api};
 
@@ -68,6 +69,17 @@ impl Installed {
 
     pub fn has_declared(&self, grant: &Grant) -> bool {
         self.declared.iter().any(|one| one.same_reach(grant))
+    }
+
+    pub fn off(&self) -> Vec<&Grant> {
+        self.declared
+            .iter()
+            .filter(|one| !one.required && !self.has_granted(one) && self.within_ceiling(one))
+            .collect()
+    }
+
+    pub fn within_ceiling(&self, grant: &Grant) -> bool {
+        rule_of(&grant.id).is_some_and(|rule| self.provenance.allows(rule))
     }
 }
 

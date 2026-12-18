@@ -35,7 +35,12 @@ pub fn choose(
     admission: &Admission,
     path: Path,
     warning_read: bool,
+    installed: &[Installed],
 ) -> Result<Option<Installed>, Refusal> {
+    let id = &admission.manifest().id;
+    if installed.iter().any(|one| one.id == *id) {
+        return Err(Refusal::AlreadyInstalled(id.clone()));
+    }
     if path == Path::DontInstall {
         return Ok(None);
     }

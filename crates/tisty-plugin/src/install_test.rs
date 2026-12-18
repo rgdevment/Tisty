@@ -91,7 +91,7 @@ fn all_grants_every_offered_permission_and_declares_the_withheld_too() {
     let admission = loose(&[&a, &b, &c]);
     assert_eq!(admission.withheld().len(), 1);
 
-    let record = choose(&admission, Path::All, false).unwrap().unwrap();
+    let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
 
     assert_eq!(ids(&record.granted), ["store.own", "tasks.write"]);
     assert_eq!(
@@ -103,7 +103,7 @@ fn all_grants_every_offered_permission_and_declares_the_withheld_too() {
 #[test]
 fn required_only_grants_just_the_required_ones() {
     let (a, b) = (perm("store.own", true), perm("tasks.write", false));
-    let record = choose(&loose(&[&a, &b]), Path::RequiredOnly, false)
+    let record = choose(&loose(&[&a, &b]), Path::RequiredOnly, false, &[])
         .unwrap()
         .unwrap();
 
@@ -114,14 +114,17 @@ fn required_only_grants_just_the_required_ones() {
 #[test]
 fn dont_install_returns_nothing() {
     let a = perm("store.own", true);
-    assert_eq!(choose(&loose(&[&a]), Path::DontInstall, false), Ok(None));
+    assert_eq!(
+        choose(&loose(&[&a]), Path::DontInstall, false, &[]),
+        Ok(None)
+    );
 }
 
 #[test]
 fn a_risky_permission_chosen_without_the_warning_is_refused() {
     let (a, b) = (perm("store.own", true), perm("sync.round", true));
     assert_eq!(
-        choose(&listed_with(&[&a, &b]), Path::All, false),
+        choose(&listed_with(&[&a, &b]), Path::All, false, &[]),
         Err(Refusal::WarningUnread("sync.round".to_owned()))
     );
 }
@@ -131,7 +134,7 @@ fn a_critical_permission_chosen_without_the_warning_is_refused() {
     let a = perm("sync.linked", false);
     let admission = admitted("kanban-board", "1.0.0", &[&a], Seal::Review);
     assert_eq!(
-        choose(&admission, Path::All, false),
+        choose(&admission, Path::All, false, &[]),
         Err(Refusal::WarningUnread("sync.linked".to_owned()))
     );
 }
@@ -139,7 +142,7 @@ fn a_critical_permission_chosen_without_the_warning_is_refused() {
 #[test]
 fn a_risky_permission_installs_once_the_warning_is_read() {
     let a = perm("sync.round", true);
-    let record = choose(&listed_with(&[&a]), Path::All, true)
+    let record = choose(&listed_with(&[&a]), Path::All, true, &[])
         .unwrap()
         .unwrap();
     assert_eq!(ids(&record.granted), ["sync.round"]);
@@ -149,7 +152,7 @@ fn a_risky_permission_installs_once_the_warning_is_read() {
 fn medium_and_minimal_permissions_need_no_warning() {
     let (a, b) = (perm("store.own", true), perm("tasks.write", true));
     assert!(
-        choose(&loose(&[&a, &b]), Path::All, false)
+        choose(&loose(&[&a, &b]), Path::All, false, &[])
             .unwrap()
             .is_some()
     );
@@ -158,7 +161,7 @@ fn medium_and_minimal_permissions_need_no_warning() {
 #[test]
 fn required_only_with_just_a_risky_optional_needs_no_warning() {
     let (a, b) = (perm("store.own", true), perm("sync.round", false));
-    let record = choose(&listed_with(&[&a, &b]), Path::RequiredOnly, false)
+    let record = choose(&listed_with(&[&a, &b]), Path::RequiredOnly, false, &[])
         .unwrap()
         .unwrap();
     assert_eq!(ids(&record.granted), ["store.own"]);
@@ -170,7 +173,7 @@ fn an_official_plugin_installs_critical_permissions_without_the_warning() {
     let admission = admitted("agentes", "1.0.0", &[&a], Seal::Review);
     assert!(admission.is_official());
 
-    let record = choose(&admission, Path::All, false).unwrap().unwrap();
+    let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
 
     assert_eq!(ids(&record.granted), ["sync.linked"]);
 }
@@ -180,7 +183,7 @@ fn the_record_carries_the_identity_of_what_was_admitted() {
     let a = perm("store.own", true);
     let admission = listed_with(&[&a]);
 
-    let record = choose(&admission, Path::All, false).unwrap().unwrap();
+    let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
 
     assert_eq!(record.id, "kanban-board");
     assert_eq!(record.name, "Kanban");
@@ -188,4 +191,17 @@ fn the_record_carries_the_identity_of_what_was_admitted() {
     assert_eq!(record.api, "1.0.0");
     assert_eq!(record.print, admission.print());
     assert_eq!(record.provenance, Provenance::Listed);
+}
+
+#[test]
+fn a_plugin_already_installed_is_refused_so_it_goes_through_an_update() {
+    let a = perm("store.own", true);
+    let first = choose(&loose(&[&a]), Path::All, false, &[])
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(
+        choose(&loose(&[&a]), Path::All, false, &[first]),
+        Err(Refusal::AlreadyInstalled("kanban-board".to_owned()))
+    );
 }

@@ -16,7 +16,7 @@ pub enum Update {
     Paused(Paused),
 }
 
-// What the person refused stays refused; what is new, wider or now required waits for their word.
+// Only a required permission the person has not granted pauses; a new optional one waits, off.
 pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Refusal> {
     let manifest = incoming.manifest();
     if manifest.id != installed.id {
@@ -38,7 +38,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
     for grant in incoming.offered().iter().map(Grant::of) {
         if installed.has_granted(&grant) {
             kept.push(grant);
-        } else if grant.required || !installed.has_declared(&grant) {
+        } else if grant.required {
             asks.push(grant);
         }
     }
@@ -64,6 +64,23 @@ fn released(version: &Version) -> Version {
         build: semver::BuildMetadata::EMPTY,
         ..version.clone()
     }
+}
+
+pub fn allow(
+    mut record: Installed,
+    grant: &Grant,
+    warning_read: bool,
+) -> Result<Installed, Refusal> {
+    if !record.off().iter().any(|one| one.same_reach(grant)) {
+        return Err(Refusal::NotOffered(grant.id.clone()));
+    }
+    if !warning_read && warned_about(record.is_official(), [grant]).is_some() {
+        return Err(Refusal::WarningUnread(grant.id.clone()));
+    }
+    let mut taken = grant.clone();
+    taken.required = false;
+    record.granted.push(taken);
+    Ok(record)
 }
 
 pub fn approve(

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::RESERVED_IDS;
+
 const FAILED_STARTS_BEFORE_SAFE: u8 = 2;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -7,6 +9,8 @@ pub struct Launches {
     failed: u8,
     open: Option<Open>,
     safe: Option<Safe>,
+    #[serde(default)]
+    restore: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,29 +40,47 @@ impl Launches {
     }
 
     pub fn begin(&mut self, with_plugins: bool) -> Start {
-        if let Some(open) = self.open.take()
-            && open.with_plugins
-        {
-            self.failed = self.failed.saturating_add(1);
-            if self.safe.is_none() && self.failed >= FAILED_STARTS_BEFORE_SAFE {
-                self.safe = Some(Safe {
-                    suspect: open.loading,
-                });
-            }
+        if let Some(open) = self.open.take() {
+            self.crashed(open);
         }
-        let start = match &self.safe {
-            Some(safe) => Start::Safe(safe.clone()),
-            None => Start::WithPlugins,
-        };
         self.open = Some(Open {
             with_plugins: with_plugins && self.safe.is_none(),
             loading: None,
         });
-        start
+        self.started()
+    }
+
+    // An official is never a reason for safe mode: the copy in the installer comes back instead.
+    fn crashed(&mut self, open: Open) {
+        match open.loading {
+            Some(id) if is_official(&id) => self.restore = Some(id),
+            loading if open.with_plugins => {
+                self.failed = self.failed.saturating_add(1);
+                if self.safe.is_none() && self.failed >= FAILED_STARTS_BEFORE_SAFE {
+                    self.safe = Some(Safe { suspect: loading });
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn started(&self) -> Start {
+        match &self.safe {
+            Some(safe) => Start::Safe(safe.clone()),
+            None => Start::WithPlugins,
+        }
+    }
+
+    pub fn take_restore(&mut self) -> Option<String> {
+        self.restore.take()
     }
 
     pub fn loading(&mut self, id: &str) {
-        if let Some(open) = self.open.as_mut().filter(|open| open.with_plugins) {
+        if let Some(open) = self
+            .open
+            .as_mut()
+            .filter(|open| open.with_plugins || is_official(id))
+        {
             open.loading = Some(id.to_owned());
         }
     }
@@ -83,6 +105,10 @@ impl Launches {
     pub fn safe(&self) -> Option<&Safe> {
         self.safe.as_ref()
     }
+}
+
+fn is_official(id: &str) -> bool {
+    RESERVED_IDS.contains(&id)
 }
 
 #[cfg(test)]
