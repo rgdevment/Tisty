@@ -29,16 +29,19 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   ask: () => Promise.resolve(true),
 }));
 
-const asking = (id: string, over: Partial<Asked> = {}): Asked => ({
-  id,
-  required: false,
-  class: "minimal",
-  changesTisty: false,
-  reach: "everything",
-  chosen: null,
-  within: null,
-  ...over,
-});
+const asking = (id: string, over: Partial<Asked> = {}): Asked => {
+  const made: Omit<Asked, "key"> = {
+    id,
+    required: false,
+    class: "minimal",
+    changesTisty: false,
+    reach: "everything",
+    chosen: null,
+    within: null,
+    ...over,
+  };
+  return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
+};
 
 const row = (over: Partial<Row> = {}): Row => ({
   id: "acme.tidy",
@@ -202,7 +205,7 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
     expect(called("plugin_grant")[0].args).toEqual({
       id: "acme.tidy",
-      permission: "processes.run",
+      permission: 'processes.run "everything"',
       on: true,
       warningRead: true,
       within: null,
@@ -231,7 +234,7 @@ describe("Settings > Plugins", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(called("plugin_grant")[0].args).toEqual({
       id: "acme.tidy",
-      permission: "docs.read",
+      permission: 'docs.read "everything"',
       on: true,
       warningRead: false,
       within: null,
@@ -268,7 +271,7 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
     expect(called("plugin_grant")[0].args).toEqual({
       id: "acme.tidy",
-      permission: "docs.write",
+      permission: 'docs.write {"folder":"Notes"}',
       on: true,
       warningRead: false,
       within: "F1",
@@ -285,7 +288,7 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
     expect(called("plugin_grant")[0].args).toEqual({
       id: "acme.tidy",
-      permission: "docs.read",
+      permission: 'docs.read "everything"',
       on: false,
       warningRead: false,
       within: null,

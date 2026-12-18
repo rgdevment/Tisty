@@ -12,6 +12,7 @@ export type Reach =
   | { event: string };
 
 export interface Asked {
+  key: string;
   id: string;
   required: boolean;
   class: Class;

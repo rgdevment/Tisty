@@ -17,16 +17,19 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-const asking = (id: string, over: Partial<Asked> = {}): Asked => ({
-  id,
-  required: true,
-  class: "minimal",
-  changesTisty: false,
-  reach: "everything",
-  chosen: null,
-  within: null,
-  ...over,
-});
+const asking = (id: string, over: Partial<Asked> = {}): Asked => {
+  const made: Omit<Asked, "key"> = {
+    id,
+    required: true,
+    class: "minimal",
+    changesTisty: false,
+    reach: "everything",
+    chosen: null,
+    within: null,
+    ...over,
+  };
+  return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
+};
 
 const places: Places = {
   lists: [
@@ -166,7 +169,7 @@ describe("the install dialog", () => {
           print: "abc123",
           path: "required",
           warningRead: false,
-          within: { "tasks.write": "L2" },
+          within: { 'tasks.write {"list":"Inbox"}': "L2" },
         },
       },
     ]);
@@ -184,7 +187,7 @@ describe("the install dialog", () => {
       print: "abc123",
       path: "all",
       warningRead: true,
-      within: { "tasks.write": "L2", "docs.write": "F1" },
+      within: { 'tasks.write {"list":"Inbox"}': "L2", 'docs.write {"folder":"Notes"}': "F1" },
     });
   });
 
@@ -204,7 +207,7 @@ describe("the install dialog", () => {
     await userEvent.click(installButton());
 
     await waitFor(() => expect(installs()).toHaveLength(1));
-    expect(installs()[0].args.within).toEqual({ "tasks.write": "L1" });
+    expect(installs()[0].args.within).toEqual({ 'tasks.write {"list":"Elsewhere"}': "L1" });
   });
 
   it("says in English that the folder changed and stops installing until it is chosen again", async () => {

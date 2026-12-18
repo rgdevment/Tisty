@@ -31,6 +31,7 @@ pub struct Judged {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Asked {
+    key: String,
     id: String,
     required: bool,
     class: &'static str,
@@ -171,8 +172,14 @@ fn chosen_as(id: &str) -> Option<&'static str> {
     }
 }
 
+// A manifest may ask one permission twice with another reach, so the window names each by both.
+pub fn key_of(id: &str, reach: &Reach) -> String {
+    format!("{id} {}", serde_json::to_string(reach).unwrap_or_default())
+}
+
 fn asked(permission: &Permission) -> Asked {
     Asked {
+        key: key_of(permission.rule.id, &permission.reach),
         id: permission.rule.id.to_owned(),
         required: permission.required,
         class: class_name(permission.rule.class),
@@ -186,6 +193,7 @@ fn asked(permission: &Permission) -> Asked {
 fn granted(grant: &Grant) -> Asked {
     let rule = rule_of(&grant.id);
     Asked {
+        key: key_of(&grant.id, &grant.reach),
         id: grant.id.clone(),
         required: grant.required,
         class: rule.map_or("critical", |rule| class_name(rule.class)),
@@ -409,7 +417,7 @@ fn narrowed(
     record
         .granted
         .iter_mut()
-        .try_for_each(|grant| narrow(grant, within.get(&grant.id), state))
+        .try_for_each(|grant| narrow(grant, within.get(&key_of(&grant.id, &grant.reach)), state))
 }
 
 fn changed() -> std::io::Error {
@@ -619,7 +627,7 @@ pub fn plugin_grant(
         let grant = record
             .off()
             .into_iter()
-            .find(|one| one.id == permission)
+            .find(|one| key_of(&one.id, &one.reach) == permission)
             .cloned()
             .ok_or_else(|| Refusal::of("notOffered"))?;
         let mut record =
@@ -633,7 +641,7 @@ pub fn plugin_grant(
         let before = record.granted.len();
         record
             .granted
-            .retain(|one| one.required || one.id != permission);
+            .retain(|one| one.required || key_of(&one.id, &one.reach) != permission);
         if record.granted.len() == before {
             return Err(Refusal::of("notOffered"));
         }

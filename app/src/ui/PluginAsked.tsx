@@ -31,7 +31,11 @@ export default function PluginAsked({ asked, places, picked, onPick, children }:
   const gone = asked.within && choices && !choices.some((one) => one.id === asked.within);
   const within = asked.within && choices?.find((one) => one.id === asked.within);
   return (
-    <li data-permission={asked.id} className="flex items-start gap-3 border-b border-hair py-2">
+    <li
+      data-permission={asked.id}
+      data-reach={asked.key}
+      className="flex items-start gap-3 border-b border-hair py-2"
+    >
       <span className="min-w-0 flex-1">
         <span className="block text-[13px]">{canOf(asked.id)}</span>
         {reach && <span className="block text-[12px] text-faint">{reach}</span>}

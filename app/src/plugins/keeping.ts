@@ -84,11 +84,11 @@ export const warnedOn = (card: Card, way: Way): Warning | null =>
   way === "all" ? card.warnedAll : card.warnedRequired;
 
 export const placed = (asked: Asked[], within: Record<string, string>): boolean =>
-  asked.every((one) => !mustPick(one) || Boolean(within[one.id]));
+  asked.every((one) => !mustPick(one) || Boolean(within[one.key]));
 
 export const kept = (asked: Asked[], within: Record<string, string>): Record<string, string> =>
   Object.fromEntries(
-    asked.flatMap((one) => (one.chosen && within[one.id] ? [[one.id, within[one.id]]] : [])),
+    asked.flatMap((one) => (one.chosen && within[one.key] ? [[one.key, within[one.key]]] : [])),
   );
 
 export const warnTitle = (warning: Warning): Word =>

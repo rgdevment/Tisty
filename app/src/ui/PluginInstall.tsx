@@ -20,7 +20,7 @@ const picksOf = (card: Card, places: Places | null): Record<string, string> =>
         places && one.chosen
           ? firstPick(one, one.chosen === "list" ? places.lists : places.folders)
           : undefined;
-      return pick ? [[one.id, pick]] : [];
+      return pick ? [[one.key, pick]] : [];
     }),
   );
 
@@ -74,11 +74,11 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
         <ul>
           {card.required.map((one) => (
             <PluginAsked
-              key={one.id}
+              key={one.key}
               asked={one}
               places={places}
-              picked={within[one.id]}
-              onPick={pick(one.id)}
+              picked={within[one.key]}
+              onPick={pick(one.key)}
             />
           ))}
         </ul>
@@ -90,11 +90,11 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
           <ul>
             {card.optional.map((one) => (
               <PluginAsked
-                key={one.id}
+                key={one.key}
                 asked={one}
                 places={places}
-                picked={within[one.id]}
-                onPick={way === "all" ? pick(one.id) : undefined}
+                picked={within[one.key]}
+                onPick={way === "all" ? pick(one.key) : undefined}
               />
             ))}
           </ul>
@@ -119,7 +119,7 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
           <h3 className="mt-4 text-[12.5px] font-semibold text-faint">{t("pluginWithheld")}</h3>
           <ul className="opacity-70">
             {card.withheld.map((one) => (
-              <PluginAsked key={one.id} asked={one} />
+              <PluginAsked key={one.key} asked={one} />
             ))}
           </ul>
         </>

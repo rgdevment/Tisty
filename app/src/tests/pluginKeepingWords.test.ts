@@ -20,16 +20,19 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }))
 
 beforeEach(() => adopt("en"));
 
-const asking = (over: Partial<Asked> = {}): Asked => ({
-  id: "tasks.read",
-  required: true,
-  class: "minimal",
-  changesTisty: false,
-  reach: "everything",
-  chosen: null,
-  within: null,
-  ...over,
-});
+const asking = (over: Partial<Asked> = {}): Asked => {
+  const made: Omit<Asked, "key"> = {
+    id: "tasks.read",
+    required: true,
+    class: "minimal",
+    changesTisty: false,
+    reach: "everything",
+    chosen: null,
+    within: null,
+    ...over,
+  };
+  return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
+};
 
 const places: Place[] = [
   { id: "a", name: "Work" },
@@ -121,17 +124,29 @@ describe("picking a place for a permission", () => {
   it("is placed when every permission that needs a place has one", () => {
     const needs = asking({ id: "tasks.write", chosen: "list", reach: { list: "Inbox" } });
 
-    expect(placed([asking(), needs], { "tasks.write": "b" })).toBe(true);
+    expect(placed([asking(), needs], { [needs.key]: "b" })).toBe(true);
     expect(placed([asking(), needs], {})).toBe(false);
     expect(placed([asking()], {})).toBe(true);
+  });
+
+  it("keeps a pick for each reach of one permission asked twice", () => {
+    const work = asking({ chosen: "list", reach: { list: "Work" } });
+    const home = asking({ chosen: "list", reach: { list: "Home" } });
+
+    expect(work.key).not.toBe(home.key);
+    expect(placed([work, home], { [work.key]: "a" })).toBe(false);
+    expect(kept([work, home], { [work.key]: "a", [home.key]: "b" })).toEqual({
+      [work.key]: "a",
+      [home.key]: "b",
+    });
   });
 
   it("keeps only the picks of permissions that choose a place", () => {
     const needs = asking({ id: "tasks.write", chosen: "list", reach: { list: "Inbox" } });
     const loose = asking({ id: "docs.read" });
 
-    expect(kept([needs, loose], { "tasks.write": "b", "docs.read": "x" })).toEqual({
-      "tasks.write": "b",
+    expect(kept([needs, loose], { [needs.key]: "b", [loose.key]: "x" })).toEqual({
+      [needs.key]: "b",
     });
     expect(kept([needs], {})).toEqual({});
   });

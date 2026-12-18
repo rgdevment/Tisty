@@ -428,8 +428,8 @@ fn narrowed_applies_each_pick_to_its_own_grant() {
         grant("links.read", Reach::Everything),
     ];
     let within = BTreeMap::from([
-        ("tasks.write".to_owned(), list.clone()),
-        ("docs.read".to_owned(), folder.clone()),
+        (key_of("tasks.write", &Reach::Everything), list.clone()),
+        (key_of("docs.read", &Reach::Everything), folder.clone()),
     ]);
 
     narrowed(&mut kept, &within, &state).unwrap();
@@ -437,6 +437,23 @@ fn narrowed_applies_each_pick_to_its_own_grant() {
     assert_eq!(kept.granted[0].within, Some(list));
     assert_eq!(kept.granted[1].within, Some(folder));
     assert!(kept.granted[2].within.is_none());
+}
+
+#[test]
+fn one_permission_asked_twice_takes_a_pick_for_each_reach() {
+    let (state, list, _) = world();
+    let mut kept = record(ID, "1.0.0", Provenance::Loose);
+    let inbox = Reach::List("Inbox".to_owned());
+    kept.granted = vec![
+        grant("tasks.read", Reach::Everything),
+        grant("tasks.read", inbox.clone()),
+    ];
+    let within = BTreeMap::from([(key_of("tasks.read", &inbox), list.clone())]);
+
+    narrowed(&mut kept, &within, &state).unwrap();
+
+    assert!(kept.granted[0].within.is_none());
+    assert_eq!(kept.granted[1].within, Some(list));
 }
 
 #[test]
@@ -517,7 +534,10 @@ fn a_pick_for_a_list_that_is_gone_refuses_the_install() {
     let (_folder, judged) = judged_loose(&[perm("tasks.write", true)]);
     let cache = tempfile::tempdir().unwrap();
     let (state, _, _) = world();
-    let within = BTreeMap::from([("tasks.write".to_owned(), ulid::Ulid::generate().to_string())]);
+    let within = BTreeMap::from([(
+        key_of("tasks.write", &Reach::Everything),
+        ulid::Ulid::generate().to_string(),
+    )]);
 
     let refusal =
         chosen_record(&judged, "all", false, &within, true, cache.path(), &state).unwrap_err();

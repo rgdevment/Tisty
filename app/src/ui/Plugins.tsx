@@ -82,7 +82,7 @@ export default function Plugins({ tell, fail }: Props) {
       setAllowing({ row, asked });
       return;
     }
-    doing("plugins", pluginGrant(row.id, asked.id, on, false));
+    doing("plugins", pluginGrant(row.id, asked.key, on, false));
   };
 
   const community = listed?.community ?? false;
@@ -121,7 +121,7 @@ export default function Plugins({ tell, fail }: Props) {
           onClose={() => setAllowing(null)}
           onAllow={(read, within) => {
             setAllowing(null);
-            doing("plugins", pluginGrant(allowing.row.id, allowing.asked.id, true, read, within));
+            doing("plugins", pluginGrant(allowing.row.id, allowing.asked.key, true, read, within));
           }}
         />
       )}
@@ -214,7 +214,7 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
           <h4 className="mt-2 text-[12px] font-semibold text-soft">{t("pluginGranted")}</h4>
           <ul>
             {row.granted.map((asked) => (
-              <PluginAsked key={asked.id} asked={asked} places={places}>
+              <PluginAsked key={asked.key} asked={asked} places={places}>
                 {asked.required ? (
                   <span className="shrink-0 text-[11.5px] text-faint">{t("pluginRequired")}</span>
                 ) : (
@@ -235,7 +235,7 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
           <h4 className="mt-2 text-[12px] font-semibold text-soft">{t("pluginOffered")}</h4>
           <ul>
             {row.off.map((asked) => (
-              <PluginAsked key={asked.id} asked={asked}>
+              <PluginAsked key={asked.key} asked={asked}>
                 <Knob
                   on={false}
                   label={canOf(asked.id)}
