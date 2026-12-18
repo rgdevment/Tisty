@@ -470,3 +470,35 @@ fn each_view_and_block_entry_is_listed_once() {
         ["b.html", "index.html", "shared.html"]
     );
 }
+
+#[test]
+fn contributions_read_back_from_their_record_as_they_were_written() {
+    let contributes = Contributes {
+        commands: vec![Command {
+            id: "count".to_owned(),
+            title: "Count".to_owned(),
+        }],
+        views: vec![],
+        bars: vec![BarItem {
+            id: "here".to_owned(),
+            title: "Count here".to_owned(),
+            at: Bar::Doc,
+            command: "count".to_owned(),
+        }],
+        blocks: vec![],
+    };
+    let written = serde_json::to_string(&contributes).unwrap();
+
+    assert!(written.contains(r#""where":"doc""#));
+    assert_eq!(
+        serde_json::from_str::<Contributes>(&written).unwrap(),
+        contributes
+    );
+}
+
+#[test]
+fn a_record_written_before_contributions_reads_as_none() {
+    let read: Contributes = serde_json::from_str("{}").unwrap();
+
+    assert!(read.is_empty());
+}
