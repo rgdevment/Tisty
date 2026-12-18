@@ -8,6 +8,7 @@ pub enum Method {
     DocsList,
     DocsRead,
     LinksNetwork,
+    LinksCard,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -16,12 +17,13 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.list", Method::DocsList),
     ("docs.read", Method::DocsRead),
     ("links.network", Method::LinksNetwork),
+    ("links.card", Method::LinksCard),
 ];
 
 pub const LOCKED: &str = "docs.locked";
 
 // Served by the window itself, never as bridge methods.
-pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.blocks"];
+pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.blocks", "ui.open"];
 
 pub const NOT_YET: &[&str] = &[
     "tasks.write",
@@ -51,7 +53,7 @@ impl Method {
         match self {
             Self::TasksList | Self::TasksGet => "tasks.read",
             Self::DocsList | Self::DocsRead => "docs.read",
-            Self::LinksNetwork => "links.read",
+            Self::LinksNetwork | Self::LinksCard => "links.read",
         }
     }
 }
