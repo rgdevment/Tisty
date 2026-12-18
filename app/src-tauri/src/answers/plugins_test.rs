@@ -755,3 +755,14 @@ fn a_folder_is_named_by_its_path_so_two_alike_stay_apart() {
     assert_eq!(path_of(&state, outer), "Notes");
     assert_eq!(path_of(&state, inner), "Notes / Notes");
 }
+
+#[test]
+fn the_diary_reach_offers_no_place_and_keeps_none() {
+    let (state, _, folder) = world();
+    let mut diary = grant("docs.read", Reach::Diary);
+
+    assert_eq!(chosen_as("docs.read", &Reach::Diary), None);
+    assert_eq!(chosen_as("docs.read", &Reach::Everything), Some("folder"));
+    narrow(&mut diary, Some(&folder), &state).unwrap();
+    assert!(diary.within.is_none());
+}

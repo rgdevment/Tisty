@@ -6,6 +6,7 @@ export type Provenance = "loose" | "listed" | "reviewed" | "reviewedToChangeTist
 
 export type Reach =
   | "everything"
+  | "diary"
   | { list: string }
   | { folder: string }
   | { hosts: string[] }

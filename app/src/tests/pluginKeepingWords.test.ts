@@ -147,6 +147,14 @@ describe("picking a place for a permission", () => {
     ).toBe("c");
   });
 
+  it("says the diary reach in words and asks no place for it", () => {
+    const diary = asking({ id: "docs.read", chosen: null, reach: "diary" });
+
+    expect(reachSaid(diary)).toBe("Only your diary");
+    expect(mustPick(diary)).toBe(false);
+    expect(firstPick(diary, [{ id: "a", name: "diary" }])).toBeUndefined();
+  });
+
   it("keeps a pick for each reach of one permission asked twice", () => {
     const work = asking({ chosen: "list", reach: { list: "Work" } });
     const home = asking({ chosen: "list", reach: { list: "Home" } });

@@ -168,7 +168,11 @@ const fn provenance_name(provenance: Provenance) -> &'static str {
     }
 }
 
-fn chosen_as(id: &str) -> Option<&'static str> {
+// The diary is a reach of its own, never a folder the person picks.
+fn chosen_as(id: &str, reach: &Reach) -> Option<&'static str> {
+    if *reach == Reach::Diary {
+        return None;
+    }
     match rule_of(id)?.narrowing {
         Narrowing::OptionalList => Some("list"),
         Narrowing::OptionalFolder => Some("folder"),
@@ -189,7 +193,7 @@ fn asked(permission: &Permission) -> Asked {
         class: class_name(permission.rule.class),
         changes_tisty: permission.rule.changes_tisty,
         reach: permission.reach.clone(),
-        chosen: chosen_as(permission.rule.id),
+        chosen: chosen_as(permission.rule.id, &permission.reach),
         within: None,
     }
 }
@@ -203,7 +207,7 @@ fn granted(grant: &Grant) -> Asked {
         class: rule.map_or("critical", |rule| class_name(rule.class)),
         changes_tisty: rule.is_some_and(|rule| rule.changes_tisty),
         reach: grant.reach.clone(),
-        chosen: chosen_as(&grant.id),
+        chosen: chosen_as(&grant.id, &grant.reach),
         within: grant.within.clone(),
     }
 }
@@ -390,7 +394,7 @@ fn way(said: &str) -> Answer<Way> {
 }
 
 fn narrow(grant: &mut Grant, picked: Option<&String>, state: &tisty_core::State) -> Answer<()> {
-    let Some(kind) = chosen_as(&grant.id) else {
+    let Some(kind) = chosen_as(&grant.id, &grant.reach) else {
         return Ok(());
     };
     let exists = |id: &str| match kind {

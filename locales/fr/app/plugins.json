@@ -52,6 +52,7 @@
   "pluginScopeWithin": "Seulement dans « {{name}} »",
   "pluginScopeGoneShort": "La liste ou le dossier choisi n'existe plus",
   "pluginHosts": "Seulement vers : {{name}}",
+  "pluginReachDiary": "Seulement votre journal",
   "pluginHearTasks": "quand vous enregistrez des tâches",
   "pluginHearDocs": "quand vous enregistrez des documents",
   "pluginHearLinks": "quand les liens changent",

@@ -53,6 +53,7 @@ export const troubleOf = (problem: unknown): string => {
 export const reachSaid = (asked: Asked): string | undefined => {
   const reach = asked.reach;
   if (reach === "everything") return undefined;
+  if (reach === "diary") return t("pluginReachDiary");
   if ("hosts" in reach) return fill("pluginHosts", reach.hosts.join(", "));
   if ("event" in reach) return HEARD[reach.event] ? t(HEARD[reach.event]) : reach.event;
   if ("list" in reach) return fill("pluginScopeSuggested", reach.list);
@@ -65,7 +66,7 @@ export const mustPick = (asked: Asked): boolean =>
 
 const suggested = (asked: Asked): string | undefined => {
   const reach = asked.reach;
-  if (reach === "everything") return undefined;
+  if (reach === "everything" || reach === "diary") return undefined;
   if ("list" in reach) return reach.list;
   if ("folder" in reach) return reach.folder;
   return undefined;
