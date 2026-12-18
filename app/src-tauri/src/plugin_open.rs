@@ -30,10 +30,12 @@ fn records(cache: &Path) -> Vec<Installed> {
         .flatten()
         .filter_map(|entry| {
             let path = entry.path();
+            if path.extension()? != "json" {
+                return None;
+            }
             let stem = path.file_stem()?.to_str()?.to_owned();
             let record: Installed = serde_json::from_slice(&std::fs::read(&path).ok()?).ok()?;
-            (path.extension()? == "json" && record.id == stem && id_well_formed(&record.id))
-                .then_some(record)
+            (record.id == stem && id_well_formed(&record.id)).then_some(record)
         })
         .filter(|record| record.standing(SERVED) == Standing::Ready)
         .collect();
