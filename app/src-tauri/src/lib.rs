@@ -966,6 +966,22 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::agents::agent_hooks,
         #[cfg(tisty_flag = "plugins")]
         plugin_events::plugins_hear,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_look,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_install,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugins_listed,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_remove,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_grant,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugins_community,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_places,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_forget,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]
@@ -1388,8 +1404,18 @@ fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     building
 }
 
+#[cfg(tisty_flag = "plugins")]
+fn installing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    building.manage(answers::plugins::Looking::default())
+}
+
+#[cfg(not(tisty_flag = "plugins"))]
+fn installing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    building
+}
+
 pub fn run() {
-    hearing(plugin_frame::served(plugged()))
+    installing(hearing(plugin_frame::served(plugged())))
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
