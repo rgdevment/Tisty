@@ -7,6 +7,7 @@ pub enum Method {
     TasksGet,
     DocsList,
     DocsRead,
+    LinksNetwork,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -14,6 +15,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.get", Method::TasksGet),
     ("docs.list", Method::DocsList),
     ("docs.read", Method::DocsRead),
+    ("links.network", Method::LinksNetwork),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -24,7 +26,6 @@ pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.block
 pub const NOT_YET: &[&str] = &[
     "tasks.write",
     "docs.write",
-    "links.read",
     "events.hear",
     "store.own",
     "settings.own",
@@ -50,6 +51,7 @@ impl Method {
         match self {
             Self::TasksList | Self::TasksGet => "tasks.read",
             Self::DocsList | Self::DocsRead => "docs.read",
+            Self::LinksNetwork => "links.read",
         }
     }
 }
