@@ -127,3 +127,19 @@ fn hook_runs_and_skill_runs_keep_their_day_files_where_they_always_did() {
             .is_file()
     );
 }
+
+#[test]
+fn named_accepts_one_plain_component_and_keeps_it_under_the_cache() {
+    let cache = tempfile::tempdir().unwrap();
+    let store = OwnStore::named(cache.path(), "hook-runs").unwrap();
+    assert_eq!(store.folder(), cache.path().join("hook-runs"));
+}
+
+#[test]
+fn named_refuses_anything_but_one_plain_component() {
+    let cache = tempfile::tempdir().unwrap();
+    let absolute = cache.path().to_string_lossy().into_owned();
+    for name in ["..", ".", "a/b", "../a", "", absolute.as_str()] {
+        assert!(OwnStore::named(cache.path(), name).is_none(), "{name:?}");
+    }
+}

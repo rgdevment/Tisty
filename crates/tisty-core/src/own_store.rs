@@ -6,11 +6,17 @@ pub struct OwnStore {
 }
 
 impl OwnStore {
-    pub fn of(cache: &Path, name: &str) -> Self {
+    pub fn named(cache: &Path, name: &str) -> Option<Self> {
+        let mut parts = Path::new(name).components();
+        let plain = matches!(parts.next(), Some(std::path::Component::Normal(_)));
+        (plain && parts.next().is_none()).then(|| Self::of(cache, name))
+    }
+
+    pub(crate) fn of(cache: &Path, name: &str) -> Self {
         Self::at(cache.join(name))
     }
 
-    pub fn at(folder: PathBuf) -> Self {
+    pub(crate) fn at(folder: PathBuf) -> Self {
         Self { folder }
     }
 
