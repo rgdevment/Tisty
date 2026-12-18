@@ -41,7 +41,7 @@ fn keep(home: &Path, limits: &FolioLimits) {
 
 fn plain() -> FolioLimits {
     FolioLimits {
-        serial: 1,
+        serial: 2,
         ..FolioLimits::default()
     }
 }
@@ -278,22 +278,55 @@ fn a_renewal_in_a_quota_hold_is_refused_and_asks_nothing() {
     assert_eq!(door.count(), 0);
 }
 
-#[test]
-fn a_renewal_while_uploads_are_halted_is_refused_and_asks_nothing() {
-    let home = home_with(FolioLimits {
-        uploads_halted_until: Some(NOW + 3600),
+fn halted() -> FolioLimits {
+    FolioLimits {
+        uploads_halted_until: Some(crate::policy::now() + 3600),
         ..plain()
-    });
+    }
+}
+
+#[test]
+fn a_renewal_under_a_halt_is_admitted_and_reaches_the_door() {
+    let home = home_with(halted());
     let door = RecordingDoor::default();
-    let refused = Folio::new(&door, home.path()).admit(&Admission::renewal(NOW));
-    assert_eq!(refused, Err(Stopped::Gated(Refused::UploadsOff)));
+    let folio = Folio::new(&door, home.path());
+    let pass = folio
+        .admit(&Admission::renewal(crate::policy::now()))
+        .unwrap();
+    let _ = folio.renew(&pass, ID, "admin", None);
+    assert_eq!(door.count(), 1);
+}
+
+#[test]
+fn start_under_a_kept_halt_is_uploads_off_and_asks_nothing() {
+    let (home, pass) = admitted_with(halted());
+    let door = RecordingDoor::default();
+    let sent = Folio::new(&door, home.path()).start(&pass);
+    assert_eq!(sent, Err(Stopped::Gated(Refused::UploadsOff)));
+    assert_eq!(door.count(), 0);
+}
+
+#[test]
+fn send_version_under_a_kept_halt_is_uploads_off_and_asks_nothing() {
+    let (sent, asked) = sending_main(halted(), b"sealed");
+    assert_eq!(sent, Err(Stopped::Gated(Refused::UploadsOff)));
+    assert_eq!(asked, 0);
+}
+
+#[test]
+fn send_files_under_a_kept_halt_is_uploads_off_and_asks_nothing() {
+    let (home, pass) = admitted_with(halted());
+    let door = RecordingDoor::default();
+    let envelope = envelope_of(&[("a", 1, 1)]);
+    let sent = Folio::new(&door, home.path()).send_files(&pass, ID, &envelope);
+    assert_eq!(sent, Err(Stopped::Gated(Refused::UploadsOff)));
     assert_eq!(door.count(), 0);
 }
 
 #[test]
 fn a_renewal_after_the_halt_has_passed_is_admitted_and_reaches_the_door() {
     let home = home_with(FolioLimits {
-        uploads_halted_until: Some(NOW - 1),
+        uploads_halted_until: Some(1),
         ..plain()
     });
     let door = RecordingDoor::default();

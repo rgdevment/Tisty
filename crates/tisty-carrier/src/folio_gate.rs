@@ -123,9 +123,6 @@ fn day_has_room(home: &Path, limits: &FolioLimits, asked: &Admission<'_>) -> Res
 fn admitted(home: &Path, asked: &Admission<'_>) -> Result<Pass, Stopped> {
     let limits = folio_limits::in_force(home);
     let now = asked.now;
-    if folio_limits::uploads_halted(Some(&limits), now) {
-        return Err(gated(Refused::UploadsOff));
-    }
     if let Some(until) = folio_pace::held_until(home, folio_pace::NETWORK, now) {
         return Err(gated(Refused::Quota { until: until * MS }));
     }
@@ -151,6 +148,15 @@ fn admitted(home: &Path, asked: &Admission<'_>) -> Result<Pass, Stopped> {
     Ok(Pass { limits, pressed })
 }
 
+// Held at the write alone, so a halt never changes what a Sync brings in.
+fn still_open(home: &Path) -> Result<(), Stopped> {
+    let limits = folio_limits::in_force(home);
+    if folio_limits::uploads_halted(Some(&limits), crate::policy::now()) {
+        return Err(gated(Refused::UploadsOff));
+    }
+    Ok(())
+}
+
 impl ShareProvider for Folio<'_> {
     fn admit(&self, asked: &Admission<'_>) -> Result<Pass, Stopped> {
         admitted(self.home, asked)
@@ -168,15 +174,18 @@ impl ShareProvider for Folio<'_> {
     }
 
     fn start(&self, _pass: &Pass) -> Result<Start, Stopped> {
+        still_open(self.home)?;
         folio_client::start(self.door)
     }
 
     fn send_version(&self, pass: &Pass, version: &Version<'_>) -> Result<Stored, Stopped> {
+        still_open(self.home)?;
         main_fits(&pass.limits, version.envelope)?;
         folio_client::send_version(self.door, version)
     }
 
     fn send_files(&self, pass: &Pass, id: &str, envelope: &[u8]) -> Result<(), Stopped> {
+        still_open(self.home)?;
         files_fit(&pass.limits, envelope)?;
         folio_client::send_files(self.door, id, envelope)
     }

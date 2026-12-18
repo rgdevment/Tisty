@@ -160,7 +160,7 @@ pub(super) enum Ahead {
     Unchanged,
     Gone,
     Newer,
-    Upload,
+    Upload(Box<Pass>),
 }
 
 fn waited(free: u64) -> Refusal {
@@ -174,39 +174,30 @@ pub(super) fn before_upload(
     was: &Remembered,
     unchanged: bool,
     now: u64,
-) -> Answer<(Ahead, Option<Pass>)> {
-    let pass = match unchanged {
-        true => None,
-        false => {
-            let asked = Admission {
-                pressed: Some(&was.id),
-                now,
-                ..Admission::default()
-            };
-            // Nothing goes up while Folio holds uploads, yet what another sent still comes in.
-            match Folio::new(door, home).admit(&asked) {
-                Ok(pass) => Some(pass),
-                Err(Stopped::Gated(Refused::UploadsOff)) => None,
-                Err(stopped) => return Err(said(&stopped)),
-            }
-        }
+) -> Answer<Ahead> {
+    if unchanged {
+        return ahead_of_folio(door, home, was, None, now);
+    }
+    let asked = Admission {
+        pressed: Some(&was.id),
+        now,
+        ..Admission::default()
     };
-    let ahead = ahead_of_folio(door, home, was, unchanged, now)?;
-    Ok((ahead, pass))
+    let pass = Folio::new(door, home)
+        .admit(&asked)
+        .map_err(|stopped| said(&stopped))?;
+    ahead_of_folio(door, home, was, Some(pass), now)
 }
 
 fn ahead_of_folio(
     door: &dyn Door,
     home: &std::path::Path,
     was: &Remembered,
-    unchanged: bool,
+    pass: Option<Pass>,
     now: u64,
 ) -> Answer<Ahead> {
-    let ready = if unchanged {
-        Ahead::Unchanged
-    } else {
-        Ahead::Upload
-    };
+    let unchanged = pass.is_none();
+    let ready = pass.map_or(Ahead::Unchanged, |one| Ahead::Upload(Box::new(one)));
     match folio_client::latest(door, &was.id) {
         Ok(latest) => {
             let next = held_until_next(&latest, home, &was.id, now);
@@ -543,12 +534,12 @@ pub async fn doc_share_sync(
             foreign_languages(&session, doc),
         )
     };
-    let (ahead, language_ahead, granted, gone, foreign, pass) = {
+    let (ahead, language_ahead, granted, gone, foreign) = {
         let (home, was, unchanged) = (home.clone(), was.clone(), looked.unchanged);
         apart(move || {
             let door = ToFolio::new(&home)?;
-            let (ahead, pass) = before_upload(&door, &home, &was, unchanged, pressed_at)?;
-            let reached = matches!(ahead, Ahead::Upload | Ahead::Unchanged);
+            let ahead = before_upload(&door, &home, &was, unchanged, pressed_at)?;
+            let reached = matches!(ahead, Ahead::Upload(_) | Ahead::Unchanged);
             let granted = match reached {
                 true => languages_granted(&door, &was, &carried_map(&was), &to_read),
                 false => Vec::new(),
@@ -560,11 +551,11 @@ pub async fn doc_share_sync(
                 ),
                 false => None,
             };
-            let gone = match ahead == Ahead::Upload {
+            let gone = match matches!(ahead, Ahead::Upload(_)) {
                 true => gone_when_due(&door, &home, foreign.as_ref(), pressed_at),
                 false => BTreeSet::new(),
             };
-            Ok((ahead, language_ahead, granted, gone, foreign, pass))
+            Ok((ahead, language_ahead, granted, gone, foreign))
         })
         .await?
     };
@@ -578,7 +569,7 @@ pub async fn doc_share_sync(
     };
     // Each language has its own versions, and another's newer one is brought apart as the anchor's is (166).
     if let Some((its_file, its_was)) = language_ahead {
-        if ahead == Ahead::Upload {
+        if matches!(ahead, Ahead::Upload(_)) {
             folio_pace::take_back(&home, &was.id, pressed_at);
         }
         let its_was = tisty_sharing::remembered(&held(&session).state)
@@ -590,16 +581,15 @@ pub async fn doc_share_sync(
             .to_string();
         return other_version_brought(&session, &its_doc, &its_was).await;
     }
-    match ahead {
+    let pass = match ahead {
         Ahead::Unchanged => return unchanged_answered(&session, &paths, tongue).await,
         Ahead::Gone => {
             forget_share(&app, &file);
             return Ok(Synced::Gone);
         }
         Ahead::Newer => return other_version_brought(&session, &id, &was).await,
-        Ahead::Upload => {}
-    }
-    let pass = pass.ok_or_else(|| Refusal::of("folioUploadsOff"))?;
+        Ahead::Upload(pass) => pass,
+    };
     if !link_matches_block(&was) {
         return Err(Refusal::of("folioEditLinkMismatch"));
     }

@@ -90,7 +90,7 @@ fn keep_limits(home: &std::path::Path, limits: &FolioLimits) {
 
 fn without_limits() -> FolioLimits {
     FolioLimits {
-        serial: 1,
+        serial: 2,
         ..Default::default()
     }
 }
@@ -147,7 +147,7 @@ fn before_upload(
 ) -> crate::Answer<Ahead> {
     let kept = limits.cloned().unwrap_or_else(without_limits);
     keep_limits(home, &kept);
-    asked_before_upload(door, home, was, unchanged, now).map(|(ahead, _)| ahead)
+    asked_before_upload(door, home, was, unchanged, now)
 }
 
 #[test]
@@ -865,6 +865,7 @@ fn a_press_comes_back_only_when_nothing_reached_folio() {
 
 fn five_minutes_apart() -> tisty_carrier::folio_limits::FolioLimits {
     tisty_carrier::folio_limits::FolioLimits {
+        serial: 2,
         upload_waits_minutes: Some(vec![5]),
         uploads_of_a_root_an_hour: Some(10),
         ..Default::default()
@@ -904,7 +905,7 @@ fn a_sync_with_nothing_changed_brings_what_another_sent_even_during_the_wait() {
         Some(&limits),
         100,
     );
-    assert_eq!(first.unwrap(), Ahead::Upload);
+    assert!(matches!(first.unwrap(), Ahead::Upload(_)));
 
     let ahead = before_upload(
         &latest_is(r#"{"version":3}"#),
@@ -956,10 +957,10 @@ fn a_press_during_the_wait_is_refused_here_without_asking_folio() {
     let was = remembered(Some("key"), None);
     let limits = five_minutes_apart();
 
-    assert_eq!(
+    assert!(matches!(
         before_upload(&folio, home.path(), &was, false, Some(&limits), 100).unwrap(),
-        Ahead::Upload
-    );
+        Ahead::Upload(_)
+    ));
     let refused = before_upload(&folio, home.path(), &was, false, Some(&limits), 399).unwrap_err();
 
     assert_eq!(refused.code, "folioWait");
@@ -982,7 +983,7 @@ fn a_sync_cancelled_once_folio_was_asked_still_starts_the_wait() {
         100,
     );
 
-    assert_eq!(ahead.unwrap(), Ahead::Upload);
+    assert!(matches!(ahead.unwrap(), Ahead::Upload(_)));
     assert_eq!(
         tisty_carrier::folio_pace::waiting_until(home.path(), &was.id, 101, Some(&limits)),
         Some(400)
@@ -1075,7 +1076,7 @@ fn a_next_time_already_past_lets_the_upload_go() {
 
     let ahead = before_upload(&folio, home.path(), &was, false, None, 100);
 
-    assert_eq!(ahead.unwrap(), Ahead::Upload);
+    assert!(matches!(ahead.unwrap(), Ahead::Upload(_)));
     assert_eq!(pressed_in(home.path()), 1);
 }
 
@@ -1843,7 +1844,7 @@ fn halted_home() -> tempfile::TempDir {
     keep_limits(
         home.path(),
         &FolioLimits {
-            uploads_halted_until: Some(1000),
+            uploads_halted_until: Some(policy::now() + 3600),
             ..without_limits()
         },
     );
@@ -1851,11 +1852,11 @@ fn halted_home() -> tempfile::TempDir {
 }
 
 #[test]
-fn halted_uploads_still_bring_what_another_sent_with_no_pass_and_no_press() {
+fn halted_uploads_still_bring_what_another_sent() {
     let home = halted_home();
     let was = remembered(Some("key"), None);
 
-    let (ahead, pass) = asked_before_upload(
+    let ahead = asked_before_upload(
         &latest_is(r#"{"version":3}"#),
         home.path(),
         &was,
@@ -1865,16 +1866,14 @@ fn halted_uploads_still_bring_what_another_sent_with_no_pass_and_no_press() {
     .unwrap();
 
     assert_eq!(ahead, Ahead::Newer);
-    assert!(pass.is_none());
-    assert!(!home.path().join("folio-sync-presses.json").exists());
 }
 
 #[test]
-fn halted_uploads_with_nothing_newer_go_on_as_an_upload_without_a_pass_or_a_press() {
+fn a_halt_in_the_kept_limits_does_not_stop_before_upload_and_it_presses_once() {
     let home = halted_home();
     let was = remembered(Some("key"), None);
 
-    let (ahead, pass) = asked_before_upload(
+    let ahead = asked_before_upload(
         &latest_is(r#"{"version":2}"#),
         home.path(),
         &was,
@@ -1883,9 +1882,8 @@ fn halted_uploads_with_nothing_newer_go_on_as_an_upload_without_a_pass_or_a_pres
     )
     .unwrap();
 
-    assert_eq!(ahead, Ahead::Upload);
-    assert!(pass.is_none());
-    assert!(!home.path().join("folio-sync-presses.json").exists());
+    assert!(matches!(ahead, Ahead::Upload(_)));
+    assert_eq!(pressed_in(home.path()), 1);
 }
 
 #[test]
@@ -1898,8 +1896,8 @@ fn halted_uploads_with_nothing_newer_on_the_anchor_still_find_a_newer_language()
         .answers
         .borrow_mut()
         .push_back((200, r#"{"version":2}"#));
-    let (ahead, pass) = asked_before_upload(&folio, home.path(), &was, false, 100).unwrap();
-    assert_eq!((ahead, pass.is_none()), (Ahead::Upload, true));
+    let ahead = asked_before_upload(&folio, home.path(), &was, false, 100).unwrap();
+    assert!(matches!(ahead, Ahead::Upload(_)));
 
     let french = Remembered {
         id: "French12".to_owned(),
@@ -1913,6 +1911,46 @@ fn halted_uploads_with_nothing_newer_on_the_anchor_still_find_a_newer_language()
     let found = first_ahead(&folio, vec![("french.md".to_owned(), french)]);
 
     assert_eq!(found.map(|(_, one)| one.id).as_deref(), Some("French12"));
+}
+
+#[test]
+fn a_halt_with_a_network_quota_hold_says_quota_and_asks_nothing() {
+    let home = halted_home();
+    let was = remembered(Some("key"), None);
+    let now = policy::now();
+    tisty_carrier::folio_pace::hold(
+        home.path(),
+        tisty_carrier::folio_pace::NETWORK,
+        now + 600,
+        now,
+    );
+    let folio = FakeFolio::default();
+
+    let refused = asked_before_upload(&folio, home.path(), &was, false, now).unwrap_err();
+
+    assert_eq!(refused.code, "folioQuota");
+    assert!(folio.asked.borrow().is_empty());
+}
+
+#[test]
+fn a_halt_with_a_pace_wait_says_wait_and_asks_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    keep_limits(
+        home.path(),
+        &FolioLimits {
+            uploads_halted_until: Some(policy::now() + 3600),
+            upload_waits_minutes: Some(vec![5]),
+            ..without_limits()
+        },
+    );
+    let was = remembered(Some("key"), None);
+    tisty_carrier::folio_pace::press(home.path(), &was.id, 100, None).unwrap();
+    let folio = FakeFolio::default();
+
+    let refused = asked_before_upload(&folio, home.path(), &was, false, 150).unwrap_err();
+
+    assert_eq!(refused.code, "folioWait");
+    assert!(folio.asked.borrow().is_empty());
 }
 
 fn gate_home(limits: FolioLimits) -> tempfile::TempDir {

@@ -160,16 +160,18 @@ pub fn floor() -> FolioLimits {
 
 // Until Folio's own arrive, the signed ones this Tisty was built with rule every upload.
 pub fn in_force(home: &Path) -> FolioLimits {
-    kept(home).unwrap_or_else(floor)
+    let floor = floor();
+    kept(home)
+        .filter(|one| one.serial >= floor.serial)
+        .unwrap_or(floor)
 }
 
 pub fn accepted(home: &Path, said: &[u8], signature: &str) -> Result<FolioLimits, Refused> {
     let limits = read_under(said, signature, &KEYS)?;
-    if let Some(kept) = kept(home)
-        && limits.serial < kept.serial
-    {
+    let held = kept(home).map_or(0, |one| one.serial).max(floor().serial);
+    if limits.serial < held {
         return Err(Refused::Behind {
-            kept: kept.serial,
+            kept: held,
             said: limits.serial,
         });
     }

@@ -622,3 +622,15 @@ fn a_kept_file_is_in_force_over_the_floor() {
     std::fs::write(home.path().join(KEPT), serde_json::to_vec(&mine).unwrap()).unwrap();
     assert_eq!(in_force(home.path()), mine);
 }
+
+#[test]
+fn a_kept_file_below_the_floors_serial_is_not_in_force() {
+    let home = tempfile::tempdir().unwrap();
+    let old = FolioLimits {
+        serial: 1,
+        shares_at_most: Some(50),
+        ..FolioLimits::default()
+    };
+    std::fs::write(home.path().join(KEPT), serde_json::to_vec(&old).unwrap()).unwrap();
+    assert_eq!(in_force(home.path()), floor());
+}
