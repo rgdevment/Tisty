@@ -195,7 +195,9 @@ fn no_file_but_to_window_emits_to_the_window_itself() {
         })
         .filter(|path| {
             let code = std::fs::read_to_string(path).unwrap();
-            code.contains(".emit(") || code.contains(".emit_to(")
+            [".emit(", ".emit_to(", ".emit_str", ".emit_filter"]
+                .iter()
+                .any(|call| code.contains(call))
         })
         .collect();
     assert!(breaking.is_empty(), "{breaking:?}");
