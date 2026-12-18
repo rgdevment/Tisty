@@ -6,7 +6,6 @@ import { heed } from "./chime";
 import { closed } from "./closing";
 import type { Dated } from "./deadlines";
 import type { PieceShowing } from "./pieceWindow";
-import type { WiredHooks } from "./wiredHooks";
 
 export {
   attach,
@@ -42,7 +41,6 @@ export {
   vouchAttachments,
   weighs,
 } from "./api/attachments";
-
 export {
   type Arrived,
   type Clashing,
@@ -115,6 +113,35 @@ export {
   type Unpacked,
   type Woven,
 } from "./api/documents";
+export {
+  type Agent,
+  type Assistant,
+  agentAsks,
+  agentHooks,
+  agentState,
+  agentTurn,
+  assistants,
+  hooked,
+  hooksRound,
+  type InDistro,
+  leaveToPlugin,
+  type MendAnswer,
+  type MendAsked,
+  mendAgent,
+  type Reach,
+  type Refreshed,
+  reachable,
+  recordsForget,
+  seenAgents,
+  unwireAgent,
+  type Wired,
+  watchedAgents,
+  wireAgent,
+  wiringKnown,
+  wslDistros,
+  wslSeen,
+  wslWatched,
+} from "./api/mcp";
 export {
   type Astray,
   type BackedUp,
@@ -347,19 +374,6 @@ export const complete = (
 ): Promise<Task> =>
   closed(id, false, (staying) => closeAsDone(id, staying, also, summary, how.rung), how.asking);
 
-export interface Agent {
-  on: boolean;
-  called?: string;
-  code?: string;
-  asks?: boolean;
-  hooks?: boolean;
-}
-
-export const agentState = (): Promise<Agent> => invoke("agent");
-export const agentTurn = (on: boolean): Promise<Agent> => invoke("agent_turn", { on });
-export const agentAsks = (on: boolean): Promise<Agent> => invoke("agent_asks", { on });
-export const agentHooks = (on: boolean): Promise<Agent> => invoke("agent_hooks", { on });
-
 export const openLink = (url: string): Promise<void> => invoke("open_link", { url });
 
 export type Viewed = { id: string; file: string; title: string; place: string };
@@ -508,76 +522,6 @@ export const whatWaits = (said: Settled): (typeof WAITS)[keyof typeof WAITS] | n
   const reason = said.deferred?.reason;
   return reason && reason in WAITS ? WAITS[reason as keyof typeof WAITS] : null;
 };
-
-export interface Reach {
-  binary?: string;
-}
-
-export const reachable = (): Promise<Reach> => invoke("reachable");
-
-export interface Wired {
-  id: string;
-  name: string;
-  also?: string | null;
-  place?: string | null;
-  at: string;
-  wired: boolean;
-  astray: boolean;
-  gone?: boolean;
-  apart?: boolean;
-  unread?: boolean;
-  installed?: boolean;
-  points?: string | null;
-  maybe: boolean;
-  byHand: boolean;
-  byPlugin?: boolean;
-  manual: { file: string; snippet: string; cli?: string | null };
-  hooks?: WiredHooks | null;
-  /** Another Copilot home that reaches its files through a link: Tisty leaves it as it is. */
-  linked?: "sharesUsual" | "away" | null;
-}
-
-export interface InDistro {
-  distro: { name: string; shut: boolean; command?: string | null };
-  seen: Wired[];
-}
-
-export const seenAgents = (): Promise<Wired[]> => invoke("wiring");
-export const watchedAgents = (): Promise<{ agent: Agent; seen: Wired[] | null } | null> =>
-  invoke("wiring_watched");
-export const wiringKnown = (): Promise<Wired[]> => invoke("wiring_known");
-export type Refreshed = { id: string; name: string };
-export const hooksRound = (): Promise<Refreshed[]> => invoke("hooks_round");
-export const wslDistros = (): Promise<string[]> => invoke("wsl_distros");
-export const wslSeen = (name: string): Promise<InDistro> => invoke("wsl_seen", { name });
-export const wslWatched = (names: string[]): Promise<Wired[]> => invoke("wsl_watched", { names });
-
-/** One assistant as the person meets it: what it is called, whether it is wired, what it wrote. */
-export interface Assistant {
-  via: string | null;
-  named: string;
-  wired: boolean | null;
-  filed: number;
-  wrote: number;
-  last: string | null;
-}
-export const assistants = (): Promise<Assistant[]> => invoke("assistants");
-export const wireAgent = (id: string): Promise<Wired[]> => invoke("wire", { id });
-export const unwireAgent = (id: string): Promise<Wired[]> => invoke("unwire", { id });
-export const leaveToPlugin = (id: string): Promise<Wired[]> => invoke("leave_to_plugin", { id });
-export const recordsForget = (id: string): Promise<Wired[]> => invoke("records_forget", { id });
-export interface MendAsked {
-  connection?: string;
-  hooks: string[];
-  hooksOut: boolean;
-}
-export interface MendAnswer {
-  seen: Wired[];
-  connection?: unknown;
-  hooks?: unknown;
-}
-export const mendAgent = (id: string, ask: MendAsked) => invoke<MendAnswer>("mend", { id, ask });
-export const hooked = (id: string, on: boolean) => invoke<Wired[]>(on ? "hook" : "unhook", { id });
 
 export interface Waking {
   offered: boolean;
