@@ -668,7 +668,9 @@ pub async fn sync_now(
     session: tauri::State<'_, Mutex<Session>>,
     alone: tauri::State<'_, OneAtATime>,
     way: Option<String>,
+    by: Option<String>,
 ) -> Answer<Settled> {
+    let by = tisty_session::round::by_of(by.as_deref());
     let Some(_done) = alone.inner().claim_round() else {
         return Ok(Settled {
             running: alone.inner().round_held_for(),
@@ -694,12 +696,12 @@ pub async fn sync_now(
             .map(|at| session.reach.home_of(at));
         (session.config.sync.clone(), home)
     };
-    let mut done = carried_round(&app, &session, way.clone()).await;
+    let mut done = carried_round(&app, &session, way.clone(), by).await;
     let (code, theirs) = held_apart(&done);
     if let Some(theirs) = super::joining::will_adopt(&session, None, code, theirs).await
         && super::joining::adopted_quietly(&session, theirs).await
     {
-        done = carried_round(&app, &session, way).await;
+        done = carried_round(&app, &session, way, by).await;
         if let Ok(settled) = done.as_mut() {
             settled.adopted = true;
         }
@@ -830,6 +832,7 @@ pub(crate) async fn carried_round(
     app: &tauri::AppHandle,
     session: &tauri::State<'_, Mutex<Session>>,
     way: Option<String>,
+    by: tisty_carrier::Consumer,
 ) -> Answer<Settled> {
     crate::identity::seal_the_cloud(session).await;
     crate::handed::tend(app.clone());
@@ -873,7 +876,7 @@ pub(crate) async fn carried_round(
     let began = std::time::Instant::now();
     let done = tauri::async_runtime::spawn_blocking(move || {
         let mut saying = |far| telling.hear(far);
-        let done = carrier.carry(
+        let done = tisty_carrier::Syncing::by(carrier, by).round(
             &home,
             tisty_carrier::Round {
                 way,
@@ -1063,7 +1066,13 @@ pub async fn restore(
         session.paths.clone()
     };
     if super::relaying_retire::retire(&held(&session)) {
-        let _ = carried_round(&app, &session, Some("push".to_string())).await;
+        let _ = carried_round(
+            &app,
+            &session,
+            Some("push".to_string()),
+            tisty_carrier::Consumer::Tisty,
+        )
+        .await;
     }
 
     let at = std::path::PathBuf::from(&from);

@@ -57,7 +57,7 @@ export default function Confirming({ waiting: asked }: { waiting: Machine[] }) {
     confirmMachineKey(one.id, one.signs)
       .then(
         () =>
-          syncNow("pull")
+          syncNow("person", "pull")
             .then((said) => {
               setStep(arrived(said, one.id) ? "brought" : "later");
               void tellWindows("stirred");

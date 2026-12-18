@@ -206,7 +206,7 @@ export default function Keeping({
   const landed = useRef(() => {});
   landed.current = () => {
     look();
-    void carryNow();
+    void carryNow("tisty");
   };
   useEffect(() => afterMove(() => landed.current()), []);
 
@@ -250,7 +250,7 @@ export default function Keeping({
     look();
     onChanged();
     if (!at) return;
-    if ((await carryNow()) !== "declined") return;
+    if ((await carryNow("person")) !== "declined") return;
     const brought = at === "cloud" ? await cloudStatus().catch(() => null) : undefined;
     await chooseSync(was)
       .then(() => (brought ? cloudForget(brought.account, brought.provider) : undefined))
@@ -357,7 +357,7 @@ export default function Keeping({
                   tell={tell}
                   fail={fail}
                   clear={cards.clear}
-                  carry={(way) => void carryNow(way)}
+                  carry={(way) => void carryNow("person", way)}
                   remember={remember}
                   pickFolder={pickFolder}
                   onMove={(resume) => setMoving({ resume })}
