@@ -1,11 +1,12 @@
 use std::collections::BTreeSet;
 
 use semver::Version;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::api;
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
+use crate::theme::{self, SaidTheme, Theme};
 
 const LONGEST_ID: usize = 40;
 const LONGEST_NAME: usize = 60;
@@ -21,6 +22,7 @@ pub struct Manifest {
     pub api: Version,
     pub description: Option<String>,
     pub permissions: Vec<Permission>,
+    pub theme: Option<Theme>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,13 +32,14 @@ pub struct Permission {
     pub reach: Reach,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Reach {
     Everything,
     List(String),
     Folder(String),
     Hosts(Vec<String>),
-    Event(&'static str),
+    Event(String),
 }
 
 #[derive(Deserialize)]
@@ -50,6 +53,8 @@ struct Said {
     description: Option<String>,
     #[serde(default)]
     permissions: Vec<SaidPermission>,
+    #[serde(default)]
+    theme: Option<SaidTheme>,
 }
 
 #[derive(Deserialize)]
@@ -99,6 +104,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
         }
         permissions.push(permission);
     }
+    let theme = said.theme.map(theme::read).transpose()?;
     Ok(Manifest {
         id: said.id,
         name: said.name,
@@ -106,6 +112,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
         api,
         description: said.description,
         permissions,
+        theme,
     })
 }
 
@@ -177,7 +184,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             .on
             .as_deref()
             .and_then(|on| EVENTS.iter().find(|one| **one == on))
-            .map(|on| Reach::Event(on))
+            .map(|on| Reach::Event((*on).to_owned()))
             .ok_or_else(|| unfitting("on")),
     }
 }
