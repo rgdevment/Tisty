@@ -71,10 +71,16 @@ const suggested = (asked: Asked): string | undefined => {
   return undefined;
 };
 
+const leafOf = (name: string): string => name.split(" / ").pop() ?? name;
+
+// A folder is shown by its path, so the suggested name may match its last part, when only one does.
 export const firstPick = (asked: Asked, places: Place[]): string | undefined => {
   const named = suggested(asked)?.toLocaleLowerCase();
   if (!named) return undefined;
-  return places.find((place) => place.name.toLocaleLowerCase() === named)?.id;
+  const whole = places.find((place) => place.name.toLocaleLowerCase() === named);
+  if (whole) return whole.id;
+  const leaves = places.filter((place) => leafOf(place.name).toLocaleLowerCase() === named);
+  return leaves.length === 1 ? leaves[0].id : undefined;
 };
 
 export const taken = (card: Card, way: Way): Asked[] =>

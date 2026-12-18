@@ -121,7 +121,11 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         | Refused::LowContrast { .. }
         | Refused::GuideMissing
         | Refused::GuideUnasked
-        | Refused::BadGuide { .. } => ("malformed", None),
+        | Refused::BadGuide { .. }
+        | Refused::ContributionUnasked { .. }
+        | Refused::TooManyContributions { .. }
+        | Refused::BadContribution { .. }
+        | Refused::EntryMissing(_) => ("malformed", None),
         Refused::ArchiveUnreadable(_) => ("unreadable", None),
         Refused::ArchiveLink(_) | Refused::ArchiveTooBig(_) => ("tooMuch", None),
         Refused::ApiMajor(version) => ("apiOther", Some(version.to_string())),

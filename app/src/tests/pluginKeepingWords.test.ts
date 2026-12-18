@@ -129,6 +129,24 @@ describe("picking a place for a permission", () => {
     expect(placed([asking()], {})).toBe(true);
   });
 
+  it("finds a suggested folder by the last part of its path, only when one alone matches", () => {
+    const notes = asking({ id: "docs.read", chosen: "folder", reach: { folder: "Notes" } });
+
+    expect(firstPick(notes, [{ id: "a", name: "Work / Notes" }])).toBe("a");
+    expect(
+      firstPick(notes, [
+        { id: "a", name: "Work / Notes" },
+        { id: "b", name: "Home / Notes" },
+      ]),
+    ).toBeUndefined();
+    expect(
+      firstPick(notes, [
+        { id: "a", name: "Work / Notes" },
+        { id: "c", name: "Notes" },
+      ]),
+    ).toBe("c");
+  });
+
   it("keeps a pick for each reach of one permission asked twice", () => {
     const work = asking({ chosen: "list", reach: { list: "Work" } });
     const home = asking({ chosen: "list", reach: { list: "Home" } });
