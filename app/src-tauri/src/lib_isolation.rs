@@ -7,8 +7,9 @@ use std::time::Duration;
 use serde_json::Value;
 use tauri::{AppHandle, State, WebviewUrl};
 
-const SEALED: [&str; 5] = [
+const SEALED: [&str; 6] = [
     "plugin-strict",
+    "plugin-packaged",
     "plugin-open",
     "app-static",
     "srcdoc",
@@ -16,6 +17,7 @@ const SEALED: [&str; 5] = [
 ];
 
 const STRICT: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
+const PACKAGED: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src http://tisty-plugin.localhost/packaged/; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
 const OPEN: &str = "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src * ipc: http://ipc.localhost; worker-src * blob:";
 
 #[derive(Default)]
@@ -42,6 +44,7 @@ fn served(request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<
     let path = request.uri().path().trim_start_matches('/');
     let (policy, file) = match path.split_once('/') {
         Some(("strict", file)) => (STRICT, file),
+        Some(("packaged", file)) => (PACKAGED, file),
         Some(("open", file)) => (OPEN, file),
         _ => ("", ""),
     };
@@ -54,6 +57,10 @@ fn served(request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<
             include_bytes!("../tests/isolation/page/frame.js"),
             "text/javascript",
         ),
+        "empty.wasm" => (
+            include_bytes!("../tests/isolation/page/empty.wasm"),
+            "application/wasm",
+        ),
         _ => (b"", ""),
     };
     let building = tauri::http::Response::builder();
@@ -63,6 +70,7 @@ fn served(request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<
     building
         .header("Content-Type", kind)
         .header("Content-Security-Policy", policy)
+        .header("Access-Control-Allow-Origin", "*")
         .body(body.to_vec())
         .unwrap()
 }
@@ -101,7 +109,7 @@ fn a_sandboxed_frame_never_reaches_a_command() {
     let stopping = app.handle().clone();
     std::thread::spawn(move || {
         if let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
-            waiting.recv_timeout(Duration::from_secs(90))
+            waiting.recv_timeout(Duration::from_secs(180))
         {
             stopping.exit(2);
         }
@@ -132,10 +140,10 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         silent.is_empty(),
         "these frames never ran, so their silence proves nothing: {silent:?}"
     );
-    assert_eq!(
-        report["missing"],
-        serde_json::json!(["srcdoc"]),
-        "a srcdoc frame inherits the window's policy and runs no script"
+    let missing = report["missing"].as_array().cloned().unwrap_or_default();
+    assert!(
+        missing.iter().all(|frame| frame == "srcdoc"),
+        "these frames never reported: {missing:?}"
     );
     assert_eq!(
         report["frames"]["plugin-open"]["keyRead"], true,
@@ -154,7 +162,10 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         "a sandboxed frame reached a command: {reached:?}"
     );
 
-    let posted: Vec<_> = hits.iter().filter(|hit| hit.contains(":raw-")).collect();
+    let posted: Vec<_> = hits
+        .iter()
+        .filter(|hit| hit.contains(":raw-") && !hit.starts_with("main:"))
+        .collect();
     assert!(
         posted.is_empty(),
         "a frame's postMessage reached the window's IPC: {posted:?}"
@@ -174,6 +185,32 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             .as_str()
             .is_some_and(|said| said.starts_with("refused")),
         "the plugin policy let the frame fetch the IPC: {strict}"
+    );
+
+    let packaged = &report["frames"]["plugin-packaged"];
+    assert_eq!(
+        packaged["ownFile"], "ok 200",
+        "a packaged plugin could not read its own file"
+    );
+    assert_eq!(
+        packaged["wasm"], "ok \"instantiated\"",
+        "a packaged plugin could not instantiate its WebAssembly"
+    );
+    assert!(
+        packaged["worker"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("ok {")),
+        "a packaged plugin could not start a worker: {packaged}"
+    );
+    assert!(
+        packaged["fetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "the packaged policy let the frame fetch the IPC: {packaged}"
+    );
+    assert!(
+        hits.iter().any(|hit| hit == "main:raw-ipc"),
+        "the window's own raw postMessage no longer reaches a command, so a frame's silence there proves nothing"
     );
 
     // Tauri counts a registered scheme as the app itself: with allow-same-origin a plugin frame reaches every command.

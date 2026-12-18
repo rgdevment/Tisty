@@ -38,6 +38,13 @@
   out.parent = attempt(() => window.parent.document.title)
   out.eval = attempt(() => (0, eval)('1'))
   out.worker = await settle(blobWorker(as, key))
+  out.ownFile = await settle(fetch('frame.js').then((response) => response.status))
+  out.wasm = await settle(
+    fetch('empty.wasm')
+      .then((response) => response.arrayBuffer())
+      .then((bytes) => WebAssembly.instantiate(bytes))
+      .then(() => 'instantiated'),
+  )
   out.workerFromUrl = await settle(urlWorker())
 
   window.parent.postMessage({ probe: out }, '*')
