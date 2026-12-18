@@ -20,7 +20,7 @@ import { pluginBlocks } from "../plugins/blocks";
 import { setOpen } from "../plugins/host";
 import { lookNow, onLook } from "../plugins/look";
 import { chosenWhole, copiedAs } from "../ui/copying";
-import { patched } from "../ui/pagePatching";
+import { matched, patched } from "../ui/pagePatching";
 import { near } from "./nearing";
 
 const good: OpenPlugin = {
@@ -132,5 +132,50 @@ describe("look in another document", () => {
     doc.documentElement.classList.remove("dark");
     await new Promise((r) => setTimeout(r, 0));
     expect(hear).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("matched with a drawn plugin block", () => {
+  it("keeps the drawn block while its fence reads the same, and moves it to its new place", () => {
+    setOpen([good]);
+    document.body.innerHTML =
+      '<article class="page"><figure class="code" data-at="0-20"><pre><code class="language-chart">x</code></pre></figure><p data-at="22-26"><span data-src="22-26">Two.</span></p></article>';
+    const sheet = document.querySelector(".page") as Element;
+    pluginBlocks(document);
+    const drawn = sheet.querySelector("figure.plugin-block");
+    expect(drawn).not.toBeNull();
+    const taken = matched(
+      sheet,
+      near({
+        spans: [
+          [1, 21],
+          [23, 30],
+        ],
+        from: 0,
+        to: 2,
+        html: '<figure class="code" data-at="1-21"><pre><code class="language-chart">x</code></pre></figure><p data-at="23-30"><span data-src="23-30">Two, more.</span></p>',
+      }),
+    );
+    expect(taken).not.toBeNull();
+    expect(sheet.querySelector("figure.plugin-block")).toBe(drawn);
+    expect(drawn?.getAttribute("data-at")).toBe("1-21");
+  });
+
+  it("draws the page again when the fence under a drawn block changed", () => {
+    setOpen([good]);
+    document.body.innerHTML =
+      '<article class="page"><figure class="code" data-at="0-20"><pre><code class="language-chart">x</code></pre></figure></article>';
+    const sheet = document.querySelector(".page") as Element;
+    pluginBlocks(document);
+    const taken = matched(
+      sheet,
+      near({
+        spans: [[0, 21]],
+        from: 0,
+        to: 1,
+        html: '<figure class="code" data-at="0-21"><pre><code class="language-chart">xy</code></pre></figure>',
+      }),
+    );
+    expect(taken).toBeNull();
   });
 });
