@@ -459,6 +459,15 @@ jobs:
       - if: matrix.part == 'windowed'
         run: node --test app/scripts/engines/budgets.test.mjs app/scripts/engines/shard.test.mjs app/e2e/shard.test.mjs
       - if: matrix.part == 'windowed'
+        name: TEMP probe each Enter on the short page, now and with code.css before 83793495b
+        run: |
+          for try in 1 2; do ROUNDS=3 node app/scripts/engines-probe.mjs 2>&1 | grep -E '^r[0-9]|median'; done
+          git fetch -q --depth=2 origin 83793495b38009d7d1b4908708ee62e024759e54
+          cp packages/tisty-sheet/src/code.css /tmp/code.css
+          git show 83793495b38009d7d1b4908708ee62e024759e54^:packages/tisty-sheet/src/code.css > packages/tisty-sheet/src/code.css
+          for try in 1 2; do ROUNDS=3 node app/scripts/engines-probe.mjs 2>&1 | grep -E '^r[0-9]|median'; done
+          cp /tmp/code.css packages/tisty-sheet/src/code.css
+      - if: matrix.part == 'windowed'
         run: node app/scripts/engines-pace.mjs --docs
 
   # A synthetic store of a thousand open tasks, never a real one; the budgets live in the repository.
