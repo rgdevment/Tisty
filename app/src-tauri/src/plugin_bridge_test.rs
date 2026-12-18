@@ -862,3 +862,215 @@ fn a_real_network_never_shows_a_node_outside_the_reach_and_keeps_the_tag_of_one_
     assert!(!named.contains(&outside.to_string().as_str()));
     assert!(!named.contains(&plans.as_str()));
 }
+
+struct Walled {
+    paths: Paths,
+    state: State,
+    record: Installed,
+    notes: String,
+    shared: String,
+    secret: String,
+    secret_title: &'static str,
+    whole: TaskId,
+    piece: TaskId,
+    parent: TaskId,
+}
+
+fn walled(tmp: &Path) -> Walled {
+    let paths = Paths::new(tmp.join("data"), tmp.join("config"));
+    let device = tisty_core::DeviceId("dev_a".into());
+    let mut store = tisty_core::Store::open(paths.store(), device.clone()).unwrap();
+    let home = Ulid::generate();
+    let d = ListAdd {
+        name: "Casa".into(),
+        order: "a0".into(),
+        color: None,
+    };
+    store.append(Op::ListAdd { id: home, d }).unwrap();
+    let mut folders = Vec::new();
+    for _ in 0..2 {
+        let id = Ulid::generate();
+        let d = FolderAdd {
+            name: "F".into(),
+            order: "a0".into(),
+            parent: None,
+            icon: None,
+            color: None,
+            computer: None,
+        };
+        store.append(Op::FolderAdd { id, d }).unwrap();
+        folders.push(id);
+    }
+    let (open, shut) = (folders[0], folders[1]);
+    let mut add = |title: &str, list: Option<Ulid>, part_of: Option<TaskId>| {
+        let id = Ulid::generate();
+        let mut d = TaskAdd::new(title, "a0");
+        d.list = list;
+        d.part_of = part_of;
+        store.append(Op::TaskAdd { id, d }).unwrap();
+        id
+    };
+    let parent = add("Hidden parent", None, None);
+    let whole = add("Whole", Some(home), Some(parent));
+    let piece = add("Hidden piece", None, Some(whole));
+    let secret_title = "Hidden plans";
+    let mut kept = |body: &str, folder: Ulid| {
+        let made = tisty_core::docs::create(&paths.docs(), &device, body).unwrap();
+        let d = DocAdd {
+            step_of: None,
+            wrote: None,
+            guest: false,
+            sown: false,
+            made: None,
+            by: None,
+            said: Some(tisty_core::event::Said::of(body)),
+            file: made.id.clone(),
+            order: "a0".into(),
+            folder: Some(folder),
+            page_of: None,
+            task_of: None,
+            edited: None,
+        };
+        store
+            .append(Op::DocAdd {
+                id: Ulid::generate(),
+                d,
+            })
+            .unwrap();
+        made.id
+    };
+    let shared = kept("# Shared ideas\n", open);
+    let secret = kept(&format!("# {secret_title}\n"), shut);
+    let notes = kept(
+        &format!(
+            "# Notes\n\n![a](tisty:doc/{shared})\n\n![b](tisty:doc/{secret})\n\nAs [[{secret_title}]] says, call {parent}.\n"
+        ),
+        open,
+    );
+    kept(&format!("# Later\n\n![n](tisty:doc/{notes})\n"), shut);
+    tisty_core::links::kept_up(&paths, tisty_core::links::Round::Starting).unwrap();
+    let state = State::replay(&tisty_core::store::read_all(paths.store()).unwrap());
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("tasks.read", Reach::List(home.to_string())),
+        grant("docs.read", Reach::Folder(open.to_string())),
+    ]);
+    Walled {
+        paths,
+        state,
+        record,
+        notes,
+        shared,
+        secret,
+        secret_title,
+        whole,
+        piece,
+        parent,
+    }
+}
+
+fn card(w: &Walled, id: &str) -> Result<Value, Refused> {
+    answer_in(
+        &w.state,
+        &w.paths,
+        &w.record,
+        Method::LinksCard,
+        &json!({"id": id}),
+    )
+}
+
+#[test]
+fn links_card_without_an_id_or_with_one_that_is_not_text_is_invalid() {
+    let tmp = room();
+    let state = State::default();
+
+    for args in [json!({}), json!({"id": 7}), json!({"id": null})] {
+        let got = ask(&state, tmp.path(), &links_only(), Method::LinksCard, args);
+        assert!(matches!(got, Err(Refused::Invalid)));
+    }
+}
+
+#[test]
+fn links_card_on_a_task_or_document_outside_the_reach_is_denied() {
+    let tmp = room();
+    let w = walled(tmp.path());
+
+    for id in [w.secret.clone(), w.parent.to_string(), w.piece.to_string()] {
+        assert!(matches!(card(&w, &id), Err(Refused::Denied)), "{id}");
+    }
+}
+
+#[test]
+fn links_card_on_an_id_the_state_does_not_know_is_denied() {
+    let tmp = room();
+    let w = walled(tmp.path());
+
+    assert!(matches!(
+        card(&w, &Ulid::generate().to_string()),
+        Err(Refused::Denied)
+    ));
+}
+
+#[test]
+fn links_card_without_a_brain_index_is_null() {
+    let tmp = room();
+    let mut state = State::default();
+    let one = task(&mut state, "Moving", None);
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("tasks.read", Reach::Everything),
+    ]);
+
+    let got = ask(
+        &state,
+        tmp.path(),
+        &record,
+        Method::LinksCard,
+        json!({"id": one.to_string()}),
+    )
+    .unwrap();
+
+    assert!(got.is_null());
+}
+
+#[test]
+fn a_real_document_card_names_what_it_cites_in_reach_and_nothing_outside_it() {
+    let tmp = room();
+    let w = walled(tmp.path());
+
+    let got = card(&w, &w.notes).unwrap();
+
+    let said = got.to_string();
+    assert!(said.contains(&w.shared), "{said}");
+    assert!(!said.contains(&w.secret), "{said}");
+    assert!(!said.contains(w.secret_title), "{said}");
+    assert!(!said.contains(&w.parent.to_string()), "{said}");
+    assert!(!said.contains("Hidden parent"), "{said}");
+}
+
+#[test]
+fn a_real_card_of_a_document_never_names_a_hidden_one_that_cites_it() {
+    let tmp = room();
+    let w = walled(tmp.path());
+
+    let said = card(&w, &w.shared).unwrap().to_string();
+
+    assert!(said.contains(&w.notes), "{said}");
+    assert!(!said.contains(&w.secret), "{said}");
+    assert!(!said.contains("Later"), "{said}");
+}
+
+#[test]
+fn a_real_task_card_does_not_name_a_hidden_task_that_is_its_part_or_parent() {
+    let tmp = room();
+    let w = walled(tmp.path());
+
+    let got = card(&w, &w.whole.to_string()).unwrap();
+
+    assert_eq!(got["id"], w.whole.to_string());
+    let said = got.to_string();
+    assert!(!said.contains(&w.parent.to_string()), "{said}");
+    assert!(!said.contains("Hidden parent"), "{said}");
+    assert!(!said.contains(&w.piece.to_string()), "{said}");
+    assert!(!said.contains("Hidden piece"), "{said}");
+}
