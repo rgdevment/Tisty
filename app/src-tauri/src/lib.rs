@@ -870,6 +870,7 @@ fn plugged() -> tauri::Builder<tauri::Wry> {
         }));
     }
     building
+        .plugin(engine::kept_home())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())

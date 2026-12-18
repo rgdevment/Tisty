@@ -209,6 +209,10 @@ fn the_policy_of_a_plugin_names_only_its_own_path_and_no_loose_source() {
     assert!(!mine.contains("'self'"));
     assert!(!mine.contains("'unsafe-eval'"));
     assert!(mine.starts_with("default-src 'none'"));
+    assert!(
+        mine.ends_with("; sandbox allow-scripts"),
+        "a plugin page shown outside its frame would keep an origin of its own"
+    );
     for part in mine.split(';') {
         assert!(
             !part.split_whitespace().any(|source| source == "*"),
