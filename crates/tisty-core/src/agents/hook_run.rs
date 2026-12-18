@@ -6,9 +6,10 @@ use crate::platform;
 use crate::processes::{self, Started};
 
 pub use crate::platform::on_path;
-#[cfg(test)]
-use crate::processes::SAID_AT_MOST;
 pub use crate::processes::{AFTER_END, Ran};
+#[cfg(test)]
+#[allow(unused_imports)]
+use crate::processes::{POLL, SAID_AT_MOST};
 
 pub const SLACK: Duration = Duration::from_secs(2);
 pub const BLOCKS: i32 = 2;
