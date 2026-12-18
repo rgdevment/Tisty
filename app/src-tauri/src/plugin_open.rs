@@ -126,16 +126,18 @@ pub fn plugins_open(
     approved: tauri::State<'_, Approved>,
 ) -> Vec<Opened> {
     use tauri::Manager;
+    // Where no frame is held apart from the window, none is served, so no plugin opens.
+    let Some(live) = app.try_state::<Live>() else {
+        approved.keep([]);
+        return Vec::new();
+    };
     let cache = held(&session).paths.cache().to_path_buf();
     let all = listed(&cache);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
-    // The frames serve only the packages just checked, and none of a plugin no longer open.
-    if let Some(live) = app.try_state::<Live>() {
-        live.keep(
-            all.iter()
-                .map(|(record, _)| (record.id.clone(), cache.join(PACKAGES).join(&record.id))),
-        );
-    }
+    live.keep(
+        all.iter()
+            .map(|(record, _)| (record.id.clone(), cache.join(PACKAGES).join(&record.id))),
+    );
     all.into_iter().map(|(_, one)| one).collect()
 }
 
