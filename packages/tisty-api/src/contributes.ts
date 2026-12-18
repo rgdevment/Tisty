@@ -33,11 +33,22 @@ export interface Contributes {
   readonly blocks: readonly PluginBlock[];
 }
 
+// What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
+export interface PluginLocale {
+  readonly name?: string;
+  readonly description?: string;
+  readonly commands?: Readonly<Record<string, string>>;
+  readonly views?: Readonly<Record<string, string>>;
+  readonly bars?: Readonly<Record<string, string>>;
+}
+
 export interface OpenPlugin {
   readonly id: string;
   readonly name: string;
   readonly contributes: Contributes;
   readonly granted: readonly string[];
+  // By language; the window falls back to "en", then to `name` and the manifest's titles.
+  readonly locales?: Readonly<Record<string, PluginLocale>>;
 }
 
 // What the window sends a plugin's main page when the person runs one of its commands.
