@@ -1,12 +1,47 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
-import type { Came, Settled } from "./api/sync";
+import type { Settled } from "./api/sync";
 import { closeAsDone, closeAsDropped, type Reading, type Task, type Whole } from "./api/tasks";
 import { heed } from "./chime";
 import { closed } from "./closing";
 import type { Dated } from "./deadlines";
 import type { PieceShowing } from "./pieceWindow";
 import type { WiredHooks } from "./wiredHooks";
+
+export {
+  attach,
+  attached,
+  attachPastedAbort,
+  attachPastedPart,
+  copyAttached,
+  drawsHeicHere,
+  type Freeing,
+  freeSpace,
+  freeUp,
+  type Joined,
+  keptHere,
+  type Linked,
+  opened,
+  type Pair,
+  type PastedPart,
+  retireAttachment,
+  retireAttachments,
+  roomy,
+  served,
+  shownInFolder,
+  stopFreeing,
+  type Twin,
+  twinned,
+  twinsJoin,
+  type Unused,
+  type Unvouched,
+  type Unvouching,
+  unusedAttachments,
+  unvouchedAttachments,
+  type Vouched,
+  vouchAttachments,
+  weighs,
+} from "./api/attachments";
 
 export {
   type Arrived,
@@ -325,30 +360,6 @@ export const agentTurn = (on: boolean): Promise<Agent> => invoke("agent_turn", {
 export const agentAsks = (on: boolean): Promise<Agent> => invoke("agent_asks", { on });
 export const agentHooks = (on: boolean): Promise<Agent> => invoke("agent_hooks", { on });
 
-export const attach = (path: string, label?: string, shape?: "full" | "light"): Promise<string> =>
-  invoke("attach", { path, label, shape });
-export type PastedPart = {
-  upload: string;
-  name: string;
-  kind: string;
-  at: number;
-  last: boolean;
-};
-export const attachPastedPart = (part: PastedPart, bytes: Uint8Array): Promise<string> =>
-  invoke("attach_pasted_part", bytes, {
-    headers: {
-      "x-upload": part.upload,
-      "x-name": encodeURIComponent(part.name),
-      "x-kind": encodeURIComponent(part.kind),
-      "x-at": String(part.at),
-      "x-last": part.last ? "1" : "",
-    },
-  });
-export const attachPastedAbort = (upload: string): Promise<string> =>
-  invoke("attach_pasted_part", new Uint8Array(0), {
-    headers: { "x-upload": upload, "x-abort": "1" },
-  });
-
 export const openLink = (url: string): Promise<void> => invoke("open_link", { url });
 
 export type Viewed = { id: string; file: string; title: string; place: string };
@@ -357,53 +368,6 @@ export const viewShown = (): Promise<Showing> => invoke("view_shown");
 export const viewGo = (file: string): Promise<void> => invoke("view_go", { file });
 export const viewWelcomed = (): Promise<void> => invoke("view_welcomed");
 export const viewDoc = (paper: Viewed): Promise<void> => invoke("view_doc", { paper });
-
-export const served = (reference: string): Promise<string> => invoke("served", { reference });
-export const drawsHeicHere = (): Promise<boolean> => invoke("draws_heic");
-
-export const attached = (reference: string): Promise<number[]> => invoke("attached", { reference });
-export const keptHere = (reference: string): Promise<boolean> => invoke("kept_here", { reference });
-export const copyAttached = (reference: string, to: string): Promise<void> =>
-  invoke("copied", { reference, to });
-
-export const opened = (reference: string): Promise<void> => invoke("opened", { reference });
-export const shownInFolder = (reference: string): Promise<void> =>
-  invoke("shown_in_folder", { reference });
-
-export interface Linked {
-  kind: "doc" | "task";
-  id: string;
-  title: string;
-}
-
-export interface Twin {
-  at: string;
-  links: Linked[];
-  locked?: string | null;
-  came?: Came | null;
-}
-
-export interface Pair {
-  bytes: number;
-  stays: string;
-  copies: Twin[];
-  unread?: string | null;
-}
-
-export interface Joined {
-  freed: number;
-  relinked: number;
-  left: string[];
-}
-export type Unvouched = { at: string; bytes: number };
-export type Vouched = { kept: number; unlike: string[]; gone: string[] };
-export interface Unvouching {
-  found: Unvouched[];
-  unread: string | null;
-}
-
-export const unvouchedAttachments = (): Promise<Unvouching> => invoke("unvouched_attachments");
-export const vouchAttachments = (): Promise<Vouched> => invoke("vouch_attachments");
 
 export interface About {
   version: string;
@@ -430,24 +394,6 @@ export interface Standing {
 }
 
 export type Holds = "everywhere" | "mine" | "shared";
-
-export interface Freeing {
-  gone: number;
-  freed: number;
-  done: boolean;
-}
-
-export const freeUp = (): Promise<Freeing> => invoke("free_up");
-export const stopFreeing = (): Promise<void> => invoke("stop_freeing");
-
-export interface Unused {
-  files: number;
-  bytes: number;
-}
-
-export const unusedAttachments = (days: number): Promise<Unused> =>
-  invoke("unused_attachments", { days });
-export const freeSpace = (days: number): Promise<Freeing> => invoke("free_space", { days });
 
 export type Theme = "light" | "dark";
 
@@ -538,9 +484,6 @@ export interface ReportText {
 export const report = (): Promise<ReportText> => invoke("report");
 export const keepReport = (at: string, text: string): Promise<void> =>
   invoke("keep_report", { at, text });
-export const twinned = (): Promise<Pair[]> => invoke("twinned");
-export const twinsJoin = (keep: string, go: string[]): Promise<Joined> =>
-  invoke("twins_join", { keep, go });
 
 export const whatWentAmiss = (said: Settled) =>
   (said.unprojected && "ownLogUnreadable") ||
@@ -670,10 +613,6 @@ export const keepLocale = (locale?: string): Promise<string | null> =>
 export const keepTheme = (theme?: Theme): Promise<Theme | null> => invoke("keep_theme", { theme });
 export const keepClosing = (how: "hide" | "quit" | "ask"): Promise<void> =>
   invoke("keep_closing", { how });
-export const retireAttachment = (reference: string): Promise<void> =>
-  invoke("retire_attachment", { reference });
-export const retireAttachments = (references: string[]): Promise<number> =>
-  invoke("retire_attachments", { references });
 
 export const revealed = (path: string): Promise<void> => invoke("revealed", { path });
 
@@ -681,10 +620,6 @@ export const copied = (text: string): Promise<void> => writeText(text);
 export const copiedHtml = (html: string, plain: string): Promise<void> => writeHtml(html, plain);
 export const menuPasted = (plainly: boolean): Promise<boolean> =>
   invoke<boolean>("menu_pasted", { plainly }).catch(() => false);
-
-export const weighs = (reference: string): Promise<number> => invoke("weighs", { reference });
-
-export const roomy = (): Promise<number> => invoke("roomy");
 // The last words typed on its page have to land before letting it go puts the page away.
 export const discard = (id: string): Promise<Task> =>
   closed(id, true, (staying) => closeAsDropped(id, staying));
