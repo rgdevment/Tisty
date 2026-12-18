@@ -28,13 +28,13 @@ pub enum Bar {
     Tasks,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Command {
     pub id: String,
     pub title: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct View {
     pub id: String,
     pub title: String,
@@ -42,7 +42,7 @@ pub struct View {
     pub entry: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BarItem {
     pub id: String,
     pub title: String,
@@ -51,18 +51,22 @@ pub struct BarItem {
     pub command: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Block {
     pub language: String,
     pub title: String,
     pub entry: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Contributes {
+    #[serde(default)]
     pub commands: Vec<Command>,
+    #[serde(default)]
     pub views: Vec<View>,
+    #[serde(default)]
     pub bars: Vec<BarItem>,
+    #[serde(default)]
     pub blocks: Vec<Block>,
 }
 
