@@ -1,4 +1,5 @@
 pub mod api;
+pub mod guide;
 pub mod health;
 pub mod install;
 pub mod manifest;
@@ -10,6 +11,8 @@ pub mod share;
 pub mod theme;
 pub mod trust;
 pub mod update;
+
+use std::collections::BTreeMap;
 
 use semver::Version;
 use tisty_share_proto::identity::Revocation;
@@ -109,6 +112,12 @@ pub enum Refusal {
         class: Class,
         provenance: Provenance,
     },
+    #[error("mcp.guide is asked for and the package has no guide.md")]
+    GuideMissing,
+    #[error("the package carries a guide and does not ask for mcp.guide")]
+    GuideUnasked,
+    #[error("{file} cannot be a guide: {why}")]
+    BadGuide { file: String, why: &'static str },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,6 +125,7 @@ pub struct Admission {
     manifest: Manifest,
     provenance: Provenance,
     print: String,
+    guides: BTreeMap<String, String>,
     offered: Vec<Permission>,
     withheld: Vec<Permission>,
 }
@@ -131,6 +141,10 @@ impl Admission {
 
     pub fn print(&self) -> &str {
         &self.print
+    }
+
+    pub fn guides(&self) -> &BTreeMap<String, String> {
+        &self.guides
     }
 
     pub fn offered(&self) -> &[Permission] {
@@ -164,6 +178,7 @@ pub fn admit(
     if RESERVED_IDS.contains(&manifest.id.as_str()) && provenance < Provenance::Reviewed {
         return Err(Refusal::ReservedId(manifest.id));
     }
+    let guides = guides(&manifest, package)?;
     let mut offered = Vec::new();
     let mut withheld = Vec::new();
     for permission in &manifest.permissions {
@@ -183,9 +198,37 @@ pub fn admit(
         manifest,
         provenance,
         print: package.print(),
+        guides,
         offered,
         withheld,
     })
+}
+
+fn guides(manifest: &Manifest, package: &Package) -> Result<BTreeMap<String, String>, Refusal> {
+    let guides: BTreeMap<String, String> = package
+        .files()
+        .iter()
+        .filter(|(path, _)| guide::is_guide(path))
+        .map(|(path, print)| (path.clone(), print.clone()))
+        .collect();
+    let asked = manifest
+        .permissions
+        .iter()
+        .any(|one| one.rule.id == guide::PERMISSION);
+    if !asked && !guides.is_empty() {
+        return Err(Refusal::GuideUnasked);
+    }
+    if asked && !guides.contains_key(guide::GUIDE) {
+        return Err(Refusal::GuideMissing);
+    }
+    for file in guides.keys() {
+        let bytes = package.guides().get(file).ok_or(Refusal::BadGuide {
+            file: file.clone(),
+            why: "not read with the package",
+        })?;
+        guide::read(file, bytes)?;
+    }
+    Ok(guides)
 }
 
 #[cfg(test)]

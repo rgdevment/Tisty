@@ -23,6 +23,7 @@ fn record(id: &str, provenance: Provenance, granted: Vec<Grant>) -> Installed {
         provenance,
         declared: granted.clone(),
         granted,
+        guides: std::collections::BTreeMap::new(),
     }
 }
 
