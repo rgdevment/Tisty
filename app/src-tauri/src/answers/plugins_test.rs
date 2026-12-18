@@ -742,3 +742,16 @@ fn the_ceiling_the_seal_and_the_update_refusals_have_their_own_words() {
         ("notAnUpdate", None)
     );
 }
+
+#[test]
+fn a_folder_is_named_by_its_path_so_two_alike_stay_apart() {
+    let (mut state, _, outer) = world();
+    let outer: ulid::Ulid = outer.parse().unwrap();
+    let inner = ulid::Ulid::generate();
+    let mut child = Folder::new(inner, "Notes", "a1");
+    child.parent = Some(outer);
+    state.folders.insert(inner, child);
+
+    assert_eq!(path_of(&state, outer), "Notes");
+    assert_eq!(path_of(&state, inner), "Notes / Notes");
+}

@@ -666,6 +666,24 @@ pub struct Places {
     folders: Vec<Place>,
 }
 
+// Two folders may share a name under different parents, so each is shown by its path.
+fn path_of(state: &tisty_core::State, from: tisty_core::model::FolderId) -> String {
+    let mut names = Vec::new();
+    let mut at = Some(from);
+    while let Some(id) = at {
+        let Some(folder) = state.folders.get(&id) else {
+            break;
+        };
+        if names.len() > state.folders.len() {
+            break;
+        }
+        names.push(folder.name.as_str());
+        at = folder.parent;
+    }
+    names.reverse();
+    names.join(" / ")
+}
+
 /// The lists and folders a permission can be narrowed to, by their names now and their ids for keeps.
 #[tauri::command]
 pub fn plugin_places(session: tauri::State<'_, Mutex<Session>>) -> Answer<Places> {
@@ -685,9 +703,9 @@ pub fn plugin_places(session: tauri::State<'_, Mutex<Session>>) -> Answer<Places
         .folders
         .iter()
         .filter(|(_, folder)| !folder.archived)
-        .map(|(id, folder)| Place {
+        .map(|(id, _)| Place {
             id: id.to_string(),
-            name: folder.name.clone(),
+            name: path_of(&now.state, *id),
         })
         .collect();
     lists.sort_by(|a, b| a.name.cmp(&b.name));
