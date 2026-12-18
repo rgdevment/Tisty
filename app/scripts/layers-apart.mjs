@@ -11,12 +11,9 @@ const CALLS_LEFT_OUTSIDE_API = {
   "agentsSync.ts": 23,
   "agentsWsl.ts": 3,
   "hookMeter.ts": 2,
-  "identity.ts": 5,
-  "sharing.ts": 19,
   "skillMaking.ts": 5,
   "skillMeter.ts": 3,
   "skillReaders.ts": 3,
-  "ui/LinkQuestions.tsx": 2,
   "userHooks.ts": 11,
 };
 
