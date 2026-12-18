@@ -10,6 +10,7 @@ fn grant(id: &str, reach: Reach) -> Grant {
         id: id.to_owned(),
         required: false,
         reach,
+        within: None,
     }
 }
 
@@ -255,4 +256,64 @@ fn only_a_locked_grant_unlocks() {
         Reach::Everything
     )])));
     assert!(!unlocks(&holding(Vec::new())));
+}
+
+fn chosen(id: &str, within: &str) -> Grant {
+    Grant {
+        within: Some(within.to_owned()),
+        ..grant(id, Reach::Everything)
+    }
+}
+
+#[test]
+fn a_list_the_person_chose_narrows_a_grant_declared_for_everything() {
+    let record = holding(vec![chosen("tasks.read", "L1")]);
+
+    assert!(reaches(
+        &record,
+        "tasks.read",
+        Target::Task { list: Some("L1") }
+    ));
+    assert!(!reaches(
+        &record,
+        "tasks.read",
+        Target::Task { list: Some("L2") }
+    ));
+    assert!(!reaches(&record, "tasks.read", Target::Task { list: None }));
+}
+
+#[test]
+fn a_folder_the_person_chose_reaches_its_subfolders_and_nothing_else() {
+    let record = holding(vec![chosen("docs.read", "F1")]);
+    let under = folders(&["F2", "F1"]);
+    let beside = folders(&["F3"]);
+
+    let doc = |folders| Target::Doc {
+        folders,
+        held_back: false,
+    };
+    assert!(reaches(&record, "docs.read", doc(&under)));
+    assert!(!reaches(&record, "docs.read", doc(&beside)));
+}
+
+#[test]
+fn the_chosen_list_wins_over_the_list_the_plugin_suggested() {
+    let suggested = Grant {
+        within: Some("L1".to_owned()),
+        ..grant("tasks.read", Reach::List("Inbox".to_owned()))
+    };
+    let record = holding(vec![suggested]);
+
+    assert!(reaches(
+        &record,
+        "tasks.read",
+        Target::Task { list: Some("L1") }
+    ));
+    assert!(!reaches(
+        &record,
+        "tasks.read",
+        Target::Task {
+            list: Some("Inbox")
+        }
+    ));
 }

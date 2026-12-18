@@ -1,5 +1,5 @@
 use crate::manifest::Reach;
-use crate::record::Installed;
+use crate::record::{Grant, Installed};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -63,16 +63,21 @@ pub enum Target<'a> {
 }
 
 // Judged on what was loaded, never on what the call said: a task read by id answers for the list it is in.
+// The list or folder the person chose wins over the reach the plugin declared.
 pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool {
-    let covers = |reach: &Reach| match (reach, target) {
-        (Reach::Everything, _) => true,
-        (Reach::List(list), Target::Task { list: Some(at) }) => list == at,
-        (Reach::Folder(folder), Target::Doc { folders, .. }) => folders.contains(folder),
+    let covers = |grant: &Grant| match (&grant.within, &grant.reach, target) {
+        (Some(chosen), _, Target::Task { list: Some(at) }) => chosen == at,
+        (Some(chosen), _, Target::Doc { folders, .. }) => folders.contains(chosen),
+        (Some(_), _, _) => false,
+        (None, Reach::Everything, _) => true,
+        (None, Reach::List(list), Target::Task { list: Some(at) }) => list == at,
+        (None, Reach::Folder(folder), Target::Doc { folders, .. }) => folders.contains(folder),
         _ => false,
     };
-    let granted = record.granted.iter().any(|grant| {
-        grant.id == permission && record.within_ceiling(grant) && covers(&grant.reach)
-    });
+    let granted = record
+        .granted
+        .iter()
+        .any(|grant| grant.id == permission && record.within_ceiling(grant) && covers(grant));
     let open = match target {
         Target::Doc {
             held_back: true, ..
