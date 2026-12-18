@@ -13,7 +13,7 @@ use tisty_plugin::directory::{
 use tisty_plugin::permission::rule_of;
 use tisty_plugin::trust::Roots;
 
-use super::plugins::{Looked, Looking, LookingAt, Source, judged_from};
+use super::plugins::{Looked, Looking, LookingAt, judged_from};
 use crate::{Answer, Refusal, Session, afar, elsewhere, held};
 
 use std::collections::BTreeMap;
@@ -21,6 +21,8 @@ use std::collections::BTreeMap;
 const CACHED: &str = "addon-directory.json";
 const SEEN: &str = "addon-directory-issued";
 const PATIENCE: Duration = Duration::from_secs(30);
+// A package may be tens of megabytes on a slow line: the whole download, body included, gets this long.
+const PATIENCE_FOR_A_PACKAGE: Duration = Duration::from_secs(600);
 
 /// The directory last verified, so installing takes an entry the person saw.
 #[derive(Default)]
@@ -110,10 +112,10 @@ pub fn shelf(
     }
 }
 
-// What was kept is checked again on every read: the cache is a file anyone on this computer can change.
+// What was kept is checked again on every read, against the issue last seen: the cache is a file anyone on this computer can change.
 pub fn cached(cache: &Path) -> Option<Directory> {
     let bytes = std::fs::read(cache.join(CACHED)).ok()?;
-    opened(&bytes, DIRECTORY_ROOT, &[], None).ok()
+    opened(&bytes, DIRECTORY_ROOT, &[], kept_issued(cache)).ok()
 }
 
 const fn fault_code(fault: &Fault) -> &'static str {
@@ -157,11 +159,11 @@ pub async fn directory_open(
     Ok(shown)
 }
 
-fn fetched(url: &str, most: u64) -> Result<Vec<u8>, &'static str> {
+fn fetched(url: &str, most: u64, patience: Duration) -> Result<Vec<u8>, &'static str> {
     if !served_from(url) {
         return Err("directoryUrl");
     }
-    let client = afar::client(PATIENCE).map_err(|_| "offline")?;
+    let client = afar::client(patience).map_err(|_| "offline")?;
     let answer = client
         .get(url)
         .send()
@@ -180,15 +182,17 @@ fn fetched(url: &str, most: u64) -> Result<Vec<u8>, &'static str> {
 
 // Kept apart from the directory itself, so a directory that no longer verifies does not reset what was seen.
 pub fn seen(cache: &Path) -> Option<u64> {
-    let kept = std::fs::read_to_string(cache.join(SEEN))
+    kept_issued(cache).max(cached(cache).map(|one| one.issued))
+}
+
+fn kept_issued(cache: &Path) -> Option<u64> {
+    std::fs::read_to_string(cache.join(SEEN))
         .ok()
-        .and_then(|said| said.trim().parse::<u64>().ok());
-    let cached = cached(cache).map(|one| one.issued);
-    kept.max(cached)
+        .and_then(|said| said.trim().parse::<u64>().ok())
 }
 
 fn refreshed(url: &str, cache: &Path) -> Result<Directory, &'static str> {
-    let bytes = fetched(url, MOST_BYTES as u64)?;
+    let bytes = fetched(url, MOST_BYTES as u64, PATIENCE)?;
     let seen = seen(cache);
     let directory =
         opened(&bytes, DIRECTORY_ROOT, &[], seen).map_err(|fault| fault_code(&fault))?;
@@ -252,7 +256,7 @@ fn installing(
         cache,
     };
     let mut judged = None;
-    let looked = judged_from(contents, Source::Held(Default::default()), &at, &mut judged);
+    let looked = judged_from(contents, None, &at, &mut judged);
     (looked, judged)
 }
 
@@ -280,11 +284,14 @@ pub async fn directory_install(
         .as_ref()
         .and_then(|directory| directory.entries.iter().find(|one| one.id == id).cloned())
         .ok_or_else(|| Refusal::of("lookAgain"))?;
-    let (looked, judged) = elsewhere(move || match fetched(&entry.zip, entry.size) {
-        Ok(bytes) => installing(&entry, &bytes, community, &cache),
-        Err(code) => (spoken(code), None),
-    })
-    .await?;
+    let (looked, judged) =
+        elsewhere(
+            move || match fetched(&entry.zip, entry.size, PATIENCE_FOR_A_PACKAGE) {
+                Ok(bytes) => installing(&entry, &bytes, community, &cache),
+                Err(code) => (spoken(code), None),
+            },
+        )
+        .await?;
     looking.hold(judged);
     Ok(looked)
 }

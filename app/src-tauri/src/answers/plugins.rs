@@ -353,12 +353,7 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         community,
         cache,
     };
-    judged_from(
-        contents,
-        Source::Folder(folder.to_path_buf()),
-        &looking,
-        judged,
-    )
+    judged_from(contents, Some(folder), &looking, judged)
 }
 
 pub struct LookingAt<'a> {
@@ -370,14 +365,14 @@ pub struct LookingAt<'a> {
 
 pub fn judged_from(
     contents: BTreeMap<String, Vec<u8>>,
-    source: Source,
+    folder: Option<&Path>,
     at: &LookingAt<'_>,
     judged: &mut Option<Judged>,
 ) -> Looked {
-    let source = match source {
-        Source::Held(_) => Source::Held(contents.clone()),
-        folder @ Source::Folder(_) => folder,
-    };
+    let source = folder.map_or_else(
+        || Source::Held(contents.clone()),
+        |folder| Source::Folder(folder.to_path_buf()),
+    );
     let package = match Package::from_contents(contents) {
         Ok(package) => package,
         Err(why) => return refused(&why),
@@ -388,7 +383,8 @@ pub fn judged_from(
     };
     let manifest = admission.manifest();
     if let Some((id, version)) = at.expected
-        && (manifest.id != id || manifest.version.to_string() != version)
+        && (manifest.id != id
+            || semver::Version::parse(version).ok().as_ref() != Some(&manifest.version))
     {
         return spoken("notThatOne");
     }
