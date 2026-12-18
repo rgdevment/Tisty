@@ -42,6 +42,8 @@ use tisty_plugin as _;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_events;
 mod plugin_frame;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_open;
 mod queued;
 mod quick_keys;
 mod reaching;
@@ -971,6 +973,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::plugins::plugin_places,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_forget,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_open::plugins_open,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]

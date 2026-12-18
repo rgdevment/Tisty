@@ -326,7 +326,7 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         Err(why) => return refused(&why),
     };
     let roots = Roots {
-        maker: tisty_core::guide_seal::MAKER_ROOT,
+        maker: tisty_core::api::documents::guide_seal::MAKER_ROOT,
         directory: "",
     };
     let admission = match admit(&package, roots, &[]) {
