@@ -1,9 +1,53 @@
-import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import type { Settled } from "./api/sync";
 import { closeAsDone, closeAsDropped, type Reading, type Task } from "./api/tasks";
 import { closed } from "./closing";
-import type { PieceShowing } from "./pieceWindow";
+
+export {
+  type About,
+  about,
+  closeWindow,
+  type DoorDue,
+  doorDone,
+  doorDue,
+  doorHeard,
+  families,
+  icons,
+  keepReport,
+  keptForTheEnd,
+  licences,
+  menuPasted,
+  noteBreak,
+  noteTrouble,
+  notices,
+  openLink,
+  parted,
+  partingStays,
+  partingWaits,
+  type Ready,
+  type ReportText,
+  type Route,
+  report,
+  revealed,
+  type Settling,
+  type Showing,
+  type Standing,
+  type StoreWait,
+  settleIn,
+  starDone,
+  starDue,
+  tornTold,
+  updateAloneDue,
+  updateAutomatic,
+  updateCandidates,
+  updateInstall,
+  updateReady,
+  type Viewed,
+  viewDoc,
+  viewGo,
+  viewShown,
+  viewWelcomed,
+} from "./api/app";
 
 export {
   attach,
@@ -372,105 +416,10 @@ export const complete = (
 ): Promise<Task> =>
   closed(id, false, (staying) => closeAsDone(id, staying, also, summary, how.rung), how.asking);
 
-export const openLink = (url: string): Promise<void> => invoke("open_link", { url });
-
-export type Viewed = { id: string; file: string; title: string; place: string };
-export type Showing = PieceShowing | { kind: "diagram"; paper: Viewed; source: string };
-export const viewShown = (): Promise<Showing> => invoke("view_shown");
-export const viewGo = (file: string): Promise<void> => invoke("view_go", { file });
-export const viewWelcomed = (): Promise<void> => invoke("view_welcomed");
-export const viewDoc = (paper: Viewed): Promise<void> => invoke("view_doc", { paper });
-
-export interface About {
-  version: string;
-  sandbox: string | null;
-  repository: string;
-  license: string;
-  store: string;
-  candidates: boolean;
-  candidatesApply: boolean;
-  autoUpdates: boolean;
-  autoUpdatesApply: boolean;
-  autoFailed?: string | null;
-  lookAlone?: boolean;
-  ownSource?: string | null;
-  keptByTheStore: boolean;
-  notSold?: boolean;
-  standing?: Standing;
-}
-
-export interface Standing {
-  phrase: "none" | "loose" | "ok" | "elsewhere";
-  door: string | null;
-  looked: string | null;
-}
-
-export const noteTrouble = (code: string, name?: string): Promise<void> =>
-  invoke("note_trouble", { code, name });
-
-export type Route = "store" | "brew" | "download";
-
-export interface Ready {
-  version: string;
-  route: Route;
-  installs: boolean;
-  coming?: StoreWait | null;
-}
-
-export type StoreWait = "queued" | "paused" | "notYet";
-
 export interface Underway {
   stage: "getting" | "installing";
   far: number;
 }
-
-export const updateReady = (look?: "now" | "pressed"): Promise<Ready | null> =>
-  invoke("update_ready", { look });
-
-export const updateInstall = (): Promise<void> => invoke("update_install");
-
-export const noteBreak = (
-  kind: string,
-  said: string | null,
-  frames: string,
-  stopped: boolean,
-): Promise<void> => invoke("note_break", { kind, said, frames, stopped });
-
-export const about = (): Promise<About> => invoke("about");
-
-export const updateCandidates = (wants: boolean): Promise<void> =>
-  invoke("update_candidates", { wants });
-
-export const updateAutomatic = (wants: boolean): Promise<void> =>
-  invoke("update_automatic", { wants });
-
-export const updateAloneDue = (): Promise<boolean> => invoke("update_alone_due");
-export const notices = (): Promise<string> => invoke("notices");
-export const licences = (): Promise<string> => invoke("licences");
-
-export const starDue = (): Promise<boolean> => invoke("star_due");
-
-export const starDone = (): Promise<void> => invoke("star_done");
-
-export interface DoorDue {
-  why: "installed" | "mute" | "knocked";
-  by: string | null;
-}
-
-export const doorDue = (): Promise<DoorDue | null> => invoke("door_due");
-
-export const doorDone = (): Promise<void> => invoke("door_done");
-export const tornTold = (): Promise<boolean> => invoke("torn_told");
-
-export const doorHeard = (): Promise<void> => invoke("door_heard");
-export interface ReportText {
-  text: string;
-  name: string;
-}
-
-export const report = (): Promise<ReportText> => invoke("report");
-export const keepReport = (at: string, text: string): Promise<void> =>
-  invoke("keep_report", { at, text });
 
 export const whatWentAmiss = (said: Settled) =>
   (said.unprojected && "ownLogUnreadable") ||
@@ -496,25 +445,8 @@ export const whatWaits = (said: Settled): (typeof WAITS)[keyof typeof WAITS] | n
   return reason && reason in WAITS ? WAITS[reason as keyof typeof WAITS] : null;
 };
 
-export interface Settling {
-  ran: boolean;
-  brought: boolean;
-  agrees: boolean;
-  was?: string;
-  stuck?: { code: string; name?: string };
-}
-
-export const settleIn = (): Promise<Settling> => invoke("settle_in");
-
-export const closeWindow = (how?: "hide" | "quit", remember?: boolean): Promise<void> =>
-  invoke("close_window", { how, remember });
-
-export const revealed = (path: string): Promise<void> => invoke("revealed", { path });
-
 export const copied = (text: string): Promise<void> => writeText(text);
 export const copiedHtml = (html: string, plain: string): Promise<void> => writeHtml(html, plain);
-export const menuPasted = (plainly: boolean): Promise<boolean> =>
-  invoke<boolean>("menu_pasted", { plainly }).catch(() => false);
 // The last words typed on its page have to land before letting it go puts the page away.
 export const discard = (id: string): Promise<Task> =>
   closed(id, true, (staying) => closeAsDropped(id, staying));
@@ -531,18 +463,9 @@ export const NAME_AT_MOST = 80;
 
 export type { Admitted, Newcomer } from "./admitting";
 
-export const parted = (): Promise<void> => invoke("parted");
-export const partingWaits = (shown: boolean): Promise<void> => invoke("parting_waits", { shown });
-export const partingStays = (): Promise<void> => invoke("parting_stays");
-export const keptForTheEnd = (round: number): Promise<void> =>
-  invoke("kept_for_the_end", { round });
-
 export interface Afoot {
   stage: "packing" | "landing";
   far: number;
   done: number;
   whole: number;
 }
-
-export const icons = (): Promise<string[]> => invoke("icons");
-export const families = (): Promise<[string, number][]> => invoke("families");
