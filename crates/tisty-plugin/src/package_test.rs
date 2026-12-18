@@ -91,7 +91,7 @@ fn ordinary_nested_paths_are_accepted() {
 #[test]
 fn the_seal_files_cannot_be_listed_among_the_files() {
     let print = sha256(b"x");
-    for path in [REVIEW, LISTING] {
+    for path in [REVIEW, LISTING, "Review.json", "LISTING.JSON"] {
         assert_eq!(
             from_parts(parts(&[(path, &print)])),
             Err(Refusal::BadPath(path.to_owned()))

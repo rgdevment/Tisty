@@ -12,6 +12,9 @@ use crate::package::Package;
 use crate::permission::Class;
 use crate::trust::{Provenance, Roots, SealFault};
 
+// Ids of Tisty's own plugins: anyone else claiming one would pass for them.
+pub const RESERVED_IDS: &[&str] = &["tisty", "agentes", "cerebro"];
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
     #[error("the package has no manifest.json, or it does not match its own entry")]
@@ -46,6 +49,8 @@ pub enum Refusal {
         declared: String,
         class: Class,
     },
+    #[error("the id {0:?} belongs to a plugin of Tisty and needs its review to install")]
+    ReservedId(String),
     #[error("{0} can only be asked for as optional")]
     MustBeOptional(String),
     #[error("{id} does not take or is missing {field}")]
@@ -104,6 +109,9 @@ pub fn admit(
 ) -> Result<Admission, Refusal> {
     let manifest = manifest::read(package.manifest())?;
     let provenance = trust::vouched(&manifest, package, roots, revoked)?;
+    if RESERVED_IDS.contains(&manifest.id.as_str()) && provenance < Provenance::Reviewed {
+        return Err(Refusal::ReservedId(manifest.id));
+    }
     let mut offered = Vec::new();
     let mut withheld = Vec::new();
     for permission in &manifest.permissions {

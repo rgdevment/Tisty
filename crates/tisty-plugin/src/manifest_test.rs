@@ -147,9 +147,6 @@ fn an_id_that_is_not_lowercase_words_and_single_dashes_is_refused() {
         long.as_str(),
         "a_b",
         "a b",
-        "tisty",
-        "agentes",
-        "cerebro",
     ] {
         assert_eq!(
             read(&head(id, "Name", "1.0.0", "1.0.0")),

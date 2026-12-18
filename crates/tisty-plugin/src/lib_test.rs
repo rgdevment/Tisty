@@ -15,9 +15,9 @@ fn share() -> ShareKey {
     ShareKey::from_bytes(&[2; 32])
 }
 
-fn manifest_bytes(permissions: &str) -> Vec<u8> {
+fn manifest_bytes(id: &str, permissions: &str) -> Vec<u8> {
     format!(
-        r#"{{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{permissions}]}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{permissions}]}}"#
     )
     .into_bytes()
 }
@@ -26,9 +26,9 @@ fn one(id: &str, required: bool) -> String {
     format!(r#"{{"id":"{id}","required":{required}}}"#)
 }
 
-fn contents(permissions: &str) -> BTreeMap<String, Vec<u8>> {
+fn contents(id: &str, permissions: &str) -> BTreeMap<String, Vec<u8>> {
     let mut all = BTreeMap::new();
-    all.insert("manifest.json".to_owned(), manifest_bytes(permissions));
+    all.insert("manifest.json".to_owned(), manifest_bytes(id, permissions));
     all.insert("app.js".to_owned(), b"x".to_vec());
     all
 }
@@ -42,9 +42,13 @@ enum Seal {
 }
 
 fn package(permissions: &str, seal: Seal) -> Package {
-    let bare = Package::from_contents(contents(permissions)).unwrap();
+    package_as("kanban-board", permissions, seal)
+}
+
+fn package_as(id: &str, permissions: &str, seal: Seal) -> Package {
+    let bare = Package::from_contents(contents(id, permissions)).unwrap();
     let manifest = manifest::read(bare.manifest()).unwrap();
-    let mut all = contents(permissions);
+    let mut all = contents(id, permissions);
     let at = Timestamp::from_second(1_000).unwrap();
     let listing = || {
         let certificate = root(5).certify(&share().public(), at);
@@ -77,7 +81,11 @@ fn package(permissions: &str, seal: Seal) -> Package {
 }
 
 fn admitted(permissions: &[String], seal: Seal) -> Result<Admission, Refusal> {
-    let package = package(&permissions.join(","), seal);
+    admitted_as("kanban-board", permissions, seal)
+}
+
+fn admitted_as(id: &str, permissions: &[String], seal: Seal) -> Result<Admission, Refusal> {
+    let package = package_as(id, &permissions.join(","), seal);
     let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
     admit(
         &package,
@@ -284,4 +292,21 @@ fn the_offered_permissions_keep_the_manifest_order() {
         ["tasks.write", "docs.read", "settings.own"]
     );
     assert_eq!(ids(admission.optional()), ["store.own", "links.read"]);
+}
+
+#[test]
+fn an_official_id_is_admitted_only_with_a_review() {
+    for id in ["agentes", "cerebro", "tisty"] {
+        for seal in [Seal::None, Seal::Listing] {
+            assert_eq!(
+                admitted_as(id, &[], seal).map(|one| one.provenance()),
+                Err(Refusal::ReservedId(id.to_owned())),
+                "{id}"
+            );
+        }
+        assert_eq!(
+            admitted_as(id, &[], Seal::Review(Level::Reviewed)).map(|one| one.provenance()),
+            Ok(Provenance::Reviewed)
+        );
+    }
 }

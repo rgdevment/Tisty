@@ -12,7 +12,6 @@ const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
 const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
-const RESERVED_IDS: &[&str] = &["tisty", "agentes", "cerebro"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {
@@ -205,7 +204,6 @@ fn id_well_formed(id: &str) -> bool {
         && id.starts_with(|c: char| c.is_ascii_lowercase())
         && !id.ends_with('-')
         && !id.contains("--")
-        && !RESERVED_IDS.contains(&id)
         && id
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')

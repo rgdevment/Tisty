@@ -39,7 +39,10 @@ impl Package {
     ) -> Result<Self, Refusal> {
         let mut folded = BTreeSet::new();
         for (path, print) in &files {
-            if !well_placed(path) || path == REVIEW || path == LISTING {
+            if !well_placed(path)
+                || path.eq_ignore_ascii_case(REVIEW)
+                || path.eq_ignore_ascii_case(LISTING)
+            {
                 return Err(Refusal::BadPath(path.clone()));
             }
             if !folded.insert(path.to_lowercase()) {
