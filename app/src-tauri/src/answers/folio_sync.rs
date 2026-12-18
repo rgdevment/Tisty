@@ -3,9 +3,11 @@ use std::sync::Mutex;
 use serde::Serialize;
 use std::collections::BTreeSet;
 use tisty_carrier::folio_client::{self, Door, Refused, Stopped};
-use tisty_carrier::folio_limits::{self, FolioLimits};
+use tisty_carrier::folio_gate::Folio;
+use tisty_carrier::folio_limits;
 use tisty_carrier::folio_terms::Tongue;
 use tisty_carrier::policy;
+use tisty_carrier::share_provider::{Admission, Pass, ShareProvider};
 use tisty_carrier::{folio_pace, folio_reviewed};
 
 use tisty_contracts::Review;
@@ -19,9 +21,9 @@ use super::folio_editing::{
 };
 
 use super::folio::{
-    FIRST_TERM_DAYS, TERMS_TO_ACCEPT, ToFolio, apart, delivered, delivered_or_asked_again,
+    FIRST_TERM_DAYS, Sending, TERMS_TO_ACCEPT, ToFolio, apart, delivered, delivered_or_asked_again,
     doc_of_file, file_of, floors_of, forget_share, keeping, kept_on, languages_top, may_upload,
-    network_free, new_terms_asked, press_given_back, remembered_of, said_kept, said_to_whom,
+    new_terms_asked, press_given_back, remembered_of, said, said_kept, said_to_whom,
     sealed_for_folio, seconds_of, secrets_of_docs, told_of_taken_back, tongue_of,
 };
 use super::folio_receiving::{
@@ -171,13 +173,31 @@ pub(super) fn before_upload(
     home: &std::path::Path,
     was: &Remembered,
     unchanged: bool,
-    limits: Option<&FolioLimits>,
+    now: u64,
+) -> Answer<(Ahead, Option<Pass>)> {
+    let pass = match unchanged {
+        true => None,
+        false => {
+            let asked = Admission {
+                pressed: Some(&was.id),
+                now,
+                ..Admission::default()
+            };
+            let admitted = Folio::new(door, home).admit(&asked);
+            Some(admitted.map_err(|stopped| said(&stopped))?)
+        }
+    };
+    let ahead = ahead_of_folio(door, home, was, unchanged, now)?;
+    Ok((ahead, pass))
+}
+
+fn ahead_of_folio(
+    door: &dyn Door,
+    home: &std::path::Path,
+    was: &Remembered,
+    unchanged: bool,
     now: u64,
 ) -> Answer<Ahead> {
-    if !unchanged {
-        network_free(home, now)?;
-        folio_pace::press(home, &was.id, now, limits).map_err(waited)?;
-    }
     let ready = if unchanged {
         Ahead::Unchanged
     } else {
@@ -519,12 +539,11 @@ pub async fn doc_share_sync(
             foreign_languages(&session, doc),
         )
     };
-    let (ahead, language_ahead, granted, gone, foreign) = {
+    let (ahead, language_ahead, granted, gone, foreign, pass) = {
         let (home, was, unchanged) = (home.clone(), was.clone(), looked.unchanged);
         apart(move || {
-            let limits = folio_limits::kept(&home);
             let door = ToFolio::new(&home)?;
-            let ahead = before_upload(&door, &home, &was, unchanged, limits.as_ref(), pressed_at)?;
+            let (ahead, pass) = before_upload(&door, &home, &was, unchanged, pressed_at)?;
             let reached = matches!(ahead, Ahead::Upload | Ahead::Unchanged);
             let granted = match reached {
                 true => languages_granted(&door, &was, &carried_map(&was), &to_read),
@@ -541,7 +560,7 @@ pub async fn doc_share_sync(
                 true => gone_when_due(&door, &home, foreign.as_ref(), pressed_at),
                 false => BTreeSet::new(),
             };
-            Ok((ahead, language_ahead, granted, gone, foreign))
+            Ok((ahead, language_ahead, granted, gone, foreign, pass))
         })
         .await?
     };
@@ -576,6 +595,7 @@ pub async fn doc_share_sync(
         Ahead::Newer => return other_version_brought(&session, &id, &was).await,
         Ahead::Upload => {}
     }
+    let pass = pass.ok_or_else(|| Refusal::of("internal"))?;
     if !link_matches_block(&was) {
         return Err(Refusal::of("folioEditLinkMismatch"));
     }
@@ -607,7 +627,7 @@ pub async fn doc_share_sync(
         .map(|one| one.version)
         .map_err(|refused| press_given_back(refused, &home, &was.id, pressed_at))?;
     let (sealed, starts) =
-        sealed_for_folio(&app, &session, asked, false, terms, Some(&was.id)).await?;
+        sealed_for_folio(&app, &session, asked, false, terms, Some(&was.id), &pass).await?;
     let mut sealed = sealed.only_what_changed();
     sealed.words = words_for(&held(&session), &home, &sealed);
     if sealed.going.is_empty() {
@@ -634,6 +654,11 @@ pub async fn doc_share_sync(
     let owned = owned_with_tokens(&was, &sealed);
     let not_kept = apart(move || {
         let door = ToFolio::new(&home)?;
+        let folio = Folio::new(&door, &home);
+        let sending = Sending {
+            folio: &folio,
+            pass: &pass,
+        };
         let sent = std::cell::RefCell::new(std::collections::BTreeSet::new());
         let keep_noting = |went: &[(String, Remembered)]| {
             keep(went)?;
@@ -645,7 +670,7 @@ pub async fn doc_share_sync(
         let deliver = || {
             let owed = (!sent.borrow().is_empty()).then(|| still_owed(&sealed, &sent.borrow()));
             delivered(
-                &door,
+                &sending,
                 &home,
                 Some(&pressed_id),
                 &keep_noting,
@@ -654,7 +679,7 @@ pub async fn doc_share_sync(
                 ttl_days,
             )
         };
-        sent_or_put_back(&door, &owned, deliver)
+        sent_or_put_back(&sending, &owned, deliver)
             .map_err(|refused| said_to_whom(refused, owning, &home))
             .map_err(|refused| delivered_or_asked_again(refused, &home, tongue))
             .map_err(|refused| press_given_back(refused, &home, &pressed_id, pressed_at))?;
@@ -687,8 +712,8 @@ pub async fn doc_share_waiting(
         let session = held(&session);
         (session.paths.private(), remembered_of(&session, &id)?.1)
     };
-    let limits = folio_limits::kept(&home);
-    let until = folio_pace::waiting_until(&home, &was.id, policy::now(), limits.as_ref());
+    let limits = folio_limits::in_force(&home);
+    let until = folio_pace::waiting_until(&home, &was.id, policy::now(), Some(&limits));
     let Some(until) = until else {
         return Ok(Waiting {
             until: None,
