@@ -5,12 +5,18 @@ import { BridgeRefusal, type Methods } from "./bridge";
 export const OPEN_METHOD = "ui.open";
 const LONGEST_ID = 200;
 
-type Opener = (asked: OpenAsked) => void;
+// What the window found for an id: the read Rust judges it by, and how to open it.
+export interface Found {
+  readonly read: readonly [method: string, id: string];
+  open(): void;
+}
 
-let opener: Opener | null = null;
+type Finder = (asked: OpenAsked) => Found | undefined;
 
-export function setOpener(next: Opener | null) {
-  opener = next;
+let finder: Finder | null = null;
+
+export function setOpener(next: Finder | null) {
+  finder = next;
 }
 
 const isId = (said: unknown): said is string =>
@@ -26,14 +32,11 @@ export function askedOf(args: unknown): OpenAsked | undefined {
 }
 
 // Rust judges the reach, so a plugin opens only what it may already read.
-async function readable(plugin: string, asked: OpenAsked): Promise<boolean> {
-  const [method, id] =
-    asked.task !== undefined ? ["tasks.get", asked.task] : ["docs.read", asked.doc];
-  return pluginCall(plugin, method, { id }).then(
+const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
+  pluginCall(plugin, method, { id }).then(
     () => true,
     () => false,
   );
-}
 
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.
 export function opens(plugin: string, allowed: () => boolean): Methods {
@@ -43,7 +46,8 @@ export function opens(plugin: string, allowed: () => boolean): Methods {
       run: async (args) => {
         const asked = askedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
-        if (allowed() && (await readable(plugin, asked)) && allowed()) opener?.(asked);
+        const found = allowed() ? finder?.(asked) : undefined;
+        if (found && (await readable(plugin, found.read)) && allowed()) found.open();
         return null;
       },
     },

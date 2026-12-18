@@ -5,11 +5,11 @@ import { BridgeRefusal } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner } from "./host";
 import { reads } from "./methods";
-import { opens, setOpener } from "./opening";
+import { type Found, opens, setOpener } from "./opening";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
-  readonly onOpen?: (asked: OpenAsked) => void;
+  readonly onOpen?: (asked: OpenAsked) => Found | undefined;
 }
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.

@@ -27,6 +27,7 @@ export interface Hello {
   readonly look: Look;
 }
 
+// A doc by its docs.list id, or by the id links.* give a doc or a page node.
 export type OpenAsked =
   | { readonly task: string; readonly doc?: never }
   | { readonly doc: string; readonly task?: never };

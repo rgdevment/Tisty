@@ -12,6 +12,7 @@ import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
 import { AGENTS_PLUGIN, BRAINSTY_PLUGIN } from "./officialPlugins";
+import type { Found } from "./plugins/opening";
 import PluginHost from "./plugins/PluginHost";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
@@ -62,20 +63,22 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
     );
   }
   const desk = shown;
-  // A plugin names a task or a doc by its id; the window opens it the way a link to it does.
-  const openAsked = (asked: OpenAsked) => {
-    if (asked.task === undefined) {
-      const doc = desk.papers.docs.find((one) => one.id === asked.doc);
-      if (doc) desk.openDoc(doc.file);
-      return;
+  // A doc is named by its docs.list id or by the file its links name; Rust reads it by the first.
+  const findAsked = (asked: OpenAsked): Found | undefined => {
+    const id = asked.task;
+    if (id === undefined) {
+      const doc = desk.papers.docs.find((one) => one.id === asked.doc || one.file === asked.doc);
+      return doc && { read: ["docs.read", doc.id], open: () => desk.openDoc(doc.file) };
     }
-    taskOf(asked.task).then(
-      (task) => {
-        desk.setChosen(seeing(task));
-        desk.opening(task);
-      },
-      (e: unknown) => desk.setError(saidPlainly(e)),
-    );
+    const open = () =>
+      taskOf(id).then(
+        (task) => {
+          desk.setChosen(seeing(task));
+          desk.opening(task);
+        },
+        (e: unknown) => desk.setError(saidPlainly(e)),
+      );
+    return { read: ["tasks.get", id], open };
   };
   const {
     papers,
@@ -200,7 +203,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           <News />
           {AGENTS_PLUGIN && <AgentsKeeper />}
           {AGENTS_PLUGIN && <AgentsDropping />}
-          {PLUGINS && <PluginHost onOpen={openAsked} />}
+          {PLUGINS && <PluginHost onOpen={findAsked} />}
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />

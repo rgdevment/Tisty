@@ -1,5 +1,5 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenAsked, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const wirings = new Map<
@@ -56,31 +56,45 @@ const open = () => wirings.get("with-commands")?.methods["ui.open"];
 
 describe("PluginHost ui.open", () => {
   it("honours it only while a command of that plugin runs", async () => {
-    const onOpen = vi.fn();
+    const opened = vi.fn();
+    const onOpen = (asked: OpenAsked) => ({
+      read: [
+        asked.task === undefined ? "docs.read" : "tasks.get",
+        asked.task ?? asked.doc,
+      ] as const,
+      open: () => opened(asked),
+    });
     render(<PluginHost load={() => Promise.resolve([one])} onOpen={onOpen} />);
     await waitFor(() => expect(open()).toBeDefined());
 
     await expect(open()?.run({ task: "t1" })).resolves.toBeNull();
-    expect(onOpen).not.toHaveBeenCalled();
+    expect(opened).not.toHaveBeenCalled();
 
     let finish: (v: unknown) => void = () => {};
     calls.get("with-commands")?.mockReturnValue(new Promise((done) => (finish = done)));
     const running = runCommand("with-commands", { command: "run" });
     await expect(open()?.run({ task: "t1" })).resolves.toBeNull();
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(onOpen).toHaveBeenCalledWith({ task: "t1" });
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(opened).toHaveBeenCalledWith({ task: "t1" });
 
     await expect(open()?.run({ doc: "d1" })).resolves.toBeNull();
-    expect(onOpen).toHaveBeenLastCalledWith({ doc: "d1" });
+    expect(opened).toHaveBeenLastCalledWith({ doc: "d1" });
 
     finish("done");
     await running;
     await expect(open()?.run({ task: "t2" })).resolves.toBeNull();
-    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(opened).toHaveBeenCalledTimes(2);
   });
 
   it("does not open when the command ends while reading", async () => {
-    const onOpen = vi.fn();
+    const opened = vi.fn();
+    const onOpen = (asked: OpenAsked) => ({
+      read: [
+        asked.task === undefined ? "docs.read" : "tasks.get",
+        asked.task ?? asked.doc,
+      ] as const,
+      open: () => opened(asked),
+    });
     render(<PluginHost load={() => Promise.resolve([one])} onOpen={onOpen} />);
     await waitFor(() => expect(open()).toBeDefined());
     const { pluginCall } = await import("../api/plugins");
@@ -93,6 +107,6 @@ describe("PluginHost ui.open", () => {
       return {};
     });
     await open()?.run({ task: "t1" });
-    expect(onOpen).not.toHaveBeenCalled();
+    expect(opened).not.toHaveBeenCalled();
   });
 });
