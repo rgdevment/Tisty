@@ -1,0 +1,33 @@
+import { onTold } from "../api/events";
+import { pluginsHear } from "../api/plugins";
+import { PLUGINS } from "../featureFlags";
+import { type EventKind, type Hall, isEventKind, openHall } from "./events";
+
+type Unlisten = () => void;
+
+// The core is heard only while some plugin hears a kind, and told which kinds, so it does nothing more until then.
+export function hearTheCore(timeoutMs?: number): Hall {
+  let stopping: Promise<Unlisten[]> | null = null;
+  const hall = openHall(timeoutMs, (kinds: ReadonlySet<EventKind>) => {
+    if (!PLUGINS) return;
+    void pluginsHear([...kinds]).catch(() => undefined);
+    if (kinds.size && !stopping) stopping = heardFrom(hall);
+    if (!kinds.size && stopping) {
+      const going = stopping;
+      stopping = null;
+      void going.then((all) => {
+        for (const one of all) one();
+      });
+    }
+  });
+  return hall;
+}
+
+const heardFrom = (hall: Hall): Promise<Unlisten[]> =>
+  Promise.all([
+    onTold("saved", (said) => {
+      for (const kind of said.payload ?? []) if (isEventKind(kind)) hall.tell(kind);
+    }),
+    onTold("brain", () => hall.tell("links")),
+    onTold("brought", () => hall.tell("sync")),
+  ]).catch(() => []);
