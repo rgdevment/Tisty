@@ -25,7 +25,6 @@ const PAST_API = {
   "ui/AgentWord.tsx": 1,
   "ui/Agents.tsx": 1,
   "ui/AgentsAmiss.tsx": 1,
-  "ui/AgentsKeeper.tsx": 1,
   "ui/AgentsMark.tsx": 1,
   "ui/AgentsMending.tsx": 1,
   "ui/AgentsRelay.tsx": 1,
