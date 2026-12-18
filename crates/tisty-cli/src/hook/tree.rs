@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use tisty_core::api::mcp::local_git;
 use tisty_core::api::mcp::local_git::{BASES, ran};
 
 const SHORT_COMMIT: usize = 7;
@@ -143,7 +144,7 @@ fn counted(said: Option<&str>, sign: char) -> u64 {
 }
 
 pub fn has_commit(cwd: &str, commit: &str) -> Option<bool> {
-    tisty_core::api::mcp::local_git::has_commit(Path::new(cwd), commit)
+    local_git::has_commit(Path::new(cwd), commit)
 }
 
 fn status(cwd: &str) -> Option<String> {

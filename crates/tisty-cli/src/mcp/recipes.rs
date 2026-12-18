@@ -1,3 +1,4 @@
+use tisty_core::api::mcp::agent;
 use tisty_core::api::mcp::skill_runs::{self, By, SkillRun};
 
 const UNNAMED_CLIENT: &str = "unknown";
@@ -197,7 +198,7 @@ pub(super) fn counted(paths: &tisty_core::Paths, topic: &str, at: jiff::Timestam
         return;
     }
     let agent = super::jsonrpc::speaking_through()
-        .map(|said| tisty_core::api::mcp::agent::client_id(&said).map_or(said, str::to_string))
+        .map(|said| agent::client_id(&said).map_or(said, str::to_string))
         .unwrap_or_else(|| UNNAMED_CLIENT.to_string());
     if let Some(run) = SkillRun::of(at, &agent, skill, By::Agent) {
         skill_runs::kept(paths.cache(), &run);

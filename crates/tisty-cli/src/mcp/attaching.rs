@@ -10,6 +10,8 @@ use super::asked::text;
 use super::jsonrpc::told;
 use super::mistaken::{a_document, named_document, named_task, no_document_called, not_a_task_id};
 use super::{Refused, history, hitch, opened};
+use tisty_core::api::documents::docs;
+use tisty_core::api::mcp::agent;
 
 enum Beside {
     Task(TaskId),
@@ -78,7 +80,7 @@ fn room(paths: &Paths, which: &str, named: &str) -> Result<(), Refused> {
              in a new document."
         ))
     };
-    let body = match tisty_core::api::documents::docs::read(&paths.docs(), which) {
+    let body = match docs::read(&paths.docs(), which) {
         Ok(body) => body,
         Err(tisty_core::Error::DocumentTooBig { .. }) => return Err(full()),
         Err(other) => return Err(hitch(other)),
@@ -116,7 +118,7 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
              that folder is one an assistant may take files from."
         )));
     }
-    let at = &tisty_core::api::mcp::agent::may_attach(asked, paths).map_err(|why| {
+    let at = &agent::may_attach(asked, paths).map_err(|why| {
         Refused::Tool(match why {
             tisty_core::Error::NotForAnAgent(_) => format!(
                 "{said:?} does not hold what its name says it does — a .png whose bytes are not a \
@@ -125,7 +127,7 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             ),
             _ => format!(
                 "{said:?} is not somewhere an assistant may take files from. Those are: {}.",
-                tisty_core::api::mcp::agent::reachable()
+                agent::reachable()
                     .iter()
                     .map(|one| super::papers::plain_path(one))
                     .collect::<Vec<_>>()
@@ -185,7 +187,7 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             ))
         }
         Beside::Doc(which) => {
-            let whole = tisty_core::api::documents::docs::append(
+            let whole = docs::append(
                 &paths.docs(),
                 &crate::mcp::writing(paths),
                 &which,
@@ -214,7 +216,7 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                     &[],
                 );
             }
-            let title = tisty_core::api::documents::docs::titled(&whole);
+            let title = docs::titled(&whole);
             let answer = told(
                 format!("Kept {named:?} at the end of {title:?}."),
                 json!({ "doc": which, "title": title, "at": kept.at, "label": named }),

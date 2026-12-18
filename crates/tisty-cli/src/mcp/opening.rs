@@ -9,6 +9,7 @@ use super::looking::named_task;
 use super::pressing::{pressed, pressing, tallied};
 use super::resuming::{Asked, Since, left_off, moved_since, own_events_newest_first};
 use super::{seen_by, when};
+use tisty_core::api::mcp::agent;
 
 pub(crate) const SAID_AT_MOST: usize = 2_000;
 const OPEN_TASKS_SHOWN: usize = 3;
@@ -166,7 +167,7 @@ impl Lines<'_> {
         let by = left
             .via
             .as_deref()
-            .map(|via| format!(" by {}", tisty_core::api::mcp::agent::client_named(via)))
+            .map(|via| format!(" by {}", agent::client_named(via)))
             .unwrap_or_default();
         format!(
             ", last written {}{by} on {}",

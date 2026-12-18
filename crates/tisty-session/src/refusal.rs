@@ -1,5 +1,6 @@
 //! What a command answers instead of doing what it was asked: a code the page words, and maybe a name.
 
+use tisty_core::api::tasks::capture;
 use tisty_core::witness::{self, Fact, channel};
 
 /// A refusal the person could not have caused by asking for something ordinary: it says the store
@@ -90,8 +91,8 @@ impl Refusal {
     }
 }
 
-impl From<tisty_core::api::tasks::capture::Rejected> for Refusal {
-    fn from(rejected: tisty_core::api::tasks::capture::Rejected) -> Self {
+impl From<capture::Rejected> for Refusal {
+    fn from(rejected: capture::Rejected) -> Self {
         use tisty_core::api::tasks::capture::Rejected;
         match rejected {
             Rejected::Untitled => Refusal::of("untitled"),

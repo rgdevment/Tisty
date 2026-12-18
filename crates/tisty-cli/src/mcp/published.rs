@@ -4,6 +4,8 @@ use tisty_core::model::{Record, RecordKind, RecordStage, Task, TaskId};
 use tisty_core::{Paths, State};
 
 use super::layer_refs::Refs;
+use tisty_core::api::tasks::mother;
+use tisty_core::api::tasks::record_link;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -142,7 +144,7 @@ fn open_parts<'a>(state: &'a State, task: &Task) -> Vec<&'a Task> {
     if task.part_of.is_some() || !task.is_open() {
         return Vec::new();
     }
-    tisty_core::api::tasks::mother::parts_of(state, task.id)
+    mother::parts_of(state, task.id)
         .into_iter()
         .filter(|part| part.is_open() && part.resolved.is_none())
         .collect()
@@ -214,7 +216,7 @@ fn held<'a>(state: &'a State, seen: &Seen) -> Option<Held<'a>> {
     let repo = seen
         .url
         .as_deref()
-        .and_then(tisty_core::api::tasks::record_link::repo_of)
+        .and_then(record_link::repo_of)
         .or_else(|| seen.repo.clone());
     let mut found: Vec<Held<'a>> = state
         .tasks

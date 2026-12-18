@@ -18,6 +18,11 @@ use super::super::{
 };
 use super::ranking::{newest_paper_line, newest_said};
 use super::tally::{Tally, what_to_try};
+use tisty_core::api::documents::attach;
+use tisty_core::api::documents::docs;
+use tisty_core::api::links::search;
+use tisty_core::api::tasks::standing;
+use tisty_core::api::tasks::view;
 
 pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let (state, _) = opened(paths)?;
@@ -69,7 +74,7 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
     // Counting what it cannot see would still say the thing exists.
     let keeps = |one: &Task| scope.keeps(one) && !one.folded() && sifted.keeps(one, &state);
     let paper_kept = |file: &str| docs_too && here.contains_key(file);
-    let tisty_core::api::links::search::Found {
+    let search::Found {
         tasks: hits,
         lined,
         papers: seen,
@@ -77,13 +82,13 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         at_least,
         under_half,
     } = match &query {
-        Some(query) => tisty_core::api::links::search::search(
+        Some(query) => search::search(
             &state,
-            &mut tisty_core::api::links::search::Carded::open(&paths.docs(), paths.cache()),
-            &tisty_core::api::links::search::Asked {
+            &mut search::Carded::open(&paths.docs(), paths.cache()),
+            &search::Asked {
                 query,
                 scope,
-                order: tisty_core::api::links::search::Order::Agent,
+                order: search::Order::Agent,
                 papers_most: usize::MAX,
                 task_readable: &keeps,
                 doc_readable: &paper_kept,
@@ -96,10 +101,10 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
                 text(args, "scope").is_none(),
                 sifted.due.is_some(),
             );
-            tisty_core::api::links::search::Found {
+            search::Found {
                 tasks: all,
                 papers: tagged_papers(&state, &here, sifted.only_tag()),
-                ..tisty_core::api::links::search::Found::empty()
+                ..search::Found::empty()
             }
         }
     };
@@ -463,10 +468,7 @@ impl Held {
 }
 
 struct Sifted {
-    due: Option<(
-        tisty_core::api::tasks::standing::Standing,
-        jiff::civil::Date,
-    )>,
+    due: Option<(standing::Standing, jiff::civil::Date)>,
     for_person: Option<bool>,
     tag: Option<String>,
     list: Option<Held>,
@@ -499,7 +501,7 @@ pub(super) fn inside_a_doc(
         return Err(Refused::Tool(no_document_called(state, which)));
     }
     let named = doc_named(state, which);
-    let body = tisty_core::api::documents::docs::read(&paths.docs(), which).map_err(hitch)?;
+    let body = docs::read(&paths.docs(), which).map_err(hitch)?;
     let most = how_many(args, FOUND_BY_DEFAULT, FOUND_AT_MOST);
     let past = args.get("after").and_then(Value::as_u64).unwrap_or(0) as usize;
 
@@ -524,7 +526,7 @@ pub(super) fn inside_a_doc(
         .collect();
     let all = at.len();
 
-    let outline = tisty_core::api::documents::docs::outlined(&body);
+    let outline = docs::outlined(&body);
     let section_of = |line: usize| {
         outline
             .iter()
@@ -545,11 +547,7 @@ pub(super) fn inside_a_doc(
             hit.insert("line".into(), json!(n + 1));
             hit.insert(
                 "text".into(),
-                json!(tisty_core::api::documents::docs::cut_around(
-                    lines[n].to_string(),
-                    &terms,
-                    HIT_AT_MOST
-                )),
+                json!(docs::cut_around(lines[n].to_string(), &terms, HIT_AT_MOST)),
             );
             if around
                 .clone()
@@ -558,7 +556,7 @@ pub(super) fn inside_a_doc(
                 let around: Vec<String> = around
                     .map(|at| match at == n {
                         true => format!("(line {})", n + 1),
-                        false => tisty_core::api::tasks::view::clipped(lines[at]),
+                        false => view::clipped(lines[at]),
                     })
                     .collect();
                 hit.insert("around".into(), json!(around.join("\n")));
@@ -629,7 +627,7 @@ pub(super) fn inside_a_doc(
         "doc": which,
         "lines": found,
         "total": all,
-        "print": tisty_core::api::documents::attach::printed(body.as_bytes()),
+        "print": attach::printed(body.as_bytes()),
     });
     if longer > 0 {
         kept["longer"] = json!(longer);
@@ -676,12 +674,8 @@ fn quoted(line: &str, kept: String, by: &[String]) -> (String, bool) {
         !by.iter().any(|term| flat.contains(term.as_str()))
     };
     let shown = match lost {
-        true => tisty_core::api::documents::docs::cut_around(
-            kept,
-            &[PATH_MARK.to_string()],
-            LINE_FOUND_AT_MOST,
-        ),
-        false => tisty_core::api::documents::docs::cut_around(kept, by, LINE_FOUND_AT_MOST),
+        true => docs::cut_around(kept, &[PATH_MARK.to_string()], LINE_FOUND_AT_MOST),
+        false => docs::cut_around(kept, by, LINE_FOUND_AT_MOST),
     };
     let marked = unpathed && shown.contains(PATH_MARK);
     (shown, marked)
@@ -802,7 +796,7 @@ fn wheres_of(
                 None => {
                     let said = newest_said(task, terms)?;
                     let kept = kept_where(task, said.kind, &said.line);
-                    let by = tisty_core::api::tasks::view::unnamed(task, terms);
+                    let by = view::unnamed(task, terms);
                     (Where::of(task, &said), quoted(&said.line, kept, &by))
                 }
             };
@@ -836,7 +830,7 @@ type Here = std::collections::HashMap<String, (bool, Option<String>, Option<Stri
 
 fn papers_here(
     state: &State,
-    scope: tisty_core::api::tasks::view::Scope,
+    scope: view::Scope,
     within: Option<tisty_core::model::FolderId>,
     tag: Option<&str>,
 ) -> Here {
@@ -948,15 +942,7 @@ fn in_their_order(all: &mut [&Task], open_first: bool, by_due: bool) {
     });
 }
 
-fn due_asked(
-    args: &Value,
-) -> Result<
-    Option<(
-        tisty_core::api::tasks::standing::Standing,
-        jiff::civil::Date,
-    )>,
-    Refused,
-> {
+fn due_asked(args: &Value) -> Result<Option<(standing::Standing, jiff::civil::Date)>, Refused> {
     use tisty_core::api::tasks::standing::Standing;
     let how = match text(args, "due").as_deref() {
         None => return Ok(None),
@@ -1045,8 +1031,8 @@ impl Sifted {
         let mut all = Vec::new();
         if let Some((how, _)) = self.due {
             all.push(match how {
-                tisty_core::api::tasks::standing::Standing::Today => "due today".to_string(),
-                tisty_core::api::tasks::standing::Standing::DueSoon => "due soon".to_string(),
+                standing::Standing::Today => "due today".to_string(),
+                standing::Standing::DueSoon => "due soon".to_string(),
                 _ => "past their day".to_string(),
             });
         }
@@ -1155,11 +1141,7 @@ impl Sifted {
 }
 
 // A deadline today stands as due soon, and a day today under a far deadline as underway; asked for today, both are, never what is overdue.
-fn due_as_asked(
-    task: &Task,
-    want: tisty_core::api::tasks::standing::Standing,
-    today: jiff::civil::Date,
-) -> bool {
+fn due_as_asked(task: &Task, want: standing::Standing, today: jiff::civil::Date) -> bool {
     use tisty_core::api::tasks::standing::Standing;
     let Some(how) = standing_of(task, today) else {
         return false;
@@ -1173,7 +1155,7 @@ fn due_as_asked(
 }
 
 // Nothing due is read as a broken filter unless the answer says how wide the filter is.
-fn due_window(how: tisty_core::api::tasks::standing::Standing) -> String {
+fn due_window(how: standing::Standing) -> String {
     use tisty_core::api::tasks::standing::{DUE_SOON_DAYS, Standing};
     let what = match how {
         Standing::Today => "`today` is a day or a deadline that falls today".to_string(),
@@ -1212,12 +1194,8 @@ fn standing_said(task: &Task, today: jiff::civil::Date) -> String {
 }
 
 /// The core reads a deadline today as due soon; asked what is due, it reads as due today.
-pub(super) fn due_today(
-    task: &Task,
-    how: tisty_core::api::tasks::standing::Standing,
-    today: jiff::civil::Date,
-) -> bool {
-    how == tisty_core::api::tasks::standing::Standing::DueSoon
+pub(super) fn due_today(task: &Task, how: standing::Standing, today: jiff::civil::Date) -> bool {
+    how == standing::Standing::DueSoon
         && task
             .deadline
             .as_ref()

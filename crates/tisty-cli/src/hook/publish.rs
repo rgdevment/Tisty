@@ -7,6 +7,7 @@ use tisty_core::api::tasks::relay::record::is_branch;
 use super::call::Answer;
 use super::command::{Folder, Happened, Published};
 use crate::mcp::{Did, Seen};
+use tisty_core::api::mcp::local_git;
 
 const NOTES: &str = "task_note";
 
@@ -45,7 +46,7 @@ fn one_read(one: &Published, cwd: &str, answer: &Answer) -> Option<Read> {
             .filter(|url| is_pull(url))
             .map(str::to_string),
     }
-    .map(|url| tisty_core::api::tasks::record_link::without_someone(&url));
+    .map(|url| record_link::without_someone(&url));
     let guessed = !one.every
         && (matches!(did, Did::Pushed | Did::Opened) || (url.is_none() && one.number.is_none()));
     let branch = match &one.branch {
@@ -102,7 +103,7 @@ fn one_read(one: &Published, cwd: &str, answer: &Answer) -> Option<Read> {
 
 // A worktree comes and goes: the index keeps the checkout it hangs from, and only for its own origin.
 pub fn remembered(cache: &Path, repo: &str, root: &Path) {
-    let _ = tisty_core::api::mcp::local_git::learned(cache, repo, root);
+    let _ = local_git::learned(cache, repo, root);
 }
 
 /// A record written from inside a clone tells Tisty where its repo lives, as a push does.

@@ -27,6 +27,8 @@ use call::Call;
 use marks::{Mark, Marks, Session, Verdict, verdict};
 use outside::Here;
 use said::{Client, Heard};
+use tisty_core::api::mcp::agent;
+use tisty_core::api::mcp::hook_ran;
 
 const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
 const SAME_STOP_NANOS: i128 = 10_000_000_000;
@@ -122,7 +124,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     let session = Session::of(paths.cache(), heard.session());
     if moment == "start" {
         marks::sweep(paths.cache(), std::time::SystemTime::now());
-        tisty_core::api::mcp::hook_ran::record(paths.cache(), client.id(), at);
+        hook_ran::record(paths.cache(), client.id(), at);
     }
     if settings.turn_hooks == Some(false) {
         return None;
@@ -718,9 +720,7 @@ fn asked_at_the_end(paths: &Paths, session: &Session, marks: &Marks, at: i128) -
     if let Some(said) = told(paths, session, &pending(session), at, false) {
         return Some(said);
     }
-    if let Some(said) = left::behind(session, |file| {
-        tisty_core::api::mcp::agent::may_reach(file, paths).is_ok()
-    }) {
+    if let Some(said) = left::behind(session, |file| agent::may_reach(file, paths).is_ok()) {
         return Some(said);
     }
     let wrote_this_turn = marks

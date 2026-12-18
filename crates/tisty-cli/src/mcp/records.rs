@@ -19,6 +19,8 @@ use super::saying::git_label;
 use super::task_notes::too_long_a_note;
 use super::{Refused, hitch, moved, opened};
 use tisty_core::api::mcp::local_git::{CommitAt, commit_at};
+use tisty_core::api::tasks::layered;
+use tisty_core::api::tasks::relay;
 
 const TITLE_AT_MOST: usize = 200;
 // A first line this short reads as a status, not a name, so the answer says how to give one.
@@ -532,7 +534,7 @@ fn after_closing(
         branch: None,
         commit: None,
     };
-    if !tisty_core::api::tasks::layered::ends_after_closing(task.hidden, Some(record), &d) {
+    if !layered::ends_after_closing(task.hidden, Some(record), &d) {
         return Err(Refused::Tool(match record.stage.open() {
             false => format!("{closed} {named} is {} already.", stage_word(record.stage)),
             true => format!("{closed} {named} cannot go to {}.", stage_word(asked.stage)),
@@ -544,11 +546,7 @@ fn after_closing(
         .write_unless(vec![Op::RecordStage { id, d }], |events| {
             State::replay(events).tasks.get(&id).is_none_or(|now| {
                 now.is_open()
-                    || !tisty_core::api::tasks::layered::ends_after_closing(
-                        now.hidden,
-                        now.record(check.record),
-                        &check,
-                    )
+                    || !layered::ends_after_closing(now.hidden, now.record(check.record), &check)
             })
         })
         .map_err(hitch)?;
@@ -651,12 +649,12 @@ fn asked(args: &Value) -> Result<Asked, Refused> {
     let branch = word("branch");
     if let Some(branch) = branch
         .as_deref()
-        .filter(|one| !tisty_core::api::tasks::relay::record::is_branch(one))
+        .filter(|one| !relay::record::is_branch(one))
     {
         return Err(Refused::Tool(format!(
             "{branch:?} is not a branch name: letters, digits and `-_./+#@`, at most {} \
              characters. Nothing was written.",
-            tisty_core::api::tasks::relay::record::BRANCH_AT_MOST
+            relay::record::BRANCH_AT_MOST
         )));
     }
     let commit = word("commit").map(|one| one.to_ascii_lowercase());
