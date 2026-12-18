@@ -54,7 +54,7 @@ export function mountPlugin(
     if (loads > 1) return mounted?.stop();
     frame.contentWindow?.postMessage(
       { tisty: BRIDGE_VERSION, kind: "hello", look: lookNow() },
-      "*",
+      "*", // NOSONAR: a sandboxed frame's origin is opaque, so "*" is the only target that reaches it; the message carries only the hello and its port
       [channel.port2],
     );
   });
