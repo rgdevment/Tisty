@@ -127,6 +127,27 @@ describe("pluginBlocks", () => {
     expect(await m.run(undefined)).toEqual({ language: "chart", source: "a < b" });
   });
 
+  // Decided: a block gets the text of its own fence, written for its plugin, with no docs.read and nothing else of the document.
+  it("block.read gives its own fence's text alone, without docs.read, and nothing of the rest of the document", async () => {
+    const doc = pageDoc(
+      `<h1 data-at="0-2">Secret title</h1><p data-at="2-3">Private words</p>${FENCE("chart", "mine")}${FENCE("chart", "other")}`,
+    );
+    const { pluginCall } = await import("../api/plugins");
+    vi.mocked(pluginCall).mockClear();
+    pluginBlocks(doc, [good]);
+    expect(good.granted).not.toContain("docs.read");
+    const answer = await mounts[0].wiring.methods["block.read"].run(undefined);
+    expect(answer).toStrictEqual({ language: "chart", source: "mine" });
+    const said = JSON.stringify(answer);
+    for (const kept of ["Secret title", "Private words", "other", "3-20"])
+      expect(said).not.toContain(kept);
+    expect(pluginCall).not.toHaveBeenCalled();
+    expect(await mounts[1].wiring.methods["block.read"].run(undefined)).toStrictEqual({
+      language: "chart",
+      source: "other",
+    });
+  });
+
   it("block.size clamps and refuses invalid", async () => {
     const doc = pageDoc(FENCE("chart"));
     pluginBlocks(doc, [good]);
