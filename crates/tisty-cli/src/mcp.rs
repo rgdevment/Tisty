@@ -119,7 +119,7 @@ use std::process::ExitCode;
 
 use serde_json::{Value, json};
 use tisty_core::{
-    Op, Paths, State, Store, Task,
+    Op, Paths, Pen, State, Store, Task,
     model::FOLDER_NAME_AT_MOST,
     order,
     witness::{self, Fact},
@@ -616,7 +616,7 @@ fn retold(state: &State, store: &mut Store, doc: &str, body: &str) -> Result<(),
     if told.is_empty() {
         return Ok(());
     }
-    store.append_batch(told).map(|_| ()).map_err(hitch)
+    store.write_batch(told).map(|_| ()).map_err(hitch)
 }
 
 fn moved(task: &Task) -> Refused {
