@@ -132,5 +132,6 @@
   "pluginNoNotThatOne": "El paquete descargado es otro complemento u otra versión que la que dice el directorio.",
   "explorerInstalledAt": "Instalado · {{name}}",
   "explorerOfficial": "Oficiales",
-  "explorerCommunity": "Comunidad"
+  "explorerCommunity": "Comunidad",
+  "pluginNoNotDownloaded": "Tisty no pudo descargar el complemento. Revisa la conexión y vuelve a intentarlo."
 }

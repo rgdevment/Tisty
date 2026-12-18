@@ -132,5 +132,6 @@
   "pluginNoNotThatOne": "Le paquet téléchargé est une autre extension ou une autre version que celle indiquée par l'annuaire.",
   "explorerInstalledAt": "Installée · {{name}}",
   "explorerOfficial": "Officielles",
-  "explorerCommunity": "Communauté"
+  "explorerCommunity": "Communauté",
+  "pluginNoNotDownloaded": "Tisty n'a pas pu télécharger l'extension. Vérifiez la connexion et réessayez."
 }

@@ -288,6 +288,7 @@ pub async fn directory_install(
         elsewhere(
             move || match fetched(&entry.zip, entry.size, PATIENCE_FOR_A_PACKAGE) {
                 Ok(bytes) => installing(&entry, &bytes, community, &cache),
+                Err("offline") => (spoken("notDownloaded"), None),
                 Err(code) => (spoken(code), None),
             },
         )

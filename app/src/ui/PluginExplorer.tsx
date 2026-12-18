@@ -67,7 +67,15 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
   return (
     <Modal title={t("pluginsExplore")} wide="page" onClose={onClose} closable>
       {chosen ? (
-        <Chosen entry={chosen} busy={busy} onBack={() => setChosen(null)} onInstall={install} />
+        <Chosen
+          entry={chosen}
+          busy={busy}
+          onBack={() => {
+            setChosen(null);
+            setTrouble(undefined);
+          }}
+          onInstall={install}
+        />
       ) : (
         <>
           <div className="flex items-center gap-2">
@@ -205,7 +213,7 @@ function Section({ title, entries, onChoose }: SectionProps) {
               type="button"
               data-entry={entry.id}
               onClick={() => onChoose(entry)}
-              className="h-full w-full rounded-[10px] border border-hair px-3 py-2.5 text-left hover:bg-hover"
+              className="flex h-full w-full flex-col rounded-[10px] border border-hair px-3 py-2.5 text-left hover:bg-hover"
             >
               <span className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">

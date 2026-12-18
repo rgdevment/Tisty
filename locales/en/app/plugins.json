@@ -132,5 +132,6 @@
   "pluginNoNotThatOne": "The package downloaded is another plugin or another version than the directory says.",
   "explorerInstalledAt": "Installed · {{name}}",
   "explorerOfficial": "Official",
-  "explorerCommunity": "Community"
+  "explorerCommunity": "Community",
+  "pluginNoNotDownloaded": "Tisty could not download the plugin. Check the connection and try again."
 }
