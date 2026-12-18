@@ -1,8 +1,10 @@
+import type { OpenAsked } from "tisty-api";
 import { movedOnceSure } from "./agentsMoving";
 import { folderShown, inAgents } from "./agentsSync";
+import { taskOf } from "./api/tasks";
 import { chosenWidth, railed, useBreadth } from "./breadth";
 import { docAway, docFile, type Filed, folderFile } from "./core";
-import { DeskActsProvider, DeskProvider, deskOf, useDeskActsHeld } from "./desk";
+import { DeskActsProvider, DeskProvider, deskOf, seeing, useDeskActsHeld } from "./desk";
 import { deleteKey, hereChoices, NEW_DOC_KEY } from "./docMenus";
 import { PLUGINS } from "./featureFlags";
 import { useFilled, useFocused } from "./focusing";
@@ -60,6 +62,21 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
     );
   }
   const desk = shown;
+  // A plugin names a task or a doc by its id; the window opens it the way a link to it does.
+  const openAsked = (asked: OpenAsked) => {
+    if (asked.task === undefined) {
+      const doc = desk.papers.docs.find((one) => one.id === asked.doc);
+      if (doc) desk.openDoc(doc.file);
+      return;
+    }
+    taskOf(asked.task).then(
+      (task) => {
+        desk.setChosen(seeing(task));
+        desk.opening(task);
+      },
+      (e: unknown) => desk.setError(saidPlainly(e)),
+    );
+  };
   const {
     papers,
     chosen,
@@ -183,7 +200,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           <News />
           {AGENTS_PLUGIN && <AgentsKeeper />}
           {AGENTS_PLUGIN && <AgentsDropping />}
-          {PLUGINS && <PluginHost />}
+          {PLUGINS && <PluginHost onOpen={openAsked} />}
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />
