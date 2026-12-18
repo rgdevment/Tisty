@@ -1,9 +1,25 @@
 //! Documents: bodies, versions, attachments, folders, the diary, the trash and what comes in from elsewhere.
 
 pub use crate::{
-    address, arriving, attach, beside, diary, diary_day, docs, forgotten, guide_seal, history,
-    joining, keepers, merge, places, tidy, tongues, trash, untouched,
+    address, arriving, attach, beside, diary, diary_day, docs, guide_seal, history, keepers, merge,
+    tidy, trash, untouched,
 };
+
+pub mod forgotten {
+    pub use crate::forgotten::{Forgotten, at_random, forgotten, opened, opened_here};
+}
+
+pub mod joining {
+    pub use crate::joining::{Candidate, keeper, relinked_all, shelved};
+}
+
+pub mod places {
+    pub use crate::places::{Making, PLACES, Place, Places, Ruled, Rules};
+}
+
+pub mod tongues {
+    pub use crate::tongues::TRANSLATION_KEY;
+}
 
 pub mod attached_text {
     pub use crate::attached_text::{Part, kind_of, part, read_as_text};

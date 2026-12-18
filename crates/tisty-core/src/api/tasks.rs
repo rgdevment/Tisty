@@ -1,9 +1,39 @@
 //! Tasks: steps and their pages, wholes and parts, what is due and next, and the records written on a task.
 
 pub use crate::{
-    capture, closing, dated, herald, ics, mother, pace, paged, relay, review, round, series,
-    stages, standing, step_pages, story, task_docs, task_state, up_next, view,
+    capture, herald, pace, paged, relay, round, series, stages, standing, step_pages, story,
+    task_docs, task_state, view,
 };
+
+pub mod closing {}
+
+pub mod dated {
+    pub use crate::dated::{Dated, dated};
+}
+
+pub mod ics {
+    pub use crate::ics::{
+        Alarm, BYTES_AT_MOST, Calendar, ITEMS_AT_MOST, Item, Kind, Odd, SOURCE, Taken, Unread,
+        read, read_bytes, taken, written,
+    };
+}
+
+pub mod mother {
+    pub use crate::mother::{
+        PartLine, StateOf, Unpublished, Waiting, against_done, finished, first_line_of, key_notes,
+        label_of, own_records, part_lines, part_stage, parts_of, state_of, turns, unpublished,
+    };
+}
+
+pub mod review {
+    pub use crate::review::{Asked, due, routine, routine_plan, unlisted, waiting};
+}
+
+pub mod up_next {
+    pub use crate::up_next::{
+        Ahead, InLine, Level, Why, last_worked, line_of, raised_by, up_next, up_next_step,
+    };
+}
 
 pub mod assistant_notes {
     pub use crate::assistant_notes::{
