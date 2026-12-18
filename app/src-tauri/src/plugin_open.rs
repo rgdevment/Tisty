@@ -45,7 +45,12 @@ struct Gathered {
     bytes: u64,
 }
 
+const DEEPEST: usize = 32;
+
 fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
+    if under.matches('/').count() >= DEEPEST {
+        return None;
+    }
     for entry in std::fs::read_dir(folder).ok()? {
         let entry = entry.ok()?;
         let name = entry.file_name().into_string().ok()?;
@@ -58,12 +63,16 @@ fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
         if kind.is_dir() {
             gather(&entry.path(), &path, into)?;
         } else if kind.is_file() {
-            let bytes = std::fs::read(entry.path()).ok()?;
-            into.bytes += bytes.len() as u64;
+            let size = entry.metadata().ok()?.len();
+            into.bytes += size;
             let over = into.contents.len() >= LIMITS.files
-                || bytes.len() as u64 > LIMITS.file_bytes
+                || size > LIMITS.file_bytes
                 || into.bytes > LIMITS.total_bytes;
             if over {
+                return None;
+            }
+            let bytes = std::fs::read(entry.path()).ok()?;
+            if bytes.len() as u64 != size {
                 return None;
             }
             into.contents.insert(path, bytes);
