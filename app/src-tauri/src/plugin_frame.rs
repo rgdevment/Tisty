@@ -3,11 +3,10 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
 use tauri::http::{Method, Request, Response, StatusCode};
+pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
 pub const ORIGIN: &str = "http://tisty-plugin.localhost";
-
-const LONGEST_ID: usize = 40;
 const SEAL: &str = include_str!("plugin_seal.js");
 const LONGEST_PATH: usize = 512;
 
@@ -44,16 +43,6 @@ impl Live {
             .get(id)
             .cloned()
     }
-}
-
-pub fn id_well_formed(id: &str) -> bool {
-    (3..=LONGEST_ID).contains(&id.len())
-        && id.starts_with(|c: char| c.is_ascii_lowercase())
-        && !id.ends_with('-')
-        && !id.contains("--")
-        && id
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 pub fn policy(id: &str) -> String {
