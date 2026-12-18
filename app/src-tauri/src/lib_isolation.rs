@@ -17,7 +17,6 @@ const SEALED: [&str; 6] = [
 ];
 
 const STRICT: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
-const PACKAGED: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src http://tisty-plugin.localhost/packaged/; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
 const OPEN: &str = "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src * ipc: http://ipc.localhost; worker-src * blob:";
 
 #[derive(Default)]
@@ -40,13 +39,53 @@ fn probe_done(report: Value, app: AppHandle, heard: State<'_, Arc<Heard>>) {
     });
 }
 
-fn served(request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
+const PACKAGED_FILES: [(&str, &[u8]); 6] = [
+    (
+        "frame.html",
+        include_bytes!("../tests/isolation/page/frame.html"),
+    ),
+    (
+        "frame.js",
+        include_bytes!("../tests/isolation/page/frame.js"),
+    ),
+    (
+        "empty.wasm",
+        include_bytes!("../tests/isolation/page/empty.wasm"),
+    ),
+    (
+        "busy.html",
+        include_bytes!("../tests/isolation/page/busy.html"),
+    ),
+    ("busy.js", include_bytes!("../tests/isolation/page/busy.js")),
+    (
+        "other.js",
+        include_bytes!("../tests/isolation/page/other.js"),
+    ),
+];
+
+// The plugins Tisty itself would serve: the real handler, the real policy, from a package on disk.
+fn packaged(at: &std::path::Path) -> crate::plugin_frame::Live {
+    let live = crate::plugin_frame::Live::default();
+    for id in ["packaged", "busy", "other"] {
+        let folder = at.join(id);
+        std::fs::create_dir_all(&folder).unwrap();
+        for (file, bytes) in PACKAGED_FILES {
+            std::fs::write(folder.join(file), bytes).unwrap();
+        }
+        assert!(live.open(id, folder));
+    }
+    live
+}
+
+fn served(
+    live: &crate::plugin_frame::Live,
+    request: &tauri::http::Request<Vec<u8>>,
+) -> tauri::http::Response<Vec<u8>> {
     let path = request.uri().path().trim_start_matches('/');
     let (policy, file) = match path.split_once('/') {
         Some(("strict", file)) => (STRICT, file),
-        Some(("packaged", file)) => (PACKAGED, file),
         Some(("open", file)) => (OPEN, file),
-        _ => ("", ""),
+        _ => return crate::plugin_frame::serve(live, request),
     };
     let (body, kind): (&[u8], &str) = match file {
         "frame.html" => (
@@ -88,11 +127,13 @@ fn a_sandboxed_frame_never_reaches_a_command() {
     let heard = Arc::new(Heard::default());
     let engine_home = tempfile::tempdir().unwrap();
     let home = engine_home.path().to_path_buf();
+    let addons = tempfile::tempdir().unwrap();
+    let live = packaged(addons.path());
 
     let app = tauri::Builder::default()
         .any_thread()
         .manage(heard.clone())
-        .register_uri_scheme_protocol("tisty-plugin", |_, request| served(&request))
+        .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
         .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
         .setup(move |app| {
             crate::engine::window(app, "main", WebviewUrl::App("index.html".into()))
@@ -207,6 +248,31 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             .as_str()
             .is_some_and(|said| said.starts_with("refused")),
         "the packaged policy let the frame fetch the IPC: {packaged}"
+    );
+    assert!(
+        packaged["otherScript"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "a plugin ran another plugin's script: {packaged}"
+    );
+    assert!(
+        packaged["otherFetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "a plugin read another plugin's file: {packaged}"
+    );
+    assert_eq!(
+        strict["otherScript"], "ok \"ran\"",
+        "'self' no longer lets one plugin run another's script, so the rule against it can be revisited"
+    );
+    assert_eq!(
+        report["busyEnded"], true,
+        "the busy plugin frame never ran, so the window's clock proves nothing"
+    );
+    let gap = report["busyGap"].as_u64().unwrap_or(u64::MAX);
+    assert!(
+        gap < 2000,
+        "a plugin frame that never yields froze the window for {gap} ms, so a call's time limit cannot cut it off"
     );
     assert!(
         hits.iter().any(|hit| hit == "main:raw-ipc"),

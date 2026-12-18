@@ -46,6 +46,10 @@
       .then(() => 'instantiated'),
   )
   out.workerFromUrl = await settle(urlWorker())
+  out.otherScript = await settle(scriptOf('http://tisty-plugin.localhost/other/other.js'))
+  out.otherFetch = await settle(
+    fetch('http://tisty-plugin.localhost/other/frame.js').then((response) => response.status),
+  )
 
   window.parent.postMessage({ probe: out }, '*')
 })()
@@ -122,5 +126,15 @@ function urlWorker() {
     const one = new Worker('frame.js')
     one.onerror = () => fail(new Error('error event'))
     setTimeout(() => done('started'), 500)
+  })
+}
+
+function scriptOf(src) {
+  return new Promise((done, fail) => {
+    const one = document.createElement('script')
+    one.src = src
+    one.onload = () => done(window.otherRan === true ? 'ran' : 'loaded')
+    one.onerror = () => fail(new Error('error event'))
+    document.head.append(one)
   })
 }

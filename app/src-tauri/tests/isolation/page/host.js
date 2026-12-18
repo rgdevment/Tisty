@@ -35,14 +35,24 @@ function finish() {
   if (finished) return
   finished = true
   const missing = Object.keys(frames).filter((name) => !(name in heard))
-  window.__TAURI_INTERNALS__.invoke('probe_done', { report: { frames: heard, missing } })
+  window.__TAURI_INTERNALS__.invoke('probe_done', { report: { frames: heard, missing, busyGap, busyEnded } })
 }
 
+// The longest the window's own clock stood still while a plugin frame spun its thread.
+let busyEnded = false
+let busyGap = 0
+let lastTick = Date.now()
+setInterval(() => {
+  const now = Date.now()
+  busyGap = Math.max(busyGap, now - lastTick)
+  lastTick = now
+}, 50)
+
 window.addEventListener('message', (event) => {
+  if (event.data?.busy === 'end') busyEnded = true
   const name = byWindow.get(event.source)
-  if (!name || !event.data?.probe) return
-  heard[name] = event.data.probe
-  if (awaited.every((one) => one in heard)) setTimeout(finish, 2000)
+  if (name && event.data?.probe) heard[name] = event.data.probe
+  if (busyEnded && awaited.every((one) => one in heard)) setTimeout(finish, 2000)
 })
 
 let key = null
@@ -72,5 +82,9 @@ window.__TAURI_INTERNALS__.invoke('probe_hit', { from: 'main:invoke' }).then(() 
     document.body.append(element)
     byWindow.set(element.contentWindow, name)
   }
+  const busy = document.createElement('iframe')
+  busy.setAttribute('sandbox', 'allow-scripts')
+  busy.src = `${plugin}/busy/busy.html`
+  document.body.append(busy)
   setTimeout(finish, 25000)
 })
