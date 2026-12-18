@@ -41,6 +41,7 @@ fn every_method_is_found_by_its_name() {
     assert_eq!(Method::named("tasks.get"), Some(Method::TasksGet));
     assert_eq!(Method::named("docs.list"), Some(Method::DocsList));
     assert_eq!(Method::named("docs.read"), Some(Method::DocsRead));
+    assert_eq!(Method::named("links.network"), Some(Method::LinksNetwork));
 }
 
 #[test]
@@ -56,6 +57,13 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::TasksGet.permission(), "tasks.read");
     assert_eq!(Method::DocsList.permission(), "docs.read");
     assert_eq!(Method::DocsRead.permission(), "docs.read");
+    assert_eq!(Method::LinksNetwork.permission(), "links.read");
+}
+
+#[test]
+fn links_read_is_served_and_no_longer_waiting() {
+    assert!(!NOT_YET.contains(&"links.read"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "links.network"));
 }
 
 #[test]
@@ -213,7 +221,7 @@ fn the_locked_grant_does_not_widen_the_reach_of_the_folder() {
 }
 
 #[test]
-fn every_permission_below_critical_is_served_locked_or_not_yet() {
+fn every_permission_below_critical_has_a_place() {
     let served: Vec<&str> = METHODS
         .iter()
         .map(|(_, method)| method.permission())
@@ -222,7 +230,12 @@ fn every_permission_below_critical_is_served_locked_or_not_yet() {
         .iter()
         .filter(|rule| rule.class != Class::Critical)
         .map(|rule| rule.id)
-        .filter(|id| !served.contains(id) && *id != LOCKED && !NOT_YET.contains(id))
+        .filter(|id| {
+            !served.contains(id)
+                && *id != LOCKED
+                && !NOT_YET.contains(id)
+                && !IN_WINDOW.contains(id)
+        })
         .collect();
     assert!(missing.is_empty(), "left without a place: {missing:?}");
 }
@@ -234,6 +247,7 @@ fn nothing_served_or_waiting_is_missing_from_the_table() {
         .iter()
         .map(|(_, method)| method.permission())
         .chain(NOT_YET.iter().copied())
+        .chain(IN_WINDOW.iter().copied())
         .chain([LOCKED])
         .filter(|id| !known(id))
         .collect();
