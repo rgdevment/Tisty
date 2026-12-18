@@ -1,4 +1,5 @@
-import type { Bridge, Grant } from "./bridge";
+import type { Bridge, Fault, Grant } from "./bridge";
+import { failed, faultOf, worked } from "./health";
 
 export const EVENT_KINDS = ["tasks", "docs", "links", "sync"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
@@ -34,10 +35,18 @@ interface Line {
   more: Set<EventKind>;
 }
 
+export interface Ward {
+  failed(id: string, fault: Fault): unknown;
+  worked(id: string): unknown;
+}
+
+const HEALTH: Ward = { failed, worked };
+
 // One delivery in flight and one mark of more per plugin and kind: a stuck plugin never piles anything up.
 export function openHall(
   timeoutMs = EVENT_TIMEOUT_MS,
   onWants?: (kinds: ReadonlySet<EventKind>) => void,
+  ward: Ward = HEALTH,
 ): Hall {
   const lines = new Map<string, Line>();
   let wanted = "";
@@ -58,9 +67,17 @@ export function openHall(
 
   const deliver = (id: string, line: Line, kind: EventKind) => {
     line.busy.add(kind);
+    // An event answered in time shows the plugin works; silence or garbage is a failure told to its health.
     line.listener.bridge
       .call("event", { kind }, timeoutMs)
-      .catch(() => undefined)
+      .then(
+        () => ward.worked(id),
+        (error: unknown) => {
+          const fault = faultOf(error);
+          if (fault) ward.failed(id, fault);
+          else if (!line.listener.bridge.stopped) ward.worked(id);
+        },
+      )
       .finally(() => {
         line.busy.delete(kind);
         if (lines.get(id) !== line || line.listener.bridge.stopped) {

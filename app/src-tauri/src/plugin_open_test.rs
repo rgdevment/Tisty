@@ -208,3 +208,19 @@ fn a_folder_nested_too_deep_leaves_the_plugin_out() {
 
     assert!(listed(tmp.path()).is_empty());
 }
+
+#[test]
+fn a_plugin_stopped_for_failing_stays_out_until_turned_on_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    install(tmp.path(), "kanban-board");
+    install(tmp.path(), "calendar-view");
+    let mut marks = tisty_plugin::health::Marks::default();
+    marks.stop("kanban-board", tisty_plugin::health::Fault::Silent);
+    std::fs::write(
+        tmp.path().join(tisty_plugin::health::HEALTH),
+        marks.written(),
+    )
+    .unwrap();
+
+    assert_eq!(ids(tmp.path()), vec!["calendar-view".to_owned()]);
+}

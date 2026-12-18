@@ -3,6 +3,7 @@ import type { OpenAsked, OpenPlugin } from "tisty-api";
 import { pluginsOpen } from "../api/plugins";
 import { BridgeRefusal } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
+import { failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner } from "./host";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
@@ -33,7 +34,22 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
       const frame = frames.get(plugin);
       if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
       count(plugin, 1);
-      return frame.bridge.call(COMMAND_METHOD, asked).finally(() => count(plugin, -1));
+      // A command answered in time shows the plugin works; silence or garbage counts against it.
+      return frame.bridge
+        .call(COMMAND_METHOD, asked)
+        .then(
+          (value) => {
+            worked(plugin);
+            return value;
+          },
+          (error: unknown) => {
+            const fault = faultOf(error);
+            if (fault) void failed(plugin, fault);
+            else if (!frame.bridge.stopped) worked(plugin);
+            throw error;
+          },
+        )
+        .finally(() => count(plugin, -1));
     });
     void load()
       .catch(() => [])

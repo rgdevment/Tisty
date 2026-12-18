@@ -115,8 +115,11 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
 }
 
 pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
+    // One that stopped for failing stays out until the person turns it on again.
+    let stopped = crate::plugin_health::marks(cache);
     records(cache)
         .into_iter()
+        .filter(|record| stopped.stopped(&record.id).is_none())
         .filter_map(|record| opened(cache, &record).map(|one| (record, one)))
         .collect()
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Bridge, openBridge } from "../plugins/bridge";
 import {
   EVENT_KINDS,
@@ -25,6 +25,10 @@ afterEach(() => {
   process.off("unhandledRejection", onRejection);
   for (const one of open.splice(0)) one.close();
 });
+
+function wardOf() {
+  return { failed: vi.fn(), worked: vi.fn() };
+}
 
 function plugin(hears: EventKind[], answers = false, timeoutMs = 5_000) {
   const channel = new MessageChannel();
@@ -308,5 +312,45 @@ describe("a per-call timeout on the bridge", () => {
       code: "timeout",
     });
     expect(Date.now() - started).toBeLessThan(1_000);
+  });
+});
+
+describe("the health of a plugin that hears", () => {
+  it("tells a delivery answered in time as work done", async () => {
+    const ward = wardOf();
+    const hall = openHall(5_000, undefined, ward);
+    const healthy = plugin(["tasks"], true);
+    hall.join("healthy", healthy.listener);
+    hall.tell("tasks");
+    for (let i = 0; i < 100 && ward.worked.mock.calls.length === 0; i++) await nap(5);
+    expect(ward.worked).toHaveBeenCalledWith("healthy");
+    expect(ward.failed).not.toHaveBeenCalled();
+  });
+
+  it("tells a delivery with no answer in time as a silent failure, never swallowing it", async () => {
+    const ward = wardOf();
+    const hall = openHall(30, undefined, ward);
+    const hung = plugin(["tasks"]);
+    hall.join("hung", hung.listener);
+    hall.tell("tasks");
+    for (let i = 0; i < 100 && ward.failed.mock.calls.length === 0; i++) await nap(5);
+    expect(ward.failed).toHaveBeenCalledWith("hung", "silent");
+    expect(ward.worked).not.toHaveBeenCalled();
+    expect(rejections).toEqual([]);
+  });
+
+  it("takes a refusal answered in time as the plugin being there, not as a failure", async () => {
+    const ward = wardOf();
+    const hall = openHall(5_000, undefined, ward);
+    const channel = new MessageChannel();
+    channel.port2.onmessage = (event) =>
+      channel.port2.postMessage({ kind: "reply", id: event.data.id, ok: false, error: "x" });
+    const bridge: Bridge = openBridge(channel.port1, { methods: {}, grants: new Map() });
+    open.push(channel.port1, channel.port2);
+    hall.join("refuses", { bridge, hears: new Set(["tasks"]) });
+    hall.tell("tasks");
+    for (let i = 0; i < 100 && ward.worked.mock.calls.length === 0; i++) await nap(5);
+    expect(ward.worked).toHaveBeenCalledWith("refuses");
+    expect(ward.failed).not.toHaveBeenCalled();
   });
 });

@@ -26,8 +26,15 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true }));
+vi.mock("../plugins/health", async (original) => ({
+  ...(await original<typeof import("../plugins/health")>()),
+  failed: vi.fn(async () => undefined),
+  worked: vi.fn(),
+}));
 
 import { actions } from "../commanding";
+import { BridgeRefusal } from "../plugins/bridge";
+import { failed, worked } from "../plugins/health";
 import { runCommand, setOpen } from "../plugins/host";
 import PluginHost from "../plugins/PluginHost";
 import PluginStage from "../plugins/PluginStage";
@@ -106,6 +113,23 @@ describe("PluginHost", () => {
     await expect(runCommand("both-kinds", asked)).resolves.toBe("answer of both-kinds");
     expect(mounted[1]?.call).toHaveBeenCalledWith("command", asked);
     expect(mounted[0]?.call).not.toHaveBeenCalled();
+  });
+
+  it("tells a command answered in time as work done, and a silent one as a failure", async () => {
+    vi.mocked(failed).mockClear();
+    vi.mocked(worked).mockClear();
+    render(<PluginHost load={() => Promise.resolve([withCommands])} />);
+    await waitFor(() => expect(mounted).toHaveLength(1));
+    await runCommand("with-commands", { command: "x" });
+    expect(worked).toHaveBeenCalledWith("with-commands");
+    mounted[0]?.call.mockRejectedValueOnce(new BridgeRefusal("timeout"));
+    await expect(runCommand("with-commands", { command: "x" })).rejects.toMatchObject({
+      code: "timeout",
+    });
+    expect(failed).toHaveBeenCalledWith("with-commands", "silent");
+    mounted[0]?.call.mockRejectedValueOnce(new BridgeRefusal("failed"));
+    await expect(runCommand("with-commands", { command: "x" })).rejects.toBeDefined();
+    expect(failed).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a command for a plugin with no frame", async () => {
