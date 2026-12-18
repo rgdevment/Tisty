@@ -1,66 +1,64 @@
 name: Stryker dry run
 
-# Runs only the initial test run of Stryker, as many times as asked, to show whether it fails by chance.
 on:
   workflow_dispatch:
-    inputs:
-      times:
-        description: How many dry runs to start side by side (1 to 100)
-        type: string
-        default: "20"
 
 permissions:
   contents: read
 
 concurrency:
-  group: stryker-dry-run
+  group: ${{ github.workflow }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  count:
-    name: how many dry runs
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      runs: ${{ steps.deal.outputs.runs }}
-    steps:
-      - name: The runs are numbered from 1 to the number asked
-        id: deal
-        env:
-          TIMES: ${{ inputs.times }}
-        run: |
-          case "$TIMES" in
-            ''|*[!0-9]*) echo "::error::times must be a whole number, not '$TIMES'"; exit 1 ;;
-          esac
-          if [ "$TIMES" -lt 1 ] || [ "$TIMES" -gt 100 ]; then
-            echo "::error::times must be from 1 to 100, not $TIMES"
-            exit 1
-          fi
-          echo "runs=$(seq -s, 1 "$TIMES" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
-
-  dry-run:
-    name: dry run ${{ matrix.run }} of ${{ inputs.times }}
-    needs: count
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+  probe:
+    name: macos native 3/4 repeated on ${{ matrix.sha }}
+    runs-on: macos-latest
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        run: ${{ fromJSON(needs.count.outputs.runs) }}
+        sha:
+          - cd7144e3ca389b8a76d242ad874353810a3f03b5
+          - 83793495b38009d7d1b4908708ee62e024759e54
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
+          ref: ${{ matrix.sha }}
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: workspace-macOS
+          save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
-
       - run: npm ci
-
-      # The same config the sweep uses; `--dryRunOnly` stops after the initial test run, before any mutant.
-      - name: The initial test run of Stryker passes
+      - run: npx playwright install webkit chromium
         working-directory: app
-        run: npx stryker run --dryRunOnly
+      - run: cargo build -q -p tisty-markdown --example placing
+      - name: The shard, five times over, as CI runs it
+        shell: bash
+        run: |
+          failed=0
+          for round in 1 2 3 4 5; do
+            echo "::group::round $round"
+            if node app/scripts/engines.mjs --native --shard 3/4 > "round$round.log" 2>&1; then
+              echo "round $round: green"
+            else
+              failed=$((failed + 1))
+              echo "round $round: red"
+            fi
+            grep -vE "left out" "round$round.log" | tail -60
+            echo "::endgroup::"
+          done
+          for round in 1 2 3 4 5; do
+            echo "round $round: $(grep -E '^x ' "round$round.log" | tr '\n' ' ')"
+          done
+          echo "$failed of 5 rounds red"
