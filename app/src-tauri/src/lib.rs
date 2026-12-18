@@ -33,7 +33,13 @@ mod news;
 mod pdf;
 mod pieces;
 mod platform;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
+// Only the bridge reads it, and the bridge is built with the plugins flag alone.
+#[cfg(not(tisty_flag = "plugins"))]
+use tisty_plugin as _;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_events;
 mod plugin_frame;
 mod queued;
 mod quick_keys;
@@ -963,6 +969,10 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::agents::agent_turn,
         answers::agents::agent_asks,
         answers::agents::agent_hooks,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_events::plugins_hear,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::plugin_call,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]
@@ -1222,7 +1232,6 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::helping::help_pictures_fetch,
         answers::papers::doc_read,
         answers::papers::doc_opened,
-        plugin_bridge::plugin_call,
         answers::forgetting::docs_forgotten,
         answers::forgetting::doc_at_random,
         answers::reviewing::review_of,
@@ -1376,12 +1385,23 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
     ]
 }
 
+#[cfg(tisty_flag = "plugins")]
+fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    building
+        .manage(plugin_events::Hearing::default())
+        .manage(plugin_bridge::Approved::default())
+}
+
+#[cfg(not(tisty_flag = "plugins"))]
+fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    building
+}
+
 pub fn run() {
-    plugin_frame::served(plugged())
+    hearing(plugin_frame::served(plugged()))
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
-        .manage(plugin_bridge::Approved::default())
         .manage(answers::attaching::Keeping::default())
         .manage(answers::pasting::Uploads::default())
         .manage(answers::paging::Placing::default())
