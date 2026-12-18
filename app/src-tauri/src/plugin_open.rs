@@ -1,0 +1,125 @@
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Mutex;
+
+use serde::Serialize;
+use tisty_plugin::api::SERVED;
+use tisty_plugin::archive::LIMITS;
+use tisty_plugin::contributes::Contributes;
+use tisty_plugin::manifest::{self, id_well_formed};
+use tisty_plugin::package::Package;
+use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
+
+use crate::plugin_bridge::Approved;
+use crate::{Session, held};
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Opened {
+    pub id: String,
+    pub name: String,
+    pub contributes: Contributes,
+    pub granted: Vec<String>,
+}
+
+fn records(cache: &Path) -> Vec<Installed> {
+    let Ok(entries) = std::fs::read_dir(cache.join(RECORDS)) else {
+        return Vec::new();
+    };
+    let mut all: Vec<Installed> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let stem = path.file_stem()?.to_str()?.to_owned();
+            let record: Installed = serde_json::from_slice(&std::fs::read(&path).ok()?).ok()?;
+            (path.extension()? == "json" && record.id == stem && id_well_formed(&record.id))
+                .then_some(record)
+        })
+        .filter(|record| record.standing(SERVED) == Standing::Ready)
+        .collect();
+    all.sort_by(|one, other| one.id.cmp(&other.id));
+    all
+}
+
+struct Gathered {
+    contents: BTreeMap<String, Vec<u8>>,
+    bytes: u64,
+}
+
+fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
+    for entry in std::fs::read_dir(folder).ok()? {
+        let entry = entry.ok()?;
+        let name = entry.file_name().into_string().ok()?;
+        let path = if under.is_empty() {
+            name
+        } else {
+            format!("{under}/{name}")
+        };
+        let kind = entry.file_type().ok()?;
+        if kind.is_dir() {
+            gather(&entry.path(), &path, into)?;
+        } else if kind.is_file() {
+            let bytes = std::fs::read(entry.path()).ok()?;
+            into.bytes += bytes.len() as u64;
+            let over = into.contents.len() >= LIMITS.files
+                || bytes.len() as u64 > LIMITS.file_bytes
+                || into.bytes > LIMITS.total_bytes;
+            if over {
+                return None;
+            }
+            into.contents.insert(path, bytes);
+        } else {
+            return None;
+        }
+    }
+    Some(())
+}
+
+// The package on disk must still be the one approved: its print is taken again from every file.
+fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
+    let mut gathered = Gathered {
+        contents: BTreeMap::new(),
+        bytes: 0,
+    };
+    gather(&cache.join(PACKAGES).join(&record.id), "", &mut gathered)?;
+    let package = Package::from_contents(gathered.contents).ok()?;
+    if package.print() != record.print {
+        return None;
+    }
+    let manifest = manifest::read(package.manifest()).ok()?;
+    if manifest.id != record.id {
+        return None;
+    }
+    Some(Opened {
+        id: record.id.clone(),
+        name: record.name.clone(),
+        contributes: manifest.contributes,
+        granted: record
+            .granted
+            .iter()
+            .filter(|grant| record.within_ceiling(grant))
+            .map(|grant| grant.id.clone())
+            .collect(),
+    })
+}
+
+pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
+    records(cache)
+        .into_iter()
+        .filter_map(|record| opened(cache, &record).map(|one| (record, one)))
+        .collect()
+}
+
+#[tauri::command(async)]
+pub fn plugins_open(
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, Approved>,
+) -> Vec<Opened> {
+    let cache = held(&session).paths.cache().to_path_buf();
+    let all = listed(&cache);
+    approved.keep(all.iter().map(|(record, _)| record.clone()));
+    all.into_iter().map(|(_, one)| one).collect()
+}
+
+#[cfg(test)]
+#[path = "plugin_open_test.rs"]
+mod tests;

@@ -38,3 +38,43 @@ export interface ReadMethods {
   "docs.list": { args: { folder?: string }; value: DocCard[] };
   "docs.read": { args: { id: string }; value: DocRead };
 }
+
+export interface Command {
+  readonly id: string;
+  readonly title: string;
+}
+
+export interface View {
+  readonly id: string;
+  readonly title: string;
+  readonly icon: string;
+  readonly entry: string;
+}
+
+export interface BarItem {
+  readonly id: string;
+  readonly title: string;
+  readonly where: "doc" | "tasks";
+  readonly command: string;
+}
+
+export interface Block {
+  readonly language: string;
+  readonly title: string;
+  readonly entry: string;
+}
+
+export interface Contributes {
+  readonly commands: readonly Command[];
+  readonly views: readonly View[];
+  readonly bars: readonly BarItem[];
+  readonly blocks: readonly Block[];
+}
+
+// A plugin as the window opens it: its package checked against what was approved, `granted` within its ceiling.
+export interface OpenPlugin {
+  readonly id: string;
+  readonly name: string;
+  readonly contributes: Contributes;
+  readonly granted: readonly string[];
+}
