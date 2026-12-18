@@ -19,9 +19,11 @@ afterEach(() => vi.doUnmock("../featureFlags"));
 
 describe("the plugins page behind its flag", () => {
   it("is out of the tabs, the groups and the searches while the flag is off", async () => {
-    const { TABS, GROUPS, shown, found } = await loaded(false);
+    const { TABS, GROUPS, shown, found, offered } = await loaded(false);
 
     expect(shown("plugins")).toBe(false);
+    expect(offered("pluginsCommunity")).toBe(false);
+    expect(offered("pluginsInstalled")).toBe(false);
     expect(TABS).not.toContain("plugins");
     expect(GROUPS.flatMap((one) => one.pages)).not.toContain("plugins");
     expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
