@@ -2,7 +2,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import type { Settled } from "./api/sync";
 import { closeAsDone, closeAsDropped, type Reading, type Task } from "./api/tasks";
-import { heed } from "./chime";
 import { closed } from "./closing";
 import type { PieceShowing } from "./pieceWindow";
 
@@ -142,6 +141,23 @@ export {
   wslWatched,
 } from "./api/mcp";
 export { type Found, type Scope, type Sighting, search } from "./api/search";
+export {
+  type Door,
+  type Holds,
+  keepClosing,
+  keepLocale,
+  keepSettings,
+  keepShortcut,
+  keepTheme,
+  type Settings,
+  settings,
+  shortcut,
+  shortcutsOffered,
+  type Theme,
+  type Waking,
+  wakeFor,
+  waking,
+} from "./api/settings";
 export {
   type Astray,
   type BackedUp,
@@ -389,25 +405,6 @@ export interface Standing {
   looked: string | null;
 }
 
-export type Holds = "everywhere" | "mine" | "shared";
-
-export type Theme = "light" | "dark";
-
-export interface Settings {
-  quiet: string[];
-  urgent?: boolean;
-  locale?: string;
-  theme?: Theme;
-  holds: Holds;
-  shares: boolean;
-  onlySharedAbove: number;
-  onClose?: "hide" | "quit";
-  calendar?: "google" | "outlook" | "outlook-work" | "apple";
-  quickKeys?: string;
-  ideaKeys?: string;
-  historyDays: number;
-}
-
 export const noteTrouble = (code: string, name?: string): Promise<void> =>
   invoke("note_trouble", { code, name });
 
@@ -438,12 +435,6 @@ export const noteBreak = (
   frames: string,
   stopped: boolean,
 ): Promise<void> => invoke("note_break", { kind, said, frames, stopped });
-export const settings = (): Promise<Settings> => invoke("settings");
-export const keepSettings = (settings: Settings): Promise<Settings> =>
-  invoke<Settings>("keep_settings", { settings }).then((kept) => {
-    if (Array.isArray(kept?.quiet)) heed(kept.quiet);
-    return kept;
-  });
 
 export const about = (): Promise<About> => invoke("about");
 
@@ -505,15 +496,6 @@ export const whatWaits = (said: Settled): (typeof WAITS)[keyof typeof WAITS] | n
   return reason && reason in WAITS ? WAITS[reason as keyof typeof WAITS] : null;
 };
 
-export interface Waking {
-  offered: boolean;
-  wakes: boolean;
-  theirs: boolean;
-}
-
-export const waking = (): Promise<Waking> => invoke("waking");
-export const wakeFor = (wanted: boolean): Promise<Waking> => invoke("wake_for", { wanted });
-
 export interface Settling {
   ran: boolean;
   brought: boolean;
@@ -524,21 +506,8 @@ export interface Settling {
 
 export const settleIn = (): Promise<Settling> => invoke("settle_in");
 
-export type Door = "task" | "idea";
-export const shortcut = (door: Door = "task"): Promise<string | null> =>
-  invoke("shortcut", { door });
-export const shortcutsOffered = (door: Door = "task"): Promise<string[]> =>
-  invoke("shortcuts_offered", { door });
-export const keepShortcut = (keys: string, door: Door = "task"): Promise<string | null> =>
-  invoke("keep_shortcut", { keys, door });
-
 export const closeWindow = (how?: "hide" | "quit", remember?: boolean): Promise<void> =>
   invoke("close_window", { how, remember });
-export const keepLocale = (locale?: string): Promise<string | null> =>
-  invoke("keep_locale", { locale });
-export const keepTheme = (theme?: Theme): Promise<Theme | null> => invoke("keep_theme", { theme });
-export const keepClosing = (how: "hide" | "quit" | "ask"): Promise<void> =>
-  invoke("keep_closing", { how });
 
 export const revealed = (path: string): Promise<void> => invoke("revealed", { path });
 
