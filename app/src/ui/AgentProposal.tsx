@@ -43,7 +43,7 @@ export default function AgentProposal({
       )}
       {proposal.unfit && <p className="mt-1 text-hue-amber">{t(proposal.unfit)}</p>}
       {hook && proposal.retimed && (
-        <div className="mt-2 rounded-md border border-hue-amber/50 bg-hue-amber/10 px-2.5 py-1.5">
+        <div className="mt-2 rounded-md border border-hue-amber/40 bg-hue-amber/10 px-2.5 py-1.5">
           <p className="font-medium text-hue-amber">{t("agentProposalRetimed")}</p>
           <pre className="mt-0.5 font-mono text-[11.5px] whitespace-pre-wrap text-soft line-through">
             {proposal.retimed[0]}

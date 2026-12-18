@@ -52,7 +52,7 @@ export function useDrafts(active: boolean): [Drafted[], () => void] {
     const look = () =>
       void agentsDrafts()
         .then((all) => {
-          if (live) setDrafts(all);
+          if (live) setDrafts(Array.isArray(all) ? all : []);
         })
         .catch(() => undefined);
     look();
@@ -107,7 +107,7 @@ function DraftCard({ draft, onDone }: { draft: Drafted; onDone: () => void }) {
       <p className="mt-1 text-soft">{t(hook ? "agentDraftHookLead" : "agentDraftLead")}</p>
       {!draft.fits && <p className="mt-1 text-hue-amber">{t("agentDraftUnfitSaid")}</p>}
       {hook && draft.hook && (
-        <div className="mt-2 rounded-md border border-hue-amber/50 bg-hue-amber/10 px-2.5 py-1.5">
+        <div className="mt-2 rounded-md border border-hue-amber/40 bg-hue-amber/10 px-2.5 py-1.5">
           <p className="font-medium text-hue-amber">{t("agentDraftHookFront")}</p>
           <p className="mt-0.5">
             {triggerSaid({
