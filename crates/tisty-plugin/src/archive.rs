@@ -21,6 +21,8 @@ pub const LIMITS: Limits = Limits {
 
 const RATIO_FREE_BYTES: u64 = 1 << 20;
 const END_OF_DIRECTORY: [u8; 4] = [0x50, 0x4b, 0x05, 0x06];
+const LOCAL_HEADER: [u8; 4] = [0x50, 0x4b, 0x03, 0x04];
+const LOCAL_HEADER_LEN: usize = 30;
 const END_OF_DIRECTORY_LEN: usize = 22;
 const LONGEST_COMMENT: usize = u16::MAX as usize;
 
@@ -46,6 +48,11 @@ pub fn unzip(bytes: &[u8], limits: Limits) -> Result<Package, Refusal> {
             .name()
             .map_err(|why| Refusal::ArchiveUnreadable(why.to_string()))?
             .into_owned();
+        if named_locally(bytes, entry.header_start()) != Some(entry.name_raw()) {
+            return Err(Refusal::ArchiveUnreadable(format!(
+                "{name} goes by another name in its local header"
+            )));
+        }
         if entry.is_symlink() {
             return Err(Refusal::ArchiveLink(name));
         }
@@ -87,6 +94,17 @@ fn listed_entries(bytes: &[u8]) -> Option<usize> {
         })
         .map(|at| usize::from(u16::from_le_bytes([bytes[at + 10], bytes[at + 11]])))
         .filter(|&count| count != usize::from(u16::MAX))
+}
+
+// A tool that streams the archive reads these names, so they must be the ones the directory lists.
+fn named_locally(bytes: &[u8], at: u64) -> Option<&[u8]> {
+    let at = usize::try_from(at).ok()?;
+    let header = bytes.get(at..at.checked_add(LOCAL_HEADER_LEN)?)?;
+    if header[..4] != LOCAL_HEADER {
+        return None;
+    }
+    let len = usize::from(u16::from_le_bytes([header[26], header[27]]));
+    bytes.get(at + LOCAL_HEADER_LEN..at + LOCAL_HEADER_LEN + len)
 }
 
 // The header's size is the author's word; what decompresses is counted as it comes.

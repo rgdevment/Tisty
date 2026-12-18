@@ -371,3 +371,27 @@ fn the_default_limits_accept_an_ordinary_plugin() {
 
     assert_eq!(package.files().len(), 4);
 }
+
+#[test]
+fn an_entry_whose_local_header_names_another_file_is_refused() {
+    let bytes = plain(&[("manifest.json", MANIFEST), ("main.js", b"1")]);
+    let at = bytes
+        .windows(7)
+        .position(|window| window == b"main.js")
+        .unwrap();
+    let mut bytes = bytes;
+    bytes[at..at + 7].copy_from_slice(b"read.me");
+
+    assert!(matches!(
+        refused(&bytes, LIMITS),
+        Refusal::ArchiveUnreadable(why) if why.contains("local header")
+    ));
+}
+
+#[test]
+fn data_before_the_archive_does_not_hide_the_local_names() {
+    let mut bytes = b"not part of the zip".to_vec();
+    bytes.extend(plain(&[("manifest.json", MANIFEST), ("main.js", b"1")]));
+
+    assert_eq!(unzip(&bytes, LIMITS).unwrap().files().len(), 2);
+}
