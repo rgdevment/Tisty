@@ -33,6 +33,7 @@ mod news;
 mod pdf;
 mod pieces;
 mod platform;
+mod plugin_bridge;
 mod plugin_frame;
 mod queued;
 mod quick_keys;
@@ -1221,6 +1222,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::helping::help_pictures_fetch,
         answers::papers::doc_read,
         answers::papers::doc_opened,
+        plugin_bridge::plugin_call,
         answers::forgetting::docs_forgotten,
         answers::forgetting::doc_at_random,
         answers::reviewing::review_of,
@@ -1379,6 +1381,7 @@ pub fn run() {
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
+        .manage(plugin_bridge::Approved::default())
         .manage(answers::attaching::Keeping::default())
         .manage(answers::pasting::Uploads::default())
         .manage(answers::paging::Placing::default())
