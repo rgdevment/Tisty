@@ -971,6 +971,12 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::plugins::plugin_places,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_forget,
+        #[cfg(tisty_flag = "plugins")]
+        answers::directory::directory_open,
+        #[cfg(tisty_flag = "plugins")]
+        answers::directory::directory_refresh,
+        #[cfg(tisty_flag = "plugins")]
+        answers::directory::directory_install,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]
@@ -1389,6 +1395,7 @@ fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         .manage(plugin_events::Hearing::default())
         .manage(plugin_bridge::Approved::default())
         .manage(answers::plugins::Looking::default())
+        .manage(answers::directory::Browsing::default())
 }
 
 #[cfg(not(tisty_flag = "plugins"))]

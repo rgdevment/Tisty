@@ -20,6 +20,7 @@ import { sure } from "../sure";
 import Card, { type Word } from "./Card";
 import Modal from "./Modal";
 import PluginAsked, { PluginWarned } from "./PluginAsked";
+import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
 import { Knob, mild, risky, strong } from "./Rows";
 
@@ -37,6 +38,7 @@ export default function Plugins({ tell, fail }: Props) {
   const [listed, setListed] = useState<Listed | null>(null);
   const [places, setPlaces] = useState<Places | null>(null);
   const [card, setCard] = useState<Looked | null>(null);
+  const [exploring, setExploring] = useState(false);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [allowing, setAllowing] = useState<{ row: Row; asked: Asked } | null>(null);
   const [working, setWorking] = useState(false);
@@ -88,6 +90,15 @@ export default function Plugins({ tell, fail }: Props) {
   const community = listed?.community ?? false;
   return (
     <>
+      {exploring && (
+        <PluginExplorer
+          onClose={() => setExploring(false)}
+          onCard={(found) => {
+            setExploring(false);
+            setCard(found);
+          }}
+        />
+      )}
       {card && (
         <PluginInstall
           card={card}
@@ -149,6 +160,15 @@ export default function Plugins({ tell, fail }: Props) {
           className={`mt-2 ${mild}`}
         >
           {t("pluginsInstall")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setExploring(true)}
+          disabled={working}
+          title={t("pluginsExploreWhy")}
+          className={`mt-2 ml-2 ${mild}`}
+        >
+          {t("pluginsExplore")}
         </button>
         {listed && listed.plugins.length === 0 && (
           <p className="mt-3 text-[13px] text-faint">{t("pluginsNone")}</p>

@@ -22,10 +22,25 @@ const MOST_BYTES: u64 = 64 * 1024 * 1024;
 #[derive(Default)]
 pub struct Looking(Mutex<Option<Judged>>);
 
+impl Looking {
+    pub fn hold(&self, judged: Option<Judged>) {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = judged;
+    }
+}
+
 pub struct Judged {
     admission: Admission,
     package: Package,
-    folder: PathBuf,
+    source: Source,
+}
+
+// Where the judged files are taken from when installing: read again from the folder, or kept from the download.
+pub enum Source {
+    Folder(PathBuf),
+    Held(BTreeMap<String, Vec<u8>>),
 }
 
 #[derive(Serialize)]
@@ -305,6 +320,13 @@ fn installed(cache: &Path) -> Vec<Installed> {
         .collect()
 }
 
+pub fn installed_versions(cache: &Path) -> BTreeMap<String, String> {
+    installed(cache)
+        .into_iter()
+        .map(|one| (one.id, one.version))
+        .collect()
+}
+
 fn community_on(session: &Session) -> bool {
     session.config.plugins_community.unwrap_or(false)
 }
@@ -321,23 +343,59 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         Ok(None) => return spoken("tooMuch"),
         Err(_) => return spoken("unreadable"),
     };
+    let roots = Roots {
+        maker: tisty_core::api::documents::guide_seal::MAKER_ROOT,
+        directory: "",
+    };
+    let looking = LookingAt {
+        roots,
+        expected: None,
+        community,
+        cache,
+    };
+    judged_from(
+        contents,
+        Source::Folder(folder.to_path_buf()),
+        &looking,
+        judged,
+    )
+}
+
+pub struct LookingAt<'a> {
+    pub roots: Roots<'a>,
+    pub expected: Option<(&'a str, &'a str)>,
+    pub community: bool,
+    pub cache: &'a Path,
+}
+
+pub fn judged_from(
+    contents: BTreeMap<String, Vec<u8>>,
+    source: Source,
+    at: &LookingAt<'_>,
+    judged: &mut Option<Judged>,
+) -> Looked {
+    let source = match source {
+        Source::Held(_) => Source::Held(contents.clone()),
+        folder @ Source::Folder(_) => folder,
+    };
     let package = match Package::from_contents(contents) {
         Ok(package) => package,
         Err(why) => return refused(&why),
     };
-    let roots = Roots {
-        maker: tisty_core::guide_seal::MAKER_ROOT,
-        directory: "",
-    };
-    let admission = match admit(&package, roots, &[]) {
+    let admission = match admit(&package, at.roots, &[]) {
         Ok(admission) => admission,
         Err(why) => return refused(&why),
     };
     let manifest = admission.manifest();
-    if installed(cache).iter().any(|one| one.id == manifest.id) {
+    if let Some((id, version)) = at.expected
+        && (manifest.id != id || manifest.version.to_string() != version)
+    {
+        return spoken("notThatOne");
+    }
+    if installed(at.cache).iter().any(|one| one.id == manifest.id) {
         return refused(&Refused::AlreadyInstalled(manifest.id.clone()));
     }
-    if !admission.is_official() && !community {
+    if !admission.is_official() && !at.community {
         return spoken("communityOff");
     }
     let official = admission.is_official();
@@ -358,7 +416,7 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
     *judged = Some(Judged {
         admission,
         package,
-        folder: folder.to_path_buf(),
+        source,
     });
     card
 }
@@ -438,13 +496,16 @@ fn changed() -> std::io::Error {
 // Each file is read again and held to the hash the dialog judged, so a folder changed since installs nothing.
 fn copied(part: &Path, judged: &Judged) -> std::io::Result<()> {
     for (file, hash) in judged.package.files() {
-        let bytes = std::fs::read(judged.folder.join(file)).map_err(|why| {
-            if why.kind() == std::io::ErrorKind::NotFound {
-                changed()
-            } else {
-                why
-            }
-        })?;
+        let bytes = match &judged.source {
+            Source::Folder(folder) => std::fs::read(folder.join(file)).map_err(|why| {
+                if why.kind() == std::io::ErrorKind::NotFound {
+                    changed()
+                } else {
+                    why
+                }
+            })?,
+            Source::Held(contents) => contents.get(file).cloned().ok_or_else(changed)?,
+        };
         if tisty_plugin::package::sha256(&bytes) != *hash {
             return Err(changed());
         }

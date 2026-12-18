@@ -75,7 +75,7 @@ fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
     let judged = Judged {
         admission,
         package,
-        folder: folder.path().to_path_buf(),
+        source: Source::Folder(folder.path().to_path_buf()),
     };
     (folder, judged)
 }
@@ -222,7 +222,7 @@ fn a_loose_package_is_a_card_with_its_permissions_and_a_judged_package() {
     assert!(card["optional"][1]["chosen"].is_null());
     assert!(card["warnedAll"].is_null());
     let judged = judged.unwrap();
-    assert_eq!(judged.folder, folder.path());
+    assert!(matches!(&judged.source, Source::Folder(at) if at == folder.path()));
     assert_eq!(judged.admission.manifest().id, ID);
 }
 
@@ -765,4 +765,41 @@ fn the_diary_reach_offers_no_place_and_keeps_none() {
     assert_eq!(chosen_as("docs.read", &Reach::Everything), Some("folder"));
     narrow(&mut diary, Some(&folder), &state).unwrap();
     assert!(diary.within.is_none());
+}
+
+#[test]
+fn a_package_held_in_memory_is_written_without_reading_any_folder() {
+    let (folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let contents = read_folder(folder.path()).unwrap().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let held = Judged {
+        source: Source::Held(contents),
+        ..judged
+    };
+    let kept = chosen(&held, "all", false, true, cache.path()).unwrap();
+    drop(folder);
+
+    written(cache.path(), &kept, &held).unwrap();
+
+    let home = cache.path().join(PACKAGES).join(ID);
+    assert_eq!(std::fs::read(home.join("app.js")).unwrap(), b"x");
+    assert_eq!(installed(cache.path()), std::slice::from_ref(&kept));
+}
+
+#[test]
+fn a_held_package_missing_a_judged_file_asks_to_look_again() {
+    let (folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let mut contents = read_folder(folder.path()).unwrap().unwrap();
+    contents.remove("app.js");
+    let cache = tempfile::tempdir().unwrap();
+    let held = Judged {
+        source: Source::Held(contents),
+        ..judged
+    };
+    let kept = chosen(&held, "all", false, true, cache.path()).unwrap();
+
+    let why = written(cache.path(), &kept, &held).unwrap_err();
+
+    assert_eq!(why.kind(), std::io::ErrorKind::InvalidData);
+    assert!(!cache.path().join(PACKAGES).join(ID).exists());
 }

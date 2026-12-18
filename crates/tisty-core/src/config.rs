@@ -436,6 +436,9 @@ pub struct Config {
     /// Plugins from outside Tisty may load on this computer. Off unless the person turns it on here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_community: Option<bool>,
+    /// Where the signed index of community plugins is read from, only over https.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugins_directory: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checked_at: Option<jiff::Timestamp>,
     /// What the last look found. Kept so that closing the window does not take the offer with it:
@@ -558,6 +561,7 @@ impl Config {
             editor: None,
             quiet: None,
             plugins_community: None,
+            plugins_directory: None,
             checked_at: None,
             found_version: None,
             found_in_the_shop: None,
