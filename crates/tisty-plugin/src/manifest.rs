@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::api;
+use crate::contributes::{self, Contributes, SaidContributes};
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
 use crate::theme::{self, SaidTheme, Theme};
 
@@ -13,6 +14,7 @@ const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
 const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
+pub const DIARY: &str = "diary";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {
@@ -23,6 +25,7 @@ pub struct Manifest {
     pub description: Option<String>,
     pub permissions: Vec<Permission>,
     pub theme: Option<Theme>,
+    pub contributes: Contributes,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +41,7 @@ pub enum Reach {
     Everything,
     List(String),
     Folder(String),
+    Diary,
     Hosts(Vec<String>),
     Event(String),
 }
@@ -55,6 +59,8 @@ struct Said {
     permissions: Vec<SaidPermission>,
     #[serde(default)]
     theme: Option<SaidTheme>,
+    #[serde(default)]
+    contributes: Option<SaidContributes>,
 }
 
 #[derive(Deserialize)]
@@ -105,6 +111,8 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
         permissions.push(permission);
     }
     let theme = said.theme.map(theme::read).transpose()?;
+    let contributes =
+        contributes::read(said.contributes.unwrap_or_default(), &said.id, &permissions)?;
     Ok(Manifest {
         id: said.id,
         name: said.name,
@@ -113,6 +121,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
         description: said.description,
         permissions,
         theme,
+        contributes,
     })
 }
 
@@ -174,6 +183,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         },
         Narrowing::OptionalFolder => match &said.folder {
             None => Ok(Reach::Everything),
+            Some(folder) if folder == DIARY => Ok(Reach::Diary),
             Some(folder) if text_well_formed(folder, LONGEST_PLACE) => {
                 Ok(Reach::Folder(folder.clone()))
             }
