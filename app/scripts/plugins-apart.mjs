@@ -17,9 +17,7 @@ export const ENTRIES = new Set([
 ]);
 
 // A count only goes down: a file of a plugin that stops reaching past app/src/api/ lowers it here.
-const PAST_API = {
-
-};
+const PAST_API = {};
 
 // A count only goes down: a core file that stops leaning on a plugin's insides lowers it here.
 const INSIDE_A_PLUGIN = {
