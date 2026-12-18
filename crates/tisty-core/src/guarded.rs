@@ -8,12 +8,30 @@
 use serde::{Deserialize, Serialize};
 
 use crate::State;
-use crate::event::{DeviceId, Event, Guarding, Op, Said};
+use crate::event::{DeviceId, Event, Op, Said};
 use crate::model::FolderId;
 
 /// A word to guard a folder dated before this guards nothing, so a log replayed by any build
 /// lands the same way. No build writes one before it.
 pub const GUARDS_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_801_440_000, 0);
+
+/// Who asked for a folder to be guarded: a name of their own, so that whoever guarded it can be told apart later.
+/// Read leniently, whatever shape a later build gives it: a known op that fails to parse refuses the whole store.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "serde_json::Value")]
+pub struct Guarding {
+    pub by: String,
+}
+
+impl From<serde_json::Value> for Guarding {
+    fn from(said: serde_json::Value) -> Self {
+        let by = said
+            .get("by")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        Self { by: by.to_owned() }
+    }
+}
 
 /// What a folder keeps once guarded: its name and its icon as they stood, and who asked.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -2,12 +2,13 @@ mod draft;
 mod op;
 mod words;
 
+pub use crate::guarded::Guarding;
 pub use draft::{Draft, DraftFile, DraftHook, DraftId, DraftMade};
 pub use op::{
-    ALIAS_AT_MOST, Body, DeviceKind, DocAdd, Edited, Filed, Flag, FolderAdd, Gist, Guarding, Held,
-    Idea, KNOWN_OPS, ListAdd, LogAdd, LogEdit, Look, Mark, NAME_AT_MOST, Name, Op, PageChange,
-    Paged, Proposal, RETIRED_OPS, RecordAdd, Remembered, Restage, Said, Signature, StepAdd,
-    StepDrop, StepRef, StepReorder, StepText, Stitch, TaskAdd, TaskMove, TaskPatch, Tongue,
+    ALIAS_AT_MOST, Body, DeviceKind, DocAdd, Edited, Filed, Flag, FolderAdd, Gist, Held, Idea,
+    KNOWN_OPS, ListAdd, LogAdd, LogEdit, Look, Mark, NAME_AT_MOST, Name, Op, PageChange, Paged,
+    Proposal, RETIRED_OPS, RecordAdd, Remembered, Restage, Said, Signature, StepAdd, StepDrop,
+    StepRef, StepReorder, StepText, Stitch, TaskAdd, TaskMove, TaskPatch, Tongue,
 };
 pub use words::{Handing, Resolve};
 

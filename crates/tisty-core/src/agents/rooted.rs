@@ -93,9 +93,13 @@ pub fn holding(state: &State) -> impl Fn(&Kept) -> bool + '_ {
 
 // Off the top, renamed, re-iconed, archived, made again or deleted while it holds anything, AGENTS would stop guarding what it holds.
 pub fn unhooks(state: &State, op: &Op) -> bool {
-    let roots = roots(state);
+    // Read only when a folder event asks, as every other event passes through here too.
+    let found = std::cell::OnceCell::new();
     crate::guarded::breaks(state, op, |id| {
-        roots.contains(id).then_some((FOLDER, Some(ICON)))
+        found
+            .get_or_init(|| roots(state))
+            .contains(id)
+            .then_some((FOLDER, Some(ICON)))
     })
 }
 

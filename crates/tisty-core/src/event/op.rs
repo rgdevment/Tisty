@@ -293,7 +293,11 @@ pub enum Op {
     FolderUnarchive { id: FolderId },
     /// The person guards a folder: from then on it keeps its name, its look and its place.
     #[serde(rename = "folder.guard")]
-    FolderGuard { id: FolderId, d: Guarding },
+    FolderGuard {
+        id: FolderId,
+        #[serde(default)]
+        d: crate::guarded::Guarding,
+    },
 
     #[serde(rename = "doc.add")]
     DocAdd { id: DocId, d: DocAdd },
@@ -1476,12 +1480,6 @@ pub struct Filed {
     /// Where it sits among its new neighbours. Left out, hanging it puts it last.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<String>,
-}
-
-/// Who asked for a folder to be guarded: a name of their own, so that whoever guarded it can be told apart later.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Guarding {
-    pub by: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

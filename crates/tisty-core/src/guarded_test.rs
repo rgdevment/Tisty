@@ -478,3 +478,36 @@ fn a_word_that_arrives_as_a_tail_lands_in_the_cached_state() {
     assert_eq!(how, crate::cache::Read::Fresh);
     assert_eq!(again.guards, tail.guards);
 }
+
+#[test]
+fn a_word_to_guard_in_any_later_shape_still_reads() {
+    let id = Ulid::generate();
+    let shapes = [
+        serde_json::json!({ "by": "recipes", "why": "a field this build never heard of" }),
+        serde_json::json!({}),
+        serde_json::json!({ "by": { "name": "recipes" } }),
+        serde_json::json!("recipes"),
+    ];
+    for d in shapes {
+        let line = serde_json::json!({
+            "v": crate::event::SCHEMA_VERSION,
+            "ts": "2027-03-01T00:00:00Z",
+            "by": "dev_desk",
+            "op": "folder.guard",
+            "id": id.to_string(),
+            "d": d,
+        });
+        let event: Event = serde_json::from_value(line.clone())
+            .unwrap_or_else(|why| panic!("{line} did not read: {why}"));
+        assert!(matches!(event.op, Op::FolderGuard { id: at, .. } if at == id));
+    }
+    let bare = serde_json::json!({
+        "v": crate::event::SCHEMA_VERSION,
+        "ts": "2027-03-01T00:00:00Z",
+        "by": "dev_desk",
+        "op": "folder.guard",
+        "id": id.to_string(),
+    });
+    let event: Event = serde_json::from_value(bare).unwrap();
+    assert!(matches!(event.op, Op::FolderGuard { d, .. } if d.by.is_empty()));
+}
