@@ -1140,7 +1140,9 @@ fn reached(
         && cache.heard_up(state).is_ok()
         && cache.passed_up(state).is_ok()
         && cache.came_up(state).is_ok()
-        && cache.drafts_up(state).is_ok()
+        // Only a draft event moves the drafts: every other write skips the row.
+        && (!events.iter().any(|event| matches!(event.op, crate::Op::AgentDraft { .. }))
+            || cache.drafts_up(state).is_ok())
         // In the same transaction as the rows: a reader between the two would apply their tail again.
         && highest(events).is_none_or(|onward| cache.marked(&onward).is_ok());
     if !carried || cache.db.execute_batch("COMMIT").is_err() {
