@@ -226,7 +226,7 @@ fn text_well_formed(said: &str, longest: usize) -> bool {
 }
 
 // Shown in the install dialog: text that hides or reorders itself could pass for another plugin.
-fn hidden_or_reordering(c: char) -> bool {
+pub(crate) fn hidden_or_reordering(c: char) -> bool {
     matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}')
 }
 
