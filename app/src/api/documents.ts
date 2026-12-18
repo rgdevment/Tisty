@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { TableEdit } from "tisty-editor/edit";
-import type { Viewed } from "../core";
 import { t } from "../locales";
 import type { Ruling } from "../places";
 import type { Check, PlacedNear, Typed } from "../placing";
@@ -8,6 +7,7 @@ import type { SaveTurn } from "../saving";
 import type { Named } from "../sharing";
 import type { Spelled } from "../ui/pageMenu";
 import type { Dateline } from "../ui/webPage";
+import type { Viewed } from "./app";
 import { invokedText } from "./text";
 
 export const docsLeaving = (ids: string[], drop: boolean): Promise<unknown> =>

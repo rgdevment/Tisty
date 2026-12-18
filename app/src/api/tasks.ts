@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Settings, Waking } from "../core";
 import type { Dated } from "../deadlines";
 import type { Story } from "../trailPages";
+import type { Settings, Waking } from "./settings";
 
 export type Status = "open" | "done" | "dropped";
 
