@@ -43,6 +43,7 @@ pub struct Indices {
     pub brain: bool,
     pub alike: bool,
     pub review: bool,
+    pub forgotten: bool,
 }
 
 impl Indices {
@@ -50,11 +51,13 @@ impl Indices {
         brain: true,
         alike: true,
         review: true,
+        forgotten: true,
     };
     pub const NONE: Self = Self {
         brain: false,
         alike: false,
         review: false,
+        forgotten: false,
     };
 }
 
@@ -120,6 +123,7 @@ fn indices_said(said: &Value) -> Indices {
             Some("brain") => counted.brain = true,
             Some("alike") => counted.alike = true,
             Some("review") => counted.review = true,
+            Some("forgotten") => counted.forgotten = true,
             _ => return Indices::NONE,
         }
     }
@@ -174,9 +178,8 @@ pub fn floor(kind: &str) -> Effective {
             share: Share::Never,
             plugins: Plugins::Visible,
             indices: Indices {
-                brain: true,
-                alike: true,
-                review: false,
+                forgotten: false,
+                ..Indices::ALL
             },
             notes: true,
         },

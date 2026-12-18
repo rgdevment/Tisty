@@ -46,6 +46,15 @@ fn a_log_that_never_spoke_of_the_diary_keeps_it_shut_and_every_class_on_its_floo
     assert_eq!(of(&state, "someone/else"), floor(DOC));
     assert_eq!(floor(DIARY).agents, Agents::Closed);
     assert_eq!(floor(IDEAS).share, Share::Never);
+    assert!(
+        floor(IDEAS).indices.review,
+        "a marked sheet still waits in the review"
+    );
+    assert!(
+        !floor(IDEAS).indices.forgotten,
+        "the sheet is never counted as forgotten"
+    );
+    assert_eq!(floor(DIARY).indices, Indices::NONE);
     assert_eq!(floor(DOC).agents, Agents::Open);
 }
 
@@ -169,6 +178,7 @@ fn a_word_said_in_a_way_this_build_does_not_know_reads_as_the_most_closed() {
             brain: true,
             alike: true,
             review: false,
+            forgotten: false,
         })
     );
 }
