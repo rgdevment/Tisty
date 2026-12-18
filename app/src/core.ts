@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { closeAsDone, closeAsDropped, type Reading, type Task, type Whole } from "./api/tasks";
 import { heed } from "./chime";
 import { closed } from "./closing";
 import type { Dated } from "./deadlines";
@@ -7,110 +8,90 @@ import { speakOf } from "./locales";
 import type { PieceShowing } from "./pieceWindow";
 import type { SaveTurn } from "./saving";
 import type { Named } from "./sharing";
-import type { Story } from "./trailPages";
 import type { Spelled } from "./ui/pageMenu";
 import type { Dateline } from "./ui/webPage";
 import { invokedText } from "./unpacked";
 import type { WiredHooks } from "./wiredHooks";
 
-export type Status = "open" | "done" | "dropped";
-
-export type Priority = "do" | "decide" | "delegate" | "minor" | "unset";
-
-export interface DateSpec {
-  at: string;
-  tz: string;
-  floating: boolean;
-  has_time: boolean;
-}
-
-export interface Step {
-  id: string;
-  text: string;
-  done: boolean;
-  order: string;
-  said?: boolean;
-}
-
-export interface LogEntry {
-  id: string;
-  at: string;
-  tz?: string;
-  body: string;
-  by?: string;
-  via?: string;
-  replaces?: string;
-}
-
-export interface Volume {
-  steps?: number;
-  steps_done?: number;
-  steps_said?: number;
-  steps_discarded?: number;
-  journal?: number;
-  described?: boolean;
-  prose?: number;
-  refs?: number;
-  grew?: number;
-}
-
-export interface Resolved {
-  at: string;
-  by: string;
-  entry: string;
-  via?: string;
-  drop?: boolean;
-  branch?: string;
-  pr?: string;
-}
-
-/** Who handed a task to the person; `entry` is the journal note that says why. */
-export interface Handed {
-  at: string;
-  by: string;
-  entry?: string;
-  via?: string;
-}
-
-export interface Task {
-  id: string;
-  title: string;
-  status: Status;
-  priority: Priority;
-  order: string;
-  description?: string;
-  log?: LogEntry[];
-  steps?: Step[];
-  date?: DateSpec;
-  deadline?: DateSpec;
-  list?: string;
-  tags?: string[];
-  reminders?: DateSpec[];
-  repeat?: Repeat;
-  after?: string;
-  part_of?: string;
-  completed_at?: string;
-  hidden?: boolean;
-  volume?: Volume;
-  created_by?: string;
-  resolved?: Resolved;
-  /** An agent asked to reopen it, closed as done; it waits for the person. */
-  reopen_asked?: Resolved;
-  left_closed?: boolean;
-  /** Whose it was made after it was filed; absent, who filed it says it. */
-  owner?: "person" | "agent";
-  /** An agent handed it to the person, and they have not said they saw it. */
-  handed?: Handed;
-  /** An agent asked to take it; it stays the person's until they answer. */
-  owner_asked?: Resolved;
-  kept_mine?: boolean;
-  filled?: boolean;
-  source?: string;
-  closed_in?: string;
-  read_as?: Reading;
-  created_via?: string;
-  for_person?: boolean;
-}
+export {
+  addPart,
+  allRoutines,
+  archiveShape,
+  type Change,
+  type Coming,
+  type Counted,
+  type DateSpec,
+  type DraftEdit,
+  draftDrop,
+  draftEdits,
+  draftKeep,
+  draftsKept,
+  erase,
+  fold,
+  giveToAgent,
+  type Habit,
+  type Handed,
+  hang,
+  type KeptDraft,
+  type List,
+  type LogEntry,
+  leaveClosed,
+  letGo,
+  listAdd,
+  listArchive,
+  listDrop,
+  listLook,
+  listRename,
+  listUnarchive,
+  type Month,
+  type Offered,
+  owed,
+  ownerSeen,
+  type Priority,
+  partsOf,
+  patch,
+  type Reading,
+  type Repeat,
+  type Repeated,
+  type Resolved,
+  type Row,
+  readAs,
+  reopen,
+  repeatedLists,
+  type Series,
+  type Shape,
+  type Snapshot,
+  type Status,
+  type Step,
+  type StepDated,
+  snapshot,
+  sow,
+  sowLists,
+  stepDates,
+  stepsSaid,
+  stillOpen,
+  type Task,
+  type TaskDoc,
+  type Trace,
+  type Turn,
+  taskDocMake,
+  taskDocMerge,
+  taskDocOpen,
+  taskDocSettled,
+  taskLeft,
+  taskOf,
+  taskPageImport,
+  taskRefer,
+  taskSeries,
+  taskStory,
+  tidyMerged,
+  undoClose,
+  unmark,
+  type View,
+  type Volume,
+  type Whole,
+  wholesOffered,
+} from "./api/tasks";
 
 export const STORY_AT = 3;
 
@@ -134,136 +115,7 @@ export const readingOf = (task: Task): Reading => {
 export const erasable = (task: Task): boolean =>
   task.status !== "open" && readingOf(task) === "trace";
 
-export interface Repeat {
-  from: "due" | "done";
-  each: { every: number; unit: "day" | "week" | "month" | "year" };
-  until?: string | null;
-}
-
-export interface List {
-  id: string;
-  name: string;
-  order: string;
-  color?: string;
-  icon?: string;
-  archived?: boolean;
-}
-
-export interface Counted {
-  tag: string;
-  tasks: number;
-  docs: number;
-}
-
-export interface Coming {
-  task: Row;
-  on: string;
-  due: boolean;
-}
-
-export interface Habit {
-  task: Row;
-  series?: Series;
-  on?: string;
-}
-
-// A task as a list holds it: of its notes only those the row quotes, of its records only the open ones.
-export type Row = Omit<Task, "description" | "marks"> & { print?: string };
-
-export interface Snapshot extends Dated {
-  tasks: Row[];
-  total: number;
-  soonest: Record<string, Row[]>;
-  ahead: Coming[];
-  routines: Habit[];
-  lists: List[];
-  shelved?: List[];
-  every?: List[];
-  tags: Counted[];
-  counts: Record<string, number>;
-  locale?: string;
-  agents: Record<string, string>;
-  agent_tag?: string;
-  hosts?: Record<string, string>;
-  machines?: Record<string, string>;
-  machine_here?: string;
-  clients?: Record<string, string>;
-  wholes?: Record<string, Whole>;
-}
-
-export interface Whole {
-  title: string;
-  open: number;
-  closed: number;
-  away?: number;
-  working?: boolean;
-}
-
-export interface Offered {
-  id: string;
-  title: string;
-}
-
-export type Reading = "story" | "routine" | "trace";
-
 export type { Chapter, Page, Story } from "./trailPages";
-
-export interface Turn {
-  id: string;
-  status: Status;
-  due?: DateSpec;
-  closed?: string;
-  late?: number;
-  gaps?: string[];
-  told?: boolean;
-  filled?: boolean;
-  zone?: string;
-  steps?: number;
-  steps_done?: number;
-  said?: string[];
-}
-
-export interface Series {
-  last: string;
-  title: string;
-  list?: string;
-  tags?: string[];
-  repeat?: Repeat;
-  turns: Turn[];
-  kept: number;
-  owed: number;
-  dropped: number;
-  open: number;
-  skipped: number;
-  streak: number;
-  longest: number;
-  measurable: boolean;
-}
-
-export interface View {
-  archive?: boolean;
-  reading?: Reading;
-  everything?: boolean;
-  inbox?: boolean;
-  list?: string;
-  lists?: string[];
-  wholes?: string[];
-  tags?: string[];
-  tagged?: boolean;
-  hidden?: boolean;
-  window?: "today" | "upcoming" | "overdue" | "late" | "undated";
-  repeating?: boolean;
-  said?: boolean;
-  most?: number;
-  board?: boolean;
-  spread?: boolean;
-  soonest?: boolean;
-}
-
-export const snapshot = (view?: View): Promise<Snapshot> =>
-  invoke<Snapshot>("snapshot", { view }).then((one) =>
-    one ? { ...one, every: [...one.lists, ...(one.shelved ?? [])] } : one,
-  );
 export type Scope = "either" | "open" | "archived";
 
 export interface Sighting {
@@ -282,84 +134,6 @@ export interface Found extends Dated {
 
 export const search = (query: string, scope?: Scope): Promise<Found> =>
   invoke("search", { query, scope });
-export interface Change {
-  title?: string;
-  date?: string;
-  noDate?: boolean;
-  deadline?: string;
-  noDeadline?: boolean;
-  priority?: Priority;
-  addTag?: string;
-  untag?: string;
-  list?: string;
-  listNamed?: string;
-  inbox?: boolean;
-  description?: string;
-  remind?: string;
-  unremind?: string;
-  repeat?: Repeat;
-  noRepeat?: boolean;
-}
-
-export const patch = (id: string, change: Change): Promise<Task> =>
-  invoke("patch", { id, change, locale: navigator.language });
-export type TaskDoc = { readonly file: string; readonly body: string; readonly held: boolean };
-export const taskDocOpen = (id: string): Promise<TaskDoc | null> => invoke("task_doc_open", { id });
-export const taskDocMake = (id: string, body?: string): Promise<string> =>
-  invoke("task_doc_make", { id, body });
-export type KeptDraft = { key: string; words: string; base: string; at: number; sent?: string[] };
-export const draftKeep = (draft: KeptDraft): Promise<void> => invoke("draft_keep", draft);
-export type DraftEdit = {
-  at: number;
-  from: number;
-  to: number;
-  insert: string;
-  sent?: number;
-  landed?: number;
-};
-export const draftEdits = (key: string, edits: readonly DraftEdit[]): Promise<void> =>
-  invoke("draft_edits", { key, edits });
-export const draftDrop = (key: string): Promise<void> => invoke("draft_drop", { key });
-export const draftsKept = (): Promise<KeptDraft[]> => invoke("drafts_kept");
-export const taskDocSettled = (
-  id: string,
-  before: string,
-  now: string,
-  renamed: readonly [string, string][] = [],
-): Promise<Task | null> => invoke("task_doc_settled", { id, before, now, renamed });
-export const partsOf = (id: string): Promise<Task[]> => invoke("parts_of", { id });
-export type StepDated = {
-  text: string;
-  born?: string | null;
-  done?: string | null;
-  dropped?: string | null;
-};
-export const stepDates = (id: string): Promise<StepDated[]> => invoke("task_step_dates", { id });
-export const taskDocMerge = (
-  id: string,
-  base: string,
-  mine: string,
-  prefer?: "mine",
-): Promise<boolean> => invoke("task_doc_merge", { id, base, mine, prefer });
-export const taskPageImport = (from: string, anyway?: boolean): Promise<string | null> =>
-  invoke("task_page_import", { from, anyway });
-export const taskOf = (id: string): Promise<Task> => invoke("task_of", { id });
-export const addPart = (whole: string, title: string): Promise<Task> =>
-  invoke("add_part", { whole, title });
-export const hang = (id: string, whole: string | null): Promise<Task> =>
-  invoke("hang", { id, whole });
-export const wholesOffered = (id: string): Promise<Offered[]> => invoke("wholes_offered", { id });
-export const fold = (id: string, away: boolean): Promise<Task> => invoke("fold", { id, away });
-export const readAs = (id: string, how: "story" | "trace"): Promise<Task> =>
-  invoke("read_as", { id, how });
-export const stillOpen = (id: string): Promise<Task> => invoke("still_open", { id });
-export const leaveClosed = (id: string): Promise<Task> => invoke("leave_closed", { id });
-export const giveToAgent = (id: string): Promise<Task> => invoke("give_to_agent", { id });
-export const ownerSeen = (id: string): Promise<Task> => invoke("owner_seen", { id });
-export const stepsSaid = (id: string, keep: boolean, steps: string[]): Promise<Task> =>
-  invoke("steps_said", { id, steps, keep });
-export const unmark = (id: string, target: string): Promise<Task> =>
-  invoke("unmark", { id, target });
 export interface Closing {
   rung?: boolean;
   asking?: () => void;
@@ -372,48 +146,7 @@ export const complete = (
   summary?: string,
   how: Closing = {},
 ): Promise<Task> =>
-  closed(
-    id,
-    false,
-    (staying) =>
-      invoke("complete", { id, also, summary, staying, ...(how.rung ? { rung: true } : {}) }),
-    how.asking,
-  );
-export const owed = (id: string): Promise<string[]> => invoke("owed", { id });
-
-export interface Trace {
-  kind: "doc" | "file" | "link" | "named" | "task";
-  target: string;
-  label?: string;
-  away?: boolean;
-  gone?: boolean;
-  bytes?: number;
-}
-
-export const taskLeft = (id: string): Promise<Trace[]> => invoke("task_left", { id });
-export const taskRefer = (id: string, target: string, label?: string): Promise<void> =>
-  invoke("task_refer", { id, target, label });
-
-export const taskStory = (id: string): Promise<Story> => invoke("task_story", { id });
-
-export const taskSeries = (id: string): Promise<Series | null> => invoke("task_series", { id });
-
-export const allRoutines = (): Promise<Series[]> => invoke("routines");
-
-export interface Month {
-  key: string;
-  closed: number;
-}
-
-export interface Shape {
-  closed: number;
-  dropped: number;
-  told: number;
-  since?: string;
-  months: Month[];
-}
-
-export const archiveShape = (): Promise<Shape> => invoke("archive_shape");
+  closed(id, false, (staying) => closeAsDone(id, staying, also, summary, how.rung), how.asking);
 
 export interface Agent {
   on: boolean;
@@ -497,7 +230,6 @@ export interface Strays {
 }
 export const straysAt = (at: string): Promise<Strays> => invoke("strays_at", { at });
 export const makeRoom = (at: string): Promise<void> => invoke("make_room", { at });
-export const sowLists = (): Promise<void> => invoke("sow_lists");
 
 export interface Glimpse {
   title?: string;
@@ -603,9 +335,6 @@ export const waitingMachines = (): Promise<Machine[]> => invoke("waiting_machine
 export const thisMachine = (): Promise<ThisMachine> => invoke("this_machine");
 export const renameMachine = (name: string): Promise<ThisMachine> =>
   invoke("rename_machine", { name });
-export const tidyMerged = (): Promise<number> => invoke("tidy_merged");
-export type Repeated = { name: string; lists: number; tasks: number };
-export const repeatedLists = (): Promise<Repeated[]> => invoke("repeated_lists");
 export type Unvouched = { at: string; bytes: number };
 export type Vouched = { kept: number; unlike: string[]; gone: string[] };
 export interface Unvouching {
@@ -1153,13 +882,9 @@ export const menuPasted = (plainly: boolean): Promise<boolean> =>
 export const weighs = (reference: string): Promise<number> => invoke("weighs", { reference });
 
 export const roomy = (): Promise<number> => invoke("roomy");
-export const reopen = (id: string): Promise<Task> => invoke("reopen", { id });
-export const letGo = (id: string): Promise<string[]> => invoke("let_go", { id });
-export const undoClose = (id: string): Promise<Task> => invoke("undo_close", { id });
 // The last words typed on its page have to land before letting it go puts the page away.
 export const discard = (id: string): Promise<Task> =>
-  closed(id, true, (staying) => invoke("discard", { id, staying }));
-export const erase = (id: string): Promise<void> => invoke("erase", { id });
+  closed(id, true, (staying) => closeAsDropped(id, staying));
 
 export interface Doc {
   id: string;
@@ -1401,7 +1126,6 @@ export const partingWaits = (shown: boolean): Promise<void> => invoke("parting_w
 export const partingStays = (): Promise<void> => invoke("parting_stays");
 export const keptForTheEnd = (round: number): Promise<void> =>
   invoke("kept_for_the_end", { round });
-export const sow = (priority?: Priority): Promise<void> => invoke("sow", { priority });
 
 export const docAway = (id: string, away: boolean): Promise<void> =>
   invoke("doc_away", { id, away });
@@ -1488,12 +1212,3 @@ export const docLetGo = (file: string): Promise<void> => invoke("doc_let_go", { 
 
 export const icons = (): Promise<string[]> => invoke("icons");
 export const families = (): Promise<[string, number][]> => invoke("families");
-export const listAdd = (name: string, icon?: string, color?: string): Promise<List> =>
-  invoke("list_add", { name, icon, color });
-export const listLook = (id: string, icon?: string, color?: string): Promise<List> =>
-  invoke("list_look", { id, icon, color });
-export const listRename = (id: string, name: string): Promise<List> =>
-  invoke("list_rename", { id, name });
-export const listDrop = (id: string): Promise<void> => invoke("list_drop", { id });
-export const listArchive = (id: string): Promise<void> => invoke("list_archive", { id });
-export const listUnarchive = (id: string): Promise<void> => invoke("list_unarchive", { id });
