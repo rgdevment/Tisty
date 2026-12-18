@@ -12,6 +12,7 @@ pub mod safe;
 pub mod share;
 pub mod theme;
 pub mod trust;
+pub mod untouchable;
 pub mod update;
 
 use std::collections::BTreeMap;
@@ -242,3 +243,7 @@ fn guides(manifest: &Manifest, package: &Package) -> Result<BTreeMap<String, Str
 #[cfg(test)]
 #[path = "lib_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "officials_test.rs"]
+mod officials;
