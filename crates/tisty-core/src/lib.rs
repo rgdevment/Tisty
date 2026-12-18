@@ -92,6 +92,7 @@ pub mod seats;
 pub mod secrets_out;
 pub mod series;
 pub mod shape;
+pub mod share_ways;
 mod shelving;
 pub mod signed_parcel;
 pub mod signing;
