@@ -676,7 +676,7 @@ const TOPICS: &[(&str, &[&str])] = &[
             "Write it to be read",
         ],
     ),
-    ("tidying", &["Compacting", "Assistants' files in AGENTS"]),
+    ("tidying", &["Compacting"]),
     ("ideas", &["Ideas"]),
 ];
 
