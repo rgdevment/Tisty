@@ -1244,10 +1244,11 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   approved. Choosing it is kept in `private/share-ways.json` on this computer,
   never synced: the way new shares take, and the way each document went. Such a
   plugin gets the document's identifier, its title, its text and how many days
-  the link should last; what it does with them is up to it and its terms. Tisty takes back only an `https`
-  link on one of the hosts you approved. A document Folio already holds stays
-  with Folio until you stop it, and if the plugin you chose is gone, paused or
-  missing a permission, nothing is sent: Folio does not step in on its own.
+  the link should last; what it does with them is up to it and its terms.
+  Tisty takes back only an `https` link on one of the hosts you approved. A
+  document Folio already holds stays with Folio until you stop it, and if the
+  plugin you chose is gone, paused or missing a permission, nothing is sent:
+  Folio does not step in on its own.
   Those shares never count against Folio's limits, since Folio never sees
   them. Nothing in the window offers this choice yet.
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
