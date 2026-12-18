@@ -285,3 +285,53 @@ fn a_short_guide_with_sections_is_answered_whole() {
     assert!(read.contains("## One") && read.contains("## Two"), "{read}");
     assert!(read.contains("<<<plugin-guide"), "{read}");
 }
+
+#[test]
+fn without_a_lang_the_guide_comes_in_the_persons_configured_language() {
+    let (_room, paths) = home();
+    let mut config = tisty_core::Config::load_or_init(&paths).unwrap();
+    config.locale = Some("es-CL".to_owned());
+    config.save(&paths).unwrap();
+    installed(
+        &paths,
+        "agentes",
+        Provenance::Reviewed,
+        &[
+            ("guide.md", "base text"),
+            ("guide.es.md", "texto en español"),
+        ],
+    );
+
+    let answer = said(&paths, json!({ "topic": "agentes" }));
+
+    assert!(answer.contains("texto en español"), "{answer}");
+}
+
+#[test]
+fn a_record_whose_id_cannot_name_a_folder_is_ignored() {
+    let (_room, paths) = home();
+    let mut bad = record("agentes", Provenance::Reviewed, &[("guide.md", "x")]);
+    bad.id = "..".to_owned();
+    put(&paths, &bad, "..", &[("guide.md", "x")]);
+
+    assert!(said(&paths, json!({})).contains(NONE_OFFERS));
+}
+
+#[test]
+fn whole_reads_the_whole_guide_even_with_a_section_called_whole() {
+    let (_room, paths) = home();
+    let text = format!("{}\n## Whole\n\nonly this part\n", long_guide());
+    installed(
+        &paths,
+        "agentes",
+        Provenance::Reviewed,
+        &[("guide.md", &text)],
+    );
+
+    let answer = said(&paths, json!({ "topic": "agentes/whole" }));
+
+    assert!(
+        answer.contains("only this part") && answer.contains("word word"),
+        "{answer}"
+    );
+}

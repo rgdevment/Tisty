@@ -3,6 +3,7 @@ use tisty_core::Paths;
 use tisty_core::api::documents::docs;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::guide::{self, GUIDE};
+use tisty_plugin::manifest::id_well_formed;
 use tisty_plugin::package::sha256;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
 
@@ -22,7 +23,8 @@ fn offering(paths: &Paths) -> Vec<Installed> {
             let path = entry.path();
             let stem = path.file_stem()?.to_str()?.to_owned();
             let record: Installed = serde_json::from_slice(&std::fs::read(&path).ok()?).ok()?;
-            (path.extension()? == "json" && record.id == stem).then_some(record)
+            (path.extension()? == "json" && record.id == stem && id_well_formed(&record.id))
+                .then_some(record)
         })
         .filter(|record| record.offers_guide(SERVED, COMMUNITY_ON))
         .collect();
@@ -85,12 +87,12 @@ fn answer(record: &Installed, text: &str, section: Option<&str>) -> String {
     let framed = |said: &str| guide::framed(&record.name, &record.id, record.provenance, said);
     let parts = sections(text);
     match section {
+        Some(asked) if asked.eq_ignore_ascii_case("whole") => framed(text),
         Some(asked) => match parts
             .iter()
             .find(|(slug, _, _)| slug.eq_ignore_ascii_case(asked))
         {
             Some((_, _, body)) => framed(body),
-            None if asked.eq_ignore_ascii_case("whole") => framed(text),
             None => format!(
                 "The guide of «{}» has no section called {:?}.\n\n{}",
                 record.name,
@@ -122,7 +124,18 @@ fn outline(record: &Installed, parts: &[(String, String, String)]) -> String {
 
 pub(super) fn plugin_guides(paths: &Paths, args: &Value) -> Value {
     let offering = offering(paths);
-    let lang = args["lang"].as_str().map(str::trim);
+    let locale = tisty_core::Config::load(&paths.config_file())
+        .ok()
+        .flatten()
+        .and_then(|config| config.locale);
+    let lang = args["lang"].as_str().or(locale.as_deref()).map(|said| {
+        said.trim()
+            .split(['-', '_'])
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    });
+    let lang = lang.as_deref();
     let said = match args["topic"]
         .as_str()
         .map(str::trim)

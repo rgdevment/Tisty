@@ -206,7 +206,7 @@ fn hosts(rule: &'static Rule, said: &[String]) -> Result<Reach, Refusal> {
 }
 
 // The id names its folder in `cache/addons/` and its origin in the `tisty-plugin` scheme.
-fn id_well_formed(id: &str) -> bool {
+pub fn id_well_formed(id: &str) -> bool {
     (3..=LONGEST_ID).contains(&id.len())
         && id.starts_with(|c: char| c.is_ascii_lowercase())
         && !id.ends_with('-')
