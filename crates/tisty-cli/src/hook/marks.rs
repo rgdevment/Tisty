@@ -265,7 +265,7 @@ impl Session {
 
 /// A key cut to a file name would let two long ones meet; its print never does.
 pub fn printed(key: &str) -> String {
-    tisty_core::attach::printed(key.as_bytes())[..32].to_string()
+    tisty_core::api::documents::attach::printed(key.as_bytes())[..32].to_string()
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

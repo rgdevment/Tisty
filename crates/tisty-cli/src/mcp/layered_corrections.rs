@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 use tisty_core::Event;
+use tisty_core::api::tasks::mother::PartLine;
+use tisty_core::api::tasks::story::{Correction, Story, correction};
 use tisty_core::model::{StepId, Task, TaskId};
-use tisty_core::mother::PartLine;
-use tisty_core::story::{Correction, Story, correction};
 
 use super::{Reading, Told};
 
@@ -157,7 +157,7 @@ impl Reading<'_> {
     }
 
     fn story_of(&self, task: &Task) -> Option<Story> {
-        Some(tisty_core::story::story(self.log()?, task.id))
+        Some(tisty_core::api::tasks::story::story(self.log()?, task.id))
     }
 
     fn own_story(&self) -> Option<&Story> {
@@ -169,11 +169,12 @@ impl Reading<'_> {
         for kind in story.corrections() {
             *kinds.entry(kind).or_insert(0) += 1;
         }
-        let owns_page = tisty_core::task_docs::owner(self.state, task.id) == task.id;
-        let page_versions = tisty_core::task_docs::of(self.state, task.id)
+        let owns_page = tisty_core::api::tasks::task_docs::owner(self.state, task.id) == task.id;
+        let page_versions = tisty_core::api::tasks::task_docs::of(self.state, task.id)
             .filter(|_| owns_page)
             .map_or(0, |kept| {
-                tisty_core::history::kept_earlier(self.paths.data(), &kept.file).len()
+                tisty_core::api::documents::history::kept_earlier(self.paths.data(), &kept.file)
+                    .len()
             });
         Corrected {
             kinds,

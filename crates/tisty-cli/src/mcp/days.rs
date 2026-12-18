@@ -116,8 +116,11 @@ pub(super) fn reschedule(paths: &Paths, args: &Value) -> Result<Value, Refused> 
 
     let due = standing(&owed, "deadline", &task.deadline);
     let gone = due.as_ref().map(DateSpec::date).filter(|due| {
-        tisty_core::standing::standing_on(None, Some(*due), jiff::ZonedDateTime::now().date())
-            == tisty_core::standing::Standing::Overdue
+        tisty_core::api::tasks::standing::standing_on(
+            None,
+            Some(*due),
+            jiff::ZonedDateTime::now().date(),
+        ) == tisty_core::api::tasks::standing::Standing::Overdue
     });
     let mut kept = json!({
         "id": id.to_string(),

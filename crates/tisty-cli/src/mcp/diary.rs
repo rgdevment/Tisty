@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 use tisty_core::Pen;
-use tisty_core::diary::Opening;
+use tisty_core::api::documents::diary::Opening;
 use tisty_core::model::Kept;
-use tisty_core::{Paths, State, Store, diary};
+use tisty_core::{Paths, State, Store, api::documents::diary};
 
 use super::asked::text;
 use super::jsonrpc::told;
@@ -165,7 +165,7 @@ pub(super) fn written_on_day(
     let config = tisty_core::Config::load_or_init(paths).map_err(hitch)?;
     let words = diary::words_for(&tisty_core::model::spoken(config.locale.as_deref()));
     let who = super::task_notes::assistant();
-    let signed = tisty_core::assistant_notes::signed_by(&who, &now, said);
+    let signed = tisty_core::api::tasks::assistant_notes::signed_by(&who, &now, said);
 
     let root = paths.docs();
     let device = store.device().clone();
@@ -203,9 +203,12 @@ pub(super) fn written_on_day(
     {
         settled &= retold(&state, store, &opening.book, &whole).is_ok();
     }
-    let whole = tisty_core::docs::amend(&root, &crate::mcp::writing(paths), &opening.page, |was| {
-        Some(diary::written_on(was, on, words, &signed))
-    })
+    let whole = tisty_core::api::documents::docs::amend(
+        &root,
+        &crate::mcp::writing(paths),
+        &opening.page,
+        |was| Some(diary::written_on(was, on, words, &signed)),
+    )
     .map_err(hitch)?
     .unwrap_or_default();
     settled &= retold(&state, store, &opening.page, &whole).is_ok();
@@ -220,7 +223,7 @@ pub(super) fn written_on_day(
         json!({
             "doc": opening.page,
             "day": day,
-            "print": tisty_core::attach::printed(whole.as_bytes()),
+            "print": tisty_core::api::documents::attach::printed(whole.as_bytes()),
         }),
     ))
 }

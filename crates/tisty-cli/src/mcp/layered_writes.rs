@@ -304,7 +304,7 @@ fn first_up_next(paths: &Paths, id: TaskId, marked: &[Ulid]) -> Result<bool, Ref
         .tasks
         .get(&id)
         .and_then(|task| {
-            let step = tisty_core::up_next::up_next_step(&now, task)?;
+            let step = tisty_core::api::tasks::up_next::up_next_step(&now, task)?;
             let on_it = |one: &Ulid| {
                 *one == step.id
                     || task

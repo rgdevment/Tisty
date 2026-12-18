@@ -102,7 +102,7 @@ fn kept_in_agents<'a>(state: &'a State, said: &str) -> Option<(&'a Kept, bool)> 
 
 fn meant_document(said: &str) -> String {
     let plain = loosely(said);
-    match tisty_core::address::doc_asked(&plain) {
+    match tisty_core::api::documents::address::doc_asked(&plain) {
         Some(id) => id.to_string(),
         None => plain,
     }

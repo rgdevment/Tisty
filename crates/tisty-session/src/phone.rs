@@ -21,7 +21,7 @@ impl Setting {
         let place = config
             .sync
             .as_ref()
-            .map(tisty_core::moved::place_of)
+            .map(tisty_core::api::syncing::moved::place_of)
             .unwrap_or_default();
         let restored = config.restored_at.is_some().then(|| ledger.paths().store());
         if crate::round::went_back_on(restored.as_deref(), || carrier.theirs()) {
@@ -117,9 +117,9 @@ pub fn after(
     }
     let books = ledger.state().books_among(&done.arrived);
     let since = ledger.writes();
-    let read = tisty_core::tidy::bodies_of(&paths, &books);
+    let read = tisty_core::api::documents::tidy::bodies_of(&paths, &books);
     if ledger.writes() == since {
-        let came = tisty_core::tidy::settling_what_came(ledger.state(), &read);
+        let came = tisty_core::api::documents::tidy::settling_what_came(ledger.state(), &read);
         seat::settled(ledger, came);
     }
     if let Err(e) = seat::take_a_seat(ledger) {

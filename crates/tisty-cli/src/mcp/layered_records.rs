@@ -205,8 +205,11 @@ impl Reading<'_> {
     }
 
     pub(super) fn linked_part(&self, shown: Shown, told: &mut Told) {
-        let linked =
-            tisty_core::record_link::linked_prs_in_pages(self.state, &self.paths.docs(), self.task);
+        let linked = tisty_core::api::tasks::record_link::linked_prs_in_pages(
+            self.state,
+            &self.paths.docs(),
+            self.task,
+        );
         if linked.is_empty() {
             return;
         }

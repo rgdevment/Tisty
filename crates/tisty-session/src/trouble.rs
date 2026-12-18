@@ -106,7 +106,7 @@ pub fn said_carrying(
         .filter(|_| refusal.code == "syncStuckDoc")
         .and_then(|name| name.strip_prefix("docs/"))
         .and_then(|leaf| leaf.strip_suffix(".md"))
-        .and_then(|id| tisty_core::docs::title_of(&paths.docs(), id))
+        .and_then(|id| tisty_core::api::documents::docs::title_of(&paths.docs(), id))
         .filter(|title| !title.trim().is_empty());
     match titled {
         Some(title) => Refusal {

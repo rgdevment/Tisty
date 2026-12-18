@@ -132,7 +132,7 @@ fn in_its_one_file(
         .ok_or_else(|| Refused::Tool(super::mistaken::no_document_called(state, &file)))?;
     let base = match state.proposals.get(&kept.id) {
         Some(waiting) => waiting.body.clone(),
-        None => tisty_core::docs::read(&paths.docs(), &file).map_err(hitch)?,
+        None => tisty_core::api::documents::docs::read(&paths.docs(), &file).map_err(hitch)?,
     };
     let named = super::doc_named(state, &file);
     if agents::holds_memory(&base) {
@@ -277,7 +277,7 @@ fn cards(paths: &Paths, state: &State) -> Result<Vec<(String, Card)>, Refused> {
         .values()
         .filter(|one| agents::holds(state, one))
         .filter_map(|kept| {
-            let body = tisty_core::docs::read(&paths.docs(), &kept.file).ok()?;
+            let body = tisty_core::api::documents::docs::read(&paths.docs(), &kept.file).ok()?;
             Card::of(&body).map(|card| (kept.file.clone(), card))
         })
         .collect())

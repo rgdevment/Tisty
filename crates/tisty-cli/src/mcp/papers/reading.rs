@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use super::{pointed_from, reachable_or};
-use tisty_core::docs::Heading;
+use tisty_core::api::documents::docs::Heading;
 use tisty_core::{Paths, State, Store};
 
 use super::super::asked::strings;
@@ -121,10 +121,10 @@ pub(in crate::mcp) fn laid_out(
     which: &str,
     kept: &tisty_core::model::Kept,
     into: &std::path::Path,
-) -> Result<(tisty_core::docs::Taken, Vec<String>), Refused> {
+) -> Result<(tisty_core::api::documents::docs::Taken, Vec<String>), Refused> {
     let body = match kept.task_of {
-        Some(_) => tisty_core::docs::read(&paths.docs(), which).map_err(hitch)?,
-        None => tisty_core::docs::read(&paths.docs(), which).unwrap_or_default(),
+        Some(_) => tisty_core::api::documents::docs::read(&paths.docs(), which).map_err(hitch)?,
+        None => tisty_core::api::documents::docs::read(&paths.docs(), which).unwrap_or_default(),
     };
     let pages: Vec<String> = state
         .pages_read(kept.id, &body)
@@ -134,7 +134,9 @@ pub(in crate::mcp) fn laid_out(
     let beside = synced_place(paths)?;
     // A task's page goes out with its properties written, under the task's own name.
     let task = kept.task_of.and_then(|_| {
-        let owner = tisty_core::task_docs::behind(state).get(which).copied()?;
+        let owner = tisty_core::api::tasks::task_docs::behind(state)
+            .get(which)
+            .copied()?;
         state.tasks.get(&owner)
     });
     let masked = |text: &str| super::super::masking::masked(state, text);
@@ -144,27 +146,27 @@ pub(in crate::mcp) fn laid_out(
                 .list
                 .and_then(|at| state.lists.get(&at))
                 .map(|one| one.name.as_str());
-            let dressed = tisty_core::task_front::dressed(&body, task, list);
-            tisty_core::docs::laid_out_from(
+            let dressed = tisty_core::api::tasks::task_front::dressed(&body, task, list);
+            tisty_core::api::documents::docs::laid_out_from(
                 paths.data(),
                 which,
                 &dressed,
                 &pages,
                 into,
-                &tisty_core::docs::TakenOut {
-                    called: Some(&tisty_core::docs::spelled(&task.title)),
+                &tisty_core::api::documents::docs::TakenOut {
+                    called: Some(&tisty_core::api::documents::docs::spelled(&task.title)),
                     also: beside.as_deref(),
                     shown: &masked,
                 },
             )
         }
-        None => tisty_core::docs::laid_out_from(
+        None => tisty_core::api::documents::docs::laid_out_from(
             paths.data(),
             which,
             &state.keyed(which, &body),
             &pages,
             into,
-            &tisty_core::docs::TakenOut {
+            &tisty_core::api::documents::docs::TakenOut {
                 called: None,
                 also: beside.as_deref(),
                 shown: &masked,
@@ -186,7 +188,8 @@ pub(in crate::mcp) fn walked(
     };
     in_sight(state, kept, which)?;
     let held = tisty_core::cache::Cache::open(paths.cache()).ok().flatten();
-    let Some(card) = tisty_core::docs::card_of(&paths.docs(), held.as_ref(), which) else {
+    let Some(card) = tisty_core::api::documents::docs::card_of(&paths.docs(), held.as_ref(), which)
+    else {
         return Err(super::still_arriving(state, which));
     };
     let Some(head) = card.outline.iter().find(|one| one.at == at) else {
@@ -214,7 +217,7 @@ pub(in crate::mcp) fn outlined(
     paths: &Paths,
     state: &State,
     which: &str,
-    base: Option<&tisty_core::links::Brain>,
+    base: Option<&tisty_core::api::links::links::Brain>,
 ) -> Result<Value, Refused> {
     let which = which.to_string();
     let Some(kept) = state.docs.values().find(|one| one.file == which) else {
@@ -222,14 +225,16 @@ pub(in crate::mcp) fn outlined(
     };
     in_sight(state, kept, &which)?;
     let held = tisty_core::cache::Cache::open(paths.cache()).ok().flatten();
-    let Some(card) = tisty_core::docs::card_of(&paths.docs(), held.as_ref(), &which) else {
+    let Some(card) =
+        tisty_core::api::documents::docs::card_of(&paths.docs(), held.as_ref(), &which)
+    else {
         return Err(super::still_arriving(state, &which));
     };
-    let whole = tisty_core::docs::read(&paths.docs(), &which).unwrap_or_default();
+    let whole = tisty_core::api::documents::docs::read(&paths.docs(), &which).unwrap_or_default();
     let pages = state.pages_read(kept.id, &whole);
-    let told_of = tisty_core::refs::papers(&whole);
+    let told_of = tisty_core::api::links::refs::papers(&whole);
     let names: Vec<String> = pages.iter().map(|one| one.file.clone()).collect();
-    let cards = tisty_core::docs::cards_of(&paths.docs(), held.as_ref(), &names);
+    let cards = tisty_core::api::documents::docs::cards_of(&paths.docs(), held.as_ref(), &names);
     let rows: Vec<Value> = pages
         .iter()
         .map(|one| {
@@ -268,7 +273,7 @@ pub(in crate::mcp) fn outlined(
 
     let pointing = pointed_from(paths, state, &which, base);
     // A page marked old waits to be deleted, so it is no sign the document wants compacting.
-    let page_cards: Vec<(&str, &tisty_core::docs::Card)> = pages
+    let page_cards: Vec<(&str, &tisty_core::api::documents::docs::Card)> = pages
         .iter()
         .filter(|one| one.flagged.is_none() || state.held_away(one))
         .filter_map(|one| cards.get(&one.file).map(|card| (one.file.as_str(), card)))
@@ -279,7 +284,8 @@ pub(in crate::mcp) fn outlined(
         .chain(pages.iter().map(|one| {
             (
                 one.file.as_str(),
-                tisty_core::docs::read(&paths.docs(), &one.file).unwrap_or_default(),
+                tisty_core::api::documents::docs::read(&paths.docs(), &one.file)
+                    .unwrap_or_default(),
             )
         }))
         .collect();
@@ -487,11 +493,15 @@ fn boxes_as_its_steps(
 ) -> String {
     let task = kept
         .task_of
-        .and_then(|_| tisty_core::task_docs::behind(state).get(which).copied())
+        .and_then(|_| {
+            tisty_core::api::tasks::task_docs::behind(state)
+                .get(which)
+                .copied()
+        })
         .and_then(|owner| state.tasks.get(&owner))
         .filter(|task| task.read_in_layers());
     match task {
-        Some(task) => tisty_core::stages::ticked_in_place(task, &body),
+        Some(task) => tisty_core::api::tasks::stages::ticked_in_place(task, &body),
         None => body,
     }
 }
@@ -525,8 +535,8 @@ pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
         None => {}
     }
     let folder = kept.folder.map(|at| trail(&state, at));
-    let body = tisty_core::docs::read(&paths.docs(), &which).map_err(hitch)?;
-    let print = tisty_core::attach::printed(body.as_bytes());
+    let body = tisty_core::api::documents::docs::read(&paths.docs(), &which).map_err(hitch)?;
+    let print = tisty_core::api::documents::attach::printed(body.as_bytes());
     let body = boxes_as_its_steps(&state, kept, &which, body);
     let held = text(args, "print").filter(|_| !carried_on(args));
     let pages: Vec<String> = state
@@ -555,7 +565,7 @@ pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
     if !pages.is_empty() {
         kept_of.insert("pages".into(), json!(pages));
         let held = state.pages_read(kept.id, &body);
-        let told_of = tisty_core::refs::papers(&body);
+        let told_of = tisty_core::api::links::refs::papers(&body);
         let adrift: Vec<String> = held
             .iter()
             .filter(|one| !told_of.contains(&one.file))
@@ -723,7 +733,7 @@ pub(super) fn by_parts(
         }
         Part::Outline => {
             kept_of.insert("whole".into(), json!(false));
-            let all = tisty_core::docs::outlined(body);
+            let all = tisty_core::api::documents::docs::outlined(body);
             let (held, left) = outline_into(&all, &mut kept_of);
             let shown = match held.is_empty() {
                 true => {
@@ -890,8 +900,8 @@ pub(super) fn left_named(
                 return None;
             }
             let parent = state.docs.get(&was)?;
-            let body = tisty_core::docs::read(&paths.docs(), &parent.file).ok()?;
-            tisty_core::refs::papers(&body)
+            let body = tisty_core::api::documents::docs::read(&paths.docs(), &parent.file).ok()?;
+            tisty_core::api::links::refs::papers(&body)
                 .contains(which)
                 .then(|| (parent.file.clone(), which.clone()))
         })
@@ -974,7 +984,7 @@ pub(super) fn named_at_end(
         return Ok((Vec::new(), false));
     };
     let held: Vec<&str> = which.iter().map(String::as_str).collect();
-    match tisty_core::docs::name_at_end(
+    match tisty_core::api::documents::docs::name_at_end(
         &paths.docs(),
         &crate::mcp::writing(paths),
         &parent.file,
@@ -985,19 +995,19 @@ pub(super) fn named_at_end(
         // Hanging gives the page a key of its own, and where it is read comes from the text. A
         // book that already names it has nothing written in it, so nothing would bring the two
         // back together unless the settling runs anyway.
-        tisty_core::docs::Naming::Nothing => {
-            if let Ok(body) = tisty_core::docs::read(&paths.docs(), &parent.file) {
+        tisty_core::api::documents::docs::Naming::Nothing => {
+            if let Ok(body) = tisty_core::api::documents::docs::read(&paths.docs(), &parent.file) {
                 retold(state, store, &parent.file, &body)?;
             }
             Ok((Vec::new(), false))
         }
-        tisty_core::docs::Naming::Fenced => Ok((Vec::new(), true)),
-        tisty_core::docs::Naming::WouldRename => Err(Refused::Tool(format!(
+        tisty_core::api::documents::docs::Naming::Fenced => Ok((Vec::new(), true)),
+        tisty_core::api::documents::docs::Naming::WouldRename => Err(Refused::Tool(format!(
             "a line at the end of {} would become the first thing it says, and a document takes \
              its title from that, so it would be renamed. Write something above it first.",
             doc_named(state, &parent.file)
         ))),
-        tisty_core::docs::Naming::Wrote { named, whole } => {
+        tisty_core::api::documents::docs::Naming::Wrote { named, whole } => {
             retold(state, store, &parent.file, &whole)?;
             Ok((named, false))
         }
@@ -1023,7 +1033,8 @@ pub(super) fn beside_ready(
             "the document that holds this page is not here any more.".into(),
         ));
     };
-    let body = tisty_core::docs::read(&paths.docs(), &parent.file).map_err(hitch)?;
+    let body =
+        tisty_core::api::documents::docs::read(&paths.docs(), &parent.file).map_err(hitch)?;
     let held: Vec<String> = body.lines().map(str::to_string).collect();
     if let Some(at) = line_of(&held, which)
         && !card_alone(&held[at], which)
@@ -1180,13 +1191,15 @@ pub(super) fn placed(
             "the document that holds this page is not here any more.".into(),
         ));
     };
-    let body = tisty_core::docs::read(&paths.docs(), &parent.file).map_err(hitch)?;
-    let print = tisty_core::attach::printed(body.as_bytes());
-    let title = tisty_core::docs::read(&paths.docs(), which)
-        .map(|one| tisty_core::docs::titled(&one))
+    let body =
+        tisty_core::api::documents::docs::read(&paths.docs(), &parent.file).map_err(hitch)?;
+    let print = tisty_core::api::documents::attach::printed(body.as_bytes());
+    let title = tisty_core::api::documents::docs::read(&paths.docs(), which)
+        .map(|one| tisty_core::api::documents::docs::titled(&one))
         .unwrap_or_default();
     if let Some(said) = card_moved(&body, which, &title, spot)
-        && tisty_core::docs::titled(&said) != tisty_core::docs::titled(&body)
+        && tisty_core::api::documents::docs::titled(&said)
+            != tisty_core::api::documents::docs::titled(&body)
     {
         return Err(Refused::Tool(format!(
             "putting it there would make its line the first thing {} says, and a document takes \
@@ -1203,7 +1216,7 @@ pub(super) fn placed(
             doc_named(state, spot.anchor().unwrap_or_default())
         )));
     };
-    match tisty_core::docs::rewrite(
+    match tisty_core::api::documents::docs::rewrite(
         &paths.docs(),
         &crate::mcp::writing(paths),
         &parent.file,
@@ -1212,12 +1225,12 @@ pub(super) fn placed(
     )
     .map_err(hitch)?
     {
-        tisty_core::docs::Rewrite::Moved => Err(Refused::Tool(format!(
+        tisty_core::api::documents::docs::Rewrite::Moved => Err(Refused::Tool(format!(
             "{} was written by somebody else in the same moment, so its line was left where it \
              was. Read it again and say where the page goes.",
             doc_named(state, &parent.file)
         ))),
-        tisty_core::docs::Rewrite::Made { whole, .. } => {
+        tisty_core::api::documents::docs::Rewrite::Made { whole, .. } => {
             retold(state, store, &parent.file, &whole)?;
             Ok(())
         }
@@ -1236,7 +1249,8 @@ fn ordered(
             "the document that holds these pages is not here any more.".into(),
         ));
     };
-    let body = tisty_core::docs::read(&paths.docs(), &parent.file).map_err(hitch)?;
+    let body =
+        tisty_core::api::documents::docs::read(&paths.docs(), &parent.file).map_err(hitch)?;
     let held: Vec<String> = body.lines().map(str::to_string).collect();
     for id in order {
         let Some(page) = state.docs.values().find(|one| one.file == *id) else {
@@ -1262,7 +1276,7 @@ fn ordered(
             return Err(carried_off(state, &parent.file, id, at, &held[at]));
         }
     }
-    let print = tisty_core::attach::printed(body.as_bytes());
+    let print = tisty_core::api::documents::attach::printed(body.as_bytes());
     let Some(whole) = cards_ordered(&body, order) else {
         return Err(Refused::Tool(
             "the lines naming those pages are not all there to move between. Ask \
@@ -1279,7 +1293,7 @@ fn ordered(
             doc_named(state, &parent.file)
         )));
     }
-    match tisty_core::docs::rewrite(
+    match tisty_core::api::documents::docs::rewrite(
         &paths.docs(),
         &crate::mcp::writing(paths),
         &parent.file,
@@ -1288,12 +1302,12 @@ fn ordered(
     )
     .map_err(hitch)?
     {
-        tisty_core::docs::Rewrite::Moved => Err(Refused::Tool(format!(
+        tisty_core::api::documents::docs::Rewrite::Moved => Err(Refused::Tool(format!(
             "{} was written by somebody else in the same moment, so nothing was reordered. Read \
              it again and say the order.",
             doc_named(state, &parent.file)
         ))),
-        tisty_core::docs::Rewrite::Made { whole, .. } => {
+        tisty_core::api::documents::docs::Rewrite::Made { whole, .. } => {
             retold(state, store, &parent.file, &whole)?;
             Ok(())
         }
@@ -1301,7 +1315,7 @@ fn ordered(
 }
 
 fn renamed(was: &str, now: &str) -> bool {
-    tisty_core::docs::titled(was) != tisty_core::docs::titled(now)
+    tisty_core::api::documents::docs::titled(was) != tisty_core::api::documents::docs::titled(now)
 }
 
 fn cards_ordered(body: &str, order: &[String]) -> Option<String> {

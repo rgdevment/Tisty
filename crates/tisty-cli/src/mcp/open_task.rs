@@ -26,7 +26,7 @@ pub(super) fn aimed(args: &Value) -> Option<TaskId> {
     let doc = args.get("doc").and_then(Value::as_str)?.trim();
     doc.parse()
         .ok()
-        .or_else(|| tisty_core::task_docs::task_of_file(doc))
+        .or_else(|| tisty_core::api::tasks::task_docs::task_of_file(doc))
 }
 
 pub(super) fn touch(name: &str, aimed: Option<TaskId>, writes: bool, said: &Value) -> Touch {
@@ -292,7 +292,7 @@ pub(super) fn question(state: &State, task: &Task, due: &Due) -> Option<Value> {
                 0 => String::new(),
                 n => format!(", {n} discarded"),
             },
-            tisty_core::up_next::up_next_step(state, task)
+            tisty_core::api::tasks::up_next::up_next_step(state, task)
                 .map(|step| {
                     let ticked = if step.open() { "" } else { " (ticked)" };
                     format!(", up next {:?}{ticked}", cut(step.text.trim()))
@@ -300,7 +300,7 @@ pub(super) fn question(state: &State, task: &Task, due: &Due) -> Option<Value> {
                 .unwrap_or_default()
         ),
     };
-    let stale = match tisty_core::task_state::since(state, task) {
+    let stale = match tisty_core::api::tasks::task_state::since(state, task) {
         Some(since) if since.steps => "; its state is older than its steps",
         _ => "",
     };

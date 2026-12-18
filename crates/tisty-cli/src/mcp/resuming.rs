@@ -146,7 +146,8 @@ pub(super) struct LeftOff {
 
 pub(super) fn hand(via: Option<&str>) -> Option<String> {
     via.map(|raw| {
-        tisty_core::agent::client_id(raw).map_or_else(|| raw.trim().to_lowercase(), str::to_string)
+        tisty_core::api::mcp::agent::client_id(raw)
+            .map_or_else(|| raw.trim().to_lowercase(), str::to_string)
     })
 }
 
@@ -177,7 +178,7 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
     wanted: usize,
 ) -> LeftOff {
     let me = my_hand();
-    let owners = tisty_core::task_docs::behind(state);
+    let owners = tisty_core::api::tasks::task_docs::behind(state);
     let mut at = None;
     let mut ended = None;
     let mut open: Vec<(TaskId, jiff::Timestamp)> = Vec::new();
@@ -392,7 +393,7 @@ pub(super) fn whose(
     }
     let named = via.map_or_else(
         || "an assistant".to_string(),
-        tisty_core::agent::client_named,
+        tisty_core::api::mcp::agent::client_named,
     );
     Some(match by == me && hand(via) == my_hand() {
         true => format!("{named} ({ANOTHER_SESSION})"),
@@ -609,7 +610,7 @@ fn hand_named(state: &State, event: &Event, me: &DeviceId) -> (Option<String>, S
     let named = other.clone().unwrap_or_else(|| {
         event.via.as_deref().map_or_else(
             || "an assistant".to_string(),
-            tisty_core::agent::client_named,
+            tisty_core::api::mcp::agent::client_named,
         )
     });
     (other, named)
@@ -622,7 +623,7 @@ pub(super) fn moved_since(
     me: &DeviceId,
     today: jiff::civil::Date,
 ) -> Moved {
-    let owners = tisty_core::task_docs::behind(state);
+    let owners = tisty_core::api::tasks::task_docs::behind(state);
     let touched = |one: &Event| -> Option<(Moving, Option<String>, String)> {
         if !asked.since.passed(one) {
             return None;
@@ -721,7 +722,7 @@ pub(super) fn moved_since(
             Moving::Task(id) => state
                 .tasks
                 .get(&id)
-                .map(tisty_core::mother::Unpublished::said_done)
+                .map(tisty_core::api::tasks::mother::Unpublished::said_done)
                 .unwrap_or_default(),
             Moving::Paper(_) => Default::default(),
         };

@@ -273,7 +273,7 @@ impl Phone {
     #[cfg(debug_assertions)]
     pub fn trust_every_machine(&self) -> Result<usize, String> {
         self.with(|ledger| {
-            Ok(tisty_core::vouched::confirm_each(
+            Ok(tisty_core::api::syncing::vouched::confirm_each(
                 ledger.paths().data(),
                 &ledger.state().keys,
             ))

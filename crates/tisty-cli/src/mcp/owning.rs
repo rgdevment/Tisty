@@ -227,7 +227,7 @@ fn word_giver(word: &tisty_core::model::Resolved, me: &tisty_core::DeviceId) -> 
     match &word.via {
         Some(via) if &word.by == me => format!(
             "{}, not through this connection",
-            tisty_core::agent::client_named(via)
+            tisty_core::api::mcp::agent::client_named(via)
         ),
         _ => "another agent".to_string(),
     }

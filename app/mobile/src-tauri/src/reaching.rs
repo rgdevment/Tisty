@@ -28,7 +28,7 @@ fn scope_of(at: &CloudAt) -> String {
     format!(
         "{}-{}",
         at.provider,
-        tisty_core::attach::printed(at.account.as_bytes())
+        tisty_core::api::documents::attach::printed(at.account.as_bytes())
     )
 }
 

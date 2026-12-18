@@ -75,7 +75,7 @@ fn served() -> ExitCode {
             let lang = spoken();
             let said = match e.downcast_ref::<tisty_core::Error>() {
                 Some(tisty_core::Error::UnsupportedVersion { version, .. })
-                    if *version == tisty_core::moving::FENCE_VERSION =>
+                    if *version == tisty_core::api::syncing::moving::FENCE_VERSION =>
                 {
                     lang.get("store-moved").to_string()
                 }

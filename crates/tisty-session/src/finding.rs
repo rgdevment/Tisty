@@ -73,7 +73,7 @@ pub fn where_it_lies(
     shared: Option<&std::path::Path>,
 ) -> Option<std::path::PathBuf> {
     for root in [Some(data), shared].into_iter().flatten() {
-        let Ok(at) = tisty_core::attach::resolve(reference, root) else {
+        let Ok(at) = tisty_core::api::documents::attach::resolve(reference, root) else {
             continue;
         };
         if at.is_file() && (root == data || under_root(&at, root)) {
@@ -132,19 +132,19 @@ pub fn found_in_with(
     vouches: Vouches,
 ) -> Sought {
     for root in [Some(data), shared].into_iter().flatten() {
-        let Ok(at) = tisty_core::attach::resolve(reference, root) else {
+        let Ok(at) = tisty_core::api::documents::attach::resolve(reference, root) else {
             continue;
         };
         let ours = root == data;
         if !at.is_file() {
-            let left = tisty_core::holes::left_in_place(&at);
-            if !matches!(left, tisty_core::holes::Left::Sidecar(_)) {
+            let left = tisty_core::api::syncing::holes::left_in_place(&at);
+            if !matches!(left, tisty_core::api::syncing::holes::Left::Sidecar(_)) {
                 continue;
             }
-            if !tisty_core::holes::can_ask(&left) {
+            if !tisty_core::api::syncing::holes::can_ask(&left) {
                 return Sought::Away;
             }
-            if !tisty_core::holes::waited_for(&at, COMES_WITHIN) {
+            if !tisty_core::api::syncing::holes::waited_for(&at, COMES_WITHIN) {
                 return Sought::Coming;
             }
         }
@@ -157,7 +157,7 @@ pub fn found_in_with(
                 Some(true) => {}
                 Some(false) => return Sought::Torn,
                 None => {
-                    return match tisty_core::holes::a_hole(&at) {
+                    return match tisty_core::api::syncing::holes::a_hole(&at) {
                         true => Sought::Held,
                         false => Sought::Torn,
                     };
@@ -181,7 +181,7 @@ impl Where {
         cloud: Option<(tisty_carrier::Shared, tisty_carrier::Here)>,
         reference: &str,
     ) -> Self {
-        let key = tisty_core::attach::canonical(reference)
+        let key = tisty_core::api::documents::attach::canonical(reference)
             .unwrap_or_else(|| plain(reference).to_string());
         let kept = state.kept.get(&key);
         Self {
@@ -189,7 +189,7 @@ impl Where {
             avowed: kept.map(|(sha256, _)| sha256.clone()),
             weight: cloud.as_ref().and(kept).map(|(_, bytes)| *bytes),
             shared,
-            reached: paths.data().join(tisty_core::lately::USED),
+            reached: paths.data().join(tisty_core::api::syncing::lately::USED),
             cloud,
         }
     }

@@ -37,8 +37,8 @@ pub fn take_a_seat(desk: &mut impl Desk) -> tisty_core::Result<()> {
         .as_ref()
         .map(tisty_core::signing::shown);
     if let Some(shown) = &shown {
-        tisty_core::vouched::confirm(desk.paths().data(), &who, shown);
-        if tisty_core::vouched::confirmed(desk.paths().data(), &who)
+        tisty_core::api::syncing::vouched::confirm(desk.paths().data(), &who, shown);
+        if tisty_core::api::syncing::vouched::confirmed(desk.paths().data(), &who)
             .is_some_and(|stood| &stood.key != shown)
         {
             witness::warn(
@@ -50,7 +50,7 @@ pub fn take_a_seat(desk: &mut impl Desk) -> tisty_core::Result<()> {
     }
     let starting = shown.is_some() && !desk.state().keys.contains_key(&who);
     if starting {
-        tisty_core::vouched::confirm_each(desk.paths().data(), &desk.state().keys);
+        tisty_core::api::syncing::vouched::confirm_each(desk.paths().data(), &desk.state().keys);
     }
     if desk.state().devices.contains(&who) {
         if let Some(shown) = shown.filter(|_| starting) {

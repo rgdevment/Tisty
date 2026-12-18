@@ -43,8 +43,8 @@ pub(super) fn deadline_gone(draft: &Drafted) -> Option<String> {
         })
         .map(tisty_core::DateSpec::date)
         .filter(|due| {
-            tisty_core::standing::standing_on(None, Some(*due), today)
-                == tisty_core::standing::Standing::Overdue
+            tisty_core::api::tasks::standing::standing_on(None, Some(*due), today)
+                == tisty_core::api::tasks::standing::Standing::Overdue
         })
         .map(|due| due.to_string())
 }

@@ -102,7 +102,7 @@ pub(in crate::mcp) fn translation_written(
     }
     let (state, _) = opened(paths)?;
     let up = found(&state, of)?;
-    let places = tisty_core::places::Places::read(&paths.docs(), &state);
+    let places = tisty_core::api::documents::places::Places::read(&paths.docs(), &state);
     super::super::placed::may_copy(&places, &state, up)?;
     // Written here it would be the person's own, so someone else's words would go out under their name.
     if !state.mine(up) {
@@ -198,7 +198,7 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
     {
         return Err(super::super::ideas::sheet_stays_put(&state, sheet));
     }
-    let places = tisty_core::places::Places::read(&paths.docs(), &state);
+    let places = tisty_core::api::documents::places::Places::read(&paths.docs(), &state);
     for one in [&kept, &up] {
         super::super::placed::may_copy(&places, &state, one)?;
     }
@@ -227,11 +227,13 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
                 doc_named(&state, &which)
             )));
         }
-        let whole =
-            tisty_core::docs::amend(&paths.docs(), &crate::mcp::writing(paths), &which, |was| {
-                Some(tisty_markdown::front::with_field(was, "lang", &said))
-            })
-            .map_err(hitch)?;
+        let whole = tisty_core::api::documents::docs::amend(
+            &paths.docs(),
+            &crate::mcp::writing(paths),
+            &which,
+            |was| Some(tisty_markdown::front::with_field(was, "lang", &said)),
+        )
+        .map_err(hitch)?;
         if let Some(whole) = whole {
             retold(&state, &mut store, &which, &whole)?;
         }

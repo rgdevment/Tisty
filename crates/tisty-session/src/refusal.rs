@@ -90,9 +90,9 @@ impl Refusal {
     }
 }
 
-impl From<tisty_core::capture::Rejected> for Refusal {
-    fn from(rejected: tisty_core::capture::Rejected) -> Self {
-        use tisty_core::capture::Rejected;
+impl From<tisty_core::api::tasks::capture::Rejected> for Refusal {
+    fn from(rejected: tisty_core::api::tasks::capture::Rejected) -> Self {
+        use tisty_core::api::tasks::capture::Rejected;
         match rejected {
             Rejected::Untitled => Refusal::of("untitled"),
             Rejected::EndedAlready => Refusal::of("pastEnd"),

@@ -15,7 +15,7 @@ pub(super) fn introduced(params: &Value) {
         })
         .and_then(|info| info.get("name"))
         .and_then(Value::as_str)
-        .and_then(tisty_core::agent::client_said);
+        .and_then(tisty_core::api::mcp::agent::client_said);
     let protocol = params
         .get("protocolVersion")
         .and_then(Value::as_str)
@@ -35,7 +35,7 @@ pub(super) fn introduced(params: &Value) {
 }
 
 pub(super) fn speaking_as(client: &str) {
-    if let Some(said) = tisty_core::agent::client_said(client) {
+    if let Some(said) = tisty_core::api::mcp::agent::client_said(client) {
         let _ = SPEAKING_THROUGH.set(said);
     }
 }
@@ -221,15 +221,15 @@ fn link_of(shown: &Value, tool: &str) -> Option<String> {
     }
     let title = shown["title"].as_str()?;
     if let Some(file) = shown["doc"].as_str() {
-        if let Some(task) = tisty_core::task_docs::task_of_file(file) {
-            return Some(tisty_core::address::linked(
+        if let Some(task) = tisty_core::api::tasks::task_docs::task_of_file(file) {
+            return Some(tisty_core::api::documents::address::linked(
                 title,
-                &tisty_core::address::of_task(&task.to_string()),
+                &tisty_core::api::documents::address::of_task(&task.to_string()),
             ));
         }
-        return Some(tisty_core::address::linked(
+        return Some(tisty_core::api::documents::address::linked(
             title,
-            &tisty_core::address::of_file(file),
+            &tisty_core::api::documents::address::of_file(file),
         ));
     }
     let task = match shown["task"].as_str() {
@@ -238,9 +238,9 @@ fn link_of(shown: &Value, tool: &str) -> Option<String> {
         None => return None,
     };
     task.parse::<tisty_core::TaskId>().ok()?;
-    Some(tisty_core::address::linked(
+    Some(tisty_core::api::documents::address::linked(
         title,
-        &tisty_core::address::of_task(task),
+        &tisty_core::api::documents::address::of_task(task),
     ))
 }
 

@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use tisty_core::docs::Card;
+use tisty_core::api::documents::docs::Card;
 use tisty_core::model::Kept;
 use tisty_core::{Paths, State};
 
@@ -87,7 +87,7 @@ pub(super) fn repeated(own: (&str, &Card), pages: &[(&str, &Card)]) -> Vec<Value
 const LABEL_SHOWN: usize = 80;
 
 pub(super) fn mislabeled(whole: &str, pages: &[(&str, &Card)]) -> Vec<Value> {
-    tisty_core::refs::paper_labels(whole)
+    tisty_core::api::links::refs::paper_labels(whole)
         .into_iter()
         .filter_map(|(file, shows)| {
             let (_, card) = pages.iter().find(|(had, _)| *had == file)?;
@@ -96,7 +96,7 @@ pub(super) fn mislabeled(whole: &str, pages: &[(&str, &Card)]) -> Vec<Value> {
                 tisty_core::text::worded(&shows),
                 tisty_core::text::worded(title),
             );
-            let differs = tisty_core::docs::another_name(&said, &named, title);
+            let differs = tisty_core::api::documents::docs::another_name(&said, &named, title);
             differs.then(|| {
                 let shown: String = shows.chars().take(LABEL_SHOWN).collect();
                 let cut = match shown.len() < shows.len() {
@@ -148,15 +148,15 @@ pub(super) fn told_dead(dead: &[Value]) -> String {
 pub(super) fn dead(paths: &Paths, state: &State, bodies: &[(&str, String)]) -> Vec<Value> {
     let mut found = Vec::new();
     for (file, body) in bodies {
-        for one in tisty_core::refs::extract(body) {
-            let gone = match one.target.strip_prefix(tisty_core::refs::DOC) {
+        for one in tisty_core::api::links::refs::extract(body) {
+            let gone = match one.target.strip_prefix(tisty_core::api::links::refs::DOC) {
                 Some(at) => {
                     let at = at.split(['#', '?']).next().unwrap_or_default();
                     !state.docs.values().any(|kept| kept.file == at)
                 }
                 None => {
-                    tisty_core::attach::names_an_attachment(&one.target)
-                        && !tisty_core::attach::resolve(&one.target, paths.data())
+                    tisty_core::api::documents::attach::names_an_attachment(&one.target)
+                        && !tisty_core::api::documents::attach::resolve(&one.target, paths.data())
                             .is_ok_and(|at| at.is_file())
                 }
             };

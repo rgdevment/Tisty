@@ -73,7 +73,7 @@ fn alike((words, tags): &Told, (theirs, labels): &Told) -> bool {
 fn alike_folders(state: &State, title: &str, body: &str) -> Vec<String> {
     let mine = told(
         title,
-        tisty_core::tagging::tags_in(body)
+        tisty_core::api::tasks::tagging::tags_in(body)
             .into_iter()
             .map(|tag| tag.as_str().to_string()),
     );
@@ -169,7 +169,7 @@ pub(super) fn listed_in(
 
 pub(super) fn below(
     state: &State,
-    scope: tisty_core::view::Scope,
+    scope: tisty_core::api::tasks::view::Scope,
     within: Option<tisty_core::model::FolderId>,
 ) -> Vec<Value> {
     within.map_or_else(Vec::new, |at| held_below(state, scope, at))
@@ -194,7 +194,7 @@ pub(super) fn beneath(
 // Asked for one folder, a parent that holds nothing itself would otherwise read as empty.
 fn held_below(
     state: &State,
-    scope: tisty_core::view::Scope,
+    scope: tisty_core::api::tasks::view::Scope,
     at: tisty_core::model::FolderId,
 ) -> Vec<Value> {
     let mut held: std::collections::HashMap<tisty_core::model::FolderId, usize> =

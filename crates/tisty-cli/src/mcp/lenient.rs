@@ -263,7 +263,7 @@ fn one_doc_titled(paths: &Paths, state: &State, reading: bool, key: &str, said: 
         return;
     }
     if let Some(kept) = super::mistaken::the_one_doc_titled(state, text, reading)
-        && !tisty_core::task_docs::behind(state).contains_key(text)
+        && !tisty_core::api::tasks::task_docs::behind(state).contains_key(text)
     {
         *said = json!(kept.file);
         note(format!("`{key}: {text:?}` as the one document titled so"));

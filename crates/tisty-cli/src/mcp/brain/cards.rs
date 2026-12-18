@@ -1,5 +1,5 @@
 use serde_json::{Map, Value, json};
-use tisty_core::links::{Brain, Card};
+use tisty_core::api::links::links::{Brain, Card};
 use tisty_core::model::TaskId;
 use tisty_core::{Paths, State};
 
@@ -89,7 +89,8 @@ fn titled_at(paths: &Paths, state: &State, which: &str, args: &Value) -> Result<
         return Err(Refused::Missing(no_document_called(state, which)));
     };
     in_sight(state, kept, which)?;
-    let body = tisty_core::docs::read(&paths.docs(), which).map_err(super::super::hitch)?;
+    let body = tisty_core::api::documents::docs::read(&paths.docs(), which)
+        .map_err(super::super::hitch)?;
     let section = super::super::sectioned::asked(&body, args)?;
     Ok(section.map_or(0, |one| one.at))
 }
@@ -130,7 +131,7 @@ pub(in crate::mcp) fn of_doc(paths: &Paths, which: &str, args: &Value) -> Result
 
 // A task's page is no node of its own: its links are its task's, so its card shows the task's neighbours.
 fn node_of(which: &str) -> String {
-    tisty_core::task_docs::task_of_file(which)
+    tisty_core::api::tasks::task_docs::task_of_file(which)
         .map_or_else(|| which.to_string(), |task| task.to_string())
 }
 
@@ -231,7 +232,8 @@ pub(in crate::mcp) fn of_task(paths: &Paths, which: &str, args: &Value) -> Resul
     said.insert("moved".into(), json!(day(last_moved(task))));
     if let Some(line) = &line {
         said.insert("state".into(), json!(line));
-        if tisty_core::task_state::since(&state, task).is_some_and(|since| since.old()) {
+        if tisty_core::api::tasks::task_state::since(&state, task).is_some_and(|since| since.old())
+        {
             said.insert("state_old".into(), json!(true));
         }
     }

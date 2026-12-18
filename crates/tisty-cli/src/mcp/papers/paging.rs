@@ -105,7 +105,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
                      belongs to."
                 )));
             }
-            let places = tisty_core::places::Places::read(&paths.docs(), &state);
+            let places = tisty_core::api::documents::places::Places::read(&paths.docs(), &state);
             if let Err(ruled) = places.of_doc(&state, up).takes_pages() {
                 return Err(super::super::placed::refused(&state, &said, ruled));
             }

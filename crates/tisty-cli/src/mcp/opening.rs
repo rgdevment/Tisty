@@ -1,6 +1,6 @@
 #[cfg(tisty_flag = "relay")]
-use tisty_core::relay::agents_events_newest_first;
-use tisty_core::relay::{Computer, Here, Left, open_tasks_left};
+use tisty_core::api::tasks::relay::agents_events_newest_first;
+use tisty_core::api::tasks::relay::{Computer, Here, Left, open_tasks_left};
 use tisty_core::{DeviceId, Paths, State, TaskId};
 
 use super::brain::project::{last_moved, progress};
@@ -166,7 +166,7 @@ impl Lines<'_> {
         let by = left
             .via
             .as_deref()
-            .map(|via| format!(" by {}", tisty_core::agent::client_named(via)))
+            .map(|via| format!(" by {}", tisty_core::api::mcp::agent::client_named(via)))
             .unwrap_or_default();
         format!(
             ", last written {}{by} on {}",

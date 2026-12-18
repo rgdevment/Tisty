@@ -223,7 +223,7 @@ pub(in crate::mcp) fn file_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
         None => None,
     };
 
-    let places = tisty_core::places::Places::read(&paths.docs(), &state);
+    let places = tisty_core::api::documents::places::Places::read(&paths.docs(), &state);
     let mut moving = Vec::new();
     let mut already = Vec::new();
     for which in &many {

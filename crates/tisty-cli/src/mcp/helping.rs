@@ -47,18 +47,21 @@ struct Served {
 impl Served {
     fn of(page: &'static tisty_help::Page, lang: &str) -> Self {
         let whole = format!("# {}\n{}", page.title(), page.readable(lang));
-        let outline: Vec<_> = tisty_core::docs::outlined(&whole)
+        let outline: Vec<_> = tisty_core::api::documents::docs::outlined(&whole)
             .into_iter()
             .filter(|one| one.level == 2)
             .collect();
         let opening = match outline.first() {
-            Some(first) => tisty_core::docs::lines_between(&whole, 1, first.line - 1),
+            Some(first) => {
+                tisty_core::api::documents::docs::lines_between(&whole, 1, first.line - 1)
+            }
             None => whole.clone(),
         };
         let sections = outline
             .into_iter()
             .map(|one| {
-                let body = tisty_core::docs::lines_between(&whole, one.line, one.to);
+                let body =
+                    tisty_core::api::documents::docs::lines_between(&whole, one.line, one.to);
                 let slug = tisty_help::slugify(&one.title);
                 (slug, one.title, body.trim_end().to_string())
             })

@@ -2,8 +2,8 @@
 //! within a budget.
 
 use serde_json::{Map, Value, json};
+use tisty_core::api::tasks::up_next::Ahead;
 use tisty_core::model::{Step, StepStage};
-use tisty_core::up_next::Ahead;
 
 use super::super::Refused;
 use super::super::layer_refs::Refs;
@@ -46,9 +46,11 @@ pub(super) fn full(
         budget.saturating_sub(TRAIL_AT_LEAST + FULL_TAIL),
     );
     let ahead =
-        tisty_core::up_next::up_next(reading.state, reading.task).and_then(|one| match one.what {
-            Ahead::Step(id) => Some(id),
-            Ahead::Part(_) => None,
+        tisty_core::api::tasks::up_next::up_next(reading.state, reading.task).and_then(|one| {
+            match one.what {
+                Ahead::Step(id) => Some(id),
+                Ahead::Part(_) => None,
+            }
         });
     let mut kept: Vec<&Step> = reading
         .task

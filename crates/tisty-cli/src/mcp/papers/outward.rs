@@ -162,7 +162,7 @@ fn counted(block: &tisty_markdown::Block, body: &str, pages: &[String], lost: &m
         lost.diagrams += 1;
     }
     if block.kind == tisty_markdown::Kind::Html {
-        for one in tisty_core::refs::extract(&body[block.at.clone()]) {
+        for one in tisty_core::api::links::refs::extract(&body[block.at.clone()]) {
             filed(&one.target, lost);
         }
     }
@@ -182,7 +182,7 @@ fn counted(block: &tisty_markdown::Block, body: &str, pages: &[String], lost: &m
                 }
             }
             tisty_markdown::Mark::Html => {
-                for one in tisty_core::refs::extract(&body[span.at.clone()]) {
+                for one in tisty_core::api::links::refs::extract(&body[span.at.clone()]) {
                     filed(&one.target, lost);
                 }
             }
@@ -195,8 +195,8 @@ fn counted(block: &tisty_markdown::Block, body: &str, pages: &[String], lost: &m
 }
 
 fn filed(to: &str, lost: &mut Lost) {
-    if let Some(at) = tisty_core::attach::canonical(to)
-        && tisty_core::attach::names_an_attachment(&at)
+    if let Some(at) = tisty_core::api::documents::attach::canonical(to)
+        && tisty_core::api::documents::attach::names_an_attachment(&at)
     {
         lost.files.push(at);
     }

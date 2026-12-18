@@ -159,10 +159,10 @@ fn outline_moved(paths: &Paths, doc: &str) -> bool {
 }
 
 fn outline_of(paths: &Paths, doc: &str) -> Option<Vec<String>> {
-    let body = tisty_core::docs::read(&paths.docs(), doc)
+    let body = tisty_core::api::documents::docs::read(&paths.docs(), doc)
         .ok()
         .or_else(|| body_of(paths, doc))?;
-    let titles = tisty_core::docs::headings(&body).into_iter();
+    let titles = tisty_core::api::documents::docs::headings(&body).into_iter();
     Some(
         titles
             .map(|(_, level, title)| format!("{level} {title}"))
@@ -187,13 +187,13 @@ fn needs_print(name: &str, args: &Value) -> bool {
 }
 
 fn now_of(paths: &Paths, doc: &str) -> Option<String> {
-    body_of(paths, doc).map(|body| tisty_core::attach::printed(body.as_bytes()))
+    body_of(paths, doc).map(|body| tisty_core::api::documents::attach::printed(body.as_bytes()))
 }
 
 fn body_of(paths: &Paths, doc: &str) -> Option<String> {
     let (state, _) = super::opened(paths).ok()?;
     let kept = super::mistaken::named_document(&state, doc)?;
-    tisty_core::docs::read(&paths.docs(), &kept.file).ok()
+    tisty_core::api::documents::docs::read(&paths.docs(), &kept.file).ok()
 }
 
 fn digest(name: &str, args: &Value) -> bool {
@@ -204,10 +204,15 @@ fn digest(name: &str, args: &Value) -> bool {
 fn task_page(paths: &Paths, task: &str) -> Option<(String, String)> {
     let (state, _) = super::opened(paths).ok()?;
     let id = super::task_notes::task_named(&state, task)?;
-    let owner = tisty_core::task_docs::owner(&state, id);
-    let file = tisty_core::task_docs::of(&state, owner)?.file.clone();
-    let body = tisty_core::docs::read(&paths.docs(), &file).ok()?;
-    Some((file, tisty_core::attach::printed(body.as_bytes())))
+    let owner = tisty_core::api::tasks::task_docs::owner(&state, id);
+    let file = tisty_core::api::tasks::task_docs::of(&state, owner)?
+        .file
+        .clone();
+    let body = tisty_core::api::documents::docs::read(&paths.docs(), &file).ok()?;
+    Some((
+        file,
+        tisty_core::api::documents::attach::printed(body.as_bytes()),
+    ))
 }
 
 // Only an answer that carried the words counts: a print alone, or `unchanged`, says nothing was read.

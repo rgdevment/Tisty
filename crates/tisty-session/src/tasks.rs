@@ -27,7 +27,7 @@ pub fn complete<D: Desk>(
 ) -> Answer<Task> {
     let closing = {
         let (paths, store, state) = desk.page_and_store();
-        tisty_core::round::closing_words(paths, store, state, id, summary)
+        tisty_core::api::tasks::round::closing_words(paths, store, state, id, summary)
     };
     if summary.is_some_and(|one| !one.trim().is_empty()) {
         desk.page_settled(id);
@@ -44,7 +44,7 @@ pub fn complete<D: Desk>(
     if let Some(said) = &closing.said {
         {
             let (paths, store, state) = desk.page_and_store();
-            tisty_core::round::round_cleared(paths, store, state, id, said);
+            tisty_core::api::tasks::round::round_cleared(paths, store, state, id, said);
         }
         desk.page_settled(id);
     }

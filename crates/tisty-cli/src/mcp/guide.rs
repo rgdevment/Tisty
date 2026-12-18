@@ -51,11 +51,11 @@ const ADDED: &[&str] = &[
 ];
 
 fn sections(reference: &str) -> Vec<(String, String)> {
-    tisty_core::docs::outlined(reference)
+    tisty_core::api::documents::docs::outlined(reference)
         .into_iter()
         .filter(|one| one.level == 2)
         .map(|one| {
-            let body = tisty_core::docs::lines_between(reference, one.line, one.to);
+            let body = tisty_core::api::documents::docs::lines_between(reference, one.line, one.to);
             (one.title, body.trim_end().to_string())
         })
         .collect()

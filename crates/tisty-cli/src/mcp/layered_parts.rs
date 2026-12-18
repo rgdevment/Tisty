@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
+use tisty_core::api::tasks::mother::{PartLine, Unpublished, Waiting};
+use tisty_core::api::tasks::up_next::{Ahead, InLine};
 use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
-use tisty_core::mother::{PartLine, Unpublished, Waiting};
-use tisty_core::up_next::{Ahead, InLine};
 
 use super::corrections::Counted;
 use super::{Reading, Refs, Shown, Told, record_label, record_rank, record_stage, step_stage};
@@ -219,17 +219,19 @@ impl Reading<'_> {
             })
             .map(|line| {
                 let part = line.part;
-                let state = tisty_core::task_state::first_line(self.paths, self.state, part);
+                let state =
+                    tisty_core::api::tasks::task_state::first_line(self.paths, self.state, part);
                 let old = state.is_some()
-                    && tisty_core::task_state::since(self.state, part)
-                        .is_some_and(tisty_core::task_state::Since::old);
-                let next = tisty_core::up_next::up_next_step(self.state, part).map(|step| {
-                    (
-                        Refs::of(part).of_id(step.id),
-                        step.text.trim().to_string(),
-                        !step.open(),
-                    )
-                });
+                    && tisty_core::api::tasks::task_state::since(self.state, part)
+                        .is_some_and(tisty_core::api::tasks::task_state::Since::old);
+                let next =
+                    tisty_core::api::tasks::up_next::up_next_step(self.state, part).map(|step| {
+                        (
+                            Refs::of(part).of_id(step.id),
+                            step.text.trim().to_string(),
+                            !step.open(),
+                        )
+                    });
                 let corrections = fixed.get(&part.id).copied();
                 (
                     part.id,

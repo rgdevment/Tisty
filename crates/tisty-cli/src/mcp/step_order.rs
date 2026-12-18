@@ -69,7 +69,7 @@ fn keys_beside(
 
 fn paged_again(paths: &Paths, store: &mut tisty_core::Store, id: TaskId) -> &'static str {
     super::worded::worded(paths, store, id, |was, now| {
-        Some(tisty_core::stages::ticked(now, was))
+        Some(tisty_core::api::tasks::stages::ticked(now, was))
     })
 }
 

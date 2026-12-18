@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use tisty_core::Paths;
-use tisty_core::attached_text::{Part, kind_of, part, read_as_text};
+use tisty_core::api::documents::attached_text::{Part, kind_of, part, read_as_text};
 use tisty_core::model::{Task, TaskId};
 
 use super::asked::text;
@@ -25,14 +25,14 @@ struct Held {
 
 fn held_in(body: &str, data: &Path, also: Option<&Path>) -> Vec<Held> {
     let mut all: Vec<Held> = Vec::new();
-    for one in tisty_core::refs::extract(body) {
-        let Some(leaf) = tisty_core::attach::leaf_of(&one.target) else {
+    for one in tisty_core::api::links::refs::extract(body) {
+        let Some(leaf) = tisty_core::api::documents::attach::leaf_of(&one.target) else {
             continue;
         };
         if all.iter().any(|held| held.leaf == leaf) {
             continue;
         }
-        let at = tisty_core::attach::found_within(&one.target, data, also);
+        let at = tisty_core::api::documents::attach::found_within(&one.target, data, also);
         all.push(Held {
             label: one
                 .label
@@ -72,9 +72,9 @@ pub(super) struct Read {
 
 /// The files a note names, and the text of those that are text, from `cursor` on, within `chars`.
 pub(super) fn of_note(paths: &Paths, body: &str, args: &Value) -> Result<Option<Read>, Refused> {
-    let names_a_file = tisty_core::refs::extract(body)
+    let names_a_file = tisty_core::api::links::refs::extract(body)
         .iter()
-        .any(|one| tisty_core::attach::leaf_of(&one.target).is_some());
+        .any(|one| tisty_core::api::documents::attach::leaf_of(&one.target).is_some());
     if !names_a_file {
         return Ok(None);
     }
@@ -217,13 +217,13 @@ pub(super) fn export_task(paths: &Paths, args: &Value, said: &str) -> Result<Val
     };
     let (state, _) = opened(paths)?;
     let task = task_out(&state, said)?;
-    let page = tisty_core::task_docs::of(&state, task.id);
+    let page = tisty_core::api::tasks::task_docs::of(&state, task.id);
     if let Some(page) = page {
         in_sight(&state, page, &page.file)?;
     }
     let into = destination(paths, &asked)?;
     let also = synced_place(paths)?;
-    let named = tisty_core::docs::spelled(&task.title);
+    let named = tisty_core::api::documents::docs::spelled(&task.title);
 
     let (page_taken, pages) = match page {
         Some(page) => {
@@ -231,7 +231,8 @@ pub(super) fn export_task(paths: &Paths, args: &Value, said: &str) -> Result<Val
             (Some(taken), pages)
         }
         None => {
-            tisty_core::docs::made_folder(paths.data(), &into, &named).map_err(hitch)?;
+            tisty_core::api::documents::docs::made_folder(paths.data(), &into, &named)
+                .map_err(hitch)?;
             (None, Vec::new())
         }
     };
@@ -252,12 +253,17 @@ pub(super) fn export_task(paths: &Paths, args: &Value, said: &str) -> Result<Val
             references.push(one.leaf);
         }
     }
-    let taken = tisty_core::docs::files_out(paths.data(), &references, &folder, also.as_deref())
-        .map_err(hitch)?;
+    let taken = tisty_core::api::documents::docs::files_out(
+        paths.data(),
+        &references,
+        &folder,
+        also.as_deref(),
+    )
+    .map_err(hitch)?;
     let left: Vec<String> = taken
         .left
         .iter()
-        .filter_map(|one| tisty_core::attach::leaf_of(one).map(str::to_string))
+        .filter_map(|one| tisty_core::api::documents::attach::leaf_of(one).map(str::to_string))
         .collect();
     noted.retain(|one| {
         let at = one["at"].as_str().unwrap_or_default();

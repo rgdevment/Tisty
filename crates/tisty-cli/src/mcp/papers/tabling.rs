@@ -29,7 +29,10 @@ pub(in crate::mcp) fn edit_table(paths: &Paths, args: &Value) -> Result<Value, R
     let (state, mut store, named) = writable(paths, args, &which)?;
     let body = text_of(paths, &state, &which)?;
     if let Some(said) = text(args, "print")
-        && !super::same_print(&said, &tisty_core::attach::printed(body.as_bytes()))
+        && !super::same_print(
+            &said,
+            &tisty_core::api::documents::attach::printed(body.as_bytes()),
+        )
     {
         return Err(Refused::Tool(format!(
             "{named} was written since you read it at that `print`, so the table was left as it \
@@ -44,8 +47,8 @@ pub(in crate::mcp) fn edit_table(paths: &Paths, args: &Value) -> Result<Value, R
     super::writing::still_speaks(&body, &next)?;
     super::super::ideas::keeps_every_idea(&state, &which, &body, &next)?;
     super::super::diary::body_kept(&body, &next)?;
-    let print = tisty_core::attach::printed(body.as_bytes());
-    let made = tisty_core::docs::rewrite(
+    let print = tisty_core::api::documents::attach::printed(body.as_bytes());
+    let made = tisty_core::api::documents::docs::rewrite(
         &paths.docs(),
         &crate::mcp::writing(paths),
         &which,
@@ -53,7 +56,7 @@ pub(in crate::mcp) fn edit_table(paths: &Paths, args: &Value) -> Result<Value, R
         &print,
     )
     .map_err(hitch)?;
-    let tisty_core::docs::Rewrite::Made { was, whole } = made else {
+    let tisty_core::api::documents::docs::Rewrite::Made { was, whole } = made else {
         return Err(Refused::Tool(format!(
             "{named} was written by someone else in the same moment, so the table was left as \
              it was. Ask again."
@@ -67,7 +70,9 @@ pub(in crate::mcp) fn edit_table(paths: &Paths, args: &Value) -> Result<Value, R
     let mut shaped = shape(&which, nth, table, &amiss);
     shaped["grew"] = json!(grew(&was, &whole));
     shaped["loose"] = json!(loose);
-    shaped["print"] = json!(tisty_core::attach::printed(whole.as_bytes()));
+    shaped["print"] = json!(tisty_core::api::documents::attach::printed(
+        whole.as_bytes()
+    ));
     shaped["link_for_the_person"] = json!(link_for_the_person(
         &state,
         &which,
@@ -110,7 +115,8 @@ pub(in crate::mcp) fn shown(paths: &Paths, args: &Value, which: &str) -> Result<
 }
 
 fn text_of(paths: &Paths, state: &tisty_core::State, which: &str) -> Result<String, Refused> {
-    tisty_core::docs::read(&paths.docs(), which).map_err(|_| super::still_arriving(state, which))
+    tisty_core::api::documents::docs::read(&paths.docs(), which)
+        .map_err(|_| super::still_arriving(state, which))
 }
 
 // Capitals, accents and the spaces at either end decide nothing, as with steps and tags.

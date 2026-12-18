@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use tisty_core::{Paths, State, review};
+use tisty_core::{Paths, State, api::tasks::review};
 
 pub(super) const HOW_TO_HELP: &str = "Offer to walk it with the person, one stop at a time: \
 what waits to be decided, what was marked as past, what was forgotten. The window's Review shows \
@@ -14,8 +14,13 @@ pub(super) fn glance(
     today: jiff::civil::Date,
 ) -> Option<(String, Value)> {
     let task = review::due(state, today)?;
-    let opened = tisty_core::forgotten::opened_here(&paths.opened_file());
-    let counted = review::waiting(&paths.docs(), state, &opened, tisty_core::lately::now());
+    let opened = tisty_core::api::documents::forgotten::opened_here(&paths.opened_file());
+    let counted = review::waiting(
+        &paths.docs(),
+        state,
+        &opened,
+        tisty_core::api::syncing::lately::now(),
+    );
     let list = task
         .list
         .and_then(|id| state.lists.get(&id))

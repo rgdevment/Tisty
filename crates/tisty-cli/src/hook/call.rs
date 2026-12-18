@@ -298,9 +298,9 @@ impl Call {
         };
         let field = |key: &str| record.get(key).and_then(Value::as_str).map(str::trim);
         field("url")
-            .and_then(tisty_core::record_link::repo_of)
-            .or_else(|| field("repo").and_then(tisty_core::record_link::repo_named))
-            .filter(|repo| tisty_core::local_git::is_repo(repo))
+            .and_then(tisty_core::api::tasks::record_link::repo_of)
+            .or_else(|| field("repo").and_then(tisty_core::api::tasks::record_link::repo_named))
+            .filter(|repo| tisty_core::api::mcp::local_git::is_repo(repo))
     }
 
     pub fn imported(&self) -> Option<&str> {

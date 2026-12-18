@@ -26,7 +26,7 @@ fn left_open(prs: usize, branches: usize, issues: usize) -> Option<String> {
 
 impl Reading<'_> {
     pub(super) fn turns(&self, told: &mut Told) {
-        let Some(turns) = tisty_core::mother::turns(self.state, self.task) else {
+        let Some(turns) = tisty_core::api::tasks::mother::turns(self.state, self.task) else {
             return;
         };
         let mut kept = json!({
@@ -111,7 +111,7 @@ impl Reading<'_> {
     }
 
     pub(super) fn finished(&self, refs: &Refs, notes: &Window, told: &mut Told) {
-        let Some(finished) = tisty_core::mother::finished(self.task) else {
+        let Some(finished) = tisty_core::api::tasks::mother::finished(self.task) else {
             return;
         };
         let mut kept = json!({});

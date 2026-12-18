@@ -34,7 +34,7 @@ pub(super) fn listed(paths: &Paths, params: &Value) -> Result<Value, (i32, Strin
     let shown: Vec<&Kept> = kept.iter().take(LISTED_AT_ONCE).copied().collect();
     let held = tisty_core::cache::Cache::open(paths.cache()).ok().flatten();
     let files: Vec<String> = shown.iter().map(|one| one.file.clone()).collect();
-    let cards = tisty_core::docs::cards_of(&paths.docs(), held.as_ref(), &files);
+    let cards = tisty_core::api::documents::docs::cards_of(&paths.docs(), held.as_ref(), &files);
     let resources = shown
         .iter()
         .map(|one| {
@@ -140,7 +140,7 @@ fn addressed(uri: &str) -> Result<Address, (i32, String)> {
             format!("nothing here is at {uri:?}: a document is at {SCHEME} and its id."),
         )
     };
-    let rest = match tisty_core::address::doc_asked(uri) {
+    let rest = match tisty_core::api::documents::address::doc_asked(uri) {
         Some(id) => id,
         None => uri.strip_prefix(SCHEME).ok_or_else(nowhere)?,
     };

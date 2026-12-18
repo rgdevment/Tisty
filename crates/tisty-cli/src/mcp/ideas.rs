@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use tisty_core::Pen;
-use tisty_core::brainstorm::{self, IDEA_AT_MOST};
+use tisty_core::api::links::brainstorm::{self, IDEA_AT_MOST};
 use tisty_core::event::{Flag, Idea};
 use tisty_core::model::Kept;
 use tisty_core::{Op, Paths, State, Store};
@@ -67,7 +67,8 @@ fn sheet_made(paths: &Paths, state: &State, store: &mut Store) -> Result<(), Ref
     let body = brainstorm::opening(RESERVED);
     let by = super::writing(paths);
     let made =
-        tisty_core::docs::create_by(&paths.docs(), &by, store.device(), &body).map_err(hitch)?;
+        tisty_core::api::documents::docs::create_by(&paths.docs(), &by, store.device(), &body)
+            .map_err(hitch)?;
     let order = tisty_core::order::last_of(
         state
             .docs
@@ -97,8 +98,8 @@ fn sheet_made(paths: &Paths, state: &State, store: &mut Store) -> Result<(), Ref
     if let Err(e) = store.write_one(add)
         && !wrote(store, id)
     {
-        let _ = tisty_core::docs::remove(&paths.docs(), &made.id);
-        tisty_core::history::forget(paths.data(), &made.id);
+        let _ = tisty_core::api::documents::docs::remove(&paths.docs(), &made.id);
+        tisty_core::api::documents::history::forget(paths.data(), &made.id);
         return Err(hitch(e));
     }
     Ok(())
@@ -216,7 +217,7 @@ pub(super) fn glance(paths: &Paths, state: &State) -> Option<(String, Value)> {
         },
         json!({
             "doc": kept.file,
-            "title": tisty_core::docs::titled(&body),
+            "title": tisty_core::api::documents::docs::titled(&body),
             "ideas": waiting,
             "marked": marked,
         }),
@@ -415,11 +416,12 @@ pub(super) fn jotted_on(
         )));
     }
     let each = ideas_in(said)?;
-    let before = tisty_core::docs::read(&paths.docs(), &kept.file).map_err(hitch)?;
+    let before =
+        tisty_core::api::documents::docs::read(&paths.docs(), &kept.file).map_err(hitch)?;
     let at = jiff::ZonedDateTime::now().datetime();
     let used = brainstorm::proposed_from(state, &kept.file);
     let added = brainstorm::jotted_all(&before, &used, &each, at, brainstorm::roll);
-    let whole = tisty_core::docs::append(
+    let whole = tisty_core::api::documents::docs::append(
         &paths.docs(),
         &crate::mcp::writing(paths),
         &kept.file,
@@ -443,7 +445,7 @@ pub(super) fn jotted_on(
             "link_for_the_person": super::link_for_the_person(state, &kept.file, &title),
             "jotted": each.len(),
             "ideas": brainstorm::ideas(&whole),
-            "print": tisty_core::attach::printed(whole.as_bytes()),
+            "print": tisty_core::api::documents::attach::printed(whole.as_bytes()),
         }),
     ))
 }
@@ -455,7 +457,7 @@ fn taken_off(
     kept: &Kept,
     idea: &Idea,
 ) -> Option<()> {
-    let whole = tisty_core::docs::amend(
+    let whole = tisty_core::api::documents::docs::amend(
         &paths.docs(),
         &crate::mcp::writing(paths),
         &kept.file,

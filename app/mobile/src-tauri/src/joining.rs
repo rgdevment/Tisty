@@ -321,7 +321,7 @@ fn trusted_giver(paths: &tisty_core::Paths, invite: &Invite) {
     };
     let by = tisty_core::DeviceId(invite.by.clone());
     let shown = tisty_core::signing::shown_of(&giver);
-    if !tisty_core::vouched::confirm(paths.data(), &by, &shown) {
+    if !tisty_core::api::syncing::vouched::confirm(paths.data(), &by, &shown) {
         witness::warn(
             channel::CLOUD,
             "the computer that let this phone in signs with a key other than the one already trusted for it",

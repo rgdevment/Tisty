@@ -94,7 +94,7 @@ pub(super) fn hitch(e: tisty_core::Error) -> Refused {
         tisty_core::Error::AlreadyRunning | tisty_core::Error::TornTail { .. } => BUSY.into(),
         tisty_core::Error::MalformedEvent { .. } => DAMAGED.into(),
         tisty_core::Error::UnsupportedVersion { version, .. }
-            if version == tisty_core::moving::FENCE_VERSION =>
+            if version == tisty_core::api::syncing::moving::FENCE_VERSION =>
         {
             "Tisty moved the person's data to a new place while this server was running, and \
              what is left here is the copy from before. Nothing was read or written: restart \
