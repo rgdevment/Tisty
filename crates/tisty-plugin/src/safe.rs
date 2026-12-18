@@ -11,6 +11,10 @@ pub struct Launches {
     safe: Option<Safe>,
     #[serde(default)]
     restore: Option<String>,
+    #[serde(default)]
+    restored: Vec<String>,
+    #[serde(default)]
+    without: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -50,10 +54,18 @@ impl Launches {
         self.started()
     }
 
-    // An official is never a reason for safe mode: the copy in the installer comes back instead.
+    // An official never sends Tisty to safe mode: its installer copy comes back once, then it starts without it.
     fn crashed(&mut self, open: Open) {
         match open.loading {
-            Some(id) if is_official(&id) => self.restore = Some(id),
+            Some(id) if is_official(&id) && self.restored.contains(&id) => {
+                if !self.without.contains(&id) {
+                    self.without.push(id);
+                }
+            }
+            Some(id) if is_official(&id) => {
+                self.restored.push(id.clone());
+                self.restore = Some(id);
+            }
             loading if open.with_plugins => {
                 self.failed = self.failed.saturating_add(1);
                 if self.safe.is_none() && self.failed >= FAILED_STARTS_BEFORE_SAFE {
@@ -94,12 +106,18 @@ impl Launches {
     pub fn opened(&mut self) {
         self.open = None;
         self.failed = 0;
+        self.restored.clear();
+    }
+
+    pub fn without(&self) -> &[String] {
+        &self.without
     }
 
     // Only the person leaves safe mode, or two crashes and one quiet start would loop for ever.
     pub fn resume(&mut self) {
         self.safe = None;
         self.failed = 0;
+        self.without.clear();
     }
 
     pub fn safe(&self) -> Option<&Safe> {

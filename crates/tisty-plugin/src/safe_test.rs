@@ -126,14 +126,48 @@ fn a_crash_after_every_plugin_loaded_names_no_suspect() {
 #[test]
 fn an_official_that_brings_tisty_down_comes_back_from_the_installer_without_safe_mode() {
     let mut launches = Launches::default();
+    launches.begin(true);
+    launches.loading("agentes");
+
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+    assert_eq!(launches.take_restore().as_deref(), Some("agentes"));
+    assert_eq!(launches.take_restore(), None);
+    assert!(launches.without().is_empty());
+}
+
+#[test]
+fn an_official_whose_installer_copy_also_falls_is_left_out_instead_of_looping() {
+    let mut launches = Launches::default();
     for _ in 0..3 {
         launches.begin(true);
         launches.loading("agentes");
     }
 
     assert_eq!(launches.begin(true), Start::WithPlugins);
+    assert_eq!(launches.without(), ["agentes"]);
+    assert_eq!(launches.safe(), None);
+
+    launches.opened();
+    assert_eq!(launches.without(), ["agentes"]);
+    launches.resume();
+    assert!(launches.without().is_empty());
+}
+
+#[test]
+fn a_good_start_lets_an_official_be_restored_again_later() {
+    let mut launches = Launches::default();
+    launches.begin(true);
+    launches.loading("agentes");
+    launches.begin(true);
+    launches.opened();
+    launches.loading("agentes");
+    launches.begin(true);
+    launches.loading("agentes");
+
+    launches.begin(true);
+
+    assert!(launches.without().is_empty());
     assert_eq!(launches.take_restore().as_deref(), Some("agentes"));
-    assert_eq!(launches.take_restore(), None);
 }
 
 #[test]

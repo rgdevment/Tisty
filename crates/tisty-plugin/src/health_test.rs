@@ -30,3 +30,17 @@ fn an_official_that_keeps_failing_brings_back_the_copy_in_the_installer() {
 
     assert_eq!(health.failed("agentes"), Failed::BundledBack);
 }
+
+#[test]
+fn an_official_whose_installer_copy_keeps_failing_is_stopped() {
+    let mut health = Health::default();
+    for _ in 1..FAILURES_BEFORE_STOP {
+        health.failed("agentes");
+    }
+    assert_eq!(health.failed("agentes"), Failed::BundledBack);
+    for _ in 1..FAILURES_BEFORE_STOP {
+        assert_eq!(health.failed("agentes"), Failed::Again);
+    }
+
+    assert_eq!(health.failed("agentes"), Failed::Stopped);
+}
