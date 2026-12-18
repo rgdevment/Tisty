@@ -81,3 +81,11 @@ test("a file gone while still allowed asks to lower it to zero", () => {
   assert.equal(wrong.length, 1);
   assert.match(wrong[0], /^gone\.ts now calls the core 0 times: lower its count from 2$/);
 });
+
+test("a call with a nested generic counts one", () => {
+  assert.equal(callsIn(`const rows = await invoke<Array<Row>>("list");`), 1);
+});
+
+test("passing invoke on to other modules counts one", () => {
+  assert.equal(callsIn(`export { invoke } from "${CORE}";`), 1);
+});

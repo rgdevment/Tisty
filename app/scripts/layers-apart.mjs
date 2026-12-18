@@ -7,9 +7,10 @@ const CALLS_LEFT_OUTSIDE_API = {};
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
 
-const CALL = /\binvoke\s*(?:<[^>]*>)?\s*\(/g;
+const CALL = /\binvoke\s*(?:<(?:[^<>]|<[^<>]*>)*>)?\s*\(/g;
 const LOADED = /\bimport\(\s*["']@tauri-apps\/api\/core["']\s*\)/g;
 const NAMED = /import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']@tauri-apps\/api\/core["']/g;
+const PASSED_ON = /export\s*(?:type\s+)?\{[^}]*\binvoke\b[^}]*\}\s*from\s*["']@tauri-apps\/api\/core["']/g;
 const WHOLE = /import\s*\*\s*as\s+\w+\s+from\s*["']@tauri-apps\/api\/core["']/;
 
 const filesOf = (folder) =>
@@ -27,7 +28,7 @@ const namesInvoke = (code) =>
   );
 
 export const callsIn = (code) => {
-  const calls = (code.match(CALL)?.length ?? 0) + (code.match(LOADED)?.length ?? 0);
+  const calls = [CALL, LOADED, PASSED_ON].reduce((sum, one) => sum + (code.match(one)?.length ?? 0), 0);
   return calls === 0 && namesInvoke(code) ? 1 : calls;
 };
 
