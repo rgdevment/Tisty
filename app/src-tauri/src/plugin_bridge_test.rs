@@ -1223,3 +1223,138 @@ fn a_folder_reach_of_the_folder_holding_the_diary_does_not_see_it() {
     assert!(!seen.shows(&seen_file(&state, book)));
     assert!(!seen.shows(&seen_file(&state, page)));
 }
+
+struct Diaried {
+    paths: Paths,
+    state: State,
+    notes: String,
+    shared: String,
+    book: String,
+    page: String,
+}
+
+fn diaried(tmp: &Path) -> Diaried {
+    let paths = Paths::new(tmp.join("data"), tmp.join("config"));
+    let device = tisty_core::DeviceId("dev_a".into());
+    let mut store = tisty_core::Store::open(paths.store(), device.clone()).unwrap();
+    let mut kept = |body: &str, diary: bool, page_of: Option<Ulid>| {
+        let made = tisty_core::docs::create(&paths.docs(), &device, body).unwrap();
+        let id = Ulid::generate();
+        let d = DocAdd {
+            step_of: None,
+            wrote: None,
+            guest: false,
+            sown: false,
+            made: None,
+            by: None,
+            said: Some(tisty_core::event::Said {
+                diary,
+                ..tisty_core::event::Said::of(body)
+            }),
+            file: made.id.clone(),
+            order: "a0".into(),
+            folder: None,
+            page_of,
+            task_of: None,
+            edited: None,
+        };
+        store.append(Op::DocAdd { id, d }).unwrap();
+        (id, made.id)
+    };
+    let (book_id, book) = kept("# Diary\n", true, None);
+    let (_, page) = kept("# December mornings\n", false, Some(book_id));
+    let (_, shared) = kept("# Shared ideas\n", false, None);
+    let (_, notes) = kept(
+        &format!(
+            "# Notes\n\n![a](tisty:doc/{shared})\n\n![b](tisty:doc/{page})\n\n![c](tisty:doc/{book})\n\nAs [[December mornings]] says.\n"
+        ),
+        false,
+        None,
+    );
+    tisty_core::links::kept_up(&paths, tisty_core::links::Round::Starting).unwrap();
+    let state = State::replay(&tisty_core::store::read_all(paths.store()).unwrap());
+    Diaried {
+        paths,
+        state,
+        notes,
+        shared,
+        book,
+        page,
+    }
+}
+
+fn broad() -> Installed {
+    holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+    ])
+}
+
+#[test]
+fn a_real_card_of_the_diary_book_or_its_page_is_denied_under_a_broad_reach() {
+    let tmp = room();
+    let d = diaried(tmp.path());
+
+    for id in [&d.book, &d.page] {
+        let got = answer_in(
+            &d.state,
+            &d.paths,
+            &broad(),
+            Method::LinksCard,
+            &json!({"id": id}),
+        );
+        assert!(matches!(got, Err(Refused::Denied)), "{id}");
+    }
+}
+
+#[test]
+fn a_real_card_of_a_document_citing_the_diary_does_not_name_it_under_a_broad_reach() {
+    let tmp = room();
+    let d = diaried(tmp.path());
+
+    let got = answer_in(
+        &d.state,
+        &d.paths,
+        &broad(),
+        Method::LinksCard,
+        &json!({"id": d.notes}),
+    )
+    .unwrap();
+
+    let said = got.to_string();
+    assert!(said.contains(&d.shared), "{said}");
+    assert!(!said.contains(&d.book), "{said}");
+    assert!(!said.contains(&d.page), "{said}");
+    assert!(!said.contains("December mornings"), "{said}");
+}
+
+#[test]
+fn a_real_card_names_the_diary_page_it_cites_once_the_diary_is_in_reach() {
+    let tmp = room();
+    let d = diaried(tmp.path());
+    let with_diary = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+        grant("docs.read", Reach::Diary),
+    ]);
+
+    let page = answer_in(
+        &d.state,
+        &d.paths,
+        &with_diary,
+        Method::LinksCard,
+        &json!({"id": d.page}),
+    )
+    .unwrap();
+    assert!(!page.is_null());
+    let said = answer_in(
+        &d.state,
+        &d.paths,
+        &with_diary,
+        Method::LinksCard,
+        &json!({"id": d.notes}),
+    )
+    .unwrap()
+    .to_string();
+    assert!(said.contains(&d.page), "{said}");
+}
