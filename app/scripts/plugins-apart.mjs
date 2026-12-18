@@ -9,7 +9,12 @@ export const PLUGINS = {
 };
 
 // The core opens a plugin only here, behind its flag in `officialPlugins.ts`.
-export const ENTRIES = new Set(["ui/BrainstyView.tsx", "ui/SideBrainsty.tsx"]);
+export const ENTRIES = new Set([
+  "ui/BrainstyView.tsx",
+  "ui/SideBrainsty.tsx",
+  "ui/AgentsKeeper.tsx",
+  "ui/AgentsDropping.tsx",
+]);
 
 // A count only goes down: a file of a plugin that stops reaching past app/src/api/ lowers it here.
 const PAST_API = {
@@ -18,7 +23,6 @@ const PAST_API = {
 
 // A count only goes down: a core file that stops leaning on a plugin's insides lowers it here.
 const INSIDE_A_PLUGIN = {
-  "App.tsx": 2,
   "agentsMending.ts": 1,
   "api/linkedFiles.ts": 2,
   "attention.ts": 1,
