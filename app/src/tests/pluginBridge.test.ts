@@ -51,12 +51,17 @@ afterEach(() => {
 describe("the bridge answering the plugin", () => {
   it("answers a granted call with its value", async () => {
     const { call } = connect(echo);
-    expect(await call(1, "echo", { a: [1, 2] })).toEqual({
+    expect(await call(1, "echo", JSON.stringify({ a: [1, 2] }))).toEqual({
       kind: "reply",
       id: 1,
       ok: true,
-      value: { a: [1, 2] },
+      value: JSON.stringify({ a: [1, 2] }),
     });
+  });
+
+  it("treats omitted args as null", async () => {
+    const { call } = connect(echo);
+    expect(await call(1, "echo")).toEqual({ kind: "reply", id: 1, ok: true, value: "null" });
   });
 
   it("refuses a method that is declared but not approved and never runs it", async () => {
@@ -110,26 +115,62 @@ describe("the bridge answering the plugin", () => {
     expect(await call(3, "a".repeat(65))).toMatchObject({ ok: false, error: "invalid" });
   });
 
-  it("answers invalid to args that cannot be serialised or are too large", async () => {
+  it("answers invalid to args that are not a string and never runs the method", async () => {
     const run = vi.fn(async () => 1);
     const { call } = connect({ m: { permission: "read", run } });
-    expect(await call(1, "m", { big: "x".repeat(1_000_001) })).toMatchObject({
-      ok: false,
-      error: "invalid",
-    });
-    expect(run).not.toHaveBeenCalled();
+    expect(await call(1, "m", { a: 1 })).toMatchObject({ id: 1, ok: false, error: "invalid" });
     expect(await call(2, "m", 1n)).toMatchObject({ id: 2, ok: false, error: "invalid" });
+    expect(await call(3, "m", 5)).toMatchObject({ id: 3, ok: false, error: "invalid" });
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("answers invalid to args that are not valid JSON", async () => {
+    const run = vi.fn(async () => 1);
+    const { call } = connect({ m: { permission: "read", run } });
+    expect(await call(1, "m", "{nope")).toMatchObject({ id: 1, ok: false, error: "invalid" });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("stops the bridge without a reply when args are over the cap", async () => {
+    const run = vi.fn(async () => 1);
+    const { bridge, plugin, seen, onStopped } = connect({ m: { permission: "read", run } });
+    plugin.postMessage({ kind: "call", id: 1, method: "m", args: "x".repeat(1_000_001) });
+    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
+    expect(bridge.stopped).toBe(true);
+    plugin.postMessage({ kind: "call", id: 2, method: "m", args: "1" });
+    await nap(40);
+    expect(seen).toEqual([]);
+    expect(onStopped).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("accepts args of exactly the cap", async () => {
+    const run = vi.fn(async () => 1);
+    const { call, bridge } = connect({ m: { permission: "read", run } });
+    const text = JSON.stringify("x".repeat(999_998));
+    expect(text).toHaveLength(1_000_000);
+    expect(await call(1, "m", text)).toMatchObject({ ok: true, value: "1" });
+    expect(bridge.stopped).toBe(false);
   });
 
   it("rejects a host call whose args hold a BigInt", async () => {
     const { bridge } = connect(echo);
     await expect(bridge.call("echo", { n: 1n })).rejects.toThrow();
+    await expect(bridge.call("echo", "x".repeat(1_000_001))).rejects.toMatchObject({
+      code: "invalid",
+    });
   });
 
   it("answers failed when the value a method returns cannot be serialised", async () => {
     const { call } = connect({ m: { permission: "read", run: async () => 1n } });
     expect(await call(1, "m")).toMatchObject({ ok: false, error: "failed" });
+  });
+
+  it("answers invalid when the value a method returns is over the cap", async () => {
+    const { call } = connect({
+      m: { permission: "read", run: async () => "x".repeat(1_000_001) },
+    });
+    expect(await call(1, "m")).toMatchObject({ ok: false, error: "invalid" });
   });
 
   it("answers failed to a run that throws and leaks none of its text", async () => {
@@ -203,7 +244,7 @@ describe("the bridge answering the plugin", () => {
     finish(1);
     await settled(1);
     await nap(30);
-    expect(seen).toEqual([{ kind: "reply", id: 7, ok: true, value: 1 }]);
+    expect(seen).toEqual([{ kind: "reply", id: 7, ok: true, value: "1" }]);
   });
 
   it("produces no reply and no throw for malformed messages", async () => {
@@ -246,8 +287,14 @@ describe("narrowing a grant to a few things", () => {
       {},
       [list],
     );
-    expect(await call(1, "reach", { list: "inbox" })).toMatchObject({ ok: true, value: "ok" });
-    expect(await call(2, "reach", { list: "work" })).toMatchObject({ ok: false, error: "denied" });
+    expect(await call(1, "reach", JSON.stringify({ list: "inbox" }))).toMatchObject({
+      ok: true,
+      value: JSON.stringify("ok"),
+    });
+    expect(await call(2, "reach", JSON.stringify({ list: "work" }))).toMatchObject({
+      ok: false,
+      error: "denied",
+    });
   });
 
   it("denies when reach returns undefined", async () => {
@@ -256,12 +303,15 @@ describe("narrowing a grant to a few things", () => {
       {},
       [list],
     );
-    expect(await call(1, "reach", {})).toMatchObject({ ok: false, error: "denied" });
+    expect(await call(1, "reach", "{}")).toMatchObject({ ok: false, error: "denied" });
   });
 
   it("denies when the method has no reach", async () => {
     const { call } = connect(reaching(), {}, [list]);
-    expect(await call(1, "reach", { list: "inbox" })).toMatchObject({ ok: false, error: "denied" });
+    expect(await call(1, "reach", JSON.stringify({ list: "inbox" }))).toMatchObject({
+      ok: false,
+      error: "denied",
+    });
   });
 });
 
@@ -310,6 +360,49 @@ describe("the bridge calling the plugin", () => {
     await expect(bridge.call("ping", { a: 1 })).resolves.toEqual({ a: 1 });
   });
 
+  it("posts the args as a JSON string", async () => {
+    const { bridge, plugin } = connect(echo, { timeoutMs: 50 });
+    const sent: Record<string, unknown>[] = [];
+    plugin.onmessage = (event) => sent.push(event.data);
+    await expect(bridge.call("ping", { a: [1] })).rejects.toMatchObject({ code: "timeout" });
+    expect(sent[0]).toMatchObject({ kind: "call", method: "ping", args: '{"a":[1]}' });
+    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "timeout" });
+    expect(sent[1]).toMatchObject({ args: "null" });
+  });
+
+  it("rejects invalid when the plugin answers with a value that is not a string", async () => {
+    const { bridge, plugin, onStopped } = connect(echo);
+    plugin.onmessage = (event) => {
+      plugin.postMessage({ kind: "reply", id: event.data.id, ok: true, value: { a: 1 } });
+    };
+    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "invalid" });
+    expect(bridge.stopped).toBe(false);
+    expect(onStopped).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid when the plugin answers with text that is not JSON", async () => {
+    const { bridge, plugin } = connect(echo);
+    plugin.onmessage = (event) => {
+      plugin.postMessage({ kind: "reply", id: event.data.id, ok: true, value: "{nope" });
+    };
+    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("stops the bridge when the plugin answers with a value over the cap", async () => {
+    const { bridge, plugin, onStopped } = connect(echo, { timeoutMs: 5_000 });
+    plugin.onmessage = (event) => {
+      plugin.postMessage({
+        kind: "reply",
+        id: event.data.id,
+        ok: true,
+        value: "x".repeat(1_000_001),
+      });
+    };
+    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "stopped" });
+    expect(bridge.stopped).toBe(true);
+    expect(onStopped).toHaveBeenCalledTimes(1);
+  }, 2_000);
+
   it("rejects with failed when the plugin answers not ok", async () => {
     const { bridge, plugin } = connect(echo);
     plugin.onmessage = (event) => {
@@ -327,7 +420,7 @@ describe("the bridge calling the plugin", () => {
       (error: BridgeRefusal) => error.code,
     );
     expect(await outcome).toBe("timeout");
-    plugin.postMessage({ kind: "reply", id: sent[0].id, ok: true, value: 1 });
+    plugin.postMessage({ kind: "reply", id: sent[0].id, ok: true, value: "1" });
     await nap(40);
     expect(bridge.stopped).toBe(false);
     expect(sent).toHaveLength(1);
@@ -367,5 +460,43 @@ describe("stopping the bridge", () => {
     expect(run).not.toHaveBeenCalled();
     expect(seen.filter((one) => one.kind === "reply")).toEqual([]);
     await expect(bridge.call("again")).rejects.toMatchObject({ code: "stopped" });
+  });
+});
+
+describe("the rate of messages", () => {
+  const at = (ms: number) => vi.setSystemTime(new Date(2026, 5, 10, 9, 0, 0, 0).getTime() + ms);
+
+  it("stops the bridge on the message past the most per second", async () => {
+    at(0);
+    const { bridge, plugin, seen, settled, onStopped } = connect(echo, { mostPerSecond: 5 });
+    for (let id = 1; id <= 5; id++) plugin.postMessage({ kind: "call", id, method: "echo" });
+    await settled(5);
+    expect(bridge.stopped).toBe(false);
+    plugin.postMessage({ kind: "call", id: 6, method: "echo" });
+    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
+    expect(bridge.stopped).toBe(true);
+    expect(onStopped).toHaveBeenCalledTimes(1);
+    await nap(30);
+    expect(seen).toHaveLength(5);
+  });
+
+  it("counts malformed messages too", async () => {
+    at(0);
+    const { bridge, plugin } = connect(echo, { mostPerSecond: 5 });
+    for (let i = 0; i < 6; i++) plugin.postMessage("noise");
+    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
+    expect(bridge.stopped).toBe(true);
+  });
+
+  it("does not stop when each second holds no more than the limit", async () => {
+    at(0);
+    const { bridge, plugin, settled } = connect(echo, { mostPerSecond: 5 });
+    let id = 0;
+    for (const second of [0, 1, 2]) {
+      at(second * 1000);
+      for (let i = 0; i < 5; i++) plugin.postMessage({ kind: "call", id: ++id, method: "echo" });
+      await settled(id);
+    }
+    expect(bridge.stopped).toBe(false);
   });
 });

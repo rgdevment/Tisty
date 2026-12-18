@@ -1,6 +1,7 @@
 export const BRIDGE_VERSION = 1;
 export const CALL_TIMEOUT_MS = 10_000;
 export const MOST_PENDING = 32;
+export const MOST_PER_SECOND = 200;
 const LONGEST_METHOD = 64;
 const LARGEST_MESSAGE = 1_000_000;
 
@@ -35,6 +36,7 @@ export interface Wiring {
   grants: Grants;
   timeoutMs?: number;
   mostPending?: number;
+  mostPerSecond?: number;
   onStopped?: () => void;
 }
 
@@ -70,9 +72,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function plain(value: unknown): unknown {
+class Flooded extends Error {}
+
+function encoded(value: unknown): string {
   const text = JSON.stringify(value ?? null);
   if (text === undefined || text.length > LARGEST_MESSAGE) throw new BridgeRefusal("invalid");
+  return text;
+}
+
+// What the plugin sends is JSON text, so its size is known before anything walks it.
+function decoded(text: unknown): unknown {
+  if (text === undefined) return null;
+  if (typeof text !== "string") throw new BridgeRefusal("invalid");
+  if (text.length > LARGEST_MESSAGE) throw new Flooded();
   return JSON.parse(text);
 }
 
@@ -94,6 +106,9 @@ function cutOff<T>(work: Promise<T>, ms: number): Promise<T> {
 export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   const timeoutMs = wiring.timeoutMs ?? CALL_TIMEOUT_MS;
   const mostPending = wiring.mostPending ?? MOST_PENDING;
+  const mostPerSecond = wiring.mostPerSecond ?? MOST_PER_SECOND;
+  let second = 0;
+  let heardThisSecond = 0;
   const waiting = new Map<
     number,
     {
@@ -114,7 +129,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   const outcome = async (work: Promise<unknown>): Promise<Reply> => {
     try {
       const value = await cutOff(work, timeoutMs);
-      return { ok: true, value: plain(value) };
+      return { ok: true, value: encoded(value) };
     } catch (error) {
       return { ok: false, error: error instanceof BridgeRefusal ? error.code : "failed" };
     }
@@ -138,8 +153,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     if (!method) return reply({ ok: false, error: "unknown" });
     let args: unknown;
     try {
-      args = plain(data.args);
-    } catch {
+      args = decoded(data.args);
+    } catch (error) {
+      if (error instanceof Flooded) return bridge.stop();
       return reply({ ok: false, error: "invalid" });
     }
     if (!allowed(method, wiring.grants.get(method.permission), args))
@@ -163,14 +179,30 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     clearTimeout(pending.timer);
     if (data.ok !== true) return pending.refuse(new BridgeRefusal("failed"));
     try {
-      pending.done(plain(data.value));
-    } catch {
+      pending.done(decoded(data.value));
+    } catch (error) {
+      if (error instanceof Flooded) {
+        pending.refuse(new BridgeRefusal("stopped"));
+        return bridge.stop();
+      }
       pending.refuse(new BridgeRefusal("invalid"));
     }
   };
 
+  const flooding = () => {
+    const now = Math.floor(Date.now() / 1000);
+    if (now !== second) {
+      second = now;
+      heardThisSecond = 0;
+    }
+    heardThisSecond += 1;
+    return heardThisSecond > mostPerSecond;
+  };
+
   port.onmessage = (event: MessageEvent) => {
-    if (stopped || !isRecord(event.data)) return;
+    if (stopped) return;
+    if (flooding()) return bridge.stop();
+    if (!isRecord(event.data)) return;
     if (event.data.kind === "call") void answer(event.data);
     else if (event.data.kind === "reply") settle(event.data);
   };
@@ -182,9 +214,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     call(method, args) {
       if (stopped) return Promise.reject(new BridgeRefusal("stopped"));
       if (waiting.size >= mostPending) return Promise.reject(new BridgeRefusal("busy"));
-      let body: unknown;
+      let body: string;
       try {
-        body = plain(args);
+        body = encoded(args);
       } catch (error) {
         return Promise.reject(error);
       }
