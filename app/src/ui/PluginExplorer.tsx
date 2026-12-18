@@ -122,7 +122,7 @@ function Tags({ tags }: { tags: string[] }) {
   return (
     <span className="mt-1.5 flex flex-wrap gap-1">
       {tags.map((tag) => (
-        <span key={tag} className="rounded-full bg-hover px-2 py-px text-[11px] text-soft">
+        <span key={tag} className="rounded-full bg-hover px-2 py-px text-[10.5px] text-soft">
           {tag}
         </span>
       ))}
@@ -143,7 +143,7 @@ function Chosen({ entry, busy, onBack, onInstall }: ChosenProps) {
       <button type="button" onClick={onBack} className="text-[12.5px] text-accent hover:underline">
         ← {t("explorerBack")}
       </button>
-      <h3 className="mt-3 text-[17px] font-semibold">{entry.name}</h3>
+      <h3 className="mt-3 text-[13px] font-semibold">{entry.name}</h3>
       <p className="text-[12.5px] text-faint">
         {fill("pluginVersion", entry.version)} · {entry.id}
       </p>
@@ -170,7 +170,7 @@ function Chosen({ entry, busy, onBack, onInstall }: ChosenProps) {
           </ul>
         </>
       )}
-      <p className="mt-3 text-[12px] text-faint">{t("explorerAsksNote")}</p>
+      <p className="mt-3 text-[11.5px] text-faint">{t("explorerAsksNote")}</p>
       <div className="mt-4 flex justify-end">
         <button
           type="button"
