@@ -122,7 +122,7 @@ describe("the AGENTS page without the Agents plugin", () => {
   });
 
   it("draws no rescan button on an AGENTS that syncs", async () => {
-    ipc.state = { ...ipc.state, allOn: true };
+    ipc.state = { folder: "A", held: 0, consented: true, allOn: true, assistants: [] };
     opened(root, [root, inside], [filed("D1", "A")]);
     await settle();
     expect(screen.queryByRole("button", { name: new RegExp(`^${t("agentsRescan")}`) })).toBeNull();
