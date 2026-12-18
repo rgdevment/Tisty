@@ -1,4 +1,5 @@
 import { namesSum, type PlacedNear, summed } from "../placing";
+import { holdsPluginBlock } from "../plugins/blocks";
 import {
   keyMoved,
   placeCopied,
@@ -10,6 +11,9 @@ import {
 
 // What the page lends or links in a block is laid by its own dressing, which only a whole drawing runs.
 const WHOLE_ONLY = "code.language-widget, figure.widget, .doc-card";
+
+const wholeOnly = (one: Element) =>
+  one.matches(WHOLE_ONLY) || Boolean(one.querySelector(WHOLE_ONLY)) || holdsPluginBlock(one);
 
 const folds = (blocks: readonly Element[]) =>
   blocks.flatMap((one) => [
@@ -205,7 +209,7 @@ export const patched = (
     : [0, 0];
   const going = redrawn.slice(lead, redrawn.length - trail);
   const coming = drawn.slice(lead, drawn.length - trail);
-  if (coming.some((one) => one.matches(WHOLE_ONLY) || one.querySelector(WHOLE_ONLY))) return null;
+  if (coming.some(wholeOnly)) return null;
   const opened = openFolds(going, by, edited);
   const laid = coming.map((one, at) => (sameKind(going[at], one) ? going[at] : one));
   keyMoved(sheet, old, from + lead, kept - trail, laid, by);
@@ -303,7 +307,7 @@ export const matched = (sheet: Element, near: PlacedNear): Element[] | null => {
   if (drawn.length !== redrawn.length) return null;
   const alike = drawn.map((one, at) => blockAlike(redrawn[at], one));
   const changed = drawn.filter((_, at) => !alike[at]);
-  if (changed.some((one) => one.matches(WHOLE_ONLY) || one.querySelector(WHOLE_ONLY))) return null;
+  if (changed.some(wholeOnly)) return null;
   const taken: Element[] = [];
   for (const [at, one] of drawn.entries()) {
     const going = redrawn[at];
