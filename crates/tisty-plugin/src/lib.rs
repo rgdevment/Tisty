@@ -11,6 +11,7 @@ pub mod safe;
 pub mod share;
 pub mod theme;
 pub mod trust;
+pub mod untouchable;
 pub mod update;
 
 use std::collections::BTreeMap;
