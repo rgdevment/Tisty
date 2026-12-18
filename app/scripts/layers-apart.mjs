@@ -13,7 +13,7 @@ const CALLS_LEFT_OUTSIDE_API = {
   "brainsty.ts": 3,
   "chime.ts": 1,
   "citing.ts": 5,
-  "core.ts": 44,
+  "core.ts": 43,
   "finishing.ts": 3,
   "guide/calls.ts": 8,
   "hookMeter.ts": 2,

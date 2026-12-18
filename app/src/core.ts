@@ -1,10 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import type { Settled } from "./api/sync";
-import { closeAsDone, closeAsDropped, type Reading, type Task, type Whole } from "./api/tasks";
+import { closeAsDone, closeAsDropped, type Reading, type Task } from "./api/tasks";
 import { heed } from "./chime";
 import { closed } from "./closing";
-import type { Dated } from "./deadlines";
 import type { PieceShowing } from "./pieceWindow";
 
 export {
@@ -142,6 +141,7 @@ export {
   wslSeen,
   wslWatched,
 } from "./api/mcp";
+export { type Found, type Scope, type Sighting, search } from "./api/search";
 export {
   type Astray,
   type BackedUp,
@@ -342,24 +342,6 @@ export const erasable = (task: Task): boolean =>
   task.status !== "open" && readingOf(task) === "trace";
 
 export type { Chapter, Page, Story } from "./trailPages";
-export type Scope = "either" | "open" | "archived";
-
-export interface Sighting {
-  id: string;
-  title: string;
-  line: string;
-  archived: boolean;
-}
-
-export interface Found extends Dated {
-  tasks: Task[];
-  papers: Sighting[];
-  total: number;
-  wholes?: Record<string, Whole>;
-}
-
-export const search = (query: string, scope?: Scope): Promise<Found> =>
-  invoke("search", { query, scope });
 export interface Closing {
   rung?: boolean;
   asking?: () => void;
