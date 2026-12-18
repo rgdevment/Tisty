@@ -1,5 +1,5 @@
-import { emit } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
+import { tellWindows } from "../api/events";
 import {
   confirmMachineKey,
   type Machine,
@@ -60,7 +60,7 @@ export default function Confirming({ waiting: asked }: { waiting: Machine[] }) {
           syncNow("pull")
             .then((said) => {
               setStep(arrived(said, one.id) ? "brought" : "later");
-              void emit("stirred");
+              void tellWindows("stirred");
             })
             .catch(() => setStep("later")),
         (e) => {

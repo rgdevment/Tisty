@@ -1,4 +1,3 @@
-import { listen } from "@tauri-apps/api/event";
 import {
   type ReactNode,
   useCallback,
@@ -8,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { onTold } from "../api/events";
 import {
   type About,
   about,
@@ -405,7 +405,7 @@ function Unread({ tab, trouble, retry }: { tab: Tab; trouble?: string; retry: ()
 function useFreeing() {
   const [freeing, setFreeing] = useState<Freeing | null>(null);
   useEffect(() => {
-    const off = listen<Freeing>("freeing", (told) => setFreeing(told.payload));
+    const off = onTold("freeing", (told) => setFreeing(told.payload));
     return () => {
       void off.then((stop) => stop());
     };

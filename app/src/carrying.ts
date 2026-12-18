@@ -1,4 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
+import { onTold } from "./api/events";
 import { cameBack } from "./back";
 import { choiceWaits, toldAside } from "./coming";
 import {
@@ -256,7 +256,7 @@ export function carrying(
   window.addEventListener("focus", focused);
   window.addEventListener("blur", retimed);
   document.addEventListener("visibilitychange", seen);
-  const told = listen("told", () => void stirred(true));
+  const told = onTold("told", () => void stirred(true));
   const beat = setInterval(both, EVERY_SO_OFTEN);
   glanceLater();
 
