@@ -49,7 +49,6 @@ const CALLS_LEFT_OUTSIDE_API = {
   "trashing.ts": 4,
   "ui/LinkQuestions.tsx": 2,
   "ui/plainPasting.ts": 1,
-  "unpacked.ts": 1,
   "updateSources.ts": 2,
   "useForgotten.ts": 2,
   "userHooks.ts": 11,
