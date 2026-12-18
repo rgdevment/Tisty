@@ -1870,21 +1870,120 @@ fn halted_uploads_still_bring_what_another_sent_with_no_pass_and_no_press() {
 }
 
 #[test]
-fn halted_uploads_with_nothing_newer_say_uploads_are_off() {
+fn halted_uploads_with_nothing_newer_go_on_as_an_upload_without_a_pass_or_a_press() {
     let home = halted_home();
     let was = remembered(Some("key"), None);
 
-    let refused = asked_before_upload(
+    let (ahead, pass) = asked_before_upload(
         &latest_is(r#"{"version":2}"#),
         home.path(),
         &was,
         false,
         100,
     )
-    .unwrap_err();
+    .unwrap();
 
-    assert_eq!(refused.code, "folioUploadsOff");
+    assert_eq!(ahead, Ahead::Upload);
+    assert!(pass.is_none());
     assert!(!home.path().join("folio-sync-presses.json").exists());
+}
+
+#[test]
+fn halted_uploads_with_nothing_newer_on_the_anchor_still_find_a_newer_language() {
+    use crate::answers::folio_sync::first_ahead;
+    let home = halted_home();
+    let was = remembered(Some("key"), None);
+    let folio = FakeFolio::default();
+    folio
+        .answers
+        .borrow_mut()
+        .push_back((200, r#"{"version":2}"#));
+    let (ahead, pass) = asked_before_upload(&folio, home.path(), &was, false, 100).unwrap();
+    assert_eq!((ahead, pass.is_none()), (Ahead::Upload, true));
+
+    let french = Remembered {
+        id: "French12".to_owned(),
+        version: 3,
+        ..remembered(Some("key"), Some("token"))
+    };
+    folio
+        .answers
+        .borrow_mut()
+        .push_back((200, r#"{"version":4}"#));
+    let found = first_ahead(&folio, vec![("french.md".to_owned(), french)]);
+
+    assert_eq!(found.map(|(_, one)| one.id).as_deref(), Some("French12"));
+}
+
+fn gate_home(limits: FolioLimits) -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    keep_limits(home.path(), &limits);
+    home
+}
+
+#[test]
+fn a_share_with_as_many_held_as_the_limit_allows_is_refused_as_full() {
+    let home = gate_home(FolioLimits {
+        shares_at_most: Some(2),
+        ..without_limits()
+    });
+    let door = FakeFolio::default();
+
+    let refused = Folio::new(&door, home.path())
+        .admit(&super::admission_to_share(1, Some(2), 3, 100))
+        .unwrap_err();
+
+    assert_eq!(said(&refused).code, "folioFull");
+    assert!(door.asked.borrow().is_empty());
+}
+
+#[test]
+fn a_share_with_a_term_the_limits_do_not_offer_is_a_bad_upload() {
+    let home = gate_home(FolioLimits {
+        ttl_days: Some(vec![1, 3]),
+        ..without_limits()
+    });
+    let door = FakeFolio::default();
+
+    let refused = Folio::new(&door, home.path())
+        .admit(&super::admission_to_share(1, None, 5, 100))
+        .unwrap_err();
+
+    assert_eq!(refused, Stopped::Gated(Refused::BadUpload));
+    assert!(door.asked.borrow().is_empty());
+}
+
+#[test]
+fn new_shares_over_the_days_count_are_refused_for_today() {
+    let home = gate_home(FolioLimits {
+        new_shares_a_day: Some(1),
+        ..without_limits()
+    });
+    let door = FakeFolio::default();
+
+    let refused = Folio::new(&door, home.path())
+        .admit(&super::admission_to_share(2, None, 3, 100))
+        .unwrap_err();
+
+    assert_eq!(said(&refused).code, "folioSharesToday");
+    assert!(door.asked.borrow().is_empty());
+}
+
+#[test]
+fn a_share_that_fits_is_admitted_without_asking_folio() {
+    let home = gate_home(FolioLimits {
+        shares_at_most: Some(2),
+        ttl_days: Some(vec![1, 3]),
+        new_shares_a_day: Some(2),
+        ..without_limits()
+    });
+    let door = FakeFolio::default();
+
+    let admitted =
+        Folio::new(&door, home.path()).admit(&super::admission_to_share(1, Some(1), 3, 100));
+
+    assert!(admitted.is_ok());
+    assert!(door.asked.borrow().is_empty());
 }
 
 fn files_over_the_limit() -> Vec<u8> {

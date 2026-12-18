@@ -183,30 +183,16 @@ pub(super) fn before_upload(
                 now,
                 ..Admission::default()
             };
+            // Nothing goes up while Folio holds uploads, yet what another sent still comes in.
             match Folio::new(door, home).admit(&asked) {
                 Ok(pass) => Some(pass),
-                Err(Stopped::Gated(Refused::UploadsOff)) => {
-                    return brought_while_halted(door, home, was, now);
-                }
+                Err(Stopped::Gated(Refused::UploadsOff)) => None,
                 Err(stopped) => return Err(said(&stopped)),
             }
         }
     };
     let ahead = ahead_of_folio(door, home, was, unchanged, now)?;
     Ok((ahead, pass))
-}
-
-// Nothing goes up while Folio holds uploads, yet what another sent still comes in.
-fn brought_while_halted(
-    door: &dyn Door,
-    home: &std::path::Path,
-    was: &Remembered,
-    now: u64,
-) -> Answer<(Ahead, Option<Pass>)> {
-    match ahead_of_folio(door, home, was, true, now)? {
-        ahead @ (Ahead::Newer | Ahead::Gone) => Ok((ahead, None)),
-        _ => Err(Refusal::of("folioUploadsOff")),
-    }
 }
 
 fn ahead_of_folio(
@@ -613,7 +599,7 @@ pub async fn doc_share_sync(
         Ahead::Newer => return other_version_brought(&session, &id, &was).await,
         Ahead::Upload => {}
     }
-    let pass = pass.ok_or_else(|| Refusal::of("internal"))?;
+    let pass = pass.ok_or_else(|| Refusal::of("folioUploadsOff"))?;
     if !link_matches_block(&was) {
         return Err(Refusal::of("folioEditLinkMismatch"));
     }

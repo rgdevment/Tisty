@@ -563,6 +563,21 @@ fn shared_elsewhere(
         .collect()
 }
 
+pub(super) fn admission_to_share(
+    new_shares: usize,
+    shares_held: Option<u64>,
+    ttl_days: u64,
+    now: u64,
+) -> Admission<'static> {
+    Admission {
+        new_shares,
+        shares_held,
+        ttl_days: Some(ttl_days),
+        now,
+        ..Admission::default()
+    }
+}
+
 fn shares_held(app: &tauri::AppHandle, home: &Path, others: Vec<SharedElsewhere>) -> u64 {
     let most = folio_limits::in_force(home).shares_at_most;
     let others = match most {
@@ -1216,13 +1231,7 @@ pub async fn doc_shared(
         apart(move || {
             let shares_held = top_new.then(|| shares_held(&app, &home, others));
             let door = ToFolio::new(&home)?;
-            let asked = Admission {
-                new_shares: new_ones,
-                shares_held,
-                ttl_days: Some(ttl_days),
-                now: policy::now(),
-                ..Admission::default()
-            };
+            let asked = admission_to_share(new_ones, shares_held, ttl_days, policy::now());
             Folio::new(&door, &home)
                 .admit(&asked)
                 .map_err(|stopped| said_to_whom(said(&stopped), true, &home))
