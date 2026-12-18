@@ -3,19 +3,7 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // A count only goes down: a file that drops a call lowers it here, so it never climbs back unseen.
-const CALLS_LEFT_OUTSIDE_API = {
-  "agentDocs.ts": 8,
-  "agentDrafts.ts": 3,
-  "agentHistory.ts": 1,
-  "agentsMoving.ts": 1,
-  "agentsSync.ts": 23,
-  "agentsWsl.ts": 3,
-  "hookMeter.ts": 2,
-  "skillMaking.ts": 5,
-  "skillMeter.ts": 3,
-  "skillReaders.ts": 3,
-  "userHooks.ts": 11,
-};
+const CALLS_LEFT_OUTSIDE_API = {};
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
 
