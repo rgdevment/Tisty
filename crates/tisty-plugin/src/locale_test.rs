@@ -91,6 +91,7 @@ fn a_title_for_something_the_manifest_does_not_add_is_refused() {
         r#"{"views":{"other":"X"}}"#,
         r#"{"commands":{"board":"X"}}"#,
         r#"{"bars":{"sort":"X"}}"#,
+        r#"{"blocks":{"board":"X"}}"#,
     ] {
         assert_eq!(
             refused_why(&[("locales/es.json", said)]),
@@ -302,5 +303,34 @@ fn a_package_built_from_parts_cannot_carry_a_locale_it_did_not_read() {
             })
         ),
         "{got:?}"
+    );
+}
+
+#[test]
+fn a_block_is_titled_by_the_language_its_fences_are_written_in() {
+    let manifest = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
+"permissions":[{"id":"ui.blocks","required":true}],
+"contributes":{"blocks":[{"language":"kanban-board:lane","title":"Lane","entry":"lane.html"}]}}"#;
+    let mut all = BTreeMap::new();
+    all.insert("manifest.json".to_owned(), manifest.as_bytes().to_vec());
+    all.insert("lane.html".to_owned(), b"<p>".to_vec());
+    all.insert(
+        "locales/es.json".to_owned(),
+        br#"{"blocks":{"kanban-board:lane":"Carril"}}"#.to_vec(),
+    );
+    let package = Package::from_contents(all).unwrap();
+    let admission = admit(
+        &package,
+        Roots {
+            maker: "m",
+            directory: "d",
+        },
+        &[],
+    )
+    .unwrap();
+
+    assert_eq!(
+        admission.locales()["es"].blocks["kanban-board:lane"],
+        "Carril"
     );
 }

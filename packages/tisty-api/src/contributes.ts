@@ -40,6 +40,8 @@ export interface PluginLocale {
   readonly commands?: Readonly<Record<string, string>>;
   readonly views?: Readonly<Record<string, string>>;
   readonly bars?: Readonly<Record<string, string>>;
+  // Keyed by the block's language, which is how a block is named.
+  readonly blocks?: Readonly<Record<string, string>>;
 }
 
 export interface OpenPlugin {
