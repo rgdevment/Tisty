@@ -77,6 +77,7 @@ pub const KNOWN_OPS: &[&str] = &[
     "folder.delete",
     "folder.archive",
     "folder.unarchive",
+    "folder.guard",
     "doc.add",
     "doc.move",
     "doc.said",
@@ -290,6 +291,9 @@ pub enum Op {
     FolderArchive { id: FolderId },
     #[serde(rename = "folder.unarchive")]
     FolderUnarchive { id: FolderId },
+    /// The person guards a folder: from then on it keeps its name, its look and its place.
+    #[serde(rename = "folder.guard")]
+    FolderGuard { id: FolderId, d: Guarding },
 
     #[serde(rename = "doc.add")]
     DocAdd { id: DocId, d: DocAdd },
@@ -548,6 +552,7 @@ impl Op {
                 | Op::DocUncompacted { .. }
                 | Op::DocGist { .. }
                 | Op::DocProposal { .. }
+                | Op::FolderGuard { .. }
                 | Op::DiaryAgents { .. }
                 | Op::RelayPass { .. }
                 | Op::RelayShow { .. }
@@ -599,6 +604,7 @@ impl Op {
                 | Op::DocGist { .. }
                 | Op::DocProposal { .. }
                 | Op::AgentDraft { .. }
+                | Op::FolderGuard { .. }
                 | Op::DocTongue { .. }
                 | Op::DocTrash { .. }
                 | Op::DocRestore { .. }
@@ -665,6 +671,7 @@ impl Op {
             Op::FolderDelete { .. } => Op::FolderDelete { id },
             Op::FolderArchive { .. } => Op::FolderArchive { id },
             Op::FolderUnarchive { .. } => Op::FolderUnarchive { id },
+            Op::FolderGuard { d, .. } => Op::FolderGuard { id, d },
             Op::DocAdd { d, .. } => Op::DocAdd { id, d },
             Op::DocMove { d, .. } => Op::DocMove { id, d },
             Op::DocSaid { d, .. } => Op::DocSaid { id, d },
@@ -849,6 +856,7 @@ impl Op {
             | Op::FolderDelete { id }
             | Op::FolderArchive { id }
             | Op::FolderUnarchive { id }
+            | Op::FolderGuard { id, .. }
             | Op::DocAdd { id, .. }
             | Op::DocMove { id, .. }
             | Op::DocSaid { id, .. }
@@ -1468,6 +1476,12 @@ pub struct Filed {
     /// Where it sits among its new neighbours. Left out, hanging it puts it last.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<String>,
+}
+
+/// Who asked for a folder to be guarded: a name of their own, so that whoever guarded it can be told apart later.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Guarding {
+    pub by: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

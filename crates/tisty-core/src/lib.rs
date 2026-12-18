@@ -31,6 +31,7 @@ pub mod dressing;
 pub mod event;
 pub mod forgotten;
 mod growing;
+pub mod guarded;
 pub mod guide_seal;
 pub mod herald;
 pub mod history;
