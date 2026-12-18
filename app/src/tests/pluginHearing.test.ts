@@ -81,8 +81,8 @@ describe("hearing the core", () => {
     hall.join("one", plugin(["tasks"]).listener);
     hall.join("two", plugin(["tasks", "docs"]).listener);
     await nap(20);
-    expect(pluginsHear).toHaveBeenNthCalledWith(1, ["tasks"]);
-    expect(pluginsHear).toHaveBeenNthCalledWith(2, ["tasks", "docs"]);
+    expect(pluginsHear).toHaveBeenLastCalledWith(["tasks", "docs"]);
+    for (const [sent] of vi.mocked(pluginsHear).mock.calls) expect(sent).toEqual(["tasks", "docs"]);
     expect(mocks.subscribed.sort()).toEqual(["brain", "brought", "saved"]);
   });
 

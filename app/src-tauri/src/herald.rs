@@ -449,7 +449,6 @@ fn rebooked(app: &tauri::AppHandle, watching: &mut Watching, paths: &tisty_core:
     );
 }
 
-// A document window writes without telling the main one, which then hears of it only from the watch.
 #[cfg(tisty_flag = "plugins")]
 fn tell_plugins(app: &tauri::AppHandle, watching: &Watching, print: &str, papers: &str) {
     // The first look reads the store as it stands, which no one just saved.
@@ -467,6 +466,7 @@ fn tell_plugins(app: &tauri::AppHandle, watching: &Watching, print: &str, papers
     crate::plugin_events::tell(app, &written);
 }
 
+// A document window writes without telling the main one, which then hears of it only from the watch.
 fn only_the_main_window_writes(app: &tauri::AppHandle) -> bool {
     app.webview_windows()
         .keys()

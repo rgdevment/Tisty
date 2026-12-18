@@ -117,6 +117,8 @@ impl Op {
     }
 }
 
+const MOST_READ: u64 = 4 * 1024 * 1024;
+
 fn lengths(print: &str) -> Vec<(PathBuf, u64)> {
     print
         .split('|')
@@ -137,6 +139,11 @@ pub fn written_between(before: &str, now: &str) -> BTreeSet<Layer> {
             Some((_, had)) if *had < len => *had,
             _ => 0,
         };
+        // A segment met whole, as from a machine first joined, is not parsed on the watch's thread: it wrote both.
+        if len - from > MOST_READ {
+            layers.extend([Layer::Tasks, Layer::Docs]);
+            break;
+        }
         let Ok(events) = crate::store::read_tail(&at, from) else {
             continue;
         };
