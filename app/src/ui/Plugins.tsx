@@ -185,22 +185,24 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-semibold">
             {row.name}
-            <span className="ml-2 text-[12px] font-normal text-faint">
+            <span className="ml-2 text-[11.5px] font-normal text-faint">
               {fill("pluginVersion", row.version)}
               {row.official && ` · ${t("pluginOfficial")}`}
             </span>
           </span>
           {!row.official && (
-            <span className="block text-[12px] text-faint">{t(FROM_WORD[row.provenance])}</span>
+            <span className="block text-[11.5px] text-faint">{t(FROM_WORD[row.provenance])}</span>
           )}
           {row.standing === "off" && (
-            <span className="block text-[12px] text-hue-amber">{t("pluginStandingOff")}</span>
+            <span className="block text-[11.5px] text-hue-amber">{t("pluginStandingOff")}</span>
           )}
           {row.standing === "disabled" && (
-            <span className="block text-[12px] text-hue-amber">{t("pluginStandingDisabled")}</span>
+            <span className="block text-[11.5px] text-hue-amber">
+              {t("pluginStandingDisabled")}
+            </span>
           )}
           {row.failed && (
-            <span role="status" className="mt-1 block text-[12px] text-urgent">
+            <span role="status" className="mt-1 block text-[11.5px] text-urgent">
               <span className="font-semibold">{t("pluginFailed")}</span> · {t("pluginFailedWhy")}
             </span>
           )}
@@ -211,7 +213,7 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
       </div>
       {row.granted.length > 0 && (
         <>
-          <h4 className="mt-2 text-[12px] font-semibold text-soft">{t("pluginGranted")}</h4>
+          <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginGranted")}</h4>
           <ul>
             {row.granted.map((asked) => (
               <PluginAsked key={asked.key} asked={asked} places={places}>
@@ -232,7 +234,7 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
       )}
       {row.off.length > 0 && (
         <>
-          <h4 className="mt-2 text-[12px] font-semibold text-soft">{t("pluginOffered")}</h4>
+          <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginOffered")}</h4>
           <ul>
             {row.off.map((asked) => (
               <PluginAsked key={asked.key} asked={asked}>
