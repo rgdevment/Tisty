@@ -1,4 +1,10 @@
 {
   "schema": 1,
-  "latest": "1.59.0"
+  "latest": "1.60.0",
+  "published": "2026-12-18T23:17:15Z",
+  "feeds": [
+    "https://www.tisty.app/update/",
+    "https://rgment.dev/update/tisty/",
+    "https://raw.githubusercontent.com/rgdevment/Tisty/manifest/"
+  ]
 }
