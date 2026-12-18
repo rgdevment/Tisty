@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Finished } from "tisty-editor/read";
 import type { PieceShowing } from "../pieceWindow";
 
 export interface Unfinished {
@@ -8,7 +9,7 @@ export interface Unfinished {
 
 export const finishingAsked = (): Promise<Unfinished[]> => invoke("finishing_asked");
 
-export const finishingAnswered = (answers: unknown[] | null): Promise<void> =>
+export const finishingAnswered = (answers: ({ name: string } & Finished)[] | null): Promise<void> =>
   invoke("finishing_answered", { answers });
 
 export const pastedPlainly = (): Promise<void> => invoke("pasted_plainly");
