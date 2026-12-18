@@ -6,12 +6,80 @@ import { closed } from "./closing";
 import type { Dated } from "./deadlines";
 import { speakOf } from "./locales";
 import type { PieceShowing } from "./pieceWindow";
-import type { SaveTurn } from "./saving";
-import type { Named } from "./sharing";
-import type { Spelled } from "./ui/pageMenu";
-import type { Dateline } from "./ui/webPage";
-import { invokedText } from "./unpacked";
 import type { WiredHooks } from "./wiredHooks";
+
+export {
+  type Arrived,
+  type Clashing,
+  type Compaction,
+  type Doc,
+  type DocFacts,
+  docAddress,
+  docAdopt,
+  docAway,
+  docBack,
+  docBackable,
+  docCompactedLast,
+  docCopy,
+  docDrawn,
+  docDrop,
+  docExport,
+  docFacts,
+  docFile,
+  docFromHtml,
+  docFromText,
+  docImport,
+  docKeepCompacted,
+  docLetGo,
+  docLock,
+  docMerge,
+  docNew,
+  docOpened,
+  docOrder,
+  docPage,
+  docPlain,
+  docRead,
+  docs,
+  docsCatchUp,
+  docsPack,
+  docsUnpack,
+  docUnflag,
+  docWord,
+  docWrite,
+  type Filed,
+  type Folded,
+  folderAdd,
+  folderAway,
+  folderDrop,
+  folderFile,
+  folderLook,
+  folderRename,
+  guide,
+  type IdeaMarked,
+  keepFile,
+  type Left,
+  learnedWord,
+  type Marked,
+  type Mend,
+  mendsIn,
+  noteDrawn,
+  type Opened,
+  type Packed,
+  type Papers,
+  type ParcelAnswer,
+  type Piece,
+  pagePdf,
+  type Signed,
+  sign,
+  signed,
+  signName,
+  signTheRest,
+  spelled,
+  spelledWord,
+  type Taken,
+  type Unpacked,
+  type Woven,
+} from "./api/documents";
 
 export {
   addPart,
@@ -193,7 +261,6 @@ export const viewShown = (): Promise<Showing> => invoke("view_shown");
 export const viewGo = (file: string): Promise<void> => invoke("view_go", { file });
 export const viewWelcomed = (): Promise<void> => invoke("view_welcomed");
 export const viewDoc = (paper: Viewed): Promise<void> => invoke("view_doc", { paper });
-export const docAddress = (file: string): Promise<string> => invoke("doc_address", { file });
 
 export const served = (reference: string): Promise<string> => invoke("served", { reference });
 export const drawsHeicHere = (): Promise<boolean> => invoke("draws_heic");
@@ -821,7 +888,6 @@ export const keepLocale = (locale?: string): Promise<string | null> =>
 export const keepTheme = (theme?: Theme): Promise<Theme | null> => invoke("keep_theme", { theme });
 export const keepClosing = (how: "hide" | "quit" | "ask"): Promise<void> =>
   invoke("keep_closing", { how });
-export const guide = (own?: boolean): Promise<Doc> => invoke("guide", { own });
 export type BackedUp = { bytes: number; leftOut: number; leftOutBytes: number };
 export const backUp = (into: string): Promise<BackedUp> => invoke("back_up", { into });
 export const retireAttachment = (reference: string): Promise<void> =>
@@ -870,12 +936,6 @@ export const leaveHere = (anyway?: boolean): Promise<string[]> => invoke("leave_
 
 export const copied = (text: string): Promise<void> => writeText(text);
 export const copiedHtml = (html: string, plain: string): Promise<void> => writeHtml(html, plain);
-
-// A system with no speller, or a window outside the app, answers nothing rather than failing the menu.
-export const spelledWord = (word: string, tongue: string): Promise<Spelled | null> =>
-  invoke<Spelled>("word_spelled", { word, tongue }).catch(() => null);
-export const learnedWord = (word: string, tongue: string): Promise<boolean> =>
-  invoke<boolean>("word_learned", { word, tongue }).catch(() => false);
 export const menuPasted = (plainly: boolean): Promise<boolean> =>
   invoke<boolean>("menu_pasted", { plainly }).catch(() => false);
 
@@ -886,184 +946,15 @@ export const roomy = (): Promise<number> => invoke("roomy");
 export const discard = (id: string): Promise<Task> =>
   closed(id, true, (staying) => closeAsDropped(id, staying));
 
-export interface Doc {
-  id: string;
-  title: string;
-}
-
 /// Only to stop the window offering what the core would refuse; depth.test.ts pins the two together.
 export const DEEPEST = 6;
 
 export const FOLDER_NAME_AT_MOST = 40;
 
-export interface Folded {
-  id: string;
-  name: string;
-  parent: string | null;
-  icon: string | null;
-  color?: string | null;
-  holds: number;
-  /// The folder's own mark: only the one that was shelved offers to come back.
-  archived: boolean;
-  /// What the archive holds, the folders above it counted in.
-  away: boolean;
-  /// Inside a computer's own folder of Agents: whose it is, and the computer's name on that folder alone.
-  agents?: { computer?: string; mine: boolean; room: boolean };
-}
-
 export type { Paper } from "tisty-editor/read";
-
-export interface Marked {
-  at: string;
-  said: string;
-  via?: string | null;
-  reason?: string | null;
-  instead?: string | null;
-}
-
-export interface IdeaMarked {
-  heading: string;
-  text: string;
-  mark: Marked;
-}
-
-export interface Compaction {
-  at: string;
-  via?: string | null;
-}
-
-export interface Filed {
-  id: string;
-  file: string;
-  title: string;
-  told?: boolean;
-  bytes?: number | null;
-  wrote?: string | null;
-  folder: string | null;
-  pageOf?: string | null;
-  /// The document's own mark, which is what its own menu can answer for.
-  archived: boolean;
-  /// What the archive holds, the folder above it counted in.
-  away: boolean;
-  locked?: boolean;
-  gone?: boolean;
-  guest?: string | null;
-  editing?: boolean;
-  tags?: string[];
-  flagged?: Marked | null;
-  ideasFlagged?: IdeaMarked[];
-  compacted?: Compaction | null;
-  folderWas?: string[] | null;
-  lang?: string | null;
-  /// The anchor of the languages it is one of, and its place among them.
-  tongue?: [string, number] | null;
-  /// Joined to a group whose language it says is kept by another, so it shows on its own.
-  tongueApart?: boolean;
-}
-
-export interface Papers {
-  folders: Folded[];
-  docs: Filed[];
-  trashed?: number;
-}
-
-export interface DocFacts {
-  made: number | null;
-  /// When its first language was made, which every language of it says as its day by default.
-  tongueMade?: number | null;
-  wrote: number | null;
-  bytes: number;
-  pages: number;
-  author: string | null;
-  editor: string | null;
-  born: string | null;
-  signedAs: string | null;
-  editedAs: string | null;
-  edited?: { by: Named; editors: Named[] };
-}
 
 export const ALIAS_AT_MOST = 40;
 export const NAME_AT_MOST = 80;
-
-export interface Signed {
-  alias: string | null;
-  name: string | null;
-  before: string[];
-  mine: number;
-  aliasImitates: boolean;
-  nameImitates: boolean;
-}
-
-export const signed = (): Promise<Signed> => invoke("signed");
-export const sign = (alias?: string): Promise<Signed> => invoke("sign", { alias });
-export const signName = (name?: string): Promise<Signed> => invoke("sign_name", { name });
-export const signTheRest = (): Promise<number> => invoke("sign_the_rest");
-
-export const docFacts = (id: string): Promise<DocFacts> => invoke("doc_facts", { id });
-
-export const docs = (): Promise<Papers> => invoke("docs");
-export const docsCatchUp = (): Promise<Filed[]> => invoke("docs_catch_up");
-export const folderAdd = (
-  name: string,
-  parent?: string,
-  icon?: string,
-  color?: string,
-): Promise<string> => invoke("folder_add", { name, parent, icon, color });
-export const folderRename = (id: string, name: string): Promise<void> =>
-  invoke("folder_rename", { id, name });
-export const folderLook = (id: string, icon?: string, color?: string): Promise<void> =>
-  invoke("folder_look", { id, icon, color });
-export const folderDrop = (id: string): Promise<void> => invoke("folder_drop", { id });
-export const docFile = (id: string, folder?: string, before?: string): Promise<void> =>
-  invoke("doc_file", { id, folder, before });
-export const docRead = (id: string): Promise<string> => invoke("doc_read", { id });
-export const docDrawn = (body: string): Promise<string> => invokedText("doc_drawn", { body });
-export const docPlain = (body: string): Promise<string> => invoke("doc_plain", { body });
-export const noteDrawn = (body: string): Promise<string> => invoke("note_drawn", { body });
-
-export type Piece = { readonly said: string; readonly fixed: string };
-
-export type Mend = {
-  readonly from: number;
-  readonly to: number;
-  readonly fixed: string;
-  readonly pieces: readonly Piece[];
-};
-
-export const mendsIn = (body: string): Promise<Mend[]> => invoke("mends_in", { body });
-export interface Opened {
-  body: string;
-  print: string;
-}
-export const docOpened = (id: string, turn?: SaveTurn): Promise<Opened> =>
-  invoke("doc_opened", { id, turn });
-export const docWrite = (
-  id: string,
-  body: string,
-  anyway?: boolean,
-  since?: string,
-  turn?: SaveTurn,
-): Promise<Doc & { print: string }> => invoke("doc_write", { id, body, anyway, since, turn });
-export type Woven = Opened & { title: string; seen?: string };
-/** How many places the two touched alike, or `null` when only the whole page could stand. */
-export type Clashing = { torn: number | null; front?: boolean };
-export const docMerge = (
-  id: string,
-  base: string | undefined,
-  mine: string,
-  turn?: SaveTurn,
-  prefer?: "mine",
-): Promise<Woven | Clashing | null> => invoke("doc_merge", { id, base, mine, prefer, turn });
-export const docBack = (id: string, turn?: SaveTurn): Promise<Doc> =>
-  invoke("doc_back", { id, turn });
-export const docBackable = (id: string): Promise<boolean> => invoke("doc_backable", { id });
-export const folderFile = (id: string, parent?: string, before?: string): Promise<void> =>
-  invoke("folder_file", { id, parent, before });
-
-export const keepFile = (at: string, bytes: number[]): Promise<void> =>
-  invoke("keep_file", { at, bytes });
-export const pagePdf = (html: string, paper: string, secret?: boolean): Promise<number[]> =>
-  invoke("page_pdf", { html, paper, secret });
 
 export interface SealTold {
   on: boolean;
@@ -1114,12 +1005,6 @@ export interface Heard {
 
 export const sealingHeard = (): Promise<Heard[]> => invoke("sealing_heard");
 export const sealingPhrase = (said: string): Promise<void> => invoke("sealing_phrase", { said });
-export const docWord = (
-  bodies: string[],
-  at: string,
-  dateline?: Dateline,
-  drawings: readonly { source: string; png: string }[] = [],
-): Promise<void> => invoke("doc_word", { bodies, at, dateline: dateline ?? null, drawings });
 
 export const parted = (): Promise<void> => invoke("parted");
 export const partingWaits = (shown: boolean): Promise<void> => invoke("parting_waits", { shown });
@@ -1127,88 +1012,12 @@ export const partingStays = (): Promise<void> => invoke("parting_stays");
 export const keptForTheEnd = (round: number): Promise<void> =>
   invoke("kept_for_the_end", { round });
 
-export const docAway = (id: string, away: boolean): Promise<void> =>
-  invoke("doc_away", { id, away });
-export const folderAway = (id: string, away: boolean): Promise<void> =>
-  invoke("folder_away", { id, away });
-export const docLock = (id: string, shut: boolean): Promise<void> =>
-  invoke("doc_lock", { id, shut });
-export const docUnflag = (id: string): Promise<void> => invoke("doc_unflag", { id });
-export const docKeepCompacted = (id: string): Promise<void> => invoke("doc_keep_compacted", { id });
-export const docCompactedLast = (id: string): Promise<boolean> =>
-  invoke("doc_compacted_last", { id });
-
-export const docCopy = (id: string): Promise<Doc> => invoke("doc_copy", { id });
-
-export interface Taken {
-  files: number;
-  missed: number;
-  left: number;
-}
-
-export const docExport = (id: string, into: string): Promise<Taken> =>
-  invoke("doc_export", { id, into });
-
 export interface Afoot {
   stage: "packing" | "landing";
   far: number;
   done: number;
   whole: number;
 }
-
-export interface Packed {
-  docs: number;
-  pages: number;
-  folders: number;
-  files: number;
-  missed: number;
-  left: number;
-}
-
-export interface Unpacked {
-  docs: number;
-  pages: number;
-  folders: number;
-  joined: number;
-  files: number;
-  missed: number;
-  print?: string;
-  name?: string;
-  broken: boolean;
-}
-
-export type ParcelAnswer = "mine" | "theirs";
-
-export const spelled = (said: string): Promise<string> => invoke("spelled", { said });
-export const docsPack = (which: string[], into: string, number?: string): Promise<Packed> =>
-  invoke("docs_pack", { which, into, number });
-export const docsUnpack = (
-  from: string,
-  number?: string,
-  answer?: ParcelAnswer,
-): Promise<Unpacked> => invoke("docs_unpack", { from, number, answer });
-export const docFromHtml = (html: string): Promise<string> => invoke("doc_from_html", { html });
-
-export const docFromText = (text: string): Promise<string | null> =>
-  invoke("doc_from_text", { text });
-
-export type Left = { missed: number; notes: number };
-
-export type Arrived = Doc & Left;
-
-export const docImport = (from: string, folder?: string): Promise<Arrived> =>
-  invoke("doc_import", { from, folder });
-
-/// `existing`: «New document» in Codex or Gemini opens its one rules file instead; a caller that writes over what it gets never asks.
-export const docNew = (folder?: string, pageOf?: string, existing?: boolean): Promise<Doc> =>
-  invoke("doc_new", existing ? { folder, pageOf, existing } : { folder, pageOf });
-export const docOrder = (id: string, body: string): Promise<boolean> =>
-  invoke("doc_order", { id, body });
-export const docPage = (id: string, pageOf?: string): Promise<void> =>
-  invoke("doc_page", { id, pageOf });
-export const docDrop = (id: string): Promise<void> => invoke("doc_drop", { id });
-export const docAdopt = (file: string): Promise<Doc> => invoke("doc_adopt", { file });
-export const docLetGo = (file: string): Promise<void> => invoke("doc_let_go", { file });
 
 export const icons = (): Promise<string[]> => invoke("icons");
 export const families = (): Promise<[string, number][]> => invoke("families");
