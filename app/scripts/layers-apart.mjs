@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 // A count only goes down: a file that drops a call lowers it here, so it never climbs back unseen.
 const CALLS_LEFT_OUTSIDE_API = {
-  "admitting.ts": 11,
   "agentDocs.ts": 8,
   "agentDrafts.ts": 3,
   "agentHistory.ts": 1,
@@ -14,7 +13,7 @@ const CALLS_LEFT_OUTSIDE_API = {
   "brainsty.ts": 3,
   "chime.ts": 1,
   "citing.ts": 5,
-  "core.ts": 141,
+  "core.ts": 85,
   "finishing.ts": 3,
   "guide/calls.ts": 8,
   "hookMeter.ts": 2,
