@@ -11,6 +11,7 @@ use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
 
 use crate::plugin_bridge::Approved;
+use crate::plugin_frame::Live;
 use crate::{Session, held};
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -120,12 +121,21 @@ pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
 
 #[tauri::command(async)]
 pub fn plugins_open(
+    app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, Approved>,
 ) -> Vec<Opened> {
+    use tauri::Manager;
     let cache = held(&session).paths.cache().to_path_buf();
     let all = listed(&cache);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
+    // The frames serve only the packages just checked, and none of a plugin no longer open.
+    if let Some(live) = app.try_state::<Live>() {
+        live.keep(
+            all.iter()
+                .map(|(record, _)| (record.id.clone(), cache.join(PACKAGES).join(&record.id))),
+        );
+    }
     all.into_iter().map(|(_, one)| one).collect()
 }
 
