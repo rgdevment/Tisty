@@ -23,6 +23,7 @@ mod each;
 mod ended;
 mod filed_said;
 mod gists;
+mod guards;
 mod guide;
 mod handed;
 mod handing;
@@ -444,10 +445,9 @@ fn written_or_read(
     args: Value,
     taken: Option<&Takes>,
 ) -> Result<Value, Refused> {
-    if let Some(proposed) = agents_kept::proposed_or_left(paths, name, &args)? {
-        return Ok(proposed);
+    if let Some(said) = guards::ruled(paths, name, &args)? {
+        return Ok(said);
     }
-    diary::left_alone(paths, name, &args)?;
     match papers::task_pages::page_written(name, &args) {
         Some(file) => {
             let bears =
