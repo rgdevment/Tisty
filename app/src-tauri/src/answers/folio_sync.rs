@@ -183,12 +183,30 @@ pub(super) fn before_upload(
                 now,
                 ..Admission::default()
             };
-            let admitted = Folio::new(door, home).admit(&asked);
-            Some(admitted.map_err(|stopped| said(&stopped))?)
+            match Folio::new(door, home).admit(&asked) {
+                Ok(pass) => Some(pass),
+                Err(Stopped::Gated(Refused::UploadsOff)) => {
+                    return brought_while_halted(door, home, was, now);
+                }
+                Err(stopped) => return Err(said(&stopped)),
+            }
         }
     };
     let ahead = ahead_of_folio(door, home, was, unchanged, now)?;
     Ok((ahead, pass))
+}
+
+// Nothing goes up while Folio holds uploads, yet what another sent still comes in.
+fn brought_while_halted(
+    door: &dyn Door,
+    home: &std::path::Path,
+    was: &Remembered,
+    now: u64,
+) -> Answer<(Ahead, Option<Pass>)> {
+    match ahead_of_folio(door, home, was, true, now)? {
+        ahead @ (Ahead::Newer | Ahead::Gone) => Ok((ahead, None)),
+        _ => Err(Refusal::of("folioUploadsOff")),
+    }
 }
 
 fn ahead_of_folio(

@@ -1837,3 +1837,143 @@ fn an_unknown_document_is_refused_before_folio_is_asked_for_a_host() {
     assert_eq!(card.unwrap_err().code, "noSuchDoc");
     assert!(asked.is_empty(), "{asked:?}");
 }
+
+fn halted_home() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    keep_limits(
+        home.path(),
+        &FolioLimits {
+            uploads_halted_until: Some(1000),
+            ..without_limits()
+        },
+    );
+    home
+}
+
+#[test]
+fn halted_uploads_still_bring_what_another_sent_with_no_pass_and_no_press() {
+    let home = halted_home();
+    let was = remembered(Some("key"), None);
+
+    let (ahead, pass) = asked_before_upload(
+        &latest_is(r#"{"version":3}"#),
+        home.path(),
+        &was,
+        false,
+        100,
+    )
+    .unwrap();
+
+    assert_eq!(ahead, Ahead::Newer);
+    assert!(pass.is_none());
+    assert!(!home.path().join("folio-sync-presses.json").exists());
+}
+
+#[test]
+fn halted_uploads_with_nothing_newer_say_uploads_are_off() {
+    let home = halted_home();
+    let was = remembered(Some("key"), None);
+
+    let refused = asked_before_upload(
+        &latest_is(r#"{"version":2}"#),
+        home.path(),
+        &was,
+        false,
+        100,
+    )
+    .unwrap_err();
+
+    assert_eq!(refused.code, "folioUploadsOff");
+    assert!(!home.path().join("folio-sync-presses.json").exists());
+}
+
+fn files_over_the_limit() -> Vec<u8> {
+    let manifest = br#"{"parts":[{"name":"a","sealed_size":200,"open_size":200}]}"#;
+    let mut envelope = b"TENV".to_vec();
+    envelope.extend_from_slice(&(manifest.len() as u32).to_be_bytes());
+    envelope.extend_from_slice(manifest);
+    envelope
+}
+
+fn home_with_small_files() -> tempfile::TempDir {
+    let home = tempfile::tempdir().unwrap();
+    keep_limits(
+        home.path(),
+        &FolioLimits {
+            files_bytes_at_most: Some(100),
+            ..without_limits()
+        },
+    );
+    home
+}
+
+#[test]
+fn files_of_a_shared_document_over_the_limit_are_not_weighed_when_folio_does_not_want_them() {
+    let home = home_with_small_files();
+    let folio = FakeFolio::default();
+    folio
+        .answers
+        .borrow_mut()
+        .push_back((200, r#"{"stored":true,"version":3}"#));
+
+    delivered(
+        &folio,
+        home.path(),
+        None,
+        &kept_in(&Kept::default()),
+        &sealed_for(Some(files_over_the_limit())),
+        &BTreeMap::new(),
+        1,
+    )
+    .unwrap();
+
+    let asked = folio.asked.borrow();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].0, "/docs/Ab3xK9pQ");
+}
+
+#[test]
+fn files_of_a_shared_document_over_the_limit_are_refused_when_folio_wants_them() {
+    let home = home_with_small_files();
+    let folio = FakeFolio::default();
+    folio
+        .answers
+        .borrow_mut()
+        .push_back((200, r#"{"stored":true,"version":3,"filesWanted":true}"#));
+
+    let told = delivered(
+        &folio,
+        home.path(),
+        None,
+        &kept_in(&Kept::default()),
+        &sealed_for(Some(files_over_the_limit())),
+        &BTreeMap::new(),
+        1,
+    )
+    .unwrap_err();
+
+    assert_eq!(told.code, "folioTooBig");
+    let asked = folio.asked.borrow();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].0, "/docs/Ab3xK9pQ");
+}
+
+#[test]
+fn files_of_a_new_document_over_the_limit_are_refused_before_any_request() {
+    let home = home_with_small_files();
+    let folio = FakeFolio::default();
+
+    let told = delivered(
+        &folio,
+        home.path(),
+        None,
+        &kept_in(&Kept::default()),
+        &sealed_for(Some(files_over_the_limit())),
+        &starts(),
+        1,
+    )
+    .unwrap_err();
+
+    assert_eq!(told.code, "folioTooBig");
+    assert!(folio.asked.borrow().is_empty());
+}

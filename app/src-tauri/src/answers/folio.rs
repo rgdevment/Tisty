@@ -887,9 +887,15 @@ pub(super) fn delivered(
 ) -> Answer<()> {
     let Sending { folio, pass } = *sending;
     let going_out = cited_first(sealed);
+    // Folio asks again only for files it does not hold, so those of a document already shared are weighed when asked.
     for going in &going_out {
+        let new_files = going
+            .sealed
+            .files
+            .as_deref()
+            .filter(|_| starts.contains_key(&going.id));
         folio
-            .fits(pass, &going.sealed.main, going.sealed.files.as_deref())
+            .fits(pass, &going.sealed.main, new_files)
             .map_err(|stopped| said(&stopped))?;
     }
     for going in going_out {
