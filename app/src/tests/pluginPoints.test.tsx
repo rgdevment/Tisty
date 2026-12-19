@@ -82,6 +82,26 @@ describe("PluginHost", () => {
     expect(container.firstElementChild?.hasAttribute("hidden")).toBe(true);
   });
 
+  it("mounts a hidden frame for a plugin that only hears events, and not for one that hears through its views", async () => {
+    const hearing = (id: string, views: boolean): OpenPlugin => ({
+      id,
+      name: `Name ${id}`,
+      contributes: { ...contributes(id), commands: [] },
+      granted: views ? ["ui.views", "events.hear"] : ["events.hear"],
+      hears: ["tasks"],
+    });
+    const deaf = plugin("deaf-plugin", ["events.hear"]);
+    render(
+      <PluginHost
+        load={() =>
+          Promise.resolve([hearing("ears-only", false), hearing("with-view", true), deaf])
+        }
+      />,
+    );
+    await waitFor(() => expect(mounted).toHaveLength(1));
+    expect(srcs()).toEqual(["http://tisty-plugin.localhost/ears-only/index.html"]);
+  });
+
   it("does not mount a frame for a plugin whose commands are not granted", async () => {
     const load = vi.fn().mockResolvedValue([plugin("no-grant", [])]);
     render(<PluginHost load={load} />);

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { OpenAsked, OpenPlugin } from "tisty-api";
 import { pluginsOpen } from "../api/plugins";
 import { BridgeRefusal } from "./bridge";
+import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner } from "./host";
@@ -11,6 +12,13 @@ import { type Found, opens, setOpener } from "./opening";
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
   readonly onOpen?: (asked: OpenAsked) => Found | undefined;
+}
+
+// A plugin's main page runs out of sight when it answers commands, or when it hears events and has no view
+// to hear them in: one with views hears through the views the person has open.
+export function inTheBack(plugin: OpenPlugin): boolean {
+  const { commands, views } = offered(plugin);
+  return commands.length > 0 || (kindsOf(plugin.hears).size > 0 && views.length === 0);
 }
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.
@@ -57,7 +65,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
         if (!live || !keep.current) return;
         setOpen(plugins);
         for (const plugin of plugins) {
-          if (offered(plugin).commands.length === 0) continue;
+          if (!inTheBack(plugin)) continue;
           frames.set(
             plugin.id,
             mountPlugin(
