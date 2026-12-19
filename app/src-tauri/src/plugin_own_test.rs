@@ -341,3 +341,44 @@ fn a_call_is_read_into_what_it_asks() {
         Ok(Asked::Keys)
     );
 }
+
+#[test]
+fn a_removed_plugin_leaves_an_empty_store_to_the_next_with_its_id() {
+    let (_tmp, paths) = room();
+    call(
+        &paths,
+        &keeper(),
+        Method::StoreSet,
+        json!({"key": "token", "value": "old"}),
+    )
+    .unwrap();
+
+    forget(paths.cache(), "kanban-board").unwrap();
+    forget(paths.cache(), "kanban-board").unwrap();
+
+    assert_eq!(
+        call(&paths, &keeper(), Method::StoreKeys, json!({})),
+        Ok(json!([]))
+    );
+    assert!(!file(paths.cache(), "kanban-board").exists());
+}
+
+#[test]
+fn forgetting_one_plugin_keeps_the_others_store() {
+    let (_tmp, paths) = room();
+    let other = holding("calendar-view", &["store.own"]);
+    call(
+        &paths,
+        &other,
+        Method::StoreSet,
+        json!({"key": "kept", "value": 1}),
+    )
+    .unwrap();
+
+    forget(paths.cache(), "kanban-board").unwrap();
+
+    assert_eq!(
+        call(&paths, &other, Method::StoreGet, json!({"key": "kept"})),
+        Ok(json!(1))
+    );
+}

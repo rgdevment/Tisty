@@ -47,6 +47,17 @@ pub fn file(cache: &Path, id: &str) -> PathBuf {
     cache.join(STORE).join(format!("{id}.json"))
 }
 
+// A removed plugin takes its store with it: another plugin given the same id later must find it empty.
+// Settings calls it from the removal of a plugin.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn forget(cache: &Path, id: &str) -> std::io::Result<()> {
+    let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    match std::fs::remove_file(file(cache, id)) {
+        Err(why) if why.kind() != std::io::ErrorKind::NotFound => Err(why),
+        _ => Ok(()),
+    }
+}
+
 fn read(at: &Path) -> Own {
     std::fs::read(at)
         .map(|bytes| Own::read(&bytes))
