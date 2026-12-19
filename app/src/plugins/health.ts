@@ -60,6 +60,11 @@ export function counted(
   return fault;
 }
 
+// Only a reply the plugin sent, even one that says no, shows it is there; a refusal Tisty made before sending shows nothing.
+export function answered(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === "failed";
+}
+
 // What a call of Tisty's to a plugin found: silence and garbage count, any answer at all shows it is there.
 export function faultOf(error: unknown): Fault | undefined {
   const code = (error as { code?: unknown } | null)?.code;

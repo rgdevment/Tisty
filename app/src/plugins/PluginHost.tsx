@@ -3,7 +3,7 @@ import type { OpenAsked, OpenPlugin } from "tisty-api";
 import { pluginsOpen } from "../api/plugins";
 import { BridgeRefusal } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
-import { failed, faultOf, worked } from "./health";
+import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner } from "./host";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
@@ -45,7 +45,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
           (error: unknown) => {
             const fault = faultOf(error);
             if (fault) void failed(plugin, fault);
-            else if (!frame.bridge.stopped) worked(plugin);
+            else if (answered(error)) worked(plugin);
             throw error;
           },
         )

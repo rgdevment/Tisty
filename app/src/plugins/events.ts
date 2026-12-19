@@ -1,5 +1,5 @@
 import type { Bridge, Fault, Grant } from "./bridge";
-import { counted, failed, PING_WITHIN_MS, worked } from "./health";
+import { answered, counted, failed, PING_WITHIN_MS, worked } from "./health";
 
 export const EVENT_KINDS = ["tasks", "docs", "links", "sync"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
@@ -85,7 +85,7 @@ export function openHall(
         (error: unknown) => {
           const fault = counted(bridge, error, asked, timeoutMs);
           if (fault) ward.failed(plugin, fault);
-          else if (!bridge.stopped && bridge.heard) ward.worked(plugin);
+          else if (answered(error)) ward.worked(plugin);
         },
       )
       .finally(() => {
