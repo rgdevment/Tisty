@@ -291,7 +291,7 @@ fn a_write_leaves_no_temporary_file_beside_the_store() {
     )
     .unwrap();
 
-    let names: Vec<String> = std::fs::read_dir(&paths.private().join(STORE))
+    let names: Vec<String> = std::fs::read_dir(paths.private().join(STORE))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
