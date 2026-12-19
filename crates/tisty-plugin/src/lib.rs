@@ -1,6 +1,7 @@
 pub mod api;
 pub mod archive;
 pub mod bridge;
+pub mod bundled;
 pub mod contributes;
 pub mod guide;
 pub mod health;
@@ -11,6 +12,7 @@ pub mod permission;
 pub mod record;
 pub mod safe;
 pub mod share;
+pub mod targets;
 pub mod theme;
 pub mod trust;
 pub mod untouchable;
@@ -77,6 +79,12 @@ pub enum Refusal {
     Unfitting { id: String, field: &'static str },
     #[error("the host {0:?} is not a plain lowercase name, or it is repeated")]
     BadHost(String),
+    #[error(
+        "the file outside Tisty {0:?} is no pattern Tisty takes, names a file no plugin reaches, or is repeated"
+    )]
+    BadTarget(String),
+    #[error("the plugin names more than {0} files outside Tisty")]
+    TooManyTargets(usize),
     #[error("{0} is asked for twice")]
     Repeated(String),
     #[error("the theme sets no token")]
