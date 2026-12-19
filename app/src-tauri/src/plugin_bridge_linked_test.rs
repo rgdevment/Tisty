@@ -188,6 +188,52 @@ fn the_list_with_exactly_two_thousand_files_is_not_crowded() {
 }
 
 #[test]
+fn the_list_counts_only_the_files_the_patterns_allow() {
+    let home = tempfile::tempdir().unwrap();
+    for n in 0..MOST_FILES + 100 {
+        put(
+            home.path(),
+            &format!(".claude/projects/p1/{n:05}.jsonl"),
+            b"x",
+        );
+    }
+    put(home.path(), ".claude/projects/p1/memory/m.md", b"m");
+    let only_memory = vec!["{home}/.claude/projects/*/memory/**".to_owned()];
+
+    let found = bases(home.path(), |bases| listed(&only_memory, bases, &|| false));
+
+    assert_eq!(paths(&found), ["{home}/.claude/projects/p1/memory/m.md"]);
+    assert!(!found.crowded);
+}
+
+#[test]
+fn the_list_lists_a_file_reached_by_two_overlapping_patterns_once() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"a");
+    put(home.path(), ".claude/skills/b/c.md", b"c");
+    let config = home.path().join(".claude");
+    let env = |name: &str| (name == "CLAUDE_CONFIG_DIR").then(|| config.clone());
+    let both = vec![
+        SKILLS.to_owned(),
+        "{env:CLAUDE_CONFIG_DIR}/skills/**".to_owned(),
+    ];
+
+    let found = listed(
+        &both,
+        &Bases {
+            home: Some(home.path()),
+            wsl: &[],
+            env: &env,
+            case: Case::Kept,
+        },
+        &|| false,
+    );
+
+    assert_eq!(found.files.len(), 2);
+    assert!(!found.crowded);
+}
+
+#[test]
 fn the_list_does_not_go_deeper_than_eight_folders() {
     let home = tempfile::tempdir().unwrap();
     put(home.path(), ".claude/skills/1/2/3/4/5/6/7/ok.md", b"x");

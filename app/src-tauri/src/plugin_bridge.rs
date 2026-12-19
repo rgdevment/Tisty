@@ -52,6 +52,17 @@ impl Approved {
         true
     }
 
+    // Only a plugin already open takes the new record: approving never opens one.
+    pub fn renew(&self, record: Installed) {
+        if record.standing(SERVED) != Standing::Ready {
+            return;
+        }
+        let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(kept) = open.get_mut(&record.id) {
+            *kept = record;
+        }
+    }
+
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -371,6 +382,8 @@ pub enum Planned {
     Network(Drawn),
     Card(Sight, String),
     Distros,
+    LinkedList(Vec<String>),
+    LinkedRead(Vec<String>, String),
 }
 
 #[cfg(test)]
@@ -493,6 +506,14 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
+        Method::LinkedList | Method::LinkedRead if !holds(record, method.permission()) => {
+            Err(Refused::Denied)
+        }
+        Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
+        Method::LinkedRead => {
+            let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
+            Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
+        }
         Method::WslList => match holds(record, method.permission()) {
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
@@ -560,6 +581,16 @@ fn finished(
             json(&card)
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
+        Planned::LinkedList(approved) => {
+            json(&crate::plugin_bridge_linked::with_bases_here(|bases| {
+                crate::plugin_bridge_linked::listed(&approved, bases, stopped)
+            }))
+        }
+        Planned::LinkedRead(approved, path) => {
+            json(&crate::plugin_bridge_linked::with_bases_here(|bases| {
+                crate::plugin_bridge_linked::read(&approved, &path, bases)
+            })?)
+        }
     }
 }
 

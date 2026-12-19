@@ -35,6 +35,26 @@ describe("reads", () => {
     expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");
   });
 
+  it("asks linked.read for the list and the read of the files outside Tisty", () => {
+    expect(READS["linked.list"]).toBe("linked.read");
+    expect(READS["linked.read"]).toBe("linked.read");
+    const methods = reads("kanban-board");
+    expect(methods["linked.list"].permission).toBe("linked.read");
+    expect(methods["linked.read"].permission).toBe("linked.read");
+  });
+
+  it.each(["unapproved", "missing", "too-big"])(
+    "turns a linked %s rejection into its refusal, never a failure",
+    async (code) => {
+      call.mockRejectedValue(code);
+      const error = await reads("p")
+        ["linked.read"].run({ path: "x" })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BridgeRefusal);
+      expect((error as BridgeRefusal).code).toBe(code);
+    },
+  );
+
   it("forwards the plugin, the name and the args, and returns the answer", async () => {
     call.mockResolvedValue([{ id: "1" }]);
     const methods = reads("kanban-board");

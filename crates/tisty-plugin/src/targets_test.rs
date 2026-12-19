@@ -829,3 +829,47 @@ fn a_spelled_file_goes_back_to_the_same_path() {
         assert_eq!(back, at);
     }
 }
+
+fn holds(patterns: &[&str], rest: &str) -> bool {
+    with_bases(&[], |bases| {
+        may_hold(&said(patterns), &root("home").join(rest), bases)
+    })
+}
+
+const MEMORY: &str = "{home}/.claude/projects/*/memory/**";
+
+#[test]
+fn a_folder_on_the_way_to_a_pattern_may_hold_its_files() {
+    assert!(holds(&[MEMORY], ".claude"));
+    assert!(holds(&[MEMORY], ".claude/projects"));
+    assert!(holds(&[MEMORY], ".claude/projects/p1"));
+    assert!(holds(&[MEMORY], ".claude/projects/p1/memory"));
+    assert!(holds(&[MEMORY], ".claude/projects/p1/memory/deep/er"));
+}
+
+#[test]
+fn a_folder_off_the_way_of_a_pattern_may_not_hold_its_files() {
+    assert!(!holds(&[MEMORY], ".claude/projects/p1/subagents"));
+    assert!(!holds(&[MEMORY], ".claude/agents"));
+}
+
+#[test]
+fn a_literal_pattern_holds_its_folder_and_nothing_below_it() {
+    assert!(holds(&["{home}/.claude/CLAUDE.md"], ".claude"));
+    assert!(!holds(&["{home}/.claude/CLAUDE.md"], ".claude/x"));
+}
+
+#[test]
+fn a_folder_outside_every_root_or_under_a_denied_one_holds_nothing() {
+    assert!(!holds(&[MEMORY], "other"));
+    assert!(!holds(&[MEMORY], ".ssh"));
+    assert!(!holds(&["{home}/.claude/skills/**"], ".claude/skills/.ssh"));
+    let away = std::env::temp_dir().join("tisty-elsewhere");
+    let outside = with_bases(&[], |bases| may_hold(&said(&[MEMORY]), &away, bases));
+    assert!(!outside);
+}
+
+#[test]
+fn a_folder_holds_nothing_when_no_pattern_is_approved() {
+    assert!(!holds(&[], ".claude"));
+}

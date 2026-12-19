@@ -234,6 +234,31 @@ pub fn starts(patterns: &[String], bases: &Bases<'_>) -> Vec<(PathBuf, PathBuf)>
         .collect()
 }
 
+// Whether some pattern could still reach a file below this folder, so a walk never enters one it cannot use.
+pub fn may_hold(patterns: &[String], dir: &Path, bases: &Bases<'_>) -> bool {
+    patterns.iter().filter_map(|one| parse(one)).any(|pattern| {
+        roots(&pattern.base, bases).iter().any(|root| {
+            below(root, dir, bases.case).is_some_and(|rest| {
+                !rest.iter().any(|one| folder_denied(one, Case::Folded))
+                    && leads(&pattern.steps, &rest, bases.case)
+            })
+        })
+    })
+}
+
+fn leads(steps: &[Step], rest: &[String], case: Case) -> bool {
+    match (steps.split_first(), rest.split_first()) {
+        (Some((Step::Below, _)), _) => true,
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => false,
+        (Some((Step::One, steps)), Some((_, rest))) => leads(steps, rest, case),
+        (Some((Step::Name(name), steps)), Some((one, rest))) => {
+            same(name, one, case) && leads(steps, rest, case)
+        }
+    }
+}
+
 // A file as a plugin names it: from the base of the first pattern that reaches it, never by its whole path.
 pub fn spelled(patterns: &[String], at: &Path, bases: &Bases<'_>) -> Option<String> {
     if !allows(patterns, at, bases) {
