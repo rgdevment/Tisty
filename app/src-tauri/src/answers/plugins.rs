@@ -128,6 +128,8 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         | Refused::MustBeOptional(_)
         | Refused::Unfitting { .. }
         | Refused::BadHost(_)
+        | Refused::BadTarget(_)
+        | Refused::TooManyTargets(_)
         | Refused::Repeated(_)
         | Refused::EmptyTheme
         | Refused::UnknownToken(_)
@@ -337,12 +339,15 @@ fn looked_at(folder: &Path, community: bool, cache: &Path) -> (Looked, Option<Ju
     (looked, judged)
 }
 
+// A directory's attestation counts only on the explorer's road, against the index in force: here it is left
+// out, so a package withdrawn from the directory installs as a loose one, under the medium ceiling.
 fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
-    let contents = match read_folder(folder) {
+    let mut contents = match read_folder(folder) {
         Ok(Some(contents)) => contents,
         Ok(None) => return spoken("tooMuch"),
         Err(_) => return spoken("unreadable"),
     };
+    contents.remove(tisty_plugin::package::LISTING);
     let roots = Roots {
         maker: tisty_core::api::documents::guide_seal::MAKER_ROOT,
         directory: "",

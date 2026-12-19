@@ -38,15 +38,17 @@ export default function PluginAsked({ asked, places, picked, onPick, children }:
     >
       <span className="min-w-0 flex-1">
         <span className="block text-[13px]">{canOf(asked.id)}</span>
-        {reach && <span className="block text-[12px] text-faint">{reach}</span>}
+        {reach && <span className="block text-[11.5px] text-faint">{reach}</span>}
         {within && (
-          <span className="block text-[12px] text-faint">
+          <span className="block text-[11.5px] text-faint">
             {fill("pluginScopeWithin", within.name)}
           </span>
         )}
-        {gone && <span className="block text-[12px] text-urgent">{t("pluginScopeGoneShort")}</span>}
+        {gone && (
+          <span className="block text-[11.5px] text-urgent">{t("pluginScopeGoneShort")}</span>
+        )}
         {onPick && asked.chosen && choices && (
-          <label className="mt-1 flex items-center gap-2 text-[12px] text-soft">
+          <label className="mt-1 flex items-center gap-2 text-[11.5px] text-soft">
             {t(asked.chosen === "list" ? "pluginScopeList" : "pluginScopeFolder")}
             <select
               value={picked ?? ""}

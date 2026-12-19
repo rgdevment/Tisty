@@ -19,6 +19,10 @@ use crate::{Answer, Refusal, Session, afar, elsewhere, held};
 use std::collections::BTreeMap;
 
 const CACHED: &str = "addon-directory.json";
+const ROOTS: Roots<'static> = Roots {
+    maker: MAKER_ROOT,
+    directory: DIRECTORY_ROOT,
+};
 const SEEN: &str = "addon-directory-issued";
 const PATIENCE: Duration = Duration::from_secs(30);
 // A package may be tens of megabytes on a slow line: the whole download, body included, gets this long.
@@ -233,6 +237,7 @@ fn spoken(code: &'static str) -> Looked {
 fn installing(
     entry: &Entry,
     bytes: &[u8],
+    roots: Roots<'_>,
     community: bool,
     cache: &Path,
 ) -> (Looked, Option<super::plugins::Judged>) {
@@ -247,10 +252,7 @@ fn installing(
         }
     };
     let at = LookingAt {
-        roots: Roots {
-            maker: MAKER_ROOT,
-            directory: DIRECTORY_ROOT,
-        },
+        roots,
         expected: Some((&entry.id, &entry.version)),
         community,
         cache,
@@ -287,7 +289,7 @@ pub async fn directory_install(
     let (looked, judged) =
         elsewhere(
             move || match fetched(&entry.zip, entry.size, PATIENCE_FOR_A_PACKAGE) {
-                Ok(bytes) => installing(&entry, &bytes, community, &cache),
+                Ok(bytes) => installing(&entry, &bytes, ROOTS, community, &cache),
                 Err("offline") => (spoken("notDownloaded"), None),
                 Err(code) => (spoken(code), None),
             },

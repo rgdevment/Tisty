@@ -94,6 +94,44 @@ describe("the bridge answering the plugin", () => {
     expect(seen).toHaveLength(1);
   });
 
+  it("aborts the signal of a call that runs out of time, so the work behind it can stop", async () => {
+    let given: AbortSignal | undefined;
+    const run = (_: unknown, signal?: AbortSignal) => {
+      given = signal;
+      return new Promise(() => {});
+    };
+    const { call } = connect({ hang: { permission: "read", run } }, { timeoutMs: 30 });
+    expect(given).toBeUndefined();
+    expect(await call(1, "hang")).toMatchObject({ error: "timeout" });
+    expect(given?.aborted).toBe(true);
+  });
+
+  it("leaves the signal of a call that answers in time alone", async () => {
+    let given: AbortSignal | undefined;
+    const run = async (args: unknown, signal?: AbortSignal) => {
+      given = signal;
+      return args;
+    };
+    const { call } = connect({ quick: { permission: "read", run } }, { timeoutMs: 1_000 });
+    expect(await call(1, "quick", '"x"')).toMatchObject({ ok: true });
+    expect(given?.aborted).toBe(false);
+  });
+
+  it("aborts every running call when the bridge stops", async () => {
+    const signals: AbortSignal[] = [];
+    const run = (_: unknown, signal?: AbortSignal) => {
+      if (signal) signals.push(signal);
+      return new Promise(() => {});
+    };
+    const { bridge, plugin } = connect({ hang: { permission: "read", run } }, { timeoutMs: 5_000 });
+    plugin.postMessage({ kind: "call", id: 1, method: "hang" });
+    plugin.postMessage({ kind: "call", id: 2, method: "hang" });
+    for (let i = 0; i < 100 && signals.length < 2; i++) await nap(5);
+    bridge.stop();
+    expect(signals).toHaveLength(2);
+    expect(signals.every((one) => one.aborted)).toBe(true);
+  });
+
   it("answers unknown to a method nobody wired", async () => {
     const { call } = connect(echo);
     expect(await call(1, "nope")).toMatchObject({ ok: false, error: "unknown" });
@@ -141,6 +179,7 @@ describe("the bridge answering the plugin", () => {
     await nap(40);
     expect(seen).toEqual([]);
     expect(onStopped).toHaveBeenCalledTimes(1);
+    expect(onStopped).toHaveBeenCalledWith("unreadable");
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -401,7 +440,31 @@ describe("the bridge calling the plugin", () => {
     await expect(bridge.call("ping")).rejects.toMatchObject({ code: "stopped" });
     expect(bridge.stopped).toBe(true);
     expect(onStopped).toHaveBeenCalledTimes(1);
+    expect(onStopped).toHaveBeenCalledWith("unreadable");
   }, 2_000);
+
+  it("says flooded when the plugin sends past the messages it may in a second", async () => {
+    const { bridge, plugin, onStopped } = connect(echo, { mostPerSecond: 3 });
+    for (let i = 0; i < 6; i++) plugin.postMessage({ kind: "reply", id: 999 });
+    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
+    expect(bridge.stopped).toBe(true);
+    expect(onStopped).toHaveBeenCalledWith("flooded");
+  });
+
+  it("names no fault when the window lets a bridge go", () => {
+    const { bridge, onStopped } = connect(echo);
+    bridge.stop();
+    expect(onStopped).toHaveBeenCalledTimes(1);
+    expect(onStopped).toHaveBeenCalledWith(undefined);
+  });
+
+  it("counts a plugin as heard once it sends anything at all", async () => {
+    const { bridge, plugin } = connect(echo);
+    expect(bridge.heard).toBe(false);
+    plugin.postMessage("not a message of the bridge");
+    for (let i = 0; i < 100 && !bridge.heard; i++) await nap(5);
+    expect(bridge.heard).toBe(true);
+  });
 
   it("rejects with failed when the plugin answers not ok", async () => {
     const { bridge, plugin } = connect(echo);

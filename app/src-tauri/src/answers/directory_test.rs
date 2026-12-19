@@ -125,7 +125,7 @@ fn a_delivered_package_is_judged_and_held() {
     let bytes = package("kanban-board", "1.0.0");
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, true, cache.path());
+    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
 
     let card = said(&looked);
     assert_eq!(card["kind"], "card");
@@ -141,7 +141,7 @@ fn a_package_with_the_wrong_hash_is_not_delivered() {
     entry.sha256 = "0".repeat(64);
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, true, cache.path());
+    let (looked, judged) = installing(&entry, &bytes, ROOTS, true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notDelivered");
     assert!(judged.is_none());
@@ -154,7 +154,7 @@ fn a_package_of_another_size_is_not_delivered() {
     entry.size += 1;
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, true, cache.path());
+    let (looked, judged) = installing(&entry, &bytes, ROOTS, true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notDelivered");
     assert!(judged.is_none());
@@ -165,7 +165,7 @@ fn a_package_with_another_id_is_not_the_one_named() {
     let bytes = package("other-board", "1.0.0");
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, true, cache.path());
+    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notThatOne");
     assert!(judged.is_none());
@@ -176,7 +176,7 @@ fn a_package_with_another_version_is_not_the_one_named() {
     let bytes = package("kanban-board", "2.0.0");
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, true, cache.path());
+    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notThatOne");
     assert!(judged.is_none());
@@ -187,7 +187,7 @@ fn bytes_that_are_not_a_zip_are_refused_after_the_hash_holds() {
     let bytes = b"not a zip at all".to_vec();
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, true, cache.path());
+    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
 
     assert_eq!(said(&looked)["kind"], "refused");
     assert!(judged.is_none());
@@ -198,7 +198,7 @@ fn a_package_is_refused_while_community_plugins_are_off() {
     let bytes = package("kanban-board", "1.0.0");
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, false, cache.path());
+    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, false, cache.path());
 
     assert_eq!(said(&looked)["kind"], "refused");
     assert!(judged.is_none());
@@ -302,4 +302,97 @@ fn an_entry_is_official_when_its_id_is_reserved() {
 
     assert_eq!(shown["entries"][0]["official"], true);
     assert_eq!(shown["entries"][1]["official"], false);
+}
+
+fn root(n: u8) -> Root {
+    Root::from_bytes(&[n; 32])
+}
+
+const RISKY: &str = r#"{"id":"network","required":true,"hosts":["api.example.com"]}"#;
+
+fn risky_files() -> Vec<(&'static str, Vec<u8>)> {
+    let manifest = format!(
+        r#"{{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{RISKY}]}}"#
+    );
+    vec![
+        ("manifest.json", manifest.into_bytes()),
+        ("app.js", b"x".to_vec()),
+    ]
+}
+
+fn zipped_owned(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let borrowed: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (*n, b.as_slice())).collect();
+    zipped(&borrowed)
+}
+
+fn listed_by_directory() -> Vec<u8> {
+    let files = risky_files();
+    let contents = files
+        .iter()
+        .map(|(n, b)| ((*n).to_owned(), b.clone()))
+        .collect();
+    let bare = tisty_plugin::package::Package::from_contents(contents).unwrap();
+    let parsed = tisty_plugin::manifest::read(bare.manifest()).unwrap();
+    let key = ShareKey::from_bytes(&[2; 32]);
+    let at = jiff::Timestamp::from_second(1_000).unwrap();
+    let certificate = root(5).certify(&key.public(), at);
+    let seal = tisty_plugin::trust::listed(&key, &certificate, &parsed, &bare).unwrap();
+    let mut files = files;
+    files.push((
+        tisty_plugin::package::LISTING,
+        serde_json::to_vec(&seal).unwrap(),
+    ));
+    zipped_owned(&files)
+}
+
+fn installed_under(
+    bytes: &[u8],
+    directory: u8,
+) -> (Looked, Option<crate::answers::plugins::Judged>) {
+    let (maker, directory) = (root(1).person().shown(), root(directory).person().shown());
+    let cache = tempfile::tempdir().unwrap();
+    installing(
+        &entry_for(bytes),
+        bytes,
+        Roots {
+            maker: &maker,
+            directory: &directory,
+        },
+        true,
+        cache.path(),
+    )
+}
+
+#[test]
+fn a_package_listed_by_the_directory_installs_as_listed_and_may_ask_a_risky_permission() {
+    let bytes = listed_by_directory();
+
+    let (looked, judged) = installed_under(&bytes, 5);
+
+    let card = said(&looked);
+    assert_eq!(card["kind"], "card");
+    assert_eq!(card["provenance"], "listed");
+    assert_eq!(card["required"][0]["class"], "risky");
+    assert!(!card["warnedRequired"].is_null());
+    assert!(judged.is_some());
+}
+
+#[test]
+fn a_package_listed_by_another_directory_is_refused_as_a_bad_seal() {
+    let bytes = listed_by_directory();
+
+    let (looked, judged) = installed_under(&bytes, 6);
+
+    assert_eq!(said(&looked)["code"], "seal");
+    assert!(judged.is_none());
+}
+
+#[test]
+fn the_same_package_without_a_listing_is_loose_and_over_the_ceiling() {
+    let bytes = zipped_owned(&risky_files());
+
+    let (looked, judged) = installed_under(&bytes, 5);
+
+    assert_eq!(said(&looked)["code"], "overCeiling");
+    assert!(judged.is_none());
 }

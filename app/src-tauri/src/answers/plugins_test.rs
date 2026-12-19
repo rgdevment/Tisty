@@ -288,13 +288,28 @@ fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_wa
 }
 
 #[test]
-fn a_package_sealed_by_a_directory_this_tisty_does_not_know_is_a_seal_refusal() {
+fn a_folder_carrying_a_directory_attestation_is_judged_loose_and_never_above_the_medium_ceiling() {
     let (folder, _) = judged_listed(&[perm("store.own", true)]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
-    assert_eq!(said(&looked)["code"], "seal");
+    assert_eq!(said(&looked)["kind"], "card");
+    assert_eq!(said(&looked)["provenance"], "loose");
+    assert!(judged.is_some());
+}
+
+#[test]
+fn a_folder_with_a_directory_attestation_asking_a_risky_permission_is_over_the_ceiling() {
+    let (folder, _) = judged_listed(&[
+        perm("store.own", true),
+        r#"{"id":"network","required":true,"hosts":["api.example.com"]}"#.to_owned(),
+    ]);
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    assert_eq!(said(&looked)["code"], "overCeiling");
     assert!(judged.is_none());
 }
 

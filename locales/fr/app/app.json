@@ -2943,6 +2943,9 @@
   "paletteMake": "Créer",
   "paletteWindow": "Fenêtre",
   "paletteDoc": "Ce document",
+  "plugin": "Extension",
+  "palettePlugins": "Extensions",
+  "pluginNoAnswer": "{{name}} ne l'a pas fait. Réessaie dans un instant.",
   "paletteDiary": "Aujourd'hui dans le Journal",
   "paletteWhole": "Basculer entre Texte enrichi et Markdown",
   "paletteNothing": "Rien ne porte ce nom. Essaie un autre mot.",
@@ -3529,5 +3532,12 @@
   "quietBarMore": "Plus d'outils",
   "quietBarPin": "Épingler la barre d'outils",
   "quietBarUnpin": "Détacher la barre d'outils",
-  "quietBarWords": "barre outils mise en forme ruban épingler afficher"
+  "quietBarWords": "barre outils mise en forme ruban épingler afficher",
+  "communityOff": "Les extensions de la communauté sont désactivées. Activez-les dans Réglages › Extensions.",
+  "gone": "Cela n'est plus là.",
+  "invalid": "Tisty n'a pas compris cette demande.",
+  "notOffered": "L'extension ne demande pas cette autorisation.",
+  "scopeGone": "La liste ou le dossier choisi n'existe plus. Choisissez-en un autre.",
+  "scopeMissing": "Choisissez d'abord une liste ou un dossier.",
+  "unwritable": "Tisty n'a pas pu l'écrire sur le disque."
 }

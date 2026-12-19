@@ -1,14 +1,20 @@
+import type { OpenAsked } from "tisty-api";
 import { movedOnceSure } from "./agentsMoving";
 import { folderShown, inAgents } from "./agentsSync";
+import { taskOf } from "./api/tasks";
 import { chosenWidth, railed, useBreadth } from "./breadth";
 import { docAway, docFile, type Filed, folderFile } from "./core";
-import { DeskActsProvider, DeskProvider, deskOf, useDeskActsHeld } from "./desk";
+import { DeskActsProvider, DeskProvider, deskOf, seeing, useDeskActsHeld } from "./desk";
 import { deleteKey, hereChoices, NEW_DOC_KEY } from "./docMenus";
+import { PLUGINS } from "./featureFlags";
 import { useFilled, useFocused } from "./focusing";
 import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
 import { AGENTS_PLUGIN, BRAINSTY_PLUGIN } from "./officialPlugins";
+import { drawsTheBrain, useHosted } from "./plugins/host";
+import type { Found } from "./plugins/opening";
+import PluginHost from "./plugins/PluginHost";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
 import AgentsDropping from "./ui/AgentsDropping";
@@ -49,6 +55,8 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const { data, error } = held;
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
+  // While the brain plugin draws its own view, the built-in one steps aside: one Brain, not two.
+  const brainPlugged = drawsTheBrain(useHosted().plugins);
   if (!data || !shown) {
     return (
       <div className="grid h-full font-sans" style={{ gridTemplateColumns: "1fr" }}>
@@ -58,6 +66,23 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
     );
   }
   const desk = shown;
+  // A doc is named by its docs.list id or by the file its links name; Rust reads it by the first.
+  const findAsked = (asked: OpenAsked): Found | undefined => {
+    const id = asked.task;
+    if (id === undefined) {
+      const doc = desk.papers.docs.find((one) => one.id === asked.doc || one.file === asked.doc);
+      return doc && { read: ["docs.read", doc.id], open: () => desk.openDoc(doc.file) };
+    }
+    const open = () =>
+      taskOf(id).then(
+        (task) => {
+          desk.setChosen(seeing(task));
+          desk.opening(task);
+        },
+        (e: unknown) => desk.setError(saidPlainly(e)),
+      );
+    return { read: ["tasks.get", id], open };
+  };
   const {
     papers,
     chosen,
@@ -181,6 +206,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           <News />
           {AGENTS_PLUGIN && <AgentsKeeper />}
           {AGENTS_PLUGIN && <AgentsDropping />}
+          {PLUGINS && <PluginHost onOpen={findAsked} />}
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />
@@ -223,7 +249,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             onPage={(doc, pageOf) => hangIt(doc, pageOf)}
             onDiary={toDiary}
             onIdeas={toIdeas}
-            onBrainsty={BRAINSTY_PLUGIN ? openNetwork : undefined}
+            onBrainsty={BRAINSTY_PLUGIN && !brainPlugged ? openNetwork : undefined}
             onDiaryMenu={diaryMenu}
             onIdeasMenu={ideasMenu}
             onAgentsMenu={agentsMenu}

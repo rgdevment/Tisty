@@ -36,12 +36,18 @@ mod platform;
 mod plugged;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_bundled;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
 use tisty_plugin as _;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_events;
 mod plugin_frame;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_health;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_open;
 mod queued;
 mod quick_keys;
 mod reaching;
@@ -972,6 +978,14 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_forget,
         #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::plugin_cancel,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_failed,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_worked,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_open::plugins_open,
+        #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_open,
         #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_refresh,
@@ -1389,22 +1403,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
     ]
 }
 
-#[cfg(tisty_flag = "plugins")]
-fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
-        .manage(plugin_events::Hearing::default())
-        .manage(plugin_bridge::Approved::default())
-        .manage(answers::plugins::Looking::default())
-        .manage(answers::directory::Browsing::default())
-}
-
-#[cfg(not(tisty_flag = "plugins"))]
-fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
-}
-
 pub fn run() {
-    hearing(plugin_frame::served(plugged::plugged()))
+    plugin_frame::hearing(plugin_frame::served(plugged::plugged()))
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
