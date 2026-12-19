@@ -1391,22 +1391,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
     ]
 }
 
-#[cfg(tisty_flag = "plugins")]
-fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
-        .manage(plugin_events::Hearing::default())
-        .manage(plugin_bridge::Approved::default())
-        .manage(answers::plugins::Looking::default())
-        .manage(plugin_bridge::Calls::default())
-}
-
-#[cfg(not(tisty_flag = "plugins"))]
-fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
-}
-
 pub fn run() {
-    hearing(plugin_frame::served(plugged::plugged()))
+    plugged::hearing(plugin_frame::served(plugged::plugged()))
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
