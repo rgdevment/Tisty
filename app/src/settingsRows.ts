@@ -82,6 +82,7 @@ export const ROWS = {
   twins: row("storage", "twinsAre", "twinsWhat"),
   door: agents("door", "agentsTitle"),
   asks: agents("door", "agentsAsk", "agentsAskWhy"),
+  diaryReach: agents("door", "agentsDiary", "agentsDiaryWhy", ["diaryAsksTitle"]),
   hooks: agents("door", "agentsHooks", "agentsHooksWhy"),
   relay: agents("door", "relayRecordTitle", "relayRecordWhy"),
   wired: agents("wired", "wiringTitle"),

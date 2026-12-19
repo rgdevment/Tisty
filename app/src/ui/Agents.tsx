@@ -8,6 +8,7 @@ import type { KnownAgents } from "../knownAgents";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { type Shelf, settingAt, shelfOffered } from "../settingsRows";
+import AgentsDiary from "./AgentsDiary";
 import AgentsMending from "./AgentsMending";
 import AgentsRelay from "./AgentsRelay";
 import AgentsSettings from "./AgentsSettings";
@@ -121,7 +122,12 @@ export default function Agents({
         ))}
       </div>
       <div id={SHELF_PANEL} role="tabpanel" aria-labelledby={shelfTab(shelf)}>
-        {shelf === "door" && <Door {...props} />}
+        {shelf === "door" && (
+          <>
+            <Door {...props} />
+            <AgentsDiary busy={props.busy} quietly={props.quietly} fail={props.fail} />
+          </>
+        )}
         {shelf === "wired" && (
           <Connected {...props} chosen={pressed} onDoor={() => setPicked("door")} />
         )}
