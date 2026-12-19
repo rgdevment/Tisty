@@ -1,5 +1,5 @@
 use crate::manifest::Reach;
-use crate::record::Installed;
+use crate::record::{Grant, Installed};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -25,10 +25,12 @@ pub const LOCKED: &str = "docs.locked";
 // Served by the window itself, never as bridge methods.
 pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.blocks", "ui.open"];
 
+// Served outside the bridge too: the window tells a plugin the saves it may hear, and the MCP reads its guide to agents.
+pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide"];
+
 pub const NOT_YET: &[&str] = &[
     "tasks.write",
     "docs.write",
-    "events.hear",
     "store.own",
     "settings.own",
     "sync.status",
@@ -36,7 +38,6 @@ pub const NOT_YET: &[&str] = &[
     "share.folio",
     "share.provider",
     "network",
-    "mcp.guide",
     "mcp.tools",
     "linked.status",
 ];
@@ -71,19 +72,24 @@ pub enum Target<'a> {
 }
 
 // Judged on what was loaded, never on what the call said: a task read by id answers for the list it is in.
+// The list or folder the person chose wins over the reach the plugin declared.
 pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool {
-    // The diary is reached only by its own reach: no wider one, the root included, holds it.
-    let covers = |reach: &Reach| match (reach, target) {
-        (Reach::Diary, Target::Doc { diary, .. }) => diary,
-        (_, Target::Doc { diary: true, .. }) => false,
-        (Reach::Everything, _) => true,
-        (Reach::List(list), Target::Task { list: Some(at) }) => list == at,
-        (Reach::Folder(folder), Target::Doc { folders, .. }) => folders.contains(folder),
+    // The diary is reached only by its own reach: no wider one, the root included, and no place the person chose, holds it.
+    let covers = |grant: &Grant| match (&grant.within, &grant.reach, target) {
+        (_, Reach::Diary, Target::Doc { diary, .. }) => diary,
+        (_, _, Target::Doc { diary: true, .. }) => false,
+        (Some(chosen), _, Target::Task { list: Some(at) }) => chosen == at,
+        (Some(chosen), _, Target::Doc { folders, .. }) => folders.contains(chosen),
+        (Some(_), _, _) => false,
+        (None, Reach::Everything, _) => true,
+        (None, Reach::List(list), Target::Task { list: Some(at) }) => list == at,
+        (None, Reach::Folder(folder), Target::Doc { folders, .. }) => folders.contains(folder),
         _ => false,
     };
-    let granted = record.granted.iter().any(|grant| {
-        grant.id == permission && record.within_ceiling(grant) && covers(&grant.reach)
-    });
+    let granted = record
+        .granted
+        .iter()
+        .any(|grant| grant.id == permission && record.within_ceiling(grant) && covers(grant));
     let open = match target {
         Target::Doc {
             held_back: true, ..
