@@ -12,6 +12,7 @@ const ipc = vi.hoisted(() => ({
   looked: null as unknown,
   folder: null as string | null,
   places: { lists: [], folders: [] } as unknown,
+  away: [] as unknown,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -19,6 +20,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     ipc.calls.push({ cmd, args: args ?? {} });
     if (cmd === "plugins_listed") return Promise.resolve(ipc.listed);
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
+    if (cmd === "plugins_away") return Promise.resolve(ipc.away);
     if (cmd === "plugin_look") return Promise.resolve(ipc.looked);
     return Promise.resolve(null);
   },
@@ -86,6 +88,7 @@ beforeEach(() => {
   ipc.looked = null;
   ipc.folder = null;
   ipc.places = { lists: [], folders: [] };
+  ipc.away = [];
   sure = [];
   yes = true;
   asksSure((said) => {
@@ -363,5 +366,39 @@ describe("Settings > Plugins", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(called("plugin_look")).toEqual([]);
+  });
+
+  it("lists the official plugins that were removed", async () => {
+    ipc.away = [{ id: "cerebro", name: "Cerebro" }];
+
+    await mount(listing([]));
+
+    await screen.findByText(t("pluginsAway"));
+    expect(screen.getByText("Cerebro")).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("pluginRestore") })).toBeTruthy();
+  });
+
+  it("hides the removed officials list when none was removed", async () => {
+    await mount(listing([]));
+
+    expect(screen.queryByText(t("pluginsAway"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("pluginRestore") })).toBeNull();
+  });
+
+  it("installs a removed official again and says so", async () => {
+    ipc.away = [{ id: "cerebro", name: "Cerebro" }];
+    const { tell } = await mount(listing([]));
+    await screen.findByText(t("pluginsAway"));
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginRestore") }));
+
+    await waitFor(() => expect(called("plugin_restore")).toHaveLength(1));
+    expect(called("plugin_restore")[0].args).toEqual({ id: "cerebro" });
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "plugins",
+        text: fill("pluginRestored", "Cerebro"),
+      }),
+    );
   });
 });

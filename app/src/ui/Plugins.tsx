@@ -2,6 +2,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
 import {
   type Asked,
+  type Away,
   type Listed,
   type Card as Looked,
   type Places,
@@ -10,6 +11,8 @@ import {
   pluginLook,
   pluginPlaces,
   pluginRemove,
+  pluginRestore,
+  pluginsAway,
   pluginsCommunity,
   pluginsListed,
   type Row,
@@ -35,6 +38,7 @@ interface Refusal {
 
 export default function Plugins({ tell, fail }: Props) {
   const [listed, setListed] = useState<Listed | null>(null);
+  const [away, setAway] = useState<Away[]>([]);
   const [places, setPlaces] = useState<Places | null>(null);
   const [card, setCard] = useState<Looked | null>(null);
   const [refused, setRefused] = useState<Refusal | null>(null);
@@ -48,6 +52,9 @@ export default function Plugins({ tell, fail }: Props) {
     pluginPlaces()
       .then(setPlaces)
       .catch(() => {});
+    pluginsAway()
+      .then((all) => setAway(all ?? []))
+      .catch(() => setAway([]));
   }, [fail]);
   useEffect(look, [look]);
 
@@ -165,6 +172,32 @@ export default function Plugins({ tell, fail }: Props) {
             />
           ))}
         </ul>
+        {away.length > 0 && (
+          <>
+            <h4 className="mt-4 text-[11.5px] font-semibold text-soft">{t("pluginsAway")}</h4>
+            <ul>
+              {away.map((one) => (
+                <li
+                  key={one.id}
+                  data-away={one.id}
+                  className="mt-2 flex items-center gap-3 rounded-[10px] border border-hair px-3 py-2"
+                >
+                  <span className="min-w-0 flex-1 text-[13px]">{one.name}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      doing("plugins", pluginRestore(one.id), fill("pluginRestored", one.name))
+                    }
+                    disabled={working}
+                    className={mild}
+                  >
+                    {t("pluginRestore")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Card>
     </>
   );
