@@ -113,6 +113,8 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         | Refused::MustBeOptional(_)
         | Refused::Unfitting { .. }
         | Refused::BadHost(_)
+        | Refused::BadTarget(_)
+        | Refused::TooManyTargets(_)
         | Refused::Repeated(_)
         | Refused::EmptyTheme
         | Refused::UnknownToken(_)
