@@ -25,6 +25,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
+        linked: Vec::new(),
     }
 }
 
@@ -458,6 +459,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::StoreSet,
         Method::StoreDelete,
         Method::StoreKeys,
+        Method::WslList,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -500,6 +502,33 @@ fn a_grant_above_what_its_provenance_allows_is_not_held() {
     assert!(holds(&one, "store.own"));
     assert!(!holds(&one, "sync.linked"));
     assert!(!holds(&one, "not.a.permission"));
+}
+
+#[test]
+fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
+    assert_eq!(Method::named("platform.wsl.list"), Some(Method::WslList));
+    assert!(METHODS.iter().any(|(name, _)| *name == "platform.wsl.list"));
+    assert_eq!(Method::WslList.permission(), "platform.wsl");
+}
+
+#[test]
+fn a_permission_is_held_when_granted_within_the_ceiling() {
+    let mut one = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    one.provenance = Provenance::Reviewed;
+    assert!(holds(&one, "platform.wsl"));
+}
+
+#[test]
+fn a_permission_not_granted_is_not_held() {
+    let one = holding(vec![grant("tasks.read", Reach::Everything)]);
+    assert!(!holds(&one, "platform.wsl"));
+    assert!(!holds(&holding(Vec::new()), "platform.wsl"));
+}
+
+#[test]
+fn a_permission_granted_above_the_ceiling_is_not_held() {
+    let one = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    assert!(!holds(&one, "platform.wsl"));
 }
 
 #[test]

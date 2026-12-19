@@ -12,6 +12,7 @@ export const READS = {
   "docs.read": "docs.read",
   "links.network": "links.read",
   "links.card": "links.read",
+  "platform.wsl.list": "platform.wsl",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.

@@ -11,7 +11,7 @@ use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{Method, Target, reaches, unlocks};
+use tisty_plugin::bridge::{Method, Target, holds, reaches, unlocks};
 use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
@@ -369,6 +369,7 @@ pub enum Planned {
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
+    Distros,
 }
 
 #[cfg(test)]
@@ -495,6 +496,10 @@ fn planned(
             let asked = crate::plugin_own::asked(record, method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
+        Method::WslList => match holds(record, method.permission()) {
+            true => Ok(Planned::Distros),
+            false => Err(Refused::Denied),
+        },
     }
 }
 
@@ -562,6 +567,7 @@ fn finished(
             let paths = brain.ok_or(Refused::Failed)?;
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
+        Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
     }
 }
 

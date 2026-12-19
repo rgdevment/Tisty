@@ -31,6 +31,7 @@ fn holding(id: &str, permissions: &[&str]) -> Installed {
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
+        linked: Vec::new(),
     }
 }
 
@@ -403,4 +404,15 @@ fn the_store_lives_outside_the_cache_a_restore_empties() {
     );
     assert!(file(&paths.private(), "kanban-board").starts_with(paths.private()));
     assert!(!file(&paths.private(), "kanban-board").starts_with(paths.cache()));
+}
+
+#[test]
+fn the_store_is_where_leaving_this_computer_sweeps() {
+    let (_dir, paths) = room();
+
+    assert_eq!(
+        super::file(&paths.private(), "kanban-board").parent(),
+        Some(paths.plugin_stores().as_path())
+    );
+    assert!(paths.swept_on_leaving().contains(&paths.plugin_stores()));
 }

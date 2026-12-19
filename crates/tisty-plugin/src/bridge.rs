@@ -13,6 +13,7 @@ pub enum Method {
     StoreSet,
     StoreDelete,
     StoreKeys,
+    WslList,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -26,6 +27,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
     ("store.keys", Method::StoreKeys),
+    ("platform.wsl.list", Method::WslList),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -65,6 +67,7 @@ impl Method {
             Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
                 crate::own::PERMISSION
             }
+            Self::WslList => "platform.wsl",
         }
     }
 }
