@@ -45,6 +45,8 @@ use tisty_plugin as _;
 mod plugin_events;
 mod plugin_frame;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_health;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_open;
 mod queued;
 mod quick_keys;
@@ -978,6 +980,10 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_cancel,
         #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_failed,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_worked,
+        #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
@@ -1392,7 +1398,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
 }
 
 pub fn run() {
-    plugged::hearing(plugin_frame::served(plugged::plugged()))
+    plugin_frame::hearing(plugin_frame::served(plugged::plugged()))
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
