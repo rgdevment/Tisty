@@ -120,6 +120,10 @@ pub fn mark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
     let _alone = SETTLING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
+    marked(cache, id)
+}
+
+fn marked(cache: &Path, id: &str) -> std::io::Result<()> {
     std::fs::create_dir_all(cache.join(REMOVED))?;
     std::fs::write(removed_at(cache, id), b"")
 }
@@ -160,7 +164,15 @@ pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, Str
     }
     unmark_removed(cache, id).map_err(|why| why.to_string())?;
     let makers = bundled::makers(MAKER_ROOT);
-    settle_one(&resources.join(CARRIED), cache, id, &makers)
+    let settled = settle_one(&resources.join(CARRIED), cache, id, &makers);
+    // A copy that would not lay down leaves it as it was: still away, and offered again.
+    if !matches!(
+        settled,
+        Ok(Settled::Installed(_) | Settled::Updated(_) | Settled::Current)
+    ) {
+        let _ = marked(cache, id);
+    }
+    settled
 }
 
 // Each official the installer carries: installed once, kept up to date, never back after the person removed it.

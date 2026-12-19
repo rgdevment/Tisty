@@ -366,3 +366,16 @@ fn clearing_the_mark_of_an_id_never_marked_is_fine() {
     assert!(unmark_removed(cache.path(), "cerebro").is_ok());
     assert!(unmark_removed(cache.path(), "cerebro").is_ok());
 }
+
+#[test]
+fn a_restore_whose_copy_will_not_lay_down_keeps_the_official_away() {
+    let carried = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(carried.path().join("cerebro")).unwrap();
+    std::fs::write(carried.path().join("cerebro").join("app.js"), b"x").unwrap();
+    let resources = resources_with(carried.path().to_path_buf());
+    let cache = tempfile::tempdir().unwrap();
+    mark_removed(cache.path(), "cerebro").unwrap();
+
+    assert!(restored(&resources, cache.path(), "cerebro").is_err());
+    assert!(cache.path().join(REMOVED).join("cerebro").exists());
+}
