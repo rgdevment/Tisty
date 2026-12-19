@@ -37,10 +37,36 @@ pub fn marks(cache: &Path) -> Marks {
 fn marked(cache: &Path, id: &str, fault: Fault) -> std::io::Result<()> {
     let mut all = marks(cache);
     all.stop(id, fault);
+    kept(cache, &all)
+}
+
+fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
     std::fs::create_dir_all(cache)?;
     let written = cache.join(format!(".{HEALTH}.incoming"));
     std::fs::write(&written, all.written())?;
     std::fs::rename(written, cache.join(HEALTH))
+}
+
+// Turned on again by the person: its mark goes, so the next list opens it. Nothing written when it had none.
+// Settings calls it from the switch that turns a plugin on again.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn cleared(cache: &Path, id: &str) -> std::io::Result<bool> {
+    let mut all = marks(cache);
+    if !all.again(id) {
+        return Ok(false);
+    }
+    kept(cache, &all).map(|()| true)
+}
+
+// Turned on again by the person: its count starts from no failures, and an official may come back from the installer once more.
+// Settings calls it from the switch that turns a plugin on again.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn forgotten(warding: &Warding, id: &str) {
+    warding
+        .0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .forget(id);
 }
 
 // A stopped plugin leaves the bridge and the frames at once, and stays out until the person turns it on again.

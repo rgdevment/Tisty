@@ -173,3 +173,85 @@ fn a_plugin_turned_on_again_in_the_same_run_starts_from_no_failures() {
     assert_eq!(said, Told::Again);
     assert!(approved.record("kanban-board").is_some());
 }
+
+#[test]
+fn a_plugin_turned_on_again_loses_its_mark_and_keeps_the_others() {
+    let cache = tempfile::tempdir().unwrap();
+    let warding = Warding::default();
+    for id in ["kanban-board", "calendar-view"] {
+        let (approved, live) = opened(id);
+        for _ in 0..FAILURES_BEFORE_STOP {
+            told(
+                &warding,
+                cache.path(),
+                &approved,
+                Some(&live),
+                id,
+                Fault::Silent,
+            );
+        }
+    }
+
+    assert!(cleared(cache.path(), "kanban-board").unwrap());
+    assert!(!cleared(cache.path(), "kanban-board").unwrap());
+
+    let kept = marks(cache.path());
+    assert_eq!(kept.stopped("kanban-board"), None);
+    assert_eq!(kept.stopped("calendar-view"), Some(Fault::Silent));
+}
+
+#[test]
+fn clearing_a_cache_with_no_marks_writes_nothing() {
+    let cache = tempfile::tempdir().unwrap();
+
+    assert!(!cleared(cache.path(), "kanban-board").unwrap());
+    assert!(!cache.path().join(HEALTH).exists());
+}
+
+#[test]
+fn a_forgotten_official_comes_back_from_the_installer_once_more() {
+    let cache = tempfile::tempdir().unwrap();
+    let warding = Warding::default();
+    let (approved, live) = opened("cerebro");
+    for _ in 1..FAILURES_BEFORE_STOP {
+        told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "cerebro",
+            Fault::Silent,
+        );
+    }
+    let said = told(
+        &warding,
+        cache.path(),
+        &approved,
+        Some(&live),
+        "cerebro",
+        Fault::Silent,
+    );
+    assert_eq!(said, Told::Restored);
+
+    forgotten(&warding, "cerebro");
+    for _ in 1..FAILURES_BEFORE_STOP {
+        told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "cerebro",
+            Fault::Silent,
+        );
+    }
+    let said = told(
+        &warding,
+        cache.path(),
+        &approved,
+        Some(&live),
+        "cerebro",
+        Fault::Silent,
+    );
+
+    assert_eq!(said, Told::Restored);
+}

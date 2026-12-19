@@ -62,7 +62,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
             plugin.id,
             mountPlugin(
               keep.current,
-              { id: plugin.id },
+              { id: plugin.id, hears: plugin.hears },
               {
                 // Out of sight, a plugin moves the window only while one of its commands runs.
                 methods: {

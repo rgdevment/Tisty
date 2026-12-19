@@ -30,7 +30,7 @@ function wardOf() {
   return { failed: vi.fn(), worked: vi.fn() };
 }
 
-function plugin(hears: EventKind[], answers = false, timeoutMs = 5_000) {
+function plugin(hears: EventKind[], answers = false, timeoutMs = 5_000, id = "a-plugin") {
   const channel = new MessageChannel();
   const seen: Record<string, unknown>[] = [];
   channel.port2.onmessage = (event) => {
@@ -45,8 +45,8 @@ function plugin(hears: EventKind[], answers = false, timeoutMs = 5_000) {
     timeoutMs,
   });
   open.push(channel.port1, channel.port2);
-  const listener: Listener = { bridge, hears: new Set(hears) };
-  return { bridge, listener, seen };
+  const listener: Listener = { plugin: id, bridge, hears: new Set(hears) };
+  return { bridge, listener, seen, port: channel.port2 };
 }
 
 describe("telling the hall", () => {
@@ -315,28 +315,63 @@ describe("a per-call timeout on the bridge", () => {
   });
 });
 
+// A frame that said something to Tisty, so it is expected to answer.
+async function talking(one: { bridge: Bridge }, port: MessagePort) {
+  port.postMessage("hello");
+  for (let i = 0; i < 100 && !one.bridge.heard; i++) await nap(5);
+}
+
 describe("the health of a plugin that hears", () => {
-  it("tells a delivery answered in time as work done", async () => {
+  it("tells a delivery answered in time as work done, under the plugin's id", async () => {
     const ward = wardOf();
     const hall = openHall(5_000, undefined, ward);
-    const healthy = plugin(["tasks"], true);
-    hall.join("healthy", healthy.listener);
+    const healthy = plugin(["tasks"], true, 5_000, "healthy");
+    hall.join("healthy#1", healthy.listener);
     hall.tell("tasks");
     for (let i = 0; i < 100 && ward.worked.mock.calls.length === 0; i++) await nap(5);
     expect(ward.worked).toHaveBeenCalledWith("healthy");
     expect(ward.failed).not.toHaveBeenCalled();
   });
 
-  it("tells a delivery with no answer in time as a silent failure, never swallowing it", async () => {
+  it("tells a frame that talks and does not answer in time as silent, never swallowing it", async () => {
     const ward = wardOf();
     const hall = openHall(30, undefined, ward);
-    const hung = plugin(["tasks"]);
-    hall.join("hung", hung.listener);
+    const hung = plugin(["tasks"], false, 5_000, "hung");
+    await talking(hung, hung.port);
+    hall.join("hung#1", hung.listener);
     hall.tell("tasks");
     for (let i = 0; i < 100 && ward.failed.mock.calls.length === 0; i++) await nap(5);
     expect(ward.failed).toHaveBeenCalledWith("hung", "silent");
     expect(ward.worked).not.toHaveBeenCalled();
     expect(rejections).toEqual([]);
+  });
+
+  it("counts nothing against a frame that never talked, as one still loading", async () => {
+    const ward = wardOf();
+    const hall = openHall(30, undefined, ward);
+    const loading = plugin(["tasks"], false, 5_000, "loading");
+    hall.join("loading#1", loading.listener);
+    hall.tell("tasks");
+    await nap(120);
+    expect(ward.failed).not.toHaveBeenCalled();
+    expect(ward.worked).not.toHaveBeenCalled();
+  });
+
+  it("delivers to each frame of a plugin, and one leaving does not deafen the other", async () => {
+    const hall = openHall(5_000, undefined, wardOf());
+    const hidden = plugin(["links"], true, 5_000, "cerebro");
+    const view = plugin(["links"], true, 5_000, "cerebro");
+    const leave = hall.join("cerebro#1", hidden.listener);
+    hall.join("cerebro#2", view.listener);
+    hall.tell("links");
+    await nap(30);
+    expect(hidden.seen).toHaveLength(1);
+    expect(view.seen).toHaveLength(1);
+    leave();
+    hall.tell("links");
+    await nap(30);
+    expect(hidden.seen).toHaveLength(1);
+    expect(view.seen).toHaveLength(2);
   });
 
   it("takes a refusal answered in time as the plugin being there, not as a failure", async () => {
@@ -347,7 +382,9 @@ describe("the health of a plugin that hears", () => {
       channel.port2.postMessage({ kind: "reply", id: event.data.id, ok: false, error: "x" });
     const bridge: Bridge = openBridge(channel.port1, { methods: {}, grants: new Map() });
     open.push(channel.port1, channel.port2);
-    hall.join("refuses", { bridge, hears: new Set(["tasks"]) });
+    channel.port2.postMessage("hello");
+    for (let i = 0; i < 100 && !bridge.heard; i++) await nap(5);
+    hall.join("refuses#1", { plugin: "refuses", bridge, hears: new Set(["tasks"]) });
     hall.tell("tasks");
     for (let i = 0; i < 100 && ward.worked.mock.calls.length === 0; i++) await nap(5);
     expect(ward.worked).toHaveBeenCalledWith("refuses");

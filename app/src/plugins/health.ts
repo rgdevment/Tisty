@@ -46,6 +46,20 @@ export function worked(id: string): void {
   void pluginWorked(id).catch(() => undefined);
 }
 
+// What counts against a plugin from a call of Tisty's: only a frame that talks to Tisty is expected to answer,
+// and a wait far past its limit means the computer slept with the timer, so no frame could have answered.
+export function counted(
+  bridge: Bridge,
+  error: unknown,
+  asked: number,
+  withinMs: number,
+): Fault | undefined {
+  const fault = faultOf(error);
+  if (!fault || bridge.stopped || !bridge.heard) return undefined;
+  if (fault === "silent" && Date.now() - asked > withinMs * SLEPT_PAST) return undefined;
+  return fault;
+}
+
 // What a call of Tisty's to a plugin found: silence and garbage count, any answer at all shows it is there.
 export function faultOf(error: unknown): Fault | undefined {
   const code = (error as { code?: unknown } | null)?.code;
@@ -65,10 +79,8 @@ export function watched(
     if (bridge.stopped || !bridge.heard) return;
     const asked = Date.now();
     bridge.call(PING_METHOD, null, withinMs).catch((error: unknown) => {
-      const fault = faultOf(error);
-      // A wait far past its limit means the computer slept with the timer: no frame could have answered.
-      const slept = Date.now() - asked > withinMs * SLEPT_PAST;
-      if (fault && !slept && !bridge.stopped) void failed(id, fault);
+      const fault = counted(bridge, error, asked, withinMs);
+      if (fault) void failed(id, fault);
     });
   }, everyMs);
   return () => clearInterval(watch);

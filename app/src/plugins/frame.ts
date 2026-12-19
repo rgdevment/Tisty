@@ -1,5 +1,7 @@
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
+import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
+import { theHall } from "./hearing";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 
 export const PLUGIN_ORIGIN = "http://tisty-plugin.localhost";
@@ -20,9 +22,11 @@ export function pluginAddress(id: string, entry = "index.html") {
   return `${PLUGIN_ORIGIN}/${id}/${entry}`;
 }
 
+let frames = 0;
+
 export function mountPlugin(
   into: HTMLElement,
-  plugin: { id: string; entry?: string },
+  plugin: { id: string; entry?: string; hears?: readonly string[] },
   wiring: Wiring,
 ): PluginFrame {
   const address = pluginAddress(plugin.id, plugin.entry);
@@ -37,12 +41,14 @@ export function mountPlugin(
   let unwatch = () => {};
   let letGo = () => {};
   let unpinged = () => {};
+  let deaf = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     onStopped: (fault) => {
       unwatch();
       letGo();
       unpinged();
+      deaf();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -50,6 +56,11 @@ export function mountPlugin(
   });
   letGo = held(plugin.id, () => bridge.stop());
   unpinged = watched(plugin.id, bridge);
+  const hears = kindsOf(plugin.hears);
+  if (hears.size) {
+    frames += 1;
+    deaf = theHall().join(`${plugin.id}#${frames}`, { plugin: plugin.id, bridge, hears });
+  }
   // A plugin that does not answer a change of look keeps the one it had; it is told again at the next.
   unwatch = onLook((look) => {
     if (!bridge.stopped) void bridge.call(LOOK_METHOD, look, LOOK_TIMEOUT_MS).catch(() => {});
