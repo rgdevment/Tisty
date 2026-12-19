@@ -11,7 +11,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
-import { READS, reads } from "../plugins/methods";
+import { KEEPS, READS, reads } from "../plugins/methods";
 
 const call = vi.mocked(pluginCall);
 const cancel = vi.mocked(pluginCancel);
@@ -22,11 +22,19 @@ beforeEach(() => {
 });
 
 describe("reads", () => {
-  it("makes a method of each read with its permission", () => {
+  it("makes a method of each read and each store call with its permission", () => {
     const methods = reads("kanban-board");
-    expect(Object.keys(methods).sort()).toEqual(Object.keys(READS).sort());
-    for (const [name, permission] of Object.entries(READS)) {
+    const all = { ...READS, ...KEEPS };
+    expect(Object.keys(methods).sort()).toEqual(Object.keys(all).sort());
+    for (const [name, permission] of Object.entries(all)) {
       expect(methods[name].permission).toBe(permission);
+    }
+  });
+
+  it("asks for store.own on every store call", () => {
+    const methods = reads("kanban-board");
+    for (const name of ["store.get", "store.set", "store.delete", "store.keys"]) {
+      expect(methods[name].permission).toBe("store.own");
     }
   });
 
@@ -38,7 +46,7 @@ describe("reads", () => {
     expect(call).toHaveBeenCalledWith("kanban-board", "tasks.list", args, expect.any(String));
   });
 
-  it.each(["unknown", "denied", "invalid", "busy"])(
+  it.each(["unknown", "denied", "invalid", "busy", "full"])(
     "turns a %s rejection into its refusal",
     async (code) => {
       call.mockRejectedValue(code);

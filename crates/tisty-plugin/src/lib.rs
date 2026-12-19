@@ -7,6 +7,7 @@ pub mod guide;
 pub mod health;
 pub mod install;
 pub mod manifest;
+pub mod own;
 pub mod package;
 pub mod permission;
 pub mod record;
