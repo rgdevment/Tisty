@@ -63,11 +63,9 @@ export function mountPlugin(
       void failed(plugin.id, "navigated");
       return mounted?.stop();
     }
-    frame.contentWindow?.postMessage(
-      { tisty: BRIDGE_VERSION, kind: "hello", look: lookNow() },
-      "*",
-      [channel.port2],
-    );
+    // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
+    const hello = { tisty: BRIDGE_VERSION, kind: "hello", look: lookNow() };
+    frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
   frame.src = address;
