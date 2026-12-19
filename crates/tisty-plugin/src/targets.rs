@@ -213,6 +213,69 @@ pub fn allows(patterns: &[String], at: &Path, bases: &Bases<'_>) -> bool {
     })
 }
 
+// Where a walk for each pattern starts, beside its root: the names it fixes before any wildcard.
+pub fn starts(patterns: &[String], bases: &Bases<'_>) -> Vec<(PathBuf, PathBuf)> {
+    patterns
+        .iter()
+        .filter_map(|one| parse(one))
+        .flat_map(|pattern| {
+            let fixed: PathBuf = pattern
+                .steps
+                .iter()
+                .map_while(|one| match one {
+                    Step::Name(name) => Some(name.as_str()),
+                    Step::One | Step::Below => None,
+                })
+                .collect();
+            roots(&pattern.base, bases)
+                .into_iter()
+                .map(move |root| (root.clone(), root.join(&fixed)))
+        })
+        .collect()
+}
+
+// A file as a plugin names it: from the base of the first pattern that reaches it, never by its whole path.
+pub fn spelled(patterns: &[String], at: &Path, bases: &Bases<'_>) -> Option<String> {
+    if !allows(patterns, at, bases) {
+        return None;
+    }
+    patterns
+        .iter()
+        .filter_map(|one| parse(one))
+        .find_map(|pattern| {
+            roots(&pattern.base, bases).iter().find_map(|root| {
+                fits(&pattern.steps, root, at, bases.case)
+                    .then(|| below(root, at, bases.case))
+                    .flatten()
+                    .map(|rest| format!("{}/{}", spelled_base(&pattern.base), rest.join("/")))
+            })
+        })
+}
+
+fn spelled_base(base: &Base) -> String {
+    match base {
+        Base::Home => "{home}".to_owned(),
+        Base::Wsl => "{wsl}".to_owned(),
+        Base::Env(name) => format!("{{env:{name}}}"),
+    }
+}
+
+// What a plugin named, back to one file on this computer beside its root: names only, never a wildcard.
+pub fn unspelled(said: &str, bases: &Bases<'_>) -> Option<(PathBuf, PathBuf)> {
+    let pattern = parse(said)?;
+    let names = pattern
+        .steps
+        .iter()
+        .map(|one| match one {
+            Step::Name(name) => Some(name.as_str()),
+            Step::One | Step::Below => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let [root] = roots(&pattern.base, bases).try_into().ok()?;
+    let at = names.iter().fold(root.clone(), |at, name| at.join(name));
+    Some((root, at))
+}
+
 fn roots(base: &Base, bases: &Bases<'_>) -> Vec<PathBuf> {
     let found = match base {
         Base::Home => bases.home.map(Path::to_path_buf).into_iter().collect(),

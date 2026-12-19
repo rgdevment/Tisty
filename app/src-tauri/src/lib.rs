@@ -37,6 +37,8 @@ mod plugged;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_bridge_linked;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_bridge_platform;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bundled;

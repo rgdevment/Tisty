@@ -1,0 +1,364 @@
+use super::*;
+
+const SKILLS: &str = "{home}/.claude/skills/**";
+
+fn approved() -> Vec<String> {
+    vec![SKILLS.to_owned()]
+}
+
+fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
+    let env = |_: &str| None;
+    run(&Bases {
+        home: Some(home),
+        wsl: &[],
+        env: &env,
+        case: Case::Kept,
+    })
+}
+
+fn put(home: &Path, rest: &str, bytes: &[u8]) -> PathBuf {
+    let at = home.join(rest);
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(&at, bytes).unwrap();
+    at
+}
+
+fn list(home: &Path) -> LinkedList {
+    bases(home, |bases| listed(&approved(), bases, &|| false))
+}
+
+fn paths(list: &LinkedList) -> Vec<&str> {
+    list.files.iter().map(|one| one.path.as_str()).collect()
+}
+
+fn read_one(home: &Path, said: &str) -> Result<LinkedText, Refused> {
+    bases(home, |bases| read(&approved(), said, bases))
+}
+
+fn link(target: &Path, at: &Path) -> bool {
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    #[cfg(unix)]
+    return std::os::unix::fs::symlink(target, at).is_ok();
+    #[cfg(windows)]
+    return match target.is_dir() {
+        true => std::os::windows::fs::symlink_dir(target, at).is_ok(),
+        false => std::os::windows::fs::symlink_file(target, at).is_ok(),
+    };
+}
+
+#[test]
+fn the_list_finds_approved_files_sorted_with_their_size() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/b/SKILL.md", b"12345");
+    put(home.path(), ".claude/skills/a.md", b"123");
+
+    let found = list(home.path());
+
+    assert_eq!(
+        paths(&found),
+        [
+            "{home}/.claude/skills/a.md",
+            "{home}/.claude/skills/b/SKILL.md"
+        ]
+    );
+    assert_eq!(found.files[0].size, 3);
+    assert_eq!(found.files[1].size, 5);
+    assert!(!found.crowded);
+}
+
+#[test]
+fn the_list_skips_files_outside_the_approved_patterns() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"a");
+    put(home.path(), ".claude/agents/b.md", b"b");
+    put(home.path(), "notes.md", b"c");
+
+    assert_eq!(paths(&list(home.path())), ["{home}/.claude/skills/a.md"]);
+}
+
+#[test]
+fn the_list_skips_denied_names() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"a");
+    put(home.path(), ".claude/skills/settings.json", b"{}");
+    put(home.path(), ".claude/skills/x/auth.json", b"{}");
+
+    assert_eq!(paths(&list(home.path())), ["{home}/.claude/skills/a.md"]);
+}
+
+#[test]
+fn the_list_is_empty_when_the_folder_does_not_exist() {
+    let home = tempfile::tempdir().unwrap();
+
+    let found = list(home.path());
+
+    assert!(found.files.is_empty());
+    assert!(!found.crowded);
+}
+
+#[test]
+fn the_list_is_empty_without_a_home() {
+    let env = |_: &str| None;
+    let none = Bases {
+        home: None,
+        wsl: &[],
+        env: &env,
+        case: Case::Kept,
+    };
+
+    assert!(listed(&approved(), &none, &|| false).files.is_empty());
+}
+
+#[test]
+fn the_list_stops_when_told_to() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"a");
+
+    let found = bases(home.path(), |bases| listed(&approved(), bases, &|| true));
+
+    assert!(found.files.is_empty());
+}
+
+#[test]
+fn the_list_never_follows_a_linked_folder() {
+    let home = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    put(outside.path(), "x.md", b"x");
+    put(home.path(), ".claude/skills/a.md", b"a");
+    if !link(outside.path(), &home.path().join(".claude/skills/linked")) {
+        return;
+    }
+
+    assert_eq!(paths(&list(home.path())), ["{home}/.claude/skills/a.md"]);
+}
+
+#[test]
+fn the_list_never_follows_a_linked_file() {
+    let home = tempfile::tempdir().unwrap();
+    let outside = put(tempfile::tempdir().unwrap().keep().as_path(), "x.md", b"x");
+    put(home.path(), ".claude/skills/a.md", b"a");
+    if !link(&outside, &home.path().join(".claude/skills/l.md")) {
+        return;
+    }
+
+    assert_eq!(paths(&list(home.path())), ["{home}/.claude/skills/a.md"]);
+}
+
+#[test]
+fn the_list_never_starts_from_a_linked_folder() {
+    let home = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    put(outside.path(), "x.md", b"x");
+    std::fs::create_dir_all(home.path().join(".claude")).unwrap();
+    if !link(outside.path(), &home.path().join(".claude/skills")) {
+        return;
+    }
+
+    assert!(list(home.path()).files.is_empty());
+}
+
+#[test]
+fn the_list_stops_at_two_thousand_files_and_says_it_is_crowded() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join(".claude/skills");
+    std::fs::create_dir_all(&dir).unwrap();
+    for n in 0..=MOST_FILES {
+        std::fs::write(dir.join(format!("{n:05}.md")), b"x").unwrap();
+    }
+
+    let found = list(home.path());
+
+    assert_eq!(found.files.len(), MOST_FILES);
+    assert!(found.crowded);
+}
+
+#[test]
+fn the_list_with_exactly_two_thousand_files_is_not_crowded() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join(".claude/skills");
+    std::fs::create_dir_all(&dir).unwrap();
+    for n in 0..MOST_FILES {
+        std::fs::write(dir.join(format!("{n:05}.md")), b"x").unwrap();
+    }
+
+    let found = list(home.path());
+
+    assert_eq!(found.files.len(), MOST_FILES);
+    assert!(!found.crowded);
+}
+
+#[test]
+fn the_list_does_not_go_deeper_than_eight_folders() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/1/2/3/4/5/6/7/ok.md", b"x");
+    put(
+        home.path(),
+        ".claude/skills/1/2/3/4/5/6/7/8/9/deep.md",
+        b"x",
+    );
+
+    assert_eq!(
+        paths(&list(home.path())),
+        ["{home}/.claude/skills/1/2/3/4/5/6/7/ok.md"]
+    );
+}
+
+#[test]
+fn the_list_lists_a_file_twice_approved_once() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"a");
+    let twice = vec![SKILLS.to_owned(), "{home}/.claude/skills/*".to_owned()];
+
+    let found = bases(home.path(), |bases| listed(&twice, bases, &|| false));
+
+    assert_eq!(paths(&found), ["{home}/.claude/skills/a.md"]);
+}
+
+#[test]
+fn a_file_is_read_with_the_path_it_is_spelled_by() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", "hola ñ".as_bytes());
+
+    let text = read_one(home.path(), "{home}/.claude/skills/a.md").unwrap();
+
+    assert_eq!(text.path, "{home}/.claude/skills/a.md");
+    assert_eq!(text.text, "hola ñ");
+}
+
+#[test]
+fn a_path_with_a_wildcard_or_parent_steps_is_invalid() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"a");
+
+    for said in [
+        "{home}/.claude/skills/*",
+        "{home}/.claude/skills/**",
+        "{home}/.claude/skills/../skills/a.md",
+        "/etc/passwd",
+        "",
+    ] {
+        assert_eq!(read_one(home.path(), said), Err(Refused::Invalid), "{said}");
+    }
+}
+
+#[test]
+fn a_file_outside_the_approved_patterns_is_unapproved() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/agents/a.md", b"a");
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/agents/a.md"),
+        Err(Refused::Unapproved)
+    );
+}
+
+#[test]
+fn a_denied_name_is_unapproved_even_inside_an_approved_folder() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/settings.json", b"{}");
+
+    assert!(read_one(home.path(), "{home}/.claude/skills/settings.json").is_err());
+}
+
+#[test]
+fn a_missing_file_is_missing() {
+    let home = tempfile::tempdir().unwrap();
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/skills/none.md"),
+        Err(Refused::Missing)
+    );
+}
+
+#[test]
+fn a_folder_is_missing_not_a_file() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(home.path().join(".claude/skills/dir.md")).unwrap();
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/skills/dir.md"),
+        Err(Refused::Missing)
+    );
+}
+
+#[test]
+fn a_file_past_the_body_limit_is_too_big() {
+    let home = tempfile::tempdir().unwrap();
+    put(
+        home.path(),
+        ".claude/skills/big.md",
+        &vec![b'a'; BODY_AT_MOST as usize + 1],
+    );
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/skills/big.md"),
+        Err(Refused::TooBig)
+    );
+}
+
+#[test]
+fn a_file_exactly_at_the_body_limit_is_read() {
+    let home = tempfile::tempdir().unwrap();
+    put(
+        home.path(),
+        ".claude/skills/edge.md",
+        &vec![b'a'; BODY_AT_MOST as usize],
+    );
+
+    assert!(read_one(home.path(), "{home}/.claude/skills/edge.md").is_ok());
+}
+
+#[test]
+fn a_file_that_is_not_utf8_is_invalid() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/bin.md", &[0xff, 0xfe, b'a']);
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/skills/bin.md"),
+        Err(Refused::Invalid)
+    );
+}
+
+#[test]
+fn a_file_holding_a_secret_is_denied() {
+    let home = tempfile::tempdir().unwrap();
+    put(
+        home.path(),
+        ".claude/skills/key.md",
+        b"-----BEGIN PRIVATE KEY-----\nMIIEow\n",
+    );
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/skills/key.md"),
+        Err(Refused::Denied)
+    );
+}
+
+#[test]
+fn a_linked_file_is_denied() {
+    let home = tempfile::tempdir().unwrap();
+    let outside = put(tempfile::tempdir().unwrap().keep().as_path(), "x.md", b"x");
+    if !link(&outside, &home.path().join(".claude/skills/l.md")) {
+        return;
+    }
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/skills/l.md"),
+        Err(Refused::Denied)
+    );
+}
+
+#[test]
+fn a_file_under_a_linked_folder_is_denied() {
+    let home = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    put(outside.path(), "x.md", b"x");
+    if !link(outside.path(), &home.path().join(".claude/skills/linked")) {
+        return;
+    }
+
+    assert_eq!(
+        read_one(home.path(), "{home}/.claude/skills/linked/x.md"),
+        Err(Refused::Denied)
+    );
+}

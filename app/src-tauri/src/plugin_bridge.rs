@@ -75,6 +75,9 @@ pub enum Refused {
     Invalid,
     Busy,
     Cancelled,
+    Unapproved,
+    Missing,
+    TooBig,
 }
 
 impl Refused {
@@ -85,6 +88,9 @@ impl Refused {
             Self::Invalid => "invalid",
             Self::Busy => "busy",
             Self::Cancelled => "cancelled",
+            Self::Unapproved => "unapproved",
+            Self::Missing => "missing",
+            Self::TooBig => "too-big",
         }
         .to_owned()
     }
