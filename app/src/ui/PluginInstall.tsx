@@ -125,6 +125,20 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
         </>
       )}
 
+      {card.linked.length > 0 && (
+        <>
+          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginLinked")}</h3>
+          <ul data-linked>
+            {card.linked.map((one) => (
+              <li key={one} className="break-all font-mono text-[11.5px] leading-relaxed">
+                {one}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11.5px] text-faint">{t("pluginLinkedAsked")}</p>
+        </>
+      )}
+
       {warning && <PluginWarned warning={warning} read={read} onRead={setRead} named />}
 
       {trouble && (
