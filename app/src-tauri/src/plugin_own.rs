@@ -43,16 +43,16 @@ pub fn asked(record: &Installed, method: Method, args: &Value) -> Result<Asked, 
     }
 }
 
-pub fn file(cache: &Path, id: &str) -> PathBuf {
-    cache.join(STORE).join(format!("{id}.json"))
+pub fn file(private: &Path, id: &str) -> PathBuf {
+    private.join(STORE).join(format!("{id}.json"))
 }
 
 // A removed plugin takes its store with it: another plugin given the same id later must find it empty.
 // Settings calls it from the removal of a plugin.
 #[cfg_attr(not(test), allow(dead_code))]
-pub fn forget(cache: &Path, id: &str) -> std::io::Result<()> {
+pub fn forget(private: &Path, id: &str) -> std::io::Result<()> {
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
-    match std::fs::remove_file(file(cache, id)) {
+    match std::fs::remove_file(file(private, id)) {
         Err(why) if why.kind() != std::io::ErrorKind::NotFound => Err(why),
         _ => Ok(()),
     }
@@ -80,8 +80,8 @@ fn refused(why: Kept) -> Refused {
     }
 }
 
-pub fn answered(cache: &Path, id: &str, asked: Asked) -> Result<Value, Refused> {
-    let at = file(cache, id);
+pub fn answered(private: &Path, id: &str, asked: Asked) -> Result<Value, Refused> {
+    let at = file(private, id);
     match asked {
         Asked::Get(key) => Ok(read(&at)
             .get(&key)

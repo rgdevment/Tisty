@@ -2,7 +2,8 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-// A plugin's own keys and values, beside its record and never inside its package, which is replaced whole.
+// A plugin's own keys and values, in this computer's private folder: never in the cache, which a restore empties,
+// never inside its package, which an update replaces whole, and never synced to another computer.
 pub const STORE: &str = "addon-store";
 pub const PERMISSION: &str = "store.own";
 pub const LONGEST_KEY: usize = 128;

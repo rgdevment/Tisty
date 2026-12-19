@@ -560,7 +560,7 @@ fn finished(
         // Its file is read and written only here, after the state's snapshot was let go.
         Planned::Own(id, asked) => {
             let paths = brain.ok_or(Refused::Failed)?;
-            crate::plugin_own::answered(paths.cache(), &id, asked)
+            crate::plugin_own::answered(&paths.private(), &id, asked)
         }
     }
 }

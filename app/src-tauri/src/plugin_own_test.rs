@@ -63,7 +63,7 @@ fn a_value_set_through_the_bridge_is_read_back_after_a_restart() {
 
     assert_eq!(read, Ok(json!({"cols": 3})));
     assert_eq!(keys, Ok(json!(["board"])));
-    assert!(file(paths.cache(), "kanban-board").is_file());
+    assert!(file(&paths.private(), "kanban-board").is_file());
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn a_key_never_set_reads_as_null_and_deleting_it_says_false() {
         ),
         Ok(json!(false))
     );
-    assert!(!file(paths.cache(), "kanban-board").exists());
+    assert!(!file(&paths.private(), "kanban-board").exists());
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn a_plugin_without_the_grant_is_denied_before_anything_is_read() {
         let said = call(&paths, &reader, method, json!({"key": "k", "value": 1}));
         assert_eq!(said, Err(Refused::Denied), "{method:?}");
     }
-    assert!(!paths.cache().join(STORE).exists());
+    assert!(!&paths.private().join(STORE).exists());
 }
 
 #[test]
@@ -225,7 +225,7 @@ fn writes_at_once_from_many_calls_lose_nothing() {
 #[test]
 fn a_store_file_that_does_not_read_starts_empty_and_is_written_over() {
     let (_tmp, paths) = room();
-    let at = file(paths.cache(), "kanban-board");
+    let at = file(&paths.private(), "kanban-board");
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
     std::fs::write(&at, b"not json").unwrap();
 
@@ -253,7 +253,7 @@ fn a_get_or_a_list_writes_no_file() {
     call(&paths, &keeper(), Method::StoreGet, json!({"key": "k"})).unwrap();
     call(&paths, &keeper(), Method::StoreKeys, json!({})).unwrap();
 
-    assert!(!paths.cache().join(STORE).exists());
+    assert!(!&paths.private().join(STORE).exists());
 }
 
 #[test]
@@ -266,7 +266,7 @@ fn a_refused_set_leaves_the_file_as_it_was() {
         json!({"key": "k", "value": "before"}),
     )
     .unwrap();
-    let at = file(paths.cache(), "kanban-board");
+    let at = file(&paths.private(), "kanban-board");
     let before = std::fs::read(&at).unwrap();
 
     let said = call(
@@ -291,7 +291,7 @@ fn a_write_leaves_no_temporary_file_beside_the_store() {
     )
     .unwrap();
 
-    let names: Vec<String> = std::fs::read_dir(paths.cache().join(STORE))
+    let names: Vec<String> = std::fs::read_dir(&paths.private().join(STORE))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
@@ -353,14 +353,14 @@ fn a_removed_plugin_leaves_an_empty_store_to_the_next_with_its_id() {
     )
     .unwrap();
 
-    forget(paths.cache(), "kanban-board").unwrap();
-    forget(paths.cache(), "kanban-board").unwrap();
+    forget(&paths.private(), "kanban-board").unwrap();
+    forget(&paths.private(), "kanban-board").unwrap();
 
     assert_eq!(
         call(&paths, &keeper(), Method::StoreKeys, json!({})),
         Ok(json!([]))
     );
-    assert!(!file(paths.cache(), "kanban-board").exists());
+    assert!(!file(&paths.private(), "kanban-board").exists());
 }
 
 #[test]
@@ -375,10 +375,31 @@ fn forgetting_one_plugin_keeps_the_others_store() {
     )
     .unwrap();
 
-    forget(paths.cache(), "kanban-board").unwrap();
+    forget(&paths.private(), "kanban-board").unwrap();
 
     assert_eq!(
         call(&paths, &other, Method::StoreGet, json!({"key": "kept"})),
         Ok(json!(1))
     );
+}
+
+#[test]
+fn the_store_lives_outside_the_cache_a_restore_empties() {
+    let (_tmp, paths) = room();
+    call(
+        &paths,
+        &keeper(),
+        Method::StoreSet,
+        json!({"key": "kept", "value": 1}),
+    )
+    .unwrap();
+
+    std::fs::remove_dir_all(paths.cache()).ok();
+
+    assert_eq!(
+        call(&paths, &keeper(), Method::StoreGet, json!({"key": "kept"})),
+        Ok(json!(1))
+    );
+    assert!(file(&paths.private(), "kanban-board").starts_with(paths.private()));
+    assert!(!file(&paths.private(), "kanban-board").starts_with(paths.cache()));
 }
