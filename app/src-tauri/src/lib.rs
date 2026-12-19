@@ -43,6 +43,7 @@ use tisty_plugin as _;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_events;
 mod plugin_frame;
+mod plugin_held;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_open;
 mod queued;
@@ -1393,21 +1394,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
     ]
 }
 
-#[cfg(tisty_flag = "plugins")]
-fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
-        .manage(plugin_events::Hearing::default())
-        .manage(plugin_bridge::Approved::default())
-        .manage(plugin_bridge::Calls::default())
-}
-
-#[cfg(not(tisty_flag = "plugins"))]
-fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    building
-}
-
 pub fn run() {
-    hearing(plugin_frame::served(plugged()))
+    plugin_held::hearing(plugin_frame::served(plugged()))
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
