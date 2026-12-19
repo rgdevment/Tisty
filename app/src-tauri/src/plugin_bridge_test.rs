@@ -89,6 +89,7 @@ fn grant(id: &str, reach: Reach) -> Grant {
         id: id.to_owned(),
         required: false,
         reach,
+        within: None,
     }
 }
 
@@ -1690,3 +1691,6 @@ fn the_diary_opened_to_agents_stays_out_of_a_broad_reach() {
     );
     assert!(!sight(&state, &everything()).shows(&seen_file(&state, book)));
 }
+
+#[path = "plugin_cancel_test.rs"]
+mod cancelling;

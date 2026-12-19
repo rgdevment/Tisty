@@ -10,6 +10,7 @@ fn grant(id: &str, reach: Reach) -> Grant {
         id: id.to_owned(),
         required: false,
         reach,
+        within: None,
     }
 }
 
@@ -245,6 +246,7 @@ fn every_permission_below_critical_has_a_place() {
                 && *id != LOCKED
                 && !NOT_YET.contains(id)
                 && !IN_WINDOW.contains(id)
+                && !ELSEWHERE.contains(id)
         })
         .collect();
     assert!(missing.is_empty(), "left without a place: {missing:?}");
@@ -258,10 +260,41 @@ fn nothing_served_or_waiting_is_missing_from_the_table() {
         .map(|(_, method)| method.permission())
         .chain(NOT_YET.iter().copied())
         .chain(IN_WINDOW.iter().copied())
+        .chain(ELSEWHERE.iter().copied())
         .chain([LOCKED])
         .filter(|id| !known(id))
         .collect();
     assert!(unknown.is_empty(), "not in the table: {unknown:?}");
+}
+
+#[test]
+fn each_permission_has_one_place_only() {
+    let places: Vec<&str> = METHODS
+        .iter()
+        .map(|(_, method)| method.permission())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .chain(NOT_YET.iter().copied())
+        .chain(IN_WINDOW.iter().copied())
+        .chain(ELSEWHERE.iter().copied())
+        .chain([LOCKED])
+        .collect();
+    let mut twice: Vec<&str> = places
+        .iter()
+        .copied()
+        .filter(|id| places.iter().filter(|one| *one == id).count() > 1)
+        .collect();
+    twice.dedup();
+    assert!(twice.is_empty(), "in more than one place: {twice:?}");
+}
+
+#[test]
+fn events_and_guides_wait_no_longer() {
+    for id in ["events.hear", "mcp.guide"] {
+        assert!(ELSEWHERE.contains(&id), "{id}");
+        assert!(!NOT_YET.contains(&id), "{id}");
+    }
+    assert!(NOT_YET.contains(&"share.provider"));
 }
 
 #[test]
@@ -282,12 +315,73 @@ fn only_a_locked_grant_unlocks() {
     assert!(!unlocks(&holding(Vec::new())));
 }
 
+fn chosen(id: &str, within: &str) -> Grant {
+    Grant {
+        within: Some(within.to_owned()),
+        ..grant(id, Reach::Everything)
+    }
+}
+
 fn diary_doc(chain: &[String]) -> Target<'_> {
     Target::Doc {
         folders: chain,
         held_back: false,
         diary: true,
     }
+}
+
+#[test]
+fn a_list_the_person_chose_narrows_a_grant_declared_for_everything() {
+    let record = holding(vec![chosen("tasks.read", "L1")]);
+
+    assert!(reaches(
+        &record,
+        "tasks.read",
+        Target::Task { list: Some("L1") }
+    ));
+    assert!(!reaches(
+        &record,
+        "tasks.read",
+        Target::Task { list: Some("L2") }
+    ));
+    assert!(!reaches(&record, "tasks.read", Target::Task { list: None }));
+}
+
+#[test]
+fn a_folder_the_person_chose_reaches_its_subfolders_and_nothing_else() {
+    let record = holding(vec![chosen("docs.read", "F1")]);
+    let under = folders(&["F2", "F1"]);
+    let beside = folders(&["F3"]);
+
+    let doc = |folders| Target::Doc {
+        folders,
+        held_back: false,
+        diary: false,
+    };
+    assert!(reaches(&record, "docs.read", doc(&under)));
+    assert!(!reaches(&record, "docs.read", doc(&beside)));
+}
+
+#[test]
+fn the_chosen_list_wins_over_the_list_the_plugin_suggested() {
+    let suggested = Grant {
+        within: Some("L1".to_owned()),
+        ..grant("tasks.read", Reach::List("Inbox".to_owned()))
+    };
+    let record = holding(vec![suggested]);
+
+    assert!(reaches(
+        &record,
+        "tasks.read",
+        Target::Task { list: Some("L1") }
+    ));
+    assert!(!reaches(
+        &record,
+        "tasks.read",
+        Target::Task {
+            list: Some("Inbox")
+        }
+    ));
 }
 
 #[test]
@@ -349,4 +443,12 @@ fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
         grant(LOCKED, Reach::Everything),
     ]);
     assert!(reaches(&with, "docs.read", held));
+}
+
+#[test]
+fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
+    let record = holding(vec![chosen("docs.read", "F1")]);
+    let chain = folders(&["F1"]);
+
+    assert!(!reaches(&record, "docs.read", diary_doc(&chain)));
 }

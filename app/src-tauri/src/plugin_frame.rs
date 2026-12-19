@@ -3,11 +3,10 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
 use tauri::http::{Method, Request, Response, StatusCode};
+pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
 pub const ORIGIN: &str = "http://tisty-plugin.localhost";
-
-const LONGEST_ID: usize = 40;
 const SEAL: &str = include_str!("plugin_seal.js");
 const LONGEST_PATH: usize = 512;
 
@@ -41,7 +40,7 @@ impl Live {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = fresh;
     }
 
-    #[allow(dead_code)]
+    #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -49,23 +48,13 @@ impl Live {
             .remove(id);
     }
 
-    fn folder(&self, id: &str) -> Option<PathBuf> {
+    pub(crate) fn folder(&self, id: &str) -> Option<PathBuf> {
         self.open
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(id)
             .cloned()
     }
-}
-
-pub fn id_well_formed(id: &str) -> bool {
-    (3..=LONGEST_ID).contains(&id.len())
-        && id.starts_with(|c: char| c.is_ascii_lowercase())
-        && !id.ends_with('-')
-        && !id.contains("--")
-        && id
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 pub fn policy(id: &str) -> String {
@@ -194,6 +183,22 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>) -> tauri::Builder<
                 responder.respond(serve(&live, &request));
             });
         })
+}
+
+// What the plugins keep while Tisty runs: what they hear, what was approved, the calls running and their health.
+#[cfg(tisty_flag = "plugins")]
+pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    building
+        .manage(crate::plugin_events::Hearing::default())
+        .manage(crate::plugin_bridge::Approved::default())
+        .manage(crate::plugin_bridge::Calls::default())
+        .manage(crate::plugin_health::Warding::default())
+        .manage(crate::answers::plugins::Looking::default())
+}
+
+#[cfg(not(tisty_flag = "plugins"))]
+pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    building
 }
 
 #[cfg(test)]
