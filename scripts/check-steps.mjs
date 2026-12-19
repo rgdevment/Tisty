@@ -13,6 +13,8 @@ export const steps = ({ quick, bash }) => [
   ["each plugin takes only the packages its package.json names", "node", ["scripts/plugin-deps.mjs"], "app"],
   ["the check on which plugins are rebuilt does what its tests say", "node", ["--test", "scripts/plugins-rebuilt.test.mjs"], "app"],
   ["each plugin's package is what its code builds", "node", ["scripts/plugins-rebuilt.mjs"], "app"],
+  ["the Agents parity harness does what its tests say", "node", ["--test", "scripts/agents-parity.test.mjs"], "app"],
+  ["the Agents parity list names every agents suite in the window", "node", ["scripts/agents-parity.mjs", "--check"], "app"],
   ["the light viewer stays light, with no React, and the app has no Solid", "node", ["scripts/light-viewer.mjs"], "app"],
   ["the documents are linted", "npm", ["run", "lint:md"]],
   ["the house rules hold", bash, ["scripts/rules.sh"]],
