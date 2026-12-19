@@ -1595,3 +1595,6 @@ fn a_document_saves_while_the_bridge_is_full_of_parked_calls_and_one_more_call_i
         assert!(worker.join().unwrap().is_ok());
     }
 }
+
+#[path = "plugin_cancel_test.rs"]
+mod cancelling;

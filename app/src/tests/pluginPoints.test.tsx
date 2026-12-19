@@ -132,6 +132,27 @@ describe("PluginHost", () => {
     expect(failed).toHaveBeenCalledTimes(1);
   });
 
+  it("counts nothing for a command the plugin never got, or one that found the frame let go", async () => {
+    vi.mocked(failed).mockClear();
+    render(<PluginHost load={() => Promise.resolve([withCommands])} />);
+    await waitFor(() => expect(mounted).toHaveLength(1));
+    for (const code of ["denied", "unknown", "stopped"] as const) {
+      mounted[0]?.call.mockRejectedValueOnce(new BridgeRefusal(code));
+      await expect(runCommand("with-commands", { command: "x" })).rejects.toBeDefined();
+    }
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  // A busy refusal never reached the frame, so it cannot be the answer that resets a count of failures.
+  it("does not take a busy refusal of a command as work done", async () => {
+    vi.mocked(worked).mockClear();
+    render(<PluginHost load={() => Promise.resolve([withCommands])} />);
+    await waitFor(() => expect(mounted).toHaveLength(1));
+    mounted[0]?.call.mockRejectedValueOnce(new BridgeRefusal("busy"));
+    await expect(runCommand("with-commands", { command: "x" })).rejects.toBeDefined();
+    expect(worked).not.toHaveBeenCalled();
+  });
+
   it("refuses a command for a plugin with no frame", async () => {
     render(<PluginHost load={() => Promise.resolve([withCommands, viewsOnly])} />);
     await waitFor(() => expect(mounted).toHaveLength(1));

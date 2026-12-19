@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Bridge, openBridge } from "../plugins/bridge";
+import { type Bridge, BridgeRefusal, openBridge } from "../plugins/bridge";
 import {
   EVENT_KINDS,
   type EventKind,
   isEventKind,
   kindsHeard,
+  kindsOf,
   type Listener,
   openHall,
 } from "../plugins/events";
@@ -389,5 +390,77 @@ describe("the health of a plugin that hears", () => {
     for (let i = 0; i < 100 && ward.worked.mock.calls.length === 0; i++) await nap(5);
     expect(ward.worked).toHaveBeenCalledWith("refuses");
     expect(ward.failed).not.toHaveBeenCalled();
+  });
+});
+
+describe("the health of a delivery that never reached the frame", () => {
+  const refusing = (code: ConstructorParameters<typeof BridgeRefusal>[0]): Bridge => ({
+    call: vi.fn(() => Promise.reject(new BridgeRefusal(code))),
+    stop: vi.fn(),
+    stopped: false,
+    heard: true,
+  });
+
+  it("counts garbage a frame answers an event with, as unreadable", async () => {
+    const ward = wardOf();
+    const hall = openHall(30, undefined, ward);
+    hall.join("odd#1", { plugin: "odd", bridge: refusing("invalid"), hears: new Set(["docs"]) });
+    hall.tell("docs");
+    await vi.waitFor(() => expect(ward.failed).toHaveBeenCalledWith("odd", "unreadable"));
+  });
+
+  it("counts nothing against a frame the window let go while it was asked", async () => {
+    const ward = wardOf();
+    const hall = openHall(30, undefined, ward);
+    const bridge = { ...refusing("stopped"), stopped: true };
+    hall.join("gone#1", { plugin: "gone", bridge, hears: new Set(["docs"]) });
+    hall.tell("docs");
+    await nap(30);
+    expect(ward.failed).not.toHaveBeenCalled();
+    expect(ward.worked).not.toHaveBeenCalled();
+  });
+
+  it("counts nothing from a wait far past its limit, as when the computer slept", async () => {
+    vi.useFakeTimers();
+    try {
+      const ward = wardOf();
+      const hall = openHall(500, undefined, ward);
+      const asleep: Bridge = {
+        call: vi.fn(() => {
+          vi.setSystemTime(Date.now() + 60_000);
+          return Promise.reject(new BridgeRefusal("timeout"));
+        }),
+        stop: vi.fn(),
+        stopped: false,
+        heard: true,
+      };
+      hall.join("asleep#1", { plugin: "asleep", bridge: asleep, hears: new Set(["docs"]) });
+      hall.tell("docs");
+      await vi.advanceTimersByTimeAsync(10);
+      expect(ward.failed).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A delivery Tisty refused as busy was never sent, so it must not reset the count a silent one raised.
+  it("does not take a busy refusal as an answer that shows the plugin works", async () => {
+    const ward = wardOf();
+    const hall = openHall(30, undefined, ward);
+    hall.join("full#1", { plugin: "full", bridge: refusing("busy"), hears: new Set(["docs"]) });
+    hall.tell("docs");
+    await nap(30);
+    expect(ward.worked).not.toHaveBeenCalled();
+  });
+});
+
+describe("kindsOf", () => {
+  it("keeps the kinds Rust lists and drops any other word", () => {
+    expect([...kindsOf(["tasks", "calendar", "links", ""])]).toEqual(["tasks", "links"]);
+  });
+
+  it("hears nothing when Rust lists nothing", () => {
+    expect(kindsOf(undefined).size).toBe(0);
+    expect(kindsOf([]).size).toBe(0);
   });
 });

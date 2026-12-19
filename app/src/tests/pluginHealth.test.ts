@@ -9,7 +9,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
 import { type Bridge, BridgeRefusal } from "../plugins/bridge";
-import { failed, faultOf, held, PING_METHOD, watched, worked } from "../plugins/health";
+import { counted, failed, faultOf, held, PING_METHOD, watched, worked } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
 
 const plugin = (id: string): OpenPlugin => ({
@@ -180,5 +180,99 @@ describe("watched", () => {
     await vi.advanceTimersByTimeAsync(5_000);
 
     expect(call).not.toHaveBeenCalled();
+  });
+});
+
+describe("held", () => {
+  it("lets a frame go without touching the others of its plugin", async () => {
+    told.mockResolvedValue("stopped");
+    const [first, second] = [vi.fn(), vi.fn()];
+    const letGo = held("kanban-board", first);
+    held("kanban-board", second);
+    letGo();
+    letGo();
+
+    await failed("kanban-board", "silent");
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("counted", () => {
+  const talking = (stopped = false, heard = true): Bridge => ({
+    call: vi.fn(),
+    stop: vi.fn(),
+    stopped,
+    heard,
+  });
+
+  it("counts silence and garbage from a frame that talks", () => {
+    expect(counted(talking(), new BridgeRefusal("timeout"), Date.now(), 500)).toBe("silent");
+    expect(counted(talking(), new BridgeRefusal("invalid"), Date.now(), 500)).toBe("unreadable");
+  });
+
+  it("counts nothing Tisty refused or the plugin answered", () => {
+    for (const code of ["denied", "unknown", "busy", "failed", "stopped"] as const) {
+      expect(counted(talking(), new BridgeRefusal(code), Date.now(), 500), code).toBeUndefined();
+    }
+    expect(counted(talking(), new Error("boom"), Date.now(), 500)).toBeUndefined();
+    expect(counted(talking(), null, Date.now(), 500)).toBeUndefined();
+  });
+
+  it("counts nothing from a frame that never talked or one the window let go", () => {
+    expect(counted(talking(false, false), new BridgeRefusal("timeout"), Date.now(), 500)).toBe(
+      undefined,
+    );
+    expect(counted(talking(true), new BridgeRefusal("timeout"), Date.now(), 500)).toBeUndefined();
+  });
+
+  it("does not count a wait far past its limit, and counts one only a little past it", () => {
+    vi.useFakeTimers();
+    const asked = Date.now();
+    vi.setSystemTime(asked + 700);
+    expect(counted(talking(), new BridgeRefusal("timeout"), asked, 500)).toBe("silent");
+    vi.setSystemTime(asked + 1_001);
+    expect(counted(talking(), new BridgeRefusal("timeout"), asked, 500)).toBeUndefined();
+  });
+
+  it("counts garbage even when the wait was long", () => {
+    vi.useFakeTimers();
+    const asked = Date.now();
+    vi.setSystemTime(asked + 60_000);
+    expect(counted(talking(), new BridgeRefusal("invalid"), asked, 500)).toBe("unreadable");
+  });
+});
+
+describe("watched answered", () => {
+  it("counts a ping answered with garbage as unreadable, and one answered well as nothing", async () => {
+    vi.useFakeTimers();
+    told.mockResolvedValue("again");
+    const call = vi
+      .fn()
+      .mockRejectedValueOnce(new BridgeRefusal("invalid"))
+      .mockResolvedValue(null);
+    const bridge: Bridge = { call, stop: vi.fn(), stopped: false, heard: true };
+    const stop = watched("kanban-board", bridge, 1_000, 500);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(told).toHaveBeenCalledWith("kanban-board", "unreadable");
+    expect(pluginWorked).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("does not count a ping that finds the bridge already stopped", async () => {
+    vi.useFakeTimers();
+    const call = vi.fn().mockRejectedValue(new BridgeRefusal("stopped"));
+    const bridge: Bridge = { call, stop: vi.fn(), stopped: true, heard: true };
+    const stop = watched("kanban-board", bridge, 1_000, 500);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    expect(call).not.toHaveBeenCalled();
+    expect(told).not.toHaveBeenCalled();
+    stop();
   });
 });

@@ -255,3 +255,104 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
 
     assert_eq!(said, Told::Restored);
 }
+
+#[test]
+fn one_plugin_stopping_leaves_the_others_in_the_bridge_and_the_frames() {
+    let cache = tempfile::tempdir().unwrap();
+    let (approved, live) = opened("kanban-board");
+    assert!(approved.open(record("calendar-view")));
+    assert!(live.open("calendar-view", std::path::PathBuf::from("y")));
+    let warding = Warding::default();
+
+    for _ in 0..FAILURES_BEFORE_STOP {
+        told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "kanban-board",
+            Fault::Silent,
+        );
+    }
+
+    assert!(approved.record("calendar-view").is_some());
+    assert!(live.folder("calendar-view").is_some());
+    assert_eq!(marks(cache.path()).stopped("calendar-view"), None);
+}
+
+#[test]
+fn an_answered_call_in_between_keeps_a_plugin_from_ever_being_stopped() {
+    let cache = tempfile::tempdir().unwrap();
+    let (approved, live) = opened("kanban-board");
+    let warding = Warding::default();
+
+    for _ in 0..FAILURES_BEFORE_STOP * 3 {
+        for _ in 1..FAILURES_BEFORE_STOP {
+            let said = told(
+                &warding,
+                cache.path(),
+                &approved,
+                Some(&live),
+                "kanban-board",
+                Fault::Silent,
+            );
+            assert_eq!(said, Told::Again);
+        }
+        warding
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .worked("kanban-board");
+    }
+
+    assert!(approved.record("kanban-board").is_some());
+    assert_eq!(marks(cache.path()).stopped("kanban-board"), None);
+}
+
+#[test]
+fn a_mark_file_that_does_not_read_is_replaced_by_the_next_stop() {
+    let cache = tempfile::tempdir().unwrap();
+    std::fs::write(cache.path().join(HEALTH), b"{broken").unwrap();
+    let (approved, live) = opened("kanban-board");
+    let warding = Warding::default();
+
+    for _ in 0..FAILURES_BEFORE_STOP {
+        told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "kanban-board",
+            Fault::Navigated,
+        );
+    }
+
+    assert_eq!(
+        marks(cache.path()).stopped("kanban-board"),
+        Some(Fault::Navigated)
+    );
+}
+
+#[test]
+fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge() {
+    let cache = tempfile::tempdir().unwrap();
+    let (approved, live) = opened("cerebro");
+    let warding = Warding::default();
+    let mut all = Vec::new();
+
+    for _ in 0..FAILURES_BEFORE_STOP * 2 {
+        all.push(told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "cerebro",
+            Fault::Silent,
+        ));
+    }
+
+    assert_eq!(all.iter().filter(|one| **one == Told::Restored).count(), 1);
+    assert_eq!(all.last(), Some(&Told::Stopped));
+    assert!(approved.record("cerebro").is_none());
+    assert_eq!(marks(cache.path()).stopped("cerebro"), Some(Fault::Silent));
+}
