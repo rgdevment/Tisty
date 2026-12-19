@@ -58,6 +58,29 @@ describe("reads", () => {
     },
   );
 
+  it("forwards a store.set call with its key and value untouched", async () => {
+    call.mockResolvedValue(null);
+    const args = { key: "board", value: { cols: [1, "two", null], nested: { a: true } } };
+    await expect(reads("kanban-board")["store.set"].run(args)).resolves.toBeNull();
+    expect(call).toHaveBeenCalledWith("kanban-board", "store.set", args, expect.any(String));
+    expect(call.mock.calls[0]?.[2]).toBe(args);
+  });
+
+  it("passes a store.get value through, and a store.keys list", async () => {
+    call.mockResolvedValueOnce({ cols: 3 }).mockResolvedValueOnce(["board"]);
+    const methods = reads("kanban-board");
+    await expect(methods["store.get"].run({ key: "board" })).resolves.toEqual({ cols: 3 });
+    await expect(methods["store.keys"].run({})).resolves.toEqual(["board"]);
+  });
+
+  it("tells a full store apart from a failure of the plugin", async () => {
+    call.mockRejectedValue("full");
+    const error = await reads("p")
+      ["store.set"].run({ key: "k", value: 1 })
+      .catch((e: unknown) => e);
+    expect((error as BridgeRefusal).code).toBe("full");
+  });
+
   it("turns a call Rust stopped into a timeout, never a failure", async () => {
     call.mockRejectedValue("cancelled");
     const error = await reads("p")

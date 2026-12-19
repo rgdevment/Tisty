@@ -245,3 +245,99 @@ fn a_store_file_that_does_not_read_starts_empty_and_is_written_over() {
         Ok(json!(1))
     );
 }
+
+#[test]
+fn a_get_or_a_list_writes_no_file() {
+    let (_tmp, paths) = room();
+
+    call(&paths, &keeper(), Method::StoreGet, json!({"key": "k"})).unwrap();
+    call(&paths, &keeper(), Method::StoreKeys, json!({})).unwrap();
+
+    assert!(!paths.cache().join(STORE).exists());
+}
+
+#[test]
+fn a_refused_set_leaves_the_file_as_it_was() {
+    let (_tmp, paths) = room();
+    call(
+        &paths,
+        &keeper(),
+        Method::StoreSet,
+        json!({"key": "k", "value": "before"}),
+    )
+    .unwrap();
+    let at = file(paths.cache(), "kanban-board");
+    let before = std::fs::read(&at).unwrap();
+
+    let said = call(
+        &paths,
+        &keeper(),
+        Method::StoreSet,
+        json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
+    );
+
+    assert_eq!(said, Err(Refused::Invalid));
+    assert_eq!(std::fs::read(&at).unwrap(), before);
+}
+
+#[test]
+fn a_write_leaves_no_temporary_file_beside_the_store() {
+    let (_tmp, paths) = room();
+    call(
+        &paths,
+        &keeper(),
+        Method::StoreSet,
+        json!({"key": "k", "value": 1}),
+    )
+    .unwrap();
+
+    let names: Vec<String> = std::fs::read_dir(paths.cache().join(STORE))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+
+    assert_eq!(names, vec!["kanban-board.json"]);
+}
+
+#[test]
+fn a_store_grant_held_only_beyond_the_ceiling_is_denied() {
+    let (_tmp, paths) = room();
+    let record = holding("kanban-board", &["sync.linked"]);
+
+    assert_eq!(
+        call(&paths, &record, Method::StoreKeys, json!({})),
+        Err(Refused::Denied)
+    );
+}
+
+#[test]
+fn a_method_that_is_not_a_store_call_is_unknown_to_the_store() {
+    let record = keeper();
+
+    assert_eq!(
+        asked(&record, Method::DocsList, &json!({})),
+        Err(Refused::Unknown)
+    );
+}
+
+#[test]
+fn a_call_is_read_into_what_it_asks() {
+    let record = keeper();
+
+    assert_eq!(
+        asked(
+            &record,
+            Method::StoreSet,
+            &json!({"key": "k", "value": null})
+        ),
+        Ok(Asked::Set("k".to_owned(), Value::Null))
+    );
+    assert_eq!(
+        asked(&record, Method::StoreGet, &json!({"key": "k", "extra": 1})),
+        Ok(Asked::Get("k".to_owned()))
+    );
+    assert_eq!(
+        asked(&record, Method::StoreKeys, &json!(null)),
+        Ok(Asked::Keys)
+    );
+}

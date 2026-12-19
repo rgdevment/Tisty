@@ -109,3 +109,66 @@ fn a_file_that_does_not_read_starts_empty_and_bad_keys_are_dropped() {
     let read = Own::read(br#"{"fine": 1, "": 2}"#);
     assert_eq!(read.keys(), vec!["fine"]);
 }
+
+#[test]
+fn a_value_and_a_key_exactly_at_their_limits_are_kept() {
+    let mut own = Own::default();
+    let key = "k".repeat(LONGEST_KEY);
+    let exact = json!("v".repeat(LARGEST_VALUE - 2));
+    assert_eq!(serde_json::to_vec(&exact).unwrap().len(), LARGEST_VALUE);
+
+    assert_eq!(own.set(&key, exact.clone()), Ok(()));
+    assert_eq!(own.get(&key).unwrap(), Some(&exact));
+    assert_eq!(
+        own.set("over", json!("v".repeat(LARGEST_VALUE - 1))),
+        Err(Kept::Invalid)
+    );
+}
+
+#[test]
+fn a_replacement_that_passes_the_store_size_says_full_and_keeps_the_old_value() {
+    let mut own = Own::default();
+    let big = json!("y".repeat(LARGEST_VALUE - 100));
+    let mut kept = 0;
+    while own.set(&format!("k{kept}"), big.clone()).is_ok() {
+        kept += 1;
+    }
+    let room = LARGEST_STORE - own.written().len();
+    assert!(room > 100, "{room}");
+    own.set("pad", json!("p".repeat(room - 9 - 50))).unwrap();
+    let before = own.written();
+
+    let refused = own.set("k0", json!("z".repeat(LARGEST_VALUE - 2)));
+
+    assert_eq!(refused, Err(Kept::Full));
+    assert_eq!(own.get("k0").unwrap(), Some(&big));
+    assert_eq!(own.written(), before);
+}
+
+#[test]
+fn a_store_exactly_at_its_count_of_keys_still_replaces_and_deletes() {
+    let mut own = Own::default();
+    for i in 0..MOST_KEYS {
+        own.set(&format!("k{i}"), json!(i)).unwrap();
+    }
+
+    assert_eq!(own.delete("k0"), Ok(true));
+    assert_eq!(own.set("fresh", json!(1)), Ok(()));
+    assert_eq!(own.keys().len(), MOST_KEYS);
+}
+
+#[test]
+fn reading_keeps_the_keys_that_read_and_drops_a_key_past_the_limit_or_with_a_control() {
+    let long = "x".repeat(LONGEST_KEY + 1);
+    let text = format!(r#"{{"ok": 1, "{long}": 2, "a\nb": 3}}"#);
+
+    assert_eq!(Own::read(text.as_bytes()).keys(), vec!["ok"]);
+}
+
+#[test]
+fn an_empty_store_writes_an_empty_object_that_reads_back_empty() {
+    let own = Own::default();
+
+    assert_eq!(own.written(), b"{}");
+    assert_eq!(Own::read(&own.written()), Own::default());
+}
