@@ -110,6 +110,59 @@ pub fn settle_one(
     Ok(settled)
 }
 
+fn removed_at(cache: &Path, id: &str) -> std::path::PathBuf {
+    cache.join(REMOVED).join(id)
+}
+
+// Written before the official is taken away, so a removal cut short never brings it back at the next start.
+// A settling under way finishes first: one that read no mark cannot lay the copy down after the removal.
+pub fn mark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    std::fs::create_dir_all(cache.join(REMOVED))?;
+    std::fs::write(removed_at(cache, id), b"")
+}
+
+// Installed again by the person, by any road: the installer's copy may keep it up to date once more.
+pub fn unmark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
+    match std::fs::remove_file(removed_at(cache, id)) {
+        Err(why) if why.kind() != std::io::ErrorKind::NotFound => Err(why),
+        _ => Ok(()),
+    }
+}
+
+/// The officials the person removed that the installer still carries, with the name their copy gives.
+pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
+    OFFICIALS
+        .into_iter()
+        .filter(|id| removed_at(cache, id).exists())
+        .filter_map(|id| {
+            let mut contents = BTreeMap::new();
+            read(&resources.join(CARRIED).join(id), "", &mut contents)?;
+            let package = Package::from_contents(contents).ok()?;
+            let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
+            Some((id, manifest.name))
+        })
+        .collect()
+}
+
+// The person asked for it back: the mark goes, and the installer's copy is laid down as at a first start.
+pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !OFFICIALS.contains(&id) {
+        return Err("not an official the installer carries".to_owned());
+    }
+    if !resources.join(CARRIED).join(id).is_dir() {
+        return Err("the installer carries no copy to lay down".to_owned());
+    }
+    unmark_removed(cache, id).map_err(|why| why.to_string())?;
+    let makers = bundled::makers(MAKER_ROOT);
+    settle_one(&resources.join(CARRIED), cache, id, &makers)
+}
+
 // Each official the installer carries: installed once, kept up to date, never back after the person removed it.
 pub fn settle_officials(
     resources: &Path,

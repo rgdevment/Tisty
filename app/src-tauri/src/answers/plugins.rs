@@ -528,6 +528,7 @@ pub async fn plugin_install(
         }
     };
     let id = record.id.clone();
+    let unmarked = cache.clone();
     elsewhere(move || written(&cache, &record, &judged))
         .await?
         .map_err(|why| {
@@ -537,7 +538,50 @@ pub async fn plugin_install(
                 "unwritable"
             })
         })?;
+    let _ = crate::plugin_bundled::unmark_removed(&unmarked, &id);
     Ok(id)
+}
+
+#[derive(Serialize)]
+pub struct Away {
+    id: &'static str,
+    name: String,
+}
+
+/// The officials the person removed, offered back from the installer's own copy, with no network.
+#[tauri::command(async)]
+pub fn plugins_away(app: tauri::AppHandle, session: tauri::State<'_, Mutex<Session>>) -> Vec<Away> {
+    use tauri::Manager;
+    let Ok(resources) = app.path().resource_dir() else {
+        return Vec::new();
+    };
+    let cache = held(&session).paths.cache().to_path_buf();
+    crate::plugin_bundled::away(&resources, &cache)
+        .into_iter()
+        .map(|(id, name)| Away { id, name })
+        .collect()
+}
+
+#[tauri::command(async)]
+pub fn plugin_restore(
+    id: String,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<()> {
+    use tauri::Manager;
+    let resources = app
+        .path()
+        .resource_dir()
+        .map_err(|_| Refusal::of("unreadable"))?;
+    let cache = held(&session).paths.cache().to_path_buf();
+    match crate::plugin_bundled::restored(&resources, &cache, &id) {
+        Ok(
+            tisty_plugin::bundled::Settled::Installed(_)
+            | tisty_plugin::bundled::Settled::Updated(_),
+        )
+        | Ok(tisty_plugin::bundled::Settled::Current) => Ok(()),
+        Ok(_) | Err(_) => Err(Refusal::of("unreadable")),
+    }
 }
 
 // A refusal here leaves the judged package in place, so the dialog can fix its choice without looking again.
@@ -616,6 +660,11 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
 pub fn plugin_remove(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
     let cache = held(&session).paths.cache().to_path_buf();
     let record = record_of(&cache, &id)?;
+    // An official the installer carries would come back at the next start unless its removal is kept.
+    if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
+        crate::plugin_bundled::mark_removed(&cache, &record.id)
+            .map_err(|_| Refusal::of("unwritable"))?;
+    }
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
     std::fs::remove_file(records_at(&cache).join(format!("{}.json", record.id)))
         .map_err(|_| Refusal::of("unwritable"))

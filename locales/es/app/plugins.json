@@ -110,5 +110,8 @@
   "pluginNoScopeMissing": "Elige una lista o una carpeta para cada permiso que la pide.",
   "pluginNoInvalid": "Tisty no entendió esa elección.",
   "pluginNoUnwritable": "Tisty no pudo guardar el complemento en este equipo.",
-  "pluginNoGone": "Ese complemento ya no está instalado."
+  "pluginNoGone": "Ese complemento ya no está instalado.",
+  "pluginsAway": "Oficiales que quitaste",
+  "pluginRestore": "Volver a instalar",
+  "pluginRestored": "{{name}} se volvió a instalar."
 }

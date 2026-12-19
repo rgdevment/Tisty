@@ -110,5 +110,8 @@
   "pluginNoScopeMissing": "Choisissez une liste ou un dossier pour chaque autorisation qui en demande.",
   "pluginNoInvalid": "Tisty n'a pas compris ce choix.",
   "pluginNoUnwritable": "Tisty n'a pas pu enregistrer l'extension sur cet ordinateur.",
-  "pluginNoGone": "Cette extension n'est plus installée."
+  "pluginNoGone": "Cette extension n'est plus installée.",
+  "pluginsAway": "Extensions officielles que vous avez retirées",
+  "pluginRestore": "Réinstaller",
+  "pluginRestored": "{{name}} est de nouveau installée."
 }
