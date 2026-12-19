@@ -6,7 +6,7 @@ use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::contributes::Contributes;
-use tisty_plugin::manifest::{self, Reach, id_well_formed};
+use tisty_plugin::manifest::{self, Manifest, Reach, id_well_formed};
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::EVENTS;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
@@ -116,7 +116,7 @@ fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
 }
 
 // The package on disk must still be the one approved: its print is taken again from every file.
-fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
+pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
     let mut gathered = Gathered {
         contents: BTreeMap::new(),
         bytes: 0,
@@ -127,9 +127,11 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
         return None;
     }
     let manifest = manifest::read(package.manifest()).ok()?;
-    if manifest.id != record.id {
-        return None;
-    }
+    (manifest.id == record.id).then_some(manifest)
+}
+
+fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
+    let manifest = approved_manifest(cache, record)?;
     Some(Opened {
         id: record.id.clone(),
         name: record.name.clone(),

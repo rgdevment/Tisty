@@ -10,6 +10,8 @@ pub enum Method {
     LinksNetwork,
     LinksCard,
     WslList,
+    LinkedList,
+    LinkedRead,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -20,6 +22,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("links.network", Method::LinksNetwork),
     ("links.card", Method::LinksCard),
     ("platform.wsl.list", Method::WslList),
+    ("linked.list", Method::LinkedList),
+    ("linked.read", Method::LinkedRead),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -58,6 +62,7 @@ impl Method {
             Self::DocsList | Self::DocsRead => "docs.read",
             Self::LinksNetwork | Self::LinksCard => "links.read",
             Self::WslList => "platform.wsl",
+            Self::LinkedList | Self::LinkedRead => "linked.read",
         }
     }
 }
