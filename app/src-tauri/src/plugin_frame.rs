@@ -194,6 +194,7 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_bridge::Calls::default())
         .manage(crate::plugin_health::Warding::default())
         .manage(crate::answers::plugins::Looking::default())
+        .manage(crate::answers::directory::Browsing::default())
 }
 
 #[cfg(not(tisty_flag = "plugins"))]

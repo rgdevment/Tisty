@@ -1,4 +1,13 @@
-import type { Asked, Card, Class, Place, Provenance, Warning, Way } from "../api/pluginKeeping";
+import type {
+  Asked,
+  Card,
+  Class,
+  Place,
+  Provenance,
+  Shelved,
+  Warning,
+  Way,
+} from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 
@@ -108,3 +117,19 @@ export const warningFor = (official: boolean, asked: Asked): Warning | null =>
   !official && (asked.class === "risky" || asked.class === "critical")
     ? { class: asked.class, ids: [asked.id] }
     : null;
+
+const plain = (said: string): string =>
+  said
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+// Searched here, on the directory already kept: nothing of what the person types leaves the computer.
+export const matching = (entries: Shelved[], asked: string): Shelved[] => {
+  const words = plain(asked).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return entries;
+  return entries.filter((entry) => {
+    const said = plain([entry.name, entry.description ?? "", ...entry.tags].join(" "));
+    return words.every((word) => said.includes(word));
+  });
+};

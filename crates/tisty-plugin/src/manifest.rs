@@ -252,7 +252,7 @@ pub fn id_well_formed(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-fn text_well_formed(said: &str, longest: usize) -> bool {
+pub(crate) fn text_well_formed(said: &str, longest: usize) -> bool {
     !said.trim().is_empty()
         && said.trim() == said
         && said.chars().count() <= longest
