@@ -6,13 +6,16 @@ use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::contributes::Contributes;
-use tisty_plugin::manifest::{self, id_well_formed};
+use tisty_plugin::manifest::{self, Reach, id_well_formed};
 use tisty_plugin::package::Package;
+use tisty_plugin::permission::EVENTS;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
 
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
 use crate::{Session, held};
+
+const HEAR: &str = "events.hear";
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Opened {
@@ -20,6 +23,8 @@ pub struct Opened {
     pub name: String,
     pub contributes: Contributes,
     pub granted: Vec<String>,
+    // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
+    pub hears: Vec<String>,
 }
 
 fn records(cache: &Path) -> Vec<Installed> {
@@ -111,12 +116,31 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
             .filter(|grant| record.within_ceiling(grant))
             .map(|grant| grant.id.clone())
             .collect(),
+        hears: heard(record),
     })
 }
 
+fn heard(record: &Installed) -> Vec<String> {
+    let mut kinds: Vec<String> = record
+        .granted
+        .iter()
+        .filter(|grant| grant.id == HEAR && record.within_ceiling(grant))
+        .filter_map(|grant| match &grant.reach {
+            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) => Some(kind.clone()),
+            _ => None,
+        })
+        .collect();
+    kinds.sort();
+    kinds.dedup();
+    kinds
+}
+
 pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
+    // One that stopped for failing stays out until the person turns it on again.
+    let stopped = crate::plugin_health::marks(cache);
     records(cache)
         .into_iter()
+        .filter(|record| stopped.stopped(&record.id).is_none())
         .filter_map(|record| opened(cache, &record).map(|one| (record, one)))
         .collect()
 }
@@ -134,6 +158,10 @@ pub fn plugins_open(
         return Vec::new();
     };
     let cache = held(&session).paths.cache().to_path_buf();
+    // What the person sees of a refused copy is its absence: their own plugins open the same.
+    if let Ok(resources) = app.path().resource_dir() {
+        let _ = crate::plugin_bundled::settle_officials(&resources, &cache);
+    }
     let all = listed(&cache);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     live.keep(
