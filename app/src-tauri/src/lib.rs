@@ -979,6 +979,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_call,
         #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::plugin_cancel,
+        #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,

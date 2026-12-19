@@ -354,6 +354,10 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "rust_fmt")
         return True
 
+    if path.startswith("app/scripts/agents-parity."):
+        _mark(scope, "window", "rust")
+        return True
+
     if path in (
         "app/scripts/windows-apart.mjs",
         "app/scripts/light-viewer.mjs",
@@ -363,6 +367,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         "app/scripts/plugins-apart.test.mjs",
         "app/scripts/plugin-deps.mjs",
         "app/scripts/plugin-deps.test.mjs",
+        "app/scripts/plugins-rebuilt.mjs",
+        "app/scripts/plugins-rebuilt.test.mjs",
     ) or path.startswith("plugins/"):
         _mark(scope, "window")
         # The Rust tests read what a plugin ships (manifest, guides, built package, review); its code and build stay the window's.

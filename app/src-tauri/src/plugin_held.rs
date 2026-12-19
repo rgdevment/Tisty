@@ -4,6 +4,7 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
     building
         .manage(crate::plugin_events::Hearing::default())
         .manage(crate::plugin_bridge::Approved::default())
+        .manage(crate::plugin_bridge::Calls::default())
 }
 
 #[cfg(not(tisty_flag = "plugins"))]
