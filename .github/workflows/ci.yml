@@ -121,7 +121,7 @@ jobs:
         if: matrix.part == 'clippy'
         env:
           TISTY_FLAGS: relay,phone,plugins
-        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/)'
+        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::plugins/)'
       - name: The core and the window still build without the official plugins
         if: matrix.part == 'clippy'
         env:
@@ -165,7 +165,7 @@ jobs:
       - name: The relay, phone and plugins flags still pass their GUI tests
         env:
           TISTY_FLAGS: relay,phone,plugins
-        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/)'
+        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::plugins/)'
 
   # The crates take a Linux branch of their own; news.json and locales run targeted checks here without GTK or macOS/Windows.
   crates-on-linux:
