@@ -5,6 +5,7 @@ use ulid::Ulid;
 use super::super::tests::{World, doc, held, task};
 use super::*;
 use crate::Store;
+use crate::policy::Indices;
 
 fn caps() -> Caps {
     Caps {
@@ -1245,5 +1246,53 @@ fn a_task_s_description_and_steps_count_only_their_prose() {
     }
     for code in ["rsync", "origen", "destino", "kept", "https", "tisty"] {
         assert!(!keys.contains(&code.to_string()), "{keys:?} keeps {code}");
+    }
+}
+
+#[test]
+fn a_class_the_person_takes_out_of_the_alike_keeps_its_words() {
+    let world = World::new();
+    let mut store = world.store();
+    let (_, notes) = doc(
+        &world,
+        &mut store,
+        "# Presupuesto\n\nEl presupuesto familiar de diciembre.\n",
+        None,
+        None,
+    );
+    let mut state = world.state();
+    let mut brain = world.brain();
+    world.refreshed(&mut brain, &state);
+    assert!(worded_ids(&brain).contains_key(&notes));
+
+    for (indices, worded) in [
+        (
+            Indices {
+                alike: false,
+                ..Indices::ALL
+            },
+            false,
+        ),
+        (
+            Indices {
+                alike: true,
+                ..Indices::NONE
+            },
+            true,
+        ),
+    ] {
+        state.policies.kinds.insert(
+            crate::policy::DOC.into(),
+            crate::policy::Policy {
+                indices: Some(indices),
+                ..Default::default()
+            },
+        );
+        world.refreshed(&mut brain, &state);
+        assert_eq!(
+            worded_ids(&brain).contains_key(&notes),
+            worded,
+            "{indices:?}"
+        );
     }
 }

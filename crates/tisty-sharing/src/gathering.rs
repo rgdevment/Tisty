@@ -197,6 +197,9 @@ fn sharable<'a>(
     if kept.diary && !policy::shared(state, policy::DIARY) {
         return Err(Unshared::Diary);
     }
+    if !policy::shared(state, policy::class_held(&desk.paths.docs(), state, kept)) {
+        return Err(Unshared::KeptHere);
+    }
     let edits_through_a_link = shelf
         .get(&kept.file)
         .is_some_and(Remembered::edited_through_a_link);
