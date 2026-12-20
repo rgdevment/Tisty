@@ -147,6 +147,9 @@ const TURN_TCP: &str = "127.0.0.1:34781";
 const TURN_UDP: &str = "127.0.0.1:34782";
 const WINDOW_TURN_TCP: &str = "127.0.0.1:34783";
 const WINDOW_TURN_UDP: &str = "127.0.0.1:34784";
+// Where a frame asks WebKit to connect ahead, and where one whose policy lets it connect anywhere asks the same.
+const HINTED: &str = "127.0.0.1:34785";
+const LET_HINT: &str = "127.0.0.1:34786";
 
 fn listening(on_tcp_at: &str, on_udp_at: &str) -> Arc<Mutex<Vec<String>>> {
     let heard = Arc::new(Mutex::new(Vec::new()));
@@ -209,6 +212,8 @@ struct Ran {
     navigated: Vec<String>,
     network: Vec<String>,
     window_network: Vec<String>,
+    hinted: Vec<String>,
+    let_hint: Vec<String>,
     report: Value,
 }
 
@@ -243,6 +248,8 @@ fn judged(trial: Trial) {
         "navigated": ran.navigated,
         "network": ran.network,
         "windowNetwork": ran.window_network,
+        "hinted": ran.hinted,
+        "letHint": ran.let_hint,
         "report": ran.report,
     }))
     .unwrap();
@@ -279,6 +286,8 @@ fn run(trial: Trial) -> Ran {
     let heard = Arc::new(Heard::default());
     let reached_network = listening(TURN_TCP, TURN_UDP);
     let window_network = listening(WINDOW_TURN_TCP, WINDOW_TURN_UDP);
+    let hinted = listening(HINTED, HINTED);
+    let let_hint = listening(LET_HINT, LET_HINT);
     let navigated = Arc::new(Mutex::new(Vec::<String>::new()));
     let noting = navigated.clone();
     // WKWebView asks this of every frame's navigation, not the window's alone, and says nothing of which frame it is.
@@ -332,12 +341,16 @@ fn run(trial: Trial) -> Ran {
     let navigated = navigated.lock().unwrap().clone();
     let network = reached_network.lock().unwrap().clone();
     let window_network = window_network.lock().unwrap().clone();
+    let hinted = hinted.lock().unwrap().clone();
+    let let_hint = let_hint.lock().unwrap().clone();
     Ran {
         code,
         hits,
         navigated,
         network,
         window_network,
+        hinted,
+        let_hint,
         report,
     }
 }

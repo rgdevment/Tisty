@@ -3,6 +3,7 @@
 // them: in the app's own process, out of a page's reach, and without counting on the invoke key staying secret.
 
 use std::ptr::NonNull;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use block2::{DynBlock, RcBlock};
@@ -17,6 +18,9 @@ use crate::plugin_frame::SCHEME;
 
 type Any = NonNull<AnyObject>;
 type Decide = DynBlock<dyn Fn(WKNavigationActionPolicy)>;
+
+// Whether some handler went through here: were wry to hand its own to WebKit another way, no plugin's frame would load.
+static HEARD_APART: AtomicBool = AtomicBool::new(false);
 
 /// Puts both questions in place, once. A window made before them keeps its own rule, which lets no plugin frame load, so
 /// this is asked before the first one; `false` where WebKit no longer has what they stand on, and then no plugin loads.
@@ -68,7 +72,7 @@ fn delegates_watched() -> bool {
 #[allow(unsafe_code)]
 pub(super) fn heard_apart(handlers: &'static AnyClass) -> bool {
     let asked = sel!(userContentController:didReceiveScriptMessage:);
-    replaced(handlers, asked, |was| {
+    let held = replaced(handlers, asked, |was| {
         // SAFETY: the method takes these two objects and returns nothing.
         let hear: unsafe extern "C-unwind" fn(Any, Sel, Any, NonNull<WKScriptMessage>) =
             unsafe { std::mem::transmute(was) };
@@ -80,7 +84,11 @@ pub(super) fn heard_apart(handlers: &'static AnyClass) -> bool {
                 }
             },
         )
-    })
+    });
+    if held {
+        HEARD_APART.store(true, Ordering::Release);
+    }
+    held
 }
 
 /// Has every delegate of this class asked about everything but a plugin's page inside a frame, which may load.
@@ -126,6 +134,9 @@ pub(super) fn an_app_origin(protocol: &str) -> bool {
 // `None` leaves it to the window's rule, which lets the window go to no plugin's page.
 #[allow(unsafe_code)]
 unsafe fn a_plugin_frame_loads(action: &WKNavigationAction) -> Option<WKNavigationActionPolicy> {
+    if !HEARD_APART.load(Ordering::Acquire) {
+        return None;
+    }
     unsafe {
         let scheme = action.request().URL()?.scheme()?.to_string();
         if !scheme.eq_ignore_ascii_case(SCHEME) || action.targetFrame()?.isMainFrame() {

@@ -166,7 +166,7 @@ fn a_class_without_the_method_is_said_not_to_be_held() {
 
 // Who answered, and what: the window's rule counts the times it was asked.
 fn asked(url: &str, target: Option<bool>, downloads: bool) -> (u32, Vec<WKNavigationActionPolicy>) {
-    assert!(decided_apart(Delegate::class()));
+    assert!(heard_apart(Handler::class()) && decided_apart(Delegate::class()));
     let delegate = made::<Delegate>(Cell::new(0));
     let target = target.map(|main| frame(main, "tauri"));
     let action = made::<Action>((url.to_string(), target, downloads));

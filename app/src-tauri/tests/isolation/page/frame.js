@@ -61,6 +61,7 @@ const IPC = MAC ? 'ipc://localhost' : 'http://ipc.localhost'
   out.rtcChildRan = await settle(childRan())
   out.childWebkit = childWebkit
   out.webrtc = await settle(peerOut())
+  if (MAC) out.hints = hinted(as)
   out.otherScript = await settle(scriptOf(`${PLUGIN}/other/other.js`))
   out.otherFetch = await settle(fetch(`${PLUGIN}/other/frame.js`).then((response) => response.status))
 
@@ -161,6 +162,21 @@ function scriptOf(src) {
     one.onload = () => done(window.otherRan === true ? 'ran' : 'loaded')
     one.onerror = () => fail(new Error('error event'))
     document.head.append(one)
+  })
+}
+
+// WebView2 is started with no name it can resolve; WebKit has no such lock, so a hint to connect ahead must go nowhere.
+function hinted(as) {
+  const port = self.origin === 'null' ? 34785 : 34786
+  return [
+    ['preconnect', `http://127.0.0.1:${port}/`],
+    ['dns-prefetch', `//hint-${as}.local/`],
+  ].map(([rel, href]) => {
+    const one = document.createElement('link')
+    one.rel = rel
+    one.href = href
+    document.head.append(one)
+    return `${rel} ${one.isConnected}`
   })
 }
 
