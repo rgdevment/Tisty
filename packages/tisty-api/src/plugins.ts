@@ -115,6 +115,32 @@ export interface WriteMethods {
   "tasks.note": { args: { id: string; body: string }; value: { id: string } };
 }
 
+// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
+// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
+// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
+// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
+export interface WriteMethods {
+  "tasks.create": {
+    args: { title: string; list?: string; steps?: string[] };
+    value: { id: string };
+  };
+  "tasks.update": {
+    args: {
+      id: string;
+      title?: string;
+      day?: string | null;
+      deadline?: string | null;
+      list?: string;
+    };
+    value: { id: string };
+  };
+  "tasks.steps": {
+    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
+    value: { id: string };
+  };
+  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
+}
+
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
 // a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".
 export interface StoreMethods {
