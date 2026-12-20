@@ -216,7 +216,7 @@ pub(crate) fn read(
     })
 }
 
-fn keyed<S, T>(
+pub(crate) fn keyed<S, T>(
     said: Vec<S>,
     kind: &'static str,
     most: usize,
@@ -229,7 +229,7 @@ fn keyed<S, T>(
     let mut read = Vec::with_capacity(said.len());
     for each in said {
         let (key, value) = one(each)?;
-        if kind != "blocks" && !key_well_formed(&key) {
+        if !matches!(kind, "blocks" | "documents") && !key_well_formed(&key) {
             return Err(bad(
                 kind,
                 &key,
@@ -244,7 +244,7 @@ fn keyed<S, T>(
     Ok(read)
 }
 
-fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
+pub(crate) fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
     Refusal::BadContribution {
         kind,
         key: key.to_owned(),
@@ -291,7 +291,7 @@ fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal>
     }
 }
 
-fn key_well_formed(key: &str) -> bool {
+pub(crate) fn key_well_formed(key: &str) -> bool {
     (1..=LONGEST_KEY).contains(&key.len())
         && key.starts_with(|c: char| c.is_ascii_lowercase())
         && !key.ends_with('-')

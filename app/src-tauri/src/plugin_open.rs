@@ -4,11 +4,10 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
-use tisty_plugin::archive::LIMITS;
+use tisty_plugin::approved;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::locale::{self, Locales};
-use tisty_plugin::manifest::{self, Manifest, Reach, id_well_formed};
-use tisty_plugin::package::Package;
+use tisty_plugin::manifest::{Manifest, Reach, id_well_formed};
 use tisty_plugin::permission::EVENTS;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
 use tisty_plugin::theme::{Mode, Theme};
@@ -76,70 +75,12 @@ fn records(cache: &Path) -> Vec<Installed> {
     all
 }
 
-struct Gathered {
-    contents: BTreeMap<String, Vec<u8>>,
-    bytes: u64,
-}
-
-const DEEPEST: usize = 32;
-
-fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
-    if under.matches('/').count() >= DEEPEST {
-        return None;
-    }
-    for entry in std::fs::read_dir(folder).ok()? {
-        let entry = entry.ok()?;
-        let name = entry.file_name().into_string().ok()?;
-        let path = if under.is_empty() {
-            name
-        } else {
-            format!("{under}/{name}")
-        };
-        let kind = entry.file_type().ok()?;
-        if kind.is_dir() {
-            gather(&entry.path(), &path, into)?;
-        } else if kind.is_file() {
-            let size = entry.metadata().ok()?.len();
-            into.bytes += size;
-            let over = into.contents.len() >= LIMITS.files
-                || size > LIMITS.file_bytes
-                || into.bytes > LIMITS.total_bytes;
-            if over {
-                return None;
-            }
-            let bytes = std::fs::read(entry.path()).ok()?;
-            if bytes.len() as u64 != size {
-                return None;
-            }
-            into.contents.insert(path, bytes);
-        } else {
-            return None;
-        }
-    }
-    Some(())
-}
-
-// The package on disk must still be the one approved: its print is taken again from every file.
-fn approved_package(cache: &Path, record: &Installed) -> Option<(Manifest, Package)> {
-    let mut gathered = Gathered {
-        contents: BTreeMap::new(),
-        bytes: 0,
-    };
-    gather(&cache.join(PACKAGES).join(&record.id), "", &mut gathered)?;
-    let package = Package::from_contents(gathered.contents).ok()?;
-    if package.print() != record.print {
-        return None;
-    }
-    let manifest = manifest::read(package.manifest()).ok()?;
-    (manifest.id == record.id).then_some((manifest, package))
-}
-
 pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
-    approved_package(cache, record).map(|(manifest, _)| manifest)
+    approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
 fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
-    let (manifest, package) = approved_package(cache, record)?;
+    let (manifest, package) = approved::package(cache, record)?;
     let locales = locale::read(&manifest, &package).ok()?;
     Some(Opened {
         locales,

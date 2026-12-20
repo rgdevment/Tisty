@@ -81,9 +81,13 @@ impl Installed {
         }
     }
 
+    /// Served here, and either official or let in by the switch for community plugins.
+    pub fn is_let_in(&self, served: &[(u64, u64)], community_on: bool) -> bool {
+        self.standing(served) == Standing::Ready && (self.is_official() || community_on)
+    }
+
     pub fn offers_guide(&self, served: &[(u64, u64)], community_on: bool) -> bool {
-        self.standing(served) == Standing::Ready
-            && (self.is_official() || community_on)
+        self.is_let_in(served, community_on)
             && self
                 .granted
                 .iter()

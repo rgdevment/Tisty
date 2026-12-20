@@ -103,6 +103,7 @@ pub(super) fn written_doc(
     let body = moved.unwrap_or(body);
     let (folder, page_of) = where_it_lands(paths, &state, args)?;
     super::super::diary::may_start(&body)?;
+    super::super::guards::plugin_kinds::marker_kept(paths, "", &body)?;
     if super::super::ideas::is_sheet(&body) {
         let placed = folder.is_some() || page_of.is_some();
         super::super::ideas::sheet_may_start(paths, &state, placed)?;
@@ -337,6 +338,7 @@ pub(in crate::mcp) fn restore_doc(paths: &Paths, args: &Value) -> Result<Value, 
             ),
         }));
     }
+    super::super::guards::plugin_kinds::marker_kept(paths, &now, &was)?;
     if past.is_some() {
         super::compacting::not_while_awaiting(&state, kept)?;
     }
@@ -619,26 +621,31 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
 
     let under = text(args, "under");
     let mut why = None;
+    let (root, by) = (paths.docs(), crate::mcp::writing(paths));
+    // Text added can close front matter left open, so the marks are looked for in the whole.
+    let marks_kept =
+        |was: &str, whole: &str| super::super::guards::plugin_kinds::marker_kept(paths, was, whole);
     let whole = match &under {
-        None => docs::append(&paths.docs(), &crate::mcp::writing(paths), &which, &body),
-        Some(under) => docs::amend(&paths.docs(), &crate::mcp::writing(paths), &which, |was| {
-            match under_a_heading(was, under, &body) {
-                Ok(whole) if docs::speaks(was).is_ok() => match docs::speaks(&whole) {
-                    Ok(()) => Some(whole),
-                    Err(unsaid) => {
-                        why = Some(not_spoken(unsaid, &whole));
-                        None
+        None => docs::amend_unkept(&root, &by, &which, |was| {
+            let whole = docs::appended(was, &body);
+            why = marks_kept(was, &whole).err();
+            why.is_none().then_some(whole)
+        }),
+        Some(under) => docs::amend(&root, &by, &which, |was| {
+            let made = under_a_heading(was, under, &body)
+                .map_err(Refused::Tool)
+                .and_then(|whole| {
+                    if docs::speaks(was).is_ok()
+                        && let Err(unsaid) = docs::speaks(&whole)
+                    {
+                        return Err(Refused::Tool(not_spoken(unsaid, &whole)));
                     }
-                },
-                Ok(whole) => Some(whole),
-                Err(said) => {
-                    why = Some(said);
-                    None
-                }
-            }
-        })
-        .map(|made| made.unwrap_or_default()),
+                    marks_kept(was, &whole).map(|()| whole)
+                });
+            made.map_err(|said| why = Some(said)).ok()
+        }),
     }
+    .map(Option::unwrap_or_default)
     .map_err(|e| match e {
         tisty_core::Error::DocumentTooBig { limit, .. } => Refused::Tool(format!(
             "that would take the document past the {limit} bytes Tisty can open. Write a new \
@@ -647,7 +654,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
         other => hitch(other),
     })?;
     if let Some(said) = why {
-        return Err(Refused::Tool(said));
+        return Err(said);
     }
 
     // The text is already written: refusing here would have a dutiful retry add it twice.
@@ -775,7 +782,7 @@ pub(super) fn over_again(
     let kept_back: Vec<String> = loose.iter().map(|one| one.file.clone()).collect();
     let was = docs::read(&paths.docs(), which).unwrap_or_default();
     super::super::ideas::keeps_every_idea(state, which, &was, body)?;
-    super::super::guards::body_kept(&was, body)?;
+    super::super::guards::body_kept(paths, &was, body)?;
 
     let made = docs::rewrite(
         &paths.docs(),
@@ -1273,7 +1280,7 @@ pub(super) fn in_its_place(
 
     still_speaks(&body, &whole)?;
     super::super::ideas::keeps_every_idea(state, which, &body, &whole)?;
-    super::super::guards::body_kept(&body, &whole)?;
+    super::super::guards::body_kept(paths, &body, &whole)?;
 
     match docs::rewrite(
         &paths.docs(),
