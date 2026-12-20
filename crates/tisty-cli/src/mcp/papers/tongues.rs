@@ -45,12 +45,12 @@ pub(in crate::mcp) fn said_into(kept: &Kept, tongues: &[&Kept], into: &mut Map<S
     }
 }
 
-fn found<'a>(state: &'a State, which: &str) -> Result<&'a Kept, Refused> {
+fn found<'a>(paths: &Paths, state: &'a State, which: &str) -> Result<&'a Kept, Refused> {
     let kept = state
         .papers()
         .find(|one| one.file == which && state.doc_in_sight(one))
         .ok_or_else(|| Refused::Tool(format!("no document here is named {which:?}.")))?;
-    super::super::agents_kept::left_out(state, kept)?;
+    super::super::agents_kept::left_out(paths, state, kept)?;
     if kept.page_of.is_some() {
         return Err(Refused::Tool(format!(
             "{} is a page, and a page is in the language of its document: join the document instead.",
@@ -103,7 +103,7 @@ pub(in crate::mcp) fn translation_written(
         ));
     }
     let (state, _) = opened(paths)?;
-    let up = found(&state, of)?;
+    let up = found(paths, &state, of)?;
     let places = places::Places::read(&paths.docs(), &state);
     super::super::placed::may_copy(&places, &state, up)?;
     // Written here it would be the person's own, so someone else's words would go out under their name.
@@ -179,7 +179,7 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
     };
     let lang = language(args)?;
     let (state, mut store) = opened(paths)?;
-    let kept = found(&state, &which)?.clone();
+    let kept = found(paths, &state, &which)?.clone();
     let Some(of) = text(args, "of") else {
         let ops = state.parting(kept.id);
         if !ops.is_empty() {
@@ -193,7 +193,7 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
             json!({ "doc": which }),
         ));
     };
-    let up = found(&state, &of)?.clone();
+    let up = found(paths, &state, &of)?.clone();
     if let Some(sheet) = [&which, &of]
         .into_iter()
         .find(|one| super::super::ideas::sheet_named(paths, &state, one).is_some())

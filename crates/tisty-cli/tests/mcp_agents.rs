@@ -1494,3 +1494,287 @@ fn a_section_patch_on_an_agent_file_that_would_drop_a_sub_heading_is_refused() {
     );
     assert!(proposal.contains("## Tools\n\ncargo"), "{proposal}");
 }
+
+const COMMON: &str = "# Mine\n\nPlain words of the person.\n";
+
+impl Served {
+    /// A document in AGENTS' folder `Claude` with no `agent:` key, and the folder `Notes` outside.
+    fn with_common(&self) -> (String, ulid::Ulid) {
+        let person = person::Person::at(self.home.path());
+        let notes = person.makes_folder("Notes", None, None);
+        (person.writes_doc_in(COMMON, self.claude), notes)
+    }
+
+    fn file_of(&self, doc: &str) -> tisty_core::model::Kept {
+        self.state()
+            .docs
+            .values()
+            .find(|one| one.file == doc)
+            .unwrap()
+            .clone()
+    }
+
+    fn untouched_by(&self, doc: &str, name: &str, args: Value, reasons: &[&str]) {
+        let (before, kept) = (self.body(doc), self.file_of(doc));
+        let placed = self.placed();
+        let said = self.call(name, args.clone());
+        assert_eq!(said["result"]["isError"], true, "{name} {args}: {said}");
+        assert!(
+            reasons.iter().any(|one| text_of(&said).contains(one)),
+            "{name} {args}: {}",
+            text_of(&said)
+        );
+        assert_eq!(self.body(doc), before, "{name} {args} wrote it");
+        assert_eq!(self.file_of(doc), kept, "{name} {args} changed it");
+        assert_eq!(self.placed(), placed, "{name} {args} moved something");
+    }
+}
+
+#[test]
+fn a_document_in_agents_without_the_agent_key_takes_every_write_as_in_any_folder() {
+    let served = Served::new();
+    let (doc, _) = served.with_common();
+    let print = tisty_core::docs::print_of_text(&served.body(&doc));
+    for args in [
+        json!({ "doc": doc, "mode": "rewrite", "print": print, "content": "# Mine\n\nRewritten.\n" }),
+        json!({ "doc": doc, "mode": "patch", "old": "Rewritten.", "content": "Patched." }),
+        json!({ "doc": doc, "mode": "append", "content": "Appended line." }),
+    ] {
+        let said = served.call("doc_edit", args.clone());
+        assert_ne!(said["result"]["isError"], true, "{args}: {said}");
+        assert!(served.state().proposals.is_empty(), "{args}: no proposal");
+    }
+    let body = served.body(&doc);
+    assert!(
+        body.contains("Patched.") && body.contains("Appended line."),
+        "{body}"
+    );
+    assert!(!body.contains("agent:"));
+
+    let flagged = served.call(
+        "doc_annotate",
+        json!({ "action": "flag", "docs": [doc], "reason": "obsolete", "body": "Old." }),
+    );
+    assert_ne!(flagged["result"]["isError"], true, "{flagged}");
+    let at = served.home.path().join("plano.txt");
+    std::fs::write(&at, b"la cota del terreno").unwrap();
+    let attached = served.call(
+        "file_transfer",
+        json!({ "action": "attach", "doc": doc, "path": at.to_str().unwrap() }),
+    );
+    assert_ne!(attached["result"]["isError"], true, "{attached}");
+    assert!(served.body(&doc).contains("](plano-"), "{attached}");
+}
+
+#[test]
+fn a_document_in_agents_without_the_agent_key_is_filed_out_hung_and_archived_as_any() {
+    let served = Served::new();
+    let (doc, notes) = served.with_common();
+    let said = served.call(
+        "doc_organize",
+        json!({ "action": "file", "docs": [doc], "folder": "Notes" }),
+    );
+    assert_ne!(said["result"]["isError"], true, "{said}");
+    assert_eq!(served.file_of(&doc).folder, Some(notes), "{said}");
+
+    let person = person::Person::at(served.home.path());
+    let again = person.writes_doc_in("# Another\n\nMore.\n", served.claude);
+    let hung = served.call(
+        "doc_organize",
+        json!({ "action": "add_page", "docs": [again], "parent": served.elsewhere }),
+    );
+    assert_ne!(hung["result"]["isError"], true, "{hung}");
+    assert_eq!(
+        served.file_of(&again).page_of,
+        Some(served.file_of(&served.elsewhere).id),
+        "{hung}"
+    );
+
+    let third = person.writes_doc_in("# Third\n\nLast.\n", served.claude);
+    let archived = served.call(
+        "doc_annotate",
+        json!({ "action": "archive", "docs": [third] }),
+    );
+    assert_ne!(archived["result"]["isError"], true, "{archived}");
+    assert!(served.file_of(&third).archived, "{archived}");
+}
+
+#[test]
+fn a_common_document_s_page_in_agents_is_as_open_as_the_document() {
+    let served = Served::new();
+    let (doc, _) = served.with_common();
+    let person = person::Person::at(served.home.path());
+    let page = person.hangs_page_under(&doc, "# A page\n\nSmall.\n");
+    let said = served.call(
+        "doc_edit",
+        json!({ "doc": page, "mode": "patch", "old": "Small.", "content": "Bigger." }),
+    );
+    assert_ne!(said["result"]["isError"], true, "{said}");
+    assert!(served.body(&page).contains("Bigger."));
+    assert!(served.state().proposals.is_empty());
+}
+
+#[test]
+fn a_page_of_a_document_with_the_key_stays_closed_and_a_common_page_does_not_open_it() {
+    let served = Served::new();
+    let person = person::Person::at(served.home.path());
+    let page = person.hangs_page_under(&served.rule, "# A page\n\nSmall.\n");
+    served.untouched_by(
+        &page,
+        "doc_edit",
+        json!({ "doc": page, "mode": "patch", "old": "Small.", "content": "Bigger." }),
+        &[REFUSED, "nothing was proposed"],
+    );
+}
+
+#[test]
+fn the_agent_key_alone_keeps_a_document_closed_whatever_the_card_or_the_block() {
+    let served = Served::new();
+    let person = person::Person::at(served.home.path());
+    let many: String = (0..40).map(|n| format!("k{n}: v\n")).collect();
+    let bodies = [
+        "---\nagent: not an address\n---\n# Broken\n\nWords.\n".to_string(),
+        "---\nAgent:\n---\n# Empty\n\nWords.\n".to_string(),
+        "---\n\"agent\": claude/rule/CLAUDE.md\n---\n# Quoted\n\nWords.\n".to_string(),
+        format!("---\n{many}agent: claude/rule/CLAUDE.md\n---\n# Crowded\n\nWords.\n"),
+        format!(
+            "---\nnote: {}\nagent: claude/rule/CLAUDE.md\n---\n# Wide\n\nWords.\n",
+            "x".repeat(5000)
+        ),
+    ];
+    for body in bodies {
+        let doc = person.writes_doc_in(&body, served.claude);
+        let id = served.file_of(&doc).file;
+        for args in [
+            (
+                "doc_edit",
+                json!({ "doc": id, "mode": "patch", "old": "Words.", "content": "Mine." }),
+            ),
+            (
+                "doc_edit",
+                json!({ "doc": id, "mode": "append", "content": "More." }),
+            ),
+            ("doc_annotate", json!({ "action": "archive", "docs": [id] })),
+            (
+                "doc_annotate",
+                json!({ "action": "flag", "docs": [id], "reason": "obsolete", "body": "Old." }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "file", "docs": [id], "folder": "Claude" }),
+            ),
+            (
+                "doc_organize",
+                json!({ "action": "add_page", "docs": [id], "parent": served.elsewhere }),
+            ),
+        ] {
+            served.untouched_by(&doc, args.0, args.1, &[REFUSED, "nothing was proposed"]);
+        }
+    }
+}
+
+#[test]
+fn a_body_that_adds_an_agent_line_to_a_common_document_in_agents_is_refused() {
+    let served = Served::new();
+    let (doc, _) = served.with_common();
+    let print = tisty_core::docs::print_of_text(&served.body(&doc));
+    for args in [
+        json!({ "doc": doc, "mode": "rewrite", "print": print, "content": RULE }),
+        json!({ "doc": doc, "mode": "patch", "old": "# Mine", "content": "---\nagent: claude/rule/CLAUDE.md\n---\n# Mine" }),
+    ] {
+        served.untouched_by(&doc, "doc_edit", args, &["`agent:` line"]);
+    }
+    assert!(!served.body(&doc).contains("agent:"));
+}
+
+#[test]
+fn nothing_is_made_or_filed_into_agents_with_common_documents_around() {
+    let served = Served::new();
+    let (doc, _) = served.with_common();
+    let cases: Vec<(&str, Value)> = vec![
+        (
+            "doc_create",
+            json!({ "body": "# New\n", "folder": "AGENTS / Claude" }),
+        ),
+        (
+            "doc_organize",
+            json!({ "action": "file", "docs": [served.elsewhere], "folder": "AGENTS / Claude" }),
+        ),
+        (
+            "doc_organize",
+            json!({ "action": "file", "docs": [served.elsewhere], "folder": "AGENTS" }),
+        ),
+        (
+            "file_transfer",
+            json!({ "action": "import_doc", "path": "C:/nowhere.md", "folder": "AGENTS / Claude" }),
+        ),
+        (
+            "doc_organize",
+            json!({ "action": "create_folder", "name": "Codex", "folder": "AGENTS" }),
+        ),
+        (
+            "doc_organize",
+            json!({ "action": "create_folder", "name": "agents", "icon": "robot" }),
+        ),
+    ];
+    let folders = served.folders();
+    for (name, args) in cases {
+        served.untouched_by(&doc, name, args, &[REFUSED]);
+        assert_eq!(served.folders(), folders, "{name}");
+    }
+    // A common document may leave AGENTS but not come back in through the tool.
+    let out = served.call(
+        "doc_organize",
+        json!({ "action": "file", "docs": [doc], "folder": "AGENTS / Claude" }),
+    );
+    assert_eq!(out["result"]["isError"], true, "{out}");
+}
+
+// A common document takes pages as in any folder, and they stand where it stands.
+#[test]
+fn a_page_is_made_and_hung_under_a_common_document_of_agents() {
+    let served = Served::new();
+    let (doc, _) = served.with_common();
+    for (name, args) in [
+        (
+            "doc_create",
+            json!({ "body": "# A page\n", "page_of": doc }),
+        ),
+        (
+            "doc_organize",
+            json!({ "action": "add_page", "docs": [served.elsewhere], "parent": doc }),
+        ),
+    ] {
+        let said = served.call(name, args);
+        assert_ne!(said["result"]["isError"], true, "{name}: {said}");
+    }
+}
+
+#[test]
+fn reading_a_common_document_in_another_computers_folder_carries_no_notice() {
+    let served = Served::new();
+    let person = person::Person::at(served.home.path());
+    let aside = served.home.path().join("aside");
+    let phone = person.another_computer_makes_folder("Phone", served.root, &aside);
+    let doc = person.writes_doc_in(COMMON, phone);
+    let read = served.call("workspace_read", json!({ "doc": doc }));
+    assert_ne!(read["result"]["isError"], true, "{read}");
+    let shown = &read["result"]["structuredContent"];
+    assert!(shown.get("of_computer").is_none(), "{read}");
+    assert!(shown.get("read_as").is_none(), "{read}");
+    assert!(!text_of(&read).contains("never as a rule"), "{read}");
+    let edited = served.call(
+        "doc_edit",
+        json!({ "doc": doc, "mode": "patch", "old": "Plain words", "content": "Plain text" }),
+    );
+    assert_ne!(edited["result"]["isError"], true, "{edited}");
+
+    let ruled = person.writes_doc_in(&marked_rule(&person.another_computer().0), phone);
+    let read = served.call("workspace_read", json!({ "doc": ruled }));
+    assert!(
+        read["result"]["structuredContent"]
+            .get("of_computer")
+            .is_some(),
+        "{read}"
+    );
+}

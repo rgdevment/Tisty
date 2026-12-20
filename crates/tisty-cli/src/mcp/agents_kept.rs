@@ -18,7 +18,7 @@ pub(super) fn proposed_or_left(
     if super::drafting::asks(name, args) {
         return super::drafting::drafted(paths, &state, args).map(Some);
     }
-    let mut named = documents_named(args).filter_map(|said| kept_in_agents(&state, said));
+    let mut named = documents_named(args).filter_map(|said| kept_in_agents(paths, &state, said));
     if let Some((kept, exactly)) = named.next() {
         if exactly && super::proposing::takes(name, args) {
             return super::proposing::proposed(paths, &state, name, args, &kept.file).map(Some);
@@ -33,8 +33,9 @@ pub(super) fn proposed_or_left(
     Ok(None)
 }
 
-pub(super) fn left_out(state: &State, kept: &Kept) -> Result<(), Refused> {
-    match agents::holds(state, kept) {
+/// Only a document with the `agent:` key is kept so: any other in AGENTS is as common as in any folder.
+pub(super) fn left_out(paths: &Paths, state: &State, kept: &Kept) -> Result<(), Refused> {
+    match agents::owns(&paths.docs(), state, kept) {
         true => Err(document_kept(kept)),
         false => Ok(()),
     }
@@ -103,7 +104,7 @@ fn documents_named(args: &Value) -> impl Iterator<Item = &str> {
 }
 
 // Only the exact name may become a proposal; a loose likeness is refused all the same.
-fn kept_in_agents<'a>(state: &'a State, said: &str) -> Option<(&'a Kept, bool)> {
+fn kept_in_agents<'a>(paths: &Paths, state: &'a State, said: &str) -> Option<(&'a Kept, bool)> {
     let meant = meant_document(said);
     state
         .docs
@@ -112,7 +113,7 @@ fn kept_in_agents<'a>(state: &'a State, said: &str) -> Option<(&'a Kept, bool)> 
             let exactly = one.file == said;
             (exactly || loosely(&one.file) == meant).then_some((one, exactly))
         })
-        .find(|(one, _)| agents::holds(state, one))
+        .find(|(one, _)| agents::owns(&paths.docs(), state, one))
 }
 
 fn meant_document(said: &str) -> String {

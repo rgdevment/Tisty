@@ -2133,7 +2133,7 @@
   "diaryHoldsOnlyDays": "El diario guarda solo sus días. Escríbelo en un documento propio.",
   "diaryStaysPut": "El diario queda en Diario: no va en ninguna carpeta ni es página de nadie.",
   "diaryIsOne": "El diario es uno solo, así que un año suyo no se duplica.",
-  "agentsHoldOnlyRules": "Agentes guarda solo los archivos de tus asistentes: uno nuevo aquí es una regla. Trae otros con «Traer otro archivo».",
+  "agentsHoldOnlyRules": "En Agentes solo se crean documentos o se mueven ahí. El archivo de un agente se trae con «Traer otro archivo».",
   "agentsFolderHolds": "Esa carpeta de Agentes todavía tiene archivos. Muévelos o elimínalos primero desde sus menús, para que cada agente se entere.",
   "agentsKeepTheirFolders": "Una carpeta de Agentes se queda dentro de Agentes, donde la lee su agente.",
   "importedFromTisty": "Ese archivo ya lo guarda Tisty, así que no se trae de nuevo como un documento nuevo. Duplica el documento en su lugar.",

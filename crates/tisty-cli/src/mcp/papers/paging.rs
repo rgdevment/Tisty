@@ -99,7 +99,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
             let Some(up) = super::super::mistaken::named_document(&state, &said) else {
                 return Err(Refused::Tool(no_document_called(&state, &said)));
             };
-            super::super::agents_kept::left_out(&state, up)?;
+            super::super::agents_kept::left_out(paths, &state, up)?;
             if up.page_of.is_some() {
                 return Err(Refused::Tool(format!(
                     "{said} is a page itself, and a page holds no pages. Name the document it \
@@ -138,7 +138,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
     if up.is_none() {
         super::super::placed::pages_let_go(paths, &state, &many)?;
     }
-    let (moving, already) = which_ones_move(&state, &many, up)?;
+    let (moving, already) = which_ones_move(paths, &state, &many, up)?;
 
     let under = up.and_then(|one| named_doc(&state, one));
     if let (Some(held), Some(over), true) = (&beside, up, moving.is_empty()) {
@@ -332,14 +332,19 @@ fn what_was_put(
 
 type Moving = (Vec<(String, DocId)>, Vec<String>);
 
-fn which_ones_move(state: &State, many: &[String], up: Option<DocId>) -> Result<Moving, Refused> {
+fn which_ones_move(
+    paths: &Paths,
+    state: &State,
+    many: &[String],
+    up: Option<DocId>,
+) -> Result<Moving, Refused> {
     let mut moving = Vec::new();
     let mut already = Vec::new();
     for which in many {
         let Some(kept) = super::super::mistaken::named_document(state, which) else {
             return Err(Refused::Tool(no_document_called(state, which)));
         };
-        super::super::agents_kept::left_out(state, kept)?;
+        super::super::agents_kept::left_out(paths, state, kept)?;
         super::compacting::awaiting(state, kept)?;
         if state.shut(kept.id) {
             return Err(Refused::Tool(format!(

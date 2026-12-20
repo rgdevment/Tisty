@@ -4,7 +4,7 @@ use tisty_core::{Op, Paths, agents};
 use ulid::Ulid;
 
 use super::super::{papers, tongues};
-use super::{Making, may_copy, may_file, may_go, may_hang, may_lodge, may_make, may_shelve};
+use super::{Making, may_copy, may_file, may_go, may_hang, may_make, may_shelve};
 use crate::{Answer, Session};
 
 type Fingerprint = (
@@ -164,9 +164,8 @@ impl Matrix {
     }
 }
 
-fn filing(session: &Session, id: DocId, into: Option<FolderId>) -> Answer<()> {
-    may_file(session, id)?;
-    may_lodge(session, id, into)
+fn filing(session: &Session, id: DocId, _into: Option<FolderId>) -> Answer<()> {
+    may_file(session, id)
 }
 
 fn translate(session: &mut Session, id: DocId) -> Answer<tisty_core::docs::Doc> {
@@ -206,17 +205,15 @@ fn doc_file_diary_to_the_root() {
 }
 
 #[test]
-fn doc_file_a_plain_doc_into_the_agents_root() {
-    let mut m = matrix();
-    let (id, to) = (m.plain, m.agents_root);
-    m.refused(|s| filing(s, id, Some(to)), "agentsHoldOnlyRules");
+fn doc_file_a_plain_doc_into_the_agents_root_is_allowed() {
+    let m = matrix();
+    assert!(filing(&m.session, m.plain, Some(m.agents_root)).is_ok());
 }
 
 #[test]
-fn doc_file_a_plain_doc_into_an_agents_subfolder() {
-    let mut m = matrix();
-    let (id, to) = (m.plain, m.claude);
-    m.refused(|s| filing(s, id, Some(to)), "agentsHoldOnlyRules");
+fn doc_file_a_plain_doc_into_an_agents_subfolder_is_allowed() {
+    let m = matrix();
+    assert!(filing(&m.session, m.plain, Some(m.claude)).is_ok());
 }
 
 #[test]
@@ -293,10 +290,9 @@ fn doc_page_a_diary_day_moves_to_another_book() {
 }
 
 #[test]
-fn doc_page_a_plain_doc_as_a_page_of_an_agents_doc() {
-    let mut m = matrix();
-    let (id, book) = (m.plain, m.agents_doc);
-    m.refused(|s| may_hang(s, id, Some(book)), "agentsHoldOnlyRules");
+fn doc_page_a_plain_doc_as_a_page_of_an_agents_doc_is_allowed() {
+    let m = matrix();
+    assert!(may_hang(&m.session, m.plain, Some(m.agents_doc)).is_ok());
 }
 
 #[test]

@@ -236,8 +236,8 @@ pub struct Classes {
 }
 
 // A page goes where its document goes, so one hung under a task's page is the task's too.
-fn tistys_own(state: &State) -> impl Fn(&Kept) -> bool + '_ {
-    let in_agents = crate::agents::holding(state);
+fn tistys_own<'a>(root: &'a Path, state: &'a State) -> impl Fn(&Kept) -> bool + 'a {
+    let in_agents = crate::agents::owning(root, state);
     move |kept| {
         let up = kept.page_of.and_then(|up| state.docs.get(&up));
         in_agents(kept)
@@ -248,7 +248,7 @@ fn tistys_own(state: &State) -> impl Fn(&Kept) -> bool + '_ {
 
 impl Classes {
     pub fn read(root: &Path, state: &State) -> Self {
-        let own = tistys_own(state);
+        let own = tistys_own(root, state);
         Self {
             books: crate::diary::books(root, state),
             tistys: state
@@ -278,7 +278,7 @@ pub fn class_held(root: &Path, state: &State, kept: &Kept) -> &'static str {
         DIARY
     } else if kept.brainstorm {
         IDEAS
-    } else if tistys_own(state)(kept) {
+    } else if tistys_own(root, state)(kept) {
         TISTY
     } else {
         DOC
