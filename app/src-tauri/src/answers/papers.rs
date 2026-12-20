@@ -8,7 +8,7 @@ pub(crate) use super::laying::{held_alone, saved, written_by_hand, written_open}
 use crate::to_window::ToWindow;
 use crate::{
     Answer, Refusal, Session, Task, blamed, caught, doc_out, elsewhere, folder_open, held, placed,
-    reading_as, said, signing, weighed,
+    reading_as, said, signing, stop, weighed,
 };
 use tisty_core::api::documents::attach;
 use tisty_core::api::documents::diary;
@@ -86,7 +86,7 @@ pub fn beside_docs(
     let keys: Vec<&str> = sitting.iter().map(|one| one.order.as_str()).collect();
     let (mine, fresh) = tisty_core::order::dealt(
         &keys,
-        before.and_then(|at| sitting.iter().position(|one| one.id == at)),
+        stop(before.map(|at| sitting.iter().position(|one| one.id == at))),
     );
     let mut ops: Vec<Op> = sitting
         .iter()
