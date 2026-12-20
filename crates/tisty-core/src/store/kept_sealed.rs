@@ -87,7 +87,7 @@ pub(crate) fn placed(
         Ok(mut file) => {
             if file
                 .write_all(&sealed)
-                .and_then(|()| file.sync_all())
+                .and_then(|()| crate::counting::flushed(&file))
                 .is_err()
             {
                 let _ = std::fs::remove_file(at);

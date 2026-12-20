@@ -26,13 +26,13 @@ pub fn at(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result<Vec<Measu
     let mut desk = ledger(&sown.paths)?;
     out.extend(commands::snapshots(&mut desk, sown, rounds, tag)?);
     out.extend(commands::completing(&mut desk, sown, rounds, tag)?);
-    out.push(commands::writing(
+    out.extend(commands::writing(
         &mut desk,
         &sown.big_doc,
         rounds,
         &format!("save a large page {tag}"),
     )?);
-    out.push(commands::writing(
+    out.extend(commands::writing(
         &mut desk,
         &sown.small_doc,
         rounds,
@@ -71,10 +71,22 @@ pub fn synced(root: &Path, sown: &Sown, rounds: usize) -> tisty_core::Result<Vec
     Ok(out)
 }
 
+const IN_MEMORY: &str = "/dev/shm";
+
+/// In memory where there is such a folder: a runner's disk stalls for seconds at a time, and a
+/// fsync that takes 16 ms in place of 0.3 says nothing of the code. What the code asks of the disk
+/// is held as a count of flushes instead.
+fn room() -> std::io::Result<tempfile::TempDir> {
+    match Path::new(IN_MEMORY).is_dir() {
+        true => tempfile::tempdir_in(IN_MEMORY),
+        false => tempfile::tempdir(),
+    }
+}
+
 pub fn synthetic(asked: Asked) -> tisty_core::Result<Vec<Measured>> {
     let today = jiff::ZonedDateTime::now().date();
-    let small_room = tempfile::tempdir()?;
-    let large_room = tempfile::tempdir()?;
+    let small_room = room()?;
+    let large_room = room()?;
     let small = sow(small_room.path(), &Sowing::of(asked.small), today)?;
     let large = sow(large_room.path(), &Sowing::of(asked.large), today)?;
     let (few, many) = (

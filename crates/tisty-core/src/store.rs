@@ -487,9 +487,12 @@ impl Store {
         let before = file.seek(std::io::SeekFrom::End(0))?;
         if let Err(e) = file
             .write_all(said.as_bytes())
-            .and_then(|()| file.sync_all())
+            .and_then(|()| crate::counting::flushed(&file))
         {
-            if let Err(cut) = file.set_len(before).and_then(|()| file.sync_all()) {
+            if let Err(cut) = file
+                .set_len(before)
+                .and_then(|()| crate::counting::flushed(&file))
+            {
                 witness::error(
                     channel::STORE,
                     "a write that failed could not be taken back, so the next one sets its half line aside first",
@@ -1247,7 +1250,7 @@ fn poured(tmp: &Path, contents: &[u8]) -> Result<()> {
     let mut file = File::create(tmp)?;
     let _ = crate::paths::ours_alone(tmp);
     file.write_all(contents)?;
-    file.sync_all()?;
+    crate::counting::flushed(&file)?;
     Ok(())
 }
 
