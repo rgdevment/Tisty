@@ -31,7 +31,7 @@ pub fn identity(store_root: impl AsRef<Path>) -> Result<String> {
     match File::create_new(&at) {
         Ok(mut file) => {
             file.write_all(fresh.as_bytes())?;
-            file.sync_all()?;
+            crate::counting::flushed(&file)?;
             let _ = crate::paths::ours_alone(&at);
             Ok(fresh)
         }
@@ -133,7 +133,7 @@ pub(crate) fn written(paths: &crate::Paths, at: &Path, fresh: [u8; 32]) -> Optio
         Ok(mut file) => {
             if file
                 .write_all(&fresh)
-                .and_then(|()| file.sync_all())
+                .and_then(|()| crate::counting::flushed(&file))
                 .is_err()
             {
                 let _ = std::fs::remove_file(at);
@@ -278,7 +278,11 @@ pub(crate) fn set_aside(paths: &crate::Paths, at: &Path, held: &[u8], why: &str)
     for again in 1..100 {
         match File::create_new(&aside) {
             Ok(mut file) => {
-                if file.write_all(held).and_then(|()| file.sync_all()).is_err() {
+                if file
+                    .write_all(held)
+                    .and_then(|()| crate::counting::flushed(&file))
+                    .is_err()
+                {
                     let _ = std::fs::remove_file(&aside);
                     break;
                 }
