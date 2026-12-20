@@ -320,7 +320,7 @@ fn poured(file: &mut std::fs::File, part: &Path, limit: u64) -> Result<(String, 
         hasher.update(&buf[..read]);
         out.write_all(&buf[..read])?;
     }
-    out.sync_all()?;
+    crate::counting::flushed(&out)?;
     Ok((hexed(hasher.finalize()), bytes))
 }
 

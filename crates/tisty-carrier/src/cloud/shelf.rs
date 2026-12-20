@@ -241,7 +241,7 @@ fn fetched_part(remote: &dyn Remote, reference: &str, target: &Path) -> Result<P
         .and_then(|mut file| {
             let _ = tisty_core::paths::ours_alone(&part);
             let got = remote.fetch(reference, 0, &mut file)?;
-            file.sync_all()?;
+            tisty_core::counting::flushed(&file)?;
             Ok(got)
         })
         .and_then(|got| match std::fs::metadata(&part)?.len() == got.bytes {
