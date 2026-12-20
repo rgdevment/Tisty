@@ -383,17 +383,28 @@ describe("writing on the page the core draws", () => {
     });
   });
 
-  it("keeps the caret it lays through a key, and lets it go with an arrow", () => {
+  it("keeps the caret it lays through a key, and lets it go with ArrowUp", () => {
     const said = writer();
     caretIn("Hola", 4);
     asked("insertText", "a");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
     asked("insertText", "b");
     expect(said[said.length - 1]?.startsWith("# Holaab\n")).toBe(true);
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
     caretIn("Hola", 0);
     asked("insertText", "¡");
     expect(said[said.length - 1]?.startsWith("# ¡Holaab\n")).toBe(true);
+  });
+
+  it("steps in the words on a side arrow pressed before the page shows the last key", () => {
+    const said = writer();
+    caretIn("Hola", 4);
+    asked("insertText", "a");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
+    asked("insertText", "b");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
+    asked("insertText", "¡");
+    expect(said[said.length - 1]?.startsWith("# Holaa¡b\n")).toBe(true);
   });
 
   it("leaves tables, drawings and rules to their own hands", () => {
