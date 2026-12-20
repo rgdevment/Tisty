@@ -18,7 +18,7 @@
   "pluginFailed": "Falló",
   "pluginFailedWhy": "Tisty falló al arrancar mientras lo cargaba, así que arrancó sin él.",
   "pluginRemove": "Quitar",
-  "pluginRemoveSure": "¿Quitar {{name}}? Se borran sus archivos y sus permisos. Tus tareas y documentos quedan como están.",
+  "pluginRemoveSure": "¿Quitar {{name}}? Se borran sus archivos, sus permisos y todo lo que guardó. Tus tareas y documentos quedan como están.",
   "pluginRemoved": "{{name}} se quitó.",
   "pluginGranted": "Permisos dados",
   "pluginOffered": "También puedes darle",

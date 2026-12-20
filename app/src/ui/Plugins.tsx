@@ -97,6 +97,13 @@ export default function Plugins({ tell, fail }: Props) {
     );
   };
 
+  // Turned off, their frames stop here and now; turned on, the ones installed open without a restart.
+  const allow = async (on: boolean) => {
+    const stopped = await pluginsCommunity(on);
+    if (on) await reopened();
+    else for (const id of stopped) letGo(id);
+  };
+
   const turn = (row: Row, asked: Asked, on: boolean) => {
     if (on && (warningFor(row.official, asked) || asked.chosen)) {
       setAllowing({ row, asked });
@@ -156,7 +163,7 @@ export default function Plugins({ tell, fail }: Props) {
             on={community}
             label={t("pluginsCommunity")}
             disabled={!listed || working}
-            onPress={() => doing("pluginsCommunity", pluginsCommunity(!community))}
+            onPress={() => doing("pluginsCommunity", allow(!community))}
           />
         </div>
       </Card>

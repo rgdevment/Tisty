@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { after, afterEach, before, describe, it } from "node:test";
 import { agentOn, envOf } from "./agent.mjs";
-import { driving, inSheet, kept, keyed, pressed, SLOW, seen, welcomed, written } from "./session.mjs";
+import { driving, inSheet, keyed, livePages, pressed, SLOW, seen, welcomed, written } from "./session.mjs";
 
 const run = driving("undo-after-agent");
 let agent;
@@ -21,21 +20,12 @@ const undone = async (times) => {
   }
 };
 
-// Older versions of a page stay in its history, so only the live page is read.
-const livePages = (root) =>
-  existsSync(root)
-    ? readdirSync(root, { recursive: true })
-        .map(String)
-        .filter((one) => one.endsWith(".md") && !/(^|[\\/])(history|notes-left)[\\/]/.test(one))
-        .map((one) => join(root, one))
-    : [];
-
 const onDisk = async (marker, { gone, still = 1500 } = {}) => {
   const until = Date.now() + SLOW;
   let last = null;
   let since = 0;
   while (Date.now() < until) {
-    const found = livePages(kept(run.home))
+    const found = livePages(run.home)
       .map((file) => ({ file, text: readFileSync(file, "utf8") }))
       .filter((one) => one.text.includes(marker));
     assert.ok(found.length <= 1, `more than one page holds "${marker}": ${found.map((one) => one.file).join(", ")}`);
@@ -57,7 +47,7 @@ const shownOrTold = async (words, marker) => {
   try {
     await written(run.browser, words);
   } catch (error) {
-    const disk = livePages(kept(run.home))
+    const disk = livePages(run.home)
       .map((file) => readFileSync(file, "utf8"))
       .filter((text) => text.includes(marker));
     const page = await inSheet(run.browser, () => run.browser.execute(() => document.querySelector(".page")?.innerText ?? ""));
