@@ -104,6 +104,7 @@ Installing plugins is not offered yet. For the ones to come, and for Tisty's own
 - **How you sync.** With its permission, it sees whether this computer syncs with a folder, a cloud or nothing, and when it last did. Never the folder, the provider or the account.
 - **Only what you approved.** It reads the lists and folders you approved, and never your diary unless you approve the diary itself.
 - **Sharing through a plugin.** Folio stays the default. A plugin may offer another way only with its sharing and network permissions approved, and only if you choose it. It then gets the document's text and title for its own servers, under its own terms. If it cannot share, nothing is sent.
+- **The community directory.** Browsing and searching it happen on your computer. It asks GitHub, or the address you set, for the signed list only when you press **Update the directory**, and the plugin's own address for its package only when you press **Install**. Neither request carries anything of yours, though whoever answers sees your network address. No version asks for it yet.
 - **Your agents read their guides.** When an agent asks, `tisty mcp` reads the guide of each plugin you allowed to offer one, from this computer, and serves it only while it matches what you approved.
 
 [What each one reads and sends](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#plugins).

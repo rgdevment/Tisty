@@ -193,6 +193,19 @@ report will never be dismissed for being inconvenient.
   root included, but only its own. No seal and no permission reaches what you
   approve with: the permissions dialog, installing, Settings › Plugins, the
   seal check, About, Privacy, connecting agents and the network you approved.
+- **The community directory is trusted by its signature, not by where it came
+  from.** The plugins others publish are listed in one signed file. Its key is
+  compiled into Tisty, apart from the one that signs Tisty's own plugins, and a
+  build without it shows no directory and asks for none. The signature is
+  checked over the bytes as they came, before any field is read, and again each
+  time the copy kept on this computer is opened; a directory older than the last
+  one seen is refused, so replacing the file does not bring an old one back. A
+  package is asked for over HTTPS and, whatever answers, held to the size and
+  the SHA-256 the directory signed before it is unpacked, and then judged like
+  any other: its own manifest, its permissions and the ceiling its provenance
+  allows. That key
+  counts on this path alone. A package from a folder is judged as a loose one
+  even when it carries the directory's attestation.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,

@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 18, 2026
+**Last updated:** December 20, 2026
 
 ## The short version
 
@@ -608,6 +608,10 @@ the guide's own folder, a few
 megabytes in all, over HTTPS with the same user agent, and they are kept in
 Tisty's cache on this computer. Until then each picture is named where it would
 be, and nothing is asked for.
+
+The community directory of plugins, once installing them is offered, asks for
+nothing until you press a button in it; what each button asks for is in
+[Plugins](#plugins).
 
 **No installer is downloaded or installed unless you ask for it**: by pressing the
 button, or by turning on **Install updates automatically** once. What the daily
@@ -1301,15 +1305,34 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   Folio does not step in on its own.
   Those shares never count against Folio's limits, since Folio never sees
   them. Nothing in the window offers this choice yet.
+- **The community directory.** Settings › Plugins has a browser of the plugins
+  others publish. No build asks for that directory yet: it answers only once
+  Tisty ships the key that verifies it. From then on, opening the browser
+  reads the copy kept on this computer, and searching it happens here, so what
+  you look for goes nowhere. **Update the directory** asks, over HTTPS, for
+  `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
+  or the address you set in `plugins_directory`. **Install** asks for the
+  package at the address that the signed directory gives for that plugin,
+  which may be its author's own server. GitHub hands a release's files on to a
+  download host of its own. Each request carries an address to send the bytes
+  back to and the user agent `tisty/<version>`, and nothing of yours: no
+  identifier, no list of what you have installed, no search. Whoever serves
+  the package can tell that your address asked for that plugin. Tisty shows the
+  directory only while its signature holds and it is not older than the last one
+  seen, unpacks a package only when its size and its print are the ones the
+  directory signed, and installs nothing before you approve what it asks for.
+  The directory is kept in `private/plugins/` on this computer, never synced.
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
   `workspace_help` for plugins, `tisty mcp` reads what you approved for each
   plugin, in `addon-records/` in Tisty's private settings folder on this
   computer, and the guide files of the ones you allowed to offer a guide, in
   `addons/<id>/` beside it. It serves
   a guide only while its file still matches the print you approved, framed so
-  the assistant knows who wrote it. For now only Tisty's own plugins offer one.
-  Nothing is fetched, and whatever the assistant reads goes wherever that
-  assistant goes, as with anything else it reads.
+  the assistant knows who wrote it. Besides Tisty's own, a plugin from the
+  community directory can offer one; it is served only if you allowed that
+  plugin to, and only while community plugins are on. Nothing is fetched, and
+  whatever the assistant reads goes wherever that assistant goes, as with
+  anything else it reads.
 
 ## Children's privacy
 
