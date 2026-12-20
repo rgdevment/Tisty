@@ -44,8 +44,8 @@ runs:
         key: ${{ steps.key.outputs.key }}
         restore-keys: gradle-${{ runner.os }}-
 
-    # Gradle asks again by itself after a 429, a 5xx or a timeout, but gives up in under a second. Six tries waiting
-    # 1, 2, 4, 8 and 16 s cover a download alone: a build that fails is never run twice.
+    # Gradle asks again by itself after a 429, a 5xx or a timeout, but gives up after three tries and three seconds.
+    # Six tries waiting 1, 2, 4, 8 and 16 s cover a download alone: a build that fails is never run twice.
     - name: A download turned away is asked for again
       shell: bash
       run: |
