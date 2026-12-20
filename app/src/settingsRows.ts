@@ -106,6 +106,7 @@ export const ROWS = {
   tools: row("about", "otherTools"),
   pluginsCommunity: row("plugins", "pluginsCommunity", "pluginsCommunityWhy"),
   pluginsInstalled: row("plugins", "pluginsInstalled", "pluginsInstallWhy", ["pluginsInstall"]),
+  docTypes: row("plugins", "docTypes", "docTypesWhy"),
 } satisfies Record<string, Row>;
 
 export type RowId = keyof typeof ROWS;

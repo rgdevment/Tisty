@@ -153,7 +153,9 @@ pub fn kept_out(root: &std::path::Path, state: &State) -> HashSet<String> {
         .values()
         .filter(|kept| {
             !state.doc_in_sight(kept)
-                || !crate::policy::counted(state, classes.of(kept), crate::policy::Index::Brain)
+                || !classes
+                    .policy(state, kept)
+                    .counts(crate::policy::Index::Brain)
         })
         .map(|kept| kept.file.clone());
     tasks.chain(words).collect()

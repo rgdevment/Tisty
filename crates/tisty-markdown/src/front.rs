@@ -212,6 +212,36 @@ pub fn diary(text: &str) -> bool {
     said_in(&fields(text), "diary").as_deref() == Some("on")
 }
 
+/// The line that marks a document as one of a plugin's types: `kind: <plugin>/<name>`.
+pub const KIND: &str = "kind";
+
+const KIND_PART_AT_MOST: usize = 40;
+
+fn a_plugins(kind: &str) -> bool {
+    let part = |one: &str| {
+        (1..=KIND_PART_AT_MOST).contains(&one.len())
+            && one
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    };
+    kind.split_once('/')
+        .is_some_and(|(plugin, name)| part(plugin) && part(name))
+}
+
+/// Every type of a plugin a body says it is, each once and in one order, whoever declares them.
+pub fn kinds(text: &str) -> Vec<String> {
+    let mut said: Vec<String> = fields(text)
+        .into_iter()
+        .filter(|one| one.key.eq_ignore_ascii_case(KIND))
+        .flat_map(|one| one.values)
+        .map(|one| one.to_ascii_lowercase())
+        .filter(|one| a_plugins(one))
+        .collect();
+    said.sort();
+    said.dedup();
+    said
+}
+
 /// Whoever draws it reads each name alone, so here they only have to be words.
 fn design(asked: String) -> Option<String> {
     if DESIGNS.contains(&asked.as_str()) {

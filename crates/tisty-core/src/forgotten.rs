@@ -90,7 +90,9 @@ fn seen(root: &Path, state: &State, opened: &Used) -> BTreeMap<DocId, Seen> {
             && !state.held_away(whole)
             && whole.flagged.is_none()
             && !whole.sown
-            && crate::policy::counted(state, classes.of(whole), crate::policy::Index::Forgotten)
+            && classes
+                .policy(state, whole)
+                .counts(crate::policy::Index::Forgotten)
             && on_disk.contains(&whole.file);
         if counts {
             in_view.insert(group);
