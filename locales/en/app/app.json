@@ -996,6 +996,7 @@
   "onlyADocumentShared": "A page goes with its document, and a task's words stay with the task",
   "brainstormStaysHere": "Ideas stays here; an idea travels in the document it goes into",
   "diaryStaysHere": "Your diary stays here, only yours",
+  "documentsStayHere": "You chose to keep your documents here, so none is shared",
   "noIdentityToSign": "This computer has no identity to sign with yet",
   "cannotSeal": "This document could not be made ready to share",
   "folioUnreached": "Folio could not be reached. Check your connection and try again.",
@@ -3543,5 +3544,6 @@
   "notOffered": "The plugin does not ask for that permission.",
   "scopeGone": "The list or folder chosen for it no longer exists. Choose another.",
   "scopeMissing": "Choose a list or folder for it first.",
-  "unwritable": "Tisty could not write it to disk."
+  "unwritable": "Tisty could not write it to disk.",
+  "unreadable": "Tisty could not read it."
 }

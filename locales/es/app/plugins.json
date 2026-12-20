@@ -113,5 +113,8 @@
   "pluginNoUnwritable": "Tisty no pudo guardar el complemento en este equipo.",
   "pluginNoGone": "Ese complemento ya no está instalado.",
   "pluginLinked": "Archivos fuera de Tisty que puede pedir",
-  "pluginLinkedAsked": "Tisty te pregunta antes de llegar a cada uno, la primera vez que el complemento lo necesita."
+  "pluginLinkedAsked": "Tisty te pregunta antes de llegar a cada uno, la primera vez que el complemento lo necesita.",
+  "pluginsAway": "Oficiales que quitaste",
+  "pluginRestore": "Volver a instalar",
+  "pluginRestored": "{{name}} se volvió a instalar."
 }

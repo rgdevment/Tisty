@@ -11,6 +11,7 @@ use super::super::{Refused, doc_named, hitch, title_of, when, written_title};
 use tisty_core::api::documents::attach;
 use tisty_core::api::documents::docs;
 use tisty_core::api::documents::history;
+use tisty_core::api::documents::policy;
 use tisty_core::api::mcp::agent;
 use tisty_core::api::tasks::task_docs;
 
@@ -75,16 +76,24 @@ pub(super) fn page_or_doc(state: &State, which: &str) -> Result<String, Refused>
 }
 
 // What the person took out of their diary stays out of an assistant's reach, open or not.
-pub(super) fn not_the_diary(paths: &Paths, state: &State, kept: &Kept) -> Result<(), Refused> {
-    match super::super::diary::in_the_diary(paths, state, &kept.file) {
-        false => Ok(()),
-        true => Err(Refused::Tool(
+pub(super) fn past_in_reach(paths: &Paths, state: &State, kept: &Kept) -> Result<(), Refused> {
+    let class = policy::class_held(&paths.docs(), state, kept);
+    if policy::keeps_notes(state, class) {
+        return Ok(());
+    }
+    Err(Refused::Tool(match class {
+        policy::DIARY => {
             "the diary is the person's own, and so is what it said before: an assistant reads \
              what it says now and no version of it. `workspace_read` (`view: \"content\"`, \
              without `version`) reads it."
-                .into(),
-        )),
-    }
+                .into()
+        }
+        _ => format!(
+            "The person keeps what {} said before from agents: it is read as it says now, and no \
+             version of it is read nor put back.",
+            doc_named(state, &kept.file)
+        ),
+    }))
 }
 
 struct Past {

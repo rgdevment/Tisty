@@ -996,6 +996,7 @@
   "onlyADocumentShared": "Une page va avec son document, et le texte d'une tâche reste avec la tâche",
   "brainstormStaysHere": "Idées reste ici ; une idée voyage dans le document où elle va",
   "diaryStaysHere": "Ton journal reste ici, rien qu'à toi",
+  "documentsStayHere": "Tu as choisi de garder tes documents ici : aucun n'est partagé",
   "noIdentityToSign": "Cet ordinateur n'a pas encore d'identité pour signer",
   "cannotSeal": "Ce document n'a pas pu être préparé pour le partage",
   "folioUnreached": "Folio n'a pas pu être joint. Vérifie ta connexion et réessaie.",
@@ -3542,5 +3543,6 @@
   "notOffered": "L'extension ne demande pas cette autorisation.",
   "scopeGone": "La liste ou le dossier choisi n'existe plus. Choisissez-en un autre.",
   "scopeMissing": "Choisissez d'abord une liste ou un dossier.",
-  "unwritable": "Tisty n'a pas pu l'écrire sur le disque."
+  "unwritable": "Tisty n'a pas pu l'écrire sur le disque.",
+  "unreadable": "Tisty n'a pas pu le lire."
 }

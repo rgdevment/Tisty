@@ -272,6 +272,7 @@ const KNOWN = [
   "onlyADocumentShared",
   "brainstormStaysHere",
   "diaryStaysHere",
+  "documentsStayHere",
   "noIdentityToSign",
   "cannotSeal",
   "cannotFinish",
@@ -416,6 +417,7 @@ const KNOWN = [
   "scopeGone",
   "scopeMissing",
   "unwritable",
+  "unreadable",
 ] as const;
 
 type Known = (typeof KNOWN)[number];
