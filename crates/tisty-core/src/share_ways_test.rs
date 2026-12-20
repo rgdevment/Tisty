@@ -307,3 +307,31 @@ fn a_way_is_named_back_as_it_was_spelled() {
         assert_eq!(Way::named(said).unwrap().name(), said);
     }
 }
+
+#[test]
+fn a_change_starts_from_what_is_kept_or_from_nothing_when_there_is_no_file() {
+    let home = tempfile::tempdir().unwrap();
+    assert_eq!(Chosen::to_change(home.path()).unwrap(), Chosen::default());
+    let mut chosen = Chosen::default();
+    chosen.sent("a.md", by(plugin("other-plugin")));
+    chosen.write(home.path()).unwrap();
+    assert_eq!(Chosen::to_change(home.path()).unwrap(), chosen);
+}
+
+#[test]
+fn a_change_is_refused_while_the_file_cannot_be_opened() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir(home.path().join(FILE)).unwrap();
+    assert!(Chosen::to_change(home.path()).is_err());
+}
+
+#[test]
+fn a_file_that_does_not_read_is_kept_aside_before_a_change_writes_over_it() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::write(home.path().join(FILE), b"{ not json").unwrap();
+    assert_eq!(Chosen::to_change(home.path()).unwrap(), Chosen::default());
+    assert_eq!(
+        std::fs::read(home.path().join(UNREAD)).unwrap(),
+        b"{ not json"
+    );
+}

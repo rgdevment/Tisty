@@ -1131,7 +1131,7 @@
   "shareWayDays_other": "{{count}} days",
   "shareWaySending": "Waiting for {{name}}…",
   "shareWayHeld": "Shared with {{name}}",
-  "shareWayHeldWhy": "What you change here stays here until you send it again.",
+  "shareWayHeldWhy": "What you change here stays here until you send it again. Stop sharing before you delete this document: deleting it does not take the link down.",
   "shareWayManage": "Send again or stop…",
   "shareWayAgain": "Send again",
   "shareWayStopAsk": "Stop sharing? Tisty asks {{name}} to take the link down. Your document stays here.",

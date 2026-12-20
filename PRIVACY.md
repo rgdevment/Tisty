@@ -1287,7 +1287,8 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   terms. Pictures, files, pages and other languages stay here, and a document
   that is locked, archived, not yours, or your diary does not go.
   Stopping asks the plugin to take the link down; a plugin that is gone cannot
-  be asked, and then you can only forget the link.
+  be asked, and then you can only forget the link. Deleting the document does
+  not stop it, so stop it first.
   Tisty takes back only an `https` link on one of the hosts you approved. A
   document Folio already holds stays with Folio until you stop it, and if the
   plugin you chose is gone, paused or missing a permission, nothing is sent:

@@ -80,6 +80,7 @@ pub struct Standing {
     // The plugin new shares go through, or nothing for Folio; it may no longer be among the ones above.
     usual: Option<String>,
     with_folio: bool,
+    // Told even when Folio holds the document too, which it may as another's citation or language: it can still be stopped.
     held: Option<HeldBy>,
 }
 
@@ -99,7 +100,7 @@ fn plugin_of(way: Way) -> Option<String> {
 }
 
 fn standing(ways: &Ways, chosen: &Chosen, file: &str, with_folio: bool) -> Standing {
-    let held = chosen.held(file).filter(|_| !with_folio).and_then(|sent| {
+    let held = chosen.held(file).and_then(|sent| {
         Some(HeldBy {
             plugin: plugin_of(sent.way.clone())?,
             share: sent.share.clone(),
@@ -116,11 +117,10 @@ fn standing(ways: &Ways, chosen: &Chosen, file: &str, with_folio: bool) -> Stand
 
 fn changed(home: &Path, change: impl FnOnce(&mut Chosen) -> Answer<()>) -> Answer<()> {
     let _one = CHOOSING.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut chosen = Chosen::read(home);
+    let unwritten = |_| Refusal::of("shareWayUnwritten");
+    let mut chosen = Chosen::to_change(home).map_err(unwritten)?;
     change(&mut chosen)?;
-    chosen
-        .write(home)
-        .map_err(|_| Refusal::of("shareWayUnwritten"))
+    chosen.write(home).map_err(unwritten)
 }
 
 fn choose(ways: &Ways, home: &Path, plugin: Option<String>) -> Answer<()> {

@@ -1131,7 +1131,7 @@
   "shareWayDays_other": "{{count}} días",
   "shareWaySending": "Esperando a {{name}}…",
   "shareWayHeld": "Compartido con {{name}}",
-  "shareWayHeldWhy": "Lo que cambies aquí se queda aquí hasta que lo envíes de nuevo.",
+  "shareWayHeldWhy": "Lo que cambies aquí se queda aquí hasta que lo envíes de nuevo. Deja de compartir antes de eliminar este documento: eliminarlo no quita el enlace.",
   "shareWayManage": "Enviar de nuevo o detener…",
   "shareWayAgain": "Enviar de nuevo",
   "shareWayStopAsk": "¿Dejar de compartir? Tisty le pide a {{name}} que quite el enlace. Tu documento se queda aquí.",

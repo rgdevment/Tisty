@@ -101,6 +101,18 @@ describe("the Shared row", () => {
     expect(panel().gist).toBe(t("sharedNot"));
   });
 
+  it("still leads to the plugin that holds it when Folio holds it too", async () => {
+    const byPlugin = { plugin: "sender-plugin", share: "s1", link: "https://a.example.com/s1" };
+    const { hook, panel, pressed } = await held(
+      { ...card, held: true },
+      { doc_share_ways: { plugins: [], usual: null, withFolio: true, held: byPlugin } },
+    );
+    expect(panel().gist).toBe(t("sharedHeldGist"));
+    expect(panel().acts?.map((one) => one.key)).toEqual(["byPlugin"]);
+    await pressed("byPlugin");
+    expect(hook.result.current.asking).toBe(true);
+  });
+
   it("offers to share what is not shared yet", async () => {
     const { hook, panel, pressed } = await held(null);
 

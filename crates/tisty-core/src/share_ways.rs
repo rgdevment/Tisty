@@ -4,6 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub const FILE: &str = "share-ways.json";
+const UNREAD: &str = "share-ways.unread.json";
 const FOLIO: &str = "folio";
 const PLUGIN: &str = "plugin:";
 const LONGEST_ID: usize = 40;
@@ -141,6 +142,22 @@ impl Chosen {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default()
+    }
+
+    // What is written back must start from all that is there: a file that cannot be opened now is left as it is, and
+    // one that does not read is kept aside rather than written over.
+    pub fn to_change(home: &Path) -> crate::Result<Self> {
+        let at = home.join(FILE);
+        let bytes = match std::fs::read(&at) {
+            Ok(bytes) => bytes,
+            Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(why) => return Err(why.into()),
+        };
+        if let Ok(chosen) = serde_json::from_slice(&bytes) {
+            return Ok(chosen);
+        }
+        std::fs::rename(&at, home.join(UNREAD))?;
+        Ok(Self::default())
     }
 
     pub fn write(&self, home: &Path) -> crate::Result<()> {

@@ -607,6 +607,18 @@ export const useSharedRow = (
           },
         ],
       };
+    const alsoByPlugin: Act[] = byPlugin
+      ? [
+          {
+            key: "byPlugin",
+            label: `${fill("shareWayHeld", pluginNamed(byPlugin.plugin))}…`,
+            onPick: () => {
+              setTermsOnly(false);
+              setAsking(true);
+            },
+          },
+        ]
+      : [];
     if (hands.card.held)
       return {
         kind: "held",
@@ -616,6 +628,7 @@ export const useSharedRow = (
         gist: t("sharedHeldGist"),
         said: [t("sharedHeldWhy"), ...languagesSaid(hands.card)],
         links: linksOf(hands.card, hands.status),
+        acts: alsoByPlugin.length > 0 ? alsoByPlugin : undefined,
       };
     const rest = hands.card.taken ? leavingActs(hands) : managingActs(hands);
     return {
@@ -637,7 +650,7 @@ export const useSharedRow = (
         ? stoppingActs(hands)
         : renewing
           ? renewingActs(hands)
-          : [syncAct(hands), ...reviewActs(hands, setReviewing), ...rest],
+          : [syncAct(hands), ...reviewActs(hands, setReviewing), ...rest, ...alsoByPlugin],
     };
   }, [doc, told, stopping, renewing, hands, byPlugin, onKeep]);
 

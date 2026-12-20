@@ -216,7 +216,7 @@ fn the_window_is_told_the_plugins_offered_the_usual_one_and_who_holds_the_docume
     assert_eq!(standing(&ways, &chosen, "b.md", false).held, None);
     let with_folio = standing(&ways, &chosen, "a.md", true);
     assert!(with_folio.with_folio);
-    assert_eq!(with_folio.held, None);
+    assert_eq!(with_folio.held, Some(back("https://a.example.com/s1")));
 }
 
 #[test]
@@ -257,6 +257,15 @@ fn a_share_that_came_back_from_another_plugin_or_for_what_folio_holds_is_not_kep
     );
     assert_eq!(code_of(held), UNAVAILABLE);
     assert_eq!(Chosen::read(home.path()).held("a.md"), None);
+}
+
+#[test]
+fn a_change_that_cannot_read_what_is_kept_writes_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir(home.path().join("share-ways.json")).unwrap();
+    let refused = choose(&Ways::folio_only(), home.path(), None);
+    assert_eq!(code_of(refused), "shareWayUnwritten");
+    assert!(home.path().join("share-ways.json").is_dir());
 }
 
 #[test]

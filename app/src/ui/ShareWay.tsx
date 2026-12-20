@@ -165,6 +165,7 @@ function Look({ title, parcel, trouble, onSend, onClose }: LookProps) {
 interface HoldingProps {
   readonly held: HeldByPlugin;
   readonly here: boolean;
+  readonly again: boolean;
   readonly fresh: boolean;
   readonly trouble: string | null;
   readonly onAgain: () => void;
@@ -174,7 +175,7 @@ interface HoldingProps {
 }
 
 function Holding(props: HoldingProps) {
-  const { held, here, fresh, trouble, onAgain, onStop, onForget, onClose } = props;
+  const { held, here, again, fresh, trouble, onAgain, onStop, onForget, onClose } = props;
   const [stopping, setStopping] = useState(false);
   const named = pluginNamed(held.plugin);
   const why = here ? t("shareWayHeldWhy") : fill("shareWayNotHere", named);
@@ -231,7 +232,7 @@ function Holding(props: HoldingProps) {
                   {t("shareStop")}
                 </button>
               )}
-              {here && (
+              {again && (
                 <button type="button" onClick={onAgain} className={QUIET}>
                   {t("shareWayAgain")}
                 </button>
@@ -253,7 +254,14 @@ type Step =
   | { at: "picking"; ways: ShareWays }
   | { at: "looking"; parcel: ShareParcel; trouble: string | null }
   | { at: "asking"; plugin: string }
-  | { at: "held"; held: HeldByPlugin; here: boolean; fresh: boolean; trouble: string | null };
+  | {
+      at: "held";
+      held: HeldByPlugin;
+      here: boolean;
+      withFolio: boolean;
+      fresh: boolean;
+      trouble: string | null;
+    };
 
 type Props = Parameters<typeof Sharing>[0];
 
@@ -294,7 +302,7 @@ function ShareAnyWay(props: Props) {
         const { held, usual, plugins, withFolio } = ways;
         if (held) {
           const here = canAnswer(ways, held.plugin);
-          return goTo({ at: "held", held, here, fresh: false, trouble: null });
+          return goTo({ at: "held", held, here, withFolio, fresh: false, trouble: null });
         }
         if (withFolio || (usual === null && plugins.length === 0)) return goTo({ at: "folio" });
         return goTo({ at: "picking", ways });
@@ -338,8 +346,10 @@ function ShareAnyWay(props: Props) {
     try {
       const link = await sharedByPlugin(doc, { plugin, ...sent });
       const held = { plugin, share: sent.share, link };
+      // A plugin that gave it another name still holds the one before, which nothing here would name any more.
+      if (was !== null && was !== sent.share) void stopThrough(provider, was).catch(() => {});
       if (live.current) void copied(link).catch(() => {});
-      goTo({ at: "held", held, here: true, fresh: true, trouble: null });
+      goTo({ at: "held", held, here: true, withFolio: false, fresh: true, trouble: null });
     } catch (problem) {
       // A link this computer could not keep could never be stopped from here, so it is taken back at once.
       if (was === null) await stopThrough(provider, sent.share).catch(() => {});
@@ -349,17 +359,12 @@ function ShareAnyWay(props: Props) {
 
   const letGo = () => shareLetGo(doc).then(asked.current.onClose, failed);
 
-  const stop = (held: HeldByPlugin) => {
+  const stop = (was: Extract<Step, { at: "held" }>) => {
+    const { held } = was;
     const provider = providerOf(held.plugin);
-    if (!provider) return goTo({ at: "held", held, here: false, fresh: false, trouble: null });
-    const told = (problem: unknown) =>
-      goTo({
-        at: "held",
-        held,
-        here: true,
-        fresh: false,
-        trouble: saidBy(held.plugin, problem),
-      });
+    const back = { ...was, here: provider !== undefined, fresh: false };
+    if (!provider) return goTo({ ...back, trouble: null });
+    const told = (problem: unknown) => goTo({ ...back, trouble: saidBy(held.plugin, problem) });
     goTo({ at: "asking", plugin: held.plugin });
     void stopThrough(provider, held.share).then(letGo, told);
   };
@@ -398,13 +403,14 @@ function ShareAnyWay(props: Props) {
         <Holding
           held={step.held}
           here={step.here}
+          again={step.here && !step.withFolio}
           fresh={step.fresh}
           trouble={step.trouble}
           onAgain={() => {
             goTo({ at: "reading" });
             void lookOver();
           }}
-          onStop={() => stop(step.held)}
+          onStop={() => stop(step)}
           onForget={() => void letGo()}
           onClose={onClose}
         />

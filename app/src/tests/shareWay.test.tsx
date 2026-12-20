@@ -244,6 +244,33 @@ describe("a document a plugin holds", () => {
     expect(call.mock.calls[0][1]).toMatchObject({ share: "s1" });
   });
 
+  it("has the earlier share stopped when sending again gave it another name", async () => {
+    const call = plugged({ share: "s2", link: "https://a.example.com/s2" });
+    held({
+      doc_share_parcel: { ...PARCEL, share: "s1" },
+      doc_shared_by_plugin: "https://a.example.com/s2",
+    });
+    shown();
+    await found(t("shareWayAgain"));
+    await press(t("shareWayAgain"));
+    await found(t("shareGo"));
+    await press(t("shareGo"));
+    expect(await screen.findByText("https://a.example.com/s2")).toBeTruthy();
+    expect(call.mock.calls[1].slice(0, 2)).toEqual([SHARE_METHODS.stop, { share: "s1" }]);
+  });
+
+  it("can be stopped, but not sent again, once Folio holds the document too", async () => {
+    plugged({});
+    answering({ doc_share_ways: { ...ONE, withFolio: true, held: HELD }, doc_share_let_go: null });
+    const { onClose } = shown();
+    await found(t("shareStop"));
+    expect(screen.queryByRole("button", { name: t("shareWayAgain") })).toBeNull();
+    await press(t("shareStop"));
+    await press(t("shareStop"));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(asked("doc_share_let_go")).toHaveLength(1);
+  });
+
   it("is let go only after the plugin stopped it", async () => {
     const call = plugged({});
     held();
