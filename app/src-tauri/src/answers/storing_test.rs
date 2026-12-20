@@ -1350,4 +1350,4 @@ fn a_carry_is_slow_only_past_its_own_threshold() {
     assert!(slow.contains("ms=60000"), "{slow}");
 }
 
-static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use crate::LOG_ALONE;
