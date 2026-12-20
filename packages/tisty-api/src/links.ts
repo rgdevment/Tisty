@@ -18,6 +18,14 @@ export interface LeftOut {
 // Both ends, the score in thousandths and the words both share.
 export type Guess = readonly [number, number, number, string];
 
+// A folder or a list some node stands in, named as the window names it, with the hue it wears.
+export interface LinkGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly color?: string | null;
+  readonly agents?: boolean;
+}
+
 // Each line's kind is its place in ["cite", "mention", "structure", "tag", "uses"].
 export interface Network {
   readonly nodes: readonly Neuron[];
@@ -25,6 +33,7 @@ export interface Network {
   readonly near?: number;
   readonly left_out?: LeftOut;
   readonly alike?: readonly Guess[];
+  readonly groups?: readonly LinkGroup[];
 }
 
 export interface Near {
@@ -99,6 +108,8 @@ export interface LinkCard {
   readonly decisions?: readonly Decision[];
   readonly decisions_more?: number;
   readonly sections?: readonly Section[];
+  // Its tisty:// link, for a task or a document.
+  readonly address?: string;
 }
 
 export interface LinkMethods {

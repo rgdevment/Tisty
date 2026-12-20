@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { OpenAsked, OpenPlugin } from "tisty-api";
+import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
 import { pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
@@ -9,6 +9,7 @@ import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
+import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
 import PluginWrote from "./PluginWrote";
@@ -17,6 +18,7 @@ import { useThemeChosen, wearTheme } from "./theming";
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
   readonly onOpen?: (asked: OpenAsked) => Found | undefined;
+  readonly groups?: () => readonly LinkGroup[];
 }
 
 // A plugin's main page runs out of sight when it answers commands, or when it hears events and has no view
@@ -33,14 +35,20 @@ interface Kept {
 }
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.
-export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
+export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props) {
   const keep = useRef<HTMLDivElement>(null);
   const opened = useRef(onOpen);
   opened.current = onOpen;
+  const grouped = useRef(groups);
+  grouped.current = groups;
 
   useEffect(() => {
     setOpener((asked) => opened.current?.(asked));
-    return () => setOpener(null);
+    setGroups(() => grouped.current?.() ?? []);
+    return () => {
+      setOpener(null);
+      setGroups(null);
+    };
   }, []);
 
   const { plugins } = useHosted();

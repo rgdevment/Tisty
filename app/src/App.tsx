@@ -2,6 +2,7 @@ import type { OpenAsked } from "tisty-api";
 import { movedOnceSure } from "./agentsMoving";
 import { folderShown, inAgents } from "./agentsSync";
 import { taskOf } from "./api/tasks";
+import { brainGroups } from "./brainGroups";
 import { chosenWidth, railed, useBreadth } from "./breadth";
 import { docAway, docFile, type Filed, folderFile } from "./core";
 import { DeskActsProvider, DeskProvider, deskOf, seeing, useDeskActsHeld } from "./desk";
@@ -207,7 +208,12 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           <News />
           {AGENTS_PLUGIN && <AgentsKeeper />}
           {AGENTS_PLUGIN && <AgentsDropping />}
-          {PLUGINS && <PluginHost onOpen={findAsked} />}
+          {PLUGINS && (
+            <PluginHost
+              onOpen={findAsked}
+              groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
+            />
+          )}
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />
