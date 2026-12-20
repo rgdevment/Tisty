@@ -90,6 +90,7 @@ fn listed_returns_the_plugin_with_its_contributes_and_granted_ids() {
     assert_eq!(all[0].1.contributes, expected);
     assert_eq!(all[0].1.contributes.views.len(), 1);
     assert_eq!(all[0].1.name, "Kanban");
+    assert_eq!(all[0].1.print, record.print);
     assert_eq!(all[0].1.granted, vec!["ui.views".to_owned()]);
 }
 

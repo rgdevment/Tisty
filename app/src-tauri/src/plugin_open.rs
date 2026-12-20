@@ -22,6 +22,8 @@ const HEAR: &str = "events.hear";
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Opened {
     pub id: String,
+    // The mark of the package its frames load: another one, and what they run is another plugin's code.
+    pub print: String,
     pub name: String,
     pub contributes: Contributes,
     pub granted: Vec<String>,
@@ -144,6 +146,7 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
     Some(Opened {
         locales,
         id: record.id.clone(),
+        print: record.print.clone(),
         name: record.name.clone(),
         contributes: manifest.contributes,
         granted: record
