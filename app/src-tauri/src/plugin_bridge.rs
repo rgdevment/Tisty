@@ -6,17 +6,22 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::Paths;
+use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainsty;
 use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{Method, Target, holds, reaches, unlocks};
+use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches, unlocks};
 use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
 
 // What a plugin sends off this computer, kept here so only the bridge can call it.
+#[path = "plugin_bridge_led.rs"]
+mod led;
+#[path = "plugin_bridge_linked.rs"]
+mod linked;
 #[path = "plugin_bridge_net.rs"]
 mod net;
 
@@ -56,11 +61,14 @@ impl Approved {
         true
     }
 
-    // What the person changes in Settings holds for the next call, never only once Tisty opens again.
-    pub fn changed(&self, record: &Installed) {
+    // Only a plugin already open takes the new record: approving never opens one.
+    pub fn renew(&self, record: Installed) {
+        if record.standing(SERVED) != Standing::Ready {
+            return;
+        }
         let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
-        if let Some(held) = open.get_mut(&record.id) {
-            *held = record.clone();
+        if let Some(kept) = open.get_mut(&record.id) {
+            *kept = record;
         }
     }
 
@@ -87,8 +95,12 @@ pub enum Refused {
     Invalid,
     Busy,
     Cancelled,
+    Unapproved,
+    Missing,
+    TooBig,
     Full,
     Failed,
+    Closed,
 }
 
 impl Refused {
@@ -99,8 +111,12 @@ impl Refused {
             Self::Invalid => "invalid",
             Self::Busy => "busy",
             Self::Cancelled => "cancelled",
+            Self::Unapproved => "unapproved",
+            Self::Missing => "missing",
+            Self::TooBig => "too-big",
             Self::Full => "full",
             Self::Failed => "failed",
+            Self::Closed => "closed",
         }
         .to_owned()
     }
@@ -187,6 +203,7 @@ pub struct TaskCard {
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StepCard {
+    id: String,
     text: String,
     done: bool,
 }
@@ -271,6 +288,21 @@ fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
+fn kind_of(state: &State, kept: &Kept) -> Kind {
+    let diary = in_diary(state, kept);
+    let class = match (diary, kept.brainstorm) {
+        (true, _) => policy::DIARY,
+        (false, true) => policy::IDEAS,
+        (false, false) => policy::DOC,
+    };
+    let seen = match policy::of(state, class).plugins {
+        Plugins::Visible => Seen::Visible,
+        Plugins::Own => Seen::Own,
+        Plugins::Hidden => Seen::Hidden,
+    };
+    Kind { diary, seen }
+}
+
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
     let folders = folders_up(state, kept.folder);
     reaches(
@@ -279,7 +311,7 @@ fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
-            diary: in_diary(state, kept),
+            kind: kind_of(state, kept),
         },
     )
 }
@@ -383,6 +415,9 @@ pub enum Planned {
     Own(String, crate::plugin_own::Asked),
     Distros,
     Fetch(net::Asked),
+    LinkedList(Vec<String>),
+    LinkedRead(Vec<String>, String),
+    LinkedStatus(String, Vec<String>, Option<String>),
 }
 
 #[cfg(test)]
@@ -451,6 +486,7 @@ fn planned(
                     .steps
                     .iter()
                     .map(|step| StepCard {
+                        id: step.id.to_string(),
                         text: step.text.clone(),
                         done: step.done,
                     })
@@ -505,6 +541,24 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
+        Method::LinkedList | Method::LinkedRead | Method::LinkedStatus
+            if !holds(record, method.permission()) =>
+        {
+            Err(Refused::Denied)
+        }
+        Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
+        Method::LinkedRead => {
+            let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
+            Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
+        }
+        Method::LinkedStatus => {
+            let path = text_arg(args, "path")?.map(str::to_owned);
+            Ok(Planned::LinkedStatus(
+                record.id.clone(),
+                record.linked.clone(),
+                path,
+            ))
+        }
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
             let asked = crate::plugin_own::asked(record, method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
@@ -516,6 +570,9 @@ fn planned(
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
         // Told from the session's settings, which a plan on the state does not hold.
         Method::SyncStatus => Err(Refused::Unknown),
+        Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
+            Err(Refused::Unknown)
+        }
     }
 }
 
@@ -585,6 +642,21 @@ fn finished(
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
         Planned::Fetch(asked) => net::fetched(asked).and_then(|said| json(&said)),
+        Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
+            linked::listed(&approved, bases, stopped)
+        })),
+        Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
+            linked::read(&approved, &path, bases)
+        })?),
+        Planned::LinkedStatus(id, approved, path) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let folder = led::folder(&paths.private(), &id);
+            let here = tisty_core::machine::here().unwrap_or_default();
+            let book = led::Book::open(&folder, &here);
+            json(&linked::with_bases_here(|bases| {
+                led::status(&folder, &book, &approved, path.as_deref(), bases, stopped)
+            })?)
+        }
     }
 }
 
@@ -646,6 +718,19 @@ pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, 
     })
 }
 
+// Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
+fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
+    let (stale, paths, writes) = {
+        let session = held(session);
+        (session.stale(), session.paths.clone(), session.writes())
+    };
+    if stale {
+        let fresh = crate::session::projected(&paths, writes).map_err(|_| Refused::Failed)?;
+        held(session).adopt(fresh);
+    }
+    Ok(())
+}
+
 // The session lock is held only to take the state's snapshot; the snapshot is dropped before any file or index is read.
 pub fn call_until(
     session: &Mutex<Session>,
@@ -658,10 +743,27 @@ pub fn call_until(
         let said = sync_status(&held(session), record)?;
         return json(&said);
     }
-    let (state, paths) = {
+    let writes = method.permission() == crate::plugin_tasks::PERMISSION;
+    if writes {
+        caught_up(session)?;
+    }
+    let (state, paths, agent) = {
         let session = held(session);
-        (Arc::clone(&session.state), session.paths.clone())
+        let agent = session.seated_agent().cloned();
+        (Arc::clone(&session.state), session.paths.clone(), agent)
     };
+    if writes {
+        let planned = crate::plugin_tasks::planned(&state, record, agent.as_ref(), method, args);
+        drop(state);
+        let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+        if stopped() {
+            return Err(Refused::Cancelled);
+        }
+        let said = crate::plugin_tasks::written(&paths, &agent, record, planned)?;
+        // It is written already: a look back that failed is the window's next one to make, never a refusal.
+        let _ = caught_up(session);
+        return Ok(said);
+    }
     let planned = plan_until(&state, record, method, args, stopped);
     drop(state);
     finish_until(planned?, &paths, stopped)

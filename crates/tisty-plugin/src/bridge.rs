@@ -16,6 +16,13 @@ pub enum Method {
     WslList,
     SyncStatus,
     NetworkFetch,
+    TasksCreate,
+    TasksUpdate,
+    TasksSteps,
+    TasksNote,
+    LinkedList,
+    LinkedRead,
+    LinkedStatus,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -32,6 +39,13 @@ pub const METHODS: &[(&str, Method)] = &[
     ("platform.wsl.list", Method::WslList),
     ("sync.status", Method::SyncStatus),
     ("network.fetch", Method::NetworkFetch),
+    ("tasks.create", Method::TasksCreate),
+    ("tasks.update", Method::TasksUpdate),
+    ("tasks.steps", Method::TasksSteps),
+    ("tasks.note", Method::TasksNote),
+    ("linked.list", Method::LinkedList),
+    ("linked.read", Method::LinkedRead),
+    ("linked.status", Method::LinkedStatus),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -43,14 +57,12 @@ pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.block
 pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide"];
 
 pub const NOT_YET: &[&str] = &[
-    "tasks.write",
     "docs.write",
     "settings.own",
     "sync.round",
     "share.folio",
     "share.provider",
     "mcp.tools",
-    "linked.status",
 ];
 
 impl Method {
@@ -72,8 +84,38 @@ impl Method {
             Self::WslList => "platform.wsl",
             Self::SyncStatus => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+                "tasks.write"
+            }
+            Self::LinkedList | Self::LinkedRead => "linked.read",
+            Self::LinkedStatus => "linked.status",
         }
     }
+}
+
+/// What the person's policy lets other plugins see of a class of documents.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Seen {
+    Visible,
+    Own,
+    Hidden,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Kind {
+    pub diary: bool,
+    pub seen: Seen,
+}
+
+impl Kind {
+    pub const DOC: Self = Self {
+        diary: false,
+        seen: Seen::Visible,
+    };
+    pub const DIARY: Self = Self {
+        diary: true,
+        seen: Seen::Own,
+    };
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,17 +126,36 @@ pub enum Target<'a> {
     Doc {
         folders: &'a [String],
         held_back: bool,
-        diary: bool,
+        kind: Kind,
     },
 }
 
 // Judged on what was loaded, never on what the call said: a task read by id answers for the list it is in.
 // The list or folder the person chose wins over the reach the plugin declared.
 pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool {
-    // The diary is reached only by its own reach: no wider one, the root included, and no place the person chose, holds it.
+    // A class kept to its own reach, as the diary is, is held by no wider one, the root included, and no place the person chose.
     let covers = |grant: &Grant| match (&grant.within, &grant.reach, target) {
-        (_, Reach::Diary, Target::Doc { diary, .. }) => diary,
-        (_, _, Target::Doc { diary: true, .. }) => false,
+        (
+            _,
+            _,
+            Target::Doc {
+                kind: Kind {
+                    seen: Seen::Hidden, ..
+                },
+                ..
+            },
+        ) => false,
+        (_, Reach::Diary, Target::Doc { kind, .. }) => kind.diary,
+        (
+            _,
+            _,
+            Target::Doc {
+                kind: Kind {
+                    seen: Seen::Own, ..
+                },
+                ..
+            },
+        ) => false,
         (Some(chosen), _, Target::Task { list: Some(at) }) => chosen == at,
         (Some(chosen), _, Target::Doc { folders, .. }) => folders.contains(chosen),
         (Some(_), _, _) => false,

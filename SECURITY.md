@@ -166,16 +166,19 @@ report will never be dismissed for being inconvenient.
   reaches no network by itself. The hosts a manifest names behind `network`
   are asked by Tisty, in Rust, once you approve them: only over `https`, only
   public addresses, checked on the same lookup the connection uses, and a
-  redirect is followed only to another approved host.
-  The files outside Tisty a manifest names behind `linked` are
-  not reached yet either, and no name may cover a whole home or an app's
-  whole folder, nor a file that says what runs, a credential, a private key or
-  a folder like `.ssh`. Each read is weighed in Rust against what Tisty
-  loaded, never against what the call claims, and only within the lists and
-  folders you approved; the diary is never inside a wider reach, the root
-  included, but only its own. No seal and no permission reaches what you
-  approve with: the permissions dialog, installing, Settings › Plugins, the
-  seal check, About, Privacy, connecting agents and the network you approved.
+  redirect is followed only to another approved host. Of the files outside
+  Tisty a manifest names behind `linked`, a
+  plugin reads only those you approved on this computer, judged again in Rust
+  when read, never through a link, never past a document's size and never
+  with a secret inside; nothing writes them yet. No name may cover a whole
+  home or an app's whole folder, nor a file that says what runs, a
+  credential, a private key or a folder like `.ssh`. Each read is weighed in
+  Rust against what Tisty loaded, never against what the call claims, and only
+  within the lists and folders you approved; the diary is never inside a
+  wider reach, the root included, but only its own. No seal and no
+  permission reaches what you approve with: the permissions dialog,
+  installing, Settings › Plugins, the seal check, About, Privacy, connecting
+  agents and the network you approved.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,

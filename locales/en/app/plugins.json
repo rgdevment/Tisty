@@ -113,5 +113,9 @@
   "pluginNoUnwritable": "Tisty could not save the plugin on this computer.",
   "pluginNoGone": "That plugin is no longer installed.",
   "pluginLinked": "Files outside Tisty it may ask to reach",
-  "pluginLinkedAsked": "Tisty asks you before it reaches each one, the first time the plugin needs it."
+  "pluginLinkedAsked": "Tisty asks you before it reaches each one, the first time the plugin needs it.",
+  "pluginWrote_one": "{{name}} changed a task",
+  "pluginWrote_other": "{{name}} changed {{count}} tasks",
+  "pluginWroteWhy": "What it changed stays in the task's history.",
+  "pluginWroteSee": "See"
 }

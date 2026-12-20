@@ -1,3 +1,4 @@
+use super::parting::as_far_as;
 use super::unpathing::{absolute, fenced_in, unpathed, unpathed_body};
 use super::*;
 

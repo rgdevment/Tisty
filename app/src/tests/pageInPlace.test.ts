@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "tisty-diagrams/read";
 import { t } from "../locales";
 import { DOUBLE_MS, mathBars, type Reaching, wired } from "../ui/dressing";
 import { type PageWriting, writtenOn } from "../ui/pageWriting";
