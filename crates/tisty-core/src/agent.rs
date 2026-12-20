@@ -123,6 +123,9 @@ pub fn speak_for(paths: &Paths, config: &mut Config, key: String) -> Result<()> 
     config.save(paths)
 }
 
+/// How a plugin's writes are signed, its id after it; no client may call itself by it.
+pub const PLUGIN_HAND: &str = "plugin:";
+
 /// What the MCP client called itself, made fit to keep: one line, composed, forty characters.
 pub fn client_said(raw: &str) -> Option<String> {
     let one: String = crate::text::composed(raw.trim())
@@ -136,8 +139,11 @@ pub fn client_said(raw: &str) -> Option<String> {
         })
         .take(40)
         .collect();
-    let one = one.trim().to_string();
-    (!one.is_empty()).then_some(one)
+    let mut one = one.trim();
+    while let Some(rest) = one.strip_prefix(PLUGIN_HAND) {
+        one = rest.trim_start();
+    }
+    (!one.is_empty()).then(|| one.to_string())
 }
 
 const CLIENTS: &[(&str, &str, &[&str])] = &[

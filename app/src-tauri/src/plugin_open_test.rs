@@ -376,3 +376,35 @@ fn a_plugin_without_a_theme_has_none_and_sends_no_field() {
     assert_eq!(open.theme, None);
     assert!(serde_json::to_value(&open).unwrap().get("theme").is_none());
 }
+
+#[test]
+fn what_is_approved_now_follows_the_record_on_disk() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record.clone()));
+
+    record.granted.clear();
+    write_record(tmp.path(), "kanban-board", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record));
+
+    std::fs::remove_file(tmp.path().join(RECORDS).join("kanban-board.json")).unwrap();
+    assert_eq!(record_now(tmp.path(), "kanban-board"), None);
+    assert_eq!(record_now(tmp.path(), "../kanban-board"), None);
+}
+
+#[test]
+fn a_plugin_stopped_for_failing_or_kept_under_another_name_has_nothing_approved() {
+    let tmp = tempfile::tempdir().unwrap();
+    let record = install(tmp.path(), "kanban-board");
+    write_record(tmp.path(), "kanban-other", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-other"), None);
+
+    let mut marks = crate::plugin_health::marks(tmp.path());
+    marks.stop("kanban-board", tisty_plugin::health::Fault::Silent);
+    std::fs::write(
+        tmp.path().join(tisty_plugin::health::HEALTH),
+        serde_json::to_vec(&marks).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(record_now(tmp.path(), "kanban-board"), None);
+}

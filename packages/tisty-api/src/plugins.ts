@@ -39,6 +39,32 @@ export interface ReadMethods {
   "docs.read": { args: { id: string }; value: DocRead };
 }
 
+export interface BlockSource {
+  readonly language: string;
+  readonly source: string;
+}
+
+// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
+export interface BlockMethods {
+  "block.read": { args: null; value: BlockSource };
+  "block.size": { args: { height: number }; value: null };
+  "block.open": { args: null; value: null };
+}
+
+// What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
+// it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
+export interface BlockWindowMethods {
+  "block.read": { args: null; value: BlockSource };
+  "block.write": { args: { source: string }; value: null };
+  "block.propose": { args: { source: string }; value: null };
+}
+
+// Tisty calls the block's window with it: `source` is what the fence says from then on.
+export interface BlockDecided {
+  readonly accepted: boolean;
+  readonly source: string;
+}
+
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
 // a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".
 export interface StoreMethods {

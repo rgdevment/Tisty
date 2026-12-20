@@ -2,6 +2,7 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
 use tisty_core::api::documents::docs;
+use tisty_core::api::mcp::agent::PLUGIN_HAND;
 use tisty_core::history::Writer;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
 use tisty_plugin::bridge::holds;
@@ -10,14 +11,13 @@ use tisty_plugin::record::Installed;
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
 use crate::plugin_bridge::Approved;
-use crate::plugin_open::{Opened, listed};
+use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views};
 use crate::{Answer, Refusal, Session, held, signing};
 
 pub const WRITE: &str = "blocks.write";
 const BLOCKS: &str = "ui.blocks";
-const VIA: &str = "plugin:";
 
 // Sent by Tisty's own page in the window, never by the plugin's frame.
 #[derive(Debug, serde::Deserialize)]
@@ -66,7 +66,18 @@ fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
         .ok_or_else(|| Refusal::of("notAllowed"))
 }
 
-// Judged on what the person holds approved right now, so a grant taken back stops a window already open.
+// Read from disk at each write, so a grant taken back or a plugin removed stops a window already open;
+// what the bridge closed stays closed, even where its stop could not be written.
+fn granted_now(
+    session: &Mutex<Session>,
+    approved: &Approved,
+    fenced: &Fenced,
+) -> Option<Installed> {
+    approved.record(&fenced.plugin)?;
+    let cache = held(session).paths.cache().to_path_buf();
+    record_now(&cache, &fenced.plugin)
+}
+
 pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<Installed> {
     record
         .filter(|one| holds(one, BLOCKS) && (!alone || holds(one, WRITE)))
@@ -75,7 +86,7 @@ pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<Instal
 
 // Keyed by id, never by its chosen name, so a plugin cannot sign as an agent.
 pub(crate) fn via_of(plugin: &str) -> String {
-    format!("{VIA}{plugin}")
+    format!("{PLUGIN_HAND}{plugin}")
 }
 
 pub(crate) fn window_of(plugin: &Opened, language: &str) -> Answer<String> {
@@ -143,12 +154,12 @@ pub fn plugin_block(
         }
         BlockAsked::Write { now } => {
             let fenced = fenced_in(&views, &window)?;
-            let by = may_write(approved.record(&fenced.plugin), true)?;
+            let by = may_write(granted_now(&session, &approved, &fenced), true)?;
             write(&app, &window, &session, &views, fenced, &by.name, &now)
         }
         BlockAsked::Accept { now } => {
             let fenced = fenced_in(&views, &window)?;
-            let by = may_write(approved.record(&fenced.plugin), false)?;
+            let by = may_write(granted_now(&session, &approved, &fenced), false)?;
             write(&app, &window, &session, &views, fenced, &by.name, &now)
         }
     }
