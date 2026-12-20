@@ -30,8 +30,6 @@ pub mod proposed;
 #[path = "plugin_bridge_words.rs"]
 mod words;
 
-pub use led::disown;
-
 use words::Words;
 
 pub use asked::Approval;

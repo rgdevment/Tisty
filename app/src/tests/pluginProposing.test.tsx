@@ -284,6 +284,31 @@ describe("a plugin proposes a file outside Tisty", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("does not silence the change of a yes that failed, but counts the no after it", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    yes.mockRejectedValueOnce({ code: "changed" });
+    const failed = propose().catch((problem: unknown) => problem);
+    await answer("pluginWriteYes");
+    await screen.findByRole("alert");
+    await userEvent.click(button("pluginWriteNo"));
+    await failed;
+
+    const again = propose();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    await answer("pluginWriteNo");
+    await expect(again).resolves.toStrictEqual({ answer: "declined" });
+    await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
+    expect(call).toHaveBeenCalledTimes(3);
+
+    call.mockResolvedValue(another(3));
+    const third = propose();
+    await answer("pluginWriteNo");
+    await third;
+    await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
+    expect(call).toHaveBeenCalledTimes(4);
+  });
+
   it("lets the person say yes again after a yes that failed", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked());

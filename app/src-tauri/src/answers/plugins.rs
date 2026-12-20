@@ -618,14 +618,20 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
 }
 
 #[tauri::command]
-pub fn plugin_remove(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
+pub fn plugin_remove(
+    id: String,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<()> {
     let paths = held(&session).paths.clone();
     let cache = paths.cache();
     let record = record_of(cache, &id)?;
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
     std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
         .map_err(|_| Refusal::of("unwritable"))?;
-    crate::plugin_bridge::disown(&paths.private(), &record.id);
+    // Its frames stay up until the window reloads them, and from here on nothing answers them.
+    approved.close(&record.id);
+    crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
     Ok(())
 }
 
@@ -637,6 +643,7 @@ pub fn plugin_grant(
     warning_read: bool,
     within: Option<String>,
     session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<()> {
     let now = held(&session);
     let cache = now.paths.cache().to_path_buf();
@@ -665,11 +672,8 @@ pub fn plugin_grant(
         }
         record
     };
-    std::fs::write(
-        records_at(&cache).join(format!("{}.json", changed.id)),
-        serde_json::to_vec_pretty(&changed).map_err(|_| Refusal::of("unwritable"))?,
-    )
-    .map_err(|_| Refusal::of("unwritable"))
+    approved.renew(recorded(&cache, changed)?);
+    Ok(())
 }
 
 // The window asks once the person said yes; what may be approved comes from the package on disk, never from the call.

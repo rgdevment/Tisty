@@ -7,6 +7,7 @@ pub mod agent_rule_copy;
 pub mod agent_skills;
 pub mod agents;
 pub mod agents_drop;
+pub mod agents_gate;
 pub(crate) mod agents_homes;
 pub mod agents_moving;
 pub mod agents_readers;

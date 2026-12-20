@@ -11,7 +11,7 @@ use tisty_markdown::front;
 use tisty_plugin::record::Installed;
 
 use super::{Refused, doc_reached};
-use crate::answers::agents_sync::gated;
+use crate::answers::agents_gate::gated_on;
 use crate::wiring::agents::{Homes, Placed, targets};
 use crate::{Session, held};
 
@@ -102,16 +102,24 @@ impl<'a> Words<'a> {
         let Some(homes) = Homes::here() else {
             return Vec::new();
         };
-        let session = held(self.session);
+        let me = held(self.session).store.device().clone();
+        let (state, paths) = self.here();
         let here = tisty_core::machine::here().unwrap_or_default();
-        let ledger = Ledger::open(session.paths.data(), &here);
-        targets(&homes, &gated(&session, &ledger), &ledger)
+        let ledger = Ledger::open(paths.data(), &here);
+        targets(&homes, &gated_on((state, paths, &me), &ledger), &ledger)
     }
 }
 
-// The key alone is enough: one whose card does not read stays with Agents, which then places it nowhere.
+// The key alone is enough, also in a block too large to read as properties: one whose card does not read stays with
+// Agents, which then places it nowhere.
 fn says_agent(body: &str) -> bool {
-    front::fields(body)
-        .iter()
-        .any(|one| one.key.eq_ignore_ascii_case(front::AGENT))
+    let named = |key: &str| key.trim().eq_ignore_ascii_case(front::AGENT);
+    let in_block = front::span(body).is_some_and(|at| {
+        body[at]
+            .lines()
+            .filter(|line| !line.starts_with([' ', '\t']))
+            .filter_map(|line| line.split_once(':'))
+            .any(|(key, _)| named(key.trim_matches(['"', '\''])))
+    });
+    in_block || front::fields(body).iter().any(|one| named(&one.key))
 }

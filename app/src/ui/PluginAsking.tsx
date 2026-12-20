@@ -51,10 +51,15 @@ const WRITE_TITLE = {
   removes: "pluginWriteRemovesTitle",
 } as const;
 
+const WRITE_YES = {
+  makes: "pluginWriteYes",
+  changes: "pluginWriteYes",
+  removes: "pluginWriteYesRemoves",
+} as const;
+
 function Write({ asked, question }: Asking<WriteAsked>) {
   const first = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
-  const removes = asked.does === "removes";
   return (
     <Modal
       title={fill(WRITE_TITLE[asked.does], asked.plugin)}
@@ -85,7 +90,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
           {t("pluginWriteNo")}
         </button>
         <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
-          {t(removes ? "pluginWriteYesRemoves" : "pluginWriteYes")}
+          {t(WRITE_YES[asked.does])}
         </button>
       </div>
     </Modal>

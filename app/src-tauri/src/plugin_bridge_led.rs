@@ -59,7 +59,6 @@ pub fn folder(private: &Path, plugin: &str) -> PathBuf {
     private.join(FOLDER).join(plugin)
 }
 
-/// A plugin taken away leaves its files and the copies of what they replaced, but is no longer their author.
 pub fn disown(private: &Path, plugin: &str) {
     let _ = std::fs::remove_file(folder(private, plugin).join(BOOK));
 }
@@ -85,8 +84,8 @@ impl Book {
             .map(|(one, led)| (one.as_path(), led))
     }
 
-    pub fn wrote(&self, at: &Path) -> bool {
-        self.led(at).is_some()
+    pub fn spelled(&self, at: &Path) -> Option<&Path> {
+        self.led(at).map(|(one, _)| one)
     }
 
     pub fn doc(&self, at: &Path) -> Option<&str> {

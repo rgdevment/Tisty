@@ -547,9 +547,9 @@ fn a_plugin_disowned_loses_its_book_and_leaves_the_copies() {
     disown(private.path(), "disowned");
 
     assert!(!mine.join(BOOK).exists());
-    assert!(!Book::open(&mine, HERE).wrote(&at));
+    assert!(Book::open(&mine, HERE).doc(&at).is_none());
     assert_eq!(linked::kept(&mine, &at).len(), 1);
-    assert!(Book::open(&other, HERE).wrote(&at));
+    assert!(Book::open(&other, HERE).doc(&at).is_some());
 }
 
 #[test]
