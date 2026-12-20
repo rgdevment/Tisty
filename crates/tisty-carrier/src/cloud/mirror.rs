@@ -457,7 +457,7 @@ fn download(remote: &dyn Remote, at: &Path, name: &str) -> Result<Seen, Hitch> {
 fn fetch_whole(remote: &dyn Remote, name: &str, part: &Path) -> Result<Seen, Hitch> {
     let mut file = std::fs::File::create(part)?;
     let got = remote.fetch(name, 0, &mut file)?;
-    file.sync_all()?;
+    tisty_core::counting::flushed(&file)?;
     drop(file);
     if std::fs::metadata(part)?.len() != got.bytes {
         return Err(Hitch::Broke(format!("{name} came short")));
