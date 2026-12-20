@@ -176,5 +176,10 @@
   "pluginPausedTitle": "What {{name}} now asks for",
   "pluginPausedStays": "It stays closed until you allow this. Your data and what you had chosen stay as they are.",
   "pluginPausedAllow": "Allow and update",
-  "pluginPausedDone": "{{name}} is up to date and open again."
+  "pluginPausedDone": "{{name}} is up to date and open again.",
+  "pluginApproved": "Files outside Tisty you allowed",
+  "pluginApprovedTake": "Take back",
+  "pluginApprovedTaken": "{{name}} no longer has that permission.",
+  "pluginApprovedInside": "Taking this back alone changes nothing: it is inside {{name}}, which you also allowed.",
+  "pluginApprovedNowhere": "This computer has no such place now."
 }

@@ -26,7 +26,7 @@ La carpeta **Agentes** junta esos archivos en Tisty, como documentos, para que l
 
 Está en tu barra lateral desde el primer día. Se ve en gris hasta que traes algo.
 
-Cada documento que tiene adentro es un archivo de un agente: una regla, una skill o su memoria.
+Cada documento que tiene adentro con la propiedad `agent:` es un archivo de un agente: una regla, una skill, un hook o su memoria. Uno sin esa propiedad es un documento común, aunque esté en esta carpeta: puedes moverlo ahí y editarlo como en cualquier otra, los agentes pueden escribirlo y no llega al archivo de ningún agente.
 
 - Lo lees y lo editas en Tisty, con su buscador y sus versiones anteriores.
 - Pero no se ve como un documento más: se abre en su propia [ficha](#la-ficha-de-un-documento-de-agente).

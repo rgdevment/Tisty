@@ -19,6 +19,8 @@ pub struct Approval {
     pub pattern: String,
     /// None when this computer has no such place now.
     pub at: Option<String>,
+    /// The other approved patterns that reach this one too: taking back this one alone cuts nothing off.
+    pub inside: Vec<String>,
 }
 
 pub fn patterns(args: &Value) -> Result<Option<Vec<String>>, Refused> {
@@ -71,6 +73,12 @@ pub fn approved(record: &Installed, bases: &Bases<'_>) -> Vec<Approval> {
     let place = |pattern: &String| Approval {
         pattern: pattern.clone(),
         at: targets::shown(pattern, bases).map(|at| at.to_string_lossy().into_owned()),
+        inside: record
+            .linked
+            .iter()
+            .filter(|one| *one != pattern && targets::covers(one, pattern, bases.case))
+            .cloned()
+            .collect(),
     };
     record.linked.iter().map(place).collect()
 }

@@ -306,8 +306,9 @@ fn a_hidden_task_and_the_diary_never_reach_a_starting_session() {
 
     assert!(!said.contains("Secret errand"), "{said}");
     assert!(!said.contains(&secret.to_string()), "{said}");
-    assert!(!said.to_lowercase().contains("diary"), "{said}");
-    assert!(!said.to_lowercase().contains("diario"), "{said}");
+    let told = person::without_ids(&said).to_lowercase();
+    assert!(!told.contains("diary"), "{said}");
+    assert!(!told.contains("diario"), "{said}");
 }
 
 #[test]

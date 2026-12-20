@@ -18,7 +18,7 @@ enum Beside {
     Doc(String),
 }
 
-fn beside(state: &State, args: &Value) -> Result<Beside, Refused> {
+fn beside(paths: &Paths, state: &State, args: &Value) -> Result<Beside, Refused> {
     match (text(args, "task"), text(args, "doc")) {
         (Some(_), Some(_)) => Err(Refused::Tool(
             "attaching takes a `task` or a `doc`, not both: a file is kept in one place.".into(),
@@ -54,7 +54,7 @@ fn beside(state: &State, args: &Value) -> Result<Beside, Refused> {
                     None => Refused::Tool(no_document_called(state, &which)),
                 });
             };
-            super::agents_kept::left_out(state, kept)?;
+            super::agents_kept::left_out(paths, state, kept)?;
             super::papers::compacting::awaiting(state, kept)?;
             if state.shut(kept.id) {
                 return Err(Refused::Tool(format!(
@@ -104,7 +104,7 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         ));
     };
     let (state, mut store) = opened(paths)?;
-    let with = beside(&state, args)?;
+    let with = beside(paths, &state, args)?;
     if let Beside::Doc(which) = &with
         && super::ideas::sheet_named(paths, &state, which).is_some()
     {

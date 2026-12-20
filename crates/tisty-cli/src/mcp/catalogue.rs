@@ -582,7 +582,8 @@ Limits: 64,000 characters and 2,000 lines a file; a skill up to 32 files and 256
 script 400 lines; no invisible, direction-changing or control characters, no credentials; \
 16 proposals to make waiting per computer. Names starting with `tisty` are Tisty's. Codex reads \
 at most 32 KiB of `AGENTS.md`. Never write an `agent:` line: a body with one is refused anywhere, \
-and any other tool on AGENTS is refused. Never edit an assistant's file on disk either: it waits \
+and any other tool on these files or on AGENTS' folders is refused. A document there without that \
+line is a common one: edit it as anywhere. Never edit an assistant's file on disk either: it waits \
 for the person as changed outside. An assistant's own memory is its own: Tisty only shows it.
 
 Why it is worth it: one place for every assistant's rules, skills and hooks; one approved text \

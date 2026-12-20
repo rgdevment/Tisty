@@ -133,7 +133,7 @@ fn nothing_is_hung_under_ideas_or_a_diary_book() {
 }
 
 #[test]
-fn plain_and_agents_documents_hang_and_let_go_freely_but_a_plain_one_stays_out_of_agents() {
+fn plain_and_agents_documents_hang_and_let_go_freely_and_a_plain_one_hangs_under_agents_too() {
     let shelf = shelf();
 
     assert_eq!(
@@ -142,7 +142,7 @@ fn plain_and_agents_documents_hang_and_let_go_freely_but_a_plain_one_stays_out_o
             shelf.plain,
             Some(shelf.agents_doc)
         )),
-        Some("agentsHoldOnlyRules")
+        None
     );
     assert_eq!(
         code(may_hang(
@@ -262,4 +262,45 @@ fn nothing_is_imported_into_agents() {
         super::super::carrying::imported(&mut shelf.session, "# Imported\n", Some(shelf.work))
             .is_ok()
     );
+}
+
+#[test]
+fn a_document_in_agents_is_an_agents_own_only_with_the_agent_key_or_under_one_that_has_it() {
+    let mut shelf = shelf();
+    let keyed = written(
+        &mut shelf.session,
+        Some(shelf.agents),
+        None,
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Claude\n",
+    );
+    let page = doc(&mut shelf.session, None, Some(keyed));
+    let broken = written(
+        &mut shelf.session,
+        Some(shelf.agents),
+        None,
+        "---\nagent: nonsense\n---\n# Broken\n",
+    );
+    let common_page = doc(&mut shelf.session, None, Some(shelf.agents_doc));
+    let session = &shelf.session;
+    // What `doc_place` answers: `cards` is off only for an agent's own file.
+    let cards = |id: DocId| {
+        let kept = &session.state.docs[&id];
+        let place = places(session).of_doc(&session.state, kept);
+        let own = place == Place::Agents
+            && tisty_core::api::syncing::agents::owns(&session.paths.docs(), &session.state, kept);
+        (place, !own)
+    };
+    assert_eq!(cards(keyed), (Place::Agents, false));
+    assert_eq!(cards(page), (Place::Agents, false));
+    assert_eq!(cards(broken), (Place::Agents, false));
+    assert_eq!(cards(shelf.agents_doc), (Place::Agents, true));
+    assert_eq!(cards(common_page), (Place::Agents, true));
+    assert_eq!(cards(shelf.plain), (Place::Plain, true));
+}
+
+#[test]
+fn a_common_document_in_agents_files_out_and_a_plain_one_files_in() {
+    let shelf = shelf();
+    assert_eq!(code(may_file(&shelf.session, shelf.agents_doc)), None);
+    assert_eq!(code(may_file(&shelf.session, shelf.plain)), None);
 }

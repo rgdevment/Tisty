@@ -1068,7 +1068,7 @@ const SAMPLE_ES: &str = include_str!("../../../../app/src-tauri/resources/guide/
 const SAMPLE_EN: &str = include_str!("../../../../app/src-tauri/resources/guide/en/sample.md");
 const SHIPPED_DICTIONARY: &str =
     include_str!("../../../../app/src-tauri/resources/brain/dictionary.tsv");
-const TEMPLATE_SH: &str = "---\ntisty-agent: claude:skill:wizard/template.sh\n---\n\n```sh\n#!/usr/bin/env bash\n# Make the text **bold** and blue: negrita en azul\necho \"<span class='blue'>$1</span>\"\n```\n";
+const TEMPLATE_SH: &str = "---\nagent: claude/skill/wizard/template.sh\n---\n\n```sh\n#!/usr/bin/env bash\n# Make the text **bold** and blue: negrita en azul\necho \"<span class='blue'>$1</span>\"\n```\n";
 
 fn said_keys(brain: &Brain, id: &str) -> Vec<String> {
     words::read(&worded_ids(brain)[id].2)
@@ -1102,6 +1102,37 @@ fn the_guide_sample_in_either_language_keeps_only_the_words_it_shows() {
             assert!(!keys.contains(&code.to_string()), "{id} keeps {code}");
         }
     }
+}
+
+#[test]
+fn a_document_in_agents_without_the_agent_key_and_its_pages_keep_their_words_as_any() {
+    let world = World::new();
+    let mut store = world.store();
+    let (note, words) = doc(&world, &mut store, SAMPLE_ES, None, None);
+    let (_, page) = doc(
+        &world,
+        &mut store,
+        "# Negrita\n\nNegrita en azul.\n",
+        Some(note),
+        None,
+    );
+    let (keyed_id, keyed) = doc(&world, &mut store, TEMPLATE_SH, None, None);
+    fillers(&mut store);
+    let mut state = world.state();
+    let mut brain = world.brain();
+    world.refreshed(&mut brain, &state);
+
+    let agents = agents_folder(&mut state);
+    state.docs.get_mut(&note).unwrap().folder = Some(agents);
+    state.docs.get_mut(&keyed_id).unwrap().folder = Some(agents);
+    world.refreshed(&mut brain, &state);
+    let dictionary = Dictionary::parsed(SHIPPED_DICTIONARY.to_string()).unwrap();
+    brain.weigh_alike(&caps(), Some(&dictionary)).unwrap();
+
+    let worded = worded_ids(&brain);
+    assert!(worded.contains_key(&words), "common, though in AGENTS");
+    assert!(worded.contains_key(&page), "so is its page");
+    assert!(!worded.contains_key(&keyed), "the keyed one keeps none");
 }
 
 #[test]

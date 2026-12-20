@@ -174,7 +174,17 @@ fn joined_by_key(paths: &Paths, written: &Value, body: &str) -> Result<(), Refus
     else {
         return Ok(());
     };
-    if let Some(anchor) = state.keyed_to(body, id) {
+    // A language never joins one in AGENTS through the tools.
+    let into_agents = |anchor| {
+        state
+            .docs
+            .get(&anchor)
+            .is_some_and(|up| super::super::agents_kept::nothing_brought(&state, up).is_err())
+    };
+    if let Some(anchor) = state
+        .keyed_to(body, id)
+        .filter(|anchor| !into_agents(*anchor))
+    {
         store
             .write_one(tisty_core::Op::DocTongue {
                 id,
@@ -471,6 +481,15 @@ fn came_home(paths: &Paths, id: TaskId, body: &str) -> Result<Value, Refused> {
         }
     }
     let mut kept_as_it_was = false;
+    // The key of an assistant's file never comes in on a page, in any shape.
+    let claimed = tisty_core::api::syncing::agents::claimed;
+    if claimed(&taken.body) && !was.as_deref().is_some_and(claimed) {
+        return Err(Refused::Tool(
+            "the page brings an `agent:` line, which only the person writes. Bring it back \
+             without that line. Nothing was written."
+                .into(),
+        ));
+    }
     if let Some(file) = &file {
         let (state, _) = opened(paths)?;
         let whole = docs::amend(&paths.docs(), &crate::mcp::writing(paths), file, |now| {

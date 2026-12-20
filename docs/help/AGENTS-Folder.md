@@ -26,7 +26,7 @@ The **Agents** folder gathers those files in Tisty, as documents, so you can rea
 
 It is in your sidebar from day one. It shows in grey until you bring something in.
 
-Each document inside it is one of an agent's files: a rule, a skill or its memory.
+Each document inside it with an `agent:` property is one of an agent's files: a rule, a skill, a hook or its memory. A document without that property is a common one, even inside this folder: you can move it in and edit it as anywhere else, agents may write it, and it reaches no agent's file.
 
 - You read it and edit it in Tisty, with its search and its earlier versions.
 - But it does not look like one more document: it opens on its own [card](#the-card-of-an-agent-document).
