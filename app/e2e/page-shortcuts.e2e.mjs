@@ -2,15 +2,12 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
 import { driving, inSheet, keyed, pressed, SLOW, savedMarkdown, seen, typed, welcomed, written } from "./session.mjs";
+import { newDocument as newBlank } from "./battery/kit.mjs";
 
 const run = driving("page-shortcuts");
 const lines = (saved) => saved.text.split(/\r?\n/);
 
-const newDocument = async () => {
-  await run.browser.keys(["Control", "n"]);
-  await (await run.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
-  await run.browser.pause(2000);
-};
+const newDocument = () => newBlank(run);
 
 describe("openings typed at a line's start and code mended in its place", { concurrency: false }, () => {
   before(run.open);
