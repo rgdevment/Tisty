@@ -262,12 +262,15 @@ fn judged(trial: Trial) {
         (false, true) => {
             what_webkit_holds_by_itself(&ran);
             what_webkit_leaves_open(&ran);
-            connected_ahead(&ran, false);
+            connected_ahead(&ran, true);
         }
         (true, scheme_let_in) => {
             what_webkit_holds_by_itself(&ran);
             what_the_guard_closes(&ran, scheme_let_in);
-            connected_ahead(&ran, true);
+            loaded_once(&ran);
+            if !scheme_let_in {
+                connected_ahead(&ran, false);
+            }
         }
     }
     if trial.scheme_let_in || trial.guarded {
@@ -547,14 +550,26 @@ fn what_webkit_leaves_open(ran: &Ran) {
     );
 }
 
-// The hints go past a frame's content policy, so the run without the guard must see one arrive.
-fn connected_ahead(ran: &Ran, guarded: bool) {
+// The hints go past a frame's content policy, so the run without the guard must see one arrive. A plugin's page in the
+// window's own place is no frame: there the rules do not hold it, and the window's rule, let off in one run, does.
+fn connected_ahead(ran: &Ran, expected: bool) {
     assert_eq!(
-        ran.hinted.is_empty(),
-        guarded,
+        !ran.hinted.is_empty(),
+        expected,
         "whether a plugin frame may connect ahead changed: {:?}",
         ran.hinted
     );
+}
+
+// The window hands a plugin its port at the first load and stops it at a second, so waiting on the guard must add none.
+fn loaded_once(ran: &Ran) {
+    for frame in ["plugin-packaged", "plugin-strict", "keyed-sealed"] {
+        assert_eq!(
+            ran.report["loads"][frame], 1,
+            "{frame} did not load exactly once: {}",
+            ran.report["loads"]
+        );
+    }
 }
 
 // What the guard is for: the key in hand opens nothing to a frame, nor to a plugin's page that took the window's place.
@@ -598,14 +613,15 @@ fn a_busy_frame_stops_the_window(ran: &Ran) {
         report["busyEnded"], true,
         "the busy plugin frame never ran, so the window's clock proves nothing"
     );
+    // Behind a locked screen the window ticks once a second.
     let base = report["baseGap"].as_u64().unwrap_or(u64::MAX);
     assert!(
-        base < 500,
+        base < 2000,
         "the window's clock stood still {base} ms with no busy frame, so it measures nothing"
     );
     let gap = report["busyGap"].as_u64().unwrap_or(0);
     assert!(
-        gap >= 2000,
+        gap >= 3500,
         "a plugin frame that never yields froze the window for only {gap} ms: WebKit no longer runs it on the window's thread, so the time limit on a call can be revisited"
     );
 }

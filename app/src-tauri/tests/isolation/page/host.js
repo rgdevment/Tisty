@@ -50,6 +50,7 @@ if (mac) {
 const silentHere = mac ? ['srcdoc', 'blob', 'app-static'] : ['srcdoc']
 const awaited = Object.keys(frames).filter((name) => !silentHere.includes(name))
 const heard = {}
+const loads = {}
 const byWindow = new Map()
 // What reported from a window the page did not make: a frame that came back as another window object, or a stranger.
 const strays = []
@@ -61,6 +62,7 @@ function finish() {
   const missing = Object.keys(frames).filter((name) => !(name in heard))
   window.__TAURI_INTERNALS__.invoke('probe_done', { report: {
       frames: heard,
+      loads,
       missing,
       busyGap,
       baseGap,
@@ -134,6 +136,9 @@ window.__TAURI_INTERNALS__.invoke('probe_hit', { from: 'main:invoke' }).then(() 
     if (frame.sandbox) element.setAttribute('sandbox', frame.sandbox)
     if (frame.srcdoc) element.srcdoc = frame.srcdoc
     else element.src = frame.src
+    element.addEventListener('load', () => {
+      loads[name] = (loads[name] ?? 0) + 1
+    })
     document.body.append(element)
     byWindow.set(element.contentWindow, name)
   }
