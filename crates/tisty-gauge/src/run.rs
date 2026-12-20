@@ -38,6 +38,12 @@ pub fn at(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result<Vec<Measu
         rounds,
         &format!("save a short page {tag}"),
     )?);
+    out.extend(commands::writing_a_quarter(
+        &mut desk,
+        &sown.big_doc,
+        rounds,
+        &format!("save a quarter of the large page {tag}"),
+    )?);
     out.extend(commands::returning(&mut desk, sown, rounds, tag)?);
     drop(desk);
     out.extend(commands::commit_parts(sown, rounds, tag)?);
@@ -114,11 +120,11 @@ pub fn synthetic(asked: Asked) -> tisty_core::Result<Vec<Measured>> {
     .filter_map(|what| scaled(what))
     .collect();
     out.extend(ratios);
-    if let (Some(large_page), Some(short_page)) = (
+    if let (Some(large_page), Some(quarter)) = (
         named(&out, &format!("save a large page {many}")),
-        named(&out, &format!("save a short page {many}")),
+        named(&out, &format!("save a quarter of the large page {many}")),
     ) {
-        let page = ratio("save a page: 200 KB over 2 KB", large_page, short_page);
+        let page = ratio("save a page: 200 KB over its quarter", large_page, quarter);
         out.push(page);
     }
     if asked.sync {
