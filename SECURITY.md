@@ -164,7 +164,9 @@ report will never be dismissed for being inconvenient.
   which one is leaving: only the window is heard, and only a frame inside it may
   load a plugin's page. The same probe runs there by hand, in a real window, with
   the window's own key handed to the frame, and again without that guard to see a
-  frame get through. If the guard cannot be put in place, no plugin loads.
+  frame get through. If the guard cannot be put in place, no plugin loads, and
+  none does on a Mac older than macOS 15.5, where WebKit still lets a frame
+  connect out unasked.
   Installing plugins is not offered yet. The frame's policy lets a
   plugin fetch only its own files, WebRTC, which that policy does not
   govern, is taken out of the frame and of any frame it makes, and so are the

@@ -34,11 +34,27 @@ const NO_ADDRESS: &str = r#"[
 static HEARD_APART: AtomicBool = AtomicBool::new(false);
 
 /// Puts both questions in place, once. A window made before them keeps its own rule, which lets no plugin frame load, so
-/// this is asked before the first one; `false` where WebKit no longer has what they stand on, and then no plugin loads.
+/// this is asked before the first one; `false` where WebKit has not, or no longer has, what they stand on, and then no
+/// plugin loads.
 pub fn installed() -> bool {
     static INSTALLED: OnceLock<bool> = OnceLock::new();
     // The handlers first: only the second lets a plugin's frame in, and never with the first one missing.
-    *INSTALLED.get_or_init(|| handlers_watched() && delegates_watched())
+    *INSTALLED.get_or_init(|| {
+        tauri::webview_version().is_ok_and(|one| hints_ask_the_rules(&one))
+            && handlers_watched()
+            && delegates_watched()
+    })
+}
+
+// Before 621.2.5, which came with macOS 15.5, the hints asked the rules nothing either, so a frame could still connect
+// out. The first part leads with the system's own number: 20621 is 621 on macOS 15, and 22625 is 625 on macOS 27.
+pub(super) fn hints_ask_the_rules(webkit: &str) -> bool {
+    let mut parts = webkit.split('.').map(str::parse::<u32>);
+    let mut next = || parts.next().and_then(Result::ok);
+    let Some(line) = next() else {
+        return false;
+    };
+    (line % 1000, next().unwrap_or(0), next().unwrap_or(0)) >= (621, 2, 5)
 }
 
 #[allow(unsafe_code)]

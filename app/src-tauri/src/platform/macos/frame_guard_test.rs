@@ -237,7 +237,29 @@ fn a_plugin_frame_downloads_nothing() {
 }
 
 #[test]
-fn webkit_still_has_what_the_guard_stands_on() {
-    assert!(installed());
-    assert!(installed());
+fn no_plugin_loads_where_the_hints_ask_no_rule() {
+    for (webkit, asks) in [
+        ("18615.1.26.110.1", false),
+        ("19618.3.11.13.3", false),
+        ("20621.1.15.11.10", false),
+        ("20621.2.4", false),
+        ("20621", false),
+        ("20621.2.5.11.8", true),
+        ("20622.1", true),
+        ("21622.1.22.11.15", true),
+        ("22625.1.29.11.28", true),
+        ("", false),
+        ("unknown", false),
+        ("-1.2.5", false),
+    ] {
+        assert_eq!(hints_ask_the_rules(webkit), asks, "{webkit}");
+    }
+}
+
+#[test]
+fn the_guard_goes_in_place_wherever_webkit_is_new_enough() {
+    let webkit = tauri::webview_version().unwrap();
+    for _ in 0..2 {
+        assert_eq!(installed(), hints_ask_the_rules(&webkit), "{webkit}");
+    }
 }
