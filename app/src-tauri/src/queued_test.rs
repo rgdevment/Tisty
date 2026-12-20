@@ -89,7 +89,7 @@ fn the_writes_a_tick_makes_go_in_line_and_the_reads_that_never_waited_do_not() {
 
 #[test]
 fn every_command_in_line_is_one_the_window_can_call_and_none_is_named_twice() {
-    let handled = include_str!("lib.rs");
+    let handled = include_str!("handlers.rs");
     for one in IN_LINE {
         let handled_here = [",", "\n"]
             .iter()

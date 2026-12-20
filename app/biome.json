@@ -83,6 +83,141 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": [
+        "src/**",
+        "!src/tests/**",
+        "!src/diagrams.ts",
+        "!src/drawing.ts",
+        "!src/ui/drawing/**",
+        "!src/ui/DiagramFinder.tsx",
+        "!src/ui/DiagramMaking.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["tisty-diagrams", "tisty-diagrams/**"],
+                    "message": "Only Diagrams' own files name its package; the rest goes through src/diagrams.ts."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/diagrams.ts",
+        "src/drawing.ts",
+        "src/ui/drawing/**",
+        "src/ui/DiagramFinder.tsx",
+        "src/ui/DiagramMaking.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/brainstorm",
+                      "**/notes",
+                      "**/Notes",
+                      "**/FileIdea",
+                      "**/IdeaMark",
+                      "**/diary*",
+                      "**/Diary*"
+                    ],
+                    "message": "No official plugin takes another: what two of them share is the core's."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/brainstorm.ts",
+        "src/notes.ts",
+        "src/ui/Notes.tsx",
+        "src/ui/FileIdea.tsx",
+        "src/ui/IdeaMark.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["tisty-diagrams", "tisty-diagrams/**"],
+                    "message": "Only Diagrams' own files name its package; the rest goes through src/diagrams.ts."
+                  },
+                  {
+                    "group": [
+                      "**/diagrams",
+                      "**/drawing",
+                      "**/drawing/**",
+                      "**/Diagram*",
+                      "**/diary*",
+                      "**/Diary*"
+                    ],
+                    "message": "No official plugin takes another: what two of them share is the core's."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/diary.ts", "src/ui/diary*.ts", "src/ui/Diary*.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["tisty-diagrams", "tisty-diagrams/**"],
+                    "message": "Only Diagrams' own files name its package; the rest goes through src/diagrams.ts."
+                  },
+                  {
+                    "group": [
+                      "**/diagrams",
+                      "**/drawing",
+                      "**/drawing/**",
+                      "**/Diagram*",
+                      "**/brainstorm",
+                      "**/notes",
+                      "**/Notes",
+                      "**/FileIdea",
+                      "**/IdeaMark"
+                    ],
+                    "message": "No official plugin takes another: what two of them share is the core's."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "css": {
     "formatter": {
       "enabled": true,

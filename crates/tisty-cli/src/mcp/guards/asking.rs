@@ -60,7 +60,7 @@ fn asks_about(state: &State) -> bool {
 }
 
 // A title many documents share names none of them for sure, so it files no ask.
-fn named<'a>(state: &'a State, which: &str) -> Option<&'a Kept> {
+fn named<'a>(paths: &Paths, state: &'a State, which: &str) -> Option<&'a Kept> {
     let exact = state
         .docs
         .values()
@@ -73,7 +73,10 @@ fn named<'a>(state: &'a State, which: &str) -> Option<&'a Kept> {
         });
         alike.next().filter(|_| alike.next().is_none())
     };
-    exact.or_else(titled)
+    exact.or_else(|| match crate::mcp::ideas::reserved(which) {
+        true => crate::mcp::ideas::sheet(paths, state).map(|(kept, _)| kept),
+        false => titled(),
+    })
 }
 
 fn named_docs(args: &Value) -> Vec<&str> {
@@ -112,7 +115,7 @@ fn steps_written(paths: &Paths, name: &str, args: &Value) -> Result<(), Refused>
     let classes = Classes::read(&paths.docs(), &state);
     let mut steps = Vec::new();
     for which in named_here {
-        let Some(kept) = named(&state, which) else {
+        let Some(kept) = named(paths, &state, which) else {
             continue;
         };
         let class = classes.of(kept);

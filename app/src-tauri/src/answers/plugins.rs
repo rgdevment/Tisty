@@ -669,6 +669,34 @@ pub fn plugin_grant(
     .map_err(|_| Refusal::of("unwritable"))
 }
 
+// The window asks once the person said yes; what may be approved comes from the package on disk, never from the call.
+#[tauri::command]
+pub fn plugin_linked_approve(
+    id: String,
+    patterns: Vec<String>,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<()> {
+    let cache = held(&session).paths.cache().to_path_buf();
+    approved.renew(approved_linked(&cache, &id, &patterns)?);
+    Ok(())
+}
+
+fn approved_linked(cache: &Path, id: &str, patterns: &[String]) -> Answer<Installed> {
+    let mut record = record_of(cache, id)?;
+    let manifest =
+        crate::plugin_open::approved_manifest(cache, &record).ok_or_else(|| Refusal::of("gone"))?;
+    record
+        .approve_linked(&manifest.linked, patterns)
+        .map_err(|why| told(&why))?;
+    std::fs::write(
+        records_at(cache).join(format!("{}.json", record.id)),
+        serde_json::to_vec_pretty(&record).map_err(|_| Refusal::of("unwritable"))?,
+    )
+    .map_err(|_| Refusal::of("unwritable"))?;
+    Ok(record)
+}
+
 #[derive(Serialize)]
 pub struct Place {
     id: String,

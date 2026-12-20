@@ -408,3 +408,27 @@ fn a_plugin_stopped_for_failing_or_kept_under_another_name_has_nothing_approved(
     .unwrap();
     assert_eq!(record_now(tmp.path(), "kanban-board"), None);
 }
+
+#[test]
+fn the_approved_manifest_is_that_of_an_intact_package() {
+    let tmp = tempfile::tempdir().unwrap();
+    let record = install(tmp.path(), "kanban-board");
+    let manifest = approved_manifest(tmp.path(), &record).unwrap();
+    assert_eq!(manifest.id, "kanban-board");
+}
+
+#[test]
+fn the_approved_manifest_is_none_when_the_print_differs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    record.print = "other".to_owned();
+    assert!(approved_manifest(tmp.path(), &record).is_none());
+}
+
+#[test]
+fn the_approved_manifest_is_none_when_the_package_is_missing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let files = files_of("kanban-board");
+    let record = record_for("kanban-board", &files);
+    assert!(approved_manifest(tmp.path(), &record).is_none());
+}

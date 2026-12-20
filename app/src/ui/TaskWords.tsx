@@ -514,12 +514,14 @@ function Written({
     }).catch((e) => {
       const code = codeOf(e);
       if (code === "saveLate") return;
-      if (!refusedForGood(e)) keepDraft(key, { words: next, base });
+      // Words typed since this save went out are newer than what it carried: the draft and the next try hold them.
+      const newest = typed.current;
+      if (!refusedForGood(e)) keepDraft(key, { words: newest, base });
       if (code === "documentMoved") clashed(e);
       else if (refusedForGood(e)) failed.current?.(e);
       else {
         // A refusal that may pass is tried again on its own, and leaving the app sends the words once more.
-        waiting.current ??= next;
+        waiting.current ??= newest;
         if (live.current && PASSING.has(code ?? "")) retry.later();
         if (!heldSaid.current) failed.current?.(e);
         heldSaid.current = true;

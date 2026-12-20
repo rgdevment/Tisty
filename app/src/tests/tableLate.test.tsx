@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fill, t } from "../locales";
 import type { Seat } from "../ui/pageWriter";
 import type { TableWent } from "../ui/paging";
@@ -915,5 +915,106 @@ describe("a cell on its way after a Tab that changed the one left", () => {
     await settle();
 
     expect(room.walking()).toBe(false);
+  });
+});
+
+describe("keys held for the next cell while a step on the way takes long", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps them past three seconds of a save in flight and puts them in the cell when it opens", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { held: room, page, passed, turn } = made();
+    room.onTable(asked("cell", 0, 0));
+    await settle();
+    const answer = held<string>();
+    core.edit.mockReturnValueOnce(answer.asked);
+    leftBy(page, "Tidal", { key: "Enter" });
+    await settle();
+    typed(page, "ab");
+
+    vi.advanceTimersByTime(20_000);
+    typed(page, "c");
+    answer.said.answer("next body");
+    await settle();
+    turn(2);
+    await settle();
+
+    expect(caught(page)).toBe(false);
+    expect(field(page)?.value).toBe("abc");
+    expect(passed).not.toHaveBeenCalled();
+  });
+
+  it("writes them under the table after thirty seconds when the cell never opens", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { held: room, page, passed, lost } = made();
+    room.onTable(asked("cell", 0, 0));
+    await settle();
+    core.written.mockReturnValueOnce(new Promise(() => {}));
+    press(field(page), "Enter");
+    await settle();
+    typed(page, "ab");
+
+    vi.advanceTimersByTime(29_000);
+    expect(passed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1001);
+    await settle();
+
+    expect(passed).toHaveBeenCalledWith(expect.any(Number), [0, 120], "ab");
+    expect(lost).toHaveBeenCalledWith(t("tableKeysUnder"));
+    expect(caught(page)).toBe(false);
+  });
+
+  it("lets them go and writes nothing when the page moved to another document meanwhile", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { held: room, page, passed, lost, moved } = made();
+    room.onTable(asked("cell", 0, 0));
+    await settle();
+    core.written.mockReturnValueOnce(new Promise(() => {}));
+    press(field(page), "Enter");
+    await settle();
+    typed(page, "ab");
+
+    moved();
+    vi.advanceTimersByTime(30_001);
+    await settle();
+
+    expect(passed).not.toHaveBeenCalled();
+    expect(lost).not.toHaveBeenCalled();
+    expect(caught(page)).toBe(false);
+  });
+
+  it("takes no key typed on another document once the page moved to it", async () => {
+    const { held: room, page, moved } = made();
+    room.onTable(asked("cell", 0, 0));
+    await settle();
+    core.written.mockReturnValueOnce(new Promise(() => {}));
+    press(field(page), "Enter");
+    await settle();
+    expect(caught(page)).toBe(true);
+
+    moved();
+
+    expect(caught(page)).toBe(false);
+  });
+
+  it("hands them back on a press out of the table, and takes no more", async () => {
+    const { held: room, page, passed } = made();
+    room.onTable(asked("cell", 0, 0));
+    await settle();
+    core.written.mockReturnValueOnce(new Promise(() => {}));
+    press(field(page), "Enter");
+    await settle();
+    typed(page, "ab");
+
+    const pointed = (target: Element | null) =>
+      target?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    pointed(page.querySelector(".table td"));
+    expect(caught(page)).toBe(true);
+    pointed(page.body);
+
+    expect(passed).toHaveBeenCalledWith(expect.any(Number), [0, 120], "abz");
+    expect(caught(page)).toBe(false);
   });
 });

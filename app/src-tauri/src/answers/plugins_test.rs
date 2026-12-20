@@ -798,3 +798,98 @@ fn the_diary_reach_offers_no_place_and_keeps_none() {
     narrow(&mut diary, Some(&folder), &state).unwrap();
     assert!(diary.within.is_none());
 }
+
+const LINKED_MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
+    "permissions":[{"id":"linked.read","required":false}],
+    "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md"]}"#;
+
+fn linked_cache() -> (tempfile::TempDir, std::path::PathBuf) {
+    let cache = tempfile::tempdir().unwrap();
+    let folder = cache.path().join(tisty_plugin::record::PACKAGES).join(ID);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("manifest.json"), LINKED_MANIFEST).unwrap();
+    std::fs::write(folder.join("app.js"), b"x").unwrap();
+    let files = read_folder(&folder).unwrap().unwrap();
+    let record = Installed {
+        id: ID.to_owned(),
+        name: "Kanban".to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1.0.0".to_owned(),
+        print: Package::from_contents(files).unwrap().print(),
+        provenance: Provenance::Reviewed,
+        declared: Vec::new(),
+        granted: Vec::new(),
+        guides: BTreeMap::new(),
+        linked: Vec::new(),
+    };
+    let records = records_at(cache.path());
+    std::fs::create_dir_all(&records).unwrap();
+    let file = records.join(format!("{ID}.json"));
+    std::fs::write(&file, serde_json::to_vec_pretty(&record).unwrap()).unwrap();
+    (cache, file)
+}
+
+fn approved_in(file: &Path) -> Vec<String> {
+    let record: Installed = serde_json::from_slice(&std::fs::read(file).unwrap()).unwrap();
+    record.linked
+}
+
+fn named(patterns: &[&str]) -> Vec<String> {
+    patterns.iter().map(|one| (*one).to_owned()).collect()
+}
+
+#[test]
+fn approving_a_linked_pattern_the_manifest_names_writes_it_to_the_record() {
+    let (cache, file) = linked_cache();
+    let returned =
+        approved_linked(cache.path(), ID, &named(&["{home}/.claude/CLAUDE.md"])).unwrap();
+    assert_eq!(returned.linked, named(&["{home}/.claude/CLAUDE.md"]));
+    assert_eq!(approved_in(&file), returned.linked);
+}
+
+#[test]
+fn approving_a_linked_pattern_the_manifest_does_not_name_is_not_offered_and_changes_nothing() {
+    let (cache, file) = linked_cache();
+    let before = std::fs::read(&file).unwrap();
+    let refusal = approved_linked(
+        cache.path(),
+        ID,
+        &named(&["{home}/.claude/CLAUDE.md", "{home}/.ssh/**"]),
+    )
+    .unwrap_err();
+    assert_eq!(refusal.code, "notOffered");
+    assert_eq!(std::fs::read(&file).unwrap(), before);
+}
+
+#[test]
+fn approving_linked_patterns_of_a_tampered_package_is_gone() {
+    let (cache, file) = linked_cache();
+    let before = std::fs::read(&file).unwrap();
+    let package = cache.path().join(tisty_plugin::record::PACKAGES).join(ID);
+    std::fs::write(package.join("app.js"), b"changed").unwrap();
+    let refusal =
+        approved_linked(cache.path(), ID, &named(&["{home}/.claude/CLAUDE.md"])).unwrap_err();
+    assert_eq!(refusal.code, "gone");
+    assert_eq!(std::fs::read(&file).unwrap(), before);
+}
+
+#[test]
+fn approving_linked_patterns_of_a_missing_package_is_gone() {
+    let (cache, _) = linked_cache();
+    std::fs::remove_dir_all(cache.path().join(tisty_plugin::record::PACKAGES).join(ID)).unwrap();
+    let refusal =
+        approved_linked(cache.path(), ID, &named(&["{home}/.claude/CLAUDE.md"])).unwrap_err();
+    assert_eq!(refusal.code, "gone");
+}
+
+#[test]
+fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
+    let (cache, _) = linked_cache();
+    let refusal = approved_linked(
+        cache.path(),
+        "other-one",
+        &named(&["{home}/.claude/CLAUDE.md"]),
+    )
+    .unwrap_err();
+    assert_eq!(refusal.code, "gone");
+}

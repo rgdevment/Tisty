@@ -40,6 +40,20 @@ pub(super) fn left_out(state: &State, kept: &Kept) -> Result<(), Refused> {
     }
 }
 
+// An `agent:` line added or changed anywhere would make an assistant's file, which only the person makes in AGENTS.
+pub(super) fn agent_line_kept(before: &str, after: &str) -> Result<(), Refused> {
+    let address = |body: &str| agents::Card::of(body).map(|card| (card.address(), card.computer));
+    let after_card = address(after);
+    match after_card.is_some() && after_card != address(before) {
+        true => Err(Refused::Tool(
+            "an `agent:` line makes an assistant's own file, which only the person makes, in \
+             AGENTS. Leave that line as it was. Nothing was written."
+                .into(),
+        )),
+        false => Ok(()),
+    }
+}
+
 pub(super) fn folder_left_out(
     state: &State,
     at: Option<FolderId>,
