@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { fenced, nameOf, STARTS, startOf } from "tisty-diagrams/read";
 import type { Asked } from "tisty-editor/edit";
 import { known } from "tisty-editor/read";
 import type { Filed } from "../core";
+import { fenced, nameOf, STARTS, startOf } from "../diagrams";
 import { locale, t, type Word } from "../locales";
 import { spawned } from "../making";
 import { docCard, taskCard } from "../markdown";

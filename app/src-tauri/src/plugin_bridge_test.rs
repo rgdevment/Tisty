@@ -2080,3 +2080,61 @@ fn linked_ask_fails_when_the_package_on_disk_no_longer_matches_the_record() {
 
 #[path = "plugin_cancel_test.rs"]
 mod cancelling;
+
+fn told_after_the_cut(state: &mut State, kind: &str, word: Value) {
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        tisty_core::api::documents::policy::POLICY_FROM + jiff::SignedDuration::from_hours(1),
+        Op::DocPolicy(tisty_core::api::documents::policy::Declared {
+            kind: kind.into(),
+            d: tisty_core::api::documents::policy::Word::from(word),
+        }),
+    ));
+}
+
+// The person's word on plugins rules the bridge: Ideas hidden from them leaves every listing, read and sight.
+#[test]
+fn ideas_the_policy_hides_from_plugins_is_out_of_every_reach() {
+    let tmp = room();
+    let mut state = State::default();
+    let ordinary = doc(&mut state, tmp.path(), "plain", None);
+    let sheet = ideas_sheet(&mut state, tmp.path());
+    told_after_the_cut(&mut state, "ideas", json!({ "plugins": "hidden" }));
+
+    let listed = ask(
+        &state,
+        tmp.path(),
+        &everything(),
+        Method::DocsList,
+        json!({}),
+    )
+    .unwrap();
+    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(
+        ask(
+            &state,
+            tmp.path(),
+            &everything(),
+            Method::DocsRead,
+            json!({"id": sheet.to_string()})
+        ),
+        Err(Refused::Denied)
+    );
+    assert!(!sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}
+
+// Before its cut a word on a policy decides nothing, so Ideas stays where a broad reach finds it.
+#[test]
+fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
+    let tmp = room();
+    let mut state = State::default();
+    let sheet = ideas_sheet(&mut state, tmp.path());
+    apply(
+        &mut state,
+        Op::DocPolicy(tisty_core::api::documents::policy::Declared {
+            kind: "ideas".into(),
+            d: tisty_core::api::documents::policy::Word::from(json!({ "plugins": "hidden" })),
+        }),
+    );
+    assert!(sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}

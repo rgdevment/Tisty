@@ -1,12 +1,23 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { amiss, amissInside, astray, insidesIn, outsideIn, pastApiIn, pluginOf } from "./plugins-apart.mjs";
+import {
+  amiss,
+  amissInside,
+  astray,
+  crossing,
+  insidesIn,
+  othersIn,
+  outsideIn,
+  packagesIn,
+  pastApiIn,
+  pluginOf,
+} from "./plugins-apart.mjs";
 
 test("a relative import of the core counts one", () => {
   assert.equal(pastApiIn(`import { invoke } from "../core";`), 1);
@@ -177,5 +188,79 @@ test("plugins/biome.json lets a plugin take tisty-api and its own files, and not
     assert.deepEqual(refused.sort((x, y) => x - y), [1, 2, 3, 4, 5], said);
   } finally {
     rmSync(probe, { recursive: true, force: true });
+  }
+});
+
+test("the files of Diagrams, Ideas and the Diary belong to each", () => {
+  for (const path of ["diagrams.ts", "drawing.ts", "ui/drawing/Diagramming.tsx", "ui/DiagramFinder.tsx", "ui/DiagramMaking.tsx"])
+    assert.equal(pluginOf(path), "diagrams", path);
+  for (const path of ["brainstorm.ts", "notes.ts", "ui/Notes.tsx", "ui/FileIdea.tsx", "ui/IdeaMark.tsx"])
+    assert.equal(pluginOf(path), "ideas", path);
+  for (const path of ["diary.ts", "ui/DiaryComposer.tsx", "ui/DiaryHead.tsx", "ui/DiaryView.tsx", "ui/diaryLoaded.ts", "ui/diaryPaging.ts"])
+    assert.equal(pluginOf(path), "diary", path);
+  for (const path of ["refusal.ts", "making.ts", "today.ts", "ui/DayCounts.tsx", "ui/RowNotes.tsx", "ui/Picking.tsx"])
+    assert.equal(pluginOf(path), undefined, path);
+});
+
+test("only Diagrams names its own package, however it is imported", () => {
+  for (const code of [
+    `import { fenced } from "tisty-diagrams/read";`,
+    `const studio = await import("tisty-diagrams/studio");`,
+    `type Studio = typeof import("tisty-diagrams");`,
+    `export { modKey } from "tisty-diagrams/macKeys";`,
+  ]) {
+    assert.equal(packagesIn(code, "refusal.ts"), 1, code);
+    assert.equal(packagesIn(code, "ui/Notes.tsx"), 1, code);
+    assert.equal(packagesIn(code, "ui/drawing/Diagramming.tsx"), 0, code);
+    assert.equal(packagesIn(code, "diagrams.ts"), 0, code);
+  }
+  assert.equal(packagesIn(`import { x } from "tisty-diagrams-more";`, "refusal.ts"), 0);
+});
+
+test("an official plugin that takes another is named, its entry points included", () => {
+  const notes = fileURLToPath(new URL("../src/ui/Notes.tsx", import.meta.url));
+  const all = new Set(["diary.ts", "notes.ts", "api/documents.ts", "ui/SideBrainsty.tsx"]);
+  const others = (code) => othersIn(code, notes, (path) => all.has(path));
+  assert.deepEqual(others(`import { diaryFileIdea } from "../diary";`), ["diary.ts"]);
+  assert.deepEqual(others(`import SideBrainsty from "./SideBrainsty";`), ["ui/SideBrainsty.tsx"]);
+  assert.deepEqual(others(`import { ordered } from "../notes";\nimport { jot } from "../api/documents";`), []);
+});
+
+test("today no official plugin takes another, and no one else names the package of one", () => {
+  assert.deepEqual(crossing(), []);
+});
+
+test("app/biome.json refuses the package of Diagrams past its files, and an official plugin that takes another", () => {
+  const room = mkdtempSync(join(tmpdir(), "window-"));
+  const biome = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
+  const refusedIn = (path, lines) => {
+    const at = join(room, "src", path);
+    mkdirSync(dirname(at), { recursive: true });
+    writeFileSync(at, `${lines.join("\n")}\n`);
+    const ran = spawnSync(process.execPath, [biome, "lint", "--vcs-enabled=false", "--max-diagnostics=50", at], {
+      cwd: room,
+      encoding: "utf8",
+    });
+    const said = `${ran.stdout}${ran.stderr}`;
+    assert.match(said, /Checked 1 file/, said);
+    return [...said.matchAll(/:(\d+):\d+ lint\/style\/noRestrictedImports/g)].map(([, line]) => Number(line)).sort();
+  };
+  const lines = [
+    `import { fenced } from "tisty-diagrams/read";`,
+    `import { diaryFileIdea } from "../diary";`,
+    `import { IDEA_AT_MOST } from "../notes";`,
+    `import { viewDiagram } from "../drawing";`,
+    `import { jot } from "../api/documents";`,
+    `export const all: unknown[] = [fenced, diaryFileIdea, IDEA_AT_MOST, viewDiagram, jot];`,
+  ];
+  try {
+    copyFileSync(fileURLToPath(new URL("../biome.json", import.meta.url)), join(room, "biome.json"));
+    assert.deepEqual(refusedIn("ui/Sheet.tsx", lines), [1]);
+    assert.deepEqual(refusedIn("ui/Notes.tsx", lines), [1, 2, 4]);
+    assert.deepEqual(refusedIn("ui/DiaryView.tsx", lines), [1, 3, 4]);
+    assert.deepEqual(refusedIn("ui/DiagramFinder.tsx", lines), [2, 3]);
+    assert.deepEqual(refusedIn("diagrams.ts", [lines[0]]), []);
+  } finally {
+    rmSync(room, { recursive: true, force: true });
   }
 });

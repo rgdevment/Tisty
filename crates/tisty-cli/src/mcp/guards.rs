@@ -30,6 +30,12 @@ pub(super) fn ruled(paths: &Paths, name: &str, args: &Value) -> Result<Option<Va
     Ok(None)
 }
 
+/// Refuses a write that adds the line that marks a type of document, or that adds or changes the one that makes it an assistant's.
+pub(super) fn body_kept(before: &str, after: &str) -> Result<(), Refused> {
+    kinds::marker_kept(before, after)?;
+    super::agents_kept::agent_line_kept(before, after)
+}
+
 fn diary_left_alone(paths: &Paths, name: &str, args: &Value) -> Result<Option<Value>, Refused> {
     super::diary::left_alone(paths, name, args).map(|()| None)
 }

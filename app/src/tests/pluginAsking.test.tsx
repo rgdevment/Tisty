@@ -278,12 +278,12 @@ describe("a plugin asks for files outside Tisty", () => {
     expect(approve).toHaveBeenCalledExactlyOnceWith("acme", [SKILLS]);
   });
 
-  it("takes closing the window as a no", async () => {
+  it.each(["closing", "withdrawn"])("takes the window going away as a no (%s)", async (word) => {
     render(<PluginAsking />);
     call.mockResolvedValue([told(RULES)]);
     const answered = ask();
     await screen.findByRole("dialog");
-    act(() => heard.get("closing")?.());
+    act(() => heard.get(word)?.());
     await expect(answered).resolves.toEqual({ approved: [] });
     await expect(ask()).resolves.toEqual({ approved: [] });
     expect(screen.queryByRole("dialog")).toBeNull();
