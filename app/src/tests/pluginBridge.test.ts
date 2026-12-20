@@ -584,7 +584,10 @@ describe("the rate of messages", () => {
 describe("a method that waits on the person", () => {
   function waits() {
     let answer: (value: unknown) => void = () => {};
-    const run = () => new Promise((done) => (answer = done));
+    const run: Methods[string]["run"] = (_args, _signal, waiting) => {
+      const asked = new Promise((done) => (answer = done));
+      return waiting ? waiting(asked) : asked;
+    };
     const methods: Methods = { ask: { permission: "read", patient: true, run } };
     return { methods, answer: (value: unknown) => answer(value) };
   }
@@ -623,6 +626,16 @@ describe("a method that waits on the person", () => {
     plugin.postMessage({ kind: "call", id: 1, method: "ask" });
     await nap(80);
     asked.answer("yes");
+    await expect(command).rejects.toMatchObject({ code: "timeout" });
+  });
+
+  it("holds no clock before there is a question on screen", async () => {
+    const methods: Methods = {
+      ask: { permission: "read", patient: true, run: () => new Promise(() => {}) },
+    };
+    const { bridge, plugin } = connect(methods, { timeoutMs: 30 });
+    const command = bridge.call("command", null);
+    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
     await expect(command).rejects.toMatchObject({ code: "timeout" });
   });
 

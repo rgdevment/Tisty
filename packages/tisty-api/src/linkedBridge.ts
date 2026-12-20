@@ -40,7 +40,8 @@ export interface LinkedApproved {
 
 export interface LinkedMethods {
   // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
-  // Only while the plugin is in view or one of its commands runs; a no stands until Tisty opens again.
+  // Only right after they pressed something while its view is open, or while one of its commands runs, and
+  // "denied" otherwise. A no stands until Tisty opens again.
   "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
   "linked.list": { args: Record<string, never>; value: LinkedList };
   "linked.read": { args: { path: string }; value: LinkedText };

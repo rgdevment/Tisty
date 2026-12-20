@@ -2017,8 +2017,8 @@ fn linked_ask_answers_the_targets_the_manifest_names_with_a_place_here() {
     assert_eq!(
         got,
         json!([
-            {"pattern": "{home}/.claude/skills/**", "at": skills.to_string_lossy(), "approved": false},
-            {"pattern": "{home}/.claude/CLAUDE.md", "at": notes.to_string_lossy(), "approved": true},
+            {"pattern": "{home}/.claude/skills/**", "at": skills.to_string_lossy(), "approved": false, "inside": []},
+            {"pattern": "{home}/.claude/CLAUDE.md", "at": notes.to_string_lossy(), "approved": true, "inside": []},
         ])
     );
 }

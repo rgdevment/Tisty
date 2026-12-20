@@ -25,6 +25,18 @@ export const pluginCancel = (id: string, call: string): Promise<void> =>
 export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Promise<void> =>
   invoke("plugin_linked_approve", { id, patterns });
 
+// What the person approved, and where it is on this computer: null when it has no such place now.
+export interface LinkedApproval {
+  readonly pattern: string;
+  readonly at: string | null;
+}
+
+export const pluginLinkedApproved = (id: string): Promise<readonly LinkedApproval[]> =>
+  invoke("plugin_linked_approved", { id });
+
+export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void> =>
+  invoke("plugin_linked_withdraw", { id, pattern });
+
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);

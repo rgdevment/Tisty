@@ -7,12 +7,21 @@ vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
   pluginCancel: vi.fn(async () => undefined),
   pluginLinkedApprove: vi.fn(async () => undefined),
+  pluginLinkedWithdraw: vi.fn(async () => undefined),
   callToken: () => "token",
+}));
+const heard = vi.hoisted(() => new Map<string, () => void>());
+vi.mock("../api/events", () => ({
+  onTold: async (word: string, then: () => void) => {
+    heard.set(word, then);
+    return () => heard.delete(word);
+  },
 }));
 
 import { pluginCall, pluginLinkedApprove } from "../api/plugins";
 import { fill, t } from "../locales";
-import { ASK_METHOD, asksTargets, forgetDeclined } from "../plugins/linkedAsking";
+import { justActed } from "../plugins/asking";
+import { ASK_METHOD, asksTargets, forgetDeclined, withdraws } from "../plugins/linkedAsking";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
 
@@ -22,7 +31,12 @@ const approve = vi.mocked(pluginLinkedApprove);
 const RULES = "{home}/.claude/CLAUDE.md";
 const SKILLS = "{home}/.claude/skills/**";
 const at = (pattern: string) => pattern.replace("{home}", "C:/Users/me");
-const told = (pattern: string, approved = false) => ({ pattern, at: at(pattern), approved });
+const told = (pattern: string, approved = false, inside: string[] = []) => ({
+  pattern,
+  at: at(pattern),
+  approved,
+  inside,
+});
 
 const plugin = (granted: string[]): OpenPlugin =>
   ({ id: "acme", name: "Acme", granted, hears: [] }) as unknown as OpenPlugin;
@@ -42,9 +56,12 @@ const yesButton = (marked: number) =>
   }) as HTMLButtonElement;
 const noButton = () => screen.getByRole("button", { name: t("pluginTargetsNo") });
 
+const front = vi.spyOn(document, "hasFocus");
+
 const settle = () => act(() => new Promise((done) => setTimeout(done, SETTLES_MS + 50)));
 
 beforeEach(() => {
+  front.mockReturnValue(true);
   call.mockReset();
   approve.mockClear();
   forgetDeclined();
@@ -145,6 +162,12 @@ describe("a plugin asks for files outside Tisty", () => {
     act(() => void window.dispatchEvent(new Event("blur")));
     await settle();
     expect(yesButton(1).disabled).toBe(true);
+
+    front.mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event("focus")));
+    await settle();
+    expect(yesButton(1).disabled).toBe(true);
+    front.mockReturnValue(true);
     act(() => void window.dispatchEvent(new Event("focus")));
     await settle();
     expect(yesButton(1).disabled).toBe(false);
@@ -228,14 +251,96 @@ describe("a plugin asks for files outside Tisty", () => {
     call.mockResolvedValue([told(RULES)]);
     approve.mockRejectedValueOnce({ code: "unwritable" });
     const answered = ask();
-    const ended = answered.catch((problem: unknown) => problem);
     await screen.findByRole("dialog");
     await settle();
     await userEvent.click(screen.getByRole("checkbox", { name: at(RULES) }));
     await userEvent.click(yesButton(1));
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoUnwritable"));
     await userEvent.click(noButton());
-    expect(await ended).toMatchObject({ code: "failed" });
+    await expect(answered).resolves.toEqual({ approved: [] });
+
+    await expect(ask()).resolves.toEqual({ approved: [] });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows a file inside a marked folder as given with it, and tells the plugin so", async () => {
+    render(<PluginAsking />);
+    const ONE = "{home}/.claude/skills/one/SKILL.md";
+    call.mockResolvedValue([told(ONE, false, [SKILLS]), told(SKILLS), told(RULES)]);
+    const answered = ask();
+    await screen.findByRole("dialog");
+    await settle();
+    await userEvent.click(screen.getByRole("checkbox", { name: at(SKILLS) }));
+    const box = screen.getByRole("checkbox", { name: at(ONE) }) as HTMLInputElement;
+    expect([box.checked, box.disabled]).toEqual([true, true]);
+    await userEvent.click(yesButton(2));
+    await expect(answered).resolves.toEqual({ approved: [ONE, SKILLS].sort() });
+    expect(approve).toHaveBeenCalledExactlyOnceWith("acme", [SKILLS]);
+  });
+
+  it("takes closing the window as a no", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue([told(RULES)]);
+    const answered = ask();
+    await screen.findByRole("dialog");
+    act(() => heard.get("closing")?.());
+    await expect(answered).resolves.toEqual({ approved: [] });
+    await expect(ask()).resolves.toEqual({ approved: [] });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not ask again for what the person took back", async () => {
+    render(<PluginAsking />);
+    await withdraws("acme", RULES);
+    call.mockResolvedValue([told(RULES)]);
+    await expect(ask()).resolves.toEqual({ approved: [] });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("gives the focus back once the window answers again", async () => {
+    const { container } = render(
+      <>
+        <input aria-label="words" />
+        <PluginAsking />
+      </>,
+    );
+    const words = screen.getByLabelText("words");
+    words.focus();
+    call.mockResolvedValue([told(RULES)]);
+    const answered = ask();
+    await screen.findByRole("dialog");
+    await settle();
+    let inert = true;
+    words.addEventListener("focus", () => {
+      inert = words.closest("[inert]") !== null;
+    });
+    await userEvent.keyboard("{Escape}");
+    await answered;
+    expect(document.activeElement).toBe(words);
+    expect(inert).toBe(false);
+    expect(container.querySelector("[inert]")).toBeNull();
+  });
+
+  it("leaves the window's own buttons live", async () => {
+    render(
+      <main>
+        <div data-chrome>
+          <button type="button">close</button>
+        </div>
+        <section>
+          <button type="button">task</button>
+        </section>
+        <PluginAsking />
+      </main>,
+    );
+    call.mockResolvedValue([told(RULES)]);
+    const answered = ask();
+    await screen.findByRole("dialog");
+    expect(screen.getByText("close").closest("[inert]")).toBeNull();
+    expect(screen.getByText("task").closest("[inert]")).not.toBeNull();
+    await settle();
+    await userEvent.keyboard("{Escape}");
+    await answered;
   });
 
   it("answers one question of a plugin at a time, whichever frame asks", async () => {
@@ -280,5 +385,23 @@ describe("a plugin asks for files outside Tisty", () => {
     expect(asked(["linked.resolve"]).permission).toBe("linked.resolve");
     expect(asked([]).permission).toBe("linked.status");
     expect(asked(["linked.read"]).patient).toBe(true);
+  });
+});
+
+describe("a view that asks", () => {
+  it("counts as acted on only while the webview says the person just did something", () => {
+    expect(justActed()).toBe(false);
+    const isActive = vi.fn(() => true);
+    vi.stubGlobal("navigator", {
+      userActivation: {
+        get isActive() {
+          return isActive();
+        },
+      },
+    });
+    expect(justActed()).toBe(true);
+    isActive.mockReturnValue(false);
+    expect(justActed()).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

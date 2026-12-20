@@ -37,12 +37,15 @@ export interface Grant {
 
 export type Grants = ReadonlyMap<string, Grant>;
 
+export type Waiting = <T>(asked: Promise<T>) => Promise<T>;
+
 export interface Method {
   permission: string;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
-  // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too.
-  run(args: unknown, signal?: AbortSignal): Promise<unknown>;
+  // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
+  // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
+  run(args: unknown, signal?: AbortSignal, waiting?: Waiting): Promise<unknown>;
   reach?(args: unknown): string | undefined;
 }
 
@@ -166,6 +169,20 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     }
   };
 
+  const onPerson: Waiting = async (asked) => {
+    withPerson += 1;
+    try {
+      return await asked;
+    } finally {
+      withPerson -= 1;
+      if (withPerson === 0) {
+        const again = [...held];
+        held.clear();
+        for (const one of again) one();
+      }
+    }
+  };
+
   const answer = async (data: Record<string, unknown>) => {
     const id = data.id;
     if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0 || unanswered.has(id)) return;
@@ -194,18 +211,11 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     running += 1;
     const halt = new AbortController();
     halting.add(halt);
-    if (method.patient) withPerson += 1;
-    const work = Promise.resolve().then(() => method.run(args, halt.signal));
+    const work = Promise.resolve().then(() => method.run(args, halt.signal, onPerson));
     // A run that outlives its time limit keeps its slot until it really ends.
     const release = () => {
       running -= 1;
       halting.delete(halt);
-      if (!method.patient) return;
-      withPerson -= 1;
-      if (withPerson > 0) return;
-      const again = [...held];
-      held.clear();
-      for (const one of again) one();
     };
     work.then(release, release);
     reply(await outcome(work, halt, method.patient));

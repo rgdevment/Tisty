@@ -23,6 +23,12 @@ mod led;
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
 
+pub use asked::Approval;
+
+pub fn linked_approved(record: &Installed) -> Vec<Approval> {
+    linked::with_bases_here(|bases| asked::approved(record, bases))
+}
+
 const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.

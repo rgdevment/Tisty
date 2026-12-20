@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { onTold } from "../api/events";
 import { fill, t } from "../locales";
-import { type Question, type TargetsAsked, useQuestion } from "../plugins/asking";
+import { type Question, reached, type TargetsAsked, useQuestion } from "../plugins/asking";
 import { troubleOf } from "../plugins/keeping";
 import Modal from "./Modal";
+import PathSaid from "./PathSaid";
 import { mild, strong } from "./Rows";
 import { useSettled } from "./settled";
 
@@ -18,7 +20,8 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
   const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
-  const all = marked.size === asked.targets.length;
+  const given = asked.targets.filter((one) => reached(one, [...marked]));
+  const all = given.length === asked.targets.length;
   const refuse = () => settled && question.no();
   const turn = (pattern: string) =>
     setMarked((was) => {
@@ -62,12 +65,14 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
               <label className="flex items-start gap-2 py-1">
                 <input
                   type="checkbox"
-                  checked={marked.has(one.pattern)}
+                  checked={given.includes(one)}
+                  // Its folder is marked, so it is given with it: leaving it out would promise what is not kept.
+                  disabled={given.includes(one) && !marked.has(one.pattern)}
                   onChange={() => turn(one.pattern)}
                   className="mt-0.5"
                 />
-                <span className="min-w-0 break-all font-mono text-[11.5px] leading-relaxed">
-                  {one.at}
+                <span className="min-w-0 text-[11.5px] leading-relaxed">
+                  <PathSaid at={one.at} />
                 </span>
               </label>
             </li>
@@ -90,31 +95,53 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
           disabled={!settled || busy || marked.size === 0}
           onClick={allow}
         >
-          {fill("pluginTargetsYes", String(marked.size))}
+          {fill("pluginTargetsYes", String(given.length))}
         </button>
       </div>
     </Modal>
   );
 }
 
+// Everything in the page but the window's own buttons, which answer over any dialog.
+function restOf(page: Element): Element[] {
+  return Array.from(page.children).flatMap((one) => {
+    if (one.matches("[inert], [data-plugin-asking], [data-chrome]")) return [];
+    return one.querySelector("[data-chrome]") ? restOf(one) : [one];
+  });
+}
+
 // A plugin's frame can call for the focus at any time; inert, neither it nor anything else under the question takes it.
 function useRestInert(shown: boolean) {
+  const rest = useRef<Element[]>([]);
+  // After the dialog took note of where the focus was, and lifted before it gives it back.
   useEffect(() => {
     if (!shown) return;
-    const rest = Array.from(document.body.children).filter(
-      (one) => !one.hasAttribute("inert") && !one.hasAttribute("data-plugin-asking"),
-    );
-    for (const one of rest) one.setAttribute("inert", "");
-    return () => {
-      for (const one of rest) one.removeAttribute("inert");
-    };
+    rest.current = restOf(document.body);
+    for (const one of rest.current) one.setAttribute("inert", "");
   }, [shown]);
+  useLayoutEffect(
+    () => () => {
+      for (const one of rest.current) one.removeAttribute("inert");
+      rest.current = [];
+    },
+    [shown],
+  );
+}
+
+// Closing the window is a no: what Tisty asks then comes up where the person can reach it.
+function useNoOnClosing(question: Question | null) {
+  useEffect(() => {
+    if (!question) return;
+    const off = onTold("closing", () => question.no());
+    return () => void off.then((stop) => stop());
+  }, [question]);
 }
 
 // Drawn by Tisty in its own colours, over whatever a plugin shows: no plugin reaches it or answers it.
 export default function PluginAsking() {
   const question = useQuestion();
   useRestInert(question !== null);
+  useNoOnClosing(question);
   if (!question) return null;
   return createPortal(
     <div data-plugin-asking className="tisty-own">
