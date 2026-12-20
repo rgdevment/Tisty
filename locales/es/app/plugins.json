@@ -137,5 +137,10 @@
   "pluginWriteYes": "Escribir el archivo",
   "pluginWriteYesRemoves": "Eliminar el archivo",
   "pluginNoChanged": "El archivo o el documento cambió mientras lo mirabas, así que no se tocó nada. El complemento puede pedirlo de nuevo.",
-  "pluginNoNotWritten": "Tisty no pudo escribir el archivo."
+  "pluginNoNotWritten": "Tisty no pudo escribir el archivo.",
+  "pluginWriteAdoptsTitle": "{{name}} quiere encargarse de un archivo fuera de Tisty",
+  "pluginWriteAdopts": "Ya dice lo mismo que el documento, así que no cambia nada. Si aceptas, el complemento sabrá si el archivo cambia y podrá proponerte cambiarlo o eliminarlo.",
+  "pluginWriteYesAdopts": "Dejar que se encargue",
+  "pluginWriteCount": "Líneas que cambian: {{name}}.",
+  "pluginWriteEndingsToo": "También cambian los finales de línea de todo el archivo."
 }

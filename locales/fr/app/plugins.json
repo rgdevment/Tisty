@@ -137,5 +137,10 @@
   "pluginWriteYes": "Écrire le fichier",
   "pluginWriteYesRemoves": "Supprimer le fichier",
   "pluginNoChanged": "Le fichier ou le document a changé pendant que vous regardiez, donc rien n'a été touché. L'extension peut le redemander.",
-  "pluginNoNotWritten": "Tisty n'a pas pu écrire le fichier."
+  "pluginNoNotWritten": "Tisty n'a pas pu écrire le fichier.",
+  "pluginWriteAdoptsTitle": "{{name}} veut s'occuper d'un fichier hors de Tisty",
+  "pluginWriteAdopts": "Il dit déjà la même chose que le document, donc rien ne change. Si vous acceptez, l'extension saura si le fichier change et pourra vous proposer de le modifier ou de le supprimer.",
+  "pluginWriteYesAdopts": "La laisser s'en occuper",
+  "pluginWriteCount": "Lignes qui changent : {{name}}.",
+  "pluginWriteEndingsToo": "Les fins de ligne de tout le fichier changent aussi."
 }

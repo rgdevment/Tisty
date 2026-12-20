@@ -24,11 +24,13 @@ export interface TargetsAsked {
 export interface WriteAsked {
   readonly kind: "write";
   readonly plugin: string;
-  readonly does: "makes" | "changes" | "removes";
+  readonly does: "makes" | "changes" | "removes" | "adopts";
   readonly at: string;
   readonly title: string | null;
   readonly lines: readonly Line[];
   readonly onlyEndings: boolean;
+  // The lines end another way too, beside what changes in them.
+  readonly endings: boolean;
 }
 
 export type Asked = TargetsAsked | WriteAsked;

@@ -137,5 +137,10 @@
   "pluginWriteYes": "Write the file",
   "pluginWriteYesRemoves": "Delete the file",
   "pluginNoChanged": "The file or the document changed while you were looking, so nothing was touched. The plugin can ask again.",
-  "pluginNoNotWritten": "Tisty could not write the file."
+  "pluginNoNotWritten": "Tisty could not write the file.",
+  "pluginWriteAdoptsTitle": "{{name}} wants to look after a file outside Tisty",
+  "pluginWriteAdopts": "It already says what the document says, so nothing changes. If you accept, the plugin will know when the file changes and may propose to change or delete it.",
+  "pluginWriteYesAdopts": "Let it look after it",
+  "pluginWriteCount": "Lines that change: {{name}}.",
+  "pluginWriteEndingsToo": "The line endings of the whole file change too."
 }

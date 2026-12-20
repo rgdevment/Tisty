@@ -41,6 +41,8 @@ struct Change {
     spot: Spot,
     /// The document whose words go there or come back.
     doc: Option<String>,
+    /// Whether the plugin wrote it before, with a yes.
+    led: bool,
     /// What the file holds now, or None when there is none.
     disk: Option<Vec<u8>>,
     /// What changes: the file itself, or the document when its file is taken.
@@ -51,6 +53,7 @@ struct Change {
 impl Change {
     fn does(&self) -> &'static str {
         match (&self.asked.wish, &self.was, &self.will) {
+            (_, was, will) if was == will => "adopts",
             (_, _, None) => "removes",
             (_, None, Some(_)) => "makes",
             (_, Some(_), Some(_)) => "changes",
@@ -83,6 +86,8 @@ pub enum Looked {
         does: &'static str,
         lines: Vec<Line>,
         only_endings: bool,
+        /// The lines end another way too, beside what changes in them.
+        endings: bool,
     },
 }
 
@@ -120,15 +125,19 @@ pub fn look(words: &Words<'_>, asked: Asked) -> Result<Looked, Refused> {
 }
 
 fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked, Refused> {
-    let change = worked_out(words, asked, bases)?;
-    if change.was == change.will {
+    let change = worked_out(words, asked, bases, true)?;
+    // One that already says so and is not the plugin's is asked for too: to answer at once would tell it what is there.
+    if change.was == change.will && change.led {
         settled(words, &change)?;
         return Ok(Looked::Settled);
     }
     let side = |bytes: &Option<Vec<u8>>| bytes.clone().unwrap_or_default();
     let (was, will) = (side(&change.was), side(&change.will));
-    if too_long(&was) || too_long(&will) {
+    if too_long(&will) {
         return Err(Refused::TooBig);
+    }
+    if too_long(&was) {
+        return Err(Refused::Unfit);
     }
     let lines = compared(&plain_to_see(&was), &plain_to_see(&will));
     let ticket = ulid::Ulid::generate().to_string();
@@ -141,7 +150,12 @@ fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked,
             _ => None,
         },
         does: change.does(),
-        only_endings: change.will.is_some() && ended_alike(&was) == ended_alike(&will),
+        only_endings: change.will.is_some()
+            && was != will
+            && ended_alike(&was) == ended_alike(&will),
+        endings: ends_of(&was)
+            .zip(ends_of(&will))
+            .is_some_and(|(was, will)| was != will),
         lines,
     };
     WAITING
@@ -165,10 +179,11 @@ fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<(), Re
         .remove(id)
         .filter(|(one, _)| one == ticket)
         .ok_or(Refused::Missing)?;
-    if worked_out(words, shown.asked.clone(), bases)? != shown {
-        return Err(Refused::Changed);
-    }
-    let done = put(words, &shown);
+    let done = match worked_out(words, shown.asked.clone(), bases, false) {
+        Ok(now) if now == shown => put(words, &shown),
+        Ok(_) => Err(Refused::Changed),
+        Err(why) => Err(why),
+    };
     // A file held for a moment by another program: the same yes may be given again.
     if done == Err(Refused::Failed) {
         waiting()
@@ -189,15 +204,26 @@ pub fn disown(private: &Path, plugin: &str) {
     led::disown(private, plugin);
 }
 
-fn worked_out(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Change, Refused> {
+// `hushed` for the look, which the plugin hears of: whatever is wrong with the file there is told in one same word.
+fn worked_out(
+    words: &Words<'_>,
+    asked: Asked,
+    bases: &Bases<'_>,
+    hushed: bool,
+) -> Result<Change, Refused> {
     let (_, book) = book(words)?;
-    let spot = spot(words.record(), &asked, &book, bases)?;
-    let disk = files::on_disk(&spot.at).map_err(refused)?;
+    let (base, at) = placed(words.record(), &asked, bases)?;
+    let led = book.doc(&at).is_some();
     let doc = match &asked.wish {
         Wish::Write { doc } => Some(doc.clone()),
-        // Any other file was never the plugin's: it may neither take it away nor learn of it.
-        _ => Some(book.doc(&spot.at).ok_or(Refused::Unfit)?.to_owned()),
+        // Any other file was never the plugin's: it may neither take it away nor learn of it, so the disk is not read.
+        _ => Some(book.doc(&at).ok_or(Refused::Unfit)?.to_owned()),
     };
+    let spot = spot(words.record(), (base, at), &book, bases)?;
+    let disk = files::on_disk(&spot.at).map_err(|why| match hushed {
+        true => Refused::Unfit,
+        false => refused(why),
+    })?;
     let (was, will) = match &asked.wish {
         Wish::Write { doc } => (disk.clone(), Some(words.wanted(doc, &spot.at)?)),
         Wish::Remove => (disk.clone(), None),
@@ -206,6 +232,7 @@ fn worked_out(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Chan
         asked,
         spot,
         doc,
+        led,
         disk,
         was,
         will,
@@ -229,23 +256,19 @@ fn placed(
 
 fn spot(
     record: &Installed,
-    asked: &Asked,
+    named: (PathBuf, PathBuf),
     book: &Book,
     bases: &Bases<'_>,
 ) -> Result<Spot, Refused> {
-    let (base, at) = placed(record, asked, bases)?;
     // A file already written keeps the spelling it was written under: its copies are shelved by it.
-    let at = book
-        .spelled(&at)
+    let (base, at) = book
+        .spelled(&named.1)
         .and_then(|old| targets::spelled(&record.linked, old, bases))
         .and_then(|said| targets::unspelled(&said, bases))
-        .map_or(at, |(_, old)| old);
-    if linked_on_the_way(&base, &at, bases) {
-        return Err(Refused::Denied);
-    }
-    let root = app_folder(base, &at, bases);
-    if files::escapes(&root, &at) {
-        return Err(Refused::Denied);
+        .unwrap_or(named);
+    let root = app_folder(base.clone(), &at, bases);
+    if linked_on_the_way(&base, &at, bases) || files::escapes(&root, &at) {
+        return Err(Refused::Unfit);
     }
     Ok(Spot { root, at })
 }
@@ -299,11 +322,13 @@ fn put(words: &Words<'_>, change: &Change) -> Result<(), Refused> {
     let Spot { root, at } = &change.spot;
     let seen = change.disk.as_deref().map(files::printed);
     match (&change.asked.wish, &change.will) {
+        // Only the plugin's word over it is new.
+        (_, Some(_)) if change.was == change.will => {}
         (_, Some(bytes)) => {
             files::write_over(&folder, at, bytes, Some(&seen)).map_err(refused)?;
         }
         (_, None) => {
-            files::remove(&folder, &mut book, root, at).map_err(refused)?;
+            files::remove(&folder, &mut book, root, at, Some(&seen)).map_err(refused)?;
         }
     }
     noted(&mut book, change);
@@ -328,7 +353,8 @@ pub fn refused(why: Fault) -> Refused {
     }
 }
 
-// What hides or reorders itself, and what is no text, is spelled out: a line never reads as another than the one written.
+// What hides or reorders itself, and what is no text, is spelled out, the mark that spells it too: a line never reads
+// as another than the one written.
 fn plain_to_see(bytes: &[u8]) -> Vec<u8> {
     let mut out = String::with_capacity(bytes.len());
     for piece in bytes.utf8_chunks() {
@@ -349,7 +375,20 @@ fn plain_to_see(bytes: &[u8]) -> Vec<u8> {
 }
 
 fn unseen(c: char) -> bool {
-    c.is_control() || invisible(c) || hidden_or_reordering(c)
+    c == '⟨' || c.is_control() || invisible(c) || hidden_or_reordering(c)
+}
+
+// Whether some line ends in CRLF, and some in LF alone; None for one with no line ended.
+fn ends_of(bytes: &[u8]) -> Option<(bool, bool)> {
+    let before = |at: usize| at.checked_sub(1).and_then(|one| bytes.get(one));
+    let mut ends = (false, false);
+    for (at, _) in bytes.iter().enumerate().filter(|(_, byte)| **byte == b'\n') {
+        match before(at) {
+            Some(b'\r') => ends.0 = true,
+            _ => ends.1 = true,
+        }
+    }
+    (ends.0 || ends.1).then_some(ends)
 }
 
 // The same words whatever ends their lines, the last one included.

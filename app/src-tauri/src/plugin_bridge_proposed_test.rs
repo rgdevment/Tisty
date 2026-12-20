@@ -285,7 +285,7 @@ fn a_path_that_is_not_a_file_in_the_base_is_invalid() {
 }
 
 #[test]
-fn a_link_on_the_way_is_denied_and_nothing_is_written() {
+fn a_link_on_the_way_is_unfit_and_nothing_is_written() {
     let room = room();
     let doc = room.doc("# Voice\n\nhello");
     let who = plugin("p-door");
@@ -296,13 +296,13 @@ fn a_link_on_the_way_is_denied_and_nothing_is_written() {
 
     assert_eq!(
         room.look(&who, &writes(&doc, "{home}/.claude/skills/door/a.md")),
-        Err(Refused::Denied)
+        Err(Refused::Unfit)
     );
     assert!(!outside.path().join("a.md").exists());
 }
 
 #[test]
-fn a_link_put_on_the_way_after_the_look_is_denied_at_the_write() {
+fn a_link_put_on_the_way_after_the_look_is_unfit_at_the_write() {
     let room = room();
     let doc = room.doc("# Voice\n\nhello");
     let who = plugin("p-door-later");
@@ -313,7 +313,7 @@ fn a_link_put_on_the_way_after_the_look_is_denied_at_the_write() {
         return;
     }
 
-    assert_eq!(room.write(&who, &ticket), Err(Refused::Denied));
+    assert_eq!(room.write(&who, &ticket), Err(Refused::Unfit));
     assert!(!outside.path().join("a.md").exists());
 }
 
@@ -419,18 +419,81 @@ fn a_change_of_an_existing_file_keeps_a_copy_of_the_old_bytes() {
 }
 
 #[test]
-fn the_same_bytes_not_in_the_book_are_settled_with_no_ticket_and_not_noted() {
+fn the_same_bytes_not_in_the_book_are_asked_for_and_only_noted() {
     let room = room();
     let doc = room.doc("# Voice\n\nhello");
-    let who = plugin("p-settled");
+    let who = plugin("p-adopts");
     let at = room.put("a.md", b"# Voice\n\nhello\n");
 
-    assert_eq!(room.look(&who, &writes(&doc, A)), Ok(Looked::Settled));
-
+    let looked = room.look(&who, &writes(&doc, A));
+    let (_, does, only_endings, _) = asking(looked.clone());
+    assert_eq!((does, only_endings), ("adopts", false));
     assert_eq!(room.book(&who).doc(&at), None);
-    assert_eq!(room.write(&who, "any"), Err(Refused::Missing));
+
+    room.write(&who, &ticket(looked)).unwrap();
+    assert_eq!(room.book(&who).doc(&at), Some(doc.id.as_str()));
+    assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\nhello\n");
     assert!(files::kept(&room.folder(&who), &at).is_empty());
-    assert_eq!(room.look(&who, &removes(A)), Err(Refused::Unfit));
+    assert_eq!(room.look(&who, &writes(&doc, A)), Ok(Looked::Settled));
+}
+
+#[test]
+fn whatever_is_wrong_with_the_file_there_is_told_in_one_word() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let who = plugin("p-hushed");
+    room.put("a.md", &vec![b'x'; 2 * 1024 * 1024]);
+    room.put("b.md/inside.md", b"x");
+    room.put("c.md", "line\n".repeat(2_100).as_bytes());
+
+    for name in ["a.md", "b.md", "c.md"] {
+        let path = format!("{{home}}/.claude/skills/{name}");
+        assert_eq!(
+            room.look(&who, &writes(&doc, &path)),
+            Err(Refused::Unfit),
+            "{name}"
+        );
+        assert_eq!(
+            room.look(&who, &removes(&path)),
+            Err(Refused::Unfit),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        room.look(&who, &removes(A.replace("a.md", "none.md").as_str())),
+        Err(Refused::Unfit)
+    );
+}
+
+#[test]
+fn line_endings_that_change_beside_the_words_are_told() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello there");
+    let who = plugin("p-endings-too");
+    let told = |bytes: &[u8]| {
+        room.put("a.md", bytes);
+        match room.look(&who, &writes(&doc, A)) {
+            Ok(Looked::Ask {
+                only_endings,
+                endings,
+                ..
+            }) => (only_endings, endings),
+            other => panic!("not asked: {other:?}"),
+        }
+    };
+
+    assert_eq!(told(b"# Voice\r\n\r\nhello\r\n"), (false, true));
+    assert_eq!(told(b"# Voice\n\nhello\n"), (false, false));
+    assert_eq!(told(b"# Voice\r\n\r\nhello there\r\n"), (true, true));
+}
+
+#[test]
+fn the_mark_that_spells_hidden_text_is_spelled_itself() {
+    assert_eq!(
+        plain_to_see("⟨U+200B⟩".as_bytes()),
+        "⟨U+27E8⟩U+200B⟩".as_bytes()
+    );
+    assert_eq!(plain_to_see("\u{200b}".as_bytes()), "⟨U+200B⟩".as_bytes());
 }
 
 #[test]
@@ -859,6 +922,7 @@ fn what_the_window_is_told_has_exactly_these_fields() {
         [
             "at",
             "does",
+            "endings",
             "kind",
             "lines",
             "onlyEndings",

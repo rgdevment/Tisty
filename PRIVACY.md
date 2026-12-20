@@ -1265,8 +1265,9 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   them out, and a dialog of its own shows where the file is and what would
   change, line by line, with hidden characters spelled out. Nothing is written
   until you say yes there, no permission or seal skips it, and the plugin
-  learns only how it ended. If the file or the document moves while you look,
-  nothing is touched. Tisty keeps a copy of what it replaces in
+  learns only how it ended. A file that already says the same is asked for
+  too, so the plugin cannot find out what it says. If the file or the document
+  moves while you look, nothing is touched. Tisty keeps a copy of what it replaces in
   `private/addon-linked/`, at most twenty of each file, and refuses a document
   with a secret inside. Taking the plugin away leaves the files and their
   copies.

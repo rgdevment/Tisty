@@ -1193,19 +1193,19 @@ pub fn write_atomic(path: &Path, contents: &[u8]) -> Result<()> {
     write_atomic_if(path, contents, || Ok(true)).map(|_| ())
 }
 
-/// Checked again once the new bytes are on the disk, just before they take the old file's place:
-/// a writer outside Tisty that landed meanwhile is noticed, not written over.
+/// Checked again once the new bytes are on the disk, before each try at taking the old file's place: a writer
+/// outside Tisty that landed meanwhile, or while it held the file, is noticed, not written over.
 pub fn write_atomic_if(
     path: &Path,
     contents: &[u8],
-    still: impl FnOnce() -> Result<bool>,
+    mut still: impl FnMut() -> std::io::Result<bool>,
 ) -> Result<bool> {
     static TURN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = path.with_extension(format!("{}.{turn}.tmp", std::process::id()));
-    let wrote = poured(&tmp, contents).and_then(|()| match still()? {
-        true => Ok(renamed(&tmp, path).map(|()| true)?),
-        false => Ok(false),
+    let wrote = poured(&tmp, contents).and_then(|()| {
+        let land = || Ok(still()? && std::fs::rename(&tmp, path).map(|()| true)?);
+        Ok(again(land, for_a_moment)?)
     });
     if !matches!(wrote, Ok(true)) {
         let _ = std::fs::remove_file(&tmp);

@@ -38,7 +38,7 @@ export interface LinkedApproved {
   readonly approved: readonly string[];
 }
 
-// "written" also when the file already said so; "declined" when the person said no.
+// "written" also when a file the plugin wrote already says so; "declined" when the person said no.
 export interface LinkedProposed {
   readonly answer: "written" | "declined";
 }
@@ -50,8 +50,8 @@ export interface LinkedMethods {
   "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
   // Asks the person to write a document's words into that file, or to take away a file the plugin wrote. Tisty
   // works out the bytes and shows what changes; the plugin learns only how it ended. Refused as "unfit" when
-  // the document may not go there, and as "changed" when the file moved meanwhile. It asks under the same
-  // conditions as "linked.ask", and after three noes in a row it stops asking until Tisty opens again.
+  // the document may not go there or something is wrong with the file there, without saying what. It asks under
+  // the same conditions as "linked.ask", and after three noes in a row it stops until Tisty opens again.
   "linked.propose": {
     args: { path: string; doc: string } | { path: string; remove: true };
     value: LinkedProposed;
