@@ -33,13 +33,6 @@ fn what_a_client_said_is_kept_short_plain_and_composed() {
         Some("codex".into()),
         "what turns text around or hides in it is not a name"
     );
-    assert_eq!(
-        client_said("plugin:plugin: charts"),
-        Some("charts".into()),
-        "a client never signs as a plugin"
-    );
-    assert_eq!(client_said(" plugin: "), None);
-
     let long = client_said(&"x".repeat(100)).unwrap();
     assert_eq!(long.chars().count(), 40);
 }

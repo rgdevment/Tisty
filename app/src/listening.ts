@@ -13,7 +13,6 @@ import type { Freshness } from "./freshness";
 import { keptAll } from "./kept";
 import { fill, t } from "./locales";
 import { heardStirred } from "./ownWrites";
-import { nameOf } from "./plugins/host";
 import { gathering, type Refresh } from "./refreshing";
 import { saidPlainly } from "./refusal";
 import { attachedAll } from "./reshaping";
@@ -21,6 +20,7 @@ import { resentThen } from "./saving";
 import { lookAgain } from "./syncSeen";
 import { CALENDAR_DROPPED } from "./ui/Calendars";
 import type { Chosen } from "./views";
+import { clientNamed } from "./who";
 
 const TURNS_OVER = 60 * 1000;
 
@@ -202,7 +202,7 @@ export function useListening({
     const blockWritten = PLUGINS
       ? onTold("blockWritten", ({ payload }) =>
           telling.current(
-            fill("pluginBlockWritten", nameOf(payload.id, payload.plugin), payload.title),
+            fill("pluginBlockWritten", clientNamed(payload.via) ?? "", payload.title),
           ),
         )
       : null;

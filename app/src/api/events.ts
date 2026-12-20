@@ -46,7 +46,7 @@ export interface Along {
 export interface Told {
   bringing: Bringing;
   brought: unknown;
-  blockWritten: { id: string; plugin: string; title: string };
+  blockWritten: { via: string; title: string };
   calendar: null;
   carried: string;
   carrying: Afoot;

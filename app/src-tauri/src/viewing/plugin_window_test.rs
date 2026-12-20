@@ -76,8 +76,3 @@ fn a_plugin_turned_off_writes_nothing() {
     assert!(may_write(None, true).is_err());
     assert!(may_write(None, false).is_err());
 }
-
-#[test]
-fn history_marks_a_plugin_by_its_id_never_by_its_name() {
-    assert_eq!(via_of("claude-code"), "plugin:claude-code");
-}

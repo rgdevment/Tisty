@@ -135,10 +135,6 @@ export function setRunner(next: Runner | null) {
 
 export const openPlugins = (): readonly OpenPlugin[] => hosted.plugins;
 
-// Its name in the spoken language while it is open; past that, the one Tisty was told.
-export const nameOf = (id: string, otherwise: string): string =>
-  openPlugins().find((one) => one.id === id)?.name ?? otherwise;
-
 const hostedNow = (): Hosted => hosted;
 
 export function useHosted(): Hosted {

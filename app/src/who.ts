@@ -1,4 +1,5 @@
 import { fill, t } from "./locales";
+import { openPlugins } from "./plugins/host";
 
 export type Known = {
   tag?: string;
@@ -29,16 +30,20 @@ export const agentNamed = (device: string | undefined): string | undefined =>
 
 export const agentTag = (): string => tag;
 
-const PLUGIN = "plugin:";
+const PLUGIN_VIA = "plugin:";
 
-export const byPlugin = (via: string | undefined | null): boolean => !!via?.startsWith(PLUGIN);
-
-// A plugin signs by its id behind a prefix, so it never reads as an agent's own name.
-export const clientNamed = (via: string | undefined | null): string | undefined => {
-  if (!via) return undefined;
-  if (via.startsWith(PLUGIN)) return via.slice(PLUGIN.length);
-  return clients[via] || via;
+// A plugin's write is signed with its name, never with the mark Tisty keeps it apart by.
+const pluginNamed = (via: string): string | undefined => {
+  if (!via.toLowerCase().startsWith(PLUGIN_VIA)) return undefined;
+  const id = via.slice(PLUGIN_VIA.length);
+  return openPlugins().find((plugin) => plugin.id === id)?.name ?? id;
 };
+
+export const byPlugin = (via: string | undefined | null): boolean =>
+  !!via && pluginNamed(via) !== undefined;
+
+export const clientNamed = (via: string | undefined | null): string | undefined =>
+  via ? pluginNamed(via) || clients[via] || via : undefined;
 
 export const signedBy = (
   device: string | undefined,

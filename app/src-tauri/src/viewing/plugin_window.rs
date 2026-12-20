@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
 use tisty_core::api::documents::docs;
-use tisty_core::api::mcp::agent::PLUGIN_HAND;
+use tisty_core::api::mcp::agent::through_plugin;
 use tisty_core::history::Writer;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
 use tisty_plugin::bridge::holds;
@@ -14,7 +14,7 @@ use crate::plugin_bridge::Approved;
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views};
-use crate::{Answer, Refusal, Session, held, signing};
+use crate::{Answer, Refusal, Session, held};
 
 pub const WRITE: &str = "blocks.write";
 const BLOCKS: &str = "ui.blocks";
@@ -52,8 +52,7 @@ pub struct BlockShown {
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BlockWritten {
-    pub id: String,
-    pub plugin: String,
+    pub via: String,
     pub title: String,
 }
 
@@ -78,15 +77,11 @@ fn granted_now(
     record_now(&cache, &fenced.plugin)
 }
 
-pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<Installed> {
+pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
     record
         .filter(|one| holds(one, BLOCKS) && (!alone || holds(one, WRITE)))
-        .ok_or_else(|| Refusal::of("notAllowed"))
-}
-
-// Keyed by id, never by its chosen name, so a plugin cannot sign as an agent.
-pub(crate) fn via_of(plugin: &str) -> String {
-    format!("{PLUGIN_HAND}{plugin}")
+        .map(|_| ())
+        .ok_or_else(|| Refusal::of("blockDenied"))
 }
 
 pub(crate) fn window_of(plugin: &Opened, language: &str) -> Answer<String> {
@@ -154,13 +149,13 @@ pub fn plugin_block(
         }
         BlockAsked::Write { now } => {
             let fenced = fenced_in(&views, &window)?;
-            let by = may_write(granted_now(&session, &approved, &fenced), true)?;
-            write(&app, &window, &session, &views, fenced, &by.name, &now)
+            may_write(granted_now(&session, &approved, &fenced), true)?;
+            write(&app, &window, &session, &views, fenced, &now)
         }
         BlockAsked::Accept { now } => {
             let fenced = fenced_in(&views, &window)?;
-            let by = may_write(granted_now(&session, &approved, &fenced), false)?;
-            write(&app, &window, &session, &views, fenced, &by.name, &now)
+            may_write(granted_now(&session, &approved, &fenced), false)?;
+            write(&app, &window, &session, &views, fenced, &now)
         }
     }
 }
@@ -198,7 +193,6 @@ fn write(
     session: &Mutex<Session>,
     views: &Views,
     fenced: Fenced,
-    name: &str,
     now: &str,
 ) -> Answer<()> {
     // The same words again leave no step in the history and tell nobody.
@@ -206,13 +200,14 @@ fn write(
         return Ok(());
     }
     let file = fenced.paper.file.clone();
+    let via = through_plugin(&fenced.plugin);
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
         let (mut session, alone) = crate::answers::papers::held_alone(session)?;
         writable(&session.state, &file)?;
         let mut written = Err(Unwritten::Moved);
         let mut before = String::new();
-        let by = Writer::now(session.paths.data(), Some(via_of(&fenced.plugin)));
+        let by = Writer::now(session.paths.data(), Some(via.clone()));
         let body = docs::amend(&alone, &by, &file, |was| {
             before = was.to_string();
             written = diagrams::redrawn_sought(was, seek, fenced.place, &fenced.was, now);
@@ -228,11 +223,9 @@ fn write(
             _ => return Err(Refusal::about("pieceMoved", fenced.paper.title)),
         };
         session.corpus.forget(&file);
-        let hand = signing(&session.state);
-        session.retell(&file, &body, hand);
+        session.retell_by_plugin(&file, &body, via.clone());
         let told = BlockWritten {
-            id: fenced.plugin.clone(),
-            plugin: name.to_owned(),
+            via,
             title: fenced.paper.title.clone(),
         };
         let kept = Fenced {
