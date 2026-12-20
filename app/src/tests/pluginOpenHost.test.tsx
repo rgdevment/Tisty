@@ -64,7 +64,7 @@ describe("PluginHost ui.open", () => {
     const onOpen = (asked: OpenAsked) => ({
       read: [
         asked.task === undefined ? "docs.read" : "tasks.get",
-        asked.task ?? asked.doc,
+        asked.task ?? asked.doc ?? "",
       ] as const,
       open: () => opened(asked),
     });
@@ -95,7 +95,7 @@ describe("PluginHost ui.open", () => {
     const onOpen = (asked: OpenAsked) => ({
       read: [
         asked.task === undefined ? "docs.read" : "tasks.get",
-        asked.task ?? asked.doc,
+        asked.task ?? asked.doc ?? "",
       ] as const,
       open: () => opened(asked),
     });

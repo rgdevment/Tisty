@@ -775,6 +775,7 @@ pub(crate) fn opened(
     hearing::listen(app.clone());
     leaving::keep_telling(app.clone());
     answers::papers::tags_once(app.clone());
+    answers::papers::marks_once(app.clone());
 
     app.manage(answers::freeing::Stopping::default());
     Current.follow_bar(app.clone());

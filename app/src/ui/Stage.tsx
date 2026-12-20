@@ -15,6 +15,7 @@ import { afterMove } from "../relocation";
 import type { Article } from "../settingsPages";
 import { landedOn } from "../settingsRows";
 import { sure } from "../sure";
+import { tipUsed } from "../tipCalls";
 import { shown } from "../tongues";
 import { usePinned } from "../usePinned";
 import { title } from "../views";
@@ -123,6 +124,14 @@ export default function Stage() {
     fresh.current = refreshed;
   });
   useEffect(() => afterMove(() => fresh.current()), []);
+  const brainPlugged = chosen.named === "brainsty" && brainView !== undefined;
+  useEffect(() => {
+    if (brainPlugged) tipUsed("brainsty").catch(() => {});
+  }, [brainPlugged]);
+  const leaveBrain = () => {
+    setChosen(cameFrom ?? { named: "tasks" });
+    if (chosen.named === "brainsty" && chosen.besideTask) setSelected(chosen.besideTask);
+  };
   return chosen.named === "help" ? (
     <Help
       topic={chosen.topic}
@@ -134,7 +143,10 @@ export default function Stage() {
     <PluginStage
       plugin={brainView.plugin.id}
       view={brainView.item.id}
+      near={chosen.near}
+      ownHeader
       onGone={() => setChosen({ named: "tasks" })}
+      onLeave={leaveBrain}
     />
   ) : chosen.named === "brainsty" && BRAINSTY_PLUGIN ? (
     <BrainstyView
@@ -144,10 +156,7 @@ export default function Stage() {
         setCameFrom(null);
         openedHere(one, desk);
       }}
-      onLeave={() => {
-        setChosen(cameFrom ?? { named: "tasks" });
-        if (chosen.besideTask) setSelected(chosen.besideTask);
-      }}
+      onLeave={leaveBrain}
     />
   ) : chosen.named === "plugin" ? (
     <PluginStage

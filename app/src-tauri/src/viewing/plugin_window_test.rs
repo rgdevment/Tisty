@@ -131,7 +131,7 @@ fn apply(state: &mut State, op: Op) {
 
 fn refused(state: &State, id: Ulid) -> Option<String> {
     let file = state.docs[&id].file.clone();
-    open_to_plugins(state, &file)
+    open_to_plugins(state, &file, "kanban")
         .err()
         .map(|one| one.code.to_string())
 }
@@ -188,5 +188,23 @@ fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one() {
 
 #[test]
 fn a_document_nobody_knows_takes_nothing_from_a_plugin() {
-    assert!(open_to_plugins(&State::default(), "dev_a-1").is_err());
+    assert!(open_to_plugins(&State::default(), "dev_a-1", "kanban").is_err());
+}
+
+#[test]
+fn a_type_kept_to_its_own_plugin_takes_words_from_that_plugin_and_from_no_other() {
+    let mut state = State::default();
+    let doc = doc_under(&mut state, None, None, false);
+    state.docs.get_mut(&doc).unwrap().kinds = Some(vec!["kanban/board".to_owned()]);
+    state.policies.kinds.insert(
+        "kanban/board".to_owned(),
+        Policy {
+            plugins: Some(Plugins::Own),
+            ..Policy::default()
+        },
+    );
+    let file = state.docs[&doc].file.clone();
+    assert!(open_to_plugins(&state, &file, "kanban").is_ok());
+    let other = open_to_plugins(&state, &file, "other").unwrap_err();
+    assert_eq!(other.code.to_string(), "blockKept");
 }

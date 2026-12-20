@@ -5,20 +5,33 @@ import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
-import { opens } from "./opening";
+import { copies, leaves, opens } from "./opening";
 
 interface Props {
   readonly plugin?: string;
   readonly view?: string;
+  readonly near?: string;
+  // A view standing in for one of Tisty's own draws its header too; the window keeps only the strip that moves it.
+  readonly ownHeader?: boolean;
   readonly onGone: () => void;
+  readonly onLeave?: () => void;
 }
 
-export default function PluginStage({ plugin, view, onGone }: Props) {
+export default function PluginStage({
+  plugin,
+  view,
+  near,
+  ownHeader = false,
+  onGone,
+  onLeave,
+}: Props) {
   const into = useRef<HTMLDivElement>(null);
   const { plugins, loaded } = useHosted();
   const shown = viewOf(plugins, plugin, view);
   const gone = useRef(onGone);
   gone.current = onGone;
+  const leaving = useRef(onLeave);
+  leaving.current = onLeave;
 
   useEffect(() => {
     if (loaded && !shown) gone.current();
@@ -32,11 +45,16 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
     let here = true;
     const mounted = mountPlugin(
       into.current,
-      { id: owner.id, entry, hears: owner.hears },
+      { id: owner.id, entry, hears: owner.hears, near },
       {
         methods: {
           ...reads(owner.id),
           ...opens(owner.id, () => here),
+          ...copies(owner.id, () => here && justActed()),
+          ...leaves(
+            () => (leaving.current ?? gone.current)(),
+            () => here,
+          ),
           ...asksTargets(owner, () => here && justActed()),
           ...proposes(owner, () => here && justActed()),
         },
@@ -44,19 +62,24 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
       },
     );
     mounted.frame.className = "h-full w-full border-0";
+    if (ownHeader) mounted.frame.focus({ preventScroll: true });
     return () => {
       here = false;
       mounted.stop();
     };
-  }, [owner, entry]);
+  }, [owner, entry, near, ownHeader]);
 
   if (!shown) return null;
   return (
-    <section aria-label={shown.item.title} className="flex h-full min-h-0 flex-col">
-      <header className="flex items-baseline gap-2 px-6 pt-5 pb-3">
-        <h1 className="text-[20px] font-semibold text-ink">{shown.item.title}</h1>
-        <span className="text-[12.5px] text-faint">{shown.plugin.name}</span>
-      </header>
+    <section aria-label={shown.item.title} className="relative flex h-full min-h-0 flex-col">
+      {ownHeader ? (
+        <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-11" />
+      ) : (
+        <header className="flex items-baseline gap-2 px-6 pt-5 pb-3">
+          <h1 className="text-[20px] font-semibold text-ink">{shown.item.title}</h1>
+          <span className="text-[12.5px] text-faint">{shown.plugin.name}</span>
+        </header>
+      )}
       <div ref={into} className="min-h-0 flex-1" />
     </section>
   );
