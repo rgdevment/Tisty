@@ -381,6 +381,38 @@ fn a_plugin_without_a_theme_has_none_and_sends_no_field() {
 }
 
 #[test]
+fn what_is_approved_now_follows_the_record_on_disk() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record.clone()));
+
+    record.granted.clear();
+    write_record(tmp.path(), "kanban-board", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record));
+
+    std::fs::remove_file(tmp.path().join(RECORDS).join("kanban-board.json")).unwrap();
+    assert_eq!(record_now(tmp.path(), "kanban-board"), None);
+    assert_eq!(record_now(tmp.path(), "../kanban-board"), None);
+}
+
+#[test]
+fn a_plugin_stopped_for_failing_or_kept_under_another_name_has_nothing_approved() {
+    let tmp = tempfile::tempdir().unwrap();
+    let record = install(tmp.path(), "kanban-board");
+    write_record(tmp.path(), "kanban-other", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-other"), None);
+
+    let mut marks = crate::plugin_health::marks(tmp.path());
+    marks.stop("kanban-board", tisty_plugin::health::Fault::Silent);
+    std::fs::write(
+        tmp.path().join(tisty_plugin::health::HEALTH),
+        serde_json::to_vec(&marks).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(record_now(tmp.path(), "kanban-board"), None);
+}
+
+#[test]
 fn the_approved_manifest_is_that_of_an_intact_package() {
     let tmp = tempfile::tempdir().unwrap();
     let record = install(tmp.path(), "kanban-board");
@@ -402,4 +434,39 @@ fn the_approved_manifest_is_none_when_the_package_is_missing() {
     let files = files_of("kanban-board");
     let record = record_for("kanban-board", &files);
     assert!(approved_manifest(tmp.path(), &record).is_none());
+}
+
+fn install_as(cache: &Path, id: &str, provenance: Provenance) {
+    let files = files_of(id);
+    write_package(cache, id, &files);
+    let mut record = record_for(id, &files);
+    record.provenance = provenance;
+    write_record(cache, id, &record);
+}
+
+#[test]
+fn with_community_off_only_the_official_plugins_are_let_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "agentes", Provenance::Reviewed);
+    install_as(tmp.path(), "kanban-board", Provenance::Loose);
+    install_as(tmp.path(), "listed-board", Provenance::Listed);
+    let all = listed(tmp.path());
+    assert_eq!(all.len(), 3);
+    let off: Vec<String> = let_open(listed(tmp.path()), false)
+        .into_iter()
+        .map(|(record, _)| record.id)
+        .collect();
+    assert_eq!(off, vec!["agentes".to_owned()]);
+    let on: Vec<String> = let_open(all, true)
+        .into_iter()
+        .map(|(record, _)| record.id)
+        .collect();
+    assert_eq!(
+        on,
+        vec![
+            "agentes".to_owned(),
+            "kanban-board".to_owned(),
+            "listed-board".to_owned()
+        ]
+    );
 }

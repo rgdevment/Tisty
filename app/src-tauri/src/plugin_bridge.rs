@@ -77,6 +77,17 @@ impl Approved {
         }
     }
 
+    // Every plugin but Tisty's own leaves at once; their ids tell the frames and the window what to let go of.
+    pub fn close_community(&self) -> Vec<String> {
+        let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
+        let mut closed: Vec<String> = open
+            .extract_if(|_, record| !record.is_official())
+            .map(|(id, _)| id)
+            .collect();
+        closed.sort();
+        closed
+    }
+
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -293,7 +304,7 @@ fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
-fn kind_of(state: &State, kept: &Kept) -> Kind {
+pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     let diary = in_diary(state, kept);
     let class = match (diary, kept.brainstorm) {
         (true, _) => policy::DIARY,

@@ -116,7 +116,9 @@ export const pluginGrant = (
 ): Promise<void> =>
   invoke("plugin_grant", { id, permission, on, warningRead, within: within ?? null });
 
-export const pluginsCommunity = (on: boolean): Promise<void> => invoke("plugins_community", { on });
+/** Turns the community plugins on or off; turned off, it answers with the ones that were open and stopped. */
+export const pluginsCommunity = (on: boolean): Promise<readonly string[]> =>
+  invoke("plugins_community", { on });
 
 export const pluginPlaces = (): Promise<Places> => invoke("plugin_places");
 

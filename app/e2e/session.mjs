@@ -45,13 +45,27 @@ const driverFor = async (version) => {
   return binary;
 };
 
+// Every command sent to the window and its answer, with the time, so a case that stops says which one was never answered.
+// One for the whole process, as its client keeps the first file it was given open.
+const ASKED = join(tmpdir(), `tisty-e2e-asked-${process.pid}.log`);
+process.env.WDIO_LOG_PATH = ASKED;
+process.on("exit", () => rmSync(ASKED, { force: true }));
+
+const ANSWERS_WITHIN = 30_000;
+
+// A driver that takes the question and never answers it held this for good, with the app not even opened: it fails here, and says so.
 const listening = async (url) => {
   for (let tries = 0; tries < 100; tries += 1) {
-    if (await fetch(url).then((r) => r.ok, () => false)) return;
+    const said = await fetch(url, { signal: AbortSignal.timeout(ANSWERS_WITHIN) }).then((r) => r.ok, (why) => why);
+    if (said === true) return;
+    if (said.name === "TimeoutError") throw new Error(`the driver at ${url} took the question and did not answer in ${ANSWERS_WITHIN} ms`);
     await new Promise((wait) => setTimeout(wait, 100));
   }
   throw new Error(`nothing answered at ${url}`);
 };
+
+// For what is only asked while leaving: a window that no longer answers would hold each for 90 s, past the end of the case file.
+const briefly = (work) => Promise.race([work.catch(() => {}), new Promise((wait) => setTimeout(wait, 15_000))]);
 
 // Where a failed run leaves what it saw, for CI to upload.
 const evidence = (home, name) => {
@@ -61,6 +75,7 @@ const evidence = (home, name) => {
   mkdirSync(into, { recursive: true });
   for (const [from, file] of [
     [join(home, "driver.log"), "tauri-driver.log"],
+    [ASKED, "asked.log"],
     [appLog(home), "tisty.log"],
   ]) {
     if (existsSync(from)) copyFileSync(from, join(into, file));
@@ -72,7 +87,29 @@ const evidence = (home, name) => {
   }
 };
 
-const tail = (file) => (existsSync(file) ? readFileSync(file, "utf8").split(/\r?\n/).slice(-40).join("\n") : "(none)");
+const tail = (file, only = /./) =>
+  existsSync(file)
+    ? readFileSync(file, "utf8")
+        .split(/\r?\n/)
+        .filter((line) => only.test(line))
+        .slice(-40)
+        .map((line) => line.slice(0, 300))
+        .join("\n")
+    : "(none)";
+
+// Where it stopped: the last commands and answers, what the driver and the app wrote, and each process with its state and the CPU it spent,
+// which tells a window that waits from one that spins.
+const whereItStopped = async (home) => {
+  console.log(`# asked of the window, the newest last:
+${tail(ASKED, /^\d{4}-\S+ \w+ \S+ (COMMAND|RESULT|WebDriverError)/)}
+# tauri-driver said:
+${tail(join(home, "driver.log"))}
+# tisty.log:
+${tail(appLog(home))}`);
+  for (const image of ["tisty-gui.exe", "msedgewebview2.exe", "msedgedriver.exe"])
+    console.log(`# processes:
+${await run("tasklist", ["/v", "/fi", `imagename eq ${image}`])}`);
+};
 
 export const profile = (name) => {
   const home = mkdtempSync(join(tmpdir(), "tisty-e2e-"));
@@ -108,6 +145,9 @@ const inTheMainWindow = async (browser) => {
   throw new Error("the main window never showed");
 };
 
+// A case file that outlives its 180 s is killed as it stands, with no error of its own, so what it was doing is told just before.
+const TOLD_AT = 165_000;
+
 export const starting = async (env, home) => {
   if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run npx tauri build --debug --no-bundle`);
   const version = await webview2Version();
@@ -118,8 +158,15 @@ export const starting = async (env, home) => {
     env: { ...process.env, ...env },
     stdio: ["ignore", openSync(logFile, "a"), openSync(logFile, "a")],
   });
+  // Only told: a case that is slow and well goes on as if nothing had been said.
+  const late = setTimeout(() => {
+    console.log("# this case file is about to run out of time");
+    whereItStopped(home).catch((why) => console.log(`# and where it stopped could not be told: ${why}`));
+  }, TOLD_AT - process.uptime() * 1000);
+  late.unref();
   const stop = async (browser) => {
-    await browser?.deleteSession().catch(() => {});
+    if (browser) await briefly(browser.deleteSession());
+    clearTimeout(late);
     await run("taskkill", ["/pid", String(driver.pid), "/T", "/F"]);
     await run("taskkill", ["/im", "tisty-gui.exe", "/T", "/F"]);
     await run("taskkill", ["/im", "msedgedriver.exe", "/T", "/F"]);
@@ -130,7 +177,7 @@ export const starting = async (env, home) => {
     const browser = await remote({
       hostname: "127.0.0.1",
       port: PORT,
-      logLevel: "error",
+      logLevel: "info",
       connectionRetryCount: 0,
       connectionRetryTimeout: 90_000,
       capabilities: { "tauri:options": { application: APP } },
@@ -138,12 +185,7 @@ export const starting = async (env, home) => {
     await inTheMainWindow(browser);
     return { browser, stop: () => stop(browser) };
   } catch (error) {
-    console.log(`# tauri-driver said:
-${tail(logFile)}
-# tisty.log:
-${tail(appLog(home))}`);
-    console.log(`# processes:
-${await run("tasklist", ["/fi", "imagename eq tisty-gui.exe"])}`);
+    await whereItStopped(home);
     await stop();
     throw error;
   }
@@ -240,6 +282,9 @@ const markdownIn = (dir) =>
         .map((one) => join(dir, one))
     : [];
 
+// The pages as they stand: the versions each one had before are kept beside them, in `history/`, with the same words.
+export const livePages = (home) => markdownIn(join(kept(home), "docs"));
+
 const readable = (file) => {
   try {
     return readFileSync(file, "utf8");
@@ -261,7 +306,7 @@ export const savedMarkdown = async (home, marker, { still = 2500, timeout = SLOW
   let since = 0;
   let seenLast = null;
   while (Date.now() < until) {
-    const found = markdownIn(root)
+    const found = livePages(home)
       .map((file) => ({ file, text: readable(file) }))
       .filter((one) => one.text?.includes(marker));
     if (found.length > 1) throw new Error(`more than one saved file holds "${marker}": ${found.map((one) => relative(root, one.file)).join(", ")}`);
@@ -301,7 +346,7 @@ export const driving = (name) => {
       const into = process.env.TVM_OUT ?? process.env.E2E_SHOTS ?? process.env.E2E_OUT;
       if (test.passed || !into || !run.app) return;
       mkdirSync(into, { recursive: true });
-      await run.app.browser.saveScreenshot(join(into, `${test.name.replaceAll(/[^\w-]+/g, "-")}.png`)).catch(() => {});
+      await briefly(run.app.browser.saveScreenshot(join(into, `${test.name.replaceAll(/[^\w-]+/g, "-")}.png`)));
     },
     done: async () => {
       await run.close();

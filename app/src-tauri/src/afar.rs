@@ -1,6 +1,8 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
+
+use crate::platform::{Current, Roots};
 
 pub const REDIRECTS: usize = 5;
 
@@ -33,14 +35,10 @@ fn public_address(ip: IpAddr) -> bool {
         IpAddr::V6(one) => match embedded(one) {
             Some(inner) => public_address(IpAddr::V4(inner)),
             None => {
-                let head = one.segments()[0];
-                !(one.is_loopback()
-                    || one.is_unspecified()
-                    || one.is_multicast()
-                    || (head & 0xfe00) == 0xfc00
-                    || (head & 0xffc0) == 0xfe80
-                    || (head & 0xffc0) == 0xfec0
-                    || one.segments()[..2] == [0x64, 0xff9b])
+                let [first, second, ..] = one.segments();
+                // Only what is given out to the world: not a tunnel nor another range kept for protocols, nor the examples'.
+                (first & 0xe000) == 0x2000
+                    && !(first == 0x2001 && (second < 0x200 || second == 0xdb8))
             }
         },
     }
@@ -98,6 +96,45 @@ impl reqwest::dns::Resolve for Pinned {
     }
 }
 
+/// The system's verifier goes to fetch the certificate above the one a server shows from whatever address that one
+/// names, before trusting any of it: a request to this machine or its network, past every check here. So who a server
+/// is gets weighed in this process alone, against the roots this machine keeps.
+fn roots() -> &'static [reqwest::Certificate] {
+    static ROOTS: OnceLock<Vec<reqwest::Certificate>> = OnceLock::new();
+    ROOTS.get_or_init(|| {
+        let kept = rustls_native_certs::load_native_certs().certs;
+        let no = Current.turned_down();
+        let mut read = rustls::RootCertStore::empty();
+        weighed(
+            kept,
+            webpki_root_certs::TLS_SERVER_ROOT_CERTS,
+            &no,
+            <Current as Roots>::FILLS,
+        )
+        .into_iter()
+        // One that does not read would leave the client with none.
+        .filter(|one| read.add(one.clone()).is_ok())
+        .filter_map(|one| reqwest::Certificate::from_der(&one).ok())
+        .collect()
+    })
+}
+
+type Root = rustls::pki_types::CertificateDer<'static>;
+
+/// The roots Tisty brings stand in only where this machine's say too little: a system that keeps none to read, and
+/// Windows (`fills`), which takes each in the first time something needs it. What it turned down is never brought back.
+fn weighed(kept: Vec<Root>, brought: &[Root], turned_down: &[Vec<u8>], fills: bool) -> Vec<Root> {
+    let more = match fills || kept.is_empty() {
+        true => brought,
+        false => &[],
+    };
+    let more = more.iter().filter(|one| !kept.contains(one)).cloned();
+    let mut all: Vec<Root> = more.collect();
+    all.extend(kept);
+    all.retain(|one| !turned_down.iter().any(|no| no.as_slice() == one.as_ref()));
+    all
+}
+
 /// An IP written in the address never reaches the resolver, so `reaches_outside` stays the guard
 /// for those, before asking and on each redirect. No proxy: one would look the name up itself,
 /// past the check, and a proxy on this network is refused by the resolver anyway.
@@ -113,6 +150,7 @@ fn client_looking_up(
         .timeout(patience)
         .redirect(redirects())
         .no_proxy()
+        .tls_certs_only(roots().iter().cloned())
         .dns_resolver(Arc::new(Pinned { lookup }))
         .user_agent(concat!("tisty/", env!("CARGO_PKG_VERSION")))
         .build()

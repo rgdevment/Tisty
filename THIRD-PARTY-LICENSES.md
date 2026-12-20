@@ -2,9 +2,9 @@
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 
-The licence texts of the 369 crates named in
+The licence texts of the 372 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/Tisty/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
-the crates that carry it: 249 texts. A text is read in full from the
+the crates that carry it: 252 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
 LICENSES folder. A crate that publishes none gets the licence its manifest
 declares, Apache-2.0 first where it is offered, with the holders its manifest
@@ -12,7 +12,7 @@ names.
 
 ## Text 1
 
-Carried by `addr2line` 0.27.1, `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `backtrace` 0.3.77, `base64` 0.23.1, `bitflags` 2.13.2, `bumpalo` 3.20.4, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation` 0.9.4, `core-foundation` 0.10.1, `core-foundation-sys` 0.8.7, `core-graphics` 0.25.0, `core-graphics-types` 0.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `equivalent` 1.0.3, `errno` 0.3.15, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `form_urlencoded` 1.2.3, `fs4` 1.1.1, `gif` 0.14.2, `gimli` 0.34.0, `glob` 0.3.4, `global-hotkey` 0.8.0, `hashbrown` 0.17.2, `html5ever` 0.40.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `maplit` 1.0.2, `markup5ever` 0.40.0, `mime` 0.3.18, `muda` 0.22.2, `num-traits` 0.2.19, `object` 0.40.0, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `roxmltree` 0.21.2, `rustc-demangle` 0.1.28, `rustix` 1.1.6, `rustls` 0.23.48, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `smallvec` 1.16.6, `socket2` 0.6.5, `stable_deref_trait` 1.2.1, `string_cache` 0.11.0, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tendril` 0.5.1, `tray-icon` 0.27.0, `unicase` 2.10.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `url` 2.5.9, `uuid` 1.29.3, `web_atoms` 0.3.0, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.58.2, `xattr` 1.7.0.
+Carried by `addr2line` 0.27.1, `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `backtrace` 0.3.77, `base64` 0.23.1, `bitflags` 2.13.2, `bumpalo` 3.20.4, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation` 0.9.4, `core-foundation` 0.10.1, `core-foundation-sys` 0.8.7, `core-graphics` 0.25.0, `core-graphics-types` 0.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `equivalent` 1.0.3, `errno` 0.3.15, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `form_urlencoded` 1.2.3, `fs4` 1.1.1, `gif` 0.14.2, `gimli` 0.34.0, `glob` 0.3.4, `global-hotkey` 0.8.0, `hashbrown` 0.17.2, `html5ever` 0.40.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `maplit` 1.0.2, `markup5ever` 0.40.0, `mime` 0.3.18, `muda` 0.22.2, `num-traits` 0.2.19, `object` 0.40.0, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `roxmltree` 0.21.2, `rustc-demangle` 0.1.28, `rustix` 1.1.6, `rustls` 0.23.48, `rustls-native-certs` 0.8.5, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `smallvec` 1.16.6, `socket2` 0.6.5, `stable_deref_trait` 1.2.1, `string_cache` 0.11.0, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tendril` 0.5.1, `tray-icon` 0.27.0, `unicase` 2.10.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `url` 2.5.9, `uuid` 1.29.3, `web_atoms` 0.3.0, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.58.2, `xattr` 1.7.0.
 
 ```text
 Apache License
@@ -8071,7 +8071,7 @@ THE SOFTWARE.
 
 ## Text 113
 
-Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
+Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48, `rustls-native-certs` 0.8.5.
 
 ```text
 ISC License (ISC)
@@ -8093,7 +8093,7 @@ THIS SOFTWARE.
 
 ## Text 114
 
-Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
+Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48, `rustls-native-certs` 0.8.5.
 
 ```text
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -11951,6 +11951,22 @@ Software.
 
 ## Text 178
 
+Carried by `rustls-native-certs` 0.8.5.
+
+```text
+Rustls is distributed under the following three licenses:
+
+- Apache License version 2.0.
+- MIT license.
+- ISC license.
+
+These are included as LICENSE-APACHE, LICENSE-MIT and LICENSE-ISC
+respectively.  You may use this software under the terms of any
+of these licenses, at your option.
+```
+
+## Text 179
+
 Carried by `rustls-pki-types` 1.16.0.
 
 ```text
@@ -12157,7 +12173,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 179
+## Text 180
 
 Carried by `rustls-pki-types` 1.16.0.
 
@@ -12189,7 +12205,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 180
+## Text 181
 
 Carried by `rustls-platform-verifier` 0.7.1.
 
@@ -12217,7 +12233,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 181
+## Text 182
 
 Carried by `rustls-webpki` 0.103.17.
 
@@ -12243,7 +12259,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ```
 
-## Text 182
+## Text 183
 
 Carried by `salsa20` 0.11.0.
 
@@ -12276,7 +12292,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 183
+## Text 184
 
 Carried by `same-file` 1.0.6, `winapi-util` 0.1.11.
 
@@ -12304,7 +12320,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 184
+## Text 185
+
+Carried by `schannel` 0.1.30.
+
+```text
+Copyright (c) 2015 steffengy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## Text 186
 
 Carried by `scopeguard` 1.2.0.
 
@@ -12336,7 +12366,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 185
+## Text 187
 
 Carried by `scrypt` 0.12.0.
 
@@ -12368,7 +12398,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 186
+## Text 188
 
 Carried by `security-framework` 3.7.0, `security-framework-sys` 2.17.0.
 
@@ -12395,7 +12425,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 187
+## Text 189
 
 Carried by `serde_spanned` 1.1.3, `toml` 1.2.3+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.21+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
@@ -12603,7 +12633,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 188
+## Text 190
 
 Carried by `serde_urlencoded` 0.7.1.
 
@@ -12635,7 +12665,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 189
+## Text 191
 
 Carried by `serialize-to-javascript` 0.1.2.
 
@@ -12663,7 +12693,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 190
+## Text 192
 
 Carried by `sha2` 0.11.3.
 
@@ -12698,7 +12728,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 191
+## Text 193
 
 Carried by `simd-adler32` 0.3.10.
 
@@ -12726,7 +12756,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 192
+## Text 194
 
 Carried by `siphasher` 1.0.4.
 
@@ -12740,7 +12770,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ```
 
-## Text 193
+## Text 195
 
 Carried by `slab` 0.4.12.
 
@@ -12772,7 +12802,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 194
+## Text 196
 
 Carried by `smallvec` 1.16.6.
 
@@ -12804,7 +12834,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 195
+## Text 197
 
 Carried by `softbuffer` 0.4.8.
 
@@ -13012,7 +13042,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 196
+## Text 198
 
 Carried by `softbuffer` 0.4.8.
 
@@ -13038,7 +13068,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 197
+## Text 199
 
 Carried by `stable_deref_trait` 1.2.1.
 
@@ -13070,7 +13100,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 198
+## Text 200
 
 Carried by `stable-arena` 0.3.0.
 
@@ -13102,7 +13132,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 199
+## Text 201
 
 Carried by `static_assertions` 1.1.0.
 
@@ -13130,7 +13160,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 200
+## Text 202
 
 Carried by `strsim` 0.11.1.
 
@@ -13160,7 +13190,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 201
+## Text 203
 
 Carried by `strum` 0.28.0.
 
@@ -13188,7 +13218,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 202
+## Text 204
 
 Carried by `subtle` 2.6.1.
 
@@ -13224,7 +13254,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 203
+## Text 205
 
 Carried by `sys-locale` 0.3.2.
 
@@ -13252,7 +13282,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 204
+## Text 206
 
 Carried by `sysinfo` 0.40.5.
 
@@ -13280,7 +13310,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 205
+## Text 207
 
 Carried by `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0.
 
@@ -13312,7 +13342,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 206
+## Text 208
 
 Carried by `tar` 0.4.46.
 
@@ -13344,7 +13374,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 207
+## Text 209
 
 Carried by `tauri` 2.13.0, `tauri-plugin-barcode-scanner` 2.5.3, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-fs` 2.8.0, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.13.0, `tauri-runtime-wry` 2.13.0, `tauri-utils` 2.11.0, `tauri-winrt-notification` 0.8.1.
 
@@ -13372,7 +13402,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 208
+## Text 210
 
 Carried by `tauri-plugin-single-instance` 2.5.5.
 
@@ -13400,7 +13430,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 209
+## Text 211
 
 Carried by `tempfile` 3.27.0, `xattr` 1.7.0.
 
@@ -13432,7 +13462,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 210
+## Text 212
 
 Carried by `tendril` 0.5.1.
 
@@ -13464,7 +13494,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 211
+## Text 213
 
 Carried by `tiff` 0.11.3.
 
@@ -13492,7 +13522,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 212
+## Text 214
 
 Carried by `time` 0.3.55, `time-core` 0.1.9.
 
@@ -13518,7 +13548,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 213
+## Text 215
 
 Carried by `tokio` 1.54.1, `tokio-util` 0.7.20.
 
@@ -13546,7 +13576,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 214
+## Text 216
 
 Carried by `tokio-rustls` 0.26.6.
 
@@ -13754,7 +13784,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 215
+## Text 217
 
 Carried by `tokio-rustls` 0.26.6.
 
@@ -13786,7 +13816,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 216
+## Text 218
 
 Carried by `tower` 0.5.3, `tower-layer` 0.3.3, `tower-service` 0.3.3.
 
@@ -13818,7 +13848,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 217
+## Text 219
 
 Carried by `tower-http` 0.6.11.
 
@@ -13850,7 +13880,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 218
+## Text 220
 
 Carried by `tracing` 0.1.44, `tracing-core` 0.1.36.
 
@@ -13882,7 +13912,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 219
+## Text 221
 
 Carried by `try-lock` 0.2.5.
 
@@ -13909,7 +13939,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 220
+## Text 222
 
 Carried by `typenum` 1.20.1.
 
@@ -13917,7 +13947,7 @@ Carried by `typenum` 1.20.1.
 MIT OR Apache-2.0
 ```
 
-## Text 221
+## Text 223
 
 Carried by `typenum` 1.20.1.
 
@@ -14125,7 +14155,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 222
+## Text 224
 
 Carried by `typenum` 1.20.1.
 
@@ -14153,7 +14183,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 223
+## Text 225
 
 Carried by `ulid` 3.0.0.
 
@@ -14181,7 +14211,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 224
+## Text 226
 
 Carried by `universal-hash` 0.6.1.
 
@@ -14213,7 +14243,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 225
+## Text 227
 
 Carried by `untrusted` 0.9.0.
 
@@ -14233,7 +14263,7 @@ Carried by `untrusted` 0.9.0.
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 226
+## Text 228
 
 Carried by `urlpattern` 0.6.0.
 
@@ -14261,7 +14291,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 227
+## Text 229
 
 Carried by `uuid` 1.29.3.
 
@@ -14294,7 +14324,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 228
+## Text 230
 
 Carried by `want` 0.3.2.
 
@@ -14320,7 +14350,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 229
+## Text 231
 
 Carried by `web-time` 1.1.0.
 
@@ -14528,7 +14558,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 230
+## Text 232
 
 Carried by `web-time` 1.1.0.
 
@@ -14556,7 +14586,75 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 231
+## Text 233
+
+Carried by `webpki-root-certs` 1.0.12.
+
+```text
+# Community Data License Agreement - Permissive - Version 2.0
+
+This is the Community Data License Agreement - Permissive, Version
+2.0 (the "agreement"). Data Provider(s) and Data Recipient(s) agree
+as follows:
+
+## 1. Provision of the Data
+
+1.1. A Data Recipient may use, modify, and share the Data made
+available by Data Provider(s) under this agreement if that Data
+Recipient follows the terms of this agreement.
+
+1.2. This agreement does not impose any restriction on a Data
+Recipient's use, modification, or sharing of any portions of the
+Data that are in the public domain or that may be used, modified,
+or shared under any other legal exception or limitation.
+
+## 2. Conditions for Sharing Data
+
+2.1. A Data Recipient may share Data, with or without modifications, so
+long as the Data Recipient makes available the text of this agreement
+with the shared Data.
+
+## 3. No Restrictions on Results
+
+3.1. This agreement does not impose any restriction or obligations
+with respect to the use, modification, or sharing of Results.
+
+## 4. No Warranty; Limitation of Liability
+
+4.1. All Data Recipients receive the Data subject to the following
+terms:
+
+THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS,
+WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED
+INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING
+WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+## 5. Definitions
+
+5.1. "Data" means the material received by a Data Recipient under
+this agreement.
+
+5.2. "Data Provider" means any person who is the source of Data
+provided under this agreement and in reliance on a Data Recipient's
+agreement to its terms.
+
+5.3. "Data Recipient" means any person who receives Data directly
+or indirectly from a Data Provider and agrees to the terms of this
+agreement.
+
+5.4. "Results" means any outcome obtained by computational analysis
+of Data, including for example machine learning models and models'
+insights.
+```
+
+## Text 234
 
 Written out for `webview2-com` 0.39.1, from the licence the manifest declares: the crate ships no licence file.
 
@@ -14584,7 +14682,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 232
+## Text 235
 
 Written out for `webview2-com-sys` 0.39.1, from the licence the manifest declares: the crate ships no licence file.
 
@@ -14612,7 +14710,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 233
+## Text 236
 
 Carried by `weezl` 0.1.12.
 
@@ -14640,7 +14738,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 234
+## Text 237
 
 Carried by `winapi` 0.3.9.
 
@@ -14666,7 +14764,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 235
+## Text 238
 
 Carried by `window-vibrancy` 0.8.1.
 
@@ -14694,7 +14792,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 236
+## Text 239
 
 Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-link` 0.101.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-sys` 0.101.0, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
@@ -14902,7 +15000,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 237
+## Text 240
 
 Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-link` 0.101.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-sys` 0.101.0, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
@@ -14930,7 +15028,7 @@ MIT License
     SOFTWARE
 ```
 
-## Text 238
+## Text 241
 
 Carried by `winnow` 1.0.5.
 
@@ -14955,7 +15053,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 239
+## Text 242
 
 Carried by `winreg` 0.56.0.
 
@@ -14981,7 +15079,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 240
+## Text 243
 
 Carried by `wry` 0.58.2.
 
@@ -15009,7 +15107,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 241
+## Text 244
 
 Carried by `zerocopy` 0.8.66.
 
@@ -15217,7 +15315,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 242
+## Text 245
 
 Carried by `zerocopy` 0.8.66.
 
@@ -15248,7 +15346,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 243
+## Text 246
 
 Carried by `zerocopy` 0.8.66.
 
@@ -15280,7 +15378,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 244
+## Text 247
 
 Carried by `zeroize` 1.9.2.
 
@@ -15312,7 +15410,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 245
+## Text 248
 
 Carried by `zip` 9.9.0.
 
@@ -15340,7 +15438,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 246
+## Text 249
 
 Carried by `zlib-rs` 0.6.9.
 
@@ -15366,7 +15464,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 247
+## Text 250
 
 Carried by `zopfli` 0.8.4.
 
@@ -15574,7 +15672,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 248
+## Text 251
 
 Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
@@ -15602,7 +15700,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 249
+## Text 252
 
 Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 

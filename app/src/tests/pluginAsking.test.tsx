@@ -175,6 +175,19 @@ describe("a plugin asks for files outside Tisty", () => {
     await answered;
   });
 
+  it("answers in the order of the characters, not of the machine's language", async () => {
+    const UPPER = "{home}/.claude/Zones.md";
+    const LOWER = "{home}/.claude/agents/**";
+    render(<PluginAsking />);
+    call.mockResolvedValue([told(LOWER, true), told(UPPER)]);
+    const answered = ask();
+    await screen.findByRole("dialog");
+    await settle();
+    await userEvent.click(screen.getByRole("checkbox", { name: at(UPPER) }));
+    await userEvent.click(yesButton(1));
+    await expect(answered).resolves.toEqual({ approved: [UPPER, LOWER] });
+  });
+
   it("does not ask for what is already approved", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue([told(RULES, true)]);

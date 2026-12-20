@@ -289,3 +289,40 @@ fn opening_the_door_on_a_first_launch_leaves_the_next_commit_carrying_the_cache(
         .expect("the window keeps a cache");
     assert!(cache.load(&session.print, false).is_some());
 }
+
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn what_a_plugin_writes_is_signed_by_it_in_the_log_and_the_next_write_is_the_persons_again() {
+    let kept = tempfile::tempdir().unwrap();
+    let paths = somewhere(&kept);
+    let mut session = Session::at(paths.clone()).unwrap();
+    let id = tisty_core::model::DocId::generate();
+    let file = "a-page.md";
+    session
+        .commit(Op::DocAdd {
+            id,
+            d: tisty_core::event::DocAdd {
+                file: file.into(),
+                order: "a0".into(),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+
+    let via = tisty_core::api::mcp::agent::through_plugin("probe-points");
+    assert!(session.retell_by_plugin(file, "# One\n", via));
+    assert!(session.retell(file, "# Two\n", Some("Alias".into())));
+
+    let events = tisty_core::store::read_all(paths.store()).unwrap();
+    let said: Vec<_> = events
+        .iter()
+        .filter_map(|one| match &one.op {
+            Op::DocSaid { d, .. } => Some((one.via.as_deref(), d.by.as_deref())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        said,
+        [(Some("plugin:probe-points"), None), (None, Some("Alias"))]
+    );
+}

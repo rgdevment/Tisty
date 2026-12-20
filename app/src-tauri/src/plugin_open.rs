@@ -54,6 +54,21 @@ fn painted(theme: &Theme) -> Painted {
     }
 }
 
+fn record(cache: &Path, id: &str) -> Option<Installed> {
+    if !id_well_formed(id) {
+        return None;
+    }
+    let at = cache.join(RECORDS).join(format!("{id}.json"));
+    let record: Installed = serde_json::from_slice(&std::fs::read(at).ok()?).ok()?;
+    (record.id == id && record.standing(SERVED) == Standing::Ready).then_some(record)
+}
+
+// What the person approves at this moment, for a plugin still on and not stopped for failing.
+pub fn record_now(cache: &Path, id: &str) -> Option<Installed> {
+    let stopped = crate::plugin_health::marks(cache).stopped(id).is_some();
+    record(cache, id).filter(|_| !stopped)
+}
+
 fn records(cache: &Path) -> Vec<Installed> {
     let Ok(entries) = std::fs::read_dir(cache.join(RECORDS)) else {
         return Vec::new();
@@ -65,11 +80,8 @@ fn records(cache: &Path) -> Vec<Installed> {
             if path.extension()? != "json" {
                 return None;
             }
-            let stem = path.file_stem()?.to_str()?.to_owned();
-            let record: Installed = serde_json::from_slice(&std::fs::read(&path).ok()?).ok()?;
-            (record.id == stem && id_well_formed(&record.id)).then_some(record)
+            record(cache, path.file_stem()?.to_str()?)
         })
-        .filter(|record| record.standing(SERVED) == Standing::Ready)
         .collect();
     all.sort_by(|one, other| one.id.cmp(&other.id));
     all
@@ -123,6 +135,13 @@ pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
         .collect()
 }
 
+// With community plugins off only Tisty's own open, whatever was installed before.
+fn let_open(all: Vec<(Installed, Opened)>, community: bool) -> Vec<(Installed, Opened)> {
+    all.into_iter()
+        .filter(|(record, _)| community || record.is_official())
+        .collect()
+}
+
 #[tauri::command(async)]
 pub fn plugins_open(
     app: tauri::AppHandle,
@@ -141,6 +160,9 @@ pub fn plugins_open(
         let _ = crate::plugin_bundled::settle_officials(&resources, &cache);
     }
     let all = listed(&cache);
+    // Read and kept under one hold, so a switch turned off while the packages were read still counts.
+    let now = held(&session);
+    let all = let_open(all, crate::answers::plugins::community_on(&now));
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     live.keep(
         all.iter()

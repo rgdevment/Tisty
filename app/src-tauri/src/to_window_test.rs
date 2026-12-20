@@ -164,6 +164,18 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         ToWindow::Stirred(None),
     ];
     here.extend(others.iter().map(|word| word.name().to_string()));
+    #[cfg(tisty_flag = "plugins")]
+    here.push(
+        ToWindow::BlockWritten(crate::viewing::plugin_window::BlockWritten {
+            via: String::new(),
+            title: String::new(),
+        })
+        .name()
+        .to_string(),
+    );
+    // The window names it in every build; only one with plugins ever sends it.
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("blockWritten".to_string());
     here.extend(
         [
             "bringing", "carrying", "freeing", "moving", "updating", "wiping",
@@ -174,7 +186,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 34);
+    assert_eq!(here.len(), 35);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

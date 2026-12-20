@@ -12,6 +12,7 @@ pub mod pdf;
 pub mod pictures;
 pub mod plugin_frames;
 pub mod quick_window;
+pub mod roots;
 pub mod shop;
 pub mod sight;
 pub mod spelling;

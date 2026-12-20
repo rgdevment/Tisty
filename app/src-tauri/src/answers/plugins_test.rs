@@ -1034,6 +1034,57 @@ fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
     assert_eq!(refusal.code, "gone");
 }
 
+fn opened_both() -> (
+    tempfile::TempDir,
+    Mutex<Session>,
+    crate::plugin_bridge::Approved,
+    crate::plugin_frame::Live,
+) {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let session = Mutex::new(Session::at(paths).unwrap());
+    let approved = crate::plugin_bridge::Approved::default();
+    let live = crate::plugin_frame::Live::default();
+    for (id, provenance) in [
+        ("acme-tidy", Provenance::Loose),
+        ("agentes", Provenance::Reviewed),
+    ] {
+        assert!(approved.open(record(id, "1.0.0", provenance)));
+        assert!(live.open(id, room.path().join(id)));
+    }
+    (room, session, approved, live)
+}
+
+#[test]
+fn turning_community_off_closes_its_bridge_and_frame_at_once_and_keeps_the_official() {
+    let (_room, session, approved, live) = opened_both();
+    let closed = community_turned(false, &session, &approved, Some(&live)).unwrap();
+    assert_eq!(closed, vec!["acme-tidy".to_owned()]);
+    assert!(approved.record("acme-tidy").is_none());
+    assert!(live.folder("acme-tidy").is_none());
+    assert!(approved.record("agentes").is_some());
+    assert!(live.folder("agentes").is_some());
+    assert_eq!(held(&session).config.plugins_community, Some(false));
+}
+
+#[test]
+fn turning_community_on_closes_nothing_and_answers_empty() {
+    let (_room, session, approved, live) = opened_both();
+    let closed = community_turned(true, &session, &approved, Some(&live)).unwrap();
+    assert!(closed.is_empty());
+    assert!(approved.record("acme-tidy").is_some());
+    assert!(live.folder("acme-tidy").is_some());
+    assert_eq!(held(&session).config.plugins_community, Some(true));
+}
+
+#[test]
+fn turning_community_off_without_frames_still_closes_the_bridge() {
+    let (_room, session, approved, _live) = opened_both();
+    let closed = community_turned(false, &session, &approved, None).unwrap();
+    assert_eq!(closed, vec!["acme-tidy".to_owned()]);
+    assert!(approved.record("acme-tidy").is_none());
+}
+
 #[test]
 fn a_pattern_the_person_takes_back_leaves_the_record_at_once() {
     let (cache, file) = linked_cache();

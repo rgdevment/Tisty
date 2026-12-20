@@ -59,8 +59,9 @@ pub const LOCKED: &str = "docs.locked";
 // Served by the window itself, never as bridge methods.
 pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.blocks", "ui.open"];
 
-// Served outside the bridge too: the window tells a plugin the saves it may hear, and the MCP reads its guide to agents.
-pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide"];
+// Served outside the bridge too: the window tells a plugin the saves it may hear, the MCP reads its guide to agents,
+// and a block's own window writes its fence back through a command that judges the grant itself.
+pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide", "blocks.write"];
 
 pub const NOT_YET: &[&str] = &[
     "docs.write",
