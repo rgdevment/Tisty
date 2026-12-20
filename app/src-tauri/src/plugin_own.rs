@@ -25,7 +25,7 @@ fn key(args: &Value) -> Result<String, Refused> {
         .ok_or(Refused::Invalid)
 }
 
-// Decided before anything is read: who may, and what was asked, from the call alone.
+// Decided before anything is read, from the call alone.
 pub fn asked(method: Method, args: &Value) -> Result<Asked, Refused> {
     match method {
         Method::StoreGet => key(args).map(Asked::Get),

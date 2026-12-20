@@ -285,7 +285,7 @@ fn list_of(task: &Task) -> Option<String> {
 
 fn task_reached(record: &Installed, task: &Task) -> bool {
     let list = list_of(task);
-    task.status != Status::Dropped
+    !task.folded()
         && reaches(
             record,
             "tasks.read",
@@ -405,10 +405,10 @@ fn page_reached(state: &State, record: &Installed, kept: &Kept, task: TaskId) ->
 }
 
 pub fn sight(state: &State, record: &Installed) -> Sight {
-    let tasks = state.tasks.values().map(|task| {
-        let shown = !task.folded() && task_reached(record, task);
-        (task.id.to_string(), shown)
-    });
+    let tasks = state
+        .tasks
+        .values()
+        .map(|task| (task.id.to_string(), task_reached(record, task)));
     let docs = state.docs.values().map(|kept| {
         let shown = state.doc_in_sight(kept)
             && match state.of_a_task(kept) {

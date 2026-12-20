@@ -196,6 +196,37 @@ fn tasks_list_brings_only_open_tasks_in_reach() {
 }
 
 #[test]
+fn a_task_put_out_of_sight_is_neither_listed_nor_read_nor_shown_and_nor_is_its_page() {
+    let tmp = room();
+    let mut state = State::default();
+    let seen = task(&mut state, "Seen", None);
+    let hidden = task(&mut state, "Hidden", None);
+    let page = doc_with(&mut state, tmp.path(), "page", None, None, Some(hidden));
+    apply(&mut state, Op::TaskHide { id: hidden });
+    let record = everything();
+
+    let all = ask(&state, tmp.path(), &record, Method::TasksList, json!({})).unwrap();
+    assert_eq!(ids(&all), vec![seen.to_string()]);
+
+    let read = |method, id: Ulid| {
+        ask(
+            &state,
+            tmp.path(),
+            &record,
+            method,
+            json!({"id": id.to_string()}),
+        )
+    };
+    assert!(read(Method::TasksGet, seen).is_ok());
+    assert_eq!(read(Method::TasksGet, hidden), Err(Refused::Denied));
+    assert_eq!(read(Method::DocsRead, page), Err(Refused::Denied));
+
+    let sight = sight(&state, &record);
+    assert!(!sight.shows(&hidden.to_string()));
+    assert!(!sight.shows(&seen_file(&state, page)));
+}
+
+#[test]
 fn tasks_list_narrows_to_the_list_asked_for() {
     let tmp = room();
     let mut state = State::default();
