@@ -28,10 +28,14 @@ const said = (args: unknown): string => {
   return source;
 };
 
+// As Rust writes it back: no carriage returns, and a last line break is no line of its own.
+const asWritten = (text: string): string[] =>
+  text.replace(/\r/g, "").replace(/\n$/, "").split("\n");
+
 // Lines in common kept in order, the rest as taken out and put in: enough for a block's few lines.
 export const linesBetween = (was: string, now: string): Line[] => {
-  const a = was.split("\n");
-  const b = now.split("\n");
+  const a = asWritten(was);
+  const b = asWritten(now);
   // Past this a table of every pair costs too much: shown whole, taken out then put in.
   if (a.length * b.length > MOST_PAIRS)
     return [

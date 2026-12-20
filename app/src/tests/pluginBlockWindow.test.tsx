@@ -104,6 +104,13 @@ describe("linesBetween", () => {
       { side: "tisty", text: "b" },
     ]);
   });
+  it("compares what would be written, so a last line break or a carriage return is no change", () => {
+    expect(linesBetween("a\n", "a")).toEqual([{ side: "same", text: "a" }]);
+    expect(linesBetween("a\nb\n", "a\r\nb")).toEqual([
+      { side: "same", text: "a" },
+      { side: "same", text: "b" },
+    ]);
+  });
   it("handles empty text and fully different text", () => {
     expect(linesBetween("", "")).toEqual([{ side: "same", text: "" }]);
     const all = linesBetween("a\nb", "c\nd");
@@ -150,6 +157,30 @@ describe("block.open", () => {
     expect(onOpen).toHaveBeenLastCalledWith("charts", "chart", 3, 0, "x");
     await mounts[2].wiring.methods["block.open"].run(undefined);
     expect(onOpen).toHaveBeenLastCalledWith("charts", "chart", 70, 2, "c");
+  });
+
+  it("is refused without a click or a key of the person", async () => {
+    const onOpen = vi.fn();
+    pluginBlocks(pageDoc(FENCE("1-2")), [plugin(["ui.blocks"], "w.html")], onOpen);
+    const open = mounts[0].wiring.methods["block.open"];
+    const active = vi.fn(() => false);
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: {
+        get isActive() {
+          return active();
+        },
+      },
+    });
+    try {
+      await expect(open.run(undefined)).rejects.toMatchObject({ code: "denied" });
+      expect(onOpen).not.toHaveBeenCalled();
+      active.mockReturnValue(true);
+      await open.run(undefined);
+      expect(onOpen).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "userActivation");
+    }
   });
 
   it("is refused once the block is dropped", async () => {

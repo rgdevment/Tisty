@@ -108,6 +108,8 @@ export function pluginBlocks(
         permission: BLOCKS,
         run: async () => {
           if (!here) throw new BridgeRefusal("stopped");
+          // A window comes to the front, so only a click or a key opens it, never the page on its own.
+          if (navigator.userActivation?.isActive === false) throw new BridgeRefusal("denied");
           const { at, nth } = placeOf(drawn, language);
           onOpen(plugin.id, language, at, nth, source);
           return null;

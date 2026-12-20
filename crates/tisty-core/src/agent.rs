@@ -201,6 +201,9 @@ pub fn client_id(raw: &str) -> Option<&'static str> {
 }
 
 pub fn client_named(raw: &str) -> String {
+    if let Some(plugin) = raw.strip_prefix(PLUGIN_HAND) {
+        return format!("the plugin {plugin}");
+    }
     if let Some(id) = client_id(raw)
         && let Some((_, named, _)) = CLIENTS.iter().find(|(one, _, _)| one == &id)
     {

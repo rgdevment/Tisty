@@ -145,20 +145,21 @@ export default function Sheet(props: Readonly<Props>) {
     };
     viewDiagram(paper, at, nth, source).catch((e) => said.current.onFail?.(e));
   };
-  const block: BlockOpener = (plugin, language, at, nth, source) => {
-    const named = said.current.file;
-    // A page not written yet has no file the block could be written back into.
-    if (!named || named.startsWith("unwritten:")) return;
-    const paper = {
-      id: "",
-      file: named,
-      title: said.current.label,
-      place: said.current.place ?? "",
-    };
-    pluginBlock({ kind: "open", paper, at, nth, source, plugin, language }).catch((e) =>
-      said.current.onFail?.(e),
-    );
-  };
+  // Rust finds the fence in the file, so the page's last words are saved before its window opens.
+  const block: BlockOpener = (plugin, language, at, nth, source) =>
+    void savedAll()
+      .then(fileNamed)
+      .then((file) => {
+        if (!file) return;
+        const paper = {
+          id: "",
+          file,
+          title: said.current.label,
+          place: said.current.place ?? "",
+        };
+        return pluginBlock({ kind: "open", paper, at, nth, source, plugin, language });
+      })
+      .catch((e) => said.current.onFail?.(e));
   const diagramOut = (nth: number, source: string, at: { x: number; y: number }) =>
     setMenu({
       ...at,
