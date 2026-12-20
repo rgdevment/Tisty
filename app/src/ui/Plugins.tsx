@@ -18,6 +18,7 @@ import {
   type Row,
 } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
+import { useHosted } from "../plugins/host";
 import { canOf, FROM_WORD, mustPick, refusedAs, troubleOf, warningFor } from "../plugins/keeping";
 import { sure } from "../sure";
 import Card, { type Word } from "./Card";
@@ -58,6 +59,13 @@ export default function Plugins({ tell, fail }: Props) {
   }, [fail]);
   useEffect(look, [look]);
 
+  // An open plugin goes by its own name in the language Tisty speaks; one that is not open, by its record's.
+  const opened = useHosted().plugins;
+  const spoken = (row: Row): Row => ({
+    ...row,
+    name: opened.find((one) => one.id === row.id)?.name ?? row.name,
+  });
+
   const doing = (card: "plugins" | "pluginsCommunity", work: Promise<unknown>, said?: string) => {
     setWorking(true);
     work
@@ -93,8 +101,9 @@ export default function Plugins({ tell, fail }: Props) {
   };
 
   const community = listed?.community ?? false;
+  // What a plugin may do is asked here, so a plugin's theme never dresses this page or its dialogs.
   return (
-    <>
+    <div className="tisty-own contents" data-testid="plugins-own">
       {card && (
         <PluginInstall
           card={card}
@@ -161,7 +170,7 @@ export default function Plugins({ tell, fail }: Props) {
           <p className="mt-3 text-[13px] text-faint">{t("pluginsNone")}</p>
         )}
         <ul className="mt-2">
-          {listed?.plugins.map((row) => (
+          {listed?.plugins.map(spoken).map((row) => (
             <Plugin
               key={row.id}
               row={row}
@@ -199,7 +208,7 @@ export default function Plugins({ tell, fail }: Props) {
           </>
         )}
       </Card>
-    </>
+    </div>
   );
 }
 

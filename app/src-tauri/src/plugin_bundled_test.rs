@@ -379,3 +379,17 @@ fn a_restore_whose_copy_will_not_lay_down_keeps_the_official_away() {
     assert!(restored(&resources, cache.path(), "cerebro").is_err());
     assert!(cache.path().join(REMOVED).join("cerebro").exists());
 }
+
+#[test]
+fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_window_reads() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+
+    let opened = listed(cache.path());
+    let said = serde_json::to_value(&opened[0].1).unwrap();
+
+    assert_eq!(said["locales"]["es"]["name"], "Visor del cerebro");
+    assert_eq!(said["locales"]["es"]["views"]["brain"], "Cerebro");
+    assert_eq!(said["locales"]["en"]["name"], said["name"]);
+    assert!(said["locales"]["fr"]["commands"].is_null());
+}

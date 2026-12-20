@@ -111,6 +111,7 @@ fn record(id: &str, api: &str, provenance: Provenance) -> Installed {
         declared: Vec::new(),
         granted: Vec::new(),
         guides: BTreeMap::new(),
+        linked: Vec::new(),
     }
 }
 
@@ -193,6 +194,37 @@ fn a_folder_with_exactly_the_most_files_is_read() {
         read_folder(folder.path()).unwrap().unwrap().len(),
         MOST_FILES
     );
+}
+
+#[test]
+fn a_card_lists_the_outside_files_the_manifest_names_in_its_order() {
+    let folder = tempfile::tempdir().unwrap();
+    let text = format!(
+        r#"{{"id":"{ID}","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{}],"linked":["{{home}}/.claude/skills/**","{{home}}/.claude/CLAUDE.md"]}}"#,
+        perm("linked.read", false)
+    );
+    std::fs::write(folder.path().join("manifest.json"), text).unwrap();
+    std::fs::write(folder.path().join("app.js"), b"x").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, _) = looked_at(folder.path(), true, cache.path());
+
+    let card = said(&looked);
+    assert_eq!(card["kind"], "card");
+    assert_eq!(
+        card["linked"],
+        serde_json::json!(["{home}/.claude/skills/**", "{home}/.claude/CLAUDE.md"])
+    );
+}
+
+#[test]
+fn a_card_without_outside_files_has_an_empty_list() {
+    let folder = loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, _) = looked_at(folder.path(), true, cache.path());
+
+    assert_eq!(said(&looked)["linked"], serde_json::json!([]));
 }
 
 #[test]

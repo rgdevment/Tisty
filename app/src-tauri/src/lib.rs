@@ -37,6 +37,8 @@ mod plugged;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_bridge_platform;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_bundled;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
@@ -48,6 +50,8 @@ mod plugin_frame;
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_open;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_own;
 mod queued;
 mod quick_keys;
 mod reaching;
@@ -185,10 +189,6 @@ struct Settling {
 }
 
 const HERE: &str = env!("CARGO_PKG_VERSION");
-
-fn stop(found: Option<Option<usize>>) -> Option<usize> {
-    found.flatten()
-}
 
 fn signing(state: &tisty_core::State) -> Option<String> {
     state.signed.alias.clone()

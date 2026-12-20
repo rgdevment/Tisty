@@ -90,6 +90,7 @@
   "pluginCanUiViews": "Add its own views",
   "pluginCanUiBars": "Add items to the bars",
   "pluginCanUiBlocks": "Add blocks to documents",
+  "pluginCanUiOpen": "Open your tasks and documents in the window",
   "pluginNoMalformed": "The folder is not a plugin Tisty can read: its manifest or its files are wrong.",
   "pluginNoApiOther": "It was made for another version of Tisty ({{name}}).",
   "pluginNoApiAhead": "It needs a newer Tisty ({{name}}). Update Tisty first.",
@@ -111,6 +112,8 @@
   "pluginNoInvalid": "Tisty did not understand that choice.",
   "pluginNoUnwritable": "Tisty could not save the plugin on this computer.",
   "pluginNoGone": "That plugin is no longer installed.",
+  "pluginLinked": "Files outside Tisty it may ask to reach",
+  "pluginLinkedAsked": "Tisty asks you before it reaches each one, the first time the plugin needs it.",
   "pluginsAway": "Official plugins you removed",
   "pluginRestore": "Install again",
   "pluginRestored": "{{name}} is installed again."

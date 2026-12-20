@@ -6,10 +6,12 @@ use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::contributes::Contributes;
+use tisty_plugin::locale::{self, Locales};
 use tisty_plugin::manifest::{self, Reach, id_well_formed};
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::EVENTS;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
+use tisty_plugin::theme::{Mode, Theme};
 
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
@@ -23,8 +25,34 @@ pub struct Opened {
     pub name: String,
     pub contributes: Contributes,
     pub granted: Vec<String>,
+    // What the window shows of the plugin, by language; it falls back to `en`, then to `name` and the titles.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub locales: Locales,
     // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
     pub hears: Vec<String>,
+    // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub theme: Option<Painted>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Painted {
+    pub light: BTreeMap<&'static str, String>,
+    pub dark: BTreeMap<&'static str, String>,
+}
+
+fn painted(theme: &Theme) -> Painted {
+    let colours = |mode| {
+        theme
+            .tokens(mode)
+            .iter()
+            .map(|(token, colour)| (token.name(), colour.css()))
+            .collect()
+    };
+    Painted {
+        light: colours(Mode::Light),
+        dark: colours(Mode::Dark),
+    }
 }
 
 fn records(cache: &Path) -> Vec<Installed> {
@@ -106,7 +134,9 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
     if manifest.id != record.id {
         return None;
     }
+    let locales = locale::read(&manifest, &package).ok()?;
     Some(Opened {
+        locales,
         id: record.id.clone(),
         name: record.name.clone(),
         contributes: manifest.contributes,
@@ -117,6 +147,7 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
             .map(|grant| grant.id.clone())
             .collect(),
         hears: heard(record),
+        theme: manifest.theme.as_ref().map(painted),
     })
 }
 

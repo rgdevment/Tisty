@@ -1,8 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Listed, Looked, Row } from "../api/pluginKeeping";
 import { adopt, fill, t } from "../locales";
+import { openPlugins, setOpen } from "../plugins/host";
 import { asksSure } from "../sure";
 import Plugins from "../ui/Plugins";
 
@@ -97,7 +99,11 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => asksSure(null));
+afterEach(() => {
+  asksSure(null);
+  setOpen(null);
+  adopt("en");
+});
 
 describe("Settings > Plugins", () => {
   it("says there are none when nothing is installed", async () => {
@@ -177,6 +183,18 @@ describe("Settings > Plugins", () => {
         text: fill("pluginRemoved", "Tidy Helper"),
       }),
     );
+  });
+
+  it("takes a removed plugin out of the window at once and keeps the others", async () => {
+    const contributes = { commands: [], views: [], bars: [], blocks: [] };
+    const opened = (id: string): OpenPlugin => ({ id, name: id, granted: [], contributes });
+    setOpen([opened("acme.tidy"), opened("acme.other")]);
+    await mount(listing([row()]));
+
+    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginRemove") }));
+
+    await waitFor(() => expect(openPlugins().map((one) => one.id)).toEqual(["acme.other"]));
+    expect(called("plugin_remove")).toHaveLength(1);
   });
 
   it("removes nothing on no", async () => {
@@ -322,6 +340,7 @@ describe("Settings > Plugins", () => {
       withheld: [],
       warnedAll: null,
       warnedRequired: null,
+      linked: [],
     } satisfies Looked;
     await mount(listing([]));
 
@@ -330,6 +349,37 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugin_look")).toHaveLength(1));
     expect(called("plugin_look")[0].args).toEqual({ folder: "C:/plugins/tidy" });
     expect(await screen.findByRole("dialog", { name: "Install Tidy Helper" })).toBeTruthy();
+  });
+
+  // A plugin's theme never dresses what asks for a plugin's permissions: the page and its dialogs keep Tisty's colours.
+  it("keeps the page, the install dialog and the permission rows inside Tisty's own colours", async () => {
+    ipc.folder = "C:/plugins/tidy";
+    ipc.looked = {
+      kind: "card",
+      print: "p1",
+      id: "acme.tidy",
+      name: "Tidy Helper",
+      version: "1.0.0",
+      description: null,
+      provenance: "loose",
+      official: false,
+      required: [asking("tasks.read")],
+      optional: [],
+      withheld: [],
+      warnedAll: null,
+      warnedRequired: null,
+      linked: [],
+    } satisfies Looked;
+    await mount(listing([row()]));
+    const own = screen.getByTestId("plugins-own");
+    expect(own.classList.contains("tisty-own")).toBe(true);
+    expect(own.contains(document.querySelector('[data-plugin="acme.tidy"]'))).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Install Tidy Helper" });
+    expect(dialog.closest(".tisty-own")).toBe(own);
+    expect(dialog.querySelector("[data-permission]")?.closest(".tisty-own")).toBe(own);
   });
 
   it("says why a folder was refused", async () => {
@@ -398,6 +448,56 @@ describe("Settings > Plugins", () => {
       expect(tell).toHaveBeenCalledWith({
         card: "plugins",
         text: fill("pluginRestored", "Cerebro"),
+      }),
+    );
+  });
+});
+
+describe("Settings > Plugins, in the spoken language", () => {
+  const open: OpenPlugin = {
+    id: "acme.tidy",
+    name: "Tidy Helper",
+    granted: [],
+    contributes: { commands: [], views: [], bars: [], blocks: [] },
+    locales: { es: { name: "Ordenador" }, en: { name: "Tidy" } },
+  };
+
+  it("shows an open plugin under its name in the spoken language, then en", async () => {
+    adopt("es");
+    setOpen([open]);
+    await mount(listing([row()]));
+    expect(plugin("acme.tidy").getByText("Ordenador")).toBeTruthy();
+
+    await act(async () => adopt("en"));
+    expect(plugin("acme.tidy").getByText("Tidy")).toBeTruthy();
+    expect(plugin("acme.tidy").queryByText("Ordenador")).toBeNull();
+
+    await act(async () => adopt("fr"));
+    expect(plugin("acme.tidy").getByText("Tidy")).toBeTruthy();
+  });
+
+  it("keeps the record's name for a plugin that is not open", async () => {
+    adopt("es");
+    setOpen([{ ...open, id: "other.one" }]);
+    await mount(listing([row()]));
+
+    expect(plugin("acme.tidy").getByText("Tidy Helper")).toBeTruthy();
+    expect(plugin("acme.tidy").queryByText("Ordenador")).toBeNull();
+  });
+
+  it("asks before removing with the translated name", async () => {
+    adopt("es");
+    setOpen([open]);
+    const { tell } = await mount(listing([row()]));
+
+    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginRemove") }));
+
+    await waitFor(() => expect(called("plugin_remove")).toHaveLength(1));
+    expect(sure).toEqual([fill("pluginRemoveSure", "Ordenador")]);
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "plugins",
+        text: fill("pluginRemoved", "Ordenador"),
       }),
     );
   });

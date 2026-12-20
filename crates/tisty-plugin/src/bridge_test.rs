@@ -25,6 +25,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
+        linked: Vec::new(),
     }
 }
 
@@ -246,6 +247,7 @@ fn every_permission_below_critical_has_a_place() {
                 && *id != LOCKED
                 && !NOT_YET.contains(id)
                 && !IN_WINDOW.contains(id)
+                && !ELSEWHERE.contains(id)
         })
         .collect();
     assert!(missing.is_empty(), "left without a place: {missing:?}");
@@ -259,10 +261,41 @@ fn nothing_served_or_waiting_is_missing_from_the_table() {
         .map(|(_, method)| method.permission())
         .chain(NOT_YET.iter().copied())
         .chain(IN_WINDOW.iter().copied())
+        .chain(ELSEWHERE.iter().copied())
         .chain([LOCKED])
         .filter(|id| !known(id))
         .collect();
     assert!(unknown.is_empty(), "not in the table: {unknown:?}");
+}
+
+#[test]
+fn each_permission_has_one_place_only() {
+    let places: Vec<&str> = METHODS
+        .iter()
+        .map(|(_, method)| method.permission())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .chain(NOT_YET.iter().copied())
+        .chain(IN_WINDOW.iter().copied())
+        .chain(ELSEWHERE.iter().copied())
+        .chain([LOCKED])
+        .collect();
+    let mut twice: Vec<&str> = places
+        .iter()
+        .copied()
+        .filter(|id| places.iter().filter(|one| *one == id).count() > 1)
+        .collect();
+    twice.dedup();
+    assert!(twice.is_empty(), "in more than one place: {twice:?}");
+}
+
+#[test]
+fn events_and_guides_wait_no_longer() {
+    for id in ["events.hear", "mcp.guide"] {
+        assert!(ELSEWHERE.contains(&id), "{id}");
+        assert!(!NOT_YET.contains(&id), "{id}");
+    }
+    assert!(NOT_YET.contains(&"share.provider"));
 }
 
 #[test]
@@ -411,6 +444,91 @@ fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
         grant(LOCKED, Reach::Everything),
     ]);
     assert!(reaches(&with, "docs.read", held));
+}
+
+#[test]
+fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
+    let all = [
+        Method::TasksList,
+        Method::TasksGet,
+        Method::DocsList,
+        Method::DocsRead,
+        Method::LinksNetwork,
+        Method::LinksCard,
+        Method::StoreGet,
+        Method::StoreSet,
+        Method::StoreDelete,
+        Method::StoreKeys,
+        Method::WslList,
+    ];
+    for method in all {
+        let names: Vec<&str> = METHODS
+            .iter()
+            .filter(|(_, one)| *one == method)
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(names.len(), 1, "{method:?}");
+        assert_eq!(Method::named(names[0]), Some(method));
+    }
+    assert_eq!(METHODS.len(), all.len());
+}
+
+#[test]
+fn the_store_methods_ask_for_store_own_and_it_is_no_longer_waiting() {
+    for name in ["store.get", "store.set", "store.delete", "store.keys"] {
+        let method = Method::named(name).unwrap();
+        assert_eq!(method.permission(), "store.own", "{name}");
+    }
+    assert!(!NOT_YET.contains(&"store.own"));
+}
+
+#[test]
+fn a_plugin_holds_only_the_permissions_granted_to_it() {
+    let one = holding(vec![grant("store.own", Reach::Everything)]);
+
+    assert!(holds(&one, "store.own"));
+    assert!(!holds(&one, "docs.read"));
+    assert!(!holds(&holding(Vec::new()), "store.own"));
+}
+
+#[test]
+fn a_grant_above_what_its_provenance_allows_is_not_held() {
+    let one = holding(vec![
+        grant("store.own", Reach::Everything),
+        grant("sync.linked", Reach::Everything),
+        grant("not.a.permission", Reach::Everything),
+    ]);
+
+    assert!(holds(&one, "store.own"));
+    assert!(!holds(&one, "sync.linked"));
+    assert!(!holds(&one, "not.a.permission"));
+}
+
+#[test]
+fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
+    assert_eq!(Method::named("platform.wsl.list"), Some(Method::WslList));
+    assert!(METHODS.iter().any(|(name, _)| *name == "platform.wsl.list"));
+    assert_eq!(Method::WslList.permission(), "platform.wsl");
+}
+
+#[test]
+fn a_permission_is_held_when_granted_within_the_ceiling() {
+    let mut one = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    one.provenance = Provenance::Reviewed;
+    assert!(holds(&one, "platform.wsl"));
+}
+
+#[test]
+fn a_permission_not_granted_is_not_held() {
+    let one = holding(vec![grant("tasks.read", Reach::Everything)]);
+    assert!(!holds(&one, "platform.wsl"));
+    assert!(!holds(&holding(Vec::new()), "platform.wsl"));
+}
+
+#[test]
+fn a_permission_granted_above_the_ceiling_is_not_held() {
+    let one = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    assert!(!holds(&one, "platform.wsl"));
 }
 
 #[test]

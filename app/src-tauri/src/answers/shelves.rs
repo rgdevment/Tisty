@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use tisty_core::{List, Op, State};
 
-use crate::{Answer, Refusal, Session, folder_open, held, stop, tray};
+use crate::{Answer, Refusal, Session, folder_open, held, tray};
 use tisty_core::api::documents::places;
 use tisty_core::api::syncing::agents;
 
@@ -430,7 +430,7 @@ pub fn beside_folders(
     let keys: Vec<&str> = sitting.iter().map(|one| one.order.as_str()).collect();
     let (mine, fresh) = tisty_core::order::dealt(
         &keys,
-        stop(before.map(|at| sitting.iter().position(|one| one.id == at))),
+        before.and_then(|at| sitting.iter().position(|one| one.id == at)),
     );
     let mut ops: Vec<Op> = sitting
         .iter()

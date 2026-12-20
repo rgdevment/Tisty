@@ -42,6 +42,7 @@ export interface Card {
   withheld: Asked[];
   warnedAll: Warning | null;
   warnedRequired: Warning | null;
+  linked: string[];
 }
 
 export interface Refused {
