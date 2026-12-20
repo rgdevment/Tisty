@@ -3562,6 +3562,7 @@
   "gone": "Cela n'est plus là.",
   "invalid": "Tisty n'a pas compris cette demande.",
   "notOffered": "L'extension ne demande pas cette autorisation.",
+  "notAnUpdate": "Cette version n'est plus celle qui attend ; rouvrez Extensions.",
   "scopeGone": "La liste ou le dossier choisi n'existe plus. Choisissez-en un autre.",
   "scopeMissing": "Choisissez d'abord une liste ou un dossier.",
   "unwritable": "Tisty n'a pas pu l'écrire sur le disque.",

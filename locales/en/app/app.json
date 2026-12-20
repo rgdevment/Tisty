@@ -3563,6 +3563,7 @@
   "gone": "That is no longer here.",
   "invalid": "Tisty could not make sense of that request.",
   "notOffered": "The plugin does not ask for that permission.",
+  "notAnUpdate": "That version is no longer the one waiting; open Plugins again.",
   "scopeGone": "The list or folder chosen for it no longer exists. Choose another.",
   "scopeMissing": "Choose a list or folder for it first.",
   "unwritable": "Tisty could not write it to disk.",

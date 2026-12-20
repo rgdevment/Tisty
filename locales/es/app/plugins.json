@@ -168,5 +168,13 @@
   "pluginWriteAdopts": "Ya dice lo mismo que el documento, así que no cambia nada. Si aceptas, el complemento sabrá si el archivo cambia y podrá proponerte cambiarlo o eliminarlo.",
   "pluginWriteYesAdopts": "Dejar que se encargue",
   "pluginWriteCount": "Líneas que cambian: {{name}}.",
-  "pluginWriteEndingsToo": "También cambian los finales de línea de todo el archivo."
+  "pluginWriteEndingsToo": "También cambian los finales de línea de todo el archivo.",
+  "pluginTurnedOn": "{{name}} volvió a encenderse.",
+  "pluginPaused": "En pausa",
+  "pluginPausedWhy": "La versión {{name}} necesita algo que aún no permites.",
+  "pluginPausedLook": "Ver qué pide",
+  "pluginPausedTitle": "Lo que ahora pide {{name}}",
+  "pluginPausedStays": "Sigue cerrado hasta que lo permitas. Tus datos y lo que ya elegiste quedan como están.",
+  "pluginPausedAllow": "Permitir y actualizar",
+  "pluginPausedDone": "{{name}} está al día y volvió a abrirse."
 }

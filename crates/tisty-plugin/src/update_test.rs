@@ -467,3 +467,42 @@ fn an_update_of_a_plugin_with_nothing_approved_approves_nothing() {
 
     assert!(record.linked.is_empty());
 }
+
+#[test]
+fn an_update_keeps_the_list_or_folder_the_person_chose_for_a_grant() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let mut was = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    was.granted[1].within = Some("list-7".to_owned());
+
+    let record = ready(update(&was, &loose("1.1.0", &[&a, &b])));
+
+    assert_eq!(record.granted[0].within, None);
+    assert_eq!(record.granted[1].within.as_deref(), Some("list-7"));
+}
+
+#[test]
+fn an_optional_grant_that_turned_required_keeps_its_choice_and_takes_the_new_required() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let mut was = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    was.granted[1].within = Some("list-7".to_owned());
+    let now = perm("tasks.write", true);
+
+    let record = ready(update(&was, &loose("1.1.0", &[&a, &now])));
+
+    assert_eq!(record.granted[1].within.as_deref(), Some("list-7"));
+    assert!(record.granted[1].required);
+}
+
+#[test]
+fn a_grant_whose_reach_changed_does_not_inherit_the_old_choice() {
+    let narrow = r#"{"id":"docs.read","required":true,"folder":"A"}"#;
+    let other = r#"{"id":"docs.read","required":true,"folder":"B"}"#;
+    let mut was = installed(&loose("1.0.0", &[narrow]), Path::All);
+    was.granted[0].within = Some("folder-a".to_owned());
+
+    let paused = paused(update(&was, &loose("1.1.0", &[other])));
+
+    assert_eq!(ids(&paused.asks), ["docs.read"]);
+    assert_eq!(paused.asks[0].within, None);
+    assert!(paused.record.granted.is_empty());
+}
