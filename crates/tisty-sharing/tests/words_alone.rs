@@ -6,6 +6,7 @@ mod common;
 use common::{Home, a_picture};
 use tisty_core::Op;
 use tisty_core::model::DocId;
+use tisty_core::policy::{self, Policy, Share};
 use tisty_sharing::{Desk, StaysHere, Unshared, Words, words_alone};
 
 fn home() -> (tempfile::TempDir, Home) {
@@ -76,4 +77,25 @@ fn what_folio_would_not_take_does_not_leave_this_way_either() {
     let away = home.wrote("# Away\n", None);
     home.commit(Op::DocArchive { id: away });
     assert!(matches!(words(&home, away), Err(Unshared::Away)));
+}
+
+#[test]
+fn the_diary_and_ideas_never_leave_this_way_nor_what_the_person_keeps_here() {
+    let (_tmp, mut home) = home();
+    let book = home.wrote("---\ndiary: on\n---\n\n# Diario 2026\n", None);
+    let sheet = home.wrote("---\nview: notes\nbrainstorm: on\n---\n\n# Ideas\n", None);
+    let plain = home.wrote("# Trip\n", None);
+    assert!(matches!(words(&home, book), Err(Unshared::Diary)));
+    assert!(matches!(words(&home, sheet), Err(Unshared::Brainstorm)));
+    assert!(words(&home, plain).is_ok());
+
+    home.state.policies.kinds.insert(
+        policy::DOC.into(),
+        Policy {
+            share: Some(Share::Never),
+            ..Default::default()
+        },
+    );
+    assert!(matches!(words(&home, plain), Err(Unshared::KeptHere)));
+    assert!(matches!(words(&home, book), Err(Unshared::Diary)));
 }
