@@ -55,3 +55,8 @@ fn geminis_names_stay_gemini_beside_qwens() {
     assert_eq!(client_named("gemini-cli-mcp-client"), "Gemini CLI");
     assert_eq!(client_id("qwen-gemini"), None);
 }
+
+#[test]
+fn a_plugin_is_named_as_one_by_its_id() {
+    assert_eq!(client_named("plugin:claude-code"), "the plugin claude-code");
+}

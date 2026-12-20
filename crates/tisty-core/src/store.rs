@@ -285,6 +285,11 @@ impl Store {
         self
     }
 
+    /// Who the next events are written through, for a hand that changes between writes; gives back who it was.
+    pub fn speaks_through(&mut self, via: Option<String>) -> Option<String> {
+        std::mem::replace(&mut self.via, via)
+    }
+
     pub fn via(&self) -> Option<String> {
         self.via.clone()
     }

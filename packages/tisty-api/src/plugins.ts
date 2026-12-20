@@ -58,6 +58,32 @@ export interface ReadMethods {
   "docs.read": { args: { id: string }; value: DocRead };
 }
 
+export interface BlockSource {
+  readonly language: string;
+  readonly source: string;
+}
+
+// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
+export interface BlockMethods {
+  "block.read": { args: null; value: BlockSource };
+  "block.size": { args: { height: number }; value: null };
+  "block.open": { args: null; value: null };
+}
+
+// What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
+// it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
+export interface BlockWindowMethods {
+  "block.read": { args: null; value: BlockSource };
+  "block.write": { args: { source: string }; value: null };
+  "block.propose": { args: { source: string }; value: null };
+}
+
+// Tisty calls the block's window with it: `source` is what the fence says from then on.
+export interface BlockDecided {
+  readonly accepted: boolean;
+  readonly source: string;
+}
+
 // Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
 // On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
 // "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.

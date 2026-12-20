@@ -516,3 +516,78 @@ fn the_probe_plugin_of_the_end_to_end_checks_reads() {
     assert_eq!(read.contributes.blocks.len(), 1);
     assert!(read.theme.is_some());
 }
+
+#[test]
+fn the_probe_plugin_declares_a_window_for_its_block_and_may_write_to_it() {
+    let read = crate::manifest::read(include_bytes!(
+        "../../../app/e2e/plugins/probe/manifest.json"
+    ))
+    .unwrap();
+
+    assert_eq!(
+        read.contributes.blocks[0].window.as_deref(),
+        Some("window.html")
+    );
+    assert!(read.contributes.entries().contains("window.html"));
+    assert!(
+        read.permissions
+            .iter()
+            .any(|one| one.rule.id == "blocks.write" && !one.required)
+    );
+}
+
+fn block_with_window(window: &str) -> String {
+    format!(
+        r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","window":"{window}"}}]}}"#
+    )
+}
+
+#[test]
+fn a_block_window_is_an_html_entry_of_the_package() {
+    let got = read_all(&block_with_window("ui/window.html")).unwrap();
+
+    assert_eq!(got.blocks[0].window.as_deref(), Some("ui/window.html"));
+    assert_eq!(got.blocks[0].entry, "a.html");
+}
+
+#[test]
+fn a_block_window_that_is_not_a_safe_html_path_is_refused() {
+    for window in [
+        "",
+        "w",
+        "w.js",
+        "../w.html",
+        "/w.html",
+        ".w.html",
+        "a b.html",
+        "a//w.html",
+    ] {
+        bad_one(read_all(&block_with_window(window)), "blocks");
+    }
+}
+
+#[test]
+fn a_block_window_is_listed_among_the_entries_once() {
+    let got = read_all(&block_with_window("w.html")).unwrap();
+    assert_eq!(
+        got.entries().into_iter().collect::<Vec<_>>(),
+        ["a.html", "w.html"]
+    );
+
+    let shared = read_all(&block_with_window("a.html")).unwrap();
+    assert_eq!(shared.entries().into_iter().collect::<Vec<_>>(), ["a.html"]);
+}
+
+#[test]
+fn a_block_without_a_window_still_reads_and_writes_back_without_one() {
+    let got = read_all(&block("kanban-board")).unwrap();
+
+    assert_eq!(got.blocks[0].window, None);
+    let written = serde_json::to_string(&got).unwrap();
+    assert!(!written.contains("window"));
+    assert_eq!(serde_json::from_str::<Contributes>(&written).unwrap(), got);
+
+    let with = read_all(&block_with_window("w.html")).unwrap();
+    let written = serde_json::to_string(&with).unwrap();
+    assert_eq!(serde_json::from_str::<Contributes>(&written).unwrap(), with);
+}

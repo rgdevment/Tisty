@@ -39,6 +39,9 @@ const pluginNamed = (via: string): string | undefined => {
   return openPlugins().find((plugin) => plugin.id === id)?.name ?? id;
 };
 
+export const byPlugin = (via: string | undefined | null): boolean =>
+  !!via && pluginNamed(via) !== undefined;
+
 export const clientNamed = (via: string | undefined | null): string | undefined =>
   via ? pluginNamed(via) || clients[via] || via : undefined;
 

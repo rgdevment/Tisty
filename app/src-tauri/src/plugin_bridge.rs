@@ -304,7 +304,7 @@ fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
-fn kind_of(state: &State, kept: &Kept) -> Kind {
+pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     let diary = in_diary(state, kept);
     let class = match (diary, kept.brainstorm) {
         (true, _) => policy::DIARY,
