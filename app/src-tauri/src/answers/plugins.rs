@@ -63,6 +63,9 @@ pub struct Card {
     pub withheld: Vec<Asked>,
     pub warned_all: Option<Warning>,
     pub warned_required: Option<Warning>,
+    /// The files outside Tisty the manifest names for its `linked.*` permissions: shown before installing,
+    /// approved one by one only when the plugin first needs each.
+    pub linked: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -127,6 +130,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         | Refused::ContributionUnasked { .. }
         | Refused::TooManyContributions { .. }
         | Refused::BadContribution { .. }
+        | Refused::BadLocale { .. }
         | Refused::EntryMissing(_) => ("malformed", None),
         Refused::ArchiveUnreadable(_) => ("unreadable", None),
         Refused::ArchiveLink(_) | Refused::ArchiveTooBig(_) => ("tooMuch", None),
@@ -356,6 +360,7 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         withheld: admission.withheld().iter().map(asked).collect(),
         warned_all: warning(official, admission.offered().iter()),
         warned_required: warning(official, admission.required()),
+        linked: manifest.linked.clone(),
     }));
     *judged = Some(Judged {
         admission,

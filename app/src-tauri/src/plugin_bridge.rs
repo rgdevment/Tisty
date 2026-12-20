@@ -76,6 +76,8 @@ pub enum Refused {
     Invalid,
     Busy,
     Cancelled,
+    Full,
+    Failed,
 }
 
 impl Refused {
@@ -86,6 +88,8 @@ impl Refused {
             Self::Invalid => "invalid",
             Self::Busy => "busy",
             Self::Cancelled => "cancelled",
+            Self::Full => "full",
+            Self::Failed => "failed",
         }
         .to_owned()
     }
@@ -380,6 +384,7 @@ pub enum Planned {
     Doc(DocCard, String),
     Network(Drawn),
     Card(Sight, String),
+    Own(String, crate::plugin_own::Asked),
     Distros,
 }
 
@@ -503,6 +508,10 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
+        Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
+            let asked = crate::plugin_own::asked(record, method, args)?;
+            Ok(Planned::Own(record.id.clone(), asked))
+        }
         Method::WslList => match holds(record, method.permission()) {
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
@@ -568,6 +577,11 @@ fn finished(
                 brainsty::card_of(paths, &id, today, |one| !stopped() && sight.shows(one))
             });
             json(&card)
+        }
+        // Its file is read and written only here, after the state's snapshot was let go.
+        Planned::Own(id, asked) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            crate::plugin_own::answered(&paths.private(), &id, asked)
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
     }
