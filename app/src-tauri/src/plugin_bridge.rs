@@ -56,6 +56,14 @@ impl Approved {
         true
     }
 
+    // What the person changes in Settings holds for the next call, never only once Tisty opens again.
+    pub fn changed(&self, record: &Installed) {
+        let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(held) = open.get_mut(&record.id) {
+            *held = record.clone();
+        }
+    }
+
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -624,7 +632,9 @@ pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, 
     if !holds(record, Method::SyncStatus.permission()) {
         return Err(Refused::Denied);
     }
-    let mode = match session.keeping().chosen {
+    // Asked without a way to reach the cloud, so no carrier is built and no key is read with the session held.
+    let chosen = tisty_carrier::chosen_with(session.config.sync.as_ref(), None).chosen;
+    let mode = match chosen {
         tisty_carrier::Chosen::Folder => "folder",
         tisty_carrier::Chosen::Cloud => "cloud",
         tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => "off",

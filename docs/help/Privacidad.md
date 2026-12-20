@@ -100,7 +100,8 @@ La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como d
 
 Todavía no se pueden instalar complementos. Para los que vendrán, y para los propios de Tisty:
 
-- **Sin red.** Un complemento corre en un marco propio que solo carga sus propios archivos, con WebRTC bloqueado. Hoy ningún complemento puede enviar nada fuera de tu equipo.
+- **Solo los servidores que aprobaste.** Un complemento corre en un marco propio que solo carga sus propios archivos, con WebRTC bloqueado. Si apruebas su permiso de red, Tisty envía sus peticiones por él, siempre por `https` y solo a los servidores que nombró. Sin ese permiso no envía nada fuera de tu equipo, y si se lo quitas deja de enviar al momento.
+- **Cómo sincronizas.** Con su permiso, ve si este equipo sincroniza con una carpeta, con una nube o con nada, y cuándo fue la última vez. Nunca la carpeta, el proveedor ni la cuenta.
 - **Solo lo que aprobaste.** Lee las listas y carpetas que aprobaste, y nunca tu diario, salvo que apruebes el diario mismo.
 - **Compartir con un complemento.** Folio sigue siendo lo predeterminado. Un complemento puede ofrecer otra forma solo con sus permisos de compartir y de red aprobados, y solo si lo eliges. Entonces recibe el texto y el título del documento para sus propios servidores, según sus propios términos. Si no puede compartir, no se envía nada.
 - **Tus agentes leen sus guías.** Cuando un agente lo pide, `tisty mcp` lee la guía de cada complemento al que permitiste ofrecer una, desde este equipo, y la sirve solo mientras coincida con lo que aprobaste.

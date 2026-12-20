@@ -100,7 +100,8 @@ The **Agents** folder keeps your agents' rules, skills and memory as documents. 
 
 Installing plugins is not offered yet. For the ones to come, and for Tisty's own:
 
-- **No network.** A plugin runs in a frame of its own that loads only its own files, with WebRTC blocked. Today no plugin can send anything off your computer.
+- **Only the servers you approved.** A plugin runs in a frame of its own that loads only its own files, with WebRTC blocked. If you approve its network permission, Tisty sends its requests for it, always over `https` and only to the servers it named. Without that permission it sends nothing off your computer, and if you take it back it stops sending at once.
+- **How you sync.** With its permission, it sees whether this computer syncs with a folder, a cloud or nothing, and when it last did. Never the folder, the provider or the account.
 - **Only what you approved.** It reads the lists and folders you approved, and never your diary unless you approve the diary itself.
 - **Sharing through a plugin.** Folio stays the default. A plugin may offer another way only with its sharing and network permissions approved, and only if you choose it. It then gets the document's text and title for its own servers, under its own terms. If it cannot share, nothing is sent.
 - **Your agents read their guides.** When an agent asks, `tisty mcp` reads the guide of each plugin you allowed to offer one, from this computer, and serves it only while it matches what you approved.

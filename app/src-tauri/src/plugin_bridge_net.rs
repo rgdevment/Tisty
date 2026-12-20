@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::io::Read;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
@@ -21,6 +22,10 @@ const MOST_HEADERS: usize = 32;
 const LONGEST_HEADER: usize = 4096;
 // A character takes four bytes at most, so this never cuts what the body's own limit would keep.
 const MOST_READ: u64 = LONGEST_BODY as u64 * 4;
+
+// Far fewer than the bridge's places: servers that never answer must leave room for the calls that stay here.
+const MOST_SENDING: usize = 4;
+static SENDING: AtomicUsize = AtomicUsize::new(0);
 
 const VERBS: &[&str] = &["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"];
 
@@ -140,7 +145,27 @@ pub fn asked(record: &Installed, args: &Value) -> Result<Asked, Refused> {
     })
 }
 
+struct Place(&'static AtomicUsize);
+
+impl Place {
+    fn taken(of: &'static AtomicUsize) -> Result<Self, Refused> {
+        // Held from here on, so one too many gives its place back as it is refused.
+        let place = Self(of);
+        match of.fetch_add(1, Ordering::AcqRel) < MOST_SENDING {
+            true => Ok(place),
+            false => Err(Refused::Busy),
+        }
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 pub fn fetched(asked: Asked) -> Result<Answered, Refused> {
+    let _place = Place::taken(&SENDING)?;
     let hosts = asked.hosts.clone();
     let client = afar::client_kept_to(PATIENCE, move |to| within(&hosts, to))
         .map_err(|_| Refused::Failed)?;

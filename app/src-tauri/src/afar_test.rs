@@ -161,7 +161,7 @@ fn a_name_that_turns_local_after_being_checked_is_never_connected_to() {
     });
     let checked = lookup("rebind.test").unwrap();
     assert!(checked.iter().all(|one| public_address(*one)));
-    let client = client_looking_up(Duration::from_secs(5), lookup, |_| true).unwrap();
+    let client = client_looking_up(Duration::from_secs(5), lookup).unwrap();
     assert!(
         client
             .get(format!("http://rebind.test:{port}/"))
@@ -176,7 +176,7 @@ fn a_name_answering_a_public_and_a_local_address_is_never_connected_to() {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let lookup: Arc<Lookup> = Arc::new(|_| Ok(ips(&["1.1.1.1", "127.0.0.1"])));
-    let client = client_looking_up(Duration::from_secs(5), lookup, |_| true).unwrap();
+    let client = client_looking_up(Duration::from_secs(5), lookup).unwrap();
     assert!(
         client
             .get(format!("http://rebind.test:{port}/"))

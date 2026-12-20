@@ -1788,3 +1788,28 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
         Ok(json!({"mode": "cloud", "last": at.to_string()}))
     );
 }
+
+#[test]
+fn a_permission_turned_off_holds_for_the_next_call_and_a_closed_plugin_is_not_opened_by_it() {
+    let hosts = Reach::Hosts(vec!["api.example.com".to_owned()]);
+    let mut record = holding(vec![grant("network", hosts)]);
+    record.provenance = Provenance::Reviewed;
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let state = State::default();
+    let ask = || {
+        let held = approved.record(&record.id).unwrap();
+        let args = json!({"url": "https://api.example.com/"});
+        plan(&state, &held, Method::NetworkFetch, &args).map(|_| ())
+    };
+    assert_eq!(ask(), Ok(()));
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.changed(&off);
+    assert_eq!(ask(), Err(Refused::Denied));
+
+    approved.close(&record.id);
+    approved.changed(&record);
+    assert!(approved.record(&record.id).is_none());
+}

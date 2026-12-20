@@ -13,6 +13,7 @@ use tisty_plugin::trust::{Provenance, Roots};
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
+use crate::plugin_bridge::Approved;
 use crate::{Answer, Refusal, Session, elsewhere, held};
 
 const MOST_FILES: usize = 2_000;
@@ -618,9 +619,20 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
 }
 
 #[tauri::command]
-pub fn plugin_remove(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
+pub fn plugin_remove(
+    id: String,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, Approved>,
+) -> Answer<()> {
+    use tauri::Manager;
     let cache = held(&session).paths.cache().to_path_buf();
     let record = record_of(&cache, &id)?;
+    // First of all, so a frame still drawn asks for nothing more, whatever becomes of its files.
+    approved.close(&record.id);
+    if let Some(live) = app.try_state::<crate::plugin_frame::Live>() {
+        live.close(&record.id);
+    }
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
     std::fs::remove_file(records_at(&cache).join(format!("{}.json", record.id)))
         .map_err(|_| Refusal::of("unwritable"))
@@ -634,6 +646,7 @@ pub fn plugin_grant(
     warning_read: bool,
     within: Option<String>,
     session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, Approved>,
 ) -> Answer<()> {
     let now = held(&session);
     let cache = now.paths.cache().to_path_buf();
@@ -666,7 +679,9 @@ pub fn plugin_grant(
         records_at(&cache).join(format!("{}.json", changed.id)),
         serde_json::to_vec_pretty(&changed).map_err(|_| Refusal::of("unwritable"))?,
     )
-    .map_err(|_| Refusal::of("unwritable"))
+    .map_err(|_| Refusal::of("unwritable"))?;
+    approved.changed(&changed);
+    Ok(())
 }
 
 #[derive(Serialize)]

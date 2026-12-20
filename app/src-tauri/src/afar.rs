@@ -102,30 +102,39 @@ impl reqwest::dns::Resolve for Pinned {
 /// for those, before asking and on each redirect. No proxy: one would look the name up itself,
 /// past the check, and a proxy on this network is refused by the resolver anyway.
 pub fn client(patience: Duration) -> reqwest::Result<reqwest::blocking::Client> {
-    client_looking_up(patience, Arc::new(looked_up), |_| true)
+    client_looking_up(patience, Arc::new(looked_up))
 }
 
-/// As [`client`], but a redirect is followed only to where `lets` says yes as well.
+/// As [`client`], but a redirect is followed only to where `lets` says yes as well, and is never told the address it
+/// came from, which may carry a key.
 #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
 pub fn client_kept_to(
     patience: Duration,
     lets: impl Fn(&reqwest::Url) -> bool + Send + Sync + 'static,
 ) -> reqwest::Result<reqwest::blocking::Client> {
-    client_looking_up(patience, Arc::new(looked_up), lets)
+    building(patience, Arc::new(looked_up), lets)
+        .referer(false)
+        .build()
 }
 
 fn client_looking_up(
     patience: Duration,
     lookup: Arc<Lookup>,
-    lets: impl Fn(&reqwest::Url) -> bool + Send + Sync + 'static,
 ) -> reqwest::Result<reqwest::blocking::Client> {
+    building(patience, lookup, |_| true).build()
+}
+
+fn building(
+    patience: Duration,
+    lookup: Arc<Lookup>,
+    lets: impl Fn(&reqwest::Url) -> bool + Send + Sync + 'static,
+) -> reqwest::blocking::ClientBuilder {
     reqwest::blocking::Client::builder()
         .timeout(patience)
         .redirect(redirects(lets))
         .no_proxy()
         .dns_resolver(Arc::new(Pinned { lookup }))
         .user_agent(concat!("tisty/", env!("CARGO_PKG_VERSION")))
-        .build()
 }
 
 pub fn follows(hops: usize, to: &reqwest::Url) -> bool {

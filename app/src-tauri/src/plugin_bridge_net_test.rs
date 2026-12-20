@@ -219,3 +219,15 @@ fn an_answer_past_the_limit_comes_cut() {
     assert_eq!(said["body"]["cut"], true);
     assert_eq!(said["body"]["text"].as_str().unwrap().len(), LONGEST_BODY);
 }
+
+#[test]
+fn only_so_many_requests_are_in_flight_and_each_gives_its_place_back() {
+    static ROOM: AtomicUsize = AtomicUsize::new(0);
+    let held: Vec<Place> = (0..MOST_SENDING)
+        .map(|_| Place::taken(&ROOM).unwrap())
+        .collect();
+    assert_eq!(Place::taken(&ROOM).err(), Some(Refused::Busy));
+    drop(held);
+    assert!(Place::taken(&ROOM).is_ok());
+    const { assert!(MOST_SENDING * 2 <= super::super::MOST_RUNNING) };
+}
