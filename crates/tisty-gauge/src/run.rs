@@ -26,17 +26,23 @@ pub fn at(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result<Vec<Measu
     let mut desk = ledger(&sown.paths)?;
     out.extend(commands::snapshots(&mut desk, sown, rounds, tag)?);
     out.extend(commands::completing(&mut desk, sown, rounds, tag)?);
-    out.push(commands::writing(
+    out.extend(commands::writing(
         &mut desk,
         &sown.big_doc,
         rounds,
         &format!("save a large page {tag}"),
     )?);
-    out.push(commands::writing(
+    out.extend(commands::writing(
         &mut desk,
         &sown.small_doc,
         rounds,
         &format!("save a short page {tag}"),
+    )?);
+    out.extend(commands::writing_a_quarter(
+        &mut desk,
+        &sown.big_doc,
+        rounds,
+        &format!("save a quarter of the large page {tag}"),
     )?);
     out.extend(commands::returning(&mut desk, sown, rounds, tag)?);
     drop(desk);
@@ -71,10 +77,22 @@ pub fn synced(root: &Path, sown: &Sown, rounds: usize) -> tisty_core::Result<Vec
     Ok(out)
 }
 
+const IN_MEMORY: &str = "/dev/shm";
+
+/// In memory where there is such a folder: a runner's disk stalls for seconds at a time, and a
+/// fsync that takes 16 ms in place of 0.3 says nothing of the code. What the code asks of the disk
+/// is held as a count of flushes instead.
+fn room() -> std::io::Result<tempfile::TempDir> {
+    match Path::new(IN_MEMORY).is_dir() {
+        true => tempfile::tempdir_in(IN_MEMORY),
+        false => tempfile::tempdir(),
+    }
+}
+
 pub fn synthetic(asked: Asked) -> tisty_core::Result<Vec<Measured>> {
     let today = jiff::ZonedDateTime::now().date();
-    let small_room = tempfile::tempdir()?;
-    let large_room = tempfile::tempdir()?;
+    let small_room = room()?;
+    let large_room = room()?;
     let small = sow(small_room.path(), &Sowing::of(asked.small), today)?;
     let large = sow(large_room.path(), &Sowing::of(asked.large), today)?;
     let (few, many) = (
@@ -102,11 +120,11 @@ pub fn synthetic(asked: Asked) -> tisty_core::Result<Vec<Measured>> {
     .filter_map(|what| scaled(what))
     .collect();
     out.extend(ratios);
-    if let (Some(large_page), Some(short_page)) = (
+    if let (Some(large_page), Some(quarter)) = (
         named(&out, &format!("save a large page {many}")),
-        named(&out, &format!("save a short page {many}")),
+        named(&out, &format!("save a quarter of the large page {many}")),
     ) {
-        let page = ratio("save a page: 200 KB over 2 KB", large_page, short_page);
+        let page = ratio("save a page: 200 KB over its quarter", large_page, quarter);
         out.push(page);
     }
     if asked.sync {

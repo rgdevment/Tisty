@@ -1,13 +1,17 @@
 pub mod api;
+pub mod approved;
 pub mod archive;
 pub mod bridge;
 pub mod bundled;
 pub mod contributes;
 pub mod directory;
+pub mod documents;
 pub mod guide;
 pub mod health;
 pub mod install;
+pub mod locale;
 pub mod manifest;
+pub mod own;
 pub mod package;
 pub mod permission;
 pub mod record;
@@ -30,7 +34,14 @@ use crate::permission::Class;
 use crate::trust::{Provenance, Roots, SealFault};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
-pub const RESERVED_IDS: &[&str] = &["tisty", "agentes", "cerebro"];
+pub const RESERVED_IDS: &[&str] = &[
+    "tisty",
+    "agentes",
+    "cerebro",
+    "diario",
+    "ideas",
+    "diagramas",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
@@ -137,6 +148,8 @@ pub enum Refusal {
     GuideUnasked,
     #[error("{file} cannot be a guide: {why}")]
     BadGuide { file: String, why: &'static str },
+    #[error("{file} cannot be read as the plugin's words: {why}")]
+    BadLocale { file: String, why: &'static str },
     #[error("the plugin adds {kind} and does not ask for {permission}")]
     ContributionUnasked {
         kind: &'static str,
@@ -160,6 +173,7 @@ pub struct Admission {
     provenance: Provenance,
     print: String,
     guides: BTreeMap<String, String>,
+    locales: locale::Locales,
     offered: Vec<Permission>,
     withheld: Vec<Permission>,
 }
@@ -179,6 +193,10 @@ impl Admission {
 
     pub fn guides(&self) -> &BTreeMap<String, String> {
         &self.guides
+    }
+
+    pub fn locales(&self) -> &locale::Locales {
+        &self.locales
     }
 
     pub fn offered(&self) -> &[Permission] {
@@ -213,6 +231,7 @@ pub fn admit(
         return Err(Refusal::ReservedId(manifest.id));
     }
     let guides = guides(&manifest, package)?;
+    let locales = locale::read(&manifest, package)?;
     if let Some(missing) = manifest
         .contributes
         .entries()
@@ -241,6 +260,7 @@ pub fn admit(
         provenance,
         print: package.print(),
         guides,
+        locales,
         offered,
         withheld,
     })

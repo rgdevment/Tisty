@@ -42,6 +42,16 @@ export interface Card {
   withheld: Asked[];
   warnedAll: Warning | null;
   warnedRequired: Warning | null;
+  linked: string[];
+  documents: DocumentType[];
+}
+
+/** A type of document the plugin declares, and what it holds agents to in documents with its mark. */
+export interface DocumentType {
+  kind: string;
+  madeBy: "person" | "agents" | "plugin";
+  agents: "write" | "add" | "nothing";
+  attach: boolean;
 }
 
 export interface Refused {
@@ -52,7 +62,7 @@ export interface Refused {
 
 export type Looked = Card | Refused;
 
-export type Standing = "ready" | "off" | "disabled";
+export type Standing = "ready" | "off" | "safe" | "disabled";
 
 export interface Row {
   id: string;
@@ -63,12 +73,15 @@ export interface Row {
   standing: Standing;
   why: string | null;
   failed: boolean;
+  stopped: boolean;
   granted: Asked[];
   off: Asked[];
 }
 
 export interface Listed {
   community: boolean;
+  // Two starts in a row failed and community plugins wait, with the name of the one then loading when it is known.
+  safe: { suspect: string | null } | null;
   plugins: Row[];
 }
 
@@ -97,6 +110,24 @@ export const pluginsListed = (): Promise<Listed> => invoke("plugins_listed");
 
 export const pluginRemove = (id: string): Promise<void> => invoke("plugin_remove", { id });
 
+/** A plugin closed because its new version needs permissions the person never approved. */
+export interface PausedUpdate {
+  id: string;
+  version: string;
+  print: string;
+  asks: Asked[];
+}
+
+export const pluginsPaused = (): Promise<PausedUpdate[]> => invoke("plugins_paused");
+
+export const pluginUpdateApprove = (
+  id: string,
+  print: string,
+  within: Record<string, string>,
+): Promise<void> => invoke("plugin_update_approve", { id, print, within });
+
+export const pluginTurnOn = (id: string): Promise<void> => invoke("plugin_turn_on", { id });
+
 export const pluginGrant = (
   id: string,
   permission: string,
@@ -106,7 +137,9 @@ export const pluginGrant = (
 ): Promise<void> =>
   invoke("plugin_grant", { id, permission, on, warningRead, within: within ?? null });
 
-export const pluginsCommunity = (on: boolean): Promise<void> => invoke("plugins_community", { on });
+/** Turns the community plugins on or off; turned off, it answers with the ones that were open and stopped. */
+export const pluginsCommunity = (on: boolean): Promise<readonly string[]> =>
+  invoke("plugins_community", { on });
 
 export const pluginPlaces = (): Promise<Places> => invoke("plugin_places");
 
@@ -138,3 +171,12 @@ export const directoryRefresh = (): Promise<Shelf> => invoke("directory_refresh"
 
 export const directoryInstall = (id: string): Promise<Looked> =>
   invoke("directory_install", { id });
+
+export interface Away {
+  id: string;
+  name: string;
+}
+
+export const pluginsAway = (): Promise<Away[]> => invoke("plugins_away");
+
+export const pluginRestore = (id: string): Promise<void> => invoke("plugin_restore", { id });

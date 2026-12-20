@@ -1,0 +1,63 @@
+import type { Backup, Said } from "./linkedFiles";
+
+// What a plugin may read of the files outside Tisty the person approved on this computer, named from their base.
+export interface LinkedFile {
+  readonly path: string;
+  readonly size: number;
+}
+
+export interface LinkedList {
+  readonly files: LinkedFile[];
+  readonly crowded: boolean;
+}
+
+export interface LinkedText {
+  readonly path: string;
+  readonly text: string;
+}
+
+// Where a file stands against what Tisty last wrote there for the plugin. A file it never wrote is
+// "unwritten", whether or not there is one on disk.
+export type LinkedSaid =
+  | { state: "unwritten" }
+  | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
+
+export interface LinkedBackup extends Backup {
+  readonly when?: string;
+}
+
+export interface LinkedStatus {
+  readonly path: string;
+  readonly doc: string | null;
+  readonly said: LinkedSaid;
+  readonly kept: readonly LinkedBackup[];
+}
+
+// The names the plugin may use from now on, each as its manifest gives it.
+export interface LinkedApproved {
+  readonly approved: readonly string[];
+}
+
+// "written" also when a file the plugin wrote already says so; "declined" when the person said no.
+export interface LinkedProposed {
+  readonly answer: "written" | "declined";
+}
+
+export interface LinkedMethods {
+  // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
+  // Only right after they pressed something while its view is open, or while one of its commands runs, and
+  // "denied" otherwise. A no stands until Tisty opens again.
+  "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
+  // Asks the person to write a document's words into that file, or to take away a file the plugin wrote. Tisty
+  // works out the bytes and shows what changes; the plugin learns only how it ended. Refused as "unfit" when
+  // the document may not go there or something is wrong with the file there, without saying what. It asks under
+  // the same conditions as "linked.ask", and after three noes in a row it stops until Tisty opens again.
+  "linked.propose": {
+    args: { path: string; doc: string } | { path: string; remove: true };
+    value: LinkedProposed;
+  };
+  "linked.list": { args: Record<string, never>; value: LinkedList };
+  "linked.read": { args: { path: string }; value: LinkedText };
+  // Every file the plugin wrote, or the one it names.
+  "linked.status": { args: { path?: string }; value: LinkedStatus[] };
+}

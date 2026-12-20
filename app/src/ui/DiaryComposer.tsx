@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { diaryStick, diaryWrite, type Today } from "../diary";
+import { diaryStick, diaryWrite, IDEA_AT_MOST, type Today } from "../diary";
 import { fill, t } from "../locales";
-import { IDEA_AT_MOST } from "../notes";
 import Glyph from "./Glyph";
 import { modKey } from "./macKeys";
 

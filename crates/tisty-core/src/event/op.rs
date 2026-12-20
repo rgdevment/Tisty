@@ -8,6 +8,18 @@ use crate::model::{
     Repeat, StepId, Tag, TaskId,
 };
 
+// A known op that fails to parse refuses the whole store, so marks said in an unknown way are marks not said.
+fn marks_said<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<String>>, D::Error> {
+    let said = serde_json::Value::deserialize(d)?;
+    Ok(said.as_array().map(|marks| {
+        marks
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    }))
+}
+
 mod null_clears {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -27,105 +39,6 @@ mod null_clears {
         Option::deserialize(d).map(Some)
     }
 }
-
-/// Every name `Op` serialises to. A reader uses it to tell an operation it has never heard of
-/// from one it knows that arrived corrupt.
-pub const KNOWN_OPS: &[&str] = &[
-    "task.add",
-    "task.update",
-    "task.done",
-    "task.reopen",
-    "task.drop",
-    "task.delete",
-    "task.hide",
-    "task.show",
-    "task.move",
-    "task.describe",
-    "task.log",
-    "task.log.edit",
-    "task.resolve",
-    "task.unresolve",
-    "task.reopen.ask",
-    "task.reopen.unask",
-    "task.owner",
-    "task.owner.ask",
-    "task.owner.unask",
-    "task.step.add",
-    "task.step.done",
-    "task.step.said",
-    "task.step.unsaid",
-    "task.step.undone",
-    "task.step.text",
-    "task.step.remove",
-    "task.paged",
-    "task.step.reorder",
-    "task.step.drop",
-    "task.step.undrop",
-    "task.record",
-    "task.record.stage",
-    "task.mark",
-    "list.add",
-    "list.rename",
-    "list.look",
-    "list.archive",
-    "list.unarchive",
-    "list.delete",
-    "folder.add",
-    "folder.rename",
-    "folder.look",
-    "folder.move",
-    "folder.delete",
-    "folder.archive",
-    "folder.unarchive",
-    "folder.guard",
-    "doc.add",
-    "doc.move",
-    "doc.said",
-    "doc.delete",
-    "doc.archive",
-    "doc.unarchive",
-    "doc.trash",
-    "doc.restore",
-    "doc.purge",
-    "doc.flag",
-    "doc.unflag",
-    "doc.compacted",
-    "doc.uncompacted",
-    "doc.lock",
-    "doc.unlock",
-    "doc.signed",
-    "device.join",
-    "device.remove",
-    "device.host",
-    "device.key",
-    "device.rotate",
-    "device.named",
-    "person.signed",
-    "attach.kept",
-    "attach.let_go",
-    "attach.retire",
-    "stores.joined",
-    "device.release",
-    "cloud.sealed",
-    "share.key",
-    "share.root",
-    "share.certified",
-    "share.revoked",
-    "doc.tongue",
-    "sharing.kept",
-    "sharing.forgotten",
-    "doc.idea.flag",
-    "doc.idea.unflag",
-    "diary.agents",
-    "doc.policy",
-    "relay.pass",
-    "relay.show",
-    "doc.gist",
-    "doc.proposal",
-    "agent.draft",
-];
-
-pub const RETIRED_OPS: &[&str] = &["share.doc", "share.version", "share.stop"];
 
 // What a person's computers need to keep managing a share; its keys travel as safe as the rest of the log (52 and 88).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -366,6 +279,8 @@ pub enum Op {
     DiaryAgents { open: bool },
     #[serde(rename = "doc.policy")]
     DocPolicy(crate::policy::Declared),
+    #[serde(rename = "doc.ask")]
+    DocAsk(crate::policy::asks::Asking),
     /// The person takes a task out of Pick up until an agent writes on it again. `seen` is when
     /// the agent last wrote on it as the row showed, so another computer's clock cannot move it.
     #[serde(rename = "relay.pass")]
@@ -562,6 +477,7 @@ impl Op {
                 | Op::FolderGuard { .. }
                 | Op::DiaryAgents { .. }
                 | Op::DocPolicy { .. }
+                | Op::DocAsk { .. }
                 | Op::RelayPass { .. }
                 | Op::RelayShow { .. }
                 | Op::Signed { .. }
@@ -619,6 +535,7 @@ impl Op {
                 | Op::DocPurge { .. }
                 | Op::DiaryAgents { .. }
                 | Op::DocPolicy { .. }
+                | Op::DocAsk { .. }
                 | Op::RelayPass { .. }
                 | Op::RelayShow { .. }
                 | Op::TaskPaged { .. }
@@ -723,6 +640,7 @@ impl Op {
             | Op::ShareRevoked { .. }
             | Op::DiaryAgents { .. }
             | Op::DocPolicy { .. }
+            | Op::DocAsk { .. }
             | Op::RelayPass { .. }
             | Op::AgentDraft { .. }
             | Op::RelayShow { .. } => self,
@@ -909,6 +827,7 @@ impl Op {
             | Op::ShareRevoked { .. }
             | Op::DiaryAgents { .. }
             | Op::DocPolicy { .. }
+            | Op::DocAsk { .. }
             | Op::RelayPass { .. }
             | Op::AgentDraft { .. }
             | Op::RelayShow { .. } => None,
@@ -1343,6 +1262,13 @@ pub struct Said {
     // Kept once said, like a sheet: a build that never read it must not open a diary to agents.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub diary: bool,
+    /// The marks of plugins' types, said even when there are none; absent from a build that never read them.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "marks_said"
+    )]
+    pub kinds: Option<Vec<String>>,
     // Only the person's hand says it, never a body read back from disk; an assistant saying it is not believed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub agreed: bool,
@@ -1378,6 +1304,7 @@ impl Said {
             key: Some(crate::tongues::key_of(body)),
             brainstorm: tisty_markdown::front::brainstorm(body),
             diary: tisty_markdown::front::diary(body),
+            kinds: cfg!(tisty_flag = "plugins").then(|| tisty_markdown::front::kinds(body)),
             agreed: false,
             knows_computers: card.is_some(),
             with_task: Some(crate::task_docs::with_task_in(body)),
@@ -1401,6 +1328,15 @@ impl Said {
         self
     }
 
+    // The same body read back carries no news in the marks the log kept for it against an assistant.
+    fn marks_news(&self, now: &[String], kept: &crate::model::Kept) -> bool {
+        let again = self.print.is_some() && self.print == kept.print;
+        match &kept.kinds {
+            Some(was) => was != now && !(again && now.iter().all(|one| was.contains(one))),
+            None => true,
+        }
+    }
+
     pub fn news_for(&self, kept: &crate::model::Kept) -> bool {
         kept.title.as_deref() != Some(self.title.as_str())
             || kept.bytes != self.bytes
@@ -1410,6 +1346,10 @@ impl Said {
             || (self.print.is_some() && self.print != kept.print)
             || (self.brainstorm && !kept.brainstorm)
             || (self.diary && !kept.diary)
+            || self
+                .kinds
+                .as_ref()
+                .is_some_and(|now| self.marks_news(now, kept))
             || (self.agreed && self.print.is_some() && self.print != kept.agreed)
             || (self.agreed && self.knows_computers && !kept.agreed_knowing)
             || self

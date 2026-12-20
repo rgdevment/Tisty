@@ -1,6 +1,12 @@
 import { useState } from "react";
-import { type Card, type Places, pluginInstall, type Way } from "../api/pluginKeeping";
-import { fill, t } from "../locales";
+import {
+  type Card,
+  type DocumentType,
+  type Places,
+  pluginInstall,
+  type Way,
+} from "../api/pluginKeeping";
+import { fill, t, type Word } from "../locales";
 import { FROM_WORD, firstPick, kept, placed, taken, troubleOf, warnedOn } from "../plugins/keeping";
 import Modal from "./Modal";
 import PluginAsked, { PluginWarned } from "./PluginAsked";
@@ -23,6 +29,19 @@ const picksOf = (card: Card, places: Places | null): Record<string, string> =>
       return pick ? [[one.key, pick]] : [];
     }),
   );
+
+const AGENTS_IN: Record<DocumentType["agents"], Word> = {
+  write: "pluginDocWrite",
+  add: "pluginDocAdd",
+  nothing: "pluginDocNothing",
+};
+
+const limitsOf = (one: DocumentType): Word[] => [
+  AGENTS_IN[one.agents],
+  ...(one.attach || one.agents === "nothing" ? [] : (["pluginDocNoFiles"] as const)),
+  ...(one.madeBy === "person" ? (["pluginDocByYou"] as const) : []),
+  ...(one.madeBy === "plugin" ? (["pluginDocByPlugin"] as const) : []),
+];
 
 export default function PluginInstall({ card, places, onClose, onInstalled }: Props) {
   const [way, setWay] = useState<Way>("required");
@@ -122,6 +141,35 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
               <PluginAsked key={one.key} asked={one} />
             ))}
           </ul>
+        </>
+      )}
+
+      {card.linked.length > 0 && (
+        <>
+          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginLinked")}</h3>
+          <ul data-linked>
+            {card.linked.map((one) => (
+              <li key={one} className="break-all font-mono text-[11.5px] leading-relaxed">
+                {one}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11.5px] text-faint">{t("pluginLinkedAsked")}</p>
+        </>
+      )}
+
+      {card.documents.length > 0 && (
+        <>
+          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginDocuments")}</h3>
+          <ul data-documents>
+            {card.documents.map((one) => (
+              <li key={one.kind} className="py-1 text-[13px] leading-relaxed">
+                <span className="break-all font-mono text-[11.5px]">{one.kind}</span>
+                <span className="block">{limitsOf(one).map(t).join(" ")}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11.5px] text-faint">{t("pluginDocumentsWhy")}</p>
         </>
       )}
 

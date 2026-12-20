@@ -117,7 +117,16 @@ export const WRITABLE = `.page > :is(${WRITTEN})`;
 export const elementOf = (node: Node | null | undefined) =>
   node?.nodeType === Node.ELEMENT_NODE ? (node as Element) : node?.parentElement;
 
+// Under `content-visibility: auto` a block just drawn has no layout until it is painted, and Chromium, with no end told,
+// drops a composition begun in an empty line of it. The core's next drawing of the block takes this away.
+const lineLaidOut = (node: Node) => {
+  if (node.nodeType !== Node.ELEMENT_NODE || node.textContent) return;
+  const top = elementOf(node)?.closest<HTMLElement>(".page > *");
+  if (top) top.style.contentVisibility = "visible";
+};
+
 export const caretLaidOn = (page: Document, node: Node, offset: number) => {
+  lineLaidOut(node);
   elementOf(node)?.getBoundingClientRect();
   page.getSelection()?.collapse(node, offset);
 };

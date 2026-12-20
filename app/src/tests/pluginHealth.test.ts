@@ -9,7 +9,16 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
 import { type Bridge, BridgeRefusal } from "../plugins/bridge";
-import { counted, failed, faultOf, held, PING_METHOD, watched, worked } from "../plugins/health";
+import {
+  counted,
+  failed,
+  faultOf,
+  held,
+  PING_METHOD,
+  reopened,
+  watched,
+  worked,
+} from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
 
 const plugin = (id: string): OpenPlugin => ({
@@ -88,6 +97,39 @@ describe("failed", () => {
 
     await expect(failed("kanban-board", "flooded")).resolves.toBeUndefined();
     expect(openPlugins()).toHaveLength(2);
+  });
+});
+
+describe("reopened", () => {
+  it("asks for the list again, stops the frames of a plugin that left it and keeps the others", async () => {
+    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("calendar-view")]);
+    const [gone, goneToo, stays] = [vi.fn(), vi.fn(), vi.fn()];
+    const letGo = [
+      held("kanban-board", gone),
+      held("kanban-board", goneToo),
+      held("calendar-view", stays),
+    ];
+
+    await reopened();
+
+    expect(pluginsOpen).toHaveBeenCalled();
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(goneToo).toHaveBeenCalledTimes(1);
+    expect(stays).not.toHaveBeenCalled();
+    expect(openPlugins().map((one) => one.id)).toEqual(["calendar-view"]);
+    for (const done of letGo) done();
+  });
+
+  it("stops nothing when every plugin with a frame is still listed", async () => {
+    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("kanban-board"), plugin("calendar-view")]);
+    const stop = vi.fn();
+    const letGo = held("kanban-board", stop);
+
+    await reopened();
+
+    expect(stop).not.toHaveBeenCalled();
+    expect(openPlugins()).toHaveLength(2);
+    letGo();
   });
 });
 

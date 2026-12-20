@@ -116,7 +116,7 @@ pub fn shelf(
     }
 }
 
-// What was kept is checked again on every read, against the issue last seen: the cache is a file anyone on this computer can change.
+// What was kept is checked again on every read, against the issue last seen: it is a file anyone on this computer can change.
 pub fn cached(cache: &Path) -> Option<Directory> {
     let bytes = std::fs::read(cache.join(CACHED)).ok()?;
     opened(&bytes, DIRECTORY_ROOT, &[], kept_issued(cache)).ok()
@@ -146,7 +146,7 @@ pub async fn directory_open(
         let now = held(&session);
         (
             now.config.plugins_community.unwrap_or(false),
-            now.paths.cache().to_path_buf(),
+            now.paths.plugins(),
         )
     };
     if DIRECTORY_ROOT.is_empty() {
@@ -216,7 +216,7 @@ pub async fn directory_refresh(
         (
             now.config.plugins_community.unwrap_or(false),
             now.config.plugins_directory.clone(),
-            now.paths.cache().to_path_buf(),
+            now.paths.plugins(),
         )
     };
     if DIRECTORY_ROOT.is_empty() {
@@ -273,7 +273,7 @@ pub async fn directory_install(
         let now = held(&session);
         (
             now.config.plugins_community.unwrap_or(false),
-            now.paths.cache().to_path_buf(),
+            now.paths.plugins(),
         )
     };
     if !community && !RESERVED_IDS.contains(&id.as_str()) {

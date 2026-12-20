@@ -16,6 +16,8 @@ use crate::viewing::Stirred;
 pub(crate) enum ToWindow {
     Bringing(Bringing),
     Brought(Option<tisty_session::round::Stuck>),
+    #[cfg(tisty_flag = "plugins")]
+    BlockWritten(crate::viewing::plugin_window::BlockWritten),
     Calendar,
     Carried(&'static str),
     Carrying(Afoot),
@@ -67,6 +69,8 @@ impl ToWindow {
         match self {
             Self::Bringing(_) => "bringing",
             Self::Brought(_) => "brought",
+            #[cfg(tisty_flag = "plugins")]
+            Self::BlockWritten(_) => "blockWritten",
             Self::Calendar => "calendar",
             Self::Carried(_) => "carried",
             Self::Carrying(_) => "carrying",

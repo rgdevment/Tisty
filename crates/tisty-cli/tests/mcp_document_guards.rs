@@ -1028,3 +1028,90 @@ fn a_section_patch_that_opens_with_a_new_title_says_the_heading_was_renamed() {
     assert_eq!(kept(&done)["section"]["title"], "Sumario", "{done}");
     assert_eq!(kept(&done)["section"]["was"], "Resumen", "{done}");
 }
+
+// Read past the door: a document that took a mark in is out of an agent's sight.
+fn on_disk(served: &Served, file: &str) -> String {
+    tisty_core::docs::read(&served.home.path().join("data").join("docs"), file).unwrap()
+}
+
+const MARKS: [(&str, &str); 3] = [
+    ("diary: on", "only the person starts one"),
+    ("brainstorm: on", "into an Ideas sheet"),
+    ("agent: claude/rule/CLAUDE.md", "only the person makes"),
+];
+
+#[test]
+fn text_added_never_brings_in_a_mark_by_closing_front_matter_left_open() {
+    let served = Served::new();
+    for (mark, why) in MARKS {
+        let open = format!("---\n{mark}\n\n# Acta\n\nuno\n");
+        for under in [None, Some("Acta")] {
+            let file = served.person().writes_doc(&open);
+            let mut asked = json!({ "doc": file, "mode": "append", "content": "---\n\ndos\n" });
+            if let Some(under) = under {
+                asked["under"] = json!(under);
+            }
+            let closed = served.call("doc_edit", asked);
+            assert!(refused(&closed), "{mark} {under:?}: {closed}");
+            assert!(said(&closed).contains(why), "{mark}: {closed}");
+            assert_eq!(on_disk(&served, &file), open, "{mark} {under:?}");
+        }
+    }
+}
+
+#[test]
+fn text_added_to_an_empty_document_never_brings_in_a_mark() {
+    let served = Served::new();
+    for (mark, why) in MARKS {
+        let file = served.person().writes_doc("");
+        let added = served.call(
+            "doc_edit",
+            json!({ "doc": file, "mode": "append", "content": format!("---\n{mark}\n---\n\n# Acta\n") }),
+        );
+        assert!(refused(&added), "{mark}: {added}");
+        assert!(said(&added).contains(why), "{mark}: {added}");
+        assert_eq!(on_disk(&served, &file), "", "{mark}");
+    }
+}
+
+#[test]
+fn text_added_still_closes_front_matter_that_marks_nothing() {
+    let served = Served::new();
+    for under in [None, Some("Acta")] {
+        let file = served
+            .person()
+            .writes_doc("---\ncolor: rojo\n\n# Acta\n\nuno\n");
+        let mut asked = json!({ "doc": file, "mode": "append", "content": "---\n\ndos\n" });
+        if let Some(under) = under {
+            asked["under"] = json!(under);
+        }
+        let added = served.call("doc_edit", asked);
+        assert!(!refused(&added), "{added}");
+        assert!(on_disk(&served, &file).contains("uno\n\n---\n\ndos"));
+    }
+}
+
+#[test]
+fn going_back_never_returns_a_mark_the_person_took_off() {
+    let served = Served::new();
+    for (mark, why) in MARKS {
+        let file = served
+            .person()
+            .writes_doc(&format!("---\n{mark}\n---\n\n# Acta\n\nuno\n"));
+        let plain = "# Acta\n\nuno\n";
+        served.person().rewrites_doc(&file, plain);
+        let versions = served.call("workspace_read", json!({ "doc": file, "view": "versions" }));
+        let first = kept(&versions)["versions"]
+            .as_array()
+            .and_then(|rows| rows.last())
+            .unwrap_or_else(|| panic!("{mark}: {versions}"))["version"]
+            .clone();
+        let back = served.call(
+            "doc_edit",
+            json!({ "doc": file, "mode": "restore", "version": first, "even_if_more": true }),
+        );
+        assert!(refused(&back), "{mark}: {back}");
+        assert!(said(&back).contains(why), "{mark}: {back}");
+        assert_eq!(on_disk(&served, &file), plain, "{mark}");
+    }
+}

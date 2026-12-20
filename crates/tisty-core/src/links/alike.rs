@@ -140,7 +140,9 @@ pub(super) fn kept_out(state: &State, docs: &Docs) -> HashSet<String> {
     let diary = state
         .papers()
         .filter(|kept| {
-            !crate::policy::counted(state, classes.of(kept), crate::policy::Index::Alike)
+            !classes
+                .policy(state, kept)
+                .counts(crate::policy::Index::Alike)
         })
         .map(|kept| kept.file.clone());
     let folded = state
@@ -148,12 +150,12 @@ pub(super) fn kept_out(state: &State, docs: &Docs) -> HashSet<String> {
         .values()
         .filter(|task| task.folded())
         .map(|task| task.id.to_string());
-    diary.chain(folded).chain(agents_own(state)).collect()
+    diary.chain(folded).chain(agents_own(state, docs)).collect()
 }
 
 // What the agents keep is their own words and code, mirrored from their files: it guesses nothing about the person's.
-fn agents_own(state: &State) -> Vec<String> {
-    let held = crate::agents::holding(state);
+fn agents_own(state: &State, docs: &Docs) -> Vec<String> {
+    let held = crate::agents::owning(&docs.root, state);
     state
         .papers()
         .filter(|kept| held(kept))

@@ -742,12 +742,12 @@ fn the_writable_document_is_a_plain_unlocked_one() {
     let page = home.page(task, "# Page\n");
     let state = home.state();
 
-    assert!(writable(&state, &doc).is_some());
-    assert!(writable(&state, &locked).is_none());
-    assert!(writable(&state, &page).is_none());
-    assert!(writable(&state, "nope-0001").is_none());
+    assert!(writable(&home.paths, &state, &doc).is_some());
+    assert!(writable(&home.paths, &state, &locked).is_none());
+    assert!(writable(&home.paths, &state, &page).is_none());
+    assert!(writable(&home.paths, &state, "nope-0001").is_none());
     assert_eq!(
-        title_of(writable(&state, &doc).unwrap()),
+        title_of(writable(&home.paths, &state, &doc).unwrap()),
         "Despensa: diseño"
     );
 }

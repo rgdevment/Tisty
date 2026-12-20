@@ -3,13 +3,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::{Class, Narrowing, rule_of};
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS};
-use tisty_plugin::safe::{LAUNCHES, Launches};
 use tisty_plugin::trust::{Provenance, Roots};
+use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
@@ -78,6 +79,34 @@ pub struct Card {
     pub withheld: Vec<Asked>,
     pub warned_all: Option<Warning>,
     pub warned_required: Option<Warning>,
+    /// The files outside Tisty the manifest names for its `linked.*` permissions: shown before installing,
+    /// approved one by one only when the plugin first needs each.
+    pub linked: Vec<String>,
+    /// The types of document it declares, and what each holds agents to: no permission covers it, so it is told.
+    pub documents: Vec<Typed>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Typed {
+    kind: String,
+    made_by: Maker,
+    agents: &'static str,
+    attach: bool,
+}
+
+fn typed(one: &DocumentType) -> Typed {
+    let agents = match (one.write.mode, one.write.rewrite) {
+        (Mode::None, _) => "nothing",
+        (_, Rewrite::No) => "add",
+        _ => "write",
+    };
+    Typed {
+        kind: one.kind.clone(),
+        made_by: one.made_by,
+        agents,
+        attach: one.write.attach,
+    }
 }
 
 #[derive(Serialize)]
@@ -101,14 +130,22 @@ pub struct Row {
     standing: &'static str,
     why: Option<&'static str>,
     failed: bool,
+    stopped: bool,
     granted: Vec<Asked>,
     off: Vec<Asked>,
+}
+
+/// Two starts in a row failed, so community plugins wait; the one being loaded then goes by its name.
+#[derive(Serialize)]
+pub struct SafeStart {
+    suspect: Option<String>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Listed {
     community: bool,
+    safe: Option<SafeStart>,
     plugins: Vec<Row>,
 }
 
@@ -142,6 +179,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         | Refused::ContributionUnasked { .. }
         | Refused::TooManyContributions { .. }
         | Refused::BadContribution { .. }
+        | Refused::BadLocale { .. }
         | Refused::EntryMissing(_) => ("malformed", None),
         Refused::ArchiveUnreadable(_) => ("unreadable", None),
         Refused::ArchiveLink(_) | Refused::ArchiveTooBig(_) => ("tooMuch", None),
@@ -329,8 +367,16 @@ pub fn installed_versions(cache: &Path) -> BTreeMap<String, String> {
         .collect()
 }
 
-fn community_on(session: &Session) -> bool {
+pub(crate) fn community_on(session: &Session) -> bool {
     session.config.plugins_community.unwrap_or(false)
+}
+
+/// Whether this start opens a plugin Tisty did not make: only then can one be the reason it fails.
+pub(crate) fn community_waits(session: &Session) -> bool {
+    community_on(session)
+        && installed(&session.paths.plugins())
+            .iter()
+            .any(|record| !record.is_official())
 }
 
 fn looked_at(folder: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
@@ -413,6 +459,8 @@ pub fn judged_from(
         withheld: admission.withheld().iter().map(asked).collect(),
         warned_all: warning(official, admission.offered().iter()),
         warned_required: warning(official, admission.required()),
+        linked: manifest.linked.clone(),
+        documents: manifest.documents.iter().map(typed).collect(),
     }));
     *judged = Some(Judged {
         admission,
@@ -433,7 +481,7 @@ pub async fn plugin_look(
     }
     let (community, cache) = {
         let now = held(&session);
-        (community_on(&now), now.paths.cache().to_path_buf())
+        (community_on(&now), now.paths.plugins())
     };
     let at = PathBuf::from(folder);
     let (looked, judged) = elsewhere(move || looked_at(&at, community, &cache)).await?;
@@ -519,6 +567,17 @@ fn copied(part: &Path, judged: &Judged) -> std::io::Result<()> {
     Ok(())
 }
 
+// A plugin starts with an empty store: a call still running when the one before was removed may have left one.
+fn laid_down(
+    private: &Path,
+    cache: &Path,
+    record: &Installed,
+    judged: &Judged,
+) -> std::io::Result<()> {
+    crate::plugin_own::forget(private, &record.id)?;
+    written(cache, record, judged)
+}
+
 fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result<()> {
     let home = cache.join(PACKAGES);
     let part = home.join(format!("{}.part", record.id));
@@ -563,9 +622,9 @@ pub async fn plugin_install(
         .take()
         .filter(|kept| kept.admission.print() == print)
         .ok_or_else(|| Refusal::of("lookAgain"))?;
-    let (cache, chosen) = {
+    let (private, cache, chosen) = {
         let now = held(&session);
-        let cache = now.paths.cache().to_path_buf();
+        let cache = now.paths.plugins();
         let chosen = chosen_record(
             &judged,
             &path,
@@ -575,7 +634,7 @@ pub async fn plugin_install(
             &cache,
             &now.state,
         );
-        (cache, chosen)
+        (now.paths.private(), cache, chosen)
     };
     let record = match chosen {
         Ok(record) => record,
@@ -588,7 +647,8 @@ pub async fn plugin_install(
         }
     };
     let id = record.id.clone();
-    elsewhere(move || written(&cache, &record, &judged))
+    let unmarked = cache.clone();
+    elsewhere(move || laid_down(&private, &cache, &record, &judged))
         .await?
         .map_err(|why| {
             Refusal::of(if why.kind() == std::io::ErrorKind::InvalidData {
@@ -597,7 +657,127 @@ pub async fn plugin_install(
                 "unwritable"
             })
         })?;
+    let _ = crate::plugin_bundled::unmark_removed(&unmarked, &id);
     Ok(id)
+}
+
+#[derive(Serialize)]
+pub struct Away {
+    id: &'static str,
+    name: String,
+}
+
+/// The officials the person removed, offered back from the installer's own copy, with no network.
+#[tauri::command(async)]
+pub fn plugins_away(app: tauri::AppHandle, session: tauri::State<'_, Mutex<Session>>) -> Vec<Away> {
+    use tauri::Manager;
+    let Ok(resources) = app.path().resource_dir() else {
+        return Vec::new();
+    };
+    let cache = held(&session).paths.plugins();
+    crate::plugin_bundled::away(&resources, &cache)
+        .into_iter()
+        .map(|(id, name)| Away { id, name })
+        .collect()
+}
+
+#[tauri::command(async)]
+pub fn plugin_restore(
+    id: String,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<()> {
+    use tauri::Manager;
+    let resources = app
+        .path()
+        .resource_dir()
+        .map_err(|_| Refusal::of("unreadable"))?;
+    let cache = held(&session).paths.plugins();
+    match crate::plugin_bundled::restored(&resources, &cache, &id) {
+        Ok(
+            tisty_plugin::bundled::Settled::Installed(_)
+            | tisty_plugin::bundled::Settled::Updated(_),
+        )
+        | Ok(tisty_plugin::bundled::Settled::Current) => Ok(()),
+        Ok(_) | Err(_) => Err(Refusal::of("unreadable")),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PausedUpdate {
+    id: String,
+    version: String,
+    print: String,
+    asks: Vec<Asked>,
+}
+
+fn paused_update(paused: &Paused) -> PausedUpdate {
+    let record = &paused.record;
+    PausedUpdate {
+        id: record.id.clone(),
+        version: record.version.clone(),
+        print: record.print.clone(),
+        asks: paused.asks.iter().map(granted).collect(),
+    }
+}
+
+/// The plugins closed until the person answers what their new version asks for.
+#[tauri::command(async)]
+pub fn plugins_paused(
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Vec<PausedUpdate> {
+    use tauri::Manager;
+    let Ok(resources) = app.path().resource_dir() else {
+        return Vec::new();
+    };
+    let cache = held(&session).paths.plugins();
+    crate::plugin_bundled::paused(&resources, &cache)
+        .iter()
+        .map(paused_update)
+        .collect()
+}
+
+/// The person approved what the new version asks for, the one whose `print` they were shown.
+#[tauri::command(async)]
+pub fn plugin_update_approve(
+    id: String,
+    print: String,
+    within: BTreeMap<String, String>,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<()> {
+    use tauri::Manager;
+    let resources = app
+        .path()
+        .resource_dir()
+        .map_err(|_| Refusal::of("unreadable"))?;
+    let (cache, state) = {
+        let now = held(&session);
+        (now.paths.plugins(), std::sync::Arc::clone(&now.state))
+    };
+    crate::plugin_bundled::approved(&resources, &cache, &id, &print, |paused| {
+        taken(paused, &within, &state)
+    })
+}
+
+// Only Tisty's own pause, and they show no warning: any other that came this way would be refused for not reading it.
+// Only what is new is chosen here: what the person had narrowed before comes through the update as it was.
+fn taken(
+    paused: Paused,
+    within: &BTreeMap<String, String>,
+    state: &tisty_core::State,
+) -> Answer<Installed> {
+    let before = paused.record.granted.len();
+    let mut record = tisty_plugin::update::approve(paused, Way::All, false)
+        .map_err(|why| told(&why))?
+        .ok_or_else(|| Refusal::of("invalid"))?;
+    for grant in &mut record.granted[before..] {
+        let picked = within.get(&key_of(&grant.id, &grant.reach));
+        narrow(grant, picked, state)?;
+    }
+    Ok(record)
 }
 
 // A refusal here leaves the judged package in place, so the dialog can fix its choice without looking again.
@@ -623,12 +803,19 @@ fn chosen_record(
     Ok(record)
 }
 
-fn standing(record: &Installed, community: bool) -> (&'static str, Option<&'static str>) {
+fn standing(
+    record: &Installed,
+    community: bool,
+    safe: bool,
+) -> (&'static str, Option<&'static str>) {
     if let tisty_plugin::record::Standing::Disabled(why) = record.standing(SERVED) {
         return ("disabled", Some(code(&why).0));
     }
     if !record.is_official() && !community {
         return ("off", Some("communityOff"));
+    }
+    if safe && !record.is_official() {
+        return ("safe", Some("safeStart"));
     }
     ("ready", None)
 }
@@ -637,13 +824,13 @@ fn standing(record: &Installed, community: bool) -> (&'static str, Option<&'stat
 pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Listed> {
     let now = held(&session);
     let community = community_on(&now);
-    let launches = std::fs::read(now.paths.cache().join(LAUNCHES))
-        .map(|bytes| Launches::read(&bytes))
-        .unwrap_or_default();
-    let mut plugins: Vec<Row> = installed(now.paths.cache())
+    let launches = crate::plugin_launch::read(&now.paths.plugins());
+    let safe = launches.safe();
+    let health = crate::plugin_health::marks(&now.paths.plugins());
+    let mut plugins: Vec<Row> = installed(&now.paths.plugins())
         .iter()
         .map(|record| {
-            let (standing, why) = standing(record, community);
+            let (standing, why) = standing(record, community, safe.is_some());
             Row {
                 id: record.id.clone(),
                 name: record.name.clone(),
@@ -653,13 +840,25 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
                 standing,
                 why,
                 failed: launches.failed(&record.id),
+                stopped: health.stopped(&record.id).is_some(),
                 granted: record.granted.iter().map(granted).collect(),
                 off: record.off().into_iter().map(granted).collect(),
             }
         })
         .collect();
     plugins.sort_by(|a, b| b.official.cmp(&a.official).then(a.name.cmp(&b.name)));
-    Ok(Listed { community, plugins })
+    let safe = safe.map(|safe| SafeStart {
+        suspect: safe
+            .suspect
+            .as_ref()
+            .and_then(|id| plugins.iter().find(|row| row.id == *id))
+            .map(|row| row.name.clone()),
+    });
+    Ok(Listed {
+        community,
+        safe,
+        plugins,
+    })
 }
 
 fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
@@ -672,13 +871,37 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-#[tauri::command]
-pub fn plugin_remove(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
-    let cache = held(&session).paths.cache().to_path_buf();
-    let record = record_of(&cache, &id)?;
+// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record last.
+fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
+    let cache = &paths.plugins();
+    crate::plugin_own::forget(&paths.private(), &record.id)?;
+    crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
+    // An official the installer carries would come back at the next start unless its removal is kept.
+    if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
+        crate::plugin_bundled::mark_removed(cache, &record.id)?;
+    }
+    // Installed again later, it starts without the mark that stopped it.
+    let _ = crate::plugin_health::cleared(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
-    std::fs::remove_file(records_at(&cache).join(format!("{}.json", record.id)))
-        .map_err(|_| Refusal::of("unwritable"))
+    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
+}
+
+#[tauri::command]
+pub fn plugin_remove(
+    id: String,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<()> {
+    use tauri::Manager;
+    let paths = held(&session).paths.clone();
+    let record = record_of(&paths.plugins(), &id)?;
+    // Still open in a frame, it could write its store again after the removal emptied it.
+    approved.close(&record.id);
+    if let Some(live) = app.try_state::<crate::plugin_frame::Live>() {
+        live.close(&record.id);
+    }
+    removed(&paths, &record).map_err(|_| Refusal::of("unwritable"))
 }
 
 #[tauri::command]
@@ -689,9 +912,10 @@ pub fn plugin_grant(
     warning_read: bool,
     within: Option<String>,
     session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<()> {
     let now = held(&session);
-    let cache = now.paths.cache().to_path_buf();
+    let cache = now.paths.plugins();
     let record = record_of(&cache, &id)?;
     let changed = if on {
         let grant = record
@@ -717,11 +941,73 @@ pub fn plugin_grant(
         }
         record
     };
+    // What the person turns on or off holds for the very next call, not only once the plugins open again.
+    approved.renew(recorded(&cache, changed)?);
+    Ok(())
+}
+
+// The window asks once the person said yes; what may be approved comes from the package on disk, never from the call.
+#[tauri::command]
+pub fn plugin_linked_approve(
+    id: String,
+    patterns: Vec<String>,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<()> {
+    // One stopped while the person was answering is given nothing.
+    approved.record(&id).ok_or_else(|| Refusal::of("gone"))?;
+    let cache = held(&session).paths.plugins();
+    approved.renew(approved_linked(&cache, &id, &patterns)?);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn plugin_linked_approved(
+    id: String,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<Vec<crate::plugin_bridge::Approval>> {
+    let cache = held(&session).paths.plugins();
+    Ok(crate::plugin_bridge::linked_approved(&record_of(
+        &cache, &id,
+    )?))
+}
+
+/// Taken back from the next call on, whether the plugin is open or not.
+#[tauri::command]
+pub fn plugin_linked_withdraw(
+    id: String,
+    pattern: String,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<()> {
+    let cache = held(&session).paths.plugins();
+    approved.renew(withdrawn_linked(&cache, &id, &pattern)?);
+    Ok(())
+}
+
+fn withdrawn_linked(cache: &Path, id: &str, pattern: &str) -> Answer<Installed> {
+    let mut record = record_of(cache, id)?;
+    record.withdraw_linked(pattern).map_err(|why| told(&why))?;
+    recorded(cache, record)
+}
+
+fn approved_linked(cache: &Path, id: &str, patterns: &[String]) -> Answer<Installed> {
+    let mut record = record_of(cache, id)?;
+    let manifest =
+        crate::plugin_open::approved_manifest(cache, &record).ok_or_else(|| Refusal::of("gone"))?;
+    record
+        .approve_linked(&manifest.linked, patterns)
+        .map_err(|why| told(&why))?;
+    recorded(cache, record)
+}
+
+fn recorded(cache: &Path, record: Installed) -> Answer<Installed> {
     std::fs::write(
-        records_at(&cache).join(format!("{}.json", changed.id)),
-        serde_json::to_vec_pretty(&changed).map_err(|_| Refusal::of("unwritable"))?,
+        records_at(cache).join(format!("{}.json", record.id)),
+        serde_json::to_vec_pretty(&record).map_err(|_| Refusal::of("unwritable"))?,
     )
-    .map_err(|_| Refusal::of("unwritable"))
+    .map_err(|_| Refusal::of("unwritable"))?;
+    Ok(record)
 }
 
 #[derive(Serialize)]
@@ -784,8 +1070,37 @@ pub fn plugin_places(session: tauri::State<'_, Mutex<Session>>) -> Answer<Places
 }
 
 #[tauri::command]
-pub fn plugins_community(on: bool, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
-    held(&session).keep(|config| config.plugins_community = Some(on))
+pub fn plugins_community(
+    on: bool,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<Vec<String>> {
+    use tauri::Manager;
+    let live = app.try_state::<crate::plugin_frame::Live>();
+    community_turned(on, &session, &approved, live.as_deref())
+}
+
+// Turned off, they stop now and not at the next start: what comes back names the ones whose frames the window drops.
+fn community_turned(
+    on: bool,
+    session: &Mutex<Session>,
+    approved: &crate::plugin_bridge::Approved,
+    live: Option<&crate::plugin_frame::Live>,
+) -> Answer<Vec<String>> {
+    // Held throughout, so a list being opened meanwhile never brings one back.
+    let mut now = held(session);
+    now.keep(|config| config.plugins_community = Some(on))?;
+    if on {
+        return Ok(Vec::new());
+    }
+    let closed = approved.close_community();
+    if let Some(live) = live {
+        for id in &closed {
+            live.close(id);
+        }
+    }
+    Ok(closed)
 }
 
 #[cfg(test)]

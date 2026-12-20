@@ -7,6 +7,10 @@
   },
   "overrides": [
     {
+      "includes": ["src/**"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    },
+    {
       "includes": ["src/page.css"],
       "linter": { "rules": { "correctness": { "noInvalidGridAreas": "off" } } }
     }

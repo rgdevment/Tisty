@@ -5,8 +5,13 @@ use std::sync::Mutex;
 use tisty_core::api::documents::guide_seal::MAKER_ROOT;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::bundled::{self, Settled};
+use tisty_plugin::health::HEALTH;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
+use tisty_plugin::safe::LAUNCHES;
+use tisty_plugin::update::Paused;
+
+use crate::{Answer, Refusal};
 
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
 pub const OFFICIALS: [&str; 1] = ["cerebro"];
@@ -82,6 +87,28 @@ fn intact(cache: &Path, record: &Installed) -> bool {
         && Package::from_contents(cached).is_ok_and(|one| one.print() == record.print)
 }
 
+struct Weighed {
+    contents: BTreeMap<String, Vec<u8>>,
+    package: Package,
+    current: Option<Installed>,
+    settled: Settled,
+}
+
+fn weighed(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Result<Weighed, String> {
+    let mut contents = BTreeMap::new();
+    read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
+    let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
+    let current = record_in(cache, id);
+    let removed = cache.join(REMOVED).join(id).exists();
+    let settled = bundled::settle_by(&package, current.as_ref(), removed, makers, &[]);
+    Ok(Weighed {
+        contents,
+        package,
+        current,
+        settled,
+    })
+}
+
 // Err when the copy is not there to read or cannot be put in place; the person's own plugins are never touched.
 pub fn settle_one(
     carried: &Path,
@@ -89,12 +116,12 @@ pub fn settle_one(
     id: &str,
     makers: &[&str],
 ) -> Result<Settled, String> {
-    let mut contents = BTreeMap::new();
-    read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
-    let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
-    let current = record_in(cache, id);
-    let removed = cache.join(REMOVED).join(id).exists();
-    let settled = bundled::settle_by(&package, current.as_ref(), removed, makers, &[]);
+    let Weighed {
+        contents,
+        package,
+        current,
+        settled,
+    } = weighed(carried, cache, id, makers)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
@@ -108,6 +135,198 @@ pub fn settle_one(
         _ => {}
     }
     Ok(settled)
+}
+
+/// The officials kept closed because their new version needs a permission the person never approved.
+pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let makers = bundled::makers(MAKER_ROOT);
+    OFFICIALS
+        .into_iter()
+        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, &makers))
+        .collect()
+}
+
+fn paused_one(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Option<Paused> {
+    match weighed(carried, cache, id, makers).ok()?.settled {
+        Settled::Paused(paused) => Some(paused),
+        _ => None,
+    }
+}
+
+/// The person answered what the new version asks for: it is laid down with what `choose` granted, and only if
+/// it is still the version they were shown.
+pub fn approved(
+    resources: &Path,
+    cache: &Path,
+    id: &str,
+    print: &str,
+    choose: impl FnOnce(Paused) -> Answer<Installed>,
+) -> Answer<()> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !OFFICIALS.contains(&id) {
+        return Err(Refusal::of("notAnUpdate"));
+    }
+    let makers = bundled::makers(MAKER_ROOT);
+    approved_one(&resources.join(CARRIED), cache, id, &makers, print, choose)
+}
+
+fn approved_one(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    makers: &[&str],
+    print: &str,
+    choose: impl FnOnce(Paused) -> Answer<Installed>,
+) -> Answer<()> {
+    let found = weighed(carried, cache, id, makers).map_err(|_| Refusal::of("unreadable"))?;
+    let Settled::Paused(paused) = found.settled else {
+        return Err(Refusal::of("notAnUpdate"));
+    };
+    if paused.record.print != print {
+        return Err(Refusal::of("notAnUpdate"));
+    }
+    let record = choose(paused)?;
+    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))
+}
+
+// What a Tisty before this one kept of its plugins in the cache, moved in the order a cut leaves whole:
+// the packages first, the records that point at them last.
+const ONCE_IN_THE_CACHE: [&str; 5] = [PACKAGES, REMOVED, HEALTH, LAUNCHES, RECORDS];
+
+/// Moves the plugins a Tisty before this one kept in the cache into their own place, once per start and
+/// before any official is settled; what is already there wins, and a move cut short is taken up again.
+pub fn moved_home(cache: &Path, home: &Path) {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if ONCE_IN_THE_CACHE
+        .iter()
+        .all(|one| !cache.join(one).exists())
+    {
+        return;
+    }
+    if std::fs::create_dir_all(home).is_err() {
+        return;
+    }
+    for one in ONCE_IN_THE_CACHE {
+        let from = cache.join(one);
+        if from.is_dir() {
+            let _ = std::fs::create_dir_all(home.join(one));
+            for entry in std::fs::read_dir(&from).into_iter().flatten().flatten() {
+                let _ = carried_over(&entry.path(), &home.join(one).join(entry.file_name()));
+            }
+            let _ = std::fs::remove_dir(&from);
+        } else if from.is_file() {
+            let _ = carried_over(&from, &home.join(one));
+        }
+    }
+}
+
+// A rename where both lie on one volume, a copy then a removal where they do not.
+fn carried_over(from: &Path, to: &Path) -> std::io::Result<()> {
+    if to.exists() {
+        return remove_all(from);
+    }
+    if std::fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    // Copied beside and named at the end: a copy cut short is never taken for the plugin at the next start.
+    let part = to.with_extension("moving");
+    let _ = remove_all(&part);
+    copied_all(from, &part)?;
+    std::fs::rename(&part, to)?;
+    remove_all(from)
+}
+
+fn copied_all(from: &Path, to: &Path) -> std::io::Result<()> {
+    if from.is_dir() {
+        std::fs::create_dir_all(to)?;
+        for entry in std::fs::read_dir(from)? {
+            let entry = entry?;
+            copied_all(&entry.path(), &to.join(entry.file_name()))?;
+        }
+        Ok(())
+    } else {
+        std::fs::copy(from, to).map(|_| ())
+    }
+}
+
+fn remove_all(at: &Path) -> std::io::Result<()> {
+    if at.is_dir() {
+        std::fs::remove_dir_all(at)
+    } else {
+        std::fs::remove_file(at)
+    }
+}
+
+fn removed_at(cache: &Path, id: &str) -> std::path::PathBuf {
+    cache.join(REMOVED).join(id)
+}
+
+// Written before the official is taken away, so a removal cut short never brings it back at the next start.
+// A settling under way finishes first: one that read no mark cannot lay the copy down after the removal.
+pub fn mark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    marked(cache, id)
+}
+
+fn marked(cache: &Path, id: &str) -> std::io::Result<()> {
+    std::fs::create_dir_all(cache.join(REMOVED))?;
+    std::fs::write(removed_at(cache, id), b"")
+}
+
+// Installed again by the person, by any road: the installer's copy may keep it up to date once more.
+pub fn unmark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
+    match std::fs::remove_file(removed_at(cache, id)) {
+        Err(why) if why.kind() != std::io::ErrorKind::NotFound => Err(why),
+        _ => Ok(()),
+    }
+}
+
+/// The officials the person removed that the installer still carries, with the name their copy gives.
+pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
+    OFFICIALS
+        .into_iter()
+        .filter(|id| removed_at(cache, id).exists())
+        .filter_map(|id| {
+            let mut contents = BTreeMap::new();
+            read(&resources.join(CARRIED).join(id), "", &mut contents)?;
+            let package = Package::from_contents(contents).ok()?;
+            let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
+            Some((id, manifest.name))
+        })
+        .collect()
+}
+
+// The person asked for it back: the mark goes, and the installer's copy is laid down as at a first start.
+pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !OFFICIALS.contains(&id) {
+        return Err("not an official the installer carries".to_owned());
+    }
+    if !resources.join(CARRIED).join(id).is_dir() {
+        return Err("the installer carries no copy to lay down".to_owned());
+    }
+    unmark_removed(cache, id).map_err(|why| why.to_string())?;
+    let makers = bundled::makers(MAKER_ROOT);
+    let settled = settle_one(&resources.join(CARRIED), cache, id, &makers);
+    // A copy that would not lay down leaves it as it was: still away, and offered again.
+    if !matches!(
+        settled,
+        Ok(Settled::Installed(_) | Settled::Updated(_) | Settled::Current)
+    ) {
+        let _ = marked(cache, id);
+    }
+    settled
 }
 
 // Each official the installer carries: installed once, kept up to date, never back after the person removed it.

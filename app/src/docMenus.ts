@@ -642,11 +642,12 @@ const forAgents = (all: Choice[], doc: Filed): Choice[] =>
     return FOR_AGENTS.has(one.key) ? [one] : [];
   });
 
-export const docChoices = (doc: Filed, h: Hands, board = false): Choice[] => {
-  const place = board ? "ideas" : placeOf(doc, h.papers);
+/** `common` is a document in Agents that is no agent's file: it offers what any other does. */
+export const docChoices = (doc: Filed, h: Hands, board = false, common = false): Choice[] => {
+  const place = board ? "ideas" : common ? "plain" : placeOf(doc, h.papers);
   const every = everyChoice(doc, h, place).filter((one) => one.key !== "measure" || widens(place));
   const all = place === "agents" ? forAgents(every, doc) : every;
-  if (ofAnother(h.papers.folders.find((one) => one.id === doc.folder)))
+  if (!common && ofAnother(h.papers.folders.find((one) => one.id === doc.folder)))
     return all.filter((one) => OF_ANOTHER.has(one.key));
   const own = OWN_MENUS[place];
   if (!own) return all;

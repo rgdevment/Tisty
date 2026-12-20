@@ -1,8 +1,21 @@
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
+import { told } from "./wrote";
 
 // Rust's own words: a busy or stopped call is not a failure of the plugin.
-const SAID_BY_TISTY: readonly Refusal[] = ["unknown", "denied", "invalid", "busy"];
+const SAID_BY_TISTY: readonly Refusal[] = [
+  "unknown",
+  "denied",
+  "invalid",
+  "busy",
+  "full",
+  "closed",
+  "unapproved",
+  "missing",
+  "too-big",
+  "unfit",
+  "changed",
+];
 const STOPPED_IN_RUST = "cancelled";
 
 export const READS = {
@@ -12,6 +25,32 @@ export const READS = {
   "docs.read": "docs.read",
   "links.network": "links.read",
   "links.card": "links.read",
+  "platform.wsl.list": "platform.wsl",
+  "sync.status": "sync.status",
+  "linked.list": "linked.read",
+  "linked.read": "linked.read",
+  "linked.status": "linked.status",
+} as const;
+
+// The plugin's own store: written by Tisty in Rust, so these too are only passed along.
+export const KEEPS = {
+  "store.get": "store.own",
+  "store.set": "store.own",
+  "store.delete": "store.own",
+  "store.keys": "store.own",
+} as const;
+
+// Sent by Tisty in Rust, only to the hosts approved: no plugin's frame reaches the network itself.
+export const SENDS = {
+  "network.fetch": "network",
+} as const;
+
+// Written by Tisty in Rust as this computer's agent, held to its door; the person is told of each.
+export const WRITES = {
+  "tasks.create": "tasks.write",
+  "tasks.update": "tasks.write",
+  "tasks.steps": "tasks.write",
+  "tasks.note": "tasks.write",
 } as const;
 
 function refused(error: unknown): never {
@@ -20,19 +59,24 @@ function refused(error: unknown): never {
   throw new BridgeRefusal(code ?? "failed");
 }
 
-function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
+export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
   const call = callToken();
   const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
-    .catch(refused)
+    .then((value) => {
+      const task = name in WRITES ? (value as { id?: unknown } | null)?.id : undefined;
+      if (typeof task === "string") told(plugin, task);
+      return value;
+    }, refused)
     .finally(() => signal?.removeEventListener("abort", stop));
 }
 
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  for (const [name, permission] of Object.entries(READS)) {
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+  for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,
       run: (args, signal) => called(plugin, name, args, signal),

@@ -1,13 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OpenAsked, OpenPlugin } from "tisty-api";
+import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginsOpen } from "../api/plugins";
+import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { answered, failed, faultOf, worked } from "./health";
-import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner } from "./host";
+import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
+import { asksTargets } from "./linkedAsking";
+import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
+import PluginWrote from "./PluginWrote";
+import { started } from "./starting";
+import { useThemeChosen, wearTheme } from "./theming";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -21,6 +28,15 @@ export function inTheBack(plugin: OpenPlugin): boolean {
   return commands.length > 0 || (kindsOf(plugin.hears).size > 0 && views.length === 0);
 }
 
+// A start that could not be written down goes on all the same: what is lost is a hint for the next one.
+const noted = (work: Promise<void>): Promise<void> => work.catch(() => undefined);
+
+interface Kept {
+  readonly frame: PluginFrame;
+  // What its frame was made with: the same, and the frame stays.
+  readonly made: string;
+}
+
 // The main page of each plugin with commands runs here, out of sight, and answers them.
 export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
   const keep = useRef<HTMLDivElement>(null);
@@ -32,14 +48,24 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
     return () => setOpener(null);
   }, []);
 
+  const { plugins } = useHosted();
+  const wanted = useThemeChosen();
   useEffect(() => {
-    let live = true;
-    const frames = new Map<string, PluginFrame>();
-    const running = new Map<string, number>();
+    wearTheme(plugins);
+    return () => wearTheme([]);
+  }, [plugins, wanted]);
+
+  const frames = useRef(new Map<string, Kept>());
+  const running = useRef(new Map<string, number>());
+  // While Tisty opens, the plugins whose turn came; null once it opened, when any may run.
+  const [turns, setTurns] = useState<ReadonlySet<string> | null>(() => new Set());
+
+  useEffect(() => {
+    const kept = frames.current;
     const count = (plugin: string, by: number) =>
-      running.set(plugin, (running.get(plugin) ?? 0) + by);
+      running.current.set(plugin, (running.current.get(plugin) ?? 0) + by);
     setRunner((plugin, asked) => {
-      const frame = frames.get(plugin);
+      const frame = kept.get(plugin)?.frame;
       if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
       count(plugin, 1);
       // A command answered in time shows the plugin works; silence or garbage counts against it.
@@ -59,37 +85,85 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
         )
         .finally(() => count(plugin, -1));
     });
+    return () => {
+      setRunner(null);
+      for (const { frame } of kept.values()) frame.stop();
+      kept.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    // One at a time, each named on disk before it runs: if Tisty goes down, the next start knows with which.
+    const inTurn = async (open: readonly OpenPlugin[]) => {
+      if (!live) return;
+      setOpen(open);
+      for (const { id } of open.filter(inTheBack)) {
+        await noted(pluginLoading(id));
+        if (!live) return;
+        setTurns((was) => new Set(was).add(id));
+        await started(() => frames.current.get(id)?.frame);
+        if (!live) return;
+        await noted(pluginLoaded());
+      }
+    };
+    setTurns(new Set());
     void load()
-      .catch(() => [])
-      .then((plugins) => {
-        if (!live || !keep.current) return;
-        setOpen(plugins);
-        for (const plugin of plugins) {
-          if (!inTheBack(plugin)) continue;
-          frames.set(
-            plugin.id,
-            mountPlugin(
-              keep.current,
-              { id: plugin.id, hears: plugin.hears },
-              {
-                // Out of sight, a plugin moves the window only while one of its commands runs.
-                methods: {
-                  ...reads(plugin.id),
-                  ...opens(plugin.id, () => (running.get(plugin.id) ?? 0) > 0),
-                },
-                grants: grantsOf(plugin),
-              },
-            ),
-          );
-        }
+      .catch((): readonly OpenPlugin[] => [])
+      .then(inTurn)
+      .finally(() => {
+        if (!live) return;
+        setTurns(null);
+        void noted(pluginsOpened());
       });
     return () => {
       live = false;
-      setRunner(null);
       setOpen(null);
-      for (const frame of frames.values()) frame.stop();
+      // A window taken away before it opened is not a start that failed.
+      void noted(pluginsOpened());
     };
   }, [load]);
 
-  return <div ref={keep} hidden aria-hidden="true" />;
+  // The frames follow the open list: one that left it stops, one that came back, was granted anew or was
+  // updated starts, and one that only changed its words stays as it is.
+  useEffect(() => {
+    const wantedNow = new Map(plugins.filter(inTheBack).map((one) => [one.id, one]));
+    for (const [id, { frame }] of [...frames.current]) {
+      if (wantedNow.has(id)) continue;
+      frame.stop();
+      frames.current.delete(id);
+    }
+    for (const plugin of wantedNow.values()) {
+      if (turns && !turns.has(plugin.id)) continue;
+      const made = JSON.stringify([plugin.print, plugin.granted, plugin.hears ?? []]);
+      const before = frames.current.get(plugin.id);
+      if (before?.made === made && !before.frame.bridge.stopped) continue;
+      before?.frame.stop();
+      if (!keep.current) return;
+      const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      const frame = mountPlugin(
+        keep.current,
+        { id: plugin.id, hears: plugin.hears },
+        {
+          // Out of sight, a plugin moves the window or asks the person only while one of its commands runs.
+          methods: {
+            ...reads(plugin.id),
+            ...opens(plugin.id, commanded),
+            ...asksTargets(plugin, commanded),
+            ...proposes(plugin, commanded),
+          },
+          grants: grantsOf(plugin),
+        },
+      );
+      frames.current.set(plugin.id, { frame, made });
+    }
+  }, [plugins, turns]);
+
+  return (
+    <>
+      <div ref={keep} hidden aria-hidden="true" />
+      <PluginWrote onOpen={(asked) => opened.current?.(asked)} />
+      <PluginAsking />
+    </>
+  );
 }

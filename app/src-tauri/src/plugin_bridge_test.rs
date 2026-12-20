@@ -4,6 +4,7 @@ use super::*;
 use serde_json::json;
 use tisty_core::Op;
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, ListAdd, TaskAdd};
+use tisty_platform::{Current, Folders};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
@@ -104,6 +105,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
+        linked: Vec::new(),
     }
 }
 
@@ -624,6 +626,60 @@ fn a_ready_record_is_opened_and_closing_removes_it() {
 }
 
 #[test]
+fn renewing_replaces_the_record_of_a_plugin_that_is_open() {
+    let approved = Approved::default();
+    assert!(approved.open(everything()));
+    let mut fresh = everything();
+    fresh.linked = vec!["{home}/.claude/skills/**".to_owned()];
+    approved.renew(fresh.clone());
+    assert_eq!(approved.record("kanban-board"), Some(fresh));
+}
+
+#[test]
+fn a_permission_turned_off_is_denied_on_the_very_next_call() {
+    let tmp = room();
+    let mut state = State::default();
+    let page = doc(&mut state, tmp.path(), "plain", None);
+    let approved = Approved::default();
+    let record = holding(vec![grant("docs.read", Reach::Everything)]);
+    assert!(approved.open(record.clone()));
+    let asked = || {
+        let held = approved.record(&record.id).unwrap();
+        ask(
+            &state,
+            tmp.path(),
+            &held,
+            Method::DocsRead,
+            json!({"id": page.to_string()}),
+        )
+    };
+    assert!(asked().is_ok());
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert_eq!(asked(), Err(Refused::Denied));
+}
+
+#[test]
+fn renewing_does_not_open_a_plugin_that_is_not_open() {
+    let approved = Approved::default();
+    approved.renew(everything());
+    assert!(approved.record("kanban-board").is_none());
+}
+
+#[test]
+fn renewing_ignores_a_record_that_is_not_ready() {
+    let approved = Approved::default();
+    assert!(approved.open(everything()));
+    let mut stale = everything();
+    stale.api = "2.0.0".to_owned();
+    stale.linked = vec!["{home}/.claude/skills/**".to_owned()];
+    approved.renew(stale);
+    assert_eq!(approved.record("kanban-board"), Some(everything()));
+}
+
+#[test]
 fn keep_holds_only_what_it_was_last_given_and_ready() {
     let approved = Approved::default();
     let mut other = everything();
@@ -1104,6 +1160,7 @@ fn diary_book(state: &mut State, docs: &Path, folder: Option<Ulid>) -> Ulid {
         by: None,
         said: Some(tisty_core::event::Said {
             diary: true,
+            kinds: None,
             ..Default::default()
         }),
         file,
@@ -1464,24 +1521,17 @@ fn cancelling_stops_only_that_call_and_its_place_comes_back_when_it_ends() {
 
     assert!(stopped.stopped());
     assert!(!running.stopped());
-    let got = call_now(
-        &session,
-        &everything(),
-        &stopped,
-        Method::DocsList,
-        &json!({}),
-    );
-    assert_eq!(got, Err(Refused::Cancelled));
-    assert!(
-        call_now(
+    let asked = |ticket: &Ticket| {
+        call_until(
             &session,
             &everything(),
-            &running,
             Method::DocsList,
-            &json!({})
+            &json!({}),
+            &|| ticket.stopped(),
         )
-        .is_ok()
-    );
+    };
+    assert_eq!(asked(&stopped), Err(Refused::Cancelled));
+    assert!(asked(&running).is_ok());
     drop((stopped, running));
     assert_eq!(calls.running(), 0);
 }
@@ -1692,5 +1742,833 @@ fn the_diary_opened_to_agents_stays_out_of_a_broad_reach() {
     assert!(!sight(&state, &everything()).shows(&seen_file(&state, book)));
 }
 
+#[test]
+fn wsl_list_without_the_grant_is_denied() {
+    let state = State::default();
+    assert_eq!(
+        ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::WslList,
+            json!({})
+        ),
+        Err(Refused::Denied)
+    );
+    assert!(matches!(
+        plan(&state, &everything(), Method::WslList, &json!({})),
+        Err(Refused::Denied)
+    ));
+}
+
+#[test]
+fn wsl_list_with_the_grant_plans_the_distros() {
+    let state = State::default();
+    let mut record = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    record.provenance = Provenance::Reviewed;
+    assert!(matches!(
+        plan(&state, &record, Method::WslList, &json!({})),
+        Ok(Planned::Distros)
+    ));
+    assert!(
+        ask(&state, Path::new("."), &record, Method::WslList, json!({}))
+            .unwrap()
+            .is_array()
+    );
+}
+
+#[test]
+fn wsl_list_granted_above_the_ceiling_is_denied() {
+    let state = State::default();
+    let record = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    assert!(matches!(
+        plan(&state, &record, Method::WslList, &json!({})),
+        Err(Refused::Denied)
+    ));
+}
+
+fn linked_holder(provenance: Provenance, approved: &[&str]) -> Installed {
+    let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
+    record.provenance = provenance;
+    record.linked = approved.iter().map(|one| (*one).to_owned()).collect();
+    record
+}
+
+#[test]
+fn linked_methods_without_the_grant_are_denied() {
+    let state = State::default();
+    for method in [Method::LinkedList, Method::LinkedRead] {
+        assert!(matches!(
+            plan(&state, &everything(), method, &json!({"path": "a"})),
+            Err(Refused::Denied)
+        ));
+    }
+}
+
+#[test]
+fn linked_methods_granted_above_the_ceiling_are_denied() {
+    let state = State::default();
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        let record = linked_holder(provenance, &["{home}/a/**"]);
+        for method in [Method::LinkedList, Method::LinkedRead] {
+            assert!(matches!(
+                plan(&state, &record, method, &json!({"path": "a"})),
+                Err(Refused::Denied)
+            ));
+        }
+    }
+}
+
+#[test]
+fn linked_methods_with_the_grant_and_a_reviewed_plugin_are_planned() {
+    let state = State::default();
+    for provenance in [Provenance::Reviewed, Provenance::ReviewedToChangeTisty] {
+        let record = linked_holder(provenance, &["{home}/a/**"]);
+        assert!(matches!(
+            plan(&state, &record, Method::LinkedList, &json!({})),
+            Ok(Planned::LinkedList(approved)) if approved == ["{home}/a/**"]
+        ));
+        assert!(matches!(
+            plan(&state, &record, Method::LinkedRead, &json!({"path": "x.md"})),
+            Ok(Planned::LinkedRead(approved, path)) if approved == ["{home}/a/**"] && path == "x.md"
+        ));
+    }
+}
+
+#[test]
+fn linked_read_without_a_path_is_invalid() {
+    let state = State::default();
+    let record = linked_holder(Provenance::Reviewed, &["{home}/a/**"]);
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedRead, &json!({})),
+        Err(Refused::Invalid)
+    ));
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedRead, &json!({"path": 3})),
+        Err(Refused::Invalid)
+    ));
+}
+
+#[test]
+fn linked_list_with_nothing_approved_brings_no_files() {
+    let state = State::default();
+    let record = linked_holder(Provenance::Reviewed, &[]);
+    assert_eq!(
+        ask(
+            &state,
+            Path::new("."),
+            &record,
+            Method::LinkedList,
+            json!({})
+        )
+        .unwrap(),
+        json!({"files": [], "crowded": false})
+    );
+}
+
+fn status_holder(provenance: Provenance, held: &str, approved: &[&str]) -> Installed {
+    let mut record = holding(vec![grant(held, Reach::Everything)]);
+    record.provenance = provenance;
+    record.linked = approved.iter().map(|one| (*one).to_owned()).collect();
+    record
+}
+
+#[test]
+fn linked_status_without_the_grant_is_denied() {
+    let state = State::default();
+    assert!(matches!(
+        plan(&state, &everything(), Method::LinkedStatus, &json!({})),
+        Err(Refused::Denied)
+    ));
+}
+
+#[test]
+fn linked_status_is_held_by_a_loose_or_a_listed_plugin_as_a_medium_permission() {
+    let state = State::default();
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        let record = status_holder(provenance, "linked.status", &["{home}/a/**"]);
+        assert!(matches!(
+            plan(&state, &record, Method::LinkedStatus, &json!({})),
+            Ok(Planned::LinkedStatus(..))
+        ));
+    }
+}
+
+#[test]
+fn linked_status_with_a_path_that_is_not_a_string_is_invalid() {
+    let state = State::default();
+    let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
+    for path in [json!(3), json!(true), json!(["x"]), json!({})] {
+        assert!(matches!(
+            plan(
+                &state,
+                &record,
+                Method::LinkedStatus,
+                &json!({"path": path})
+            ),
+            Err(Refused::Invalid)
+        ));
+    }
+}
+
+#[test]
+fn linked_status_with_the_grant_is_planned_with_the_record_id_and_approved_patterns() {
+    let state = State::default();
+    let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedStatus, &json!({})),
+        Ok(Planned::LinkedStatus(id, approved, None))
+            if id == "kanban-board" && approved == ["{home}/a/**"]
+    ));
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedStatus, &json!({"path": "{home}/a/x.md"})),
+        Ok(Planned::LinkedStatus(id, approved, Some(path)))
+            if id == "kanban-board" && approved == ["{home}/a/**"] && path == "{home}/a/x.md"
+    ));
+}
+
+#[test]
+fn holding_only_linked_read_does_not_open_linked_status_and_the_other_way_round() {
+    let state = State::default();
+    let reader = status_holder(Provenance::Reviewed, "linked.read", &["{home}/a/**"]);
+    let watcher = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
+    assert!(matches!(
+        plan(&state, &reader, Method::LinkedStatus, &json!({})),
+        Err(Refused::Denied)
+    ));
+    for method in [Method::LinkedList, Method::LinkedRead] {
+        assert!(matches!(
+            plan(&state, &watcher, method, &json!({"path": "a"})),
+            Err(Refused::Denied)
+        ));
+    }
+}
+
+#[test]
+fn linked_ask_without_any_linked_permission_is_denied() {
+    let state = State::default();
+    assert!(matches!(
+        plan(&state, &everything(), Method::LinkedAsk, &json!({})),
+        Err(Refused::Denied)
+    ));
+    assert!(matches!(
+        plan(&state, &holding(Vec::new()), Method::LinkedAsk, &json!({})),
+        Err(Refused::Denied)
+    ));
+}
+
+#[test]
+fn linked_ask_with_linked_status_alone_is_planned_for_a_loose_plugin() {
+    let state = State::default();
+    let record = status_holder(Provenance::Loose, "linked.status", &["{home}/a/**"]);
+
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedAsk, &json!({})),
+        Ok(Planned::LinkedAsk(one, None)) if one.id == "kanban-board"
+    ));
+}
+
+#[test]
+fn linked_ask_is_planned_with_the_patterns_asked() {
+    let state = State::default();
+    let record = status_holder(Provenance::Reviewed, "linked.read", &[]);
+
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedAsk, &json!({"patterns": ["{home}/a/**"]})),
+        Ok(Planned::LinkedAsk(_, Some(asked))) if asked == ["{home}/a/**"]
+    ));
+}
+
+#[test]
+fn linked_ask_with_patterns_that_are_not_strings_is_invalid() {
+    let state = State::default();
+    let record = status_holder(Provenance::Loose, "linked.status", &[]);
+    for patterns in [json!("x"), json!([3]), json!({})] {
+        assert!(matches!(
+            plan(
+                &state,
+                &record,
+                Method::LinkedAsk,
+                &json!({"patterns": patterns})
+            ),
+            Err(Refused::Invalid)
+        ));
+    }
+}
+
+const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
+    "permissions":[{"id":"linked.status","required":false}],
+    "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;
+
+fn installed_asking(paths: &Paths, approved: &[&str]) -> Installed {
+    let folder = paths.plugins().join("addons").join("kanban-board");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("manifest.json"), ASKING).unwrap();
+    std::fs::write(folder.join("app.js"), b"x").unwrap();
+    let contents = BTreeMap::from([
+        ("manifest.json".to_owned(), ASKING.as_bytes().to_vec()),
+        ("app.js".to_owned(), b"x".to_vec()),
+    ]);
+    let mut record = status_holder(Provenance::Loose, "linked.status", approved);
+    record.print = tisty_plugin::package::Package::from_contents(contents)
+        .unwrap()
+        .print();
+    record
+}
+
+#[test]
+fn linked_ask_answers_the_targets_the_manifest_names_with_a_place_here() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &["{home}/.claude/CLAUDE.md"]);
+    let home = Current.home().unwrap();
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({}),
+    )
+    .unwrap();
+
+    let skills = home.join(".claude").join("skills").join("**");
+    let notes = home.join(".claude").join("CLAUDE.md");
+    assert_eq!(
+        got,
+        json!([
+            {"pattern": "{home}/.claude/skills/**", "at": skills.to_string_lossy(), "approved": false, "inside": []},
+            {"pattern": "{home}/.claude/CLAUDE.md", "at": notes.to_string_lossy(), "approved": true, "inside": []},
+        ])
+    );
+}
+
+#[test]
+fn linked_ask_for_one_pattern_answers_only_that_one() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &[]);
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({"patterns": ["{home}/.claude/CLAUDE.md"]}),
+    )
+    .unwrap();
+
+    assert_eq!(got.as_array().unwrap().len(), 1);
+    assert_eq!(got[0]["pattern"], "{home}/.claude/CLAUDE.md");
+}
+
+#[test]
+fn linked_ask_for_a_pattern_the_manifest_does_not_name_is_invalid() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &[]);
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({"patterns": ["{home}/.ssh/**"]}),
+    );
+
+    assert_eq!(got, Err(Refused::Invalid));
+}
+
+#[test]
+fn linked_ask_fails_when_the_package_on_disk_no_longer_matches_the_record() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &[]);
+    let folder = paths.plugins().join("addons").join("kanban-board");
+    std::fs::write(folder.join("app.js"), b"tampered").unwrap();
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({}),
+    );
+
+    assert_eq!(got, Err(Refused::Failed));
+}
+
 #[path = "plugin_cancel_test.rs"]
 mod cancelling;
+
+#[test]
+fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let record = holding(vec![grant("sync.status", Reach::Everything)]);
+    let ask = |record: &Installed| {
+        call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
+    };
+
+    assert_eq!(ask(&everything()), Err(Refused::Denied));
+    assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
+
+    let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
+    {
+        let mut now = session.lock().unwrap();
+        now.config.synced_at = Some(at);
+    }
+    assert_eq!(
+        ask(&record),
+        Ok(json!({"mode": "off", "last": null})),
+        "a place let go of says nothing of when it was used"
+    );
+    let folder = tmp.path().join("shared-by-mario");
+    std::fs::create_dir_all(&folder).unwrap();
+    {
+        let mut now = session.lock().unwrap();
+        now.config.sync = Some(tisty_core::config::Sync::Folder(folder));
+    }
+    let said = ask(&record).unwrap();
+    assert_eq!(said, json!({"mode": "folder", "last": at.to_string()}));
+
+    {
+        let mut now = session.lock().unwrap();
+        now.config.sync = Some(tisty_core::config::Sync::Cloud(
+            serde_json::from_value(json!({
+                "provider": "google",
+                "account": "1234",
+                "email": "someone@example.com",
+            }))
+            .unwrap(),
+        ));
+    }
+    assert_eq!(
+        ask(&record),
+        Ok(json!({"mode": "cloud", "last": at.to_string()}))
+    );
+}
+
+#[test]
+fn a_permission_turned_off_holds_for_the_next_call_and_a_closed_plugin_is_not_opened_by_it() {
+    let hosts = Reach::Hosts(vec!["api.example.com".to_owned()]);
+    let mut record = holding(vec![grant("network", hosts)]);
+    record.provenance = Provenance::Reviewed;
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let state = State::default();
+    let ask = || {
+        let held = approved.record(&record.id).unwrap();
+        let args = json!({"url": "https://api.example.com/"});
+        plan(&state, &held, Method::NetworkFetch, &args).map(|_| ())
+    };
+    assert_eq!(ask(), Ok(()));
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert_eq!(ask(), Err(Refused::Denied));
+
+    approved.close(&record.id);
+    approved.renew(record.clone());
+    assert!(approved.record(&record.id).is_none());
+}
+
+#[test]
+fn a_write_sees_what_was_written_beside_it_and_the_session_holds_it_after() {
+    use tisty_core::event::{DeviceKind, TaskAdd};
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let agent = tisty_core::DeviceId("dev_agent".into());
+    let paths = {
+        let mut now = session.lock().unwrap();
+        now.config.agent_id = Some(agent.clone());
+        now.paths.clone()
+    };
+    let task = Ulid::generate();
+    let mut beside = tisty_core::Store::open(paths.store(), agent.clone()).unwrap();
+    beside
+        .append(Op::DeviceJoin {
+            d: agent.clone(),
+            k: Some(DeviceKind::Agent),
+            p: None,
+        })
+        .unwrap();
+    beside
+        .append(Op::TaskAdd {
+            id: task,
+            d: TaskAdd::new("filed a moment ago", "a0"),
+        })
+        .unwrap();
+    let mut record = everything();
+    let mut grant = record.granted[0].clone();
+    grant.id = "tasks.write".into();
+    grant.reach = Reach::Everything;
+    grant.within = None;
+    record.declared.push(grant.clone());
+    record.granted.push(grant);
+    let free = std::cell::Cell::new(false);
+
+    let said = call_until(
+        &session,
+        &record,
+        Method::TasksNote,
+        &json!({"id": task.to_string(), "body": "from the board"}),
+        &|| {
+            free.set(session.try_lock().is_ok());
+            false
+        },
+    );
+
+    assert_eq!(said, Ok(json!({"id": task.to_string()})));
+    assert!(free.get(), "the session is free while a plugin writes");
+    let now = session.lock().unwrap();
+    assert_eq!(
+        now.state.tasks[&task].log.last().unwrap().body,
+        "from the board"
+    );
+}
+
+fn told_after_the_cut(state: &mut State, kind: &str, word: Value) {
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        tisty_core::api::documents::policy::POLICY_FROM + jiff::SignedDuration::from_hours(1),
+        Op::DocPolicy(tisty_core::api::documents::policy::Declared {
+            kind: kind.into(),
+            d: tisty_core::api::documents::policy::Word::from(word),
+        }),
+    ));
+}
+
+// The person's word on plugins rules the bridge: Ideas hidden from them leaves every listing, read and sight.
+#[test]
+fn ideas_the_policy_hides_from_plugins_is_out_of_every_reach() {
+    let tmp = room();
+    let mut state = State::default();
+    let ordinary = doc(&mut state, tmp.path(), "plain", None);
+    let sheet = ideas_sheet(&mut state, tmp.path());
+    told_after_the_cut(&mut state, "ideas", json!({ "plugins": "hidden" }));
+
+    let listed = ask(
+        &state,
+        tmp.path(),
+        &everything(),
+        Method::DocsList,
+        json!({}),
+    )
+    .unwrap();
+    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(
+        ask(
+            &state,
+            tmp.path(),
+            &everything(),
+            Method::DocsRead,
+            json!({"id": sheet.to_string()})
+        ),
+        Err(Refused::Denied)
+    );
+    assert!(!sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}
+
+// Before its cut a word on a policy decides nothing, so Ideas stays where a broad reach finds it.
+#[test]
+fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
+    let tmp = room();
+    let mut state = State::default();
+    let sheet = ideas_sheet(&mut state, tmp.path());
+    apply(
+        &mut state,
+        Op::DocPolicy(tisty_core::api::documents::policy::Declared {
+            kind: "ideas".into(),
+            d: tisty_core::api::documents::policy::Word::from(json!({ "plugins": "hidden" })),
+        }),
+    );
+    assert!(sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}
+
+#[test]
+fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
+    let hosts = |one: &str| Reach::Hosts(vec![one.to_owned()]);
+    let mut record = holding(vec![grant("network", hosts("api.example.com"))]);
+    record.provenance = Provenance::Reviewed;
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let stands = || approved.stands(&record, Method::NetworkFetch);
+    assert!(stands());
+
+    let mut more = record.clone();
+    more.granted.push(grant("tasks.read", Reach::Everything));
+    approved.renew(more);
+    assert!(
+        stands(),
+        "another permission turned on changes nothing of it"
+    );
+
+    let mut elsewhere = record.clone();
+    elsewhere.granted = vec![grant("network", hosts("other.example.com"))];
+    approved.renew(elsewhere);
+    assert!(
+        !stands(),
+        "the host it was let in for is no longer approved"
+    );
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert!(!stands());
+
+    approved.renew(record.clone());
+    assert!(stands());
+    approved.close(&record.id);
+    assert!(!stands());
+}
+
+#[test]
+fn a_file_taken_back_ends_the_read_under_way_and_one_approved_meanwhile_does_not() {
+    let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
+    record.provenance = Provenance::Reviewed;
+    record.linked = vec!["~/.one".to_owned()];
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+
+    let mut more = record.clone();
+    more.linked.push("~/.two".to_owned());
+    approved.renew(more);
+    assert!(approved.stands(&record, Method::LinkedRead));
+
+    let mut none = record.clone();
+    none.linked.clear();
+    approved.renew(none);
+    assert!(!approved.stands(&record, Method::LinkedRead));
+}
+
+#[test]
+fn what_changed_while_the_plugins_were_read_stands_over_what_was_read_before() {
+    let mut record = holding(vec![grant("tasks.read", Reach::Everything)]);
+    record.provenance = Provenance::Reviewed;
+    let mut gone = record.clone();
+    gone.id = "gone-board".to_owned();
+    let mut swapped = record.clone();
+    swapped.id = "swapped-board".to_owned();
+    let approved = Approved::default();
+    approved.keep([record.clone(), gone, swapped.clone()]);
+
+    let mut off = record.clone();
+    off.granted.clear();
+    swapped.print = "another".to_owned();
+    let written = [off, swapped];
+    approved.catch_up(|kept| written.iter().find(|one| one.id == kept.id).cloned());
+
+    assert!(approved.record(&record.id).unwrap().granted.is_empty());
+    for id in ["gone-board", "swapped-board"] {
+        assert!(approved.record(id).is_none(), "{id}");
+    }
+}
+
+fn named(id: &str, provenance: Provenance) -> Installed {
+    let mut one = everything();
+    one.id = id.to_owned();
+    one.provenance = provenance;
+    one
+}
+
+#[test]
+fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted() {
+    let approved = Approved::default();
+    for one in [
+        named("zeta-board", Provenance::Loose),
+        named("agentes", Provenance::Reviewed),
+        named("alpha-board", Provenance::Listed),
+    ] {
+        assert!(approved.open(one));
+    }
+    assert_eq!(
+        approved.close_community(),
+        vec!["alpha-board".to_owned(), "zeta-board".to_owned()]
+    );
+    assert!(approved.record("zeta-board").is_none());
+    assert!(approved.record("alpha-board").is_none());
+    assert!(approved.record("agentes").is_some());
+    assert!(approved.close_community().is_empty());
+}
+
+#[test]
+fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
+    let approved = Approved::default();
+    assert!(approved.open(named("agentes", Provenance::Loose)));
+    assert!(approved.open(named("cerebro", Provenance::Reviewed)));
+    assert_eq!(approved.close_community(), vec!["agentes".to_owned()]);
+    assert!(approved.record("agentes").is_none());
+    assert!(approved.record("cerebro").is_some());
+}
+
+fn marked_doc(state: &mut State, docs: &Path, kinds: Option<&[&str]>) -> Ulid {
+    let id = doc(state, docs, "# Marcado\n", None);
+    let marks = kinds.map(|one| one.iter().map(|kind| (*kind).to_owned()).collect());
+    state.docs.get_mut(&id).unwrap().kinds = marks;
+    id
+}
+
+fn listed_ids(state: &State, docs: &Path, record: &Installed) -> Vec<String> {
+    ids(&ask(state, docs, record, Method::DocsList, json!({})).unwrap())
+}
+
+fn read_by(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<Value, Refused> {
+    ask(
+        state,
+        docs,
+        record,
+        Method::DocsRead,
+        json!({"id": id.to_string()}),
+    )
+}
+
+fn card_of(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<Value, Refused> {
+    ask(
+        state,
+        docs,
+        &holding(
+            [
+                record.granted.clone(),
+                vec![grant("links.read", Reach::Everything)],
+            ]
+            .concat(),
+        ),
+        Method::LinksCard,
+        json!({"id": seen_file(state, id)}),
+    )
+}
+
+// What the plugin may reach of a document, by each of the four ways it can ask.
+fn reaches(state: &State, docs: &Path, record: &Installed, id: Ulid) -> [bool; 4] {
+    let card = card_of(state, docs, record, id);
+    [
+        listed_ids(state, docs, record).contains(&id.to_string()),
+        read_by(state, docs, record, id).is_ok(),
+        !matches!(card, Err(Refused::Denied)),
+        sight(state, record).shows(&seen_file(state, id)),
+    ]
+}
+
+#[test]
+fn a_type_hidden_from_plugins_leaves_every_listing_read_link_and_sight() {
+    let tmp = room();
+    let mut state = State::default();
+    let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
+    let ticket = marked_doc(&mut state, tmp.path(), Some(&["acme/ticket"]));
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "plugins": "hidden" }));
+
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), ticket),
+        [false; 4]
+    );
+    assert_eq!(reaches(&state, tmp.path(), &everything(), plain), [true; 4]);
+    assert_eq!(
+        listed_ids(&state, tmp.path(), &everything()),
+        vec![plain.to_string()]
+    );
+}
+
+#[test]
+fn a_type_that_names_nothing_of_plugins_is_left_to_what_rules_any_document() {
+    let tmp = room();
+    let mut state = State::default();
+    let ticket = marked_doc(&mut state, tmp.path(), Some(&["acme/ticket"]));
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "agents": "closed" }));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), ticket),
+        [true; 4]
+    );
+
+    told_after_the_cut(&mut state, "doc", json!({ "plugins": "hidden" }));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), ticket),
+        [false; 4]
+    );
+}
+
+#[test]
+fn a_type_kept_to_its_own_plugin_is_reached_by_that_plugin_alone() {
+    let tmp = room();
+    let mut state = State::default();
+    let theirs = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/ticket"]));
+    let another = marked_doc(&mut state, tmp.path(), Some(&["other-plugin/ticket"]));
+    let both = marked_doc(
+        &mut state,
+        tmp.path(),
+        Some(&["kanban-board/ticket", "other-plugin/ticket"]),
+    );
+    for kind in ["kanban-board/ticket", "other-plugin/ticket"] {
+        told_after_the_cut(&mut state, kind, json!({ "plugins": "own" }));
+    }
+
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), theirs),
+        [true; 4]
+    );
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), another),
+        [false; 4]
+    );
+    assert_eq!(reaches(&state, tmp.path(), &everything(), both), [false; 4]);
+}
+
+#[test]
+fn a_document_nobody_read_the_marks_of_is_hidden_when_a_choice_is_more_closed_on_that_axis() {
+    let tmp = room();
+    let mut state = State::default();
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    let none = marked_doc(&mut state, tmp.path(), Some(&[]));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), unread),
+        [true; 4]
+    );
+
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "plugins": "hidden" }));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), unread),
+        [false; 4]
+    );
+    assert_eq!(reaches(&state, tmp.path(), &everything(), none), [true; 4]);
+}
+
+#[test]
+fn a_document_nobody_read_is_hidden_from_another_plugin_when_a_type_is_kept_to_one() {
+    let tmp = room();
+    let mut state = State::default();
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    told_after_the_cut(
+        &mut state,
+        "other-plugin/ticket",
+        json!({ "plugins": "own" }),
+    );
+
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), unread),
+        [false; 4]
+    );
+}
+
+#[test]
+fn a_page_under_a_hidden_type_s_document_is_hidden_with_it_and_a_visible_one_opens_nothing() {
+    let tmp = room();
+    let mut state = State::default();
+    let ticket = marked_doc(&mut state, tmp.path(), Some(&["acme/ticket"]));
+    let page = doc_with(&mut state, tmp.path(), "# Hoja\n", None, Some(ticket), None);
+    state.docs.get_mut(&page).unwrap().kinds = Some(Vec::new());
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "plugins": "hidden" }));
+    told_after_the_cut(&mut state, "acme/open", json!({ "plugins": "visible" }));
+    told_after_the_cut(&mut state, "doc", json!({ "plugins": "hidden" }));
+    let open = marked_doc(&mut state, tmp.path(), Some(&["acme/open"]));
+    let under_open = doc_with(&mut state, tmp.path(), "# Otra\n", None, Some(open), None);
+    state.docs.get_mut(&under_open).unwrap().kinds = Some(Vec::new());
+
+    assert_eq!(reaches(&state, tmp.path(), &everything(), page), [false; 4]);
+    assert_eq!(reaches(&state, tmp.path(), &everything(), open), [true; 4]);
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), under_open),
+        [false; 4],
+        "an open parent does not open a common page"
+    );
+}

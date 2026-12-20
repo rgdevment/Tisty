@@ -53,7 +53,8 @@ pub(super) fn written_doc(
     let (state, mut store) = opened(paths)?;
 
     keeps(&body)?;
-    if agents::Card::of(&body).is_some() {
+    // Written new, no shape of the key may come with it; over a document, only adding one is refused, by the guard.
+    if agents::Card::of(&body).is_some() || text(args, "doc").is_none() && agents::claimed(&body) {
         return Err(Refused::Tool(
             "a body with an `agent:` line is an assistant's own file, which only the person makes, \
              in AGENTS. Write it without that line, or tell the person what the file should say."
@@ -72,7 +73,7 @@ pub(super) fn written_doc(
         }
         let mut first = None;
         if let Some(kept) = super::super::mistaken::named_document(&state, &which) {
-            super::super::agents_kept::left_out(&state, kept)?;
+            super::super::agents_kept::left_out(paths, &state, kept)?;
             first = super::compacting::correcting(paths, kept, args);
             if first.is_none() {
                 super::compacting::released(&state, kept, args, &mut store)?;
@@ -103,6 +104,7 @@ pub(super) fn written_doc(
     let body = moved.unwrap_or(body);
     let (folder, page_of) = where_it_lands(paths, &state, args)?;
     super::super::diary::may_start(&body)?;
+    super::super::guards::plugin_kinds::marker_kept(paths, "", &body)?;
     if super::super::ideas::is_sheet(&body) {
         let placed = folder.is_some() || page_of.is_some();
         super::super::ideas::sheet_may_start(paths, &state, placed)?;
@@ -278,7 +280,8 @@ pub(in crate::mcp) fn restore_doc(paths: &Paths, args: &Value) -> Result<Value, 
             super::super::mistaken::no_document_called(&state, &which),
         ));
     };
-    super::super::agents_kept::left_out(&state, kept)?;
+    super::super::agents_kept::left_out(paths, &state, kept)?;
+    super::versions::past_in_reach(paths, &state, kept)?;
     let named = doc_named(&state, &which);
     let past = match &version {
         Some(asked) => Some(super::versions::kept_here(
@@ -591,7 +594,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
     let Some(kept) = super::super::mistaken::named_document(&state, &which) else {
         return Err(Refused::Tool(no_document_called(&state, &which)));
     };
-    super::super::agents_kept::left_out(&state, kept)?;
+    super::super::agents_kept::left_out(paths, &state, kept)?;
     let named = doc_named(&state, &which);
     if state.held_away(kept) {
         return Err(super::put_away(&state, kept, &named));
@@ -619,26 +622,33 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
 
     let under = text(args, "under");
     let mut why = None;
+    let (root, by) = (paths.docs(), crate::mcp::writing(paths));
+    // Text added can close front matter left open, so the marks are looked for in the whole.
+    let marks_kept = |was: &str, whole: &str| {
+        super::super::ideas::keeps_every_idea(&state, &which, was, whole)?;
+        super::super::guards::body_kept(paths, was, whole)
+    };
     let whole = match &under {
-        None => docs::append(&paths.docs(), &crate::mcp::writing(paths), &which, &body),
-        Some(under) => docs::amend(&paths.docs(), &crate::mcp::writing(paths), &which, |was| {
-            match under_a_heading(was, under, &body) {
-                Ok(whole) if docs::speaks(was).is_ok() => match docs::speaks(&whole) {
-                    Ok(()) => Some(whole),
-                    Err(unsaid) => {
-                        why = Some(not_spoken(unsaid, &whole));
-                        None
+        None => docs::amend_unkept(&root, &by, &which, |was| {
+            let whole = docs::appended(was, &body);
+            why = marks_kept(was, &whole).err();
+            why.is_none().then_some(whole)
+        }),
+        Some(under) => docs::amend(&root, &by, &which, |was| {
+            let made = under_a_heading(was, under, &body)
+                .map_err(Refused::Tool)
+                .and_then(|whole| {
+                    if docs::speaks(was).is_ok()
+                        && let Err(unsaid) = docs::speaks(&whole)
+                    {
+                        return Err(Refused::Tool(not_spoken(unsaid, &whole)));
                     }
-                },
-                Ok(whole) => Some(whole),
-                Err(said) => {
-                    why = Some(said);
-                    None
-                }
-            }
-        })
-        .map(|made| made.unwrap_or_default()),
+                    marks_kept(was, &whole).map(|()| whole)
+                });
+            made.map_err(|said| why = Some(said)).ok()
+        }),
     }
+    .map(Option::unwrap_or_default)
     .map_err(|e| match e {
         tisty_core::Error::DocumentTooBig { limit, .. } => Refused::Tool(format!(
             "that would take the document past the {limit} bytes Tisty can open. Write a new \
@@ -647,7 +657,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
         other => hitch(other),
     })?;
     if let Some(said) = why {
-        return Err(Refused::Tool(said));
+        return Err(said);
     }
 
     // The text is already written: refusing here would have a dutiful retry add it twice.
@@ -775,7 +785,7 @@ pub(super) fn over_again(
     let kept_back: Vec<String> = loose.iter().map(|one| one.file.clone()).collect();
     let was = docs::read(&paths.docs(), which).unwrap_or_default();
     super::super::ideas::keeps_every_idea(state, which, &was, body)?;
-    super::super::diary::body_kept(&was, body)?;
+    super::super::guards::body_kept(paths, &was, body)?;
 
     let made = docs::rewrite(
         &paths.docs(),
@@ -971,6 +981,7 @@ pub(super) fn where_it_lands(
             let Some(up) = super::super::mistaken::named_document(state, &said) else {
                 return Err(Refused::Tool(no_document_called(state, &said)));
             };
+            super::super::agents_kept::nothing_brought(state, up)?;
             let named = doc_named(state, &said);
             if up.page_of.is_some() {
                 return Err(Refused::Tool(format!(
@@ -1273,7 +1284,7 @@ pub(super) fn in_its_place(
 
     still_speaks(&body, &whole)?;
     super::super::ideas::keeps_every_idea(state, which, &body, &whole)?;
-    super::super::diary::body_kept(&body, &whole)?;
+    super::super::guards::body_kept(paths, &body, &whole)?;
 
     match docs::rewrite(
         &paths.docs(),

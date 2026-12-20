@@ -588,7 +588,7 @@ fn without_a_system_notice_the_chime_sounds_as_the_tone_says() {
     }
 }
 
-static ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use crate::LOG_ALONE as ALONE;
 
 fn quietly<T>(work: impl FnOnce() -> T) -> T {
     let loud = std::panic::take_hook();

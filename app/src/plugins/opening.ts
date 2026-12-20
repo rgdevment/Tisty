@@ -1,14 +1,18 @@
-import type { OpenAsked } from "tisty-api";
+import type { CopyAsked, OpenAsked } from "tisty-api";
+import { copied } from "../api/app";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
 
 export const OPEN_METHOD = "ui.open";
+export const COPY_METHOD = "ui.copy";
+export const LEAVE_METHOD = "ui.leave";
 const LONGEST_ID = 200;
 
-// What the window found for an id: the read Rust judges it by, and how to open it.
+// What the window found for an id: the read Rust judges it by, how to open it and, for a task or a document, its link.
 export interface Found {
   readonly read: readonly [method: string, id: string];
   open(): void;
+  address?(): Promise<string>;
 }
 
 type Finder = (asked: OpenAsked) => Found | undefined;
@@ -24,11 +28,21 @@ const isId = (said: unknown): said is string =>
 
 export function askedOf(args: unknown): OpenAsked | undefined {
   if (typeof args !== "object" || args === null || Array.isArray(args)) return undefined;
-  const { task, doc, ...rest } = args as Record<string, unknown>;
-  if (Object.keys(rest).length > 0) return undefined;
-  if (isId(task) && doc === undefined) return { task };
-  if (isId(doc) && task === undefined) return { doc };
+  const { task, doc, tag, file, folder, ...rest } = args as Record<string, unknown>;
+  const named = [task, doc, tag, file].filter((one) => one !== undefined);
+  if (Object.keys(rest).length > 0 || named.length !== 1) return undefined;
+  if (folder !== undefined && (file === undefined || typeof folder !== "boolean")) return undefined;
+  if (isId(task)) return { task };
+  if (isId(doc)) return { doc };
+  if (isId(tag)) return { tag };
+  if (isId(file)) return folder ? { file, folder } : { file };
   return undefined;
+}
+
+export function copyAskedOf(args: unknown): CopyAsked | undefined {
+  const asked = askedOf(args);
+  if (asked?.task !== undefined) return { task: asked.task };
+  return asked?.doc !== undefined ? { doc: asked.doc } : undefined;
 }
 
 // Rust judges the reach, so a plugin opens only what it may already read.
@@ -48,6 +62,36 @@ export function opens(plugin: string, allowed: () => boolean): Methods {
         if (!asked) throw new BridgeRefusal("invalid");
         const found = allowed() ? finder?.(asked) : undefined;
         if (found && (await readable(plugin, found.read)) && allowed()) found.open();
+        return null;
+      },
+    },
+  };
+}
+
+// Only a link the plugin could already read, and only right after the person pressed something in its frame.
+export function copies(plugin: string, allowed: () => boolean): Methods {
+  return {
+    [COPY_METHOD]: {
+      permission: OPEN_METHOD,
+      run: async (args) => {
+        const asked = copyAskedOf(args);
+        if (!asked) throw new BridgeRefusal("invalid");
+        const found = allowed() ? finder?.(asked) : undefined;
+        if (found?.address && (await readable(plugin, found.read)) && allowed())
+          await copied(await found.address());
+        return null;
+      },
+    },
+  };
+}
+
+// The view asks to go back where the person came from, as Escape does in the window's own views.
+export function leaves(leave: (() => void) | undefined, allowed: () => boolean): Methods {
+  return {
+    [LEAVE_METHOD]: {
+      permission: "ui.views",
+      run: async () => {
+        if (allowed()) leave?.();
         return null;
       },
     },

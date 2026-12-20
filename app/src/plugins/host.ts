@@ -6,8 +6,10 @@ import type {
   OpenPlugin,
   PluginBarItem,
   PluginBlock,
+  PluginLocale,
   PluginView,
 } from "tisty-api";
+import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 
 export const COMMAND_METHOD = "command";
@@ -23,6 +25,33 @@ export function offered(plugin: OpenPlugin): Contributes {
     views: has("ui.views") ? views : [],
     bars: has("ui.bars") && has("ui.commands") ? bars : [],
     blocks: has("ui.blocks") ? blocks : [],
+  };
+}
+
+// The window shows a plugin's own words in the spoken language, then in English, then the manifest's.
+export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf()): OpenPlugin {
+  const said = chain
+    .map((tag) => plugin.locales?.[tag])
+    .filter((one): one is PluginLocale => one !== undefined);
+  if (said.length === 0) return plugin;
+  const word = (pick: (one: PluginLocale) => string | undefined, manifest: string) =>
+    said.map(pick).find((one) => one !== undefined) ?? manifest;
+  const { commands, views, bars, blocks } = plugin.contributes ?? NOTHING;
+  return {
+    ...plugin,
+    name: word((one) => one.name, plugin.name),
+    contributes: {
+      commands: commands.map((one) => ({
+        ...one,
+        title: word((l) => l.commands?.[one.id], one.title),
+      })),
+      views: views.map((one) => ({ ...one, title: word((l) => l.views?.[one.id], one.title) })),
+      bars: bars.map((one) => ({ ...one, title: word((l) => l.bars?.[one.id], one.title) })),
+      blocks: blocks.map((one) => ({
+        ...one,
+        title: word((l) => l.blocks?.[one.language], one.title),
+      })),
+    },
   };
 }
 
@@ -55,16 +84,29 @@ export const barOf = (plugins: readonly OpenPlugin[], where: BarPlace): Shown<Pl
 export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =>
   plugins.flatMap((plugin) => offered(plugin).blocks.map((item) => ({ plugin, item })));
 
-export const viewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
-  plugins.flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
-
 export const BRAIN_PLUGIN = "cerebro";
 
-export const brainViewOf = (plugins: readonly OpenPlugin[]): Shown<PluginView> | undefined =>
-  viewsOf(plugins).find((one) => one.plugin.id === BRAIN_PLUGIN);
+// Until the brain plugin does all the native brain view does, its view stays out of sight.
+export const BRAIN_VIEW_READY: boolean = false;
 
-export const drawsTheBrain = (plugins: readonly OpenPlugin[]): boolean =>
-  brainViewOf(plugins) !== undefined;
+export const viewsOf = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): Shown<PluginView>[] =>
+  plugins
+    .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
+    .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
+
+export const brainViewOf = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): Shown<PluginView> | undefined =>
+  ready ? viewsOf(plugins, ready).find((one) => one.plugin.id === BRAIN_PLUGIN) : undefined;
+
+export const drawsTheBrain = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): boolean => brainViewOf(plugins, ready) !== undefined;
 
 export const viewOf = (
   plugins: readonly OpenPlugin[],
@@ -81,13 +123,24 @@ export interface Hosted {
 }
 
 let hosted: Hosted = { plugins: [], loaded: false };
+let opened: readonly OpenPlugin[] | null = null;
 let runner: Runner | null = null;
 const listeners = new Set<() => void>();
 
-export function setOpen(plugins: readonly OpenPlugin[] | null) {
-  hosted = { plugins: plugins ?? [], loaded: plugins !== null };
+const told = () => {
+  hosted = { plugins: (opened ?? []).map((one) => spokenAs(one)), loaded: opened !== null };
   for (const one of listeners) one();
+};
+
+export function setOpen(plugins: readonly OpenPlugin[] | null) {
+  opened = plugins;
+  told();
 }
+
+// A change of language says the plugins again in it, as everything else in the window does.
+onTongue(() => {
+  if (opened !== null) told();
+});
 
 export function setRunner(next: Runner | null) {
   runner = next;

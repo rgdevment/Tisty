@@ -26,7 +26,7 @@ pub(super) fn writable(
     let Some(kept) = super::super::mistaken::named_document(&state, which) else {
         return Err(Refused::Tool(no_document_called(&state, which)));
     };
-    super::super::agents_kept::left_out(&state, kept)?;
+    super::super::agents_kept::left_out(paths, &state, kept)?;
     let named = doc_named(&state, which);
     if state.held_away(kept) {
         return Err(super::put_away(&state, kept, &named));
@@ -266,7 +266,7 @@ fn edited(
         }
         super::writing::still_speaks(&before, &after)?;
         super::super::ideas::keeps_every_idea(&state, &which, &before, &after)?;
-        super::super::diary::body_kept(&before, &after)?;
+        super::super::guards::body_kept(paths, &before, &after)?;
     }
     let made =
         docs::edit(&paths.docs(), &crate::mcp::writing(paths), &which, old, new).map_err(|e| {

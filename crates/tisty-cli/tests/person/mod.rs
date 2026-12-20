@@ -21,6 +21,37 @@ pub fn in_days(days: i64) -> String {
     here().checked_add(span).unwrap().date().to_string()
 }
 
+// A document's id is drawn at random, as eight letters or digits and four digits: one can hold a word
+// that no answer may tell, so a check for told words looks at the answer with each id put out of the way.
+pub fn without_ids(said: &str) -> String {
+    let chars: Vec<char> = said.chars().collect();
+    let word = |c: char| c.is_ascii_alphanumeric();
+    let id_at = |at: usize| {
+        let Some(id) = chars.get(at..at + 13) else {
+            return false;
+        };
+        (at == 0 || !word(chars[at - 1]))
+            && chars.get(at + 13).is_none_or(|&after| !word(after))
+            && id[..8]
+                .iter()
+                .all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && id[8] == '-'
+            && id[9..].iter().all(char::is_ascii_digit)
+    };
+    let mut kept = String::with_capacity(said.len());
+    let mut at = 0;
+    while at < chars.len() {
+        if id_at(at) {
+            kept.push_str("<id>");
+            at += 13;
+        } else {
+            kept.push(chars[at]);
+            at += 1;
+        }
+    }
+    kept
+}
+
 const PHONE: &str = "dev_phone001";
 
 pub fn task(said: &str) -> TaskId {
@@ -569,6 +600,43 @@ impl Person {
 
     pub fn opens_the_diary_to_agents(&self, open: bool) {
         self.wrote(vec![Op::DiaryAgents { open }]);
+    }
+
+    // A word on a policy counts only from its cut, so it is dated past it and past all the log holds.
+    fn after_the_cut(&self, op: Op) {
+        let mut store = self.store();
+        let newest = store
+            .read_all()
+            .unwrap()
+            .iter()
+            .map(|one| one.timestamp)
+            .max();
+        let cut = tisty_core::policy::POLICY_FROM + jiff::SignedDuration::from_mins(1);
+        let at =
+            newest.map_or(cut, |newest| newest.max(cut)) + jiff::SignedDuration::from_millis(1);
+        let config = Config::load_or_init(&self.paths).unwrap();
+        store
+            .append_event(&tisty_core::Event::new(config.device_id, at, op))
+            .unwrap();
+    }
+
+    pub fn sets_the_policy(&self, kind: &str, word: serde_json::Value) {
+        self.after_the_cut(Op::DocPolicy(tisty_core::policy::Declared {
+            kind: kind.into(),
+            d: tisty_core::policy::Word::from(word),
+        }));
+    }
+
+    pub fn the_asks(&self) -> Vec<(Ulid, tisty_core::policy::asks::Asked)> {
+        self.state().asks.asked.into_iter().collect()
+    }
+
+    pub fn answers_the_ask(&self, id: Ulid, yes: bool, reach: tisty_core::policy::asks::Reach) {
+        use tisty_core::policy::asks::{Answer, Asking, Step};
+        self.after_the_cut(Op::DocAsk(Asking {
+            id,
+            d: Step::Answer(Answer { yes, reach }),
+        }));
     }
 
     pub fn saves_doc(&self, file: &str, body: &str) {

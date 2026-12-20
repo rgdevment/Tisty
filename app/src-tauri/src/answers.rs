@@ -7,6 +7,7 @@ pub mod agent_rule_copy;
 pub mod agent_skills;
 pub mod agents;
 pub mod agents_drop;
+pub mod agents_gate;
 pub(crate) mod agents_homes;
 pub mod agents_moving;
 pub mod agents_readers;
@@ -34,6 +35,7 @@ pub mod cursor_copies;
 pub mod diary;
 #[cfg(tisty_flag = "plugins")]
 pub mod directory;
+pub mod document_types;
 pub mod drafting;
 pub mod earlier;
 pub mod emptying;
@@ -66,6 +68,7 @@ pub mod pasting;
 pub mod placing;
 #[cfg(tisty_flag = "plugins")]
 pub mod plugins;
+pub mod policies;
 pub mod printing;
 #[cfg(tisty_flag = "relay")]
 pub mod relaying;

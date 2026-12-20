@@ -51,6 +51,7 @@ mod opening;
 mod outside;
 mod owning;
 mod papers;
+mod parting;
 mod placed;
 mod placing;
 mod plugin_guides;
@@ -100,6 +101,7 @@ use catalogue::{instructions, tools};
 use gists::{A_GIST_IN_A_LINE, gist_of, gist_told};
 use hitching::hitch;
 use looking::{NEWEST_SHOWN, gone, how_it_ended};
+use parting::{Part, WHOLE_UP_TO, nothing_between, part_asked};
 use sourced::{alike, already};
 
 pub(crate) use catalogue::{is_tool, writes};
@@ -120,7 +122,7 @@ use std::io::{BufRead, Write};
 use std::process::ExitCode;
 
 use serde_json::{Value, json};
-use tisty_core::api::documents::{address, attach, docs};
+use tisty_core::api::documents::{address, docs};
 use tisty_core::api::links::refs;
 use tisty_core::api::tasks::{task_docs, view};
 use tisty_core::{
@@ -247,6 +249,7 @@ fn answer(
         introduced(&params);
     }
 
+    guards::asking::afresh();
     let clock = witnessed::Clock::starts();
     Some(match method {
         "server/discover" => reply(id, discovered()),
@@ -284,6 +287,7 @@ fn answer(
             let name = catalogue::current(asked_as);
             let (stage, check, done, aimed) = match vetted(name, &params) {
                 Ok((args, taken)) => {
+                    guards::asking::noted(paths, name, &args);
                     let args = lenient::as_meant(paths, name, args);
                     let args = held_prints::filled(paths, name, args);
                     let aimed = open_task::aimed(&args);
@@ -297,7 +301,7 @@ fn answer(
                 }
                 Err((check, refused)) => ("arguments", Some(check), Err(refused), None),
             };
-            let writes = !only_reads(name, &params);
+            let writes = !catalogue::only_reads(name, &params);
             if done.is_ok() && writes {
                 tisty_core::api::syncing::stirring::stir(paths);
             }
@@ -486,19 +490,6 @@ fn answered(
     }
 }
 
-// A tool missing here only rings for nothing; the window's own round still catches what it wrote.
-const ONLY_READS: [&str; 4] = [
-    "workspace_resume",
-    "workspace_search",
-    "workspace_read",
-    "workspace_help",
-];
-
-fn only_reads(name: &str, params: &Value) -> bool {
-    ONLY_READS.contains(&name)
-        || (name == "file_transfer" && params["arguments"]["action"].as_str() == Some("export_doc"))
-}
-
 fn pointed(name: &str) -> Option<&'static str> {
     const ERASING_A_DOCUMENT: &str = "There is no deleting a document here, on purpose. Mark it \
          with `doc_annotate` (`action: \"flag\"`), saying what makes it old and how you know: the \
@@ -589,7 +580,7 @@ fn seen_by(
     agent: tisty_core::DeviceId,
 ) -> Result<Option<(State, tisty_core::DeviceId)>, Refused> {
     let mut state = tisty_core::cache::project(&paths.store(), paths.cache()).map_err(hitch)?;
-    tisty_core::api::documents::diary::out_of_sight(&paths.docs(), &mut state);
+    guards::asking::out_of_sight(paths, &mut state, Some(&agent));
     state.hung_out_of_sight();
     // The log says who may write, not the settings file an agent could edit itself.
     Ok(state.agents.contains(&agent).then_some((state, agent)))
@@ -1320,179 +1311,6 @@ fn shortened(said: Value) -> Value {
         kept.insert("more".into(), json!(true));
     }
     Value::Object(kept)
-}
-
-/// Long enough that reading it whole is a decision, not an accident.
-pub(super) const WHOLE_UP_TO: usize = 12_000;
-
-enum Part {
-    Outline,
-    Held {
-        body: String,
-        from: usize,
-        to: usize,
-        next: Option<usize>,
-        cut: bool,
-    },
-    PastEnd {
-        from: usize,
-        last: usize,
-    },
-}
-
-fn nothing_between(from: usize, to: usize, last: usize) -> Refused {
-    Refused::Tool(match from > last {
-        true => format!(
-            "the page ends at line {last}, so `from` {from} names nothing to change. Nothing was \
-             changed. Name lines from 1 to {last}, or add at the end with `doc_edit` \
-             (`mode: \"append\"`)."
-        ),
-        false => format!(
-            "`from` is line {from} and `to` is line {to}, so there is nothing between them. The \
-             page ends at line {last}."
-        ),
-    })
-}
-
-/// The last line that fits in a budget of characters, counting from `start`.
-fn as_far_as(body: &str, start: usize, most: usize, last: usize) -> usize {
-    let mut room = 0usize;
-    let mut at = start;
-    for line in body.lines().skip(start.saturating_sub(1)) {
-        let next = room + line.chars().count() + 1;
-        if next > most && at > start {
-            break;
-        }
-        room = next;
-        at += 1;
-    }
-    (at - 1).max(start).min(last)
-}
-
-// A paragraph is one line, so one alone may outgrow the room a part has.
-fn held_part(body: &str, from: usize, fits: usize, to: usize) -> Part {
-    let part = docs::lines_between(body, from, fits);
-    let (part, cut) = match part.char_indices().nth(WHOLE_UP_TO) {
-        Some((at, _)) => (format!("{}…", &part[..at]), true),
-        None => (part, false),
-    };
-    Part::Held {
-        body: part,
-        from,
-        to: fits,
-        next: (fits < to).then_some(fits + 1),
-        cut,
-    }
-}
-
-fn bounded_part(body: &str, from: usize, to: usize, room: usize, last: usize) -> Part {
-    let fits = as_far_as(body, from, room, last).min(to);
-    let fits = match fits < to {
-        true => idea_whole(body, from, fits),
-        false => fits,
-    };
-    held_part(body, from, fits, to)
-}
-
-fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
-    let last = body.lines().count().max(1);
-    let room = args
-        .get("chars")
-        .and_then(Value::as_u64)
-        .map_or(WHOLE_UP_TO, |asked| (asked as usize).min(WHOLE_UP_TO));
-    let held = |from: usize, to: usize| Part::Held {
-        body: docs::lines_between(body, from, to),
-        from,
-        to,
-        next: None,
-        cut: false,
-    };
-
-    if let Some(section) = sectioned::asked(body, args)?
-        && let Some((from, to)) = docs::section_lines(body, section.at)
-    {
-        return Ok(bounded_part(body, from, to, room, last));
-    }
-
-    let from = args
-        .get("from")
-        .and_then(Value::as_u64)
-        .map(|one| one as usize);
-    let to = args
-        .get("to")
-        .and_then(Value::as_u64)
-        .map(|one| one as usize);
-    if from.is_some() || to.is_some() {
-        let from = from.unwrap_or(1).max(1);
-        // Reading past the end is a question with an empty answer, not a mistake.
-        if from > last {
-            return Ok(Part::PastEnd { from, last });
-        }
-        let to = to.unwrap_or(last).min(last);
-        if from > to {
-            return Err(nothing_between(from, to, last));
-        }
-        // Naming a run wide enough to cover the document was the way round the budget every other
-        // way of reading one is held to.
-        return Ok(bounded_part(body, from, to, room, last));
-    }
-
-    if args.get("chars").and_then(Value::as_u64).is_some() {
-        let start = args
-            .get("cursor")
-            .and_then(Value::as_u64)
-            .map(|one| one as usize)
-            .unwrap_or(1)
-            .max(1);
-        if start > 1 {
-            let now = attach::printed(body.as_bytes());
-            match text(args, "print") {
-                Some(then) if papers::same_print(&then, &now) => {}
-                Some(_) => {
-                    return Err(Refused::Tool(format!(
-                        "this document was written since you read the part before it, so carrying \
-                         on from line {start} would join two different versions. Read it again \
-                         from the top, or ask `workspace_read` (`view: \"card\"`) for its card as \
-                         it is now."
-                    )));
-                }
-                None => {
-                    return Err(Refused::Tool(
-                        "carrying on from a `cursor` needs the `print` the part before it came \
-                         with, so that the two halves are known to be the same document."
-                            .into(),
-                    ));
-                }
-            }
-        }
-        if start > last {
-            return Ok(Part::PastEnd { from: start, last });
-        }
-        return Ok(bounded_part(body, start, last, room, last));
-    }
-
-    match (body.chars().count() > WHOLE_UP_TO, ideas::is_sheet(body)) {
-        (false, _) => Ok(held(1, last)),
-        // A sheet's headings are only the minutes its ideas came, so its outline would say nothing.
-        (true, true) => {
-            let to = idea_whole(body, 1, as_far_as(body, 1, WHOLE_UP_TO, last));
-            Ok(held_part(body, 1, to, last))
-        }
-        (true, false) => Ok(Part::Outline),
-    }
-}
-
-// On a sheet a part ends between two notes, never between a note's heading and its words.
-fn idea_whole(body: &str, from: usize, to: usize) -> usize {
-    if !ideas::is_sheet(body) {
-        return to;
-    }
-    let lines: Vec<&str> = body.lines().collect();
-    let mut end = to;
-    while end > from && lines.get(end).is_some_and(|next| !next.trim().is_empty()) {
-        end -= 1;
-    }
-    if end > from { end } else { to }
 }
 
 #[cfg(test)]

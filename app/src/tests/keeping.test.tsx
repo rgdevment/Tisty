@@ -2749,6 +2749,36 @@ describe("the first-run assistant", () => {
     expect(sent("guide")).toHaveLength(1);
   });
 
+  it("says it is getting ready after the last answer, and takes no other while the guide is written", async () => {
+    let written: () => void = () => {};
+    const answered = ipc.answer;
+    ipc.answer = (cmd, args) =>
+      cmd === "guide"
+        ? new Promise((keep) => {
+            written = () => keep({ id: "guide-0001", title: "" });
+          })
+        : answered(cmd, args);
+    const done = vi.fn();
+    render(<Welcome onDone={done} />);
+    await toAgents();
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    const yes = await screen.findByRole("button", { name: t("welcomeAgentsYes") });
+    await waitFor(() => expect(yes).toHaveProperty("disabled", false));
+
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeAgentsNo") }));
+
+    const waits = await screen.findByRole("button", { name: t("movingStarting") });
+    expect(waits).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: t("welcomeBack") })).toHaveProperty("disabled", true);
+    await userEvent.click(yes);
+    expect(sent("agent_turn")).toHaveLength(0);
+    await waitFor(() => expect(sent("guide")).toHaveLength(1));
+    expect(done).not.toHaveBeenCalled();
+
+    written();
+    await waitFor(() => expect(done).toHaveBeenCalledWith("guide-0001"));
+  });
+
   it("turns the agents on with Yes, lists each one, and ends with Start", async () => {
     installed.seen = [
       {

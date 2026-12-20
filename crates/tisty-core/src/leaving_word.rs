@@ -8,6 +8,8 @@ const NAMESPACES: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordproce
 
 // Six inches, the width of a page's writing between its margins.
 const WIDEST: u64 = 6 * 914_400;
+// Nine inches, a little under the height between its margins, so a tall picture is seen whole.
+const HIGHEST: u64 = 9 * 914_400;
 const EMU_PER_PIXEL: u64 = 9_525;
 // The window draws a diagram at twice its size, so it stays sharp when Word zooms in.
 const DRAWN_SCALE: u64 = 2;
@@ -40,16 +42,20 @@ pub fn to_word(
     dateline: Option<&Dateline>,
     picture: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
 ) -> std::io::Result<Vec<u8>> {
-    to_word_drawn(bodies, dateline, picture, &|_| None)
+    to_word_drawn(bodies, dateline, picture, &|_, _| None)
 }
 
-/// As `to_word`, with each diagram the window drew put in as its picture, found by its source as
-/// `drawn_key` says it; one it did not draw stays as its code.
+/// What the window drew of a block, asked by its source as `drawn_key` says it; a block a plugin
+/// draws is asked with its language too, and a diagram with none.
+pub type Drawn<'a> = &'a dyn Fn(Option<&str>, &str) -> Option<Vec<u8>>;
+
+/// As `to_word`, with each block the window drew put in as its picture; one it did not draw stays
+/// as its code.
 pub fn to_word_drawn(
     bodies: &[String],
     dateline: Option<&Dateline>,
     picture: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
-    drawn: &dyn Fn(&str) -> Option<Vec<u8>>,
+    drawn: Drawn<'_>,
 ) -> std::io::Result<Vec<u8>> {
     let mut writing = Writing {
         out: String::new(),
@@ -126,7 +132,7 @@ struct Writing<'a> {
     media: Vec<(String, Vec<u8>, &'static str)>,
     numbered: Vec<u64>,
     picture: &'a mut dyn FnMut(&str) -> Option<Vec<u8>>,
-    drawn: &'a dyn Fn(&str) -> Option<Vec<u8>>,
+    drawn: Drawn<'a>,
     left: u64,
 }
 
@@ -222,10 +228,17 @@ impl Writing<'_> {
             .iter()
             .filter_map(|one| one["text"].as_str())
             .collect();
-        if node["attrs"]["drawn"].as_str() == Some("diagram") {
+        let language = node["attrs"]["language"].as_str();
+        let asked = match node["attrs"]["drawn"].as_str() {
+            Some("diagram") => Some(None),
+            None if language.is_some() => Some(language),
+            _ => None,
+        };
+        if let Some(language) = asked {
             let key = drawn_key(&said);
             let alt = key.lines().next().unwrap_or_default().to_string();
-            let run = (self.drawn)(&key).and_then(|bytes| self.embedded(bytes, &alt, DRAWN_SCALE));
+            let run = (self.drawn)(language, &key)
+                .and_then(|bytes| self.embedded(bytes, &alt, DRAWN_SCALE));
             if let Some(run) = run {
                 self.paragraph("", place, &run);
                 return;
@@ -398,6 +411,10 @@ impl Writing<'_> {
         if cx > WIDEST {
             cy = cy * WIDEST / cx;
             cx = WIDEST;
+        }
+        if cy > HIGHEST {
+            cx = cx * HIGHEST / cy;
+            cy = HIGHEST;
         }
         let alt = escaped(alt);
         Some(format!(

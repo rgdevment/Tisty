@@ -25,6 +25,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
+        linked: Vec::new(),
     }
 }
 
@@ -87,7 +88,7 @@ fn a_grant_for_everything_reaches_any_task_and_any_doc() {
         Target::Doc {
             folders: &[],
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -123,7 +124,7 @@ fn a_grant_for_a_folder_reaches_a_doc_anywhere_under_it() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -138,7 +139,7 @@ fn a_grant_for_a_folder_does_not_reach_a_doc_outside_it() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
     assert!(!reaches(
@@ -147,7 +148,7 @@ fn a_grant_for_a_folder_does_not_reach_a_doc_outside_it() {
         Target::Doc {
             folders: &[],
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -168,7 +169,7 @@ fn a_folder_grant_never_reaches_a_task_nor_a_list_grant_a_doc() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -187,7 +188,7 @@ fn a_held_back_doc_needs_the_locked_grant_besides_its_reach() {
     let held = Target::Doc {
         folders: &chain,
         held_back: true,
-        diary: false,
+        kind: Kind::DOC,
     };
     let without = holding(vec![grant("docs.read", Reach::Everything)]);
     assert!(!reaches(&without, "docs.read", held));
@@ -208,7 +209,7 @@ fn the_locked_grant_alone_reaches_nothing() {
         Target::Doc {
             folders: &chain,
             held_back: true,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -226,7 +227,7 @@ fn the_locked_grant_does_not_widen_the_reach_of_the_folder() {
         Target::Doc {
             folders: &chain,
             held_back: true,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -246,6 +247,7 @@ fn every_permission_below_critical_has_a_place() {
                 && *id != LOCKED
                 && !NOT_YET.contains(id)
                 && !IN_WINDOW.contains(id)
+                && !ELSEWHERE.contains(id)
         })
         .collect();
     assert!(missing.is_empty(), "left without a place: {missing:?}");
@@ -259,10 +261,41 @@ fn nothing_served_or_waiting_is_missing_from_the_table() {
         .map(|(_, method)| method.permission())
         .chain(NOT_YET.iter().copied())
         .chain(IN_WINDOW.iter().copied())
+        .chain(ELSEWHERE.iter().copied())
         .chain([LOCKED])
         .filter(|id| !known(id))
         .collect();
     assert!(unknown.is_empty(), "not in the table: {unknown:?}");
+}
+
+#[test]
+fn each_permission_has_one_place_only() {
+    let places: Vec<&str> = METHODS
+        .iter()
+        .map(|(_, method)| method.permission())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .chain(NOT_YET.iter().copied())
+        .chain(IN_WINDOW.iter().copied())
+        .chain(ELSEWHERE.iter().copied())
+        .chain([LOCKED])
+        .collect();
+    let mut twice: Vec<&str> = places
+        .iter()
+        .copied()
+        .filter(|id| places.iter().filter(|one| *one == id).count() > 1)
+        .collect();
+    twice.dedup();
+    assert!(twice.is_empty(), "in more than one place: {twice:?}");
+}
+
+#[test]
+fn events_and_guides_wait_no_longer() {
+    for id in ["events.hear", "mcp.guide"] {
+        assert!(ELSEWHERE.contains(&id), "{id}");
+        assert!(!NOT_YET.contains(&id), "{id}");
+    }
+    assert!(NOT_YET.contains(&"share.provider"));
 }
 
 #[test]
@@ -294,7 +327,7 @@ fn diary_doc(chain: &[String]) -> Target<'_> {
     Target::Doc {
         folders: chain,
         held_back: false,
-        diary: true,
+        kind: Kind::DIARY,
     }
 }
 
@@ -324,7 +357,7 @@ fn a_folder_the_person_chose_reaches_its_subfolders_and_nothing_else() {
     let doc = |folders| Target::Doc {
         folders,
         held_back: false,
-        diary: false,
+        kind: Kind::DOC,
     };
     assert!(reaches(&record, "docs.read", doc(&under)));
     assert!(!reaches(&record, "docs.read", doc(&beside)));
@@ -386,7 +419,7 @@ fn a_grant_for_the_diary_reaches_no_doc_outside_it_and_no_task() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
     assert!(!reaches(&one, "tasks.read", Target::Task { list: None }));
@@ -402,7 +435,7 @@ fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
     let held = Target::Doc {
         folders: &[],
         held_back: true,
-        diary: true,
+        kind: Kind::DIARY,
     };
     let without = holding(vec![grant("docs.read", Reach::Diary)]);
     assert!(!reaches(&without, "docs.read", held));
@@ -414,9 +447,249 @@ fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
 }
 
 #[test]
+fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
+    let all = [
+        Method::TasksList,
+        Method::TasksGet,
+        Method::DocsList,
+        Method::DocsRead,
+        Method::LinksNetwork,
+        Method::LinksCard,
+        Method::StoreGet,
+        Method::StoreSet,
+        Method::StoreDelete,
+        Method::StoreKeys,
+        Method::WslList,
+        Method::SyncStatus,
+        Method::NetworkFetch,
+        Method::TasksCreate,
+        Method::TasksUpdate,
+        Method::TasksSteps,
+        Method::TasksNote,
+        Method::LinkedList,
+        Method::LinkedRead,
+        Method::LinkedStatus,
+        Method::LinkedAsk,
+        Method::LinkedPropose,
+    ];
+    for method in all {
+        let names: Vec<&str> = METHODS
+            .iter()
+            .filter(|(_, one)| *one == method)
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(names.len(), 1, "{method:?}");
+        assert_eq!(Method::named(names[0]), Some(method));
+    }
+    assert_eq!(METHODS.len(), all.len());
+}
+
+#[test]
+fn the_store_methods_ask_for_store_own_and_it_is_no_longer_waiting() {
+    for name in ["store.get", "store.set", "store.delete", "store.keys"] {
+        let method = Method::named(name).unwrap();
+        assert_eq!(method.permission(), "store.own", "{name}");
+    }
+    assert!(!NOT_YET.contains(&"store.own"));
+}
+
+#[test]
+fn a_plugin_holds_only_the_permissions_granted_to_it() {
+    let one = holding(vec![grant("store.own", Reach::Everything)]);
+
+    assert!(holds(&one, "store.own"));
+    assert!(!holds(&one, "docs.read"));
+    assert!(!holds(&holding(Vec::new()), "store.own"));
+}
+
+#[test]
+fn a_grant_above_what_its_provenance_allows_is_not_held() {
+    let one = holding(vec![
+        grant("store.own", Reach::Everything),
+        grant("sync.linked", Reach::Everything),
+        grant("not.a.permission", Reach::Everything),
+    ]);
+
+    assert!(holds(&one, "store.own"));
+    assert!(!holds(&one, "sync.linked"));
+    assert!(!holds(&one, "not.a.permission"));
+}
+
+#[test]
+fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
+    assert_eq!(Method::named("platform.wsl.list"), Some(Method::WslList));
+    assert!(METHODS.iter().any(|(name, _)| *name == "platform.wsl.list"));
+    assert_eq!(Method::WslList.permission(), "platform.wsl");
+}
+
+#[test]
+fn the_linked_methods_are_named_served_and_ask_for_linked_read() {
+    assert_eq!(Method::named("linked.list"), Some(Method::LinkedList));
+    assert_eq!(Method::named("linked.read"), Some(Method::LinkedRead));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.list"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.read"));
+    assert_eq!(Method::LinkedList.permission(), "linked.read");
+    assert_eq!(Method::LinkedRead.permission(), "linked.read");
+}
+
+#[test]
+fn linked_status_is_named_served_asks_for_its_own_permission_and_is_no_longer_waiting() {
+    assert_eq!(Method::named("linked.status"), Some(Method::LinkedStatus));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.status"));
+    assert_eq!(Method::LinkedStatus.permission(), "linked.status");
+    assert!(!NOT_YET.contains(&"linked.status"));
+}
+
+#[test]
+fn linked_read_is_held_only_within_a_reviewed_ceiling() {
+    let mut one = holding(vec![grant("linked.read", Reach::Everything)]);
+    assert!(!holds(&one, "linked.read"));
+    one.provenance = Provenance::Reviewed;
+    assert!(holds(&one, "linked.read"));
+}
+
+#[test]
+fn a_permission_is_held_when_granted_within_the_ceiling() {
+    let mut one = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    one.provenance = Provenance::Reviewed;
+    assert!(holds(&one, "platform.wsl"));
+}
+
+#[test]
+fn a_permission_not_granted_is_not_held() {
+    let one = holding(vec![grant("tasks.read", Reach::Everything)]);
+    assert!(!holds(&one, "platform.wsl"));
+    assert!(!holds(&holding(Vec::new()), "platform.wsl"));
+}
+
+#[test]
+fn a_permission_granted_above_the_ceiling_is_not_held() {
+    let one = holding(vec![grant("platform.wsl", Reach::Everything)]);
+    assert!(!holds(&one, "platform.wsl"));
+}
+
+#[test]
 fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
     let record = holding(vec![chosen("docs.read", "F1")]);
     let chain = folders(&["F1"]);
 
     assert!(!reaches(&record, "docs.read", diary_doc(&chain)));
+}
+
+#[test]
+fn sync_status_and_the_network_are_served_and_wait_no_longer() {
+    for (name, permission) in [("sync.status", "sync.status"), ("network.fetch", "network")] {
+        assert_eq!(Method::named(name).unwrap().permission(), permission);
+        assert!(!NOT_YET.contains(&permission), "{permission}");
+    }
+    assert!(NOT_YET.contains(&"sync.round"));
+}
+
+fn reviewed(id: &str) -> Installed {
+    let mut one = holding(vec![grant(id, Reach::Everything)]);
+    one.provenance = Provenance::Reviewed;
+    one
+}
+
+#[test]
+fn each_linked_permission_alone_opens_the_linked_door_to_a_reviewed_plugin() {
+    for id in LINKED {
+        assert!(holds_linked(&reviewed(id)), "{id}");
+    }
+}
+
+#[test]
+fn no_linked_permission_leaves_the_linked_door_shut() {
+    assert!(!holds_linked(&holding(Vec::new())));
+    assert!(!holds_linked(&reviewed("tasks.read")));
+    assert!(!holds_linked(&reviewed("platform.wsl")));
+}
+
+#[test]
+fn a_critical_linked_permission_held_by_a_loose_plugin_leaves_the_door_shut() {
+    for id in ["linked.read", "linked.write", "linked.resolve"] {
+        let one = holding(vec![grant(id, Reach::Everything)]);
+
+        assert!(!holds_linked(&one), "{id}");
+    }
+}
+
+#[test]
+fn the_medium_linked_status_opens_the_door_even_to_a_loose_plugin() {
+    let one = holding(vec![grant("linked.status", Reach::Everything)]);
+
+    assert!(holds_linked(&one));
+}
+
+#[test]
+fn every_linked_permission_is_in_the_table_and_the_table_has_no_other() {
+    for id in LINKED {
+        assert!(TABLE.iter().any(|rule| rule.id == *id), "{id}");
+    }
+    let outside: Vec<&str> = TABLE
+        .iter()
+        .map(|rule| rule.id)
+        .filter(|id| id.starts_with("linked.") && !LINKED.contains(id))
+        .collect();
+    assert!(outside.is_empty(), "not in LINKED: {outside:?}");
+}
+
+#[test]
+fn linked_ask_is_named_served_and_opened_by_the_least_linked_permission() {
+    assert_eq!(Method::named("linked.ask"), Some(Method::LinkedAsk));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.ask"));
+    assert_eq!(Method::LinkedAsk.permission(), "linked.status");
+}
+
+fn doc_of(kind: Kind) -> Target<'static> {
+    Target::Doc {
+        folders: &[],
+        held_back: false,
+        kind,
+    }
+}
+
+#[test]
+fn a_class_the_policy_hides_is_reached_by_no_grant_its_own_included() {
+    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
+    let own = holding(vec![grant("docs.read", Reach::Diary)]);
+    let hidden_diary = Kind {
+        diary: true,
+        seen: Seen::Hidden,
+    };
+    let hidden_doc = Kind {
+        diary: false,
+        seen: Seen::Hidden,
+    };
+    assert!(!reaches(&own, "docs.read", doc_of(hidden_diary)));
+    assert!(!reaches(&broad, "docs.read", doc_of(hidden_diary)));
+    assert!(!reaches(&broad, "docs.read", doc_of(hidden_doc)));
+}
+
+#[test]
+fn a_class_kept_to_its_own_reach_is_out_of_a_broad_one() {
+    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
+    let own = holding(vec![grant("docs.read", Reach::Diary)]);
+    let kept_doc = Kind {
+        diary: false,
+        seen: Seen::Own,
+    };
+    assert!(!reaches(&broad, "docs.read", doc_of(kept_doc)));
+    assert!(
+        !reaches(&own, "docs.read", doc_of(kept_doc)),
+        "the diary's reach holds only the diary"
+    );
+    assert!(reaches(&own, "docs.read", doc_of(Kind::DIARY)));
+    assert!(!reaches(&broad, "docs.read", doc_of(Kind::DIARY)));
+}
+
+#[test]
+fn a_diary_the_person_shows_to_plugins_is_reached_by_a_broad_grant() {
+    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
+    let shown = Kind {
+        diary: true,
+        seen: Seen::Visible,
+    };
+    assert!(reaches(&broad, "docs.read", doc_of(shown)));
+    assert!(reaches(&broad, "docs.read", doc_of(Kind::DOC)));
 }

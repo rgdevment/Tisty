@@ -7,6 +7,7 @@ use tisty_core::api::syncing::agents::{Ledger, Seen, Standing, Target};
 use tisty_core::model::{FolderId, Kept};
 use tisty_core::{Op, State};
 
+use super::agents_gate::gate_of;
 use super::agents_homes::{self, Rooms, cannot, subfolders_made};
 use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Lead, Placed};
 use crate::wiring::shared_skills;
@@ -101,19 +102,8 @@ fn gated_from(
     going: &BTreeSet<String>,
     bundled: impl FnOnce() -> Vec<agents::Bundled>,
 ) -> Gate {
-    let docs = session.paths.docs();
-    let mut gate = agents::gate(&agents::Asked {
-        state: &session.state,
-        docs: &docs,
-        root: root_of(&session.state),
-        ledger,
-        me: session.store.device(),
-    })
-    .without(going);
-    if ledger.tisty_skills() {
-        gate.admit_builtins(ledger, &bundled());
-    }
-    gate
+    let here = (&*session.state, &session.paths, session.store.device());
+    gate_of(here, ledger, going, bundled)
 }
 
 // Two AGENTS made before their computers synced become one before anything here reads the folder.

@@ -1,10 +1,12 @@
+import type { Hello } from "tisty-api";
+import { platform } from "tisty-platform";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 
-export const PLUGIN_ORIGIN = "http://tisty-plugin.localhost";
+export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
 
 const ID = /^[a-z](?:[a-z0-9]|-(?!-))*[a-z0-9]$/;
 const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
@@ -12,6 +14,8 @@ const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 export interface PluginFrame {
   readonly frame: HTMLIFrameElement;
   readonly bridge: Bridge;
+  // Whether its page finished loading.
+  readonly loaded: boolean;
   stop(): void;
 }
 
@@ -26,7 +30,7 @@ let frames = 0;
 
 export function mountPlugin(
   into: HTMLElement,
-  plugin: { id: string; entry?: string; hears?: readonly string[] },
+  plugin: { id: string; entry?: string; hears?: readonly string[]; near?: string },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
 ): PluginFrame {
@@ -76,12 +80,24 @@ export function mountPlugin(
       return mounted?.stop();
     }
     // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
-    const hello = { tisty: BRIDGE_VERSION, kind: "hello", look: lookNow(lookFrom) };
+    const hello: Hello = {
+      tisty: BRIDGE_VERSION,
+      kind: "hello",
+      look: lookNow(lookFrom),
+      ...(plugin.near === undefined ? {} : { near: plugin.near }),
+    };
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
   frame.src = address;
   into.append(frame);
-  mounted = { frame, bridge, stop: () => bridge.stop() };
+  mounted = {
+    frame,
+    bridge,
+    get loaded() {
+      return loads > 0;
+    },
+    stop: () => bridge.stop(),
+  };
   return mounted;
 }

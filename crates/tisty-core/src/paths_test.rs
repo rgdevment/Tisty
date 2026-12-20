@@ -76,6 +76,10 @@ fn leaving_takes_the_settings_and_not_what_proves_the_store_is_its_own() {
         "leaving would keep the words a task never saved: {swept:?}"
     );
     assert!(
+        swept.contains(&p.plugin_stores()),
+        "leaving would keep what plugins stored on this computer: {swept:?}"
+    );
+    assert!(
         swept.iter().any(|at| at.ends_with("tisty.log.1")),
         "leaving would keep the rolled-over diary: {swept:?}"
     );
@@ -262,4 +266,19 @@ fn a_cloud_mirror_stays_with_this_machine_s_settings_and_never_with_its_data() {
         Some(p.config().join("cloud").as_path()),
         "{sly:?}"
     );
+}
+
+#[test]
+fn the_plugins_live_among_the_private_files_and_not_in_the_cache() {
+    let p = paths();
+
+    assert!(p.plugins().starts_with(p.private()), "{:?}", p.plugins());
+    assert!(!p.plugins().starts_with(p.cache()), "{:?}", p.plugins());
+}
+
+#[test]
+fn leaving_takes_the_installed_plugins_with_it() {
+    let p = paths();
+
+    assert!(p.swept_on_leaving().contains(&p.plugins()));
 }

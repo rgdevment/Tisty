@@ -349,15 +349,176 @@ fn an_agent_sees_the_diary_only_when_it_is_open_and_never_while_it_asks() {
 fn every_axis_answers_as_the_native_checks_did_while_the_log_says_nothing() {
     let state = State::default();
     for index in [Index::Brain, Index::Alike, Index::Review, Index::Forgotten] {
-        assert!(!counted(&state, DIARY, index), "{index:?}");
-        assert!(counted(&state, DOC, index), "{index:?}");
+        assert!(!of(&state, DIARY).counts(index), "{index:?}");
+        assert!(of(&state, DOC).counts(index), "{index:?}");
     }
-    assert!(counted(&state, IDEAS, Index::Brain));
-    assert!(counted(&state, IDEAS, Index::Alike));
-    assert!(counted(&state, IDEAS, Index::Review));
-    assert!(!counted(&state, IDEAS, Index::Forgotten));
-    assert!(!shared(&state, DIARY) && !shared(&state, IDEAS) && shared(&state, DOC));
-    assert!(!keeps_notes(&state, DIARY) && keeps_notes(&state, IDEAS) && keeps_notes(&state, DOC));
+    assert!(of(&state, IDEAS).counts(Index::Brain));
+    assert!(of(&state, IDEAS).counts(Index::Alike));
+    assert!(of(&state, IDEAS).counts(Index::Review));
+    assert!(!of(&state, IDEAS).counts(Index::Forgotten));
+    assert!(!of(&state, DIARY).shared() && !of(&state, IDEAS).shared() && of(&state, DOC).shared());
+    assert!(!of(&state, DIARY).notes && of(&state, IDEAS).notes && of(&state, DOC).notes);
     assert_eq!(agents_see(&state, DIARY), Sight::Hidden);
     assert_eq!(agents_see(&state, IDEAS), Sight::Shown);
+}
+
+struct Own {
+    _room: tempfile::TempDir,
+    root: std::path::PathBuf,
+    state: State,
+    tistys: Vec<DocId>,
+    plain: DocId,
+    /// A document in AGENTS without the `agent:` key, and a page of it.
+    common: Vec<DocId>,
+}
+
+fn a_desk_with_tistys_own() -> Own {
+    let room = tempfile::tempdir().unwrap();
+    let root = room.path().to_path_buf();
+    let mut state = State::default();
+    let (task, agents, claude) = (
+        ulid::Ulid::generate(),
+        ulid::Ulid::generate(),
+        ulid::Ulid::generate(),
+    );
+    for (id, name, parent, icon) in [
+        (
+            agents,
+            crate::agents::FOLDER,
+            None,
+            Some(crate::agents::ICON),
+        ),
+        (claude, "Claude", Some(agents), None),
+    ] {
+        state.apply(&ev(
+            1,
+            "dev_here",
+            Op::FolderAdd {
+                id,
+                d: crate::event::FolderAdd {
+                    name: name.into(),
+                    order: "a0".into(),
+                    parent,
+                    icon: icon.map(str::to_string),
+                    color: None,
+                    computer: None,
+                },
+            },
+        ));
+    }
+    let plain = written(&root, &mut state, "# Paseos\n", None);
+    let words = written(&root, &mut state, "# Lo de la tarea\n", None);
+    state.docs.get_mut(&words).unwrap().task_of = Some(task);
+    let step = written(&root, &mut state, "# Un paso\n", Some(words));
+    state.docs.get_mut(&step).unwrap().step_of = Some(ulid::Ulid::generate());
+    let hung = written(&root, &mut state, "# Colgada de la tarea\n", Some(words));
+    let rule = written(
+        &root,
+        &mut state,
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Una regla\n",
+        None,
+    );
+    state.docs.get_mut(&rule).unwrap().folder = Some(claude);
+    let page = written(&root, &mut state, "# Página de la regla\n", Some(rule));
+    let common = written(&root, &mut state, "# Una nota común\n", None);
+    state.docs.get_mut(&common).unwrap().folder = Some(claude);
+    let common_page = written(&root, &mut state, "# Su página\n", Some(common));
+    Own {
+        _room: room,
+        root,
+        state,
+        tistys: vec![words, step, hung, rule, page],
+        plain,
+        common: vec![common, common_page],
+    }
+}
+
+#[test]
+fn the_pages_of_a_task_and_of_agents_are_tistys_own_class() {
+    let desk = a_desk_with_tistys_own();
+    let classes = Classes::read(&desk.root, &desk.state);
+    for id in &desk.tistys {
+        let kept = &desk.state.docs[id];
+        assert_eq!(classes.of(kept), TISTY, "{:?}", kept.title);
+        assert_eq!(class_held(&desk.root, &desk.state, kept), TISTY);
+    }
+    assert_eq!(classes.of(&desk.state.docs[&desk.plain]), DOC);
+    assert_eq!(floor(TISTY), floor(DOC), "they answer as they did");
+}
+
+#[test]
+fn a_document_in_agents_without_the_agent_key_and_its_pages_are_the_common_class() {
+    let desk = a_desk_with_tistys_own();
+    let classes = Classes::read(&desk.root, &desk.state);
+    for id in &desk.common {
+        let kept = &desk.state.docs[id];
+        assert_eq!(classes.of(kept), DOC, "{:?}", kept.title);
+        assert_eq!(class_held(&desk.root, &desk.state, kept), DOC);
+    }
+}
+
+#[test]
+fn a_document_in_agents_whose_body_cannot_be_read_stays_the_assistants_class() {
+    let mut desk = a_desk_with_tistys_own();
+    let id = desk.common[0];
+    let file = desk.state.docs[&id].file.clone();
+    std::fs::remove_file(desk.root.join(format!("{file}.md"))).unwrap();
+    let kept = &desk.state.docs[&id];
+    assert_eq!(class_held(&desk.root, &desk.state, kept), TISTY);
+    desk.state.docs.get_mut(&id).unwrap().folder = None;
+    let kept = &desk.state.docs[&id];
+    assert_eq!(class_held(&desk.root, &desk.state, kept), DOC);
+}
+
+#[test]
+fn closing_documents_never_takes_a_task_s_page_nor_agents_from_an_agent() {
+    for (kind, agents) in [(DOC, "closed"), (DOC, "ask"), (TISTY, "closed")] {
+        let mut desk = a_desk_with_tistys_own();
+        desk.state.apply(&ev(
+            AFTER,
+            "dev_here",
+            said(kind, json!({ "agents": agents })),
+        ));
+        out_of_sight(&desk.root, &mut desk.state);
+        for id in &desk.tistys {
+            assert!(desk.state.docs.contains_key(id), "{kind} {agents}");
+        }
+        assert_eq!(
+            desk.state.docs.contains_key(&desk.plain),
+            kind == TISTY,
+            "{kind} {agents}"
+        );
+        for id in &desk.common {
+            assert_eq!(
+                desk.state.docs.contains_key(id),
+                kind == TISTY,
+                "a common document in AGENTS closes as any: {kind} {agents}"
+            );
+        }
+        assert_eq!(of(&desk.state, TISTY), floor(TISTY));
+    }
+}
+
+#[test]
+fn a_word_with_indices_written_to_json_and_read_back_leaves_the_same_indices() {
+    let word = Word(Policy {
+        indices: Some(Indices {
+            brain: true,
+            alike: false,
+            review: true,
+            forgotten: false,
+        }),
+        ..Default::default()
+    });
+    let op = Op::DocPolicy(Declared {
+        kind: DOC.into(),
+        d: word,
+    });
+    let line = serde_json::to_string(&ev(AFTER, "dev_here", op)).unwrap();
+    assert!(line.contains(r#""indices":["brain","review"]"#), "{line}");
+
+    let back: Event = serde_json::from_str(&line).unwrap();
+    let mut state = State::default();
+    state.apply(&back);
+    assert_eq!(of(&state, DOC).indices, word.0.indices.unwrap());
 }

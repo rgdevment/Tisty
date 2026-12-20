@@ -24,8 +24,14 @@ pub const DENIED: &[&str] = &[
     "hooks.json",
     "mcp.json",
     ".mcp.json",
+    "mcp_config.json",
+    "mcp-config.json",
+    "claude_desktop_config.json",
+    "opencode.json",
+    "opencode.jsonc",
     "config.toml",
     "config.json",
+    ".claude.json",
     "installed_plugins.json",
     "auth.json",
     ".credentials.json",
@@ -36,9 +42,71 @@ pub const DENIED: &[&str] = &[
     ".env",
     ".bashrc",
     ".bash_profile",
+    ".bash_login",
+    ".bash_logout",
     ".profile",
     ".zshrc",
     ".zprofile",
+    ".zshenv",
+    ".zlogin",
+    ".zlogout",
+    ".gitconfig",
+    "config.fish",
+    "profile.ps1",
+    "microsoft.powershell_profile.ps1",
+    "microsoft.vscode_profile.ps1",
+    "config",
+    ".gitmodules",
+    ".gitattributes",
+    ".hgrc",
+    ".cshrc",
+    ".tcshrc",
+    ".kshrc",
+    ".mkshrc",
+    ".login",
+    ".logout",
+    ".inputrc",
+    ".vimrc",
+    ".gvimrc",
+    ".ideavimrc",
+    ".nvimrc",
+    ".exrc",
+    ".emacs",
+    ".screenrc",
+    ".tmux.conf",
+    ".xinitrc",
+    ".xsession",
+    ".xprofile",
+    ".xsessionrc",
+    ".pythonrc",
+    ".pythonstartup",
+    ".irbrc",
+    ".pryrc",
+    ".rprofile",
+    ".gdbinit",
+    ".lldbinit",
+    ".envrc",
+    ".wgetrc",
+    ".curlrc",
+    ".yarnrc",
+    ".yarnrc.yml",
+    ".pnpmrc",
+    ".pre-commit-config.yaml",
+    "package.json",
+    "tasks.json",
+    "launch.json",
+    "devcontainer.json",
+    "makefile",
+    "gnumakefile",
+    "justfile",
+    ".justfile",
+    "rakefile",
+    "gemfile",
+    "dockerfile",
+    "vagrantfile",
+    "procfile",
+    "crontab",
+    "authorized_keys",
     ".netrc",
     ".git-credentials",
     ".npmrc",
@@ -58,6 +126,128 @@ pub const DENIED_FOLDERS: &[&str] = &[
     ".docker",
     ".password-store",
     "gcloud",
+    "hooks",
+    ".git",
+    ".githooks",
+    ".husky",
+    ".github",
+    ".vscode",
+    ".vscode-insiders",
+    ".idea",
+    ".zed",
+    ".devcontainer",
+    ".direnv",
+    ".cargo",
+    "bin",
+    "sbin",
+    "cron.d",
+    "profile.d",
+    "conf.d",
+    "launchagents",
+    "launchdaemons",
+    "autostart",
+    "systemd",
+    "startup",
+];
+
+// What a system or another program runs by itself or at a click, told by how its name ends. A script of a skill is one too.
+pub const DENIED_ENDINGS: &[&str] = &[
+    "sh",
+    "bash",
+    "zsh",
+    "fish",
+    "ksh",
+    "csh",
+    "tcsh",
+    "nu",
+    "ps1",
+    "psm1",
+    "psd1",
+    "ps1xml",
+    "pssc",
+    "bat",
+    "cmd",
+    "com",
+    "exe",
+    "dll",
+    "sys",
+    "drv",
+    "cpl",
+    "scr",
+    "msi",
+    "msp",
+    "mst",
+    "msix",
+    "msixbundle",
+    "appx",
+    "appxbundle",
+    "appinstaller",
+    "application",
+    "gadget",
+    "vbs",
+    "vbe",
+    "js",
+    "jse",
+    "mjs",
+    "cjs",
+    "jsx",
+    "ts",
+    "mts",
+    "cts",
+    "tsx",
+    "ws",
+    "wsf",
+    "wsh",
+    "wsc",
+    "hta",
+    "jar",
+    "class",
+    "py",
+    "pyw",
+    "pyc",
+    "pyz",
+    "pyzw",
+    "pth",
+    "rb",
+    "pl",
+    "pm",
+    "php",
+    "lua",
+    "tcl",
+    "awk",
+    "el",
+    "elc",
+    "vim",
+    "r",
+    "command",
+    "tool",
+    "desktop",
+    "app",
+    "plist",
+    "service",
+    "timer",
+    "socket",
+    "path",
+    "mount",
+    "lnk",
+    "url",
+    "webloc",
+    "reg",
+    "inf",
+    "chm",
+    "so",
+    "dylib",
+    "node",
+    "wasm",
+    "kext",
+    "applescript",
+    "scpt",
+    "scptd",
+    "workflow",
+    "action",
+    "ahk",
+    "au3",
+    "xll",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -184,7 +374,15 @@ fn named(said: &str) -> bool {
 }
 
 pub fn denied(name: &str, case: Case) -> bool {
-    DENIED.iter().any(|one| same(one, name, case))
+    DENIED.iter().any(|one| same(one, name, case)) || runs(name)
+}
+
+fn runs(name: &str) -> bool {
+    name.rsplit_once('.').is_some_and(|(_, end)| {
+        DENIED_ENDINGS
+            .iter()
+            .any(|one| same(one, end, Case::Folded))
+    })
 }
 
 pub fn folder_denied(name: &str, case: Case) -> bool {
@@ -211,6 +409,129 @@ pub fn allows(patterns: &[String], at: &Path, bases: &Bases<'_>) -> bool {
             .iter()
             .any(|root| fits(&pattern.steps, root, at, bases.case))
     })
+}
+
+// Where a walk for each pattern starts, beside its root: the names it fixes before any wildcard.
+pub fn starts(patterns: &[String], bases: &Bases<'_>) -> Vec<(PathBuf, PathBuf)> {
+    patterns
+        .iter()
+        .filter_map(|one| parse(one))
+        .flat_map(|pattern| {
+            let fixed: PathBuf = pattern
+                .steps
+                .iter()
+                .map_while(|one| match one {
+                    Step::Name(name) => Some(name.as_str()),
+                    Step::One | Step::Below => None,
+                })
+                .collect();
+            roots(&pattern.base, bases)
+                .into_iter()
+                .map(move |root| (root.clone(), root.join(&fixed)))
+        })
+        .collect()
+}
+
+// Where a pattern points on this computer, its wildcards as written: what the person is shown before saying yes.
+// A base this computer does not have points nowhere, so there is nothing to ask about.
+pub fn shown(pattern: &str, bases: &Bases<'_>) -> Option<PathBuf> {
+    let pattern = parse(pattern)?;
+    let [root] = roots(&pattern.base, bases).try_into().ok()?;
+    Some(pattern.steps.iter().fold(root, |at, one| match one {
+        Step::Name(name) => at.join(name),
+        Step::One => at.join("*"),
+        Step::Below => at.join("**"),
+    }))
+}
+
+// Whether a yes to one pattern already reaches everything the other names, so nobody is told a file stays out when it does not.
+pub fn covers(one: &str, other: &str, case: Case) -> bool {
+    match (parse(one), parse(other)) {
+        (Some(one), Some(other)) => one.base == other.base && holds(&one.steps, &other.steps, case),
+        _ => false,
+    }
+}
+
+fn holds(steps: &[Step], other: &[Step], case: Case) -> bool {
+    match (steps.split_first(), other.split_first()) {
+        (None, None) => true,
+        (Some((Step::Below, left)), _) if holds(left, other, case) => true,
+        (Some((Step::Below, _)), Some((_, rest))) => holds(steps, rest, case),
+        (Some((Step::One, steps)), Some((Step::Name(_) | Step::One, rest))) => {
+            holds(steps, rest, case)
+        }
+        (Some((Step::Name(name), steps)), Some((Step::Name(one), rest))) => {
+            same(name, one, case) && holds(steps, rest, case)
+        }
+        _ => false,
+    }
+}
+
+// Whether some pattern could still reach a file below this folder, so a walk never enters one it cannot use.
+pub fn may_hold(patterns: &[String], dir: &Path, bases: &Bases<'_>) -> bool {
+    patterns.iter().filter_map(|one| parse(one)).any(|pattern| {
+        roots(&pattern.base, bases).iter().any(|root| {
+            below(root, dir, bases.case).is_some_and(|rest| {
+                !rest.iter().any(|one| folder_denied(one, Case::Folded))
+                    && leads(&pattern.steps, &rest, bases.case)
+            })
+        })
+    })
+}
+
+fn leads(steps: &[Step], rest: &[String], case: Case) -> bool {
+    match (steps.split_first(), rest.split_first()) {
+        (Some((Step::Below, _)), _) => true,
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => false,
+        (Some((Step::One, steps)), Some((_, rest))) => leads(steps, rest, case),
+        (Some((Step::Name(name), steps)), Some((one, rest))) => {
+            same(name, one, case) && leads(steps, rest, case)
+        }
+    }
+}
+
+// A file as a plugin names it: from the base of the first pattern that reaches it, never by its whole path.
+pub fn spelled(patterns: &[String], at: &Path, bases: &Bases<'_>) -> Option<String> {
+    if !allows(patterns, at, bases) {
+        return None;
+    }
+    patterns
+        .iter()
+        .filter_map(|one| parse(one))
+        .find_map(|pattern| {
+            roots(&pattern.base, bases).iter().find_map(|root| {
+                fits(&pattern.steps, root, at, bases.case)
+                    .then(|| below(root, at, bases.case))
+                    .flatten()
+                    .map(|rest| format!("{}/{}", spelled_base(&pattern.base), rest.join("/")))
+            })
+        })
+}
+
+fn spelled_base(base: &Base) -> String {
+    match base {
+        Base::Home => "{home}".to_owned(),
+        Base::Wsl => "{wsl}".to_owned(),
+        Base::Env(name) => format!("{{env:{name}}}"),
+    }
+}
+
+// What a plugin named, back to one file on this computer beside its root: names only, never a wildcard.
+pub fn unspelled(said: &str, bases: &Bases<'_>) -> Option<(PathBuf, PathBuf)> {
+    let pattern = parse(said)?;
+    let names = pattern
+        .steps
+        .iter()
+        .map(|one| match one {
+            Step::Name(name) => Some(name.as_str()),
+            Step::One | Step::Below => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let [root] = roots(&pattern.base, bases).try_into().ok()?;
+    let at = names.iter().fold(root.clone(), |at, name| at.join(name));
+    Some((root, at))
 }
 
 fn roots(base: &Base, bases: &Bases<'_>) -> Vec<PathBuf> {

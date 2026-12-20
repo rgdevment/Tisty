@@ -106,3 +106,22 @@ fn timed_returns_the_work_result() {
     assert_eq!(out, 5);
     assert!(took < Duration::from_secs(5));
 }
+
+#[test]
+fn flushes_are_the_usual_round_and_not_the_one_that_catches_up() {
+    let one = Measured::flushes("flushes", &[600, 2, 2]);
+    assert_eq!(one.unit, Unit::Count);
+    assert_eq!(one.value, 2.0);
+    assert_eq!(one.rounds, 3);
+}
+
+#[test]
+fn flushing_counts_only_what_the_work_itself_flushed() {
+    let file = tempfile::tempfile().unwrap();
+    tisty_core::counting::flushed(&file).unwrap();
+
+    let (_, flushes, done) = flushing(|| tisty_core::counting::flushed(&file));
+
+    done.unwrap();
+    assert_eq!(flushes, 1);
+}

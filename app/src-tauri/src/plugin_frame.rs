@@ -6,7 +6,6 @@ use tauri::http::{Method, Request, Response, StatusCode};
 pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
-pub const ORIGIN: &str = "http://tisty-plugin.localhost";
 const SEAL: &str = include_str!("plugin_seal.js");
 const LONGEST_PATH: usize = 512;
 
@@ -57,8 +56,13 @@ impl Live {
     }
 }
 
+pub fn origin() -> String {
+    use crate::platform::{Current, PluginFrames};
+    Current.scheme_origin(SCHEME)
+}
+
 pub fn policy(id: &str) -> String {
-    let own = format!("{ORIGIN}/{id}/");
+    let own = format!("{}/{id}/", origin());
     format!(
         "default-src 'none'; script-src {own} 'wasm-unsafe-eval'; worker-src blob:; style-src {own} 'unsafe-inline'; img-src {own} data: blob:; font-src {own}; media-src {own} blob:; connect-src {own}; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; webrtc 'block'; sandbox allow-scripts"
     )
@@ -170,7 +174,7 @@ pub fn sealing<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>) -> tauri::Builder<R> {
     use crate::platform::{Current, PluginFrames};
     use tauri::Manager;
-    if !Current.frames_held_apart() {
+    if !cfg!(tisty_flag = "plugins") || !Current.frames_held_apart() {
         return building;
     }
     building
@@ -193,6 +197,7 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_bridge::Approved::default())
         .manage(crate::plugin_bridge::Calls::default())
         .manage(crate::plugin_health::Warding::default())
+        .manage(crate::plugin_launch::Launch::default())
         .manage(crate::answers::plugins::Looking::default())
         .manage(crate::answers::directory::Browsing::default())
 }

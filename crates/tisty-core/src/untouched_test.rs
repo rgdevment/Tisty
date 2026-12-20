@@ -92,6 +92,7 @@ fn as_in_1_24_4(body: &str) -> Said {
         key: None,
         brainstorm: false,
         diary: false,
+        kinds: None,
         lang: None,
         title: crate::docs::titled(body),
         bytes: None,

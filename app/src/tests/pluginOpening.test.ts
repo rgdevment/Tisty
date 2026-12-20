@@ -1,26 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn() }));
+vi.mock("../api/app", () => ({ copied: vi.fn() }));
 
 import type { OpenAsked } from "tisty-api";
+import { copied } from "../api/app";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
-import { askedOf, type Found, OPEN_METHOD, opens, setOpener } from "../plugins/opening";
+import {
+  askedOf,
+  COPY_METHOD,
+  copies,
+  copyAskedOf,
+  type Found,
+  LEAVE_METHOD,
+  leaves,
+  OPEN_METHOD,
+  opens,
+  setOpener,
+} from "../plugins/opening";
 
 const call = vi.mocked(pluginCall);
+const copy = vi.mocked(copied);
 const opened = vi.fn();
 // The window knows a doc by its id or by its file, and reads it in Rust by its id.
 const FILES: Record<string, string> = { "dev_a-12": "d1" };
 const opener = vi.fn((asked: OpenAsked): Found | undefined => {
   if (asked.task !== undefined)
-    return { read: ["tasks.get", asked.task], open: () => opened(asked) };
-  const id = FILES[asked.doc] ?? asked.doc;
-  return id === "unknown" ? undefined : { read: ["docs.read", id], open: () => opened(asked) };
+    return {
+      read: ["tasks.get", asked.task],
+      open: () => opened(asked),
+      address: () => Promise.resolve(`tisty://task?id=${asked.task}`),
+    };
+  if (asked.tag !== undefined)
+    return { read: ["links.card", `#${asked.tag}`], open: () => opened(asked) };
+  const doc = asked.doc ?? "";
+  const id = FILES[doc] ?? doc;
+  return id === "unknown"
+    ? undefined
+    : {
+        read: ["docs.read", id],
+        open: () => opened(asked),
+        ...(id === "bare" ? {} : { address: () => Promise.resolve(`tisty://doc?file=${id}`) }),
+      };
 });
 
 beforeEach(() => {
   call.mockReset().mockResolvedValue({});
   opened.mockReset();
+  copy.mockReset().mockResolvedValue(undefined);
   opener.mockClear();
   setOpener(opener);
 });
@@ -32,6 +60,34 @@ describe("askedOf", () => {
     expect(askedOf({ task: "t1" })).toEqual({ task: "t1" });
     expect(askedOf({ doc: "d1" })).toEqual({ doc: "d1" });
     expect(askedOf({ task: "a".repeat(200) })).toEqual({ task: "a".repeat(200) });
+  });
+
+  it("accepts a tag alone", () => {
+    expect(askedOf({ tag: "work" })).toEqual({ tag: "work" });
+  });
+
+  it("refuses a tag mixed with a task or a doc", () => {
+    expect(askedOf({ tag: "work", task: "t1" })).toBeUndefined();
+    expect(askedOf({ tag: "work", doc: "d1" })).toBeUndefined();
+    expect(askedOf({ tag: "" })).toBeUndefined();
+    expect(askedOf({ tag: 1 })).toBeUndefined();
+  });
+
+  it("accepts a file alone, in its folder only when folder is true", () => {
+    expect(askedOf({ file: "kept/a.png" })).toEqual({ file: "kept/a.png" });
+    expect(askedOf({ file: "kept/a.png", folder: true })).toEqual({
+      file: "kept/a.png",
+      folder: true,
+    });
+    expect(askedOf({ file: "kept/a.png", folder: false })).toEqual({ file: "kept/a.png" });
+  });
+
+  it("refuses a folder without a file, a folder that is not a yes or no, and a file mixed with another", () => {
+    expect(askedOf({ folder: true })).toBeUndefined();
+    expect(askedOf({ task: "t1", folder: true })).toBeUndefined();
+    expect(askedOf({ file: "kept/a.png", folder: "yes" })).toBeUndefined();
+    expect(askedOf({ file: "kept/a.png", doc: "d1" })).toBeUndefined();
+    expect(askedOf({ file: "" })).toBeUndefined();
   });
 
   it("refuses anything else", () => {
@@ -58,6 +114,112 @@ describe("askedOf", () => {
   });
 });
 
+describe("copyAskedOf", () => {
+  it("accepts a task or a doc", () => {
+    expect(copyAskedOf({ task: "t1" })).toEqual({ task: "t1" });
+    expect(copyAskedOf({ doc: "d1" })).toEqual({ doc: "d1" });
+  });
+
+  it("refuses a tag, a file and what askedOf refuses", () => {
+    expect(copyAskedOf({ tag: "work" })).toBeUndefined();
+    expect(copyAskedOf({ file: "kept/a.png" })).toBeUndefined();
+    expect(copyAskedOf({ task: "t", doc: "d" })).toBeUndefined();
+    expect(copyAskedOf(null)).toBeUndefined();
+  });
+});
+
+describe("copies", () => {
+  const run = (allowed: () => boolean, args: unknown) =>
+    copies("my-plugin", allowed)[COPY_METHOD].run(args);
+
+  it("is guarded by the ui.open permission", () => {
+    expect(copies("p", () => true)[COPY_METHOD].permission).toBe("ui.open");
+  });
+
+  it("refuses bad arguments as invalid", async () => {
+    for (const bad of [{ tag: "work" }, { task: 1 }, {}, undefined]) {
+      const refused = (await run(() => true, bad).catch((e) => e)) as BridgeRefusal;
+      expect(refused).toBeInstanceOf(BridgeRefusal);
+      expect(refused.code).toBe("invalid");
+    }
+    expect(copy).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("copies the address of a task the plugin can read and answers null", async () => {
+    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    expect(call).toHaveBeenCalledWith("my-plugin", "tasks.get", { id: "t1" });
+    expect(copy).toHaveBeenCalledWith("tisty://task?id=t1");
+  });
+
+  it("copies the address of a doc", async () => {
+    await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
+    expect(copy).toHaveBeenCalledWith("tisty://doc?file=d1");
+  });
+
+  it("does not copy what cannot be read, and answers null", async () => {
+    call.mockRejectedValue(new Error("denied"));
+    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  it("does not look anything up or read when not allowed", async () => {
+    await expect(run(() => false, { task: "t1" })).resolves.toBeNull();
+    expect(opener).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  it("does not copy when it stops being allowed while reading", async () => {
+    let on = true;
+    call.mockImplementation(async () => {
+      on = false;
+      return {};
+    });
+    await expect(run(() => on, { task: "t1" })).resolves.toBeNull();
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  it("does not copy, nor even read, when the found has no address", async () => {
+    await expect(run(() => true, { doc: "bare" })).resolves.toBeNull();
+    expect(call).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  it("does not copy what the window does not know", async () => {
+    await expect(run(() => true, { doc: "unknown" })).resolves.toBeNull();
+    expect(copy).not.toHaveBeenCalled();
+  });
+
+  it("copes with no opener set", async () => {
+    setOpener(null);
+    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    expect(copy).not.toHaveBeenCalled();
+  });
+});
+
+describe("leaves", () => {
+  it("is guarded by the ui.views permission", () => {
+    expect(leaves(undefined, () => true)[LEAVE_METHOD].permission).toBe("ui.views");
+  });
+
+  it("leaves when allowed and answers null", async () => {
+    const leave = vi.fn();
+    await expect(leaves(leave, () => true)[LEAVE_METHOD].run(undefined)).resolves.toBeNull();
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not leave when not allowed", async () => {
+    const leave = vi.fn();
+    await expect(leaves(leave, () => false)[LEAVE_METHOD].run(undefined)).resolves.toBeNull();
+    expect(leave).not.toHaveBeenCalled();
+  });
+
+  it("answers null with nowhere to leave to", async () => {
+    await expect(leaves(undefined, () => true)[LEAVE_METHOD].run(undefined)).resolves.toBeNull();
+  });
+});
+
 describe("opens", () => {
   const run = (allowed: () => boolean, args: unknown) => {
     const method = opens("my-plugin", allowed)[OPEN_METHOD];
@@ -80,6 +242,12 @@ describe("opens", () => {
     await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
     expect(call).toHaveBeenCalledWith("my-plugin", "tasks.get", { id: "t1" });
     expect(opened).toHaveBeenCalledWith({ task: "t1" });
+  });
+
+  it("opens a tag it can read through links.card", async () => {
+    await expect(run(() => true, { tag: "work" })).resolves.toBeNull();
+    expect(call).toHaveBeenCalledWith("my-plugin", "links.card", { id: "#work" });
+    expect(opened).toHaveBeenCalledWith({ tag: "work" });
   });
 
   it("opens a doc through docs.read", async () => {

@@ -78,13 +78,13 @@ describe("the rows", () => {
     });
   });
 
-  it("offer every row, except relay, the plugins page and the folder shelf while their flags are off", () => {
+  it("offer every row, except relay, the plugins page, the diary's card and the folder shelf while their flags are off", () => {
     for (const id of ROW_IDS) {
       const { page, shelf } = ROWS[id];
       const expected =
         id === "relay"
           ? PICK_UP_AND_RELAY
-          : page === "plugins"
+          : page === "plugins" || id === "diaryReach"
             ? PLUGINS
             : shelf === undefined || shelfOffered(shelf);
       expect(offered(id)).toBe(expected);

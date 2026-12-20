@@ -175,7 +175,7 @@ export const docWord = (
   bodies: string[],
   at: string,
   dateline?: Dateline,
-  drawings: readonly { source: string; png: string }[] = [],
+  drawings: readonly { language?: string; source: string; png: string }[] = [],
 ): Promise<void> => invoke("doc_word", { bodies, at, dateline: dateline ?? null, drawings });
 
 export const docAway = (id: string, away: boolean): Promise<void> =>
@@ -278,6 +278,9 @@ export interface Pinned {
   marked: number;
 }
 
+// The core refuses a longer one, caught as an idea or stuck on a day of the diary.
+export const IDEA_AT_MOST = 140;
+
 export const jot = (idea: string, title: string): Promise<Jotted> => invoke("jot", { idea, title });
 
 export const brainstormOf = (): Promise<Pinned | null> => invoke("brainstorm_of");
@@ -302,6 +305,7 @@ export interface Diary {
   page: string | null;
   day: string;
   open: boolean;
+  asks: boolean;
 }
 
 export interface Today {
@@ -321,6 +325,33 @@ export const diaryFileIdea = (idea: string, heading: string): Promise<Today> =>
   invoke("diary_file_idea", { idea, heading });
 
 export const diaryAgents = (open: boolean): Promise<void> => invoke("diary_agents", { open });
+
+export type DiaryReach = "closed" | "ask" | "open";
+
+export type AskAnswer = "once" | "always" | "no";
+
+export interface AskCard {
+  id: string;
+  doc: string;
+  by: string;
+  at: string;
+  answer: AskAnswer | null;
+}
+
+export interface DiaryPolicy {
+  agents: DiaryReach;
+  asksFrom: string | null;
+  behind: string[];
+  asks: AskCard[];
+}
+
+export const diaryPolicy = (): Promise<DiaryPolicy> => invoke("diary_policy");
+
+export const diaryPolicySet = (agents: DiaryReach): Promise<DiaryPolicy> =>
+  invoke("diary_policy_set", { agents });
+
+export const docAskAnswer = (id: string, answer: AskAnswer): Promise<DiaryPolicy> =>
+  invoke("doc_ask_answer", { id, answer });
 
 export const diaryNewest = (file: string): Promise<string | null> =>
   invoke("diary_newest", { file });

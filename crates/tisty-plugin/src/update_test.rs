@@ -16,9 +16,14 @@ fn share() -> ShareKey {
     ShareKey::from_bytes(&[2; 32])
 }
 
-fn contents(id: &str, version: &str, permissions: &str) -> BTreeMap<String, Vec<u8>> {
+fn contents_with(
+    id: &str,
+    version: &str,
+    permissions: &str,
+    extra: &str,
+) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","permissions":[{permissions}]}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","permissions":[{permissions}]{extra}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
@@ -34,10 +39,20 @@ enum Seal {
 }
 
 fn admitted(id: &str, version: &str, permissions: &[&str], seal: Seal) -> Admission {
+    admitted_with(id, version, permissions, seal, "")
+}
+
+fn admitted_with(
+    id: &str,
+    version: &str,
+    permissions: &[&str],
+    seal: Seal,
+    extra: &str,
+) -> Admission {
     let permissions = permissions.join(",");
-    let bare = Package::from_contents(contents(id, version, &permissions)).unwrap();
+    let bare = Package::from_contents(contents_with(id, version, &permissions, extra)).unwrap();
     let parsed = manifest::read(bare.manifest()).unwrap();
-    let mut all = contents(id, version, &permissions);
+    let mut all = contents_with(id, version, &permissions, extra);
     let at = Timestamp::from_second(1_000).unwrap();
     match seal {
         Seal::None => {}
@@ -387,4 +402,107 @@ fn one_more_network_host_pauses_a_plugin_reviewed_to_change_tisty() {
     let paused = paused(update(&was, &changing_tisty("1.1.0", &[more])));
 
     assert_eq!(ids(&paused.asks), ["network"]);
+}
+
+const SKILLS: &str = "{home}/.claude/skills/**";
+const AGENTS: &str = "{env:CODEX_HOME}/skills/**";
+const PROMPTS: &str = "{env:CODEX_HOME}/prompts/**";
+
+fn linking(version: &str, named: &[&str]) -> Admission {
+    let list = named
+        .iter()
+        .map(|one| format!("\"{one}\""))
+        .collect::<Vec<_>>()
+        .join(",");
+    admitted_with(
+        "kanban-board",
+        version,
+        &[&perm("linked.read", true)],
+        Seal::ReviewedToChangeTisty,
+        &format!(r#","linked":[{list}]"#),
+    )
+}
+
+fn approved(named: &[&str], approve: &[&str]) -> Installed {
+    let mut record = installed(&linking("1.0.0", named), Path::All);
+    let named: Vec<String> = named.iter().map(|one| (*one).to_owned()).collect();
+    let approve: Vec<String> = approve.iter().map(|one| (*one).to_owned()).collect();
+    record.approve_linked(&named, &approve).unwrap();
+    record
+}
+
+#[test]
+fn an_update_keeps_the_approved_linked_patterns_the_new_manifest_still_names() {
+    let was = approved(&[SKILLS, AGENTS], &[SKILLS, AGENTS]);
+
+    let record = ready(update(&was, &linking("1.1.0", &[SKILLS, AGENTS])));
+
+    assert_eq!(record.linked, was.linked);
+    assert_eq!(record.linked.len(), 2);
+}
+
+#[test]
+fn an_update_drops_the_approved_linked_patterns_the_new_manifest_no_longer_names() {
+    let was = approved(&[SKILLS, AGENTS], &[SKILLS, AGENTS]);
+
+    let record = ready(update(&was, &linking("1.1.0", &[AGENTS])));
+
+    assert_eq!(record.linked, [AGENTS]);
+}
+
+#[test]
+fn an_update_does_not_approve_a_linked_pattern_it_newly_adds() {
+    let was = approved(&[SKILLS], &[SKILLS]);
+
+    let record = ready(update(&was, &linking("1.1.0", &[SKILLS, PROMPTS])));
+
+    assert_eq!(record.linked, [SKILLS]);
+}
+
+#[test]
+fn an_update_of_a_plugin_with_nothing_approved_approves_nothing() {
+    let was = approved(&[SKILLS], &[]);
+
+    let record = ready(update(&was, &linking("1.1.0", &[SKILLS, PROMPTS])));
+
+    assert!(record.linked.is_empty());
+}
+
+#[test]
+fn an_update_keeps_the_list_or_folder_the_person_chose_for_a_grant() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let mut was = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    was.granted[1].within = Some("list-7".to_owned());
+
+    let record = ready(update(&was, &loose("1.1.0", &[&a, &b])));
+
+    assert_eq!(record.granted[0].within, None);
+    assert_eq!(record.granted[1].within.as_deref(), Some("list-7"));
+}
+
+#[test]
+fn an_optional_grant_that_turned_required_keeps_its_choice_and_takes_the_new_required() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let mut was = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    was.granted[1].within = Some("list-7".to_owned());
+    let now = perm("tasks.write", true);
+
+    let record = ready(update(&was, &loose("1.1.0", &[&a, &now])));
+
+    assert_eq!(record.granted[1].within.as_deref(), Some("list-7"));
+    assert!(record.granted[1].required);
+}
+
+#[test]
+fn a_grant_whose_reach_changed_does_not_inherit_the_old_choice() {
+    let narrow = r#"{"id":"docs.read","required":true,"folder":"A"}"#;
+    let other = r#"{"id":"docs.read","required":true,"folder":"B"}"#;
+    let mut was = installed(&loose("1.0.0", &[narrow]), Path::All);
+    was.granted[0].within = Some("folder-a".to_owned());
+
+    let paused = paused(update(&was, &loose("1.1.0", &[other])));
+
+    assert_eq!(ids(&paused.asks), ["docs.read"]);
+    assert_eq!(paused.asks[0].within, None);
+    assert!(paused.record.granted.is_empty());
 }

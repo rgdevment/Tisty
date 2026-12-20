@@ -116,6 +116,12 @@ jobs:
         env:
           TISTY_FLAGS: relay,phone,plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+      # The plugin tests sit behind the plugins flag, off in every shipped build, so they run here with it on.
+      - name: The relay, phone and plugins flags still pass their GUI tests
+        if: matrix.part == 'clippy'
+        env:
+          TISTY_FLAGS: relay,phone,plugins
+        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::(plugins|directory)/)'
       - name: The core and the window still build without the official plugins
         if: matrix.part == 'clippy'
         env:
@@ -159,7 +165,7 @@ jobs:
       - name: The relay, phone and plugins flags still pass their GUI tests
         env:
           TISTY_FLAGS: relay,phone,plugins
-        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/plugin_events/) | test(/answers::plugins/)'
+        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::(plugins|directory)/)'
 
   # The crates take a Linux branch of their own; news.json and locales run targeted checks here without GTK or macOS/Windows.
   crates-on-linux:
@@ -258,10 +264,11 @@ jobs:
       - run: cargo check --workspace --exclude tisty-gui --exclude tisty-mobile --exclude tisty-reminders --exclude tisty-keystore --target aarch64-linux-android
 
   # The same shell for the iPhone and its simulator: the crates take the phone's branch there too, not Linux's.
+  # A macOS runner can keep a pull request waiting for hours, so this runs on main and by hand.
   crates-on-ios:
     name: check / ios
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -304,6 +311,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: ./.github/actions/gradle
+        id: gradle
       # The shell carries the phone's window, which Vite builds before Gradle runs.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -319,6 +328,11 @@ jobs:
           # Named outright: from app/ the CLI would find the window's crate first.
           export TAURI_APP_PATH="$PWD/src-tauri" TAURI_FRONTEND_PATH="$PWD"
           npx --yes @tauri-apps/cli@2.13.0 android build --debug --apk --target aarch64 --ci
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
+        with:
+          path: ${{ steps.gradle.outputs.paths }}
+          key: ${{ steps.gradle.outputs.key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tisty-android-arm64-debug
@@ -365,8 +379,13 @@ jobs:
             || { echo "::error::the Linux crate tests ended as $ON_LINUX"; exit 1; }
           [ "$ON_ANDROID" = "success" ] || { [ "$RUST" = "false" ] && [ "$ON_ANDROID" = "skipped" ]; } \
             || { echo "::error::the Android crate check ended as $ON_ANDROID"; exit 1; }
-          [ "$ON_IOS" = "success" ] || { [ "$RUST" = "false" ] && [ "$ON_IOS" = "skipped" ]; } \
-            || { echo "::error::the iOS crate check ended as $ON_IOS"; exit 1; }
+          if [ "$EVENT" = "pull_request" ]; then
+            [ "$ON_IOS" = "skipped" ] || [ "$ON_IOS" = "success" ] \
+              || { echo "::error::the iOS crate check ended as $ON_IOS"; exit 1; }
+          else
+            [ "$ON_IOS" = "success" ] || { [ "$RUST" = "false" ] && [ "$ON_IOS" = "skipped" ]; } \
+              || { echo "::error::the iOS crate check ended as $ON_IOS"; exit 1; }
+          fi
           [ "$APK" = "success" ] || { [ "$RUST" = "false" ] && [ "$APK" = "skipped" ]; } \
             || { echo "::error::the Android APK build ended as $APK"; exit 1; }
           [ "$INSTALLER" = "success" ] || { [ "$NEED_INSTALLER" = "false" ] && [ "$INSTALLER" = "skipped" ]; } \

@@ -1,0 +1,210 @@
+use tisty_core::Op;
+use tisty_core::api::documents::policy::{self, Plugins, Policy};
+use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, Said};
+use tisty_plugin::contributes::{Block, Contributes};
+use tisty_plugin::manifest::Reach;
+use tisty_plugin::record::Grant;
+use tisty_plugin::trust::Provenance;
+use ulid::Ulid;
+
+use super::*;
+
+fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
+    Opened {
+        id: "probe".into(),
+        print: String::new(),
+        name: "Probe".into(),
+        contributes: Contributes {
+            blocks: vec![Block {
+                language: "probe:chart".into(),
+                title: "Chart".into(),
+                entry: "block.html".into(),
+                window: window.map(str::to_owned),
+                picture: None,
+            }],
+            ..Contributes::default()
+        },
+        granted: granted.iter().map(|one| (*one).to_owned()).collect(),
+        locales: Default::default(),
+        hears: Vec::new(),
+        theme: None,
+    }
+}
+
+#[test]
+fn a_block_opens_its_window_only_with_its_blocks_granted_and_a_window_declared() {
+    let open = plugin(&["ui.blocks"], Some("window.html"));
+    assert_eq!(
+        window_of(&open, "probe:chart").ok().as_deref(),
+        Some("window.html")
+    );
+    assert!(window_of(&open, "probe:other").is_err());
+    assert!(window_of(&plugin(&[], Some("window.html")), "probe:chart").is_err());
+    assert!(window_of(&plugin(&["ui.blocks"], None), "probe:chart").is_err());
+}
+
+fn record(granted: &[&str]) -> Installed {
+    let granted: Vec<Grant> = granted
+        .iter()
+        .map(|id| Grant {
+            id: (*id).to_owned(),
+            required: false,
+            reach: Reach::Everything,
+            within: None,
+        })
+        .collect();
+    Installed {
+        id: "probe".into(),
+        name: "Probe".into(),
+        version: "1.0.0".into(),
+        api: "1.0.0".into(),
+        print: "abc".into(),
+        provenance: Provenance::Loose,
+        declared: granted.clone(),
+        granted,
+        guides: Default::default(),
+        linked: Vec::new(),
+    }
+}
+
+#[test]
+fn a_plugin_writes_alone_only_with_blocks_write_and_a_proposal_needs_only_its_blocks() {
+    let both = ["ui.blocks", WRITE];
+    assert!(may_write(Some(record(&both)), true).is_ok());
+    assert!(may_write(Some(record(&["ui.blocks"])), true).is_err());
+    assert!(may_write(Some(record(&["ui.blocks"])), false).is_ok());
+    assert!(may_write(Some(record(&[WRITE])), true).is_err());
+    assert!(may_write(Some(record(&[WRITE])), false).is_err());
+}
+
+#[test]
+fn a_plugin_turned_off_writes_nothing() {
+    assert!(may_write(None, true).is_err());
+    assert!(may_write(None, false).is_err());
+}
+
+fn doc_under(state: &mut State, folder: Option<Ulid>, page_of: Option<Ulid>, diary: bool) -> Ulid {
+    let id = Ulid::generate();
+    let d = DocAdd {
+        step_of: None,
+        wrote: None,
+        guest: false,
+        sown: false,
+        made: None,
+        by: None,
+        said: diary.then(|| Said {
+            diary: true,
+            ..Default::default()
+        }),
+        file: format!("dev_a-{id}"),
+        order: "a0".into(),
+        folder,
+        page_of,
+        task_of: None,
+        edited: None,
+    };
+    apply(state, Op::DocAdd { id, d });
+    id
+}
+
+fn folder(state: &mut State, name: &str, parent: Option<Ulid>, icon: Option<&str>) -> Ulid {
+    let id = Ulid::generate();
+    let d = FolderAdd {
+        name: name.into(),
+        order: "a0".into(),
+        parent,
+        icon: icon.map(str::to_owned),
+        color: None,
+        computer: None,
+    };
+    apply(state, Op::FolderAdd { id, d });
+    id
+}
+
+fn apply(state: &mut State, op: Op) {
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::from_millisecond(1).unwrap(),
+        op,
+    ));
+}
+
+fn refused(state: &State, id: Ulid) -> Option<String> {
+    let file = state.docs[&id].file.clone();
+    open_to_plugins(state, &file, "kanban")
+        .err()
+        .map(|one| one.code.to_string())
+}
+
+#[test]
+fn a_plugin_changes_no_block_in_the_diary_nor_in_what_agents_holds() {
+    let mut state = State::default();
+    let plain = doc_under(&mut state, None, None, false);
+    let book = doc_under(&mut state, None, None, true);
+    let month = doc_under(&mut state, None, Some(book), false);
+    let root = folder(&mut state, "AGENTS", None, Some("robot"));
+    let within = folder(&mut state, "claude", Some(root), None);
+    let rule = doc_under(&mut state, Some(within), None, false);
+    let page = doc_under(&mut state, None, Some(rule), false);
+    let alike = folder(&mut state, "AGENTS", None, None);
+    let other = doc_under(&mut state, Some(alike), None, false);
+
+    for kept in [book, month, rule, page] {
+        assert_eq!(refused(&state, kept).as_deref(), Some("blockKept"));
+    }
+    assert_eq!(refused(&state, plain), None);
+    assert_eq!(refused(&state, other), None);
+}
+
+#[test]
+fn a_document_taken_into_agents_stops_taking_a_plugins_words() {
+    let mut state = State::default();
+    let root = folder(&mut state, "AGENTS", None, Some("robot"));
+    let doc = doc_under(&mut state, None, None, false);
+    assert_eq!(refused(&state, doc), None);
+    state.docs.get_mut(&doc).unwrap().folder = Some(root);
+    assert_eq!(refused(&state, doc).as_deref(), Some("blockKept"));
+}
+
+#[test]
+fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one() {
+    let mut state = State::default();
+    let doc = doc_under(&mut state, None, None, false);
+    let idea = doc_under(&mut state, None, None, false);
+    state.docs.get_mut(&idea).unwrap().brainstorm = true;
+    assert_eq!(refused(&state, idea), None);
+    for plugins in [Plugins::Hidden, Plugins::Own] {
+        state.policies.kinds.insert(
+            policy::IDEAS.to_owned(),
+            Policy {
+                plugins: Some(plugins),
+                ..Policy::default()
+            },
+        );
+        assert_eq!(refused(&state, idea).as_deref(), Some("blockKept"));
+        assert_eq!(refused(&state, doc), None);
+    }
+}
+
+#[test]
+fn a_document_nobody_knows_takes_nothing_from_a_plugin() {
+    assert!(open_to_plugins(&State::default(), "dev_a-1", "kanban").is_err());
+}
+
+#[test]
+fn a_type_kept_to_its_own_plugin_takes_words_from_that_plugin_and_from_no_other() {
+    let mut state = State::default();
+    let doc = doc_under(&mut state, None, None, false);
+    state.docs.get_mut(&doc).unwrap().kinds = Some(vec!["kanban/board".to_owned()]);
+    state.policies.kinds.insert(
+        "kanban/board".to_owned(),
+        Policy {
+            plugins: Some(Plugins::Own),
+            ..Policy::default()
+        },
+    );
+    let file = state.docs[&doc].file.clone();
+    assert!(open_to_plugins(&state, &file, "kanban").is_ok());
+    let other = open_to_plugins(&state, &file, "other").unwrap_err();
+    assert_eq!(other.code.to_string(), "blockKept");
+}

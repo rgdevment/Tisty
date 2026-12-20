@@ -36,10 +36,14 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
     let mut kept = Vec::new();
     let mut asks = Vec::new();
     for grant in incoming.offered().iter().map(Grant::of) {
-        if installed.has_granted(&grant) {
-            kept.push(grant);
-        } else if grant.required {
-            asks.push(grant);
+        match installed.granted.iter().find(|one| one.same_reach(&grant)) {
+            // The list or folder the person chose holds through the update: it never widens to all of them.
+            Some(was) => kept.push(Grant {
+                within: was.within.clone(),
+                ..grant
+            }),
+            None if grant.required => asks.push(grant),
+            None => {}
         }
     }
     let record = Installed {
@@ -52,6 +56,12 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
         declared: manifest.permissions.iter().map(Grant::of).collect(),
         granted: kept,
         guides: incoming.guides().clone(),
+        linked: installed
+            .linked
+            .iter()
+            .filter(|one| manifest.linked.contains(one))
+            .cloned()
+            .collect(),
     };
     if asks.is_empty() {
         Ok(Update::Ready(record))

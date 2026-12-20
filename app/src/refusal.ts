@@ -1,4 +1,3 @@
-import { dictionaryOf, Refused, sayIn } from "tisty-diagrams/read";
 import { noteTrouble } from "./core";
 import { budgetResets, weigh } from "./format";
 import { fill, locale, t, told } from "./locales";
@@ -273,6 +272,7 @@ const KNOWN = [
   "onlyADocumentShared",
   "brainstormStaysHere",
   "diaryStaysHere",
+  "documentsStayHere",
   "noIdentityToSign",
   "cannotSeal",
   "cannotFinish",
@@ -333,6 +333,10 @@ const KNOWN = [
   "documentHeldOpen",
   "documentLocked",
   "diaryBehind",
+  "policyNotYet",
+  "policyBehind",
+  "typeGone",
+  "askGone",
   "diaryDayChanged",
   "diaryPageGone",
   "documentAway",
@@ -353,6 +357,8 @@ const KNOWN = [
   "diagramMoved",
   "pieceMoved",
   "pieceUnread",
+  "blockDenied",
+  "blockKept",
   "diagramGone",
   "taskPageBehind",
   "nothingKeptBeside",
@@ -414,9 +420,11 @@ const KNOWN = [
   "invalid",
   "lookAgain",
   "notOffered",
+  "notAnUpdate",
   "scopeGone",
   "scopeMissing",
   "unwritable",
+  "unreadable",
 ] as const;
 
 type Known = (typeof KNOWN)[number];
@@ -492,14 +500,22 @@ const MEGABYTE = 1_000_000;
 const roomOf = (bytes: number) =>
   bytes > 0 && bytes % MEGABYTE === 0 ? `${bytes / MEGABYTE} MB` : weigh(bytes);
 
+interface SaysItself extends Error {
+  saidIn(locale: string): string;
+}
+
+// Whoever brings words of its own says its failures itself, so nothing here names who that is.
+const saysItself = (problem: unknown): problem is SaysItself =>
+  problem instanceof Error && typeof (problem as Partial<SaysItself>).saidIn === "function";
+
 export const saidForPeople = (problem: unknown): boolean => {
-  if (problem instanceof Refused) return true;
+  if (saysItself(problem)) return true;
   const code = (problem as Refusal | undefined)?.code;
   return typeof code === "string" && code !== "internal" && isKnown(code);
 };
 
 export function plainly(problem: unknown): string {
-  if (problem instanceof Refused) return sayIn(dictionaryOf(locale()))(problem.code);
+  if (saysItself(problem)) return problem.saidIn(locale());
   const refusal = problem as Refusal | undefined;
   if (!refusal || typeof refusal.code !== "string") {
     return technical(String(problem));

@@ -21,6 +21,7 @@ mod finding;
 mod finishing;
 mod glimpse;
 mod handed;
+mod handlers;
 mod hearing;
 mod herald;
 mod identity;
@@ -37,6 +38,8 @@ mod plugged;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_bridge_platform;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_bundled;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
@@ -47,7 +50,13 @@ mod plugin_frame;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_launch;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_open;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_own;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_tasks;
 mod queued;
 mod quick_keys;
 mod reaching;
@@ -79,6 +88,11 @@ use tisty_core::api::tasks::task_docs;
 
 #[cfg(test)]
 use asked::Resolving;
+
+// A process keeps one log, so a test that points it at its own file holds this for as long as it reads it:
+// a lock of each test file's own let the others write into it.
+#[cfg(test)]
+pub(crate) static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
 use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tray};
 pub(crate) use refusing::{Refusal, blamed, or_behind, refusal_code};
@@ -751,6 +765,13 @@ pub(crate) fn opened(
         .store(came_back, std::sync::atomic::Ordering::SeqCst);
     answers::settings::appearance(app, session.config.theme);
     app.manage(answers::drafting::Drafts::of(&session.paths));
+    #[cfg(tisty_flag = "plugins")]
+    {
+        let home = session.paths.plugins();
+        plugin_bundled::moved_home(session.paths.cache(), &home);
+        let community = answers::plugins::community_waits(&session);
+        app.state::<plugin_launch::Launch>().begin(&home, community);
+    }
     app.manage(Mutex::new(session));
     app.manage(herald::Speaking::new(
         app,
@@ -763,6 +784,7 @@ pub(crate) fn opened(
     hearing::listen(app.clone());
     leaving::keep_telling(app.clone());
     answers::papers::tags_once(app.clone());
+    answers::papers::marks_once(app.clone());
 
     app.manage(answers::freeing::Stopping::default());
     Current.follow_bar(app.clone());
@@ -879,530 +901,6 @@ fn context() -> tauri::Context<tauri::Wry> {
     context
 }
 
-// Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
-#[allow(clippy::too_many_lines)]
-fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
-    tauri::generate_handler![
-        spelling::word_spelled,
-        spelling::word_learned,
-        answers::tasks::snapshot,
-        answers::storing::keepers,
-        answers::storing::keeper_of,
-        answers::storing::strays_at,
-        answers::storing::make_room,
-        answers::storing::glimpse_kept,
-        answers::storing::glimpse_fetch,
-        answers::shelves::sow_lists,
-        answers::tasks::task_story,
-        answers::tasks::task_series,
-        answers::tasks::task_left,
-        answers::tasks::task_refer,
-        answers::tasks::routines,
-        answers::agents::agent,
-        answers::agents_sync::agents_look,
-        answers::agents_sync::agents_rescan,
-        answers::agents_takeable::agents_takeable,
-        answers::agents_takeable::agents_memory_waiting,
-        answers::agents_sync::agents_state,
-        answers::agents_sync::agents_bring,
-        answers::agents_sync::agents_keep,
-        answers::agents_vanished::agents_restore,
-        answers::agents_wsl::agents_wsl,
-        answers::agents_wsl::agents_wsl_set,
-        answers::agents_wsl::agents_wsl_round,
-        answers::agents_sync::agents_turn,
-        answers::agents_readers::agents_skill_readers,
-        answers::agents_readers::agents_skill_reader_let,
-        answers::agents_readers::agents_skill_theirs,
-        answers::agent_rule_copy::agent_rule_copy,
-        answers::agent_rule_copy::agent_rule_copy_plan,
-        answers::agent_skills::agents_skill_plan,
-        answers::agent_skills::agents_skill_new,
-        answers::agent_skills::agents_skill_whom,
-        answers::agent_skills::agents_skills_short,
-        answers::agent_skills::agents_skills_to_all,
-        answers::agents_sync::agents_round,
-        answers::agents_sync::agents_empty,
-        answers::agents_sync::agents_loose,
-        answers::agents_drop::agents_reach,
-        answers::agents_drop::agents_drop,
-        answers::tisty_skills::agents_tisty_skills,
-        answers::tisty_skills::agents_tisty_skills_take,
-        answers::tisty_skills::agents_tisty_skills_leftover,
-        answers::tisty_skills::agents_tisty_round,
-        answers::agents_sync::agents_lead,
-        answers::agent_docs::agent_doc,
-        answers::agent_history::agent_history,
-        answers::agent_docs::agent_rule_new,
-        answers::agent_drafts::agents_drafts,
-        answers::agent_drafts::agent_draft_approve,
-        answers::agent_drafts::agent_draft_discard,
-        answers::user_hooks::agent_hook_new,
-        answers::user_hooks::agent_hook_look,
-        answers::user_hooks::agent_hook_register,
-        answers::user_hooks::agent_hook_unregister,
-        answers::user_hooks::agent_hook_try,
-        answers::user_hooks::agent_hook_meters,
-        answers::skill_meter::agent_skill_meters,
-        answers::skill_meter::agent_skill_use,
-        answers::skill_meter::agent_skill_use_set,
-        answers::hooks_found::agent_hooks_found,
-        answers::hooks_found::agent_hook_bring,
-        answers::hooks_original::agent_hook_originals,
-        answers::hooks_original::agent_hook_take_original,
-        answers::hooks_original::agent_hook_put_back,
-        answers::user_hooks::agent_hook_look_wsl,
-        answers::agents_moving::agents_moving,
-        answers::agent_rows::agents_rows,
-        answers::agents::agent_turn,
-        answers::agents::agent_asks,
-        answers::agents::agent_hooks,
-        #[cfg(tisty_flag = "plugins")]
-        plugin_events::plugins_hear,
-        #[cfg(tisty_flag = "plugins")]
-        plugin_bridge::plugin_call,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugin_look,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugin_install,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugins_listed,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugin_remove,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugin_grant,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugins_community,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugin_places,
-        #[cfg(tisty_flag = "plugins")]
-        answers::plugins::plugin_forget,
-        #[cfg(tisty_flag = "plugins")]
-        plugin_bridge::plugin_cancel,
-        #[cfg(tisty_flag = "plugins")]
-        plugin_health::plugin_failed,
-        #[cfg(tisty_flag = "plugins")]
-        plugin_health::plugin_worked,
-        #[cfg(tisty_flag = "plugins")]
-        plugin_open::plugins_open,
-        #[cfg(tisty_flag = "plugins")]
-        answers::directory::directory_open,
-        #[cfg(tisty_flag = "plugins")]
-        answers::directory::directory_refresh,
-        #[cfg(tisty_flag = "plugins")]
-        answers::directory::directory_install,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_record::relay_kept,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_record::relay_turn,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_record::relay_send,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_record::relay_leave_out,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_record::relay_let_in,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_record::relay_wipe_all,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_record::relay_hand_over,
-        answers::git_reading::pr_commits,
-        answers::git_reading::record_standing,
-        answers::git_reading::repo_choose,
-        answers::git_reading::open_files_settings,
-        answers::layers::task_layers,
-        answers::tasks::archive_shape,
-        answers::settings::close_window,
-        quick_keys::shortcut,
-        quick_keys::keep_shortcut,
-        quick_keys::shortcuts_offered,
-        answers::storing::settle_in,
-        command::reachable,
-        answers::clouding::cloud_connect,
-        answers::clouding::cloud_connect_cancel,
-        answers::clouding::cloud_connect_dav,
-        answers::clouding::cloud_choose,
-        answers::clouding::cloud_forget,
-        answers::clouding::cloud_revoke,
-        answers::clouding::cloud_pause,
-        answers::clouding::cloud_status,
-        answers::clouding::cloud_health,
-        answers::relocating::move_plan,
-        answers::relocating::move_to,
-        answers::relocating::move_pending,
-        answers::relocating::move_dropped,
-        answers::relocating::cloud_wipe,
-        answers::relocating::cloud_stranded,
-        answers::relocating::cloud_abandon,
-        answers::storing::place_raised,
-        answers::storing::place_raised_told,
-        answers::freeing::free_up,
-        answers::freeing::stop_freeing,
-        answers::freeing::unused_attachments,
-        answers::freeing::free_space,
-        answers::wired::wiring,
-        answers::wired::wiring_watched,
-        answers::wired::hooks_round,
-        answers::wired::leave_to_plugin,
-        answers::wired::records_forget,
-        answers::wired::wiring_known,
-        answers::wired::wsl_distros,
-        answers::wired::wsl_seen,
-        answers::wired::wsl_watched,
-        answers::agents::assistants,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying::relay_card,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying::relay_copy,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying::relay_pass,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying::relay_show,
-        #[cfg(tisty_flag = "relay")]
-        answers::relaying_hand::relay_hand_lines,
-        answers::wired::wire,
-        answers::wired::unwire,
-        answers::wired::hook,
-        answers::wired::unhook,
-        answers::wired::mend,
-        answers::wired::waking,
-        answers::wired::wake_for,
-        answers::wired::wake_due,
-        answers::wired::wake_asked,
-        answers::wired::wake_declined,
-        answers::settings::keep_locale,
-        answers::settings::keep_closing,
-        answers::settings::keep_theme,
-        answers::tasks::erase,
-        answers::papers::read_as,
-        answers::settings::guide,
-        answers::tasks::capture,
-        answers::tasks::capture_known,
-        answers::tasks::read,
-        answers::searching::search,
-        answers::attaching::complete,
-        answers::closing_undo::let_go,
-        answers::closing_undo::undo_close,
-        answers::attaching::owed,
-        answers::tasks::reopen,
-        answers::tasks::leave_closed,
-        answers::tasks::give_to_agent,
-        answers::tasks::owner_seen,
-        answers::tasks::patch,
-        answers::task_docs::task_doc_open,
-        answers::task_docs::task_doc_make,
-        answers::task_docs::task_doc_settled,
-        answers::task_docs::task_doc_merge,
-        answers::task_docs::task_page_import,
-        answers::drafting::draft_keep,
-        answers::drafting::draft_edits,
-        answers::drafting::draft_drop,
-        answers::drafting::drafts_kept,
-        answers::tasks::task_step_dates,
-        answers::parts::task_of,
-        answers::parts::parts_of,
-        answers::parts::add_part,
-        answers::parts::hang,
-        answers::parts::wholes_offered,
-        answers::mothers::mothers_offered,
-        answers::mothers::docs_with_task,
-        answers::mothers::docs_leaving,
-        answers::mothers::doc_back_to_library,
-        answers::mothers::doc_with_task_agreed,
-        answers::tasks::fold,
-        answers::tasks::still_open,
-        answers::tasks::steps_said,
-        answers::tasks::unmark,
-        answers::tasks::discard,
-        answers::attaching::attach,
-        answers::pasting::attach_pasted_part,
-        answers::attaching::served,
-        answers::attaching::draws_heic,
-        answers::attaching::copied,
-        answers::attaching::kept_here,
-        answers::attaching::attached,
-        answers::attaching::weighs,
-        answers::attaching::roomy,
-        answers::attaching::opened,
-        answers::attaching::shown_in_folder,
-        answers::storing::revealed,
-        leave_here,
-        linking::open_link,
-        answers::storing::sync_state,
-        answers::storing::choose_sync,
-        answers::storing::sync_now,
-        answers::storing::back_up,
-        answers::storing::restore,
-        answers::joining::join_them,
-        answers::joining::take_over,
-        answers::joining::merge_stores,
-        answers::joining::sync_kin,
-        answers::joining::joining,
-        answers::joining::place_peek,
-        answers::joining::folder_astir,
-        answers::machines::remove_machine,
-        identity::identity_shown,
-        identity::identity_begin,
-        identity::identity_phrase,
-        identity::identity_recover,
-        identity::identity_confirm,
-        sealing::sealing_shown,
-        sealing::sealing_room,
-        sealing::sealing_begin,
-        sealing::sealing_cancel,
-        sealing::sealing_wipe,
-        sealing::sealing_resume,
-        admitting::admitting_ask,
-        admitting::admitting_shown,
-        admitting::admitting_trust,
-        admitting::admitting_cancel,
-        admitting::admitting_look,
-        admitting::admitting_offer,
-        admitting::admitting_grant,
-        admitting::admitting_invite,
-        admitting::admitting_invited,
-        admitting::admitting_uninvite,
-        admitting::admitting_refuse,
-        entering::sealing_heard,
-        entering::sealing_phrase,
-        answers::machines::confirm_machine_key,
-        answers::knocking::waiting_machines,
-        answers::knocking::this_machine,
-        answers::knocking::rename_machine,
-        answers::merging::tidy_merged,
-        answers::merging::repeated_lists,
-        answers::vouching::unvouched_attachments,
-        answers::vouching::vouch_attachments,
-        answers::storing::retire_attachment,
-        answers::papers::settle_paper,
-        answers::rifts::paper_rifts,
-        answers::rifts::still_at_odds,
-        answers::rifts::weave_paper,
-        answers::reporting::checked,
-        answers::twinning::twinned,
-        answers::twinning::twins_join,
-        answers::reporting::rebuild,
-        answers::settings::about,
-        news::news,
-        news::news_seen,
-        answers::settings::notices,
-        answers::settings::licences,
-        answers::settings::settings,
-        answers::settings::keep_settings,
-        answers::settings::urgent_offered,
-        answers::settings::open_notice_settings,
-        answers::settings::keep_calendar,
-        answers::reporting::report,
-        answers::reporting::keep_report,
-        answers::tasks::note_trouble,
-        answers::tasks::note_break,
-        answers::updating::update_ready,
-        answers::updating::update_install,
-        answers::updating::update_candidates,
-        answers::updating::update_automatic,
-        answers::updating::update_look,
-        answers::updating::update_source,
-        answers::updating::update_alone_due,
-        answers::tasks::star_due,
-        answers::tasks::star_done,
-        answers::tips::tip_due,
-        answers::tips::tip_shown,
-        answers::tips::tip_done,
-        answers::tips::tip_used,
-        answers::tips::tips_again,
-        answers::tasks::door_due,
-        answers::tasks::torn_told,
-        answers::tasks::door_done,
-        answers::tasks::door_heard,
-        answers::settings::icons,
-        answers::settings::families,
-        answers::shelves::list_add,
-        answers::shelves::list_look,
-        answers::shelves::list_rename,
-        answers::shelves::list_drop,
-        answers::shelves::list_archive,
-        answers::shelves::list_unarchive,
-        answers::papers::docs,
-        answers::papers::docs_catch_up,
-        answers::shelves::folder_add,
-        answers::shelves::folder_rename,
-        answers::shelves::folder_look,
-        answers::shelves::folder_drop,
-        answers::papers::doc_file,
-        answers::paging::doc_drawn,
-        answers::comparing::doc_compared,
-        answers::paging::doc_placed,
-        answers::paging::doc_placed_near,
-        answers::paging::note_drawn,
-        answers::paging::mends_in,
-        answers::paging::doc_plain,
-        answers::paging::table_edit,
-        answers::paging::table_order,
-        answers::paging::table_edit_near,
-        answers::paging::table_canon,
-        answers::paging::table_written,
-        answers::paging::help_reference,
-        answers::paging::help_reference_here,
-        answers::paging::help_drawn,
-        answers::paging::help_anchors,
-        answers::helping::help_pages,
-        answers::helping::help_page,
-        answers::helping::help_pictures,
-        answers::helping::help_pictures_fetch,
-        answers::papers::doc_read,
-        answers::papers::doc_opened,
-        answers::forgetting::docs_forgotten,
-        answers::forgetting::doc_at_random,
-        answers::reviewing::review_of,
-        answers::reviewing::review_remind,
-        answers::weaving::doc_merge,
-        answers::papers::doc_facts,
-        answers::citing::doc_cited_by,
-        answers::cards::cards_drawn,
-        #[cfg(tisty_flag = "brainsty_plugin")]
-        answers::brainsty::brain_network,
-        #[cfg(tisty_flag = "brainsty_plugin")]
-        answers::brainsty::brain_card,
-        #[cfg(tisty_flag = "brainsty_plugin")]
-        answers::brainsty::brain_file,
-        answers::cited_tasks::task_step_marked,
-        answers::citing::doc_heads,
-        answers::citing::doc_glance,
-        answers::papers::keep_file,
-        answers::papers_word::doc_word,
-        answers::printing::page_pdf,
-        answers::sharing::doc_sealed,
-        answers::folio::folio_sharing_now,
-        answers::folio::folio_terms_standing,
-        answers::folio::folio_terms_drawn,
-        answers::folio::folio_terms_accept,
-        answers::folio::doc_share_look,
-        answers::folio::doc_share_card,
-        answers::folio::doc_shared,
-        answers::folio_sync::doc_share_sync,
-        answers::folio_editing::doc_share_sign_as,
-        answers::folio_editing::doc_share_edit_link_renewed,
-        answers::folio_sync::doc_share_waiting,
-        answers::folio_reviewing::doc_language_shown,
-        answers::folio_reviewing::doc_language_reviewed,
-        answers::folio_reviewing::doc_languages_looked,
-        answers::folio::doc_share_status,
-        answers::folio::doc_share_pause,
-        answers::folio::doc_share_stop,
-        answers::folio::doc_share_appeal,
-        finishing::finishing_asked,
-        finishing::finishing_answered,
-        answers::earlier::doc_back,
-        answers::earlier::doc_back_to,
-        answers::earlier::doc_versions,
-        answers::earlier::doc_version,
-        answers::earlier::doc_history_empty,
-        answers::earlier::keep_history_days,
-        answers::papers::doc_backable,
-        answers::papers::doc_write,
-        answers::papers::doc_order,
-        answers::placing::doc_new,
-        answers::brainstorming::jot,
-        answers::brainstorming::brainstorm_of,
-        answers::brainstorming::brainstorm_begun,
-        answers::brainstorming::idea_to_doc,
-        answers::brainstorming::idea_unflag,
-        answers::diary::diary_of,
-        answers::diary::diary_today,
-        answers::diary::diary_write,
-        answers::diary::diary_stick,
-        answers::diary::diary_file_idea,
-        answers::diary::diary_agents,
-        answers::diary::diary_newest,
-        answers::diary::diary_laid,
-        answers::diary::diary_day_words,
-        answers::diary::diary_rewrite,
-        answers::diary::diary_unstick,
-        answers::diary::diary_strike,
-        answers::diary::diary_closed,
-        answers::papers::doc_page,
-        answers::placing::doc_place,
-        answers::placing::places_rules,
-        answers::tongues::doc_translate,
-        answers::tongues::doc_tongue,
-        answers::tongues::doc_dress,
-        answers::tongues::doc_dated,
-        answers::trashing::doc_drop,
-        answers::trashing::trash_list,
-        answers::trashing::trash_restore,
-        answers::trashing::trash_purge,
-        answers::trashing::trash_empty,
-        answers::carrying::doc_import,
-        answers::carrying::doc_from_html,
-        answers::carrying::doc_from_text,
-        answers::carrying::doc_export,
-        answers::signatures::signed,
-        answers::signatures::sign,
-        answers::signatures::sign_name,
-        answers::signatures::sign_the_rest,
-        answers::papers::spelled,
-        answers::carrying::docs_pack,
-        answers::carrying::docs_unpack,
-        answers::carrying::doc_copy,
-        answers::papers::doc_adopt,
-        answers::papers::doc_let_go,
-        answers::storing::retire_attachments,
-        answers::papers::doc_away,
-        answers::papers::doc_unflag,
-        answers::papers::doc_keep_compacted,
-        answers::papers::doc_compacted_last,
-        answers::shelves::folder_away,
-        answers::papers::doc_lock,
-        desktop::parted,
-        desktop::pasted_plainly,
-        desktop::menu_pasted,
-        desktop::parting_waits,
-        desktop::parting_stays,
-        desktop::kept_for_the_end,
-        viewing::link_question_standing,
-        viewing::link_question_answered,
-        viewing::view_shown,
-        viewing::view_fronted,
-        light_view::view_read,
-        light_view::view_rest,
-        light_view::view_source,
-        light_view::view_plain,
-        light_view::view_picture,
-        light_view::view_picture_far,
-        light_view::view_follow,
-        light_view::view_cards,
-        light_view::view_address,
-        light_view::view_served,
-        light_view::view_kept_here,
-        light_view::view_weighs,
-        viewing::ics_waiting,
-        viewing::task_waiting,
-        answers::calendar::ics_read,
-        answers::calendar::ics_take,
-        answers::calendar::save_to_calendar,
-        viewing::view_facts,
-        viewing::view_import,
-        viewing::view_welcomed,
-        pieces::view_piece,
-        pieces::piece_save,
-        pieces::piece_in_place,
-        pieces::piece_put_back,
-        pieces::formula_drawn,
-        viewing::view_doc,
-        viewing::doc_address,
-        viewing::view_task,
-        diagramming::view_diagram,
-        diagramming::diagram_save,
-        diagramming::diagram_again,
-        diagramming::diagram_order,
-        diagramming::diagrams_everywhere,
-        diagramming::diagram_unsaved,
-        diagramming::diagram_leave,
-        viewing::view_go,
-        answers::shelves::sow,
-        answers::shelves::folder_file
-    ]
-}
-
 pub fn run() {
     plugin_frame::hearing(plugin_frame::served(plugged::plugged()))
         .setup(settled)
@@ -1427,12 +925,14 @@ pub fn run() {
         .manage(sealing::Turns::default())
         .manage(handed::Knocking::default())
         .manage(starting::Starting::default())
-        .invoke_handler(starting::waiting(queued::in_line(commands())))
+        .invoke_handler(starting::waiting(queued::in_line(handlers::commands())))
         .build(context())
         .expect("error while running tauri application")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 runs::ended();
+                #[cfg(tisty_flag = "plugins")]
+                app.state::<plugin_launch::Launch>().left();
             }
             Current.ran(app, &event)
         });
@@ -1497,3 +997,6 @@ mod restored;
 #[cfg(test)]
 #[path = "lib_isolation.rs"]
 mod isolation;
+
+#[cfg(feature = "isolation-probe")]
+pub use platform::frame_probe;

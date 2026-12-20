@@ -72,7 +72,7 @@ fn a_call_stopped_before_its_files_are_read_never_reads_them() {
     let tmp = room();
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
 
-    let got = finish_until(Planned::Ready(json!([1])), &paths, &|| true);
+    let got = finish_until(Planned::Ready(json!([1])), &paths, None, &|| true);
 
     assert_eq!(got, Err(Refused::Cancelled));
 }
@@ -83,7 +83,7 @@ fn a_call_stopped_while_it_finishes_returns_cancelled_and_not_its_value() {
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     let asked = Cell::new(0);
 
-    let got = finish_until(Planned::Ready(json!([1])), &paths, &|| {
+    let got = finish_until(Planned::Ready(json!([1])), &paths, None, &|| {
         asked.set(asked.get() + 1);
         asked.get() > 1
     });
@@ -96,7 +96,7 @@ fn a_call_not_stopped_returns_its_value() {
     let tmp = room();
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
 
-    let got = finish_until(Planned::Ready(json!([1])), &paths, &|| false);
+    let got = finish_until(Planned::Ready(json!([1])), &paths, None, &|| false);
 
     assert_eq!(got, Ok(json!([1])));
 }

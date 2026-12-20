@@ -8,30 +8,10 @@ use super::jsonrpc::told;
 use super::{Refused, UNSETTLED, doc_named, hitch, retold};
 use tisty_core::api::documents::attach;
 use tisty_core::api::documents::docs;
-use tisty_core::api::syncing::agents;
 use tisty_core::api::tasks::assistant_notes;
 
 pub(super) fn may_start(body: &str) -> Result<(), Refused> {
     super::guards::kinds::may_start(body)
-}
-
-pub(super) fn body_kept(before: &str, after: &str) -> Result<(), Refused> {
-    super::guards::kinds::marker_kept(before, after)?;
-    agent_line_kept(before, after)
-}
-
-// An `agent:` line added or changed anywhere would make an assistant's file, which only the person makes in AGENTS.
-fn agent_line_kept(before: &str, after: &str) -> Result<(), Refused> {
-    let address = |body: &str| agents::Card::of(body).map(|card| (card.address(), card.computer));
-    let after_card = address(after);
-    match after_card.is_some() && after_card != address(before) {
-        true => Err(Refused::Tool(
-            "an `agent:` line makes an assistant's own file, which only the person makes, in \
-             AGENTS. Leave that line as it was. Nothing was written."
-                .into(),
-        )),
-        false => Ok(()),
-    }
 }
 
 pub(super) fn left_alone(paths: &Paths, name: &str, args: &Value) -> Result<(), Refused> {

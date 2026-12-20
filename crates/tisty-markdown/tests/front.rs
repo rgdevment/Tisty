@@ -347,3 +347,67 @@ fn a_line_whose_colon_is_no_key_is_unread_not_given_a_key() {
     assert_eq!(out.text, "---\nhttps://x.y\nname: 'app'\n---\n");
     assert_eq!(out.unread, vec!["https://x.y".to_string()]);
 }
+
+#[test]
+fn a_kind_line_names_a_plugin_s_type_in_lowercase() {
+    assert_eq!(
+        front::kinds("---\nkind: Acme/Invoice\n---\n# Factura"),
+        ["acme/invoice"]
+    );
+    assert_eq!(
+        front::kinds("---\nKIND: acme/invoice-2\n---\n# Factura"),
+        ["acme/invoice-2"]
+    );
+}
+
+#[test]
+fn several_kind_values_are_each_kept_once_in_one_order() {
+    let body =
+        "---\nkind: [zeta/ticket, acme/note, \"acme/note\"]\nkind: acme/invoice\n---\n# Muchos";
+    assert_eq!(
+        front::kinds(body),
+        ["acme/invoice", "acme/note", "zeta/ticket"]
+    );
+    assert_eq!(
+        front::kinds("---\nkind:\n  - b/two\n  - a/one\n---\n# Lista"),
+        ["a/one", "b/two"]
+    );
+}
+
+#[test]
+fn a_kind_that_is_not_a_plugin_s_type_is_not_one() {
+    for bad in [
+        "plain",
+        "/name",
+        "plugin/",
+        "a/b/c",
+        "Bad Plugin/name",
+        "acme/in voice",
+        "acme/in_voice",
+        "acme/ñandú",
+        "",
+    ] {
+        let body = format!("---\nkind: \"{bad}\"\n---\n# Mala");
+        assert!(front::kinds(&body).is_empty(), "{bad:?}");
+    }
+    let long = "x".repeat(41);
+    assert!(front::kinds(&format!("---\nkind: {long}/a\n---\n")).is_empty());
+    assert!(front::kinds(&format!("---\nkind: a/{long}\n---\n")).is_empty());
+    let edge = "x".repeat(40);
+    assert_eq!(
+        front::kinds(&format!("---\nkind: {edge}/{edge}\n---\n")).len(),
+        1
+    );
+}
+
+#[test]
+fn a_kind_line_outside_the_front_matter_marks_nothing() {
+    assert!(front::kinds("# Nota\n\nkind: acme/invoice\n").is_empty());
+    assert!(front::kinds("").is_empty());
+    assert!(front::kinds("---\ntitle: x\n---\n# Sin tipo").is_empty());
+    assert_eq!(
+        front::kinds("---\nkind: acme/ok, nope\n---\n"),
+        Vec::<String>::new(),
+        "one word is one value: a comma list needs its brackets"
+    );
+}

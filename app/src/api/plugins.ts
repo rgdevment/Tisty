@@ -21,6 +21,28 @@ export const pluginCall = (id: string, method: string, args: unknown, call: stri
 export const pluginCancel = (id: string, call: string): Promise<void> =>
   invoke("plugin_cancel", { id, call });
 
+// Only once the person said yes: Rust takes from these names no more than the installed package gives.
+export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Promise<void> =>
+  invoke("plugin_linked_approve", { id, patterns });
+
+// The yes to the proposal that ticket showed: Rust judges it all again and writes nothing else.
+export const pluginLinkedYes = (id: string, ticket: string): Promise<void> =>
+  invoke("plugin_linked_yes", { id, ticket });
+
+// What the person approved, and where it is on this computer: null when it has no such place now.
+export interface LinkedApproval {
+  readonly pattern: string;
+  readonly at: string | null;
+  // Other approved names that reach this one too: taken back alone, the plugin still gets to it.
+  readonly inside: readonly string[];
+}
+
+export const pluginLinkedApproved = (id: string): Promise<readonly LinkedApproval[]> =>
+  invoke("plugin_linked_approved", { id });
+
+export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void> =>
+  invoke("plugin_linked_withdraw", { id, pattern });
+
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);
@@ -32,3 +54,19 @@ export const pluginFailed = (
 ): Promise<"again" | "stopped" | "restored"> => invoke("plugin_failed", { id, fault });
 
 export const pluginWorked = (id: string): Promise<void> => invoke("plugin_worked", { id });
+
+// Rust holds which block a window opened: from there it only names what to do, and the text to write.
+export type BlockAsked =
+  | {
+      kind: "open";
+      paper: { id: string; file: string; title: string; place: string };
+      at: number;
+      nth: number;
+      source: string;
+      plugin: string;
+      language: string;
+    }
+  | { kind: "write"; now: string }
+  | { kind: "accept"; now: string };
+
+export const pluginBlock = (asked: BlockAsked): Promise<void> => invoke("plugin_block", { asked });
