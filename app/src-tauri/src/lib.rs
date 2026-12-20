@@ -980,3 +980,6 @@ mod restored;
 #[cfg(test)]
 #[path = "lib_isolation.rs"]
 mod isolation;
+
+#[cfg(feature = "isolation-probe")]
+pub use platform::frame_probe;

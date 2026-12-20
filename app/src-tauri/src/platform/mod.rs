@@ -26,6 +26,8 @@ pub use contracts::spelling::Spelling;
 pub use contracts::tray::Tray;
 pub use contracts::updates::Updates;
 pub use contracts::vault::Vault;
+#[cfg(feature = "isolation-probe")]
+pub use system::frame_probe;
 pub use tisty_platform::{Current, Facts};
 
 #[cfg(windows)]
