@@ -1,11 +1,13 @@
 import { useEffect, useRef } from "react";
 import type { OpenAsked, OpenPlugin } from "tisty-api";
 import { pluginsOpen } from "../api/plugins";
+import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
+import { asksTargets } from "./linkedAsking";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
 import { useThemeChosen, wearTheme } from "./theming";
@@ -107,14 +109,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
       if (before?.made === made && !before.frame.bridge.stopped) continue;
       before?.frame.stop();
       if (!keep.current) return;
+      const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
       const frame = mountPlugin(
         keep.current,
         { id: plugin.id, hears: plugin.hears },
         {
-          // Out of sight, a plugin moves the window only while one of its commands runs.
+          // Out of sight, a plugin moves the window or asks the person only while one of its commands runs.
           methods: {
             ...reads(plugin.id),
-            ...opens(plugin.id, () => (running.current.get(plugin.id) ?? 0) > 0),
+            ...opens(plugin.id, commanded),
+            ...asksTargets(plugin, commanded),
           },
           grants: grantsOf(plugin),
         },
@@ -123,5 +127,10 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
     }
   }, [plugins]);
 
-  return <div ref={keep} hidden aria-hidden="true" />;
+  return (
+    <>
+      <div ref={keep} hidden aria-hidden="true" />
+      <PluginAsking />
+    </>
+  );
 }

@@ -753,9 +753,41 @@ pub fn plugin_linked_approve(
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<()> {
+    // One stopped while the person was answering is given nothing.
+    approved.record(&id).ok_or_else(|| Refusal::of("gone"))?;
     let cache = held(&session).paths.cache().to_path_buf();
     approved.renew(approved_linked(&cache, &id, &patterns)?);
     Ok(())
+}
+
+#[tauri::command]
+pub fn plugin_linked_approved(
+    id: String,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<Vec<crate::plugin_bridge::Approval>> {
+    let cache = held(&session).paths.cache().to_path_buf();
+    Ok(crate::plugin_bridge::linked_approved(&record_of(
+        &cache, &id,
+    )?))
+}
+
+/// Taken back from the next call on, whether the plugin is open or not.
+#[tauri::command]
+pub fn plugin_linked_withdraw(
+    id: String,
+    pattern: String,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<()> {
+    let cache = held(&session).paths.cache().to_path_buf();
+    approved.renew(withdrawn_linked(&cache, &id, &pattern)?);
+    Ok(())
+}
+
+fn withdrawn_linked(cache: &Path, id: &str, pattern: &str) -> Answer<Installed> {
+    let mut record = record_of(cache, id)?;
+    record.withdraw_linked(pattern).map_err(|why| told(&why))?;
+    recorded(cache, record)
 }
 
 fn approved_linked(cache: &Path, id: &str, patterns: &[String]) -> Answer<Installed> {
@@ -765,6 +797,10 @@ fn approved_linked(cache: &Path, id: &str, patterns: &[String]) -> Answer<Instal
     record
         .approve_linked(&manifest.linked, patterns)
         .map_err(|why| told(&why))?;
+    recorded(cache, record)
+}
+
+fn recorded(cache: &Path, record: Installed) -> Answer<Installed> {
     std::fs::write(
         records_at(cache).join(format!("{}.json", record.id)),
         serde_json::to_vec_pretty(&record).map_err(|_| Refusal::of("unwritable"))?,

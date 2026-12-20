@@ -4,7 +4,9 @@ use super::{
     CAPS, Caps, Held, LeftOut, Network, Neuron, TIES, card_of, dates, file_seen, kept_out, network,
     touched_last, woven,
 };
+use crate::State;
 use crate::links::tests::{World, doc, task};
+use crate::policy::Indices;
 
 fn neuron(id: &str, kind: &str, state: Option<&str>) -> Held {
     (
@@ -598,4 +600,41 @@ fn a_file_is_in_sight_only_while_something_in_sight_uses_it() {
     assert!(!brain.file_seen("attachments/plan.pdf", shown).unwrap());
     assert!(!brain.file_seen("attachments/none.png", shown).unwrap());
     assert!(!file_seen(&world.paths, "attachments/plan.pdf", shown));
+}
+
+#[test]
+fn a_class_the_person_takes_out_of_the_brain_leaves_the_network() {
+    let world = World::new();
+    let mut store = world.store();
+    let (_, notes) = doc(&world, &mut store, "# Notas\n\nAlgo mío.\n", None, None);
+    let mut state = world.state();
+    assert!(!kept_out(&world.paths.docs(), &state).contains(&notes));
+
+    without_index(
+        &mut state,
+        Indices {
+            brain: false,
+            ..Indices::ALL
+        },
+    );
+    assert!(kept_out(&world.paths.docs(), &state).contains(&notes));
+
+    without_index(
+        &mut state,
+        Indices {
+            brain: true,
+            ..Indices::NONE
+        },
+    );
+    assert!(!kept_out(&world.paths.docs(), &state).contains(&notes));
+}
+
+fn without_index(state: &mut State, indices: Indices) {
+    state.policies.kinds.insert(
+        crate::policy::DOC.into(),
+        crate::policy::Policy {
+            indices: Some(indices),
+            ..Default::default()
+        },
+    );
 }
