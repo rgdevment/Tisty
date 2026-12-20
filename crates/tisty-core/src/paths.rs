@@ -61,6 +61,7 @@ impl Paths {
         };
         swept.extend(crate::witness::kept_files(self));
         swept.push(self.private().join("runs.json"));
+        swept.push(self.plugins());
         swept.push(self.drafts());
         swept.push(self.plugin_stores());
         // The week a folder's machines are taken up unchecked ends with whoever left, as it did in the cache.
@@ -112,6 +113,12 @@ impl Paths {
 
     pub fn private(&self) -> PathBuf {
         self.config.join("private")
+    }
+
+    /// This computer's plugins, what was granted them and what was decided about them: kept apart from the cache,
+    /// which restoring a backup or setting the store aside empties whole.
+    pub fn plugins(&self) -> PathBuf {
+        self.private().join("plugins")
     }
 
     pub fn plugin_stores(&self) -> PathBuf {

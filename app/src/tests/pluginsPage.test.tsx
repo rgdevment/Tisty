@@ -62,12 +62,13 @@ const row = (over: Partial<Row> = {}): Row => ({
   standing: "ready",
   why: null,
   failed: false,
+  stopped: false,
   granted: [],
   off: [],
   ...over,
 });
 
-const listing = (plugins: Row[], community = true): Listed => ({ community, plugins });
+const listing = (plugins: Row[], community = true): Listed => ({ community, safe: null, plugins });
 
 const called = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 
@@ -142,6 +143,93 @@ describe("Settings > Plugins", () => {
 
     expect(plugin("acme.tidy").getByRole("status").textContent).toContain("Failed");
     expect(plugin("acme.tidy").getByRole("status").textContent).toContain(t("pluginFailedWhy"));
+  });
+
+  it("offers to turn on again a plugin Tisty stopped", async () => {
+    await mount(listing([row({ stopped: true })]));
+
+    const stopped = plugin("acme.tidy");
+    expect(stopped.getByRole("status").textContent).toContain(t("pluginStopped"));
+    expect(stopped.getByRole("status").textContent).toContain(t("pluginStoppedWhy"));
+    expect(stopped.getByRole("button", { name: t("pluginTurnOn") })).toBeTruthy();
+  });
+
+  it("shows no stopped status or turn on button for a plugin that runs", async () => {
+    await mount(listing([row({ stopped: false })]));
+
+    const running = plugin("acme.tidy");
+    expect(running.queryByText(t("pluginStopped"))).toBeNull();
+    expect(running.queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
+  });
+
+  it("turns a stopped plugin on again, asks for the open list and says so", async () => {
+    const { tell } = await mount(listing([row({ stopped: true })]));
+
+    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginTurnOn") }));
+
+    await waitFor(() => expect(called("plugin_turn_on")).toHaveLength(1));
+    expect(called("plugin_turn_on")[0].args).toEqual({ id: "acme.tidy" });
+    if (PLUGINS) await waitFor(() => expect(called("plugins_open")).toHaveLength(1));
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "plugins",
+        text: fill("pluginTurnedOn", "Tidy Helper"),
+      }),
+    );
+    const order = ipc.calls.map((one) => one.cmd);
+    if (PLUGINS) {
+      expect(order.indexOf("plugin_turn_on")).toBeLessThan(order.indexOf("plugins_open"));
+    }
+  });
+
+  it("offers no turn on again to a stopped plugin that is kept out for another reason", async () => {
+    await mount(
+      listing([
+        row({ id: "acme.off", name: "Off One", stopped: true, standing: "off" }),
+        row({ id: "acme.old", name: "Old One", stopped: true, standing: "disabled" }),
+      ]),
+    );
+
+    for (const id of ["acme.off", "acme.old"]) {
+      expect(plugin(id).queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
+      expect(plugin(id).queryByText(t("pluginStopped"))).toBeNull();
+    }
+  });
+
+  it("says why community plugins were left out, names the suspect and loads them again", async () => {
+    const listed = listing([row({ standing: "safe", failed: true })]);
+    const { tell } = await mount({ ...listed, safe: { suspect: "Tidy Helper" } });
+
+    expect(screen.getByText(t("pluginsSafe"))).toBeTruthy();
+    expect(screen.getByText(fill("pluginsSafeSuspect", "Tidy Helper"))).toBeTruthy();
+    expect(plugin("acme.tidy").getByText(t("pluginStandingSafe"))).toBeTruthy();
+    expect(plugin("acme.tidy").queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsResume") }));
+
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({ card: "plugins", text: t("pluginsResumed") }),
+    );
+    expect(called("plugins_resume")).toHaveLength(1);
+    expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0);
+  });
+
+  it("shows no notice after a start that opened", async () => {
+    await mount(listing([row()]));
+
+    expect(screen.queryByText(t("pluginsSafe"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("pluginsResume") })).toBeNull();
+  });
+
+  it("offers back an official that a failed start left out", async () => {
+    await mount(
+      listing([row({ id: "cerebro", official: true, provenance: "reviewed", failed: true })]),
+    );
+
+    await userEvent.click(plugin("cerebro").getByRole("button", { name: t("pluginTurnOn") }));
+
+    await waitFor(() => expect(called("plugins_resume")).toHaveLength(1));
+    expect(called("plugin_turn_on")).toEqual([]);
   });
 
   it("says a stopped plugin is stopped because community plugins are off", async () => {
@@ -356,6 +444,38 @@ describe("Settings > Plugins", () => {
     });
   });
 
+  it("asks for the open list again after a permission is turned off or on", async () => {
+    await mount(
+      listing([
+        row({
+          granted: [asking("docs.read", { class: "medium" })],
+          off: [asking("tasks.read", { class: "medium" })],
+        }),
+      ]),
+    );
+
+    await userEvent.click(plugin("acme.tidy").getByRole("switch", { name: "Read your documents" }));
+    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
+
+    await userEvent.click(plugin("acme.tidy").getByRole("switch", { name: "Read your tasks" }));
+    await waitFor(() => expect(called("plugin_grant")).toHaveLength(2));
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 2 : 0));
+  });
+
+  it("asks for the open list again after a permission is allowed from the dialog", async () => {
+    await mount(listing([row({ off: [asking("processes.run", { class: "critical" })] })]));
+    await userEvent.click(
+      plugin("acme.tidy").getByRole("switch", { name: "Run programs on this computer" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: t("pluginWarnRead") }));
+    await userEvent.click(within(dialog).getByRole("button", { name: t("pluginAllow") }));
+
+    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
+  });
+
   it("gives no switch to a permission the plugin needs", async () => {
     await mount(listing([row({ granted: [asking("tasks.read", { required: true })] })]));
 
@@ -390,6 +510,45 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugin_look")).toHaveLength(1));
     expect(called("plugin_look")[0].args).toEqual({ folder: "C:/plugins/tidy" });
     expect(await screen.findByRole("dialog", { name: "Install Tidy Helper" })).toBeTruthy();
+  });
+
+  it("installs the plugin from the dialog, asks for the open list and says so", async () => {
+    ipc.folder = "C:/plugins/tidy";
+    ipc.looked = {
+      kind: "card",
+      print: "p1",
+      id: "acme.tidy",
+      name: "Tidy Helper",
+      version: "1.0.0",
+      description: null,
+      provenance: "loose",
+      official: false,
+      required: [],
+      optional: [],
+      withheld: [],
+      warnedAll: null,
+      warnedRequired: null,
+      linked: [],
+      documents: [],
+    } satisfies Looked;
+    const { tell } = await mount(listing([]));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
+    const dialog = await screen.findByRole("dialog", { name: "Install Tidy Helper" });
+
+    await userEvent.click(within(dialog).getByRole("button", { name: t("pluginInstallGo") }));
+
+    await waitFor(() => expect(called("plugin_install")).toHaveLength(1));
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "plugins",
+        text: fill("pluginInstalled", "Tidy Helper"),
+      }),
+    );
+    const order = ipc.calls.map((one) => one.cmd);
+    if (PLUGINS) {
+      expect(order.indexOf("plugin_install")).toBeLessThan(order.indexOf("plugins_open"));
+    }
   });
 
   // A plugin's theme never dresses what asks for a plugin's permissions: the page and its dialogs keep Tisty's colours.

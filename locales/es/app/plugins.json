@@ -164,6 +164,12 @@
   "pluginWriteCount": "Líneas que cambian: {{name}}.",
   "pluginWriteEndingsToo": "También cambian los finales de línea de todo el archivo.",
   "pluginTurnedOn": "{{name}} volvió a encenderse.",
+  "pluginsSafe": "Tisty se abrió sin los complementos de la comunidad",
+  "pluginsSafeWhy": "No pudo terminar de abrirse dos veces seguidas, así que los dejó fuera.",
+  "pluginsSafeSuspect": "No pudo terminar de abrirse dos veces seguidas, así que los dejó fuera. La última vez estaba cargando {{name}}.",
+  "pluginsResume": "Volver a cargarlos",
+  "pluginsResumed": "Los complementos de la comunidad están cargados otra vez.",
+  "pluginStandingSafe": "En espera: Tisty se abrió sin él.",
   "pluginPaused": "En pausa",
   "pluginPausedWhy": "La versión {{name}} necesita algo que aún no permites.",
   "pluginPausedLook": "Ver qué pide",
@@ -175,5 +181,9 @@
   "pluginApprovedTake": "Retirar",
   "pluginApprovedTaken": "{{name}} ya no tiene ese permiso.",
   "pluginApprovedInside": "Retirar solo este no cambia nada: está dentro de {{name}}, que también permitiste.",
-  "pluginApprovedNowhere": "Ese lugar ya no existe en este equipo."
+  "pluginApprovedNowhere": "Ese lugar ya no existe en este equipo.",
+  "pluginNoNotDownloaded": "Tisty no pudo descargar el complemento. Revisa la conexión y vuelve a intentarlo.",
+  "pluginStopped": "Detenido",
+  "pluginStoppedWhy": "Dejó de responderle a Tisty, así que Tisty lo apagó.",
+  "pluginTurnOn": "Volver a encender"
 }
