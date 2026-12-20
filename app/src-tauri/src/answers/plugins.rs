@@ -464,6 +464,17 @@ fn copied(part: &Path, judged: &Judged) -> std::io::Result<()> {
     Ok(())
 }
 
+// A plugin starts with an empty store: a call still running when the one before was removed may have left one.
+fn laid_down(
+    private: &Path,
+    cache: &Path,
+    record: &Installed,
+    judged: &Judged,
+) -> std::io::Result<()> {
+    crate::plugin_own::forget(private, &record.id)?;
+    written(cache, record, judged)
+}
+
 fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result<()> {
     let home = cache.join(PACKAGES);
     let part = home.join(format!("{}.part", record.id));
@@ -508,7 +519,7 @@ pub async fn plugin_install(
         .take()
         .filter(|kept| kept.admission.print() == print)
         .ok_or_else(|| Refusal::of("lookAgain"))?;
-    let (cache, chosen) = {
+    let (private, cache, chosen) = {
         let now = held(&session);
         let cache = now.paths.cache().to_path_buf();
         let chosen = chosen_record(
@@ -520,7 +531,7 @@ pub async fn plugin_install(
             &cache,
             &now.state,
         );
-        (cache, chosen)
+        (now.paths.private(), cache, chosen)
     };
     let record = match chosen {
         Ok(record) => record,
@@ -534,7 +545,7 @@ pub async fn plugin_install(
     };
     let id = record.id.clone();
     let unmarked = cache.clone();
-    elsewhere(move || written(&cache, &record, &judged))
+    elsewhere(move || laid_down(&private, &cache, &record, &judged))
         .await?
         .map_err(|why| {
             Refusal::of(if why.kind() == std::io::ErrorKind::InvalidData {
@@ -661,14 +672,14 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-// Taken away whole: the mark of a removed official, its store, its package and, last, its record.
+// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record last.
 fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = paths.cache();
+    crate::plugin_own::forget(&paths.private(), &record.id)?;
     // An official the installer carries would come back at the next start unless its removal is kept.
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
-    crate::plugin_own::forget(&paths.private(), &record.id)?;
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
     std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
 }

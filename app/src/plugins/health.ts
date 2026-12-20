@@ -32,6 +32,11 @@ export function letGo(id: string): void {
   setOpen(openPlugins().filter((one) => one.id !== id));
 }
 
+// What the person turned on or brought back opens without a restart: the open list is asked for anew.
+export async function reopened(): Promise<void> {
+  setOpen(await pluginsOpen());
+}
+
 // A failure is told to Rust and never dropped; what Rust answers decides what the window does with the plugin.
 export function failed(id: string, fault: Fault): Promise<void> {
   return pluginFailed(id, fault).then(
@@ -40,7 +45,7 @@ export function failed(id: string, fault: Fault): Promise<void> {
         letGo(id);
       } else if (said === "restored") {
         stopAll(id);
-        setOpen(await pluginsOpen());
+        await reopened();
       }
     },
     () => undefined,

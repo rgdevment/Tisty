@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Listed, Looked, Row } from "../api/pluginKeeping";
+import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { openPlugins, setOpen } from "../plugins/host";
 import { asksSure } from "../sure";
@@ -444,6 +445,8 @@ describe("Settings > Plugins", () => {
 
     await waitFor(() => expect(called("plugin_restore")).toHaveLength(1));
     expect(called("plugin_restore")[0].args).toEqual({ id: "cerebro" });
+    // Back in the window without a restart; with the flag off no list is ever asked for.
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({
         card: "plugins",

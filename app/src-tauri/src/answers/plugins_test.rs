@@ -868,3 +868,40 @@ fn a_plugin_whose_store_cannot_be_emptied_stays_installed() {
     assert_eq!(installed(paths.cache()).len(), 1);
     assert!(paths.cache().join(PACKAGES).join(ID).exists());
 }
+
+#[test]
+fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let kept = laid(&paths, "cerebro");
+    let store = crate::plugin_own::file(&paths.private(), "cerebro");
+    std::fs::remove_file(&store).unwrap();
+    std::fs::create_dir_all(store.join("held")).unwrap();
+
+    assert!(removed(&paths, &kept).is_err());
+
+    assert!(
+        !paths
+            .cache()
+            .join(tisty_plugin::record::REMOVED)
+            .join("cerebro")
+            .exists()
+    );
+}
+
+#[test]
+fn a_plugin_installed_under_an_id_once_used_finds_an_empty_store() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let before = laid(&paths, ID);
+    removed(&paths, &before).unwrap();
+    let store = crate::plugin_own::file(&paths.private(), ID);
+    std::fs::write(&store, b"{\"board\":1}").unwrap();
+
+    let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let kept = chosen(&judged, "all", false, true, paths.cache()).unwrap();
+    laid_down(&paths.private(), paths.cache(), &kept, &judged).unwrap();
+
+    assert!(!store.exists());
+    assert_eq!(installed(paths.cache()).len(), 1);
+}

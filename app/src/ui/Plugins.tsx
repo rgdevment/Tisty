@@ -18,7 +18,7 @@ import {
   type Row,
 } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
-import { letGo } from "../plugins/health";
+import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { canOf, FROM_WORD, mustPick, refusedAs, troubleOf, warningFor } from "../plugins/keeping";
 import { sure } from "../sure";
@@ -200,7 +200,11 @@ export default function Plugins({ tell, fail }: Props) {
                   <button
                     type="button"
                     onClick={() =>
-                      doing("plugins", pluginRestore(one.id), fill("pluginRestored", one.name))
+                      doing(
+                        "plugins",
+                        pluginRestore(one.id).then(reopened),
+                        fill("pluginRestored", one.name),
+                      )
                     }
                     disabled={working}
                     className={mild}
