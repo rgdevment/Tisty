@@ -52,6 +52,13 @@ fn an_address_that_only_wears_another_one_is_still_inside() {
         "http://[::a00:1]/",
         "http://[::7f00:1]/",
         "http://[64:ff9b:1::1]/",
+        "http://[2001:0:4136:e378:8000:63bf:3fff:fdd2]/",
+        "http://[2001:db8::1]/",
+        "http://[100::1]/",
+        "http://[::ffff:0:a00:1]/",
+        "http://[fe80::1]/",
+        "http://[fd00::1]/",
+        "http://[ff02::1]/",
     ] {
         assert!(!reaches_outside(&address(inside)), "{inside}");
     }
@@ -184,4 +191,111 @@ fn a_name_answering_a_public_and_a_local_address_is_never_connected_to() {
             .is_err()
     );
     nothing_connected(&listener);
+}
+
+// A certificate for 127.0.0.1 from an issuer nobody knows, which it says is at `http://127.0.0.1:00000/above`.
+const NAMES_ONE_ABOVE: &str = "MIIBxDCCAWugAwIBAgIUANRUXxDoF5V3A8x3O6UfMnCZO5EwCgYIKoZIzj0EAwIwETEPMA0GA1UEAwwGTm9ib2R5MCAXDTI2MTIyMDE3NDk1NVoYDzIxMjYxMTI2MTc0OTU1WjAMMQowCAYDVQQDDAF4MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEp5CpIqL9gb0iveLERXFf4cpFwdFqhdxx7j9zW03k6oV+8RXVQkmu0lqAImoVwqtNr37qvZ0S2GhlOum9oLpFaqOBozCBoDAPBgNVHREECDAGhwR/AAABMDgGCCsGAQUFBwEBBCwwKjAoBggrBgEFBQcwAoYcaHR0cDovLzEyNy4wLjAuMTowMDAwMC9hYm92ZTATBgNVHSUEDDAKBggrBgEFBQcDATAdBgNVHQ4EFgQUzjLhdIKgjeItsMKXPRM6d6BdSukwHwYDVR0jBBgwFoAU+AxoY9Ne1LzEc+sSGsAN2FOEv7kwCgYIKoZIzj0EAwIDRwAwRAIgJvvECk3fo5MeOwd0ATCtzxiM5JnhD+H+bvHSaaP0nt8CIDDrPr61fbOwdF3DbJiYtBT8DltwLDoSSnB6w5O6lbS3";
+
+// Signs nothing that holds: the certificate is weighed before what it signs, and no key is kept here.
+#[derive(Debug)]
+struct NoKey;
+
+impl rustls::sign::SigningKey for NoKey {
+    fn choose_scheme(
+        &self,
+        _: &[rustls::SignatureScheme],
+    ) -> Option<Box<dyn rustls::sign::Signer>> {
+        Some(Box::new(Self))
+    }
+
+    fn algorithm(&self) -> rustls::SignatureAlgorithm {
+        rustls::SignatureAlgorithm::ECDSA
+    }
+}
+
+impl rustls::sign::Signer for NoKey {
+    fn sign(&self, _: &[u8]) -> Result<Vec<u8>, rustls::Error> {
+        Ok(vec![0; 64])
+    }
+
+    fn scheme(&self) -> rustls::SignatureScheme {
+        rustls::SignatureScheme::ECDSA_NISTP256_SHA256
+    }
+}
+
+fn greeting_with(certificate: Vec<u8>) -> (std::net::SocketAddr, std::thread::JoinHandle<bool>) {
+    let door = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = door.local_addr().unwrap();
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let shown = rustls::sign::CertifiedKey::new(vec![certificate.into()], Arc::new(NoKey));
+    let config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_cert_resolver(Arc::new(rustls::sign::SingleCertAndKey::from(shown)));
+    let met = std::thread::spawn(move || {
+        let (mut line, _) = door.accept().unwrap();
+        let mut session = rustls::ServerConnection::new(Arc::new(config)).unwrap();
+        while session.is_handshaking() {
+            if session.complete_io(&mut line).is_err() {
+                return false;
+            }
+        }
+        true
+    });
+    (at, met)
+}
+
+#[test]
+fn a_certificate_never_sends_anyone_to_the_address_it_names() {
+    use base64::Engine;
+    let above = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let named = format!("{:05}", above.local_addr().unwrap().port());
+    let mut certificate = base64::engine::general_purpose::STANDARD
+        .decode(NAMES_ONE_ABOVE)
+        .unwrap();
+    let place = certificate
+        .windows(5)
+        .position(|one| one == b"00000")
+        .unwrap();
+    certificate[place..place + 5].copy_from_slice(named.as_bytes());
+    let (at, met) = greeting_with(certificate);
+
+    let said = client(Duration::from_secs(5))
+        .unwrap()
+        .get(format!("https://{at}/"))
+        .send();
+
+    assert!(said.is_err());
+    assert!(!met.join().unwrap(), "the server was trusted");
+    above.set_nonblocking(true).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    let reached = above.accept();
+    assert!(reached.is_err(), "someone asked at the address it names");
+}
+
+#[test]
+fn this_machine_gives_roots_to_weigh_a_server_against() {
+    assert!(!roots().is_empty());
+    assert!(client(Duration::from_secs(1)).is_ok());
+}
+
+#[test]
+fn a_root_this_machine_turned_down_is_never_brought_back() {
+    let root = |one: &[u8]| Root::from(one.to_vec());
+    let (kept, brought) = (root(b"kept"), root(b"brought"));
+    let all = |kept: &[Root], no: &[Vec<u8>], fills| {
+        weighed(kept.to_vec(), std::slice::from_ref(&brought), no, fills)
+    };
+    let one = std::slice::from_ref(&kept);
+
+    assert_eq!(
+        all(one, &[], false),
+        vec![kept.clone()],
+        "its own are enough"
+    );
+    assert_eq!(all(one, &[], true), vec![brought.clone(), kept.clone()]);
+    assert_eq!(all(&[], &[], false), vec![brought.clone()]);
+    assert_eq!(all(one, &[b"brought".to_vec()], true), vec![kept.clone()]);
+    assert_eq!(all(one, &[b"kept".to_vec()], true), vec![brought.clone()]);
 }

@@ -194,6 +194,13 @@ pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
         .collect()
 }
 
+// With community plugins off only Tisty's own open, whatever was installed before.
+fn let_open(all: Vec<(Installed, Opened)>, community: bool) -> Vec<(Installed, Opened)> {
+    all.into_iter()
+        .filter(|(record, _)| community || record.is_official())
+        .collect()
+}
+
 #[tauri::command(async)]
 pub fn plugins_open(
     app: tauri::AppHandle,
@@ -212,6 +219,9 @@ pub fn plugins_open(
         let _ = crate::plugin_bundled::settle_officials(&resources, &cache);
     }
     let all = listed(&cache);
+    // Read and kept under one hold, so a switch turned off while the packages were read still counts.
+    let now = held(&session);
+    let all = let_open(all, crate::answers::plugins::community_on(&now));
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     live.keep(
         all.iter()

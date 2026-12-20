@@ -25,6 +25,12 @@ export function inTheBack(plugin: OpenPlugin): boolean {
   return commands.length > 0 || (kindsOf(plugin.hears).size > 0 && views.length === 0);
 }
 
+interface Kept {
+  readonly frame: PluginFrame;
+  // What its frame was made with: the same, and the frame stays.
+  readonly made: string;
+}
+
 // The main page of each plugin with commands runs here, out of sight, and answers them.
 export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
   const keep = useRef<HTMLDivElement>(null);
@@ -43,14 +49,15 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
     return () => wearTheme([]);
   }, [plugins, wanted]);
 
+  const frames = useRef(new Map<string, Kept>());
+  const running = useRef(new Map<string, number>());
+
   useEffect(() => {
-    let live = true;
-    const frames = new Map<string, PluginFrame>();
-    const running = new Map<string, number>();
+    const kept = frames.current;
     const count = (plugin: string, by: number) =>
-      running.set(plugin, (running.get(plugin) ?? 0) + by);
+      running.current.set(plugin, (running.current.get(plugin) ?? 0) + by);
     setRunner((plugin, asked) => {
-      const frame = frames.get(plugin);
+      const frame = kept.get(plugin)?.frame;
       if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
       count(plugin, 1);
       // A command answered in time shows the plugin works; silence or garbage counts against it.
@@ -70,39 +77,56 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
         )
         .finally(() => count(plugin, -1));
     });
+    return () => {
+      setRunner(null);
+      for (const { frame } of kept.values()) frame.stop();
+      kept.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    let live = true;
     void load()
       .catch(() => [])
-      .then((plugins) => {
-        if (!live || !keep.current) return;
-        setOpen(plugins);
-        for (const plugin of plugins) {
-          if (!inTheBack(plugin)) continue;
-          const commanded = () => (running.get(plugin.id) ?? 0) > 0;
-          frames.set(
-            plugin.id,
-            mountPlugin(
-              keep.current,
-              { id: plugin.id, hears: plugin.hears },
-              {
-                // Out of sight, a plugin moves the window or asks the person only while one of its commands runs.
-                methods: {
-                  ...reads(plugin.id),
-                  ...opens(plugin.id, commanded),
-                  ...asksTargets(plugin, commanded),
-                },
-                grants: grantsOf(plugin),
-              },
-            ),
-          );
-        }
-      });
+      .then((open) => live && setOpen(open));
     return () => {
       live = false;
-      setRunner(null);
       setOpen(null);
-      for (const frame of frames.values()) frame.stop();
     };
   }, [load]);
+
+  // The frames follow the open list: one that left it stops, one that came back or was granted anew starts,
+  // and one that only changed its words stays as it is.
+  useEffect(() => {
+    const wantedNow = new Map(plugins.filter(inTheBack).map((one) => [one.id, one]));
+    for (const [id, { frame }] of [...frames.current]) {
+      if (wantedNow.has(id)) continue;
+      frame.stop();
+      frames.current.delete(id);
+    }
+    for (const plugin of wantedNow.values()) {
+      const made = JSON.stringify([plugin.granted, plugin.hears ?? []]);
+      const before = frames.current.get(plugin.id);
+      if (before?.made === made && !before.frame.bridge.stopped) continue;
+      before?.frame.stop();
+      if (!keep.current) return;
+      const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      const frame = mountPlugin(
+        keep.current,
+        { id: plugin.id, hears: plugin.hears },
+        {
+          // Out of sight, a plugin moves the window or asks the person only while one of its commands runs.
+          methods: {
+            ...reads(plugin.id),
+            ...opens(plugin.id, commanded),
+            ...asksTargets(plugin, commanded),
+          },
+          grants: grantsOf(plugin),
+        },
+      );
+      frames.current.set(plugin.id, { frame, made });
+    }
+  }, [plugins]);
 
   return (
     <>

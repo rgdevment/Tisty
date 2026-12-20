@@ -208,6 +208,36 @@ pub fn writing(
     ])
 }
 
+fn put(desk: &mut Ledger, file: &str, body: &str) -> tisty_core::Result<()> {
+    let root = desk.paths().docs();
+    let alone = tisty_core::docs::hold(&root)
+        .ok_or_else(|| tisty_core::Error::Io(std::io::Error::other("the documents are held")))?;
+    let writer = Writer::now(desk.paths().data(), None);
+    tisty_core::docs::write_by(&alone, &writer, file, body)?;
+    drop(alone);
+    let ops = desk.state().settling(file, body);
+    desk.commit_all(ops)
+}
+
+/// The same page cut to a quarter, to hold the whole against. A page of 2 KB costs little but the
+/// system's calls, which are twice as dear on some runners: these two both cost by the byte.
+pub fn writing_a_quarter(
+    desk: &mut Ledger,
+    file: &str,
+    rounds: usize,
+    name: &str,
+) -> tisty_core::Result<Vec<Measured>> {
+    let whole = tisty_core::docs::read(&desk.paths().docs(), file)?;
+    let mut cut = whole.len() / 4;
+    while !whole.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    put(desk, file, &whole[..cut])?;
+    let out = writing(desk, file, rounds, name);
+    put(desk, file, &whole)?;
+    out
+}
+
 pub fn returning(
     desk: &mut Ledger,
     sown: &Sown,

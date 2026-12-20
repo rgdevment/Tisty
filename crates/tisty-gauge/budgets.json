@@ -22,6 +22,21 @@
       "margin": 1,
       "why": "the page and its line in the log"
     },
+    "save a page: 200 KB over its quarter": {
+      "base": 2.7,
+      "margin": 1.5,
+      "why": "four times the page may cost four times, never a square, which would be sixteen; both cost by the byte, so the runner does not move it"
+    },
+    "flushes to save a quarter of the large page 100 open": {
+      "base": 2,
+      "margin": 1,
+      "why": "the page and its line in the log"
+    },
+    "flushes to save a quarter of the large page 1000 open": {
+      "base": 2,
+      "margin": 1,
+      "why": "the page and its line in the log"
+    },
     "flushes of a complete 1000 open": {
       "base": 1,
       "margin": 1,
@@ -134,7 +149,6 @@
       "read again after an agent wrote: 1000 open over 100 open": 7.99,
       "save a large page 100 open": 0.98,
       "save a large page 1000 open": 1.02,
-      "save a page: 200 KB over 2 KB": 6.0,
       "save a short page 100 open": 0.26,
       "save a short page 1000 open": 0.28,
       "snapshot 100 open": 1.33,

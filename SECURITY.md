@@ -98,7 +98,12 @@ report will never be dismissed for being inconvenient.
   pictures. A picture in the viewer is read to 20 MB under a deadline of ten
   seconds, is taken only if the answer says it is a picture, and is kept nowhere.
   An address that leads to this computer or to your own network is refused, and
-  checked again on each redirect.
+  checked again on each redirect. The site's certificate is checked inside Tisty
+  too, against the roots your system trusts: the system's own check would first
+  ask for whatever address that certificate names, and that could be one inside
+  your network. Mozilla's roots are added on Windows, which takes its own in only
+  as they are needed, and where the system gives none, but never one you turned
+  down in Windows. So a certificate taken back early is not noticed here.
 - **What reaches Tisty from outside is a stranger's word.** Tisty answers to four
   addresses, and any page can fire them. `tisty://open?path=…` shows, read-only,
   only an absolute path on a local disk to an existing `.md`, `.markdown`, `.txt`,
