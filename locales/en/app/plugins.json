@@ -143,5 +143,10 @@
   "pluginWriteInto": "In the document “{{name}}”.",
   "pluginWriteKeptDoc": "The text it had stays in the document's history.",
   "pluginWriteYesTakes": "Change the document",
-  "pluginWriteYesRestores": "Put the copy back"
+  "pluginWriteYesRestores": "Put the copy back",
+  "pluginWriteAdoptsTitle": "{{name}} wants to look after a file outside Tisty",
+  "pluginWriteAdopts": "It already says what the document says, so nothing changes. If you accept, the plugin will know when the file changes and may propose to change or delete it.",
+  "pluginWriteYesAdopts": "Let it look after it",
+  "pluginWriteCount": "Lines that change: {{name}}.",
+  "pluginWriteEndingsToo": "The line endings of the whole file change too."
 }

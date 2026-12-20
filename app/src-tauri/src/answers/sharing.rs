@@ -36,6 +36,7 @@ pub(super) fn refused(wrong: &Unshared) -> Refusal {
         Unshared::NotADocument => "onlyADocumentShared",
         Unshared::Brainstorm => "brainstormStaysHere",
         Unshared::Diary => "diaryStaysHere",
+        Unshared::KeptHere => "documentsStayHere",
         Unshared::LanguagesFull => "folioLanguagesFull",
         Unshared::Newer => "folioNewerVersionHere",
         Unshared::Unfinished(_) => "cannotFinish",

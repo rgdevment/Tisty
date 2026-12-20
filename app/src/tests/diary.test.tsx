@@ -235,4 +235,9 @@ describe("the diary's head", () => {
     expect(screen.getByRole("button", { name: t("diaryOpen") })).toBeTruthy();
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
+  it("says the agents ask, never that the diary is hidden, while it asks", () => {
+    render(<DiaryHead over="" big="Diario 2026" open={false} asks onTurn={vi.fn()} />);
+    expect(screen.getByRole("button", { name: t("diaryAsks") })).toBeTruthy();
+    expect(screen.queryByText(t("diaryHidden"))).toBeNull();
+  });
 });

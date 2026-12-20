@@ -331,6 +331,19 @@ fn a_file_another_program_wrote_while_the_new_bytes_were_poured_is_not_written_o
 }
 
 #[test]
+fn a_check_that_cannot_be_made_is_an_error_and_writes_nothing() {
+    let room = tempfile::tempdir().unwrap();
+    let at = room.path().join("note.md");
+    std::fs::write(&at, "old").unwrap();
+
+    let broke = write_atomic_if(&at, b"mine", || Err(std::io::Error::other("held")));
+
+    assert!(broke.is_err());
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), "old");
+    assert_eq!(std::fs::read_dir(room.path()).unwrap().count(), 1);
+}
+
+#[test]
 fn a_file_still_as_it_was_takes_the_new_bytes() {
     let room = tempfile::tempdir().unwrap();
     let at = room.path().join("note.md");

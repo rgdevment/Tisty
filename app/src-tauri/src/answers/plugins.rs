@@ -740,6 +740,7 @@ pub fn plugin_grant(
         }
         record
     };
+    // What the person turns on or off holds for the very next call, not only once the plugins open again.
     approved.renew(recorded(&cache, changed)?);
     Ok(())
 }

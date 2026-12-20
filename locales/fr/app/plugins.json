@@ -143,5 +143,10 @@
   "pluginWriteInto": "Dans le document « {{name}} ».",
   "pluginWriteKeptDoc": "Le texte précédent reste dans l'historique du document.",
   "pluginWriteYesTakes": "Modifier le document",
-  "pluginWriteYesRestores": "Restaurer la copie"
+  "pluginWriteYesRestores": "Restaurer la copie",
+  "pluginWriteAdoptsTitle": "{{name}} veut s'occuper d'un fichier hors de Tisty",
+  "pluginWriteAdopts": "Il dit déjà la même chose que le document, donc rien ne change. Si vous acceptez, l'extension saura si le fichier change et pourra vous proposer de le modifier ou de le supprimer.",
+  "pluginWriteYesAdopts": "La laisser s'en occuper",
+  "pluginWriteCount": "Lignes qui changent : {{name}}.",
+  "pluginWriteEndingsToo": "Les fins de ligne de tout le fichier changent aussi."
 }

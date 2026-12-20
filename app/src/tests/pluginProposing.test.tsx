@@ -37,6 +37,7 @@ const looked = (over: Record<string, unknown> = {}) => ({
     { side: "file", text: "new line" },
   ],
   onlyEndings: false,
+  endings: false,
   ...over,
 });
 
@@ -321,6 +322,41 @@ describe("a plugin proposes a file outside Tisty", () => {
 
     await expect(answered).resolves.toStrictEqual({ answer: "written" });
     expect(yes).toHaveBeenCalledTimes(2);
+  });
+
+  it("says how many lines change, and that every line ends another way when it does", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked({ endings: true }));
+    const answered = propose();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain(fill("pluginWriteCount", "2"));
+    expect(dialog.textContent).toContain(t("pluginWriteEndingsToo"));
+    await answer("pluginWriteNo");
+    await answered;
+  });
+
+  it("asks to look after a file that already says the same, with no lines to read", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(
+      looked({ does: "adopts", lines: [{ side: "same", text: "kept line" }] }),
+    );
+    const answered = propose();
+    const dialog = await screen.findByRole("dialog", {
+      name: fill("pluginWriteAdoptsTitle", "Acme"),
+    });
+    expect(dialog.textContent).toContain(t("pluginWriteAdopts"));
+    expect(dialog.textContent).not.toContain("kept line");
+    await answer("pluginWriteYesAdopts");
+    await expect(answered).resolves.toStrictEqual({ answer: "written" });
+  });
+
+  it("shows nothing when the command ended while Rust looked", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const allowed = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
+    const late = proposes(plugin(), allowed)[PROPOSE_METHOD].run(ARGS);
+    await expect(late).rejects.toMatchObject({ code: "denied" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("takes no answer, yes or no, before the person could see the question", async () => {
