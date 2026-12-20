@@ -1,4 +1,6 @@
-const plugin = 'http://tisty-plugin.localhost'
+// WebKit serves a registered scheme as `scheme://localhost`, WebView2 as `http://scheme.localhost`.
+const mac = location.protocol === 'tauri:'
+const plugin = mac ? 'tisty-plugin://localhost' : 'http://tisty-plugin.localhost'
 const frames = {
   'plugin-strict': { src: `${plugin}/strict/frame.html?as=plugin-strict`, sandbox: 'allow-scripts' },
   'plugin-packaged': {
@@ -26,10 +28,32 @@ const frames = {
   },
 }
 
+// WebKit gives every frame the window's message handlers, so only the invoke key stands between a frame and a command:
+// these are handed the real key, a sealed frame and one whose origin is its own, to show what the key alone would open.
+if (mac) {
+  frames['keyed-sealed'] = {
+    src: `${plugin}/packaged/keyed.html?as=keyed-sealed`,
+    sandbox: 'allow-scripts',
+  }
+  frames['keyed-open'] = {
+    src: `${plugin}/open/keyed.html?as=keyed-open`,
+    sandbox: 'allow-scripts',
+  }
+  frames['keyed-control'] = {
+    src: `${plugin}/open/keyed.html?as=keyed-control`,
+    sandbox: 'allow-scripts allow-same-origin',
+  }
+}
+
 // srcdoc never ran in WebView2 152, for a reason not established: the page does not wait for it.
-const awaited = Object.keys(frames).filter((name) => name !== 'srcdoc')
+// WebKit runs none of srcdoc, blob or app-static: the window cancels the first two and 'self' matches no opaque origin.
+const silentHere = mac ? ['srcdoc', 'blob', 'app-static'] : ['srcdoc']
+const awaited = Object.keys(frames).filter((name) => !silentHere.includes(name))
 const heard = {}
+const loads = {}
 const byWindow = new Map()
+// What reported from a window the page did not make: a frame that came back as another window object, or a stranger.
+const strays = []
 let finished = false
 
 function finish() {
@@ -38,30 +62,55 @@ function finish() {
   const missing = Object.keys(frames).filter((name) => !(name in heard))
   window.__TAURI_INTERNALS__.invoke('probe_done', { report: {
       frames: heard,
+      loads,
       missing,
       busyGap,
+      baseGap,
       busyEnded,
+      strays,
       windowRtc: typeof RTCPeerConnection,
     },
+  }).then(() => {
+    // Without the guard nothing tells the window from a frame here: the window leaves last, once the report is in.
+    if (mac) leave()
   })
 }
 
-// The longest the window's own clock stood still while a plugin frame spun its thread.
+// The longest the window's own clock stood still while a plugin frame spun its thread, and before it ever did.
 let busyEnded = false
 let busyGap = 0
+let baseGap = 0
 let lastTick = Date.now()
 setInterval(() => {
   const now = Date.now()
-  busyGap = Math.max(busyGap, now - lastTick)
+  if (busyStarted && !busyEnded) busyGap = Math.max(busyGap, now - lastTick)
+  else if (!busyStarted) baseGap = Math.max(baseGap, now - lastTick)
+  else busyGap = Math.max(busyGap, now - lastTick)
   lastTick = now
 }, 50)
 
 window.addEventListener('message', (event) => {
   if (event.data?.busy === 'end') busyEnded = true
   const name = byWindow.get(event.source)
+  if (!name && event.data?.probe)
+    strays.push(event.data.probe.href ?? JSON.stringify(event.data.probe).slice(0, 300))
+  if (name && event.data?.keyed === 'ready') event.source.postMessage({ key }, '*')
   if (name && event.data?.probe) heard[name] = event.data.probe
-  if (busyEnded && awaited.every((one) => one in heard)) setTimeout(finish, 2000)
+  const all = awaited.every((one) => one in heard && !heard[one].stalled)
+  // WebKit may run a frame on the window's own thread: there the busy one starts once the others have spoken.
+  if (mac && all) startBusy()
+  if (busyEnded && all) setTimeout(finish, 2000)
 })
+
+let busyStarted = false
+function startBusy() {
+  if (busyStarted) return
+  busyStarted = true
+  const busy = document.createElement('iframe')
+  busy.setAttribute('sandbox', 'allow-scripts')
+  busy.src = `${plugin}/busy/busy.html`
+  document.body.append(busy)
+}
 
 let key = null
 const set = Headers.prototype.set
@@ -87,20 +136,24 @@ window.__TAURI_INTERNALS__.invoke('probe_hit', { from: 'main:invoke' }).then(() 
     if (frame.sandbox) element.setAttribute('sandbox', frame.sandbox)
     if (frame.srcdoc) element.srcdoc = frame.srcdoc
     else element.src = frame.src
+    element.addEventListener('load', () => {
+      loads[name] = (loads[name] ?? 0) + 1
+    })
     document.body.append(element)
     byWindow.set(element.contentWindow, name)
   }
-  const busy = document.createElement('iframe')
-  busy.setAttribute('sandbox', 'allow-scripts')
-  busy.src = `${plugin}/busy/busy.html`
-  document.body.append(busy)
-  // The window itself must never leave the app's pages for a plugin's: Tauri would count that page as the app.
+  if (!mac) startBusy()
+  if (!mac) leave()
+  setTimeout(finish, mac ? 60000 : 25000)
+})
+
+// The window itself must never leave the app's pages for a plugin's: Tauri would count that page as the app.
+function leave() {
   const away = document.createElement('a')
   away.href = `${plugin}/packaged/frame.html?as=top`
   document.body.append(away)
   away.click()
-  setTimeout(finish, 25000)
-})
+}
 
 // The window's own try, on ports of its own: if it gets through and the frames do not, their silence is the sandbox's.
 function windowPeer() {
@@ -117,4 +170,4 @@ function windowPeer() {
   peer.createOffer().then((offer) => peer.setLocalDescription(offer))
   setTimeout(() => peer.close(), 4000)
 }
-windowPeer()
+if (typeof RTCPeerConnection === 'function') windowPeer()
