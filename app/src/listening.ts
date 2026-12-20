@@ -13,6 +13,7 @@ import type { Freshness } from "./freshness";
 import { keptAll } from "./kept";
 import { fill, t } from "./locales";
 import { heardStirred } from "./ownWrites";
+import { nameOf } from "./plugins/host";
 import { gathering, type Refresh } from "./refreshing";
 import { saidPlainly } from "./refusal";
 import { attachedAll } from "./reshaping";
@@ -200,7 +201,9 @@ export function useListening({
     // A plugin that changes a block on its own says so here, so no change goes unseen.
     const blockWritten = PLUGINS
       ? onTold("blockWritten", ({ payload }) =>
-          telling.current(fill("pluginBlockWritten", payload.plugin, payload.title)),
+          telling.current(
+            fill("pluginBlockWritten", nameOf(payload.id, payload.plugin), payload.title),
+          ),
         )
       : null;
     return () => {

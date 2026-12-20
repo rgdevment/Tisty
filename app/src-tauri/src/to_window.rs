@@ -17,7 +17,7 @@ pub(crate) enum ToWindow {
     Bringing(Bringing),
     Brought(Option<tisty_session::round::Stuck>),
     #[cfg(tisty_flag = "plugins")]
-    BlockWritten(crate::plugin_window::BlockWritten),
+    BlockWritten(crate::viewing::plugin_window::BlockWritten),
     Calendar,
     Carried(&'static str),
     Carrying(Afoot),

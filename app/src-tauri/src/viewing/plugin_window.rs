@@ -4,9 +4,12 @@ use tauri::{AppHandle, Manager};
 use tisty_core::api::documents::docs;
 use tisty_core::history::Writer;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
+use tisty_plugin::bridge::holds;
+use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
+use crate::plugin_bridge::Approved;
 use crate::plugin_open::{Opened, listed};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views};
@@ -49,6 +52,7 @@ pub struct BlockShown {
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BlockWritten {
+    pub id: String,
     pub plugin: String,
     pub title: String,
 }
@@ -62,13 +66,11 @@ fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
         .ok_or_else(|| Refusal::of("notAllowed"))
 }
 
-pub(crate) fn may_write(plugin: &Opened, language: &str) -> Answer<()> {
-    window_of(plugin, language)?;
-    if plugin.granted.iter().any(|one| one == WRITE) {
-        Ok(())
-    } else {
-        Err(Refusal::of("notAllowed"))
-    }
+// Judged on what the person holds approved right now, so a grant taken back stops a window already open.
+pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<Installed> {
+    record
+        .filter(|one| holds(one, BLOCKS) && (!alone || holds(one, WRITE)))
+        .ok_or_else(|| Refusal::of("notAllowed"))
 }
 
 // Keyed by id, never by its chosen name, so a plugin cannot sign as an agent.
@@ -114,6 +116,7 @@ pub fn plugin_block(
     window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
     views: tauri::State<'_, Views>,
+    approved: tauri::State<'_, Approved>,
     asked: BlockAsked,
 ) -> Answer<()> {
     match asked {
@@ -136,22 +139,17 @@ pub fn plugin_block(
                 language,
                 plugin,
             };
-            open(&app, &session, &views, fenced)?;
-            Ok(())
+            open(&app, &session, &views, fenced)
         }
         BlockAsked::Write { now } => {
             let fenced = fenced_in(&views, &window)?;
-            let opened = open_one(&session, &fenced.plugin)?;
-            may_write(&opened, &fenced.language)?;
-            write(&app, &window, &session, &views, fenced, &opened.name, &now)?;
-            Ok(())
+            let by = may_write(approved.record(&fenced.plugin), true)?;
+            write(&app, &window, &session, &views, fenced, &by.name, &now)
         }
         BlockAsked::Accept { now } => {
             let fenced = fenced_in(&views, &window)?;
-            let opened = open_one(&session, &fenced.plugin)?;
-            window_of(&opened, &fenced.language)?;
-            write(&app, &window, &session, &views, fenced, &opened.name, &now)?;
-            Ok(())
+            let by = may_write(approved.record(&fenced.plugin), false)?;
+            write(&app, &window, &session, &views, fenced, &by.name, &now)
         }
     }
 }
@@ -192,6 +190,10 @@ fn write(
     name: &str,
     now: &str,
 ) -> Answer<()> {
+    // The same words again leave no step in the history and tell nobody.
+    if diagrams::as_read(now) == fenced.was {
+        return Ok(());
+    }
     let file = fenced.paper.file.clone();
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
@@ -218,6 +220,7 @@ fn write(
         let hand = signing(&session.state);
         session.retell(&file, &body, hand);
         let told = BlockWritten {
+            id: fenced.plugin.clone(),
             plugin: name.to_owned(),
             title: fenced.paper.title.clone(),
         };

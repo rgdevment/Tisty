@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Line } from "tisty-api";
 import type { BlockShowing } from "../api/app";
 import { pluginBlock } from "../api/plugins";
@@ -11,7 +11,7 @@ import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
-import { grantsOf } from "./host";
+import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
 
 export const BLOCK_WRITE = "block.write";
@@ -60,7 +60,7 @@ export const linesBetween = (was: string, now: string): Line[] => {
 };
 
 export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>) {
-  const plugin = shown.plugin;
+  const plugin = useMemo(() => spokenAs(shown.plugin), [shown.plugin]);
   const block = plugin.contributes.blocks.find((one) => one.language === shown.language);
   const room = useRef<HTMLDivElement>(null);
   const source = useRef(shown.source);
@@ -70,6 +70,8 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const pending = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // One write at a time: each is judged against the text the one before it left.
+  const writing = useRef(false);
 
   useEffect(() => {
     if (!room.current) return;
@@ -88,12 +90,17 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         run: async (args) => {
           const now = said(args);
           // The diff the person is reading must stay true to the block until they decide.
-          if (pending.current !== null) throw new BridgeRefusal("busy");
-          await pluginBlock({ kind: "write", now }).catch((e) => {
+          if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
+          writing.current = true;
+          try {
+            await pluginBlock({ kind: "write", now });
+            written(now);
+          } catch (e) {
             setNote(saidPlainly(e));
             throw new BridgeRefusal("failed");
-          });
-          written(now);
+          } finally {
+            writing.current = false;
+          }
           return null;
         },
       },
@@ -102,7 +109,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         permission: BLOCKS,
         run: async (args) => {
           const now = said(args);
-          if (pending.current !== null) throw new BridgeRefusal("busy");
+          if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
           pending.current = now;
           setProposed(now);
           return null;
@@ -122,7 +129,6 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
   }, [shown.window, shown.language, plugin]);
 
-  const writing = useRef(false);
   const decided = (accepted: boolean) => {
     const now = pending.current;
     // While the accepted change is being written, nothing else is decided on it.

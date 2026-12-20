@@ -330,6 +330,70 @@ describe("BlockWindow", () => {
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", { accepted: true, source: "q" });
   });
 
+  it("one write at a time: a write or a proposal asked meanwhile is refused as busy", async () => {
+    let finish: () => void = () => {};
+    pluginBlock.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    const { container } = render(<BlockWindow shown={shown()} />);
+    const first = methods()["block.write"].run({ source: "a" });
+    await expect(methods()["block.write"].run({ source: "b" })).rejects.toMatchObject({
+      code: "busy",
+    });
+    await expect(methods()["block.propose"].run({ source: "b" })).rejects.toMatchObject({
+      code: "busy",
+    });
+    expect(container.querySelector(".tisty-own")).toBeNull();
+    await act(async () => {
+      finish();
+      await first;
+    });
+    await act(async () => {
+      await methods()["block.write"].run({ source: "b" });
+    });
+    expect(pluginBlock).toHaveBeenLastCalledWith({ kind: "write", now: "b" });
+  });
+
+  it("a write is refused while the person reads a proposal", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await methods()["block.propose"].run({ source: "a" });
+    });
+    await expect(methods()["block.write"].run({ source: "b" })).rejects.toMatchObject({
+      code: "busy",
+    });
+    expect(pluginBlock).not.toHaveBeenCalled();
+  });
+
+  it("can write again after one Rust refused", async () => {
+    pluginBlock.mockRejectedValueOnce(new Error("moved"));
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await methods()
+        ["block.write"].run({ source: "a" })
+        .catch(() => {});
+    });
+    await act(async () => {
+      await methods()["block.write"].run({ source: "b" });
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says the plugin and its block in the language Tisty speaks", () => {
+    const one = shown();
+    render(
+      <BlockWindow
+        shown={{
+          ...one,
+          plugin: {
+            ...one.plugin,
+            locales: { en: { name: "Spoken charts", blocks: { chart: "Spoken chart" } } },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("Spoken chart")).toBeTruthy();
+    expect(screen.getByText("Spoken charts · Doc")).toBeTruthy();
+  });
+
   it("stops the frame when the window goes", () => {
     const { unmount } = render(<BlockWindow shown={shown()} />);
     unmount();

@@ -16,6 +16,9 @@ use crate::{Answer, Refusal, Session, held};
 use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
+#[cfg(tisty_flag = "plugins")]
+pub(crate) mod plugin_window;
+
 const OPENS: [&str; 5] = ["md", "markdown", "txt", "ics", "ical"];
 
 /// Prints as `doc_opened` gives them, so the main window reads this write back as its own.
@@ -87,7 +90,7 @@ pub enum Showing {
         source: String,
     },
     #[cfg(tisty_flag = "plugins")]
-    Block(Box<crate::plugin_window::BlockShown>),
+    Block(Box<plugin_window::BlockShown>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -847,9 +850,7 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
             source: drawn.was,
         },
         #[cfg(tisty_flag = "plugins")]
-        Shown::Block(fenced) => {
-            Showing::Block(Box::new(crate::plugin_window::showing(&app, fenced)?))
-        }
+        Shown::Block(fenced) => Showing::Block(Box::new(plugin_window::showing(&app, fenced)?)),
     })
 }
 
