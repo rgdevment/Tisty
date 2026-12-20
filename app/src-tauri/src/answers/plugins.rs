@@ -661,18 +661,34 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-#[tauri::command]
-pub fn plugin_remove(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
-    let cache = held(&session).paths.cache().to_path_buf();
-    let record = record_of(&cache, &id)?;
+// Taken away whole: the mark of a removed official, its store, its package and, last, its record.
+fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
+    let cache = paths.cache();
     // An official the installer carries would come back at the next start unless its removal is kept.
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
-        crate::plugin_bundled::mark_removed(&cache, &record.id)
-            .map_err(|_| Refusal::of("unwritable"))?;
+        crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
+    crate::plugin_own::forget(&paths.private(), &record.id)?;
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
-    std::fs::remove_file(records_at(&cache).join(format!("{}.json", record.id)))
-        .map_err(|_| Refusal::of("unwritable"))
+    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
+}
+
+#[tauri::command]
+pub fn plugin_remove(
+    id: String,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<()> {
+    use tauri::Manager;
+    let paths = held(&session).paths.clone();
+    let record = record_of(paths.cache(), &id)?;
+    // Still open in a frame, it could write its store again after the removal emptied it.
+    approved.close(&record.id);
+    if let Some(live) = app.try_state::<crate::plugin_frame::Live>() {
+        live.close(&record.id);
+    }
+    removed(&paths, &record).map_err(|_| Refusal::of("unwritable"))
 }
 
 #[tauri::command]

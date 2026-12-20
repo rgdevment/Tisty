@@ -18,6 +18,7 @@ import {
   type Row,
 } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
+import { letGo } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { canOf, FROM_WORD, mustPick, refusedAs, troubleOf, warningFor } from "../plugins/keeping";
 import { sure } from "../sure";
@@ -89,7 +90,11 @@ export default function Plugins({ tell, fail }: Props) {
 
   const remove = async (row: Row) => {
     if (!(await sure(fill("pluginRemoveSure", row.name)))) return;
-    doing("plugins", pluginRemove(row.id), fill("pluginRemoved", row.name));
+    doing(
+      "plugins",
+      pluginRemove(row.id).then(() => letGo(row.id)),
+      fill("pluginRemoved", row.name),
+    );
   };
 
   const turn = (row: Row, asked: Asked, on: boolean) => {
