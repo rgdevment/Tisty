@@ -137,7 +137,19 @@ pub fn client_said(raw: &str) -> Option<String> {
         .take(40)
         .collect();
     let one = one.trim().to_string();
-    (!one.is_empty()).then_some(one)
+    (!one.is_empty() && !from_a_plugin(&one)).then_some(one)
+}
+
+const PLUGIN_VIA: &str = "plugin:";
+
+pub fn through_plugin(id: &str) -> String {
+    format!("{PLUGIN_VIA}{id}")
+}
+
+// Only Tisty writes this mark: a client that names itself so is kept unnamed, never hidden as a plugin.
+pub fn from_a_plugin(via: &str) -> bool {
+    via.get(..PLUGIN_VIA.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(PLUGIN_VIA))
 }
 
 const CLIENTS: &[(&str, &str, &[&str])] = &[

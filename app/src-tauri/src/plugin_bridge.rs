@@ -105,6 +105,7 @@ pub enum Refused {
     TooBig,
     Full,
     Failed,
+    Closed,
 }
 
 impl Refused {
@@ -120,6 +121,7 @@ impl Refused {
             Self::TooBig => "too-big",
             Self::Full => "full",
             Self::Failed => "failed",
+            Self::Closed => "closed",
         }
         .to_owned()
     }
@@ -206,6 +208,7 @@ pub struct TaskCard {
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StepCard {
+    id: String,
     text: String,
     done: bool,
 }
@@ -488,6 +491,7 @@ fn planned(
                     .steps
                     .iter()
                     .map(|step| StepCard {
+                        id: step.id.to_string(),
                         text: step.text.clone(),
                         done: step.done,
                     })
@@ -573,6 +577,9 @@ fn planned(
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
         },
+        Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
+            Err(Refused::Unknown)
+        }
     }
 }
 
@@ -700,6 +707,19 @@ pub fn call_now(
     call_until(session, record, method, args, &|| ticket.stopped())
 }
 
+// Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
+fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
+    let (stale, paths, writes) = {
+        let session = held(session);
+        (session.stale(), session.paths.clone(), session.writes())
+    };
+    if stale {
+        let fresh = crate::session::projected(&paths, writes).map_err(|_| Refused::Failed)?;
+        held(session).adopt(fresh);
+    }
+    Ok(())
+}
+
 // The session lock is held only to take the state's snapshot; the snapshot is dropped before any file or index is read.
 pub fn call_until(
     session: &Mutex<Session>,
@@ -708,10 +728,27 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
-    let (state, paths) = {
+    let writes = method.permission() == crate::plugin_tasks::PERMISSION;
+    if writes {
+        caught_up(session)?;
+    }
+    let (state, paths, agent) = {
         let session = held(session);
-        (Arc::clone(&session.state), session.paths.clone())
+        let agent = session.seated_agent().cloned();
+        (Arc::clone(&session.state), session.paths.clone(), agent)
     };
+    if writes {
+        let planned = crate::plugin_tasks::planned(&state, record, agent.as_ref(), method, args);
+        drop(state);
+        let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+        if stopped() {
+            return Err(Refused::Cancelled);
+        }
+        let said = crate::plugin_tasks::written(&paths, &agent, record, planned)?;
+        // It is written already: a look back that failed is the window's next one to make, never a refusal.
+        let _ = caught_up(session);
+        return Ok(said);
+    }
     let planned = plan_until(&state, record, method, args, stopped);
     drop(state);
     finish_until(planned?, &paths, stopped)

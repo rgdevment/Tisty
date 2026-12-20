@@ -868,3 +868,25 @@ fn the_new_clients_are_named_for_people() {
     assert_eq!(client_named("vibe"), "Mistral Vibe");
     assert_eq!(client_named("crush"), "Crush");
 }
+
+#[test]
+fn a_client_that_names_itself_as_a_plugin_is_kept_unnamed() {
+    for raw in ["plugin:x", "Plugin:X", "PLUGIN:kanban", "  plugin:x  "] {
+        assert_eq!(client_said(raw), None, "{raw}");
+    }
+    assert_eq!(client_said("claude-code").as_deref(), Some("claude-code"));
+    assert_eq!(client_said("my-plugin").as_deref(), Some("my-plugin"));
+}
+
+#[test]
+fn the_mark_a_plugin_writes_under_is_recognised_as_a_plugins() {
+    let via = through_plugin("kanban-board");
+
+    assert_eq!(via, "plugin:kanban-board");
+    assert!(from_a_plugin(&via));
+    assert!(from_a_plugin("PLUGIN:kanban-board"));
+    assert!(!from_a_plugin("claude-code"));
+    assert!(!from_a_plugin("plug"));
+    assert!(!from_a_plugin("plugin"));
+    assert!(!from_a_plugin("é plugin:x"));
+}
