@@ -610,3 +610,266 @@ fn the_gemini_variable_equal_to_home_still_works() {
         &[("GEMINI_CLI_HOME", home.clone())]
     ));
 }
+
+fn with_bases<T>(wsl: &[PathBuf], run: impl FnOnce(&Bases<'_>) -> T) -> T {
+    let home = root("home");
+    let claude = root("claude");
+    let env = |name: &str| (name == "CLAUDE_CONFIG_DIR").then(|| claude.clone());
+    run(&Bases {
+        home: Some(&home),
+        wsl,
+        env: &env,
+        case: Case::Kept,
+    })
+}
+
+#[test]
+fn a_walk_starts_at_the_names_before_the_first_wildcard() {
+    let starts = with_bases(&[], |bases| {
+        starts(&said(&["{home}/.claude/skills/**"]), bases)
+    });
+
+    assert_eq!(
+        starts,
+        vec![(root("home"), root("home").join(".claude").join("skills"))]
+    );
+}
+
+#[test]
+fn a_walk_for_a_literal_file_starts_at_the_file() {
+    let starts = with_bases(&[], |bases| {
+        starts(&said(&["{home}/.claude/CLAUDE.md"]), bases)
+    });
+
+    assert_eq!(
+        starts,
+        vec![(root("home"), root("home").join(".claude").join("CLAUDE.md"))]
+    );
+}
+
+#[test]
+fn a_walk_starts_once_per_root_of_a_wsl_pattern() {
+    let wsl = vec![root("wsl-a"), root("wsl-b")];
+    let starts = with_bases(&wsl, |bases| {
+        starts(&said(&["{wsl}/.codex/skills/*"]), bases)
+    });
+
+    assert_eq!(starts.len(), 2);
+    assert_eq!(starts[1].0, root("wsl-b"));
+    assert_eq!(starts[1].1, root("wsl-b").join(".codex").join("skills"));
+}
+
+#[test]
+fn a_walk_skips_a_pattern_that_does_not_parse() {
+    let starts = with_bases(&[], |bases| starts(&said(&["{home}/**", "nope"]), bases));
+
+    assert!(starts.is_empty());
+}
+
+#[test]
+fn a_file_is_spelled_from_the_home_base_with_slashes() {
+    let at = root("home").join(".claude").join("skills").join("a.md");
+
+    let spelled = with_bases(&[], |bases| {
+        spelled(&said(&["{home}/.claude/skills/**"]), &at, bases)
+    });
+
+    assert_eq!(spelled.as_deref(), Some("{home}/.claude/skills/a.md"));
+}
+
+#[test]
+fn a_file_under_an_environment_folder_is_spelled_with_its_variable() {
+    let at = root("claude").join("skills").join("a.md");
+
+    let spelled = with_bases(&[], |bases| {
+        spelled(&said(&["{env:CLAUDE_CONFIG_DIR}/skills/**"]), &at, bases)
+    });
+
+    assert_eq!(
+        spelled.as_deref(),
+        Some("{env:CLAUDE_CONFIG_DIR}/skills/a.md")
+    );
+}
+
+#[test]
+fn a_file_is_spelled_from_the_first_pattern_that_reaches_it() {
+    let at = root("home").join(".claude").join("skills").join("a.md");
+
+    let spelled = with_bases(&[], |bases| {
+        spelled(
+            &said(&["{home}/.codex/skills/**", "{home}/.claude/skills/*"]),
+            &at,
+            bases,
+        )
+    });
+
+    assert_eq!(spelled.as_deref(), Some("{home}/.claude/skills/a.md"));
+}
+
+#[test]
+fn a_denied_file_is_never_spelled() {
+    let at = root("home")
+        .join(".claude")
+        .join("skills")
+        .join("auth.json");
+
+    let spelled = with_bases(&[], |bases| {
+        spelled(&said(&["{home}/.claude/skills/**"]), &at, bases)
+    });
+
+    assert!(spelled.is_none());
+}
+
+#[test]
+fn a_file_outside_the_patterns_is_never_spelled() {
+    let at = root("home").join(".claude").join("agents").join("a.md");
+
+    let spelled = with_bases(&[], |bases| {
+        spelled(&said(&["{home}/.claude/skills/**"]), &at, bases)
+    });
+
+    assert!(spelled.is_none());
+}
+
+#[test]
+fn a_concrete_name_goes_back_to_one_file_beside_its_root() {
+    let said = "{home}/.claude/skills/a.md";
+
+    let back = with_bases(&[], |bases| unspelled(said, bases));
+
+    assert_eq!(
+        back,
+        Some((
+            root("home"),
+            root("home").join(".claude").join("skills").join("a.md")
+        ))
+    );
+}
+
+#[test]
+fn a_name_with_a_wildcard_is_not_taken_back() {
+    for said in [
+        "{home}/.claude/skills/*",
+        "{home}/.claude/skills/**",
+        "{home}/.claude/*/a.md",
+    ] {
+        assert!(with_bases(&[], |bases| unspelled(said, bases)).is_none());
+    }
+}
+
+#[test]
+fn a_name_with_parent_steps_is_not_taken_back() {
+    for said in [
+        "{home}/.claude/skills/../../.ssh/a.md",
+        "{home}/.claude/skills/..",
+    ] {
+        assert!(with_bases(&[], |bases| unspelled(said, bases)).is_none());
+    }
+}
+
+#[test]
+fn a_denied_name_is_not_taken_back() {
+    assert!(
+        with_bases(&[], |bases| unspelled(
+            "{home}/.claude/skills/auth.json",
+            bases
+        ))
+        .is_none()
+    );
+}
+
+#[test]
+fn a_name_from_an_unknown_base_is_not_taken_back() {
+    for said in [
+        "{env:PATH}/skills/a.md",
+        "{env:CODEX_HOME}/skills/a.md",
+        "/home/ana/.claude/skills/a.md",
+    ] {
+        assert!(with_bases(&[], |bases| unspelled(said, bases)).is_none());
+    }
+}
+
+#[test]
+fn a_wsl_name_without_roots_is_not_taken_back() {
+    assert!(with_bases(&[], |bases| unspelled("{wsl}/.codex/skills/a.md", bases)).is_none());
+}
+
+#[test]
+fn a_wsl_name_with_several_roots_is_not_taken_back() {
+    let wsl = vec![root("wsl-a"), root("wsl-b")];
+
+    assert!(with_bases(&wsl, |bases| unspelled("{wsl}/.codex/skills/a.md", bases)).is_none());
+}
+
+#[test]
+fn a_wsl_name_with_one_root_is_taken_back() {
+    let wsl = vec![root("wsl-a")];
+
+    let back = with_bases(&wsl, |bases| unspelled("{wsl}/.codex/skills/a.md", bases));
+
+    assert_eq!(back.unwrap().0, root("wsl-a"));
+}
+
+#[test]
+fn a_spelled_file_goes_back_to_the_same_path() {
+    let patterns = said(&[
+        "{home}/.claude/skills/**",
+        "{env:CLAUDE_CONFIG_DIR}/skills/**",
+    ]);
+    for at in [
+        root("home").join(".claude").join("skills").join("a.md"),
+        root("home").join(".claude/skills/deep/b.md"),
+        root("claude").join("skills").join("c.md"),
+    ] {
+        let back = with_bases(&[], |bases| {
+            let name = spelled(&patterns, &at, bases).unwrap();
+            unspelled(&name, bases).unwrap().1
+        });
+
+        assert_eq!(back, at);
+    }
+}
+
+fn holds(patterns: &[&str], rest: &str) -> bool {
+    with_bases(&[], |bases| {
+        may_hold(&said(patterns), &root("home").join(rest), bases)
+    })
+}
+
+const MEMORY: &str = "{home}/.claude/projects/*/memory/**";
+
+#[test]
+fn a_folder_on_the_way_to_a_pattern_may_hold_its_files() {
+    assert!(holds(&[MEMORY], ".claude"));
+    assert!(holds(&[MEMORY], ".claude/projects"));
+    assert!(holds(&[MEMORY], ".claude/projects/p1"));
+    assert!(holds(&[MEMORY], ".claude/projects/p1/memory"));
+    assert!(holds(&[MEMORY], ".claude/projects/p1/memory/deep/er"));
+}
+
+#[test]
+fn a_folder_off_the_way_of_a_pattern_may_not_hold_its_files() {
+    assert!(!holds(&[MEMORY], ".claude/projects/p1/subagents"));
+    assert!(!holds(&[MEMORY], ".claude/agents"));
+}
+
+#[test]
+fn a_literal_pattern_holds_its_folder_and_nothing_below_it() {
+    assert!(holds(&["{home}/.claude/CLAUDE.md"], ".claude"));
+    assert!(!holds(&["{home}/.claude/CLAUDE.md"], ".claude/x"));
+}
+
+#[test]
+fn a_folder_outside_every_root_or_under_a_denied_one_holds_nothing() {
+    assert!(!holds(&[MEMORY], "other"));
+    assert!(!holds(&[MEMORY], ".ssh"));
+    assert!(!holds(&["{home}/.claude/skills/**"], ".claude/skills/.ssh"));
+    let away = std::env::temp_dir().join("tisty-elsewhere");
+    let outside = with_bases(&[], |bases| may_hold(&said(&[MEMORY]), &away, bases));
+    assert!(!outside);
+}
+
+#[test]
+fn a_folder_holds_nothing_when_no_pattern_is_approved() {
+    assert!(!holds(&[], ".claude"));
+}

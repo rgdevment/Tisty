@@ -1244,8 +1244,13 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   folder. No name reaches a file that says what runs, such as
   `settings.json`, `hooks.json`, `mcp.json` or a shell profile, nor a
   credential, a private key or folders like `.ssh` and `.aws`. A folder such a
-  name reaches may still hold scripts, like an assistant's skills. Nothing
-  reads or writes those files through a plugin yet.
+  name reaches may still hold scripts, like an assistant's skills. With
+  `linked.read`, a plugin lists and reads only the names you approved on this
+  computer, the first time it needs them and never at install: it sees each
+  file as `{home}/…`, never your user's folder, and Tisty refuses a file
+  that goes through a link, is larger than a document or holds a secret. An
+  update keeps only the names its new manifest still gives, and nothing writes
+  those files through a plugin yet.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for

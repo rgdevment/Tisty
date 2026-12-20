@@ -460,6 +460,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::StoreDelete,
         Method::StoreKeys,
         Method::WslList,
+        Method::LinkedList,
+        Method::LinkedRead,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -509,6 +511,24 @@ fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
     assert_eq!(Method::named("platform.wsl.list"), Some(Method::WslList));
     assert!(METHODS.iter().any(|(name, _)| *name == "platform.wsl.list"));
     assert_eq!(Method::WslList.permission(), "platform.wsl");
+}
+
+#[test]
+fn the_linked_methods_are_named_served_and_ask_for_linked_read() {
+    assert_eq!(Method::named("linked.list"), Some(Method::LinkedList));
+    assert_eq!(Method::named("linked.read"), Some(Method::LinkedRead));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.list"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.read"));
+    assert_eq!(Method::LinkedList.permission(), "linked.read");
+    assert_eq!(Method::LinkedRead.permission(), "linked.read");
+}
+
+#[test]
+fn linked_read_is_held_only_within_a_reviewed_ceiling() {
+    let mut one = holding(vec![grant("linked.read", Reach::Everything)]);
+    assert!(!holds(&one, "linked.read"));
+    one.provenance = Provenance::Reviewed;
+    assert!(holds(&one, "linked.read"));
 }
 
 #[test]
