@@ -47,23 +47,28 @@ pub fn write_over(
 pub fn append(door: &(impl Door + ?Sized), by: &Writer, id: &str, body: &str) -> Result<String> {
     alone(door, |root| {
         let was = read(root, id)?;
-        let ending = match was.contains("\r\n") {
-            true => "\r\n",
-            false => "\n",
-        };
-        let flat = settled(body.trim_start_matches(['\n', '\r'])).replace("\r\n", "\n");
-        let added = match ending {
-            "\r\n" => flat.replace('\n', "\r\n"),
-            _ => flat,
-        };
-        let whole = match was.trim_end().is_empty() {
-            true => added,
-            false => format!("{}{ending}{ending}{added}", was.trim_end()),
-        };
+        let whole = appended(&was, body);
         by.passes(id, was.as_bytes(), &whole, Step::Stays);
         written(root, id, &whole)?;
         Ok(whole)
     })
+}
+
+/// What a document says once `body` is added at its end, in its own line endings.
+pub fn appended(was: &str, body: &str) -> String {
+    let ending = match was.contains("\r\n") {
+        true => "\r\n",
+        false => "\n",
+    };
+    let flat = settled(body.trim_start_matches(['\n', '\r'])).replace("\r\n", "\n");
+    let added = match ending {
+        "\r\n" => flat.replace('\n', "\r\n"),
+        _ => flat,
+    };
+    match was.trim_end().is_empty() {
+        true => added,
+        false => format!("{}{ending}{ending}{added}", was.trim_end()),
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
