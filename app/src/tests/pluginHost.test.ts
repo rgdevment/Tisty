@@ -49,11 +49,17 @@ afterEach(() => {
 
 describe("offered", () => {
   it("offers everything when every ui permission is granted", () => {
-    expect(offered(plugin(ALL))).toEqual(contributes);
+    expect(offered(plugin(ALL))).toEqual({ ...contributes, settings: [] });
   });
 
   it("offers nothing without grants", () => {
-    expect(offered(plugin([]))).toEqual({ commands: [], views: [], bars: [], blocks: [] });
+    expect(offered(plugin([]))).toEqual({
+      commands: [],
+      views: [],
+      bars: [],
+      blocks: [],
+      settings: [],
+    });
   });
 
   it("filters each kind by its own permission", () => {
@@ -82,7 +88,13 @@ describe("offered", () => {
 
   it("copes with a plugin that has no contributes", () => {
     const bare = { id: "bare-one", name: "Bare", granted: ALL } as unknown as OpenPlugin;
-    expect(offered(bare)).toEqual({ commands: [], views: [], bars: [], blocks: [] });
+    expect(offered(bare)).toEqual({
+      commands: [],
+      views: [],
+      bars: [],
+      blocks: [],
+      settings: [],
+    });
   });
 });
 

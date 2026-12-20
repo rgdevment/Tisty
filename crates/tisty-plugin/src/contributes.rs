@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::manifest::{Permission, hidden_or_reordering};
+use crate::settings::{self, SaidSetting, Setting};
 
 // The page that answers a plugin's commands and bar items: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
@@ -74,6 +75,8 @@ pub struct Contributes {
     pub bars: Vec<BarItem>,
     #[serde(default)]
     pub blocks: Vec<Block>,
+    #[serde(default)]
+    pub settings: Vec<Setting>,
 }
 
 impl Contributes {
@@ -82,6 +85,7 @@ impl Contributes {
             && self.views.is_empty()
             && self.bars.is_empty()
             && self.blocks.is_empty()
+            && self.settings.is_empty()
     }
 
     pub fn entries(&self) -> BTreeSet<&str> {
@@ -106,6 +110,8 @@ pub(crate) struct SaidContributes {
     bars: Vec<SaidBar>,
     #[serde(default)]
     blocks: Vec<SaidBlock>,
+    #[serde(default)]
+    settings: Vec<SaidSetting>,
 }
 
 #[derive(Deserialize)]
@@ -161,6 +167,8 @@ pub(crate) fn read(
     asked("ui.views", "views", !said.views.is_empty())?;
     asked("ui.bars", "bars", !said.bars.is_empty())?;
     asked("ui.blocks", "blocks", !said.blocks.is_empty())?;
+    asked(settings::PERMISSION, "settings", !said.settings.is_empty())?;
+    let settings = settings::read(said.settings)?;
 
     let commands = keyed(said.commands, "commands", MOST_COMMANDS, |one| {
         let title = title(one.title, "commands", &one.id)?;
@@ -235,6 +243,7 @@ pub(crate) fn read(
         views,
         bars,
         blocks,
+        settings,
     })
 }
 

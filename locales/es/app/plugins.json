@@ -184,6 +184,8 @@
   "pluginPausedAllow": "Permitir y actualizar",
   "pluginPausedDone": "{{name}} está al día y volvió a abrirse.",
   "pluginApproved": "Archivos fuera de Tisty que le permitiste",
+  "pluginSettings": "Sus ajustes",
+  "pluginSettingFolderNone": "Ninguna carpeta",
   "pluginApprovedTake": "Retirar",
   "pluginApprovedTaken": "{{name}} ya no tiene ese permiso.",
   "pluginApprovedInside": "Retirar solo este no cambia nada: está dentro de {{name}}, que también permitiste.",

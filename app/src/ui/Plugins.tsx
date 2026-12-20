@@ -34,6 +34,7 @@ import PluginApproved from "./PluginApproved";
 import PluginAsked, { PluginWarned } from "./PluginAsked";
 import PluginInstall from "./PluginInstall";
 import PluginPaused from "./PluginPaused";
+import PluginSettings from "./PluginSettings";
 import { Knob, mild, risky, strong } from "./Rows";
 
 interface Props {
@@ -249,6 +250,13 @@ export default function Plugins({ tell, fail }: Props) {
               onTurnOn={() => (row.failed ? resume(fill("pluginTurnedOn", row.name)) : turnOn(row))}
               onAnswer={(update) => setAnswering({ row, update })}
             >
+              <PluginSettings
+                plugin={opened.find((one) => one.id === row.id)}
+                places={places}
+                working={working}
+                onSaved={() => tell({ card: "plugins", text: t("settingsKept") })}
+                onFailed={(problem) => fail({ card: "plugins", text: troubleOf(problem) })}
+              />
               <PluginApproved
                 id={row.id}
                 listed={listed}

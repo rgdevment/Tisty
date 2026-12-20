@@ -472,6 +472,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedAsk,
         Method::LinkedPropose,
         Method::LinkedResolve,
+        Method::SettingsGet,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -693,4 +694,13 @@ fn a_diary_the_person_shows_to_plugins_is_reached_by_a_broad_grant() {
     };
     assert!(reaches(&broad, "docs.read", doc_of(shown)));
     assert!(reaches(&broad, "docs.read", doc_of(Kind::DOC)));
+}
+
+#[test]
+fn the_settings_are_read_under_settings_own_and_it_is_no_longer_waiting() {
+    assert_eq!(
+        Method::named("settings.get").unwrap().permission(),
+        "settings.own"
+    );
+    assert!(!NOT_YET.contains(&"settings.own"));
 }

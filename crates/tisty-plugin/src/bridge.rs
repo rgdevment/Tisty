@@ -26,6 +26,7 @@ pub enum Method {
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
+    SettingsGet,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -52,6 +53,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
+    ("settings.get", Method::SettingsGet),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -73,7 +75,6 @@ pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide", "blocks.write"];
 
 pub const NOT_YET: &[&str] = &[
     "docs.write",
-    "settings.own",
     "sync.round",
     "share.folio",
     "share.provider",
@@ -107,6 +108,7 @@ impl Method {
             Self::LinkedStatus | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
+            Self::SettingsGet => crate::settings::PERMISSION,
         }
     }
 }

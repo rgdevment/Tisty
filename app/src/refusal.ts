@@ -359,6 +359,7 @@ const KNOWN = [
   "pieceUnread",
   "blockDenied",
   "blockKept",
+  "pluginSettingInvalid",
   "diagramGone",
   "taskPageBehind",
   "nothingKeptBeside",

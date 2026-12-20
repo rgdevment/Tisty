@@ -5,6 +5,12 @@ import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
+import {
+  onSettings,
+  SETTINGS_METHOD,
+  SETTINGS_PERMISSION,
+  SETTINGS_TIMEOUT_MS,
+} from "./settingsTold";
 
 export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
 
@@ -47,6 +53,7 @@ export function mountPlugin(
   let letGo = () => {};
   let unpinged = () => {};
   let deaf = () => {};
+  let unsettled = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     onStopped: (fault) => {
@@ -54,6 +61,7 @@ export function mountPlugin(
       letGo();
       unpinged();
       deaf();
+      unsettled();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -65,6 +73,12 @@ export function mountPlugin(
   if (hears.size) {
     frames += 1;
     deaf = theHall().join(`${plugin.id}#${frames}`, { plugin: plugin.id, bridge, hears });
+  }
+  if (wiring.grants.has(SETTINGS_PERMISSION)) {
+    unsettled = onSettings(plugin.id, () => {
+      if (!bridge.stopped)
+        void bridge.call(SETTINGS_METHOD, {}, SETTINGS_TIMEOUT_MS).catch(() => {});
+    });
   }
   // A plugin that does not answer a change of look keeps the one it had; it is told again at the next.
   unwatch = onLook((look) => {
