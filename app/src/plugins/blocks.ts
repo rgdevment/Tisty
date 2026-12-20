@@ -1,6 +1,5 @@
 import type { OpenPlugin } from "tisty-api";
-import { spanned } from "tisty-editor/read";
-import { placeCopied } from "../ui/pagePlaces";
+import { placeCopied, placeOf } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
@@ -68,8 +67,8 @@ export type BlockOpener = (
   source: string,
 ) => void;
 
-const placeOf = (drawn: HTMLElement, language: string) => {
-  const at = spanned(drawn.getAttribute("data-at"))?.[0];
+const whereOf = (drawn: HTMLElement, language: string) => {
+  const at = placeOf(drawn)?.[0];
   const alike = Array.from(drawn.ownerDocument.querySelectorAll("figure.plugin-block")).filter(
     (one) => (one as HTMLElement).dataset.language === language,
   );
@@ -110,7 +109,7 @@ export function pluginBlocks(
           if (!here) throw new BridgeRefusal("stopped");
           // A window comes to the front, so only a click or a key opens it, never the page on its own.
           if (navigator.userActivation?.isActive === false) throw new BridgeRefusal("denied");
-          const { at, nth } = placeOf(drawn, language);
+          const { at, nth } = whereOf(drawn, language);
           onOpen(plugin.id, language, at, nth, source);
           return null;
         },
