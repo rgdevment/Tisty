@@ -128,7 +128,7 @@ fn room() -> tempfile::TempDir {
 }
 
 fn ids(value: &Value) -> Vec<String> {
-    let mut out: Vec<String> = value
+    let mut out: Vec<String> = value["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -213,9 +213,9 @@ fn tasks_list_narrows_to_the_list_asked_for() {
     )
     .unwrap();
     assert_eq!(ids(&found), vec![in_home.to_string()]);
-    assert_eq!(found[0]["title"], "Home");
-    assert_eq!(found[0]["done"], false);
-    assert_eq!(found[0]["list"], home.to_string());
+    assert_eq!(found["items"][0]["title"], "Home");
+    assert_eq!(found["items"][0]["done"], false);
+    assert_eq!(found["items"][0]["list"], home.to_string());
 }
 
 #[test]
@@ -235,7 +235,7 @@ fn asking_for_a_list_outside_the_reach_brings_nothing() {
         json!({"list": work.to_string()}),
     )
     .unwrap();
-    assert!(found.as_array().unwrap().is_empty());
+    assert!(found["items"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -497,7 +497,7 @@ fn a_doc_in_an_archived_folder_is_hidden_without_docs_locked() {
         json!({}),
     )
     .unwrap();
-    assert!(listed.as_array().unwrap().is_empty());
+    assert!(listed["items"].as_array().unwrap().is_empty());
     assert_eq!(
         ask(
             &state,
@@ -2011,5 +2011,88 @@ fn a_permission_the_seal_does_not_allow_admits_no_method() {
             Err(Refused::Denied),
             "{name}"
         );
+    }
+}
+
+fn many_tasks(how_many: usize) -> (State, Vec<String>) {
+    let mut state = State::default();
+    let mut all = Vec::new();
+    for at in 0..how_many {
+        let id = Ulid::generate();
+        let d = tisty_core::event::TaskAdd::new(format!("task {at}"), "a0");
+        apply(&mut state, Op::TaskAdd { id, d });
+        all.push(id.to_string());
+    }
+    (state, sorted(all))
+}
+
+#[test]
+fn a_list_past_the_limit_says_so_and_goes_on_until_each_came_once() {
+    let (state, all) = many_tasks(MOST_ITEMS * 2 + 3);
+    let mut seen = Vec::new();
+    let mut after = Value::Null;
+    let mut rounds = 0;
+    loop {
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            json!({"after": after}),
+        )
+        .unwrap();
+        rounds += 1;
+        seen.extend(ids(&said));
+        after = said["next"].clone();
+        if after.is_null() {
+            break;
+        }
+        assert_eq!(ids(&said).len(), MOST_ITEMS);
+    }
+    assert_eq!(rounds, 3);
+    assert_eq!(seen, all);
+}
+
+#[test]
+fn a_list_that_fits_whole_says_nothing_follows() {
+    for how_many in [0, 1, MOST_ITEMS] {
+        let (state, all) = many_tasks(how_many);
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            json!({}),
+        )
+        .unwrap();
+        assert_eq!(ids(&said), all);
+        assert_eq!(said["next"], Value::Null, "{how_many}");
+    }
+}
+
+#[test]
+fn a_list_goes_on_from_an_id_that_is_gone_and_refuses_what_is_no_id() {
+    let (mut state, all) = many_tasks(3);
+    apply(
+        &mut state,
+        Op::TaskDelete {
+            id: all[1].parse().unwrap(),
+        },
+    );
+    let go_on = |method, after: &str| {
+        ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            method,
+            json!({"after": after}),
+        )
+    };
+    assert_eq!(
+        ids(&go_on(Method::TasksList, &all[1]).unwrap()),
+        all[2..].to_vec()
+    );
+    for method in [Method::TasksList, Method::DocsList] {
+        assert_eq!(go_on(method, "not an id"), Err(Refused::Invalid));
     }
 }

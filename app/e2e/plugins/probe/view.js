@@ -1,6 +1,7 @@
 probe.ready(function () {
   probe.call("docs.list", {}).then(
-    function (docs) {
+    function (listed) {
+      var docs = listed.items;
       document.getElementById("said").textContent = "Tisty answered: " + docs.length + " documents.";
       var open = document.getElementById("open");
       open.hidden = docs.length === 0;

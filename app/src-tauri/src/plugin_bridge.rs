@@ -14,13 +14,15 @@ use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches, unlocks};
 use tisty_plugin::record::{Installed, Standing};
+use ulid::Ulid;
 
 use crate::{Session, held};
 
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
 
-const MOST_ITEMS: usize = 500;
+// In one answer; what is left out is said with `next`, never dropped in silence.
+pub const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
 // Provisional until measured on a VM with the five officials loaded.
@@ -193,6 +195,38 @@ pub struct TaskCard {
     title: String,
     done: bool,
     list: Option<String>,
+}
+
+// A list as it is told: `next` is the last id given when more wait, and sent back as `after` it goes on from there,
+// whatever was written, or deleted, in between.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Listed<T> {
+    items: Vec<T>,
+    next: Option<String>,
+}
+
+fn listed<T, C>(
+    mut found: impl Iterator<Item = T>,
+    id: impl Fn(&T) -> String,
+    card: impl Fn(T) -> C,
+) -> Listed<C> {
+    let mut last = None;
+    let items: Vec<C> = found
+        .by_ref()
+        .take(MOST_ITEMS)
+        .map(|one| {
+            last = Some(id(&one));
+            card(one)
+        })
+        .collect();
+    let next = last.filter(|_| found.next().is_some());
+    Listed { items, next }
+}
+
+fn after(args: &Value) -> Result<Option<Ulid>, Refused> {
+    text_arg(args, "after")?
+        .map(|said| said.parse().map_err(|_| Refused::Invalid))
+        .transpose()
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -457,15 +491,15 @@ fn planned(
     match method {
         Method::TasksList => {
             let list = text_arg(args, "list")?;
-            let cards: Vec<TaskCard> = state
+            let after = after(args)?;
+            let found = state
                 .tasks
                 .values()
                 .take_while(|_| !stopped())
+                .filter(|task| after.is_none_or(|at| task.id > at))
                 .filter(|task| task.status == Status::Open && task_reached(record, task))
-                .filter(|task| list.is_none_or(|asked| list_of(task).as_deref() == Some(asked)))
-                .take(MOST_ITEMS)
-                .map(task_card)
-                .collect();
+                .filter(|task| list.is_none_or(|asked| list_of(task).as_deref() == Some(asked)));
+            let cards = listed(found, |task| task.id.to_string(), task_card);
             json(&cards).map(Planned::Ready)
         }
         Method::TasksGet => {
@@ -499,9 +533,11 @@ fn planned(
         }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;
-            let cards: Vec<DocCard> = state
+            let after = after(args)?;
+            let found = state
                 .papers()
                 .take_while(|_| !stopped())
+                .filter(|kept| after.is_none_or(|at| kept.id > at))
                 .filter(|kept| doc_reached(state, record, kept))
                 .filter(|kept| {
                     folder.is_none_or(|asked| {
@@ -509,10 +545,8 @@ fn planned(
                             .iter()
                             .any(|one| one == asked)
                     })
-                })
-                .take(MOST_ITEMS)
-                .map(doc_card)
-                .collect();
+                });
+            let cards = listed(found, |kept| kept.id.to_string(), doc_card);
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
