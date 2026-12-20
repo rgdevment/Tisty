@@ -1293,6 +1293,43 @@ pub fn tags_once(app: tauri::AppHandle) {
     });
 }
 
+/// Once the person has decided about a plugin's type, the marks no build had read yet are read and noted, off the window's way.
+pub fn marks_once(app: tauri::AppHandle) {
+    use tauri::Manager;
+    if !cfg!(tisty_flag = "plugins") {
+        return;
+    }
+    std::thread::spawn(move || {
+        let session = app.state::<Mutex<Session>>();
+        let (root, owing) = {
+            let held = held(&session);
+            (held.paths.docs(), marks_owing(&held.state))
+        };
+        if owing.is_empty() {
+            return;
+        }
+        for some in owing.chunks(CATCHING_UP_AT_ONCE) {
+            if !tags_read_in(&session, &root, some) {
+                return;
+            }
+        }
+        let _ = ToWindow::Stirred(None).everywhere(&app);
+    });
+}
+
+fn marks_owing(state: &tisty_core::State) -> Vec<(tisty_core::model::DocId, String, Seen)> {
+    use tisty_core::api::documents::policy::marked;
+    if marked::chosen(state).next().is_none() {
+        return Vec::new();
+    }
+    state
+        .docs
+        .values()
+        .filter(|one| one.kinds.is_none())
+        .map(|one| (one.id, one.file.clone(), seen(one)))
+        .collect()
+}
+
 // A file the folder has not brought down is left for when it is opened, never pulled down here.
 fn tags_read_in(
     session: &tauri::State<'_, Mutex<Session>>,

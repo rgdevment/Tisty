@@ -347,12 +347,26 @@ pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
         (false, true) => policy::IDEAS,
         (false, false) => policy::DOC,
     };
-    let seen = match policy::of(state, class).plugins {
+    let seen = match policy::marked::held_unread(state, kept, class).plugins {
         Plugins::Visible => Seen::Visible,
         Plugins::Own => Seen::Own,
         Plugins::Hidden => Seen::Hidden,
     };
     Kind { diary, seen }
+}
+
+// Its own types are the only ones a plugin reaches when they are kept to whoever declares them.
+fn kind_for(state: &State, record: &Installed, kept: &Kept) -> Kind {
+    match kind_of(state, kept) {
+        Kind {
+            diary: false,
+            seen: Seen::Own,
+        } if policy::marked::kept_to(state, kept, &record.id) => Kind {
+            diary: false,
+            seen: Seen::Visible,
+        },
+        kind => kind,
+    }
 }
 
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
@@ -363,7 +377,7 @@ fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
-            kind: kind_of(state, kept),
+            kind: kind_for(state, record, kept),
         },
     )
 }

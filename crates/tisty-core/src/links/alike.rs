@@ -140,7 +140,9 @@ pub(super) fn kept_out(state: &State, docs: &Docs) -> HashSet<String> {
     let diary = state
         .papers()
         .filter(|kept| {
-            !crate::policy::counted(state, classes.of(kept), crate::policy::Index::Alike)
+            !classes
+                .policy(state, kept)
+                .counts(crate::policy::Index::Alike)
         })
         .map(|kept| kept.file.clone());
     let folded = state

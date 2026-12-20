@@ -205,6 +205,9 @@ pub struct Kept {
     pub brainstorm: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub diary: bool,
+    /// The marks of plugins' types its body carries; none said is a body no build that knows them has read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kinds: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compacted: Option<Compacted>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

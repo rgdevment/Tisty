@@ -203,7 +203,8 @@ fn unfit(said: &SaidDocument, plugin: &str) -> Option<&'static str> {
     None
 }
 
-fn misnamed(indices: &[String]) -> Option<&'static str> {
+/// Why a list of indices is not one the log would read by name.
+pub fn misnamed(indices: &[String]) -> Option<&'static str> {
     if indices.iter().any(|one| !INDICES.contains(&one.as_str())) {
         return Some("its policy names an index that is not brain, alike, review or forgotten");
     }

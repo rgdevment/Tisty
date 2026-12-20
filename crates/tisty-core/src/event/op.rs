@@ -8,6 +8,18 @@ use crate::model::{
     Repeat, StepId, Tag, TaskId,
 };
 
+// A known op that fails to parse refuses the whole store, so marks said in an unknown way are marks not said.
+fn marks_said<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<String>>, D::Error> {
+    let said = serde_json::Value::deserialize(d)?;
+    Ok(said.as_array().map(|marks| {
+        marks
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    }))
+}
+
 mod null_clears {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -1250,6 +1262,13 @@ pub struct Said {
     // Kept once said, like a sheet: a build that never read it must not open a diary to agents.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub diary: bool,
+    /// The marks of plugins' types, said even when there are none; absent from a build that never read them.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "marks_said"
+    )]
+    pub kinds: Option<Vec<String>>,
     // Only the person's hand says it, never a body read back from disk; an assistant saying it is not believed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub agreed: bool,
@@ -1285,6 +1304,7 @@ impl Said {
             key: Some(crate::tongues::key_of(body)),
             brainstorm: tisty_markdown::front::brainstorm(body),
             diary: tisty_markdown::front::diary(body),
+            kinds: cfg!(tisty_flag = "plugins").then(|| tisty_markdown::front::kinds(body)),
             agreed: false,
             knows_computers: card.is_some(),
             with_task: Some(crate::task_docs::with_task_in(body)),
@@ -1317,6 +1337,7 @@ impl Said {
             || (self.print.is_some() && self.print != kept.print)
             || (self.brainstorm && !kept.brainstorm)
             || (self.diary && !kept.diary)
+            || (self.kinds.is_some() && self.kinds != kept.kinds)
             || (self.agreed && self.print.is_some() && self.print != kept.agreed)
             || (self.agreed && self.knows_computers && !kept.agreed_knowing)
             || self

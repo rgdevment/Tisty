@@ -191,13 +191,13 @@ fn sharable<'a>(
     if kept.page_of.is_some() || kept.task_of.is_some() {
         return Err(Unshared::NotADocument);
     }
-    if kept.brainstorm && !policy::shared(state, policy::IDEAS) {
+    if kept.brainstorm && !policy::of(state, policy::IDEAS).shared() {
         return Err(Unshared::Brainstorm);
     }
-    if kept.diary && !policy::shared(state, policy::DIARY) {
+    if kept.diary && !policy::of(state, policy::DIARY).shared() {
         return Err(Unshared::Diary);
     }
-    if !policy::shared(state, policy::class_held(&desk.paths.docs(), state, kept)) {
+    if !policy::marked::held(&desk.paths.docs(), state, kept).shared() {
         return Err(Unshared::KeptHere);
     }
     let edits_through_a_link = shelf
