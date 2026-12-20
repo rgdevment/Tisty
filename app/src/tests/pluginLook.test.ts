@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adopt } from "../locales";
-import { lookNow, onLook, THEME_TOKENS } from "../plugins/look";
+import { HUE_TOKENS, lookNow, onLook, THEME_TOKENS } from "../plugins/look";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = document.documentElement;
@@ -28,7 +28,50 @@ describe("THEME_TOKENS", () => {
   });
 });
 
+describe("HUE_TOKENS", () => {
+  it("names the twelve hues in order", () => {
+    expect([...HUE_TOKENS]).toEqual([
+      "red",
+      "orange",
+      "amber",
+      "green",
+      "teal",
+      "blue",
+      "indigo",
+      "purple",
+      "pink",
+      "brown",
+      "gray",
+      "coral",
+    ]);
+  });
+});
+
 describe("lookNow", () => {
+  it("reads the hues, trimmed, and leaves the unset ones empty", () => {
+    root.style.setProperty("--tisty-hue-teal", " #0aa ");
+    root.style.setProperty("--tisty-hue-coral", "rgb(9, 8, 7)");
+    const { hues } = lookNow();
+    expect(hues.teal).toBe("#0aa");
+    expect(hues.coral).toBe("rgb(9, 8, 7)");
+    expect(hues.red).toBe("");
+    expect(Object.keys(hues)).toEqual([...HUE_TOKENS]);
+  });
+
+  it("reads urgent and lift, trimmed", () => {
+    root.style.setProperty("--tisty-urgent", " #f00 ");
+    root.style.setProperty("--tisty-lift", "0 1px 2px #000");
+    const look = lookNow();
+    expect(look.urgent).toBe("#f00");
+    expect(look.lift).toBe("0 1px 2px #000");
+  });
+
+  it("leaves urgent and lift empty when unset", () => {
+    const look = lookNow();
+    expect(look.urgent).toBe("");
+    expect(look.lift).toBe("");
+  });
+
   it("reads the set variables, trimmed, and leaves the others empty", () => {
     root.style.setProperty("--tisty-bg", " #101010 ");
     root.style.setProperty("--tisty-accent-soft", "rgb(1, 2, 3)");

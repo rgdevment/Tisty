@@ -12,10 +12,10 @@ afterEach(() => {
   adopt("en");
 });
 
-function mounted() {
+function mounted(near?: string) {
   const into = document.createElement("div");
   document.body.append(into);
-  const plugin = mountPlugin(into, { id: "abc" }, wiring());
+  const plugin = mountPlugin(into, { id: "abc", near }, wiring());
   const post = vi
     .spyOn(plugin.frame.contentWindow as Window, "postMessage")
     .mockImplementation(() => {});
@@ -36,6 +36,34 @@ describe("mountPlugin look", () => {
     expect(message.look.dark).toBe(true);
     expect(message.look.theme.bg).toBe("#222");
     expect(message.look.language).toBe("en");
+  });
+
+  it("sends the hues, urgent and lift in the hello", () => {
+    document.documentElement.style.setProperty("--tisty-hue-blue", "#00f");
+    document.documentElement.style.setProperty("--tisty-urgent", "#f00");
+    document.documentElement.style.setProperty("--tisty-lift", "0 1px #000");
+    const { plugin, post } = mounted();
+    plugin.frame.dispatchEvent(new Event("load"));
+    const [message] = post.mock.calls[0] as unknown as [
+      { look: { hues: Record<string, string>; urgent: string; lift: string } },
+    ];
+    expect(message.look.hues.blue).toBe("#00f");
+    expect(message.look.urgent).toBe("#f00");
+    expect(message.look.lift).toBe("0 1px #000");
+  });
+
+  it("puts near in the hello when given", () => {
+    const { plugin, post } = mounted("task-1");
+    plugin.frame.dispatchEvent(new Event("load"));
+    const [message] = post.mock.calls[0] as unknown as [{ near?: string }];
+    expect(message.near).toBe("task-1");
+  });
+
+  it("leaves near out of the hello when not given", () => {
+    const { plugin, post } = mounted();
+    plugin.frame.dispatchEvent(new Event("load"));
+    const [message] = post.mock.calls[0] as unknown as [object];
+    expect("near" in message).toBe(false);
   });
 
   it("calls look on the frame when the look changes", async () => {
