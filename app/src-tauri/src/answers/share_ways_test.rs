@@ -305,6 +305,7 @@ fn a_text_goes_only_while_its_message_fits_the_bridge() {
     assert!(!fits(&"\n".repeat(LONGEST_TEXT / 2)));
 }
 
+#[cfg(tisty_flag = "plugins")]
 fn a_doc(state: &mut State, diary: bool, brainstorm: bool) -> String {
     use tisty_core::Op;
     use tisty_core::event::{DeviceId, DocAdd, Event, Said};
@@ -339,6 +340,7 @@ fn a_doc(state: &mut State, diary: bool, brainstorm: bool) -> String {
 }
 
 // The stricter of the two words closes: sharing it is handing it over, and the plugin may not take it.
+#[cfg(tisty_flag = "plugins")]
 #[test]
 fn a_plugin_is_handed_a_document_only_when_its_class_may_be_shared_and_plugins_may_see_it() {
     use tisty_core::api::documents::policy::{Plugins, Policy, Share};
@@ -374,6 +376,7 @@ fn a_plugin_is_handed_a_document_only_when_its_class_may_be_shared_and_plugins_m
     }
 }
 
+#[cfg(tisty_flag = "plugins")]
 #[test]
 fn what_agents_holds_is_never_handed_to_a_plugin() {
     use tisty_core::Op;

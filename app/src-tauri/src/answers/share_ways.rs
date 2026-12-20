@@ -13,6 +13,7 @@ use crate::{Answer, Refusal, Session, held};
 
 pub(super) const ELSEWHERE: &str = "shareWayElsewhere";
 pub(super) const UNAVAILABLE: &str = "shareWayUnavailable";
+#[cfg(tisty_flag = "plugins")]
 const KEPT_FROM_PLUGINS: &str = "shareWayKeptFromPlugins";
 const GARBLED: &str = "shareWayGarbled";
 const TOO_LONG: &str = "shareWayTooLong";
@@ -85,6 +86,8 @@ fn handed_over(root: &Path, state: &State, file: &str) -> Answer<()> {
     if !policy::shared(state, policy::class_held(root, state, kept)) {
         return Err(Refusal::of("documentsStayHere"));
     }
+    // Without plugins there is none to hand it to, and their bridge is not built.
+    #[cfg(tisty_flag = "plugins")]
     if crate::plugin_bridge::kept_from_plugins(state, kept) {
         return Err(Refusal::of(KEPT_FROM_PLUGINS));
     }
