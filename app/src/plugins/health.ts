@@ -32,9 +32,12 @@ export function letGo(id: string): void {
   setOpen(openPlugins().filter((one) => one.id !== id));
 }
 
-// What the person turned on or brought back opens without a restart: the open list is asked for anew.
+// What the person just changed holds at once, without a restart: the open list is asked for anew,
+// and a plugin no longer in it stops wherever it still has a frame.
 export async function reopened(): Promise<void> {
-  setOpen(await pluginsOpen());
+  const open = await pluginsOpen();
+  for (const id of [...frames.keys()]) if (!open.some((one) => one.id === id)) stopAll(id);
+  setOpen(open);
 }
 
 // A failure is told to Rust and never dropped; what Rust answers decides what the window does with the plugin.

@@ -23,10 +23,10 @@ pub(super) fn community_on(paths: &Paths) -> bool {
 // What the window opens offers a guide: a plugin removed, let in by no switch, or stopped for failing offers none.
 fn offering(paths: &Paths) -> Vec<Installed> {
     let community = community_on(paths);
-    let stopped = std::fs::read(paths.cache().join(HEALTH))
+    let stopped = std::fs::read(paths.plugins().join(HEALTH))
         .map(|bytes| Marks::read(&bytes))
         .unwrap_or_default();
-    let Ok(records) = std::fs::read_dir(paths.cache().join(RECORDS)) else {
+    let Ok(records) = std::fs::read_dir(paths.plugins().join(RECORDS)) else {
         return Vec::new();
     };
     let mut all: Vec<Installed> = records
@@ -69,7 +69,7 @@ fn read_guide(paths: &Paths, record: &Installed, lang: Option<&str>) -> Result<S
         .and_then(guide::in_tongue)
         .filter(|file| record.guides.contains_key(file))
         .unwrap_or_else(|| GUIDE.to_owned());
-    let path = paths.cache().join(PACKAGES).join(&record.id).join(&file);
+    let path = paths.plugins().join(PACKAGES).join(&record.id).join(&file);
     let bytes = std::fs::read(&path)
         .map_err(|_| format!("The guide of «{}» is missing on disk.", record.name))?;
     if record.guides.get(&file) != Some(&sha256(&bytes)) {

@@ -1661,3 +1661,65 @@ fn a_backup_that_carries_a_tail_set_aside_does_not_restore_it_or_count_it() {
     );
     assert_eq!(restored.files, plain.files);
 }
+
+fn plugin_left_in(paths: &Paths) -> PathBuf {
+    let held = paths.plugins().join("records");
+    std::fs::create_dir_all(&held).unwrap();
+    let sentinel = held.join("cerebro.json");
+    std::fs::write(&sentinel, b"what the person granted").unwrap();
+    std::fs::create_dir_all(paths.cache()).unwrap();
+    std::fs::write(paths.cache().join("index.json"), b"re-downloadable").unwrap();
+    sentinel
+}
+
+#[test]
+fn restoring_a_backup_empties_the_cache_and_keeps_the_installed_plugins() {
+    let (_src, data) = filled("comprar pan");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::new(data.clone(), dir.path().join("config"));
+    let out = tempfile::tempdir().unwrap();
+    let file = out.path().join("tisty.zip");
+    write(&data, &file, tmp().path(), None).unwrap();
+    let sentinel = plugin_left_in(&paths);
+
+    read(&paths, &file).unwrap();
+
+    assert!(!paths.cache().join("index.json").exists());
+    assert_eq!(
+        std::fs::read(sentinel).unwrap(),
+        b"what the person granted",
+        "restoring a backup took the plugins with the cache"
+    );
+}
+
+#[test]
+fn setting_the_store_aside_empties_the_cache_and_keeps_the_installed_plugins() {
+    let (_src, data) = filled("comprar pan");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::new(data, dir.path().join("config"));
+    let sentinel = plugin_left_in(&paths);
+
+    set_aside(&paths, false).unwrap();
+
+    assert!(!paths.cache().join("index.json").exists());
+    assert_eq!(
+        std::fs::read(sentinel).unwrap(),
+        b"what the person granted",
+        "setting the store aside took the plugins with the cache"
+    );
+}
+
+#[test]
+fn plugins_keep_their_permissions_when_another_store_takes_the_place() {
+    let (_src, data) = filled("comprar pan");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::new(data, dir.path().join("config"));
+    let records = paths.plugins().join("addon-records");
+    std::fs::create_dir_all(&records).unwrap();
+    let bytes = br#"{"id":"x","granted":[{"id":"docs.read"}]}"#;
+    std::fs::write(records.join("x.json"), bytes).unwrap();
+
+    set_aside(&paths, false).unwrap();
+
+    assert_eq!(std::fs::read(records.join("x.json")).unwrap(), bytes);
+}

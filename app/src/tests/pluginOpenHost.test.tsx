@@ -27,7 +27,7 @@ vi.mock("../plugins/frame", async (original) => {
       wirings.set(plugin.id, wiring);
       calls.set(plugin.id, call);
       const stop = vi.fn();
-      return { frame, bridge: { call, stop, stopped: false }, stop };
+      return { frame, bridge: { call, stop, stopped: false, heard: true }, stop };
     }),
   };
 });

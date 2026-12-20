@@ -4,7 +4,7 @@ use crate::RESERVED_IDS;
 
 const FAILED_STARTS_BEFORE_SAFE: u8 = 2;
 
-/// Where the starts are kept, beside the records in the cache.
+/// Where the starts are kept, beside the records.
 pub const LAUNCHES: &str = "addon-launches.json";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,6 +110,11 @@ impl Launches {
         self.open = None;
         self.failed = 0;
         self.restored.clear();
+    }
+
+    /// Left on purpose before it finished opening: the next start counts nothing against it.
+    pub fn left(&mut self) {
+        self.open = None;
     }
 
     pub fn without(&self) -> &[String] {
