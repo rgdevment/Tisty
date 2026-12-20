@@ -309,6 +309,43 @@ mod on {
         assert_eq!(the_mark_by("plugin"), [true; 4]);
     }
 
+    // The agent edits while the mark is on, so its own last step back carries the mark too.
+    #[test]
+    fn going_back_never_returns_a_mark_the_person_took_off() {
+        for by_version in [true, false] {
+            for (made_by, refuses) in [("person", true), ("plugin", true), ("agents", false)] {
+                let served = Served::new();
+                served.installs(&[declared(made_by, "free", "yes", false)]);
+                let file = served.person().writes_doc(&marked("# Acta\n\nuno\n"));
+                let patched = served.patches(&file, "uno", "dos");
+                assert!(!refused(&patched), "{patched}");
+                let plain = "# Acta\n\ndos\n";
+                served.person().rewrites_doc(&file, plain);
+
+                let mut asked = json!({ "doc": &file, "mode": "restore", "even_if_more": true });
+                if by_version {
+                    let versions = served.call(
+                        "workspace_read",
+                        json!({ "doc": &file, "view": "versions" }),
+                    );
+                    asked["version"] = versions["structuredContent"]["versions"]
+                        .as_array()
+                        .and_then(|rows| rows.last())
+                        .unwrap_or_else(|| panic!("{versions}"))["version"]
+                        .clone();
+                }
+                let back = served.call("doc_edit", asked);
+
+                assert_eq!(refused(&back), refuses, "{made_by} {by_version}: {back}");
+                assert_eq!(served.body(&file).contains(KIND), !refuses, "{made_by}");
+                if refuses {
+                    assert!(text(&back).contains("only the "), "{back}");
+                    assert_eq!(served.body(&file), plain);
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_mark_does_not_come_in_by_adding_to_an_empty_document() {
         for (made_by, refuses) in [("person", true), ("agents", false)] {
