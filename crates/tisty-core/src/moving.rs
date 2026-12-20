@@ -373,7 +373,7 @@ fn fenced(root: &Path, new: &Path) -> std::io::Result<()> {
             "\n"
         };
         file.write_all(format!("{lead}{line}").as_bytes())?;
-        file.sync_all()?;
+        crate::counting::flushed(&file)?;
     }
     Ok(())
 }

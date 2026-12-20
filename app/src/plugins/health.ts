@@ -26,16 +26,26 @@ function stopAll(id: string) {
   for (const stop of [...(frames.get(id) ?? [])]) stop();
 }
 
+// A plugin that must not run any more: its frames stop and the window lets go of what it brought.
+export function letGo(id: string): void {
+  stopAll(id);
+  setOpen(openPlugins().filter((one) => one.id !== id));
+}
+
+// What the person turned on or brought back opens without a restart: the open list is asked for anew.
+export async function reopened(): Promise<void> {
+  setOpen(await pluginsOpen());
+}
+
 // A failure is told to Rust and never dropped; what Rust answers decides what the window does with the plugin.
 export function failed(id: string, fault: Fault): Promise<void> {
   return pluginFailed(id, fault).then(
     async (said) => {
       if (said === "stopped") {
-        stopAll(id);
-        setOpen(openPlugins().filter((one) => one.id !== id));
+        letGo(id);
       } else if (said === "restored") {
         stopAll(id);
-        setOpen(await pluginsOpen());
+        await reopened();
       }
     },
     () => undefined,
