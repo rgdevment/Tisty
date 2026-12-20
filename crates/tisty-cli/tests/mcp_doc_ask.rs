@@ -99,10 +99,22 @@ fn refused(result: &Value) -> bool {
 }
 
 fn untold(answer: &Value) {
-    let said = answer.to_string();
+    let said = person::without_ids(&answer.to_string());
     for word in ["Rina", "Diario", "Noviembre", "diary", "ask", "permission"] {
         assert!(!said.contains(word), "{word} reached the agent: {said}");
     }
+}
+
+#[test]
+fn a_word_inside_a_documents_id_is_not_a_word_told() {
+    untold(&json!({ "text": "no document here is called \"f0ypyask-0002\"" }));
+    untold(&json!({ "file": "xdiaryxx-0013.md" }));
+}
+
+#[test]
+#[should_panic(expected = "ask reached the agent")]
+fn a_word_told_beside_an_id_is_still_told() {
+    untold(&json!({ "text": "f0ypyask-0002 waits on an ask" }));
 }
 
 fn as_missing(served: &Served, file: &str) {

@@ -77,7 +77,7 @@ fn refused(result: &Value) -> bool {
 const MISSING: &str = "zzzzzzzz-0001";
 
 fn untold(answer: &Value) {
-    let said = answer.to_string();
+    let said = person::without_ids(&answer.to_string());
     for word in ["Rina", "Diario", "Noviembre", "diary"] {
         assert!(!said.contains(word), "{word} reached the agent: {said}");
     }
@@ -843,4 +843,15 @@ fn a_body_with_both_marks_is_kept_from_agents_as_the_diary() {
         json!({ "query": "cerro", "scope": "either" }),
     );
     assert_eq!(seen["structuredContent"]["docsTotal"], json!(1), "{seen}");
+}
+
+#[test]
+fn a_word_inside_a_documents_id_is_not_the_diary_told() {
+    untold(&json!({ "text": "no document here is called \"xdiaryxx-0013\"" }));
+}
+
+#[test]
+#[should_panic(expected = "diary reached the agent")]
+fn the_diary_named_beside_an_id_is_still_told() {
+    untold(&json!({ "text": "xdiaryxx-0013 is the diary" }));
 }
