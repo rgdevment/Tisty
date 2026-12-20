@@ -14,4 +14,5 @@ export type {
   Walk,
   Words,
 } from "./contract";
+export { keyOf, letterOf } from "./letters";
 export { current as platform };

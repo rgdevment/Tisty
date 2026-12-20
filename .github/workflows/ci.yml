@@ -264,10 +264,11 @@ jobs:
       - run: cargo check --workspace --exclude tisty-gui --exclude tisty-mobile --exclude tisty-reminders --exclude tisty-keystore --target aarch64-linux-android
 
   # The same shell for the iPhone and its simulator: the crates take the phone's branch there too, not Linux's.
+  # A macOS runner can keep a pull request waiting for hours, so this runs on main and by hand.
   crates-on-ios:
     name: check / ios
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -371,8 +372,13 @@ jobs:
             || { echo "::error::the Linux crate tests ended as $ON_LINUX"; exit 1; }
           [ "$ON_ANDROID" = "success" ] || { [ "$RUST" = "false" ] && [ "$ON_ANDROID" = "skipped" ]; } \
             || { echo "::error::the Android crate check ended as $ON_ANDROID"; exit 1; }
-          [ "$ON_IOS" = "success" ] || { [ "$RUST" = "false" ] && [ "$ON_IOS" = "skipped" ]; } \
-            || { echo "::error::the iOS crate check ended as $ON_IOS"; exit 1; }
+          if [ "$EVENT" = "pull_request" ]; then
+            [ "$ON_IOS" = "skipped" ] || [ "$ON_IOS" = "success" ] \
+              || { echo "::error::the iOS crate check ended as $ON_IOS"; exit 1; }
+          else
+            [ "$ON_IOS" = "success" ] || { [ "$RUST" = "false" ] && [ "$ON_IOS" = "skipped" ]; } \
+              || { echo "::error::the iOS crate check ended as $ON_IOS"; exit 1; }
+          fi
           [ "$APK" = "success" ] || { [ "$RUST" = "false" ] && [ "$APK" = "skipped" ]; } \
             || { echo "::error::the Android APK build ended as $APK"; exit 1; }
           [ "$INSTALLER" = "success" ] || { [ "$NEED_INSTALLER" = "false" ] && [ "$INSTALLER" = "skipped" ]; } \

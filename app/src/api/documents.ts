@@ -278,6 +278,9 @@ export interface Pinned {
   marked: number;
 }
 
+// The core refuses a longer one, caught as an idea or stuck on a day of the diary.
+export const IDEA_AT_MOST = 140;
+
 export const jot = (idea: string, title: string): Promise<Jotted> => invoke("jot", { idea, title });
 
 export const brainstormOf = (): Promise<Pinned | null> => invoke("brainstorm_of");

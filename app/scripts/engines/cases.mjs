@@ -1509,6 +1509,66 @@ export const CASES = [
     now: "X ",
   },
   {
+    name: "leftAheadOfTheDrawingOfASpacePastCodeStandsBeforeTheSpace",
+    doc: "# Marcas\n\ntarea\n\ntexto y W`codigo`\n",
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("texto");
+      await press("End");
+      await drawingsHeld(async () => {
+        await typed(" ");
+        await press("ArrowLeft");
+        await typed("X");
+      });
+    },
+    was: "",
+    now: "X ",
+  },
+  {
+    name: "leftAheadOfTheDrawingOfASpacePastCodeStandsBeforeTheSpaceOnceDrawn",
+    doc: "# Marcas\n\ntarea\n\ntexto y W`codigo`\n",
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("texto");
+      await press("End");
+      await drawingsHeld(async () => {
+        await typed(" ");
+        await press("ArrowLeft");
+      });
+      await typed("X");
+    },
+    was: "",
+    now: "X ",
+  },
+  {
+    name: "arrowsAheadOfTheDrawingOfTwoLettersStandBetweenThem",
+    doc: "# Marcas\n\ntarea\n\nabc\n",
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("abc");
+      await press("End");
+      await drawingsHeld(async () => {
+        await typed("de");
+        await press("ArrowLeft", 2);
+        await press("ArrowRight");
+        await typed("X");
+      });
+    },
+    was: "",
+    now: "dXe",
+  },
+  {
+    name: "leftAheadOfTheDrawingOfAMarkIsTakenOnceItIsDrawn",
+    doc: "# Marcas\n\ntarea\n\nabc\n",
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("abc");
+      await press("End");
+      await drawingsHeld(async () => {
+        await typed("*");
+        await press("ArrowLeft", 2);
+      });
+      await typed("X");
+    },
+    want: "# Marcas\n\ntarea\n\nabXc*\n",
+  },
+  {
     name: "leftAfterASpaceTypedAtALineEndStandsBeforeTheSpace",
     doc: "# Marcas\n\ntarea\n\nabc\n",
     run: async ({ clickAt, press, typed }) => {

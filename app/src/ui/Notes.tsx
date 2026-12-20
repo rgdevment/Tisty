@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { diaryFileIdea } from "../api/documents";
 import { tellWindows } from "../api/events";
 import { ideaToDoc, ideaUnflag } from "../brainstorm";
 import { capture } from "../capturing";
 import type { Filed, IdeaMarked, Task } from "../core";
-import { diaryFileIdea } from "../diary";
 import { fill, locale, t } from "../locales";
 import "../notes.css";
 import { pinMarkup } from "tisty-editor/read";
