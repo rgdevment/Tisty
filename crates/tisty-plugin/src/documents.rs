@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 
@@ -106,16 +108,10 @@ pub enum Plugins {
     Visible,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Indices {
-    pub brain: bool,
-    pub alike: bool,
-    pub review: bool,
-    pub forgotten: bool,
-}
+/// What may count a document, by the names a person's own word on a policy uses in the log.
+pub const INDICES: [&str; 4] = ["brain", "alike", "review", "forgotten"];
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Proposal {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -125,7 +121,7 @@ pub struct Proposal {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins: Option<Plugins>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub indices: Option<Indices>,
+    pub indices: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<bool>,
 }
@@ -196,10 +192,23 @@ fn unfit(said: &SaidDocument, plugin: &str) -> Option<&'static str> {
     if said.place.is_some_and(|place| place != Place::OPEN) {
         return Some("no plugin keeps a document from being moved, copied, filed or deleted");
     }
+    if let Some(named) = &said.policy.indices
+        && let Some(why) = misnamed(named)
+    {
+        return Some(why);
+    }
     if said.texts.is_some() {
         return Some("what an agent is told of a refusal is Tisty's to word");
     }
     None
+}
+
+fn misnamed(indices: &[String]) -> Option<&'static str> {
+    if indices.iter().any(|one| !INDICES.contains(&one.as_str())) {
+        return Some("its policy names an index that is not brain, alike, review or forgotten");
+    }
+    let mut seen = BTreeSet::new();
+    (!indices.iter().all(|one| seen.insert(one))).then_some("its policy names an index twice")
 }
 
 fn kind_well_formed(kind: &str, plugin: &str) -> bool {

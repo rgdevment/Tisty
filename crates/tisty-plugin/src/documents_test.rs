@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 use tisty_core::api::documents::kinds::{self, Declaration};
+use tisty_core::api::documents::policy::{Indices as Counted, Word};
 
 use super::*;
 use crate::manifest;
@@ -65,9 +66,9 @@ fn a_manifest_without_documents_declares_none() {
 }
 
 #[test]
-fn what_is_accepted_serializes_back_to_the_cores_declaration_unchanged() {
+fn what_is_accepted_reads_as_the_cores_declaration_and_its_policy_as_the_persons_own_word() {
     let policy = json!({"agents": "closed", "share": "never", "plugins": "own",
-        "indices": {"brain": true, "alike": false, "review": true, "forgotten": false},
+        "indices": ["brain", "review"],
         "notes": true});
     let none = json!({"mode": "none", "signed": false, "rewrite": "no", "attach": false});
     let cases = [
@@ -77,7 +78,18 @@ fn what_is_accepted_serializes_back_to_the_cores_declaration_unchanged() {
     ];
     for one in cases {
         let got = read_all(std::slice::from_ref(&one)).unwrap();
-        let ours = serde_json::to_value(&got[0]).unwrap();
+        let mut ours = serde_json::to_value(&got[0]).unwrap();
+        // Indices go by name, as in the log, so the proposal is read as a `doc.policy` is.
+        let word = Word::from(ours["policy"].take());
+        if one.get("policy").is_some() {
+            let counted = Counted {
+                brain: true,
+                review: true,
+                ..Counted::NONE
+            };
+            assert_eq!(word.0.indices, Some(counted));
+        }
+        ours["policy"] = serde_json::to_value(word.0).unwrap();
         let theirs: Declaration = serde_json::from_value(ours.clone()).unwrap();
         let mut back = serde_json::to_value(theirs).unwrap();
 
@@ -89,7 +101,8 @@ fn what_is_accepted_serializes_back_to_the_cores_declaration_unchanged() {
 #[test]
 fn tisty_s_own_types_are_known_in_shape_and_refused_for_what_they_say() {
     for own in kinds::built_in() {
-        let json = serde_json::to_value(own).unwrap();
+        let mut json = serde_json::to_value(own).unwrap();
+        json["policy"]["indices"] = json!([]);
 
         let said: Result<Vec<SaidDocument>, _> = serde_json::from_value(json!([json]));
         assert!(said.is_ok(), "{} is not recognised in shape", own.kind);
@@ -138,6 +151,14 @@ fn a_declaration_is_refused_for_each_thing_only_tisty_s_own_types_have() {
         (with(&[("/entries", json!({}))]), "by days or by entries"),
         (write("signed", json!(true)), "signs only"),
         (with(&[("/texts", json!({"makes": "x"}))]), "to word"),
+        (
+            with(&[("/policy", json!({"indices": ["brain", "calendar"]}))]),
+            "an index that is not",
+        ),
+        (
+            with(&[("/policy", json!({"indices": ["brain", "brain"]}))]),
+            "an index twice",
+        ),
     ];
     let none = |rewrite: &str, attach: bool| {
         with(&[(

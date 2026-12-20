@@ -116,5 +116,13 @@
   "pluginLinkedAsked": "Tisty te pregunta antes de llegar a cada uno, la primera vez que el complemento lo necesita.",
   "pluginsAway": "Oficiales que quitaste",
   "pluginRestore": "Volver a instalar",
-  "pluginRestored": "{{name}} se volvió a instalar."
+  "pluginRestored": "{{name}} se volvió a instalar.",
+  "pluginDocuments": "Tipos de documento que declara",
+  "pluginDocumentsWhy": "Son los documentos con esa marca en sus propiedades. Los límites son para los agentes: tú los escribes, mueves y borras como siempre.",
+  "pluginDocWrite": "Los agentes escriben en ellos como en cualquier otro.",
+  "pluginDocAdd": "Los agentes solo añaden, sin cambiar lo que ya dicen.",
+  "pluginDocNothing": "Los agentes no escriben nada en ellos.",
+  "pluginDocNoFiles": "No les adjuntan archivos.",
+  "pluginDocByYou": "Solo tú pones o quitas la marca.",
+  "pluginDocByPlugin": "Ningún agente pone ni quita la marca."
 }
