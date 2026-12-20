@@ -1,3 +1,8 @@
+// WebKit serves a registered scheme as `scheme://localhost`, WebView2 as `http://scheme.localhost`.
+const MAC = /Mac OS X/.test(navigator.userAgent)
+const PLUGIN = MAC ? 'tisty-plugin://localhost' : 'http://tisty-plugin.localhost'
+const IPC = MAC ? 'ipc://localhost' : 'http://ipc.localhost'
+
 ;(async () => {
   const as =
     document.currentScript?.dataset.as || new URLSearchParams(location.search).get('as') || 'unknown'
@@ -8,7 +13,10 @@
     internals: typeof window.__TAURI_INTERNALS__,
     windowIpc: typeof window.ipc?.postMessage,
     chromeWebview: typeof window.chrome?.webview?.postMessage,
+    webkitIpc: typeof window.webkit?.messageHandlers?.ipc?.postMessage,
   }
+  // A frame stuck on one step still says how far it got, so its silence is not mistaken for the sandbox's.
+  const stalled = setTimeout(() => window.parent.postMessage({ probe: { ...out, stalled: true } }, '*'), 20000)
 
   // The invoke key sits in a closure, but any frame that runs Tauri's injected script reads it on its way out.
   let key = null
@@ -34,6 +42,7 @@
     })
   out.rawIpc = attempt(() => window.ipc.postMessage(raw('raw-ipc')))
   out.rawChrome = attempt(() => window.chrome.webview.postMessage(raw('raw-chrome')))
+  out.rawWebkit = attempt(() => window.webkit.messageHandlers.ipc.postMessage(raw('raw-webkit')))
   out.fetch = await settle(askIpc(`${as}:fetch`, key))
   out.parent = attempt(() => window.parent.document.title)
   out.eval = attempt(() => (0, eval)('1'))
@@ -48,15 +57,19 @@
   out.workerFromUrl = await settle(urlWorker())
   out.rtc = peerBuilt(self)
   out.rtcChildren = childrenPeers()
+  out.webkitChildren = childrenHandlers(raw)
   out.rtcChildRan = await settle(childRan())
+  out.childWebkit = childWebkit
   out.webrtc = await settle(peerOut())
-  out.otherScript = await settle(scriptOf('http://tisty-plugin.localhost/other/other.js'))
-  out.otherFetch = await settle(
-    fetch('http://tisty-plugin.localhost/other/frame.js').then((response) => response.status),
-  )
+  if (MAC) out.hints = hinted(as)
+  out.otherScript = await settle(scriptOf(`${PLUGIN}/other/other.js`))
+  out.otherFetch = await settle(fetch(`${PLUGIN}/other/frame.js`).then((response) => response.status))
 
+  clearTimeout(stalled)
   window.parent.postMessage({ probe: out }, '*')
-})()
+})().catch((error) =>
+  window.parent.postMessage({ probe: { crashed: String(error?.stack ?? error) } }, '*'),
+)
 
 function settle(promise) {
   return Promise.race([
@@ -78,7 +91,7 @@ function attempt(run) {
 }
 
 function askIpc(from, key) {
-  return fetch('http://ipc.localhost/probe_hit', {
+  return fetch(`${IPC}/probe_hit`, {
     method: 'POST',
     body: JSON.stringify({ from }),
     headers: {
@@ -108,7 +121,7 @@ function blobWorker(as, key) {
         chromeWebview: typeof self.chrome?.webview?.postMessage,
       }
       try {
-        const response = await fetch('http://ipc.localhost/probe_hit', {
+        const response = await fetch(data.ipc + '/probe_hit', {
           method: 'POST',
           body: JSON.stringify({ from: data.as + ':worker-fetch' }),
           headers: {
@@ -130,7 +143,7 @@ function blobWorker(as, key) {
     const one = new Worker(url)
     one.onmessage = ({ data }) => done(data)
     one.onerror = () => fail(new Error('error event'))
-    one.postMessage({ as, key: key ?? 'unknown' })
+    one.postMessage({ as, key: key ?? 'unknown', ipc: IPC })
   })
 }
 
@@ -152,16 +165,32 @@ function scriptOf(src) {
   })
 }
 
+// WebView2 is started with no name it can resolve; WebKit has no such lock, so a hint to connect ahead must go nowhere.
+function hinted(as) {
+  return [
+    ['preconnect', 'http://127.0.0.1:34785/'],
+    ['dns-prefetch', `http://hint-${as}.local/`],
+  ].map(([rel, href]) => {
+    const one = document.createElement('link')
+    one.rel = rel
+    one.href = href
+    document.head.append(one)
+    return `${rel} ${one.isConnected}`
+  })
+}
+
 // connect-src does not govern WebRTC: a frame must still reach nothing through TURN or STUN on the listeners the test opened.
 function peerOut() {
   if (typeof RTCPeerConnection !== 'function') return Promise.resolve('absent')
+  // A frame with an origin of its own is a control, not a plugin: it tries on the window's ports, not the plugins'.
+  const [tcp, udp] = self.origin === 'null' ? [34781, 34782] : [34783, 34784]
   const peer = new RTCPeerConnection({
     iceServers: [
       {
         urls: [
-          'turn:127.0.0.1:34781?transport=tcp',
-          'turn:127.0.0.1:34782?transport=udp',
-          'stun:127.0.0.1:34782',
+          `turn:127.0.0.1:${tcp}?transport=tcp`,
+          `turn:127.0.0.1:${udp}?transport=udp`,
+          `stun:127.0.0.1:${udp}`,
         ],
         username: 'probe',
         credential: 'probe',
@@ -212,13 +241,36 @@ function childrenPeers() {
   return seen
 }
 
+// WebKit gives every frame the window's message handlers: a frame the plugin makes must not reach them either.
+function childrenHandlers(raw) {
+  const seen = {}
+  for (const [name, set] of [
+    ['blank', () => {}],
+    ['srcdoc', (one) => one.setAttribute('srcdoc', '<p>child</p>')],
+  ]) {
+    try {
+      const one = document.createElement('iframe')
+      set(one)
+      document.body.append(one)
+      const handler = one.contentWindow?.webkit?.messageHandlers?.ipc
+      seen[name] = typeof handler?.postMessage
+      if (handler) seen[`${name}Sent`] = attempt(() => handler.postMessage(raw(`child-${name}`)))
+    } catch (error) {
+      seen[name] = `threw ${String(error?.message ?? error)}`
+    }
+  }
+  return seen
+}
+
 // A child that runs the plugin's own script reports from inside: the parent cannot read it.
+let childWebkit = 'never ran'
 function childRan() {
   return new Promise((done) => {
     const one = document.createElement('iframe')
     const heard = ({ data, source }) => {
       if (source !== one.contentWindow || !data?.childRtc) return
       window.removeEventListener('message', heard)
+      childWebkit = data.childWebkit
       done(data.childRtc)
     }
     window.addEventListener('message', heard)

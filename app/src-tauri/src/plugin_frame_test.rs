@@ -3,7 +3,7 @@ use super::*;
 fn ask(method: Method, path: &str) -> Request<Vec<u8>> {
     Request::builder()
         .method(method)
-        .uri(format!("{ORIGIN}{path}"))
+        .uri(format!("{}{path}", origin()))
         .body(Vec::new())
         .unwrap()
 }
@@ -202,7 +202,7 @@ fn a_plugin_cannot_read_the_package_of_another_plugin() {
 #[test]
 fn the_policy_of_a_plugin_names_only_its_own_path_and_no_loose_source() {
     let mine = policy("demo");
-    let own = format!("{ORIGIN}/demo/");
+    let own = format!("{}/demo/", origin());
     assert!(mine.contains(&own));
     assert!(!mine.contains("/other/"));
     assert!(!policy("other").contains("/demo/"));

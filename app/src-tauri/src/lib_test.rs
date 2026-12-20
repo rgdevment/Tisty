@@ -685,6 +685,8 @@ fn nothing_else_in_the_project_is_allowed_to_be_unsafe() {
     allowed.sort();
 
     let audited = [
+        "src-tauri/src/platform/macos/frame_guard.rs",
+        "src-tauri/src/platform/macos/frame_guard_test.rs",
         "src-tauri/src/platform/macos/notices.rs",
         "src-tauri/src/platform/macos/pasting.rs",
         "src-tauri/src/platform/macos/pdf.rs",

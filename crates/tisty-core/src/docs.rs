@@ -33,8 +33,8 @@ pub use text::{
     outlined, section_lines, sections_titled, settled, spelled, tags_on_their_line, titled,
 };
 pub use writing::{
-    Change, Rewrite, amend, amend_unkept, append, edit, rewrite, rewrite_for_good, write, write_by,
-    write_over,
+    Change, Rewrite, amend, amend_unkept, append, appended, edit, rewrite, rewrite_for_good, write,
+    write_by, write_over,
 };
 
 const EXTENSION: &str = "md";

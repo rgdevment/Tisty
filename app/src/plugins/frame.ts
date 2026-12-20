@@ -1,10 +1,11 @@
+import { platform } from "tisty-platform";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 
-export const PLUGIN_ORIGIN = "http://tisty-plugin.localhost";
+export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
 
 const ID = /^[a-z](?:[a-z0-9]|-(?!-))*[a-z0-9]$/;
 const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;

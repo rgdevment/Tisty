@@ -66,6 +66,11 @@ pub fn hands(
         .iter()
         .filter(|one| assistants.contains(&one.device) && one.entity_id().is_some())
         .filter(|one| !matches!(one.op, Op::DocGist { .. }))
+        .filter(|one| {
+            !one.via
+                .as_deref()
+                .is_some_and(tisty_core::api::mcp::agent::from_a_plugin)
+        })
     {
         let key = event.via.as_deref().map(|via| {
             tisty_core::api::mcp::agent::client_id(via)

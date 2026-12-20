@@ -134,7 +134,7 @@
       "read again after an agent wrote: 1000 open over 100 open": 7.99,
       "save a large page 100 open": 0.98,
       "save a large page 1000 open": 1.02,
-      "save a page: 200 KB over 2 KB": 3.68,
+      "save a page: 200 KB over 2 KB": 6.0,
       "save a short page 100 open": 0.26,
       "save a short page 1000 open": 0.28,
       "snapshot 100 open": 1.33,

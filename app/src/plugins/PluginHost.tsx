@@ -10,6 +10,7 @@ import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from
 import { asksTargets } from "./linkedAsking";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
+import PluginWrote from "./PluginWrote";
 import { useThemeChosen, wearTheme } from "./theming";
 
 interface Props {
@@ -130,6 +131,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
   return (
     <>
       <div ref={keep} hidden aria-hidden="true" />
+      <PluginWrote onOpen={(asked) => opened.current?.(asked)} />
       <PluginAsking />
     </>
   );
