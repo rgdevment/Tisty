@@ -117,13 +117,22 @@ impl Ways {
     }
 }
 
+// A document a plugin holds: the plugin, its own name for the share, and the link it gave.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sent {
+    pub way: Way,
+    pub share: String,
+    pub link: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chosen {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     usual: Option<Way>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    docs: BTreeMap<String, Way>,
+    docs: BTreeMap<String, Sent>,
 }
 
 impl Chosen {
@@ -145,17 +154,23 @@ impl Chosen {
     }
 
     pub fn way_for(&self, file: &str) -> Way {
-        self.docs.get(file).cloned().unwrap_or_else(|| self.usual())
+        self.held(file)
+            .map_or_else(|| self.usual(), |sent| sent.way.clone())
+    }
+
+    pub fn held(&self, file: &str) -> Option<&Sent> {
+        self.docs.get(file)
     }
 
     pub fn choose(&mut self, way: Way) {
         self.usual = (way != Way::Folio).then_some(way);
     }
 
-    pub fn sent(&mut self, file: &str, way: Way) {
-        match way {
+    // Folio keeps its own shelf, so what goes through it is never written here.
+    pub fn sent(&mut self, file: &str, sent: Sent) {
+        match sent.way {
             Way::Folio => self.docs.remove(file),
-            plugin => self.docs.insert(file.to_owned(), plugin),
+            Way::Plugin(_) => self.docs.insert(file.to_owned(), sent),
         };
     }
 

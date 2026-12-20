@@ -32,6 +32,9 @@ vi.mock("../plugins/frame", async (original) => {
 
 import { runCommand, setOpen } from "../plugins/host";
 import PluginHost from "../plugins/PluginHost";
+import { providerOf } from "../plugins/providing";
+
+const NONE = { commands: [], views: [], bars: [], blocks: [] };
 
 const one: OpenPlugin = {
   id: "with-commands",
@@ -55,6 +58,18 @@ afterEach(() => {
 });
 
 const open = () => wirings.get("with-commands")?.methods["ui.open"];
+
+describe("PluginHost sharing", () => {
+  it("runs a plugin that shares out of sight, so it can be asked, and lets it go with the host", async () => {
+    const sender = { ...one, id: "sender-plugin", contributes: NONE, granted: ["share.provider"] };
+    const idle = { ...one, id: "idle-plugin", contributes: NONE, granted: [] };
+    render(<PluginHost load={() => Promise.resolve([sender, idle])} />);
+    await waitFor(() => expect(providerOf("sender-plugin")).toBeDefined());
+    expect(providerOf("idle-plugin")).toBeUndefined();
+    cleanup();
+    expect(providerOf("sender-plugin")).toBeUndefined();
+  });
+});
 
 describe("PluginHost ui.open", () => {
   it("honours it only while a command of that plugin runs", async () => {

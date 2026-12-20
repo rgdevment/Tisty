@@ -6,6 +6,10 @@ import { useSharedRow } from "../ui/sharedRow";
 const invoked = vi.hoisted(() => vi.fn());
 const copying = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invoked }));
+vi.mock("../featureFlags", async (original) => ({
+  ...(await original<typeof import("../featureFlags")>()),
+  PLUGINS: true,
+}));
 vi.mock("../core", async (original) => ({
   ...(await original<typeof import("../core")>()),
   copied: copying,
@@ -74,6 +78,27 @@ describe("the Shared row", () => {
     const { result } = renderHook(() => useSharedRow(undefined));
 
     expect(result.current.panel).toBeNull();
+  });
+
+  it("names the plugin that holds it, with its link, and drops both once it lets go", async () => {
+    const link = "https://a.example.com/s1";
+    const ways = { plugins: [], usual: null, withFolio: false };
+    const byPlugin = { plugin: "sender-plugin", share: "s1", link };
+    const { hook, panel, pressed } = await held(null, {
+      doc_share_ways: { ...ways, held: byPlugin },
+    });
+    expect(hook.result.current.shared).toBe(true);
+    expect(panel().gist).toBe(fill("shareWayHeld", "sender-plugin"));
+    expect(panel().links?.map((one) => one.url)).toEqual([link]);
+    panel().links?.[0].onCopy?.();
+    expect(copying).toHaveBeenCalledWith(link);
+
+    await pressed("share");
+    expect(hook.result.current.asking).toBe(true);
+    answering({ doc_share_card: null, doc_share_ways: { ...ways, held: null } });
+    await act(async () => hook.result.current.onClosed());
+    expect(hook.result.current.shared).toBe(false);
+    expect(panel().gist).toBe(t("sharedNot"));
   });
 
   it("offers to share what is not shared yet", async () => {

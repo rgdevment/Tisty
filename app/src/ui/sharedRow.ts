@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Panel } from "tisty-editor/read";
+import { type HeldByPlugin, shareWays } from "../api/shareWays";
 import { copied } from "../core";
+import { PLUGINS } from "../featureFlags";
 import { fill, locale, t } from "../locales";
 import {
   type LanguageWord,
@@ -21,6 +23,7 @@ import {
   toldPlainly,
 } from "../sharing";
 import { tongueName } from "../tongues";
+import { pluginNamed } from "./ShareWay";
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
@@ -402,6 +405,20 @@ const leavingActs = (h: Hands): Act[] => {
   ];
 };
 
+const pluginSaid = ({ plugin, link }: HeldByPlugin) => ({
+  gist: fill("shareWayHeld", pluginNamed(plugin)),
+  said: [t("shareWayHeldWhy")],
+  links: [
+    {
+      key: "read",
+      label: t("shareLinkRead"),
+      url: link,
+      copy: t("shareCopy"),
+      onCopy: () => void copied(link).catch(() => {}),
+    },
+  ],
+});
+
 export const useSharedRow = (
   doc: string | undefined,
   onError?: (problem: unknown) => void,
@@ -414,6 +431,7 @@ export const useSharedRow = (
   cardNow.current = card;
   const docNow = useRef(doc);
   docNow.current = doc;
+  const [byPlugin, setByPlugin] = useState<HeldByPlugin | null>(null);
   const [accepted, setAccepted] = useState<string | undefined>(undefined);
   const [told, setTold] = useState<string | null>(null);
   const [status, setStatus] = useState<ShareStatus | null>(null);
@@ -446,6 +464,20 @@ export const useSharedRow = (
     },
     [doc, waitTill],
   );
+
+  const askPlugins = useCallback(() => {
+    if (!PLUGINS || !doc) return;
+    void shareWays(doc)
+      .then(({ held }) => {
+        if (docNow.current === doc) setByPlugin(held);
+      })
+      .catch(() => {});
+  }, [doc]);
+
+  useEffect(() => {
+    setByPlugin(null);
+    askPlugins();
+  }, [askPlugins]);
 
   useEffect(() => {
     let gone = false;
@@ -559,12 +591,13 @@ export const useSharedRow = (
         key: "shared",
         label: t("sharedLabel"),
         mark: t("sharedBeta"),
-        gist: t("sharedNot"),
-        said: told ? [told, t("sharedWhy")] : [t("sharedWhy")],
+        ...(byPlugin
+          ? pluginSaid(byPlugin)
+          : { gist: t("sharedNot"), said: told ? [told, t("sharedWhy")] : [t("sharedWhy")] }),
         acts: [
           {
             key: "share",
-            label: t("shareIt"),
+            label: t(byPlugin ? "shareWayManage" : "shareIt"),
             main: true,
             onPick: () =>
               void Promise.resolve(onKeep?.()).finally(() => {
@@ -606,11 +639,11 @@ export const useSharedRow = (
           ? renewingActs(hands)
           : [syncAct(hands), ...reviewActs(hands, setReviewing), ...rest],
     };
-  }, [doc, told, stopping, renewing, hands, onKeep]);
+  }, [doc, told, stopping, renewing, hands, byPlugin, onKeep]);
 
   return {
     panel,
-    shared: hands !== null,
+    shared: hands !== null || byPlugin !== null,
     asking,
     termsOnly,
     reviewing,
@@ -633,6 +666,7 @@ export const useSharedRow = (
     },
     onClosed: () => {
       setAsking(false);
+      askPlugins();
       if (doc)
         void shareCard(doc)
           .then(setCard)

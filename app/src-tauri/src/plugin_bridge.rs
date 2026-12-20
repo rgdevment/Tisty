@@ -131,6 +131,15 @@ impl Approved {
             .remove(id);
     }
 
+    pub fn records(&self) -> Vec<Installed> {
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect()
+    }
+
     pub fn record(&self, id: &str) -> Option<Installed> {
         self.open
             .read()

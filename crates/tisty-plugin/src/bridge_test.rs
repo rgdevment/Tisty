@@ -290,12 +290,11 @@ fn each_permission_has_one_place_only() {
 }
 
 #[test]
-fn events_and_guides_wait_no_longer() {
-    for id in ["events.hear", "mcp.guide"] {
+fn events_guides_and_sharing_wait_no_longer() {
+    for id in ["events.hear", "mcp.guide", "share.provider"] {
         assert!(ELSEWHERE.contains(&id), "{id}");
         assert!(!NOT_YET.contains(&id), "{id}");
     }
-    assert!(NOT_YET.contains(&"share.provider"));
 }
 
 #[test]

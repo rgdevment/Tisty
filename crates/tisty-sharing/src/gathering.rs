@@ -181,7 +181,7 @@ fn sown_by(desk: &Desk, kept: &Kept, root: Person) -> bool {
             .is_some_and(|device| desk.state.persons.answers_to(device).contains(&root))
 }
 
-fn sharable<'a>(
+pub(crate) fn sharable<'a>(
     desk: &Desk<'a>,
     id: DocId,
     shelf: &BTreeMap<String, Remembered>,
@@ -217,7 +217,7 @@ fn sharable<'a>(
 
 const LANGUAGES_AT_MOST: usize = 20;
 
-fn languages_of<'a>(state: &'a State, kept: &'a Kept) -> Vec<&'a Kept> {
+pub(crate) fn languages_of<'a>(state: &'a State, kept: &'a Kept) -> Vec<&'a Kept> {
     let group = state.tongues_of(kept.id);
     if group.iter().any(|one| one.id == kept.id) {
         group
@@ -241,7 +241,7 @@ fn language_said(one: &Kept) -> String {
         .unwrap_or_default()
 }
 
-fn unread(e: impl std::fmt::Display) -> Unshared {
+pub(crate) fn unread(e: impl std::fmt::Display) -> Unshared {
     Unshared::Unread(e.to_string())
 }
 
@@ -302,7 +302,7 @@ fn tags_of(body: &str) -> Option<Vec<String>> {
 }
 
 // Read off the words as they travel: a first line holds whatever its words point at, and only its words go in a title.
-fn title_of(travelling: &str) -> Option<String> {
+pub(crate) fn title_of(travelling: &str) -> Option<String> {
     let said = match tisty_markdown::front::title(travelling) {
         Some(said) => said,
         None => words_in(&drawn(&docs::titled(travelling))),
@@ -310,7 +310,7 @@ fn title_of(travelling: &str) -> Option<String> {
     clean::line(&said)
 }
 
-fn drawn(body: &str) -> String {
+pub(crate) fn drawn(body: &str) -> String {
     tisty_markdown::html(&tisty_markdown::read(body))
 }
 
