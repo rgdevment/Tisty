@@ -400,3 +400,38 @@ fn the_approved_manifest_is_none_when_the_package_is_missing() {
     let record = record_for("kanban-board", &files);
     assert!(approved_manifest(tmp.path(), &record).is_none());
 }
+
+fn install_as(cache: &Path, id: &str, provenance: Provenance) {
+    let files = files_of(id);
+    write_package(cache, id, &files);
+    let mut record = record_for(id, &files);
+    record.provenance = provenance;
+    write_record(cache, id, &record);
+}
+
+#[test]
+fn with_community_off_only_the_official_plugins_are_let_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "agentes", Provenance::Reviewed);
+    install_as(tmp.path(), "kanban-board", Provenance::Loose);
+    install_as(tmp.path(), "listed-board", Provenance::Listed);
+    let all = listed(tmp.path());
+    assert_eq!(all.len(), 3);
+    let off: Vec<String> = let_open(listed(tmp.path()), false)
+        .into_iter()
+        .map(|(record, _)| record.id)
+        .collect();
+    assert_eq!(off, vec!["agentes".to_owned()]);
+    let on: Vec<String> = let_open(all, true)
+        .into_iter()
+        .map(|(record, _)| record.id)
+        .collect();
+    assert_eq!(
+        on,
+        vec![
+            "agentes".to_owned(),
+            "kanban-board".to_owned(),
+            "listed-board".to_owned()
+        ]
+    );
+}

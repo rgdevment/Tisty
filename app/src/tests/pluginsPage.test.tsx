@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Listed, Looked, Row } from "../api/pluginKeeping";
 import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
+import { held } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
 import { asksSure } from "../sure";
 import Plugins from "../ui/Plugins";
@@ -16,6 +17,8 @@ const ipc = vi.hoisted(() => ({
   folder: null as string | null,
   places: { lists: [], folders: [] } as unknown,
   away: [] as unknown,
+  stopped: [] as string[],
+  open: null as unknown,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -25,6 +28,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
     if (cmd === "plugins_away") return Promise.resolve(ipc.away);
     if (cmd === "plugin_look") return Promise.resolve(ipc.looked);
+    if (cmd === "plugins_community") return Promise.resolve(ipc.stopped);
+    if (cmd === "plugins_open") return Promise.resolve(ipc.open);
     return Promise.resolve(null);
   },
 }));
@@ -92,6 +97,8 @@ beforeEach(() => {
   ipc.folder = null;
   ipc.places = { lists: [], folders: [] };
   ipc.away = [];
+  ipc.stopped = [];
+  ipc.open = null;
   sure = [];
   yes = true;
   asksSure((said) => {
@@ -168,6 +175,38 @@ describe("Settings > Plugins", () => {
 
     await waitFor(() => expect(called("plugins_community")).toHaveLength(1));
     expect(called("plugins_community")[0].args).toEqual({ on: false });
+  });
+
+  it("stops the community plugins the moment the switch turns them off", async () => {
+    const contributes = { commands: [], views: [], bars: [], blocks: [] };
+    const opened = (id: string): OpenPlugin => ({ id, name: id, granted: [], contributes });
+    setOpen([opened("acme.tidy"), opened("tisty.mood")]);
+    ipc.stopped = ["acme.tidy"];
+    const stop = vi.fn();
+    const other = vi.fn();
+    const release = held("acme.tidy", stop);
+    const releaseOther = held("tisty.mood", other);
+    await mount(listing([row()], true));
+
+    await userEvent.click(screen.getByRole("switch", { name: t("pluginsCommunity") }));
+
+    await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+    expect(openPlugins().map((one) => one.id)).toEqual(["tisty.mood"]);
+    expect(other).not.toHaveBeenCalled();
+    expect(called("plugins_open")).toHaveLength(0);
+    release();
+    releaseOther();
+  });
+
+  it("opens the installed plugins again when the switch turns them on", async () => {
+    const contributes = { commands: [], views: [], bars: [], blocks: [] };
+    ipc.open = [{ id: "acme.tidy", name: "acme.tidy", granted: [], contributes }];
+    await mount(listing([row()], false));
+
+    await userEvent.click(screen.getByRole("switch", { name: t("pluginsCommunity") }));
+
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
+    expect(openPlugins().map((one) => one.id)).toEqual(PLUGINS ? ["acme.tidy"] : []);
   });
 
   it("asks before removing and removes on yes", async () => {

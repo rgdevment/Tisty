@@ -18,7 +18,7 @@
   "pluginFailed": "Failed",
   "pluginFailedWhy": "Tisty failed to start while loading it, so it started without it.",
   "pluginRemove": "Remove",
-  "pluginRemoveSure": "Remove {{name}}? Its files and its permissions are deleted. Your tasks and documents stay as they are.",
+  "pluginRemoveSure": "Remove {{name}}? Its files, its permissions and everything it saved are deleted. Your tasks and documents stay as they are.",
   "pluginRemoved": "{{name}} was removed.",
   "pluginGranted": "Permissions given",
   "pluginOffered": "You can also give it",
