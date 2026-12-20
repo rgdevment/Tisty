@@ -8,7 +8,7 @@ use tisty_core::api::mcp::agent::secret_in;
 use tisty_platform::{Current, Facts, Folders};
 use tisty_plugin::targets::{self, Bases, Case};
 
-use crate::plugin_bridge::Refused;
+use super::Refused;
 
 const DEEPEST: usize = 8;
 const MOST_FILES: usize = 2_000;
@@ -52,7 +52,7 @@ fn is_link(at: &Path) -> bool {
 
 // The one rule on links every linked method keeps: none is followed from the base down to the file.
 // The home folder may itself be a link; a folder a variable names is an app's own, so it may not.
-fn linked_on_the_way(root: &Path, at: &Path, bases: &Bases<'_>) -> bool {
+pub fn linked_on_the_way(root: &Path, at: &Path, bases: &Bases<'_>) -> bool {
     let home = bases.home == Some(root);
     !at.starts_with(root)
         || at
