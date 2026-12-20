@@ -784,6 +784,7 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
 fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = paths.cache();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
+    crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
     // An official the installer carries would come back at the next start unless its removal is kept.
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
@@ -847,13 +848,8 @@ pub fn plugin_grant(
         }
         record
     };
-    std::fs::write(
-        records_at(&cache).join(format!("{}.json", changed.id)),
-        serde_json::to_vec_pretty(&changed).map_err(|_| Refusal::of("unwritable"))?,
-    )
-    .map_err(|_| Refusal::of("unwritable"))?;
     // What the person turns on or off holds for the very next call, not only once the plugins open again.
-    approved.renew(changed);
+    approved.renew(recorded(&cache, changed)?);
     Ok(())
 }
 

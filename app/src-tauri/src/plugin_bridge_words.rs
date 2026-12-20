@@ -1,0 +1,125 @@
+use std::cell::OnceCell;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
+use tisty_core::api::mcp::agent::secret_in;
+use tisty_core::api::syncing::agents::{self, Ledger};
+use tisty_core::model::{DocId, Kept};
+use tisty_core::{Paths, State};
+use tisty_markdown::front;
+use tisty_plugin::record::Installed;
+
+use super::{Refused, doc_reached};
+use crate::answers::agents_gate::gated_on;
+use crate::wiring::agents::{Homes, Placed, targets};
+use crate::{Session, held};
+
+/// The bytes a document becomes in a file outside Tisty. Tisty works them out: a plugin names the document alone.
+pub struct Words<'a> {
+    session: &'a Mutex<Session>,
+    record: &'a Installed,
+    here: OnceCell<(Arc<State>, Paths)>,
+    placed: OnceCell<Vec<Placed>>,
+}
+
+impl<'a> Words<'a> {
+    pub fn of(session: &'a Mutex<Session>, record: &'a Installed) -> Self {
+        Self {
+            session,
+            record,
+            here: OnceCell::new(),
+            placed: OnceCell::new(),
+        }
+    }
+
+    pub fn record(&self) -> &Installed {
+        self.record
+    }
+
+    // Taken only when a call needs a document, so no other keeps the state's snapshot alive.
+    fn here(&self) -> &(Arc<State>, Paths) {
+        self.here.get_or_init(|| {
+            let now = held(self.session);
+            (Arc::clone(&now.state), now.paths.clone())
+        })
+    }
+
+    pub fn paths(&self) -> &Paths {
+        &self.here().1
+    }
+
+    fn kept(&self, doc: &str) -> Result<&Kept, Refused> {
+        let id: DocId = doc.parse().map_err(|_| Refused::Invalid)?;
+        let state = &self.here().0;
+        state
+            .papers()
+            .find(|kept| kept.id == id)
+            .filter(|kept| doc_reached(state, self.record, kept))
+            .ok_or(Refused::Denied)
+    }
+
+    pub fn title(&self, doc: &str) -> Option<String> {
+        self.kept(doc).ok()?.title.clone()
+    }
+
+    pub fn wanted(&self, doc: &str, at: &Path) -> Result<Vec<u8>, Refused> {
+        let kept = self.kept(doc)?;
+        let body = docs::read(&self.paths().docs(), &kept.file).map_err(|_| Refused::Missing)?;
+        let bytes = match says_agent(&body) {
+            true => self.agents_own(&kept.file, at)?,
+            false => docs::settled(&body).into_bytes(),
+        };
+        if bytes.len() as u64 > BODY_AT_MOST {
+            return Err(Refused::TooBig);
+        }
+        if String::from_utf8_lossy(&bytes).trim().is_empty() {
+            return Err(Refused::Unfit);
+        }
+        match secret_in(&bytes) {
+            Some(_) => Err(Refused::Denied),
+            None => Ok(bytes),
+        }
+    }
+
+    // A document of Agents goes only where its own card says, with the words a person approved: the gate of
+    // Agents decides both, here as in its own rounds.
+    fn agents_own(&self, file: &str, at: &Path) -> Result<Vec<u8>, Refused> {
+        let placed = self.placed.get_or_init(|| self.places());
+        let one = placed
+            .iter()
+            .find(|one| agents::same_file(&one.target.at, at) && one.files == [file])
+            .filter(|one| !one.target.held())
+            .ok_or(Refused::Unfit)?;
+        let memory = |piece: &agents::Admitted| piece.card().kind == agents::Kind::Memory;
+        if one.target.pieces.iter().any(memory) {
+            return Err(Refused::Unfit);
+        }
+        agents::wanted(&one.target).map_err(|_| Refused::Unfit)
+    }
+
+    fn places(&self) -> Vec<Placed> {
+        let Some(homes) = Homes::here() else {
+            return Vec::new();
+        };
+        let me = held(self.session).store.device().clone();
+        let (state, paths) = self.here();
+        let here = tisty_core::machine::here().unwrap_or_default();
+        let ledger = Ledger::open(paths.data(), &here);
+        targets(&homes, &gated_on((state, paths, &me), &ledger), &ledger)
+    }
+}
+
+// The key alone is enough, also in a block too large to read as properties: one whose card does not read stays with
+// Agents, which then places it nowhere.
+fn says_agent(body: &str) -> bool {
+    let named = |key: &str| key.trim().eq_ignore_ascii_case(front::AGENT);
+    let in_block = front::span(body).is_some_and(|at| {
+        body[at]
+            .lines()
+            .filter(|line| !line.starts_with([' ', '\t']))
+            .filter_map(|line| line.split_once(':'))
+            .any(|(key, _)| named(key.trim_matches(['"', '\''])))
+    });
+    in_block || front::fields(body).iter().any(|one| named(&one.key))
+}

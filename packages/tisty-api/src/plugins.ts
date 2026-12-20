@@ -1,7 +1,8 @@
 // Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
 // too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
 // no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
-// Tisty not approved, not there, or over what is read; timeout and stopped: the call ended unanswered.
+// Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
+// meanwhile; timeout and stopped: the call ended unanswered.
 export type Refusal =
   | "unknown"
   | "denied"
@@ -14,7 +15,9 @@ export type Refusal =
   | "stopped"
   | "unapproved"
   | "missing"
-  | "too-big";
+  | "too-big"
+  | "unfit"
+  | "changed";
 
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface Body {

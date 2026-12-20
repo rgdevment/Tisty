@@ -25,6 +25,10 @@ export const pluginCancel = (id: string, call: string): Promise<void> =>
 export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Promise<void> =>
   invoke("plugin_linked_approve", { id, patterns });
 
+// The yes to the proposal that ticket showed: Rust judges it all again and writes nothing else.
+export const pluginLinkedYes = (id: string, ticket: string): Promise<void> =>
+  invoke("plugin_linked_yes", { id, ticket });
+
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {
   readonly pattern: string;
