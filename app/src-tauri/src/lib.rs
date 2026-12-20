@@ -976,6 +976,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_grant,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_linked_approve,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_places,
