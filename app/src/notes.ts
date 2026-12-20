@@ -1,5 +1,7 @@
 import { IDEA_HUES, ideaParts, ideaStamp } from "tisty-editor/read";
 
+export { IDEA_AT_MOST } from "./api/documents";
+
 export interface Note {
   heading: string;
   text: string;
@@ -13,8 +15,6 @@ export interface Board {
 const OPENER = /^\s*>\s*\[!idea\](.*)$/i;
 const FENCE = /^[>\s]*(```|~~~)/;
 const QUOTED = /^\s*>/;
-
-export const IDEA_AT_MOST = 140;
 
 export const COLOURS = IDEA_HUES;
 

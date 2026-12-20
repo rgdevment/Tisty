@@ -128,6 +128,10 @@ const UNSET = 3;
 const STEP = 10;
 const FEWEST = 4;
 
+// How often the keys held for the next cell look whether it is still on its way, and how many looks they wait for it.
+const AHEAD_LOOK_MS = 3000;
+const AHEAD_LOOKS = 10;
+
 const unlanded = (then: Place, edits: readonly TableEdit[]): Place | null => {
   if (edits.some((one) => one.kind === "rowAdd")) return null;
   const move = edits.find((one) => one.kind === "rowMove");
@@ -155,6 +159,8 @@ export const useTables = (
   const saving = useRef(0);
   const idle = useRef<(() => void)[]>([]);
   const settling = useRef<(() => void)[]>([]);
+  // How many cells asked for are still reading their words.
+  const opening = useRef(0);
   const keysOwed = useRef(false);
   const saved = () => {
     saving.current -= 1;
@@ -406,7 +412,7 @@ export const useTables = (
     const page = said.current.page();
     const at = page && tablePlace(page, place.nth);
     if (!page || !at || !fresh()) return;
-    if (how !== "blur") awaited(page);
+    if (how !== "blur") awaited(page, place.nth);
     if (row < 0) {
       onward(place, changed ? words(now) : [], how);
       return;
@@ -429,13 +435,18 @@ export const useTables = (
       .finally(saved);
   };
 
-  const awaited = (page: Document) => {
+  // A change still saved, a page not drawn yet or a cell still read: whatever the keys held are waiting for.
+  const onItsWay = () =>
+    saving.current > 0 || opening.current > 0 || (pending.current !== null && !fresh());
+
+  const awaited = (page: Document, nth: number) => {
     if (ahead.current) return;
     const held = { said: leftover.current, stop: () => {}, seat: said.current.seat() };
     leftover.current = "";
     const caught = (event: KeyboardEvent) => {
       if ((event.target as Element | null)?.closest?.(".table-input")) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (said.current.seat() !== held.seat) return held.stop();
       const moved =
         event.key === "Tab" ? (event.shiftKey ? "" : "\t") : event.key === "Enter" ? "\n" : null;
       if (moved === null && event.key.length !== 1) return;
@@ -443,13 +454,29 @@ export const useTables = (
       event.stopImmediatePropagation();
       held.said += moved ?? event.key;
     };
-    const gone = setTimeout(() => held.stop(), 3000);
+    // A press out of the table writes there, so the words held are handed back and no more keys are.
+    const pointed = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.(".table")) return;
+      if (said.current.seat() === held.seat) handedBack(nth);
+      else held.stop();
+    };
+    let looks = 0;
+    const looked = (): ReturnType<typeof setTimeout> =>
+      setTimeout(() => {
+        looks += 1;
+        if (onItsWay() && looks < AHEAD_LOOKS) looking = looked();
+        else if (said.current.seat() === held.seat) handedBack(nth);
+        else held.stop();
+      }, AHEAD_LOOK_MS);
+    let looking = looked();
     held.stop = () => {
-      clearTimeout(gone);
+      clearTimeout(looking);
       page.removeEventListener("keydown", caught, true);
+      page.removeEventListener("mousedown", pointed, true);
       if (ahead.current === held) ahead.current = null;
     };
     page.addEventListener("keydown", caught, true);
+    page.addEventListener("mousedown", pointed, true);
     ahead.current = held;
   };
 
@@ -457,7 +484,7 @@ export const useTables = (
     const page = said.current.page();
     const at = page && tablePlace(page, place.nth);
     if (!page || !at) return;
-    if (how !== "blur" && how !== "cancel") awaited(page);
+    if (how !== "blur" && how !== "cancel") awaited(page, place.nth);
     const { nth, row, column } = place;
     if ((how === "up" || how === "down") && row < 0) {
       ahead.current?.stop();
@@ -504,7 +531,11 @@ export const useTables = (
     }
     const type = cellOf(page, place.nth, -1, place.column)?.dataset.type ?? "";
     const here: Opened = { ...started(), at };
+    opening.current += 1;
     tableWritten(said.current.latest.current, at)
+      .finally(() => {
+        opening.current -= 1;
+      })
       .then((written) => {
         if (!here.still()) return letGo(here);
         const was =

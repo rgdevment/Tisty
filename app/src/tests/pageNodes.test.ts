@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { TISTY_MARKDOWN } from "../ui/clipboarding";
 import { codeSpanOf, codeWords } from "../ui/pageBegun";
-import { besideBox, brokenBy, codeAt, codeBeside, letterAhead, opened } from "../ui/pageNodes";
+import {
+  besideBox,
+  brokenBy,
+  caretLaidOn,
+  codeAt,
+  codeBeside,
+  letterAhead,
+  opened,
+} from "../ui/pageNodes";
 import { writtenOn } from "../ui/pageWriting";
 
 const PAGE =
@@ -595,5 +603,20 @@ describe("the words of inline code, edges", () => {
 
   it("writes no words as nothing that is not code", () => {
     expect(codeWords(codeSpanOf(""))).toBeNull();
+  });
+});
+
+describe("a caret laid on a line", () => {
+  it("shows the top block of an empty line, whatever holds it", () => {
+    document.body.innerHTML =
+      '<article class="page"><ul data-at="0-6"><li data-at="0-6"><p data-at="2-2"></p></li></ul></article>';
+    caretLaidOn(document, document.querySelector("li p") as Node, 0);
+    expect((document.querySelector("ul") as HTMLElement).style.contentVisibility).toBe("visible");
+  });
+
+  it("leaves the block of a line with words as it was", () => {
+    document.body.innerHTML = '<article class="page"><p data-at="0-4">Uno.</p></article>';
+    caretLaidOn(document, document.querySelector("p") as Node, 0);
+    expect((document.querySelector("p") as HTMLElement).style.contentVisibility).toBe("");
   });
 });

@@ -625,6 +625,34 @@ fn a_ready_record_is_opened_and_closing_removes_it() {
 }
 
 #[test]
+fn renewing_replaces_the_record_of_a_plugin_that_is_open() {
+    let approved = Approved::default();
+    assert!(approved.open(everything()));
+    let mut fresh = everything();
+    fresh.linked = vec!["{home}/.claude/skills/**".to_owned()];
+    approved.renew(fresh.clone());
+    assert_eq!(approved.record("kanban-board"), Some(fresh));
+}
+
+#[test]
+fn renewing_does_not_open_a_plugin_that_is_not_open() {
+    let approved = Approved::default();
+    approved.renew(everything());
+    assert!(approved.record("kanban-board").is_none());
+}
+
+#[test]
+fn renewing_ignores_a_record_that_is_not_ready() {
+    let approved = Approved::default();
+    assert!(approved.open(everything()));
+    let mut stale = everything();
+    stale.api = "2.0.0".to_owned();
+    stale.linked = vec!["{home}/.claude/skills/**".to_owned()];
+    approved.renew(stale);
+    assert_eq!(approved.record("kanban-board"), Some(everything()));
+}
+
+#[test]
 fn keep_holds_only_what_it_was_last_given_and_ready() {
     let approved = Approved::default();
     let mut other = everything();
@@ -1738,5 +1766,142 @@ fn wsl_list_granted_above_the_ceiling_is_denied() {
     ));
 }
 
+fn linked_holder(provenance: Provenance, approved: &[&str]) -> Installed {
+    let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
+    record.provenance = provenance;
+    record.linked = approved.iter().map(|one| (*one).to_owned()).collect();
+    record
+}
+
+#[test]
+fn linked_methods_without_the_grant_are_denied() {
+    let state = State::default();
+    for method in [Method::LinkedList, Method::LinkedRead] {
+        assert!(matches!(
+            plan(&state, &everything(), method, &json!({"path": "a"})),
+            Err(Refused::Denied)
+        ));
+    }
+}
+
+#[test]
+fn linked_methods_granted_above_the_ceiling_are_denied() {
+    let state = State::default();
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        let record = linked_holder(provenance, &["{home}/a/**"]);
+        for method in [Method::LinkedList, Method::LinkedRead] {
+            assert!(matches!(
+                plan(&state, &record, method, &json!({"path": "a"})),
+                Err(Refused::Denied)
+            ));
+        }
+    }
+}
+
+#[test]
+fn linked_methods_with_the_grant_and_a_reviewed_plugin_are_planned() {
+    let state = State::default();
+    for provenance in [Provenance::Reviewed, Provenance::ReviewedToChangeTisty] {
+        let record = linked_holder(provenance, &["{home}/a/**"]);
+        assert!(matches!(
+            plan(&state, &record, Method::LinkedList, &json!({})),
+            Ok(Planned::LinkedList(approved)) if approved == ["{home}/a/**"]
+        ));
+        assert!(matches!(
+            plan(&state, &record, Method::LinkedRead, &json!({"path": "x.md"})),
+            Ok(Planned::LinkedRead(approved, path)) if approved == ["{home}/a/**"] && path == "x.md"
+        ));
+    }
+}
+
+#[test]
+fn linked_read_without_a_path_is_invalid() {
+    let state = State::default();
+    let record = linked_holder(Provenance::Reviewed, &["{home}/a/**"]);
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedRead, &json!({})),
+        Err(Refused::Invalid)
+    ));
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedRead, &json!({"path": 3})),
+        Err(Refused::Invalid)
+    ));
+}
+
+#[test]
+fn linked_list_with_nothing_approved_brings_no_files() {
+    let state = State::default();
+    let record = linked_holder(Provenance::Reviewed, &[]);
+    assert_eq!(
+        ask(
+            &state,
+            Path::new("."),
+            &record,
+            Method::LinkedList,
+            json!({})
+        )
+        .unwrap(),
+        json!({"files": [], "crowded": false})
+    );
+}
+
 #[path = "plugin_cancel_test.rs"]
 mod cancelling;
+
+fn told_after_the_cut(state: &mut State, kind: &str, word: Value) {
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        tisty_core::api::documents::policy::POLICY_FROM + jiff::SignedDuration::from_hours(1),
+        Op::DocPolicy(tisty_core::api::documents::policy::Declared {
+            kind: kind.into(),
+            d: tisty_core::api::documents::policy::Word::from(word),
+        }),
+    ));
+}
+
+// The person's word on plugins rules the bridge: Ideas hidden from them leaves every listing, read and sight.
+#[test]
+fn ideas_the_policy_hides_from_plugins_is_out_of_every_reach() {
+    let tmp = room();
+    let mut state = State::default();
+    let ordinary = doc(&mut state, tmp.path(), "plain", None);
+    let sheet = ideas_sheet(&mut state, tmp.path());
+    told_after_the_cut(&mut state, "ideas", json!({ "plugins": "hidden" }));
+
+    let listed = ask(
+        &state,
+        tmp.path(),
+        &everything(),
+        Method::DocsList,
+        json!({}),
+    )
+    .unwrap();
+    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(
+        ask(
+            &state,
+            tmp.path(),
+            &everything(),
+            Method::DocsRead,
+            json!({"id": sheet.to_string()})
+        ),
+        Err(Refused::Denied)
+    );
+    assert!(!sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}
+
+// Before its cut a word on a policy decides nothing, so Ideas stays where a broad reach finds it.
+#[test]
+fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
+    let tmp = room();
+    let mut state = State::default();
+    let sheet = ideas_sheet(&mut state, tmp.path());
+    apply(
+        &mut state,
+        Op::DocPolicy(tisty_core::api::documents::policy::Declared {
+            kind: "ideas".into(),
+            d: tisty_core::api::documents::policy::Word::from(json!({ "plugins": "hidden" })),
+        }),
+    );
+    assert!(sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}

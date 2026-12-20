@@ -6,7 +6,13 @@ export const PLUGINS = {
   brainsty: /^(ui\/brainsty\/|ui\/(Brainsty|BrainstyView|SideBrainsty)\.tsx$|ui\/brainstyLoaded\.ts$|brainsty\.ts$)/,
   agents:
     /^(ui\/)?(Agent|Agents|agent|agents|useAgent|Hook|Hooks|hook|Skill|Skills|skill|UserHooks|userHooks|BringHooks|NewHookAsk|HomeSkills|TistySkills|DistroAgents|WelcomeAgents|knownAgents)[A-Za-z]*\.tsx?$/,
+  diagrams: /^(diagrams\.ts$|drawing\.ts$|ui\/drawing\/|ui\/(DiagramFinder|DiagramMaking)\.tsx$)/,
+  ideas: /^(brainstorm\.ts$|notes\.ts$|ui\/(Notes|FileIdea|IdeaMark)\.tsx$)/,
+  diary: /^(diary\.ts$|ui\/(DiaryComposer|DiaryHead|DiaryView)\.tsx$|ui\/(diaryLoaded|diaryPaging)\.ts$)/,
 };
+
+// What each plugin keeps in a package of its own: its files name it, and no one else does.
+export const PACKAGES = { "tisty-diagrams": "diagrams" };
 
 // The core opens a plugin only here, behind its flag in `officialPlugins.ts`.
 export const ENTRIES = new Set([
@@ -17,14 +23,24 @@ export const ENTRIES = new Set([
 ]);
 
 // A count only goes down: a file of a plugin that stops reaching past app/src/api/ lowers it here.
-const PAST_API = {};
+const PAST_API = {
+  "ui/FileIdea.tsx": 1,
+  "ui/IdeaMark.tsx": 1,
+  "ui/Notes.tsx": 1,
+  "ui/drawing/Diagramming.tsx": 4,
+  "ui/drawing/exporting.ts": 3,
+};
 
 // A count only goes down: a core file that stops leaning on a plugin's insides lowers it here.
 const INSIDE_A_PLUGIN = {
+  "Quick.tsx": 3,
+  "Viewing.tsx": 1,
   "agentsMending.ts": 1,
   "attention.ts": 1,
+  "desk.tsx": 2,
   "docMenus.ts": 1,
-  "ui/Docs.tsx": 5,
+  "making.ts": 1,
+  "ui/Docs.tsx": 10,
   "ui/Earlier.tsx": 1,
   "ui/EarlierCopies.tsx": 2,
   "ui/FileChoice.tsx": 3,
@@ -32,9 +48,12 @@ const INSIDE_A_PLUGIN = {
   "ui/FolderDropping.tsx": 1,
   "ui/Keeping.tsx": 1,
   "ui/KeepingPages.tsx": 1,
+  "ui/Layers.tsx": 1,
   "ui/MendAsk.tsx": 1,
   "ui/OriginalEntries.tsx": 2,
+  "ui/Picking.tsx": 2,
   "ui/RuleCopies.tsx": 2,
+  "ui/Sheet.tsx": 2,
   "ui/SideLibrary.tsx": 3,
   "ui/SideRail.tsx": 1,
   "ui/Sidebar.tsx": 2,
@@ -46,7 +65,12 @@ const INSIDE_A_PLUGIN = {
   "ui/TreeTrace.tsx": 1,
   "ui/WiredRow.tsx": 1,
   "ui/Wiring.tsx": 2,
-  "usePapers.ts": 1,
+  "ui/dressing.ts": 2,
+  "ui/paging.ts": 1,
+  "ui/tableChart.ts": 1,
+  "ui/useRestrips.ts": 1,
+  "usePapers.ts": 3,
+  "usePinned.ts": 1,
 };
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -94,18 +118,48 @@ export const amiss = (found, left) => [
     .map(([path, allowed]) => `${path} now reaches past app/src/api/ ${found[path] ?? 0} times: lower its count from ${allowed}`),
 ];
 
+export const packagesIn = (code, path) =>
+  [...code.matchAll(FROM)].filter(([, from]) => {
+    const owner = PACKAGES[from.split("/")[0]];
+    return owner && owner !== pluginOf(path);
+  }).length;
+
 const pathOf = (at) => relative(src, at).split(sep).join("/");
 
-export const insidesIn = (code, at, exists) =>
+const reachedIn = (code, at, exists) =>
   [...code.matchAll(FROM)]
     .map(([, from]) => from)
     .filter((from) => from.startsWith("."))
     .map((from) => pathOf(resolve(dirname(at), from)))
     .map((path) => [`${path}.ts`, `${path}.tsx`, path].find(exists))
-    .filter((path) => path && pluginOf(path) && !ENTRIES.has(path)).length;
+    .filter((path) => path && pluginOf(path));
+
+export const insidesIn = (code, at, exists) =>
+  reachedIn(code, at, exists).filter((path) => !ENTRIES.has(path)).length;
+
+// An official may leave without the others, so no entry point is open to one: what they share is the core's.
+export const othersIn = (code, at, exists) =>
+  reachedIn(code, at, exists).filter((path) => pluginOf(path) !== pluginOf(pathOf(at)));
+
+const ofTheWindow = () => filesOf(src).filter((at) => !/[\\/]tests[\\/]/.test(at));
+
+export const crossing = () => {
+  const files = ofTheWindow();
+  const known = new Set(files.map(pathOf));
+  return files.flatMap((at) => {
+    const [path, code] = [pathOf(at), readFileSync(at, "utf8")];
+    const own = pluginOf(path);
+    return [
+      ...(packagesIn(code, path) > 0 ? [`${path} names the package of an official plugin, past its own files`] : []),
+      ...(own ? othersIn(code, at, (one) => known.has(one)) : []).map(
+        (other) => `${path} (${own}) leans on ${other} (${pluginOf(other)}): no official plugin takes another`,
+      ),
+    ];
+  });
+};
 
 export const leaning = () => {
-  const files = filesOf(src).filter((at) => !/[\\/]tests[\\/]/.test(at));
+  const files = ofTheWindow();
   const known = new Set(files.map(pathOf));
   return Object.fromEntries(
     files
@@ -159,7 +213,7 @@ export const found = () =>
   );
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const wrong = [...amiss(found(), PAST_API), ...amissInside(leaning(), INSIDE_A_PLUGIN), ...astray()];
+  const wrong = [...amiss(found(), PAST_API), ...amissInside(leaning(), INSIDE_A_PLUGIN), ...crossing(), ...astray()];
   if (wrong.length > 0) {
     for (const one of wrong) console.error(`x  ${one}`);
     process.exit(1);
