@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import type { OpenPlugin } from "tisty-api";
 import type { Finished } from "tisty-editor/read";
 import type { PieceShowing } from "../pieceWindow";
 
@@ -19,7 +20,19 @@ export const openLink = (url: string): Promise<void> => invoke("open_link", { ur
 
 export type Viewed = { id: string; file: string; title: string; place: string };
 
-export type Showing = PieceShowing | { kind: "diagram"; paper: Viewed; source: string };
+export type BlockShowing = {
+  kind: "block";
+  paper: Viewed;
+  source: string;
+  language: string;
+  window: string;
+  plugin: OpenPlugin;
+};
+
+export type Showing =
+  | PieceShowing
+  | { kind: "diagram"; paper: Viewed; source: string }
+  | BlockShowing;
 
 export const viewShown = (): Promise<Showing> => invoke("view_shown");
 

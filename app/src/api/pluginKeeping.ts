@@ -43,6 +43,15 @@ export interface Card {
   warnedAll: Warning | null;
   warnedRequired: Warning | null;
   linked: string[];
+  documents: DocumentType[];
+}
+
+/** A type of document the plugin declares, and what it holds agents to in documents with its mark. */
+export interface DocumentType {
+  kind: string;
+  madeBy: "person" | "agents" | "plugin";
+  agents: "write" | "add" | "nothing";
+  attach: boolean;
 }
 
 export interface Refused {

@@ -14,6 +14,8 @@ pub enum Method {
     StoreDelete,
     StoreKeys,
     WslList,
+    SyncStatus,
+    NetworkFetch,
     TasksCreate,
     TasksUpdate,
     TasksSteps,
@@ -36,6 +38,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.delete", Method::StoreDelete),
     ("store.keys", Method::StoreKeys),
     ("platform.wsl.list", Method::WslList),
+    ("sync.status", Method::SyncStatus),
+    ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
     ("tasks.steps", Method::TasksSteps),
@@ -59,17 +63,16 @@ pub const LOCKED: &str = "docs.locked";
 // Served by the window itself, never as bridge methods.
 pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.blocks", "ui.open"];
 
-// Served outside the bridge too: the window tells a plugin the saves it may hear, and the MCP reads its guide to agents.
-pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide"];
+// Served outside the bridge too: the window tells a plugin the saves it may hear, the MCP reads its guide to agents,
+// and a block's own window writes its fence back through a command that judges the grant itself.
+pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide", "blocks.write"];
 
 pub const NOT_YET: &[&str] = &[
     "docs.write",
     "settings.own",
-    "sync.status",
     "sync.round",
     "share.folio",
     "share.provider",
-    "network",
     "mcp.tools",
 ];
 
@@ -90,6 +93,8 @@ impl Method {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
+            Self::SyncStatus => "sync.status",
+            Self::NetworkFetch => crate::share::NETWORK,
             Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
                 "tasks.write"
             }

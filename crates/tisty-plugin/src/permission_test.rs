@@ -65,3 +65,13 @@ fn the_ui_permissions_are_minimal_and_take_no_narrowing() {
         assert!(!rule.changes_tisty, "{id}");
     }
 }
+
+#[test]
+fn writing_a_block_back_is_medium_takes_no_narrowing_and_is_served_elsewhere() {
+    let rule = rule_of("blocks.write").expect("blocks.write is in the table");
+
+    assert_eq!(rule.class, Class::Medium);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(!rule.changes_tisty);
+    assert!(crate::bridge::ELSEWHERE.contains(&"blocks.write"));
+}

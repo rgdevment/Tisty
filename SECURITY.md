@@ -175,8 +175,11 @@ report will never be dismissed for being inconvenient.
   lets a plugin fetch only its own files, WebRTC, which that policy does not
   govern, is taken out of the frame and of any frame it makes, and so are the
   hints to connect ahead on a Mac, so a plugin
-  reaches no network: the hosts a manifest names behind `network` are not
-  opened yet. Of the files outside Tisty a manifest names behind `linked`, a
+  reaches no network by itself. The hosts a manifest names behind `network`
+  are asked by Tisty, in Rust, once you approve them: only over `https`, only
+  public addresses, checked on the same lookup the connection uses, and a
+  redirect is followed only to another approved host. Of the files outside
+  Tisty a manifest names behind `linked`, a
   plugin reads only those you approved on this computer, judged again in Rust
   when read, never through a link, never past a document's size and never
   with a secret inside; nothing writes them yet. No name may cover a whole

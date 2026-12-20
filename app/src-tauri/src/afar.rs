@@ -142,26 +142,49 @@ pub fn client(patience: Duration) -> reqwest::Result<reqwest::blocking::Client> 
     client_looking_up(patience, Arc::new(looked_up))
 }
 
+/// As [`client`], but a redirect is followed only to where `lets` says yes as well, and is never told the address it
+/// came from, which may carry a key. It sets no limit of its own: whoever asks drops the request to end it.
+#[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
+pub fn client_kept_to(
+    lets: impl Fn(&reqwest::Url) -> bool + Send + Sync + 'static,
+) -> reqwest::Result<reqwest::Client> {
+    // A name is judged on connecting, by the one lookup that counts: one made here would hold up whoever waits.
+    let kept = move |hops: usize, to: &reqwest::Url| {
+        let named = matches!(to.host(), Some(url::Host::Domain(_)));
+        hops < REDIRECTS && lets(to) && (named || reaches_outside(to))
+    };
+    building(Arc::new(looked_up), kept).referer(false).build()
+}
+
 fn client_looking_up(
     patience: Duration,
     lookup: Arc<Lookup>,
 ) -> reqwest::Result<reqwest::blocking::Client> {
-    reqwest::blocking::Client::builder()
+    reqwest::blocking::ClientBuilder::from(building(lookup, follows))
         .timeout(patience)
-        .redirect(redirects())
+        .build()
+}
+
+fn building(
+    lookup: Arc<Lookup>,
+    follows: impl Fn(usize, &reqwest::Url) -> bool + Send + Sync + 'static,
+) -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .redirect(redirects(follows))
         .no_proxy()
         .tls_certs_only(roots().iter().cloned())
         .dns_resolver(Arc::new(Pinned { lookup }))
         .user_agent(concat!("tisty/", env!("CARGO_PKG_VERSION")))
-        .build()
 }
 
 pub fn follows(hops: usize, to: &reqwest::Url) -> bool {
     hops < REDIRECTS && reaches_outside(to)
 }
 
-fn redirects() -> reqwest::redirect::Policy {
-    reqwest::redirect::Policy::custom(|attempt| {
+fn redirects(
+    follows: impl Fn(usize, &reqwest::Url) -> bool + Send + Sync + 'static,
+) -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(move |attempt| {
         if follows(attempt.previous().len(), attempt.url()) {
             attempt.follow()
         } else {

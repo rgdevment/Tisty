@@ -1,0 +1,208 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Line } from "tisty-api";
+import type { BlockShowing } from "../api/app";
+import { pluginBlock } from "../api/plugins";
+import { fill, t } from "../locales";
+import { saidPlainly } from "../refusal";
+import ComparedLines from "../ui/ComparedLines";
+import Modal from "../ui/Modal";
+import { mild, strong } from "../ui/Rows";
+import TitleBar from "../ui/viewer/TitleBar";
+import WindowChrome from "../ui/WindowChrome";
+import { BridgeRefusal, type Method } from "./bridge";
+import { mountPlugin, type PluginFrame } from "./frame";
+import { grantsOf, spokenAs } from "./host";
+import { reads } from "./methods";
+
+export const BLOCK_WRITE = "block.write";
+export const BLOCK_PROPOSE = "block.propose";
+export const BLOCK_DECIDED = "block.decided";
+const WRITES = "blocks.write";
+const BLOCKS = "ui.blocks";
+const LONGEST = 200_000;
+const MOST_PAIRS = 1_000_000;
+
+const said = (args: unknown): string => {
+  const source = (args as { source?: unknown } | null)?.source;
+  if (typeof source !== "string" || source.length > LONGEST) throw new BridgeRefusal("invalid");
+  return source;
+};
+
+// As Rust writes it back: no carriage returns, and a last line break is no line of its own.
+const asWritten = (text: string): string[] =>
+  text.replace(/\r/g, "").replace(/\n$/, "").split("\n");
+
+// Lines in common kept in order, the rest as taken out and put in: enough for a block's few lines.
+export const linesBetween = (was: string, now: string): Line[] => {
+  const a = asWritten(was);
+  const b = asWritten(now);
+  // Past this a table of every pair costs too much: shown whole, taken out then put in.
+  if (a.length * b.length > MOST_PAIRS)
+    return [
+      ...a.map((text) => ({ side: "tisty" as const, text })),
+      ...b.map((text) => ({ side: "file" as const, text })),
+    ];
+  const kept = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      kept[i][j] =
+        a[i] === b[j] ? kept[i + 1][j + 1] + 1 : Math.max(kept[i + 1][j], kept[i][j + 1]);
+  const lines: Line[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      lines.push({ side: "same", text: a[i] });
+      i++;
+      j++;
+    } else if (kept[i + 1][j] >= kept[i][j + 1]) lines.push({ side: "tisty", text: a[i++] });
+    else lines.push({ side: "file", text: b[j++] });
+  }
+  for (; i < a.length; i++) lines.push({ side: "tisty", text: a[i] });
+  for (; j < b.length; j++) lines.push({ side: "file", text: b[j] });
+  return lines;
+};
+
+export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>) {
+  const plugin = useMemo(() => spokenAs(shown.plugin), [shown.plugin]);
+  const block = plugin.contributes.blocks.find((one) => one.language === shown.language);
+  const room = useRef<HTMLDivElement>(null);
+  const source = useRef(shown.source);
+  const mounted = useRef<PluginFrame | null>(null);
+  const [proposed, setProposed] = useState<string | null>(null);
+  // One change waits for the person at a time; another asked meanwhile is refused as busy.
+  const pending = useRef<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // One write at a time: each is judged against the text the one before it left.
+  const writing = useRef(false);
+
+  useEffect(() => {
+    if (!room.current) return;
+    const written = (now: string) => {
+      source.current = now;
+      setNote(null);
+    };
+    const methods: Record<string, Method> = {
+      ...reads(plugin.id),
+      "block.read": {
+        permission: BLOCKS,
+        run: async () => ({ language: shown.language, source: source.current }),
+      },
+      [BLOCK_WRITE]: {
+        permission: WRITES,
+        run: async (args) => {
+          const now = said(args);
+          // The diff the person is reading must stay true to the block until they decide.
+          if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
+          writing.current = true;
+          try {
+            await pluginBlock({ kind: "write", now });
+            written(now);
+          } catch (e) {
+            setNote(saidPlainly(e));
+            throw new BridgeRefusal("failed");
+          } finally {
+            writing.current = false;
+          }
+          return null;
+        },
+      },
+      // The answer is only that it was heard: the person decides later, and the plugin is told then.
+      [BLOCK_PROPOSE]: {
+        permission: BLOCKS,
+        run: async (args) => {
+          const now = said(args);
+          if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
+          pending.current = now;
+          setProposed(now);
+          return null;
+        },
+      },
+    };
+    const frame = mountPlugin(
+      room.current,
+      { id: plugin.id, entry: shown.window },
+      { methods, grants: grantsOf(plugin) },
+    );
+    frame.frame.className = "h-full w-full border-0";
+    mounted.current = frame;
+    return () => {
+      mounted.current = null;
+      frame.stop();
+    };
+  }, [shown.window, shown.language, plugin]);
+
+  const decided = (accepted: boolean) => {
+    const now = pending.current;
+    // While the accepted change is being written, nothing else is decided on it.
+    if (now === null || writing.current) return;
+    const done = (kept: boolean) => {
+      pending.current = null;
+      writing.current = false;
+      setBusy(false);
+      setProposed(null);
+      void mounted.current?.bridge
+        .call(BLOCK_DECIDED, { accepted: kept, source: source.current })
+        .catch(() => {});
+    };
+    if (!accepted) return done(false);
+    writing.current = true;
+    setBusy(true);
+    pluginBlock({ kind: "accept", now })
+      .then(() => {
+        source.current = now;
+        setNote(null);
+        done(true);
+      })
+      .catch((e) => {
+        setNote(saidPlainly(e));
+        done(false);
+      });
+  };
+
+  const title = block?.title ?? plugin.name;
+  return (
+    <main className="relative flex h-full flex-col bg-desk font-sans">
+      <WindowChrome flush />
+      <TitleBar title={title} under={`${plugin.name} · ${shown.paper.title}`} />
+      {note && (
+        <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
+          {note}
+        </p>
+      )}
+      <div ref={room} className="min-h-0 flex-1" />
+      {proposed !== null && (
+        <div className="tisty-own contents">
+          <Modal
+            title={fill("pluginBlockProposes", plugin.name)}
+            wide
+            onClose={() => decided(false)}
+          >
+            <p className="text-[12.5px] text-soft">
+              {fill("pluginBlockProposesWhy", shown.paper.title)}
+            </p>
+            <ComparedLines
+              lines={linesBetween(source.current, proposed)}
+              gone={t("pluginBlockNow")}
+              came={t("pluginBlockProposed")}
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" className={mild} disabled={busy} onClick={() => decided(false)}>
+                {t("pluginBlockRefuse")}
+              </button>
+              <button
+                type="button"
+                className={strong}
+                disabled={busy}
+                onClick={() => decided(true)}
+              >
+                {t("pluginBlockAccept")}
+              </button>
+            </div>
+          </Modal>
+        </div>
+      )}
+    </main>
+  );
+}

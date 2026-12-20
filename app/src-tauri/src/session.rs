@@ -452,6 +452,15 @@ impl Session {
         self.told(file, body, tisty_core::event::Said::of(body).by(hand))
     }
 
+    /// Words a plugin wrote: signed by it, never with the person's alias, and they approve nothing.
+    #[cfg(tisty_flag = "plugins")]
+    pub fn retell_by_plugin(&mut self, file: &str, body: &str, via: String) -> bool {
+        let was = self.store.speaks_through(Some(via));
+        let told = self.told(file, body, tisty_core::event::Said::of(body));
+        self.store.speaks_through(was);
+        told
+    }
+
     /// The person wrote these words by hand, so they may reach an agent's file.
     pub fn retell_written(&mut self, file: &str, body: &str, hand: Option<String>) -> bool {
         let here = tisty_core::machine::here().unwrap_or_default();

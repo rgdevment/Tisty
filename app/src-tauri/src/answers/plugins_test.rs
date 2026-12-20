@@ -228,6 +228,39 @@ fn a_card_without_outside_files_has_an_empty_list() {
 }
 
 #[test]
+fn the_card_tells_the_types_of_document_it_declares_and_what_agents_are_held_to() {
+    let one = |name: &str, made_by: &str, mode: &str, rewrite: &str, attach: bool| {
+        serde_json::json!({
+            "kind": format!("{ID}/{name}"),
+            "marker": { "field": "kind", "value": format!("{ID}/{name}") },
+            "made_by": made_by,
+            "write": { "mode": mode, "signed": false, "rewrite": rewrite, "attach": attach },
+        })
+    };
+    let manifest = serde_json::json!({
+        "id": ID, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
+        "documents": [
+            one("minutes", "person", "free", "no", false),
+            one("board", "plugin", "none", "no", false),
+            one("draft", "agents", "free", "yes", true),
+        ],
+    });
+    let folder = tempfile::tempdir().unwrap();
+    std::fs::write(folder.path().join("manifest.json"), manifest.to_string()).unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let (looked, _) = looked_at(folder.path(), true, cache.path());
+    let kind = |name: &str| format!("{ID}/{name}");
+    assert_eq!(
+        said(&looked)["documents"],
+        serde_json::json!([
+            { "kind": kind("minutes"), "madeBy": "person", "agents": "add", "attach": false },
+            { "kind": kind("board"), "madeBy": "plugin", "agents": "nothing", "attach": false },
+            { "kind": kind("draft"), "madeBy": "agents", "agents": "write", "attach": true },
+        ])
+    );
+}
+
+#[test]
 fn a_loose_package_is_a_card_with_its_permissions_and_a_judged_package() {
     let folder = loose(&[
         perm("store.own", true),

@@ -36,6 +36,9 @@ const wide = (pattern: string) => pattern.includes("*");
 const widestFirst = (one: Target, other: Target) =>
   Number(wide(other.pattern)) - Number(wide(one.pattern));
 
+// By character code, as the patterns are paths: the order is the same whatever language the machine speaks.
+const byCode = (one: string, other: string) => Number(one > other) - Number(one < other);
+
 async function askedOnce(
   plugin: OpenPlugin,
   allowed: () => boolean,
@@ -69,7 +72,7 @@ async function askedOnce(
   const given = targets.filter((one) => reached(one, marked)).map((one) => one.pattern);
   for (const { pattern } of targets)
     if (!given.includes(pattern)) unmarked.add(keyOf(plugin.id, pattern));
-  return { approved: [...had, ...given].sort() };
+  return { approved: [...had, ...given].sort(byCode) };
 }
 
 // The plugin learns which names it may use, never where they are: the place is shown to the person alone.
