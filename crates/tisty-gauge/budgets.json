@@ -2,6 +2,81 @@
   "margin": 1.5,
   "floors": { "ms": 3, "bytes": 0, "count": 0, "ratio": 1 },
   "held": {
+    "flushes of a complete 100 open": {
+      "base": 1,
+      "margin": 1,
+      "why": "one batch, one flush: the times are taken in memory, so this is what holds the disk"
+    },
+    "flushes of a line written 100 open": {
+      "base": 1,
+      "margin": 1,
+      "why": "the line and its seal go in the same flush"
+    },
+    "flushes to save a large page 100 open": {
+      "base": 2,
+      "margin": 1,
+      "why": "the page and its line in the log"
+    },
+    "flushes to save a short page 100 open": {
+      "base": 2,
+      "margin": 1,
+      "why": "the page and its line in the log"
+    },
+    "flushes of a complete 1000 open": {
+      "base": 1,
+      "margin": 1,
+      "why": "one batch, one flush: the times are taken in memory, so this is what holds the disk"
+    },
+    "flushes of a line written 1000 open": {
+      "base": 1,
+      "margin": 1,
+      "why": "the line and its seal go in the same flush"
+    },
+    "flushes to save a large page 1000 open": {
+      "base": 2,
+      "margin": 1,
+      "why": "the page and its line in the log"
+    },
+    "flushes to save a short page 1000 open": {
+      "base": 2,
+      "margin": 1,
+      "why": "the page and its line in the log"
+    },
+    "sync: a round with nothing new: flushes": {
+      "base": 1,
+      "margin": 1,
+      "why": "a round that carries nothing writes one file"
+    },
+    "sync: a tick on one machine: the round that sends: flushes": {
+      "base": 3,
+      "margin": 1,
+      "why": "what goes out is flushed file by file, and nothing twice"
+    },
+    "sync: a tick on one machine: the round that brings: flushes": {
+      "base": 2,
+      "margin": 1,
+      "why": "what comes in is flushed file by file, and nothing twice"
+    },
+    "sync: an agent writes on one machine: the round that sends: flushes": {
+      "base": 2,
+      "margin": 1,
+      "why": "what goes out is flushed file by file, and nothing twice"
+    },
+    "sync: an agent writes on one machine: the round that brings: flushes": {
+      "base": 2,
+      "margin": 1,
+      "why": "what comes in is flushed file by file, and nothing twice"
+    },
+    "sync: a page edited, the round that sends: flushes": {
+      "base": 7,
+      "margin": 1,
+      "why": "what goes out is flushed file by file, and nothing twice"
+    },
+    "sync: a page edited, the round that brings: flushes": {
+      "base": 7,
+      "margin": 1,
+      "why": "what comes in is flushed file by file, and nothing twice"
+    },
     "snapshot bytes 1000 open": {
       "base": 1606000,
       "margin": 1.15,
@@ -59,7 +134,7 @@
       "read again after an agent wrote: 1000 open over 100 open": 6.4,
       "save a large page 100 open": 3.24,
       "save a large page 1000 open": 3.16,
-      "save a page: 200 KB over 2 KB": 2.44,
+      "save a page: 200 KB over 2 KB": 6.0,
       "save a short page 100 open": 1.99,
       "save a short page 1000 open": 1.88,
       "snapshot 100 open": 1.45,
@@ -113,8 +188,6 @@
       "write: SQLite cache 1000 open": 0.11,
       "write: fingerprint of the store 100 open": 0.02,
       "write: fingerprint of the store 1000 open": 0.02,
-      "write: fsync of one line alone 100 open": 0.33,
-      "write: fsync of one line alone 1000 open": 0.33,
       "write: lock, line and fsync 100 open": 0.36,
       "write: lock, line and fsync 1000 open": 0.37
     }

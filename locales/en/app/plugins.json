@@ -117,5 +117,8 @@
   "pluginWrote_one": "{{name}} changed a task",
   "pluginWrote_other": "{{name}} changed {{count}} tasks",
   "pluginWroteWhy": "What it changed stays in the task's history.",
-  "pluginWroteSee": "See"
+  "pluginWroteSee": "See",
+  "pluginsAway": "Official plugins you removed",
+  "pluginRestore": "Install again",
+  "pluginRestored": "{{name}} is installed again."
 }
