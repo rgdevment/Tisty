@@ -296,7 +296,14 @@ fn the_offered_permissions_keep_the_manifest_order() {
 
 #[test]
 fn an_official_id_is_admitted_only_with_a_review() {
-    for id in ["agentes", "cerebro", "tisty"] {
+    for id in [
+        "agentes",
+        "cerebro",
+        "tisty",
+        "diario",
+        "ideas",
+        "diagramas",
+    ] {
         for seal in [Seal::None, Seal::Listing] {
             assert_eq!(
                 admitted_as(id, &[], seal).map(|one| one.provenance()),
