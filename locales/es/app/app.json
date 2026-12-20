@@ -3563,6 +3563,7 @@
   "gone": "Eso ya no está aquí.",
   "invalid": "Tisty no entendió esa petición.",
   "notOffered": "El complemento no pide ese permiso.",
+  "notAnUpdate": "Esa versión ya no es la que espera; abre Complementos otra vez.",
   "scopeGone": "La lista o carpeta elegida ya no existe. Elige otra.",
   "scopeMissing": "Primero elige una lista o carpeta.",
   "unwritable": "Tisty no pudo guardarlo en el disco.",
