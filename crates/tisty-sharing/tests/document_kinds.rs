@@ -6,6 +6,7 @@ mod common;
 use common::{Home, asked};
 use tisty_core::Op;
 use tisty_core::model::DocId;
+use tisty_core::policy::{self, Policy, Share};
 use tisty_sharing::{Asked, Desk, Told, Unshared, citable, gathered};
 
 const DIARY: &str = "---\ndiary: on\n---\n\n# Diario 2026\n";
@@ -113,4 +114,44 @@ fn a_diary_or_ideas_ticked_to_go_along_is_left_behind_as_its_words() {
         })
         .collect();
     assert_eq!(left, vec!["Diario 2026", "Ideas"]);
+}
+
+fn shares(home: &mut Home, kind: &str, share: Share) {
+    home.state.policies.kinds.insert(
+        kind.into(),
+        Policy {
+            share: Some(share),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn documents_the_person_keeps_here_never_go_nor_go_along() {
+    let (_tmp, mut home) = home();
+    let plain = home.wrote("# Viajes\n", None);
+    let doc = home.wrote("# Paseos\n\n[[Viajes]]\n", None);
+    assert!(refused(&home, plain).is_none());
+    assert_eq!(citable(&desk(&home), doc).unwrap(), vec![plain]);
+
+    shares(&mut home, policy::DOC, Share::Never);
+
+    assert!(matches!(refused(&home, plain), Some(Unshared::KeptHere)));
+    assert!(matches!(
+        citable(&desk(&home), doc),
+        Err(Unshared::KeptHere)
+    ));
+}
+
+#[test]
+fn each_class_goes_by_its_own_word_on_sharing() {
+    let (_tmp, mut home) = home();
+    let book = home.wrote(DIARY, None);
+    let sheet = home.wrote(IDEAS, None);
+
+    shares(&mut home, policy::DOC, Share::Never);
+    shares(&mut home, policy::IDEAS, Share::Yes);
+
+    assert!(refused(&home, sheet).is_none(), "Ideas answers for itself");
+    assert!(matches!(refused(&home, book), Some(Unshared::Diary)));
 }

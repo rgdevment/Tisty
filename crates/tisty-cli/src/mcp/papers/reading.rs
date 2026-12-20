@@ -521,7 +521,7 @@ pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
     };
     in_sight(&state, kept, &which)?;
     if past.is_some() {
-        super::versions::not_the_diary(paths, &state, kept)?;
+        super::versions::past_in_reach(paths, &state, kept)?;
     }
     match past {
         Some(super::versions::Asked::List) => {

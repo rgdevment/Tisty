@@ -51,7 +51,7 @@ function refused(error: unknown): never {
   throw new BridgeRefusal(code ?? "failed");
 }
 
-function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
+export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
   const call = callToken();
   const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
   signal?.addEventListener("abort", stop, { once: true });
