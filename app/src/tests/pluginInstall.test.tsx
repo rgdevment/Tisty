@@ -64,6 +64,7 @@ const card = (over: Partial<Card> = {}): Card => ({
   withheld: [asking("sync.round", { required: false })],
   warnedAll: { class: "critical", ids: ["processes.run"] },
   warnedRequired: null,
+  linked: [],
   ...over,
 });
 
@@ -93,6 +94,35 @@ describe("the install dialog", () => {
     expect(screen.getByText("Run programs on this computer")).toBeTruthy();
     expect(screen.getByText("Start a sync")).toBeTruthy();
     expect(screen.getByText(t("pluginWithheld"))).toBeTruthy();
+  });
+
+  it("lists the files outside Tisty it may ask to reach, and says each is asked later", () => {
+    const { container } = render(
+      <PluginInstall
+        card={card({ linked: ["{home}/.claude/skills/**", "{home}/.claude/CLAUDE.md"] })}
+        places={places}
+        onClose={() => {}}
+        onInstalled={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(t("pluginLinked"))).toBeTruthy();
+    expect(screen.getByText(t("pluginLinkedAsked"))).toBeTruthy();
+    const items = [...container.querySelectorAll("ul[data-linked] li")];
+    expect(items.map((one) => one.textContent)).toEqual([
+      "{home}/.claude/skills/**",
+      "{home}/.claude/CLAUDE.md",
+    ]);
+  });
+
+  it("shows nothing about outside files when the plugin names none", () => {
+    const { container } = render(
+      <PluginInstall card={card()} places={places} onClose={() => {}} onInstalled={() => {}} />,
+    );
+
+    expect(screen.queryByText(t("pluginLinked"))).toBeNull();
+    expect(screen.queryByText(t("pluginLinkedAsked"))).toBeNull();
+    expect(container.querySelector("[data-linked]")).toBeNull();
   });
 
   it("preselects the list the plugin suggested, ignoring case", () => {

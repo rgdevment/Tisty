@@ -111,5 +111,7 @@
   "pluginNoScopeMissing": "Choisissez une liste ou un dossier pour chaque autorisation qui en demande.",
   "pluginNoInvalid": "Tisty n'a pas compris ce choix.",
   "pluginNoUnwritable": "Tisty n'a pas pu enregistrer l'extension sur cet ordinateur.",
-  "pluginNoGone": "Cette extension n'est plus installée."
+  "pluginNoGone": "Cette extension n'est plus installée.",
+  "pluginLinked": "Fichiers hors de Tisty qu'elle peut demander",
+  "pluginLinkedAsked": "Tisty vous demande avant d'atteindre chacun, la première fois que l'extension en a besoin."
 }

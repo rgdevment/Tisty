@@ -325,6 +325,7 @@ describe("Settings > Plugins", () => {
       withheld: [],
       warnedAll: null,
       warnedRequired: null,
+      linked: [],
     } satisfies Looked;
     await mount(listing([]));
 
