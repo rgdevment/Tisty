@@ -26,6 +26,7 @@ export const READS = {
   "platform.wsl.list": "platform.wsl",
   "linked.list": "linked.read",
   "linked.read": "linked.read",
+  "linked.status": "linked.status",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.

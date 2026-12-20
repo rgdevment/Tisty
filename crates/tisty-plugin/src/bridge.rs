@@ -20,6 +20,7 @@ pub enum Method {
     TasksNote,
     LinkedList,
     LinkedRead,
+    LinkedStatus,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -40,6 +41,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.note", Method::TasksNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
+    ("linked.status", Method::LinkedStatus),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -59,7 +61,6 @@ pub const NOT_YET: &[&str] = &[
     "share.provider",
     "network",
     "mcp.tools",
-    "linked.status",
 ];
 
 impl Method {
@@ -83,6 +84,7 @@ impl Method {
                 "tasks.write"
             }
             Self::LinkedList | Self::LinkedRead => "linked.read",
+            Self::LinkedStatus => "linked.status",
         }
     }
 }

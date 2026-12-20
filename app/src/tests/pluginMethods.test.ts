@@ -61,6 +61,11 @@ describe("reads", () => {
     expect(methods["linked.read"].permission).toBe("linked.read");
   });
 
+  it("asks linked.status for where the files a plugin wrote stand", () => {
+    expect(READS["linked.status"]).toBe("linked.status");
+    expect(reads("kanban-board")["linked.status"].permission).toBe("linked.status");
+  });
+
   it.each(["unapproved", "missing", "too-big"])(
     "turns a linked %s rejection into its refusal, never a failure",
     async (code) => {

@@ -466,6 +466,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksNote,
         Method::LinkedList,
         Method::LinkedRead,
+        Method::LinkedStatus,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -525,6 +526,14 @@ fn the_linked_methods_are_named_served_and_ask_for_linked_read() {
     assert!(METHODS.iter().any(|(name, _)| *name == "linked.read"));
     assert_eq!(Method::LinkedList.permission(), "linked.read");
     assert_eq!(Method::LinkedRead.permission(), "linked.read");
+}
+
+#[test]
+fn linked_status_is_named_served_asks_for_its_own_permission_and_is_no_longer_waiting() {
+    assert_eq!(Method::named("linked.status"), Some(Method::LinkedStatus));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.status"));
+    assert_eq!(Method::LinkedStatus.permission(), "linked.status");
+    assert!(!NOT_YET.contains(&"linked.status"));
 }
 
 #[test]
