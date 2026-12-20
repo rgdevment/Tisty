@@ -48,8 +48,6 @@ pub fn file(private: &Path, id: &str) -> PathBuf {
 }
 
 // A removed plugin takes its store with it: another plugin given the same id later must find it empty.
-// Settings calls it from the removal of a plugin.
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn forget(private: &Path, id: &str) -> std::io::Result<()> {
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     match std::fs::remove_file(file(private, id)) {

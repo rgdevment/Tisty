@@ -416,6 +416,7 @@ const KNOWN = [
   "scopeGone",
   "scopeMissing",
   "unwritable",
+  "unreadable",
 ] as const;
 
 type Known = (typeof KNOWN)[number];
