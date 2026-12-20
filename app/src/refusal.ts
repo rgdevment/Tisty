@@ -353,6 +353,7 @@ const KNOWN = [
   "pieceMoved",
   "pieceUnread",
   "blockDenied",
+  "blockKept",
   "diagramGone",
   "taskPageBehind",
   "nothingKeptBeside",

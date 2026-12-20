@@ -1,8 +1,10 @@
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
+use tisty_core::State;
 use tisty_core::api::documents::docs;
 use tisty_core::api::mcp::agent::through_plugin;
+use tisty_core::api::syncing::agents;
 use tisty_core::history::Writer;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
 use tisty_plugin::bridge::holds;
@@ -10,7 +12,7 @@ use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
-use crate::plugin_bridge::Approved;
+use crate::plugin_bridge::{Approved, in_diary};
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views};
@@ -82,6 +84,20 @@ pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
         .filter(|one| holds(one, BLOCKS) && (!alone || holds(one, WRITE)))
         .map(|_| ())
         .ok_or_else(|| Refusal::of("blockDenied"))
+}
+
+// The diary and AGENTS hold only what the person and Tisty's own doors write in them, whatever a plugin was granted.
+pub(crate) fn open_to_plugins(state: &State, file: &str) -> Answer<()> {
+    writable(state, file)?;
+    let kept = state
+        .docs
+        .values()
+        .find(|one| one.file == file)
+        .ok_or_else(|| Refusal::of("noSuchDoc"))?;
+    if in_diary(state, kept) || agents::holding(state)(kept) {
+        return Err(Refusal::of("blockKept"));
+    }
+    Ok(())
 }
 
 pub(crate) fn window_of(plugin: &Opened, language: &str) -> Answer<String> {
@@ -161,7 +177,7 @@ pub fn plugin_block(
 }
 
 fn open(app: &AppHandle, session: &Mutex<Session>, views: &Views, asked: Fenced) -> Answer<()> {
-    writable(&held(session).state, &asked.paper.file)?;
+    open_to_plugins(&held(session).state, &asked.paper.file)?;
     let body = viewing::doc_body(app, &asked.paper.file)?;
     let seek = Seek::Fence(&asked.language);
     let found = diagrams::still_sought(&body, seek, asked.place, &asked.was);
@@ -204,7 +220,7 @@ fn write(
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
         let (mut session, alone) = crate::answers::papers::held_alone(session)?;
-        writable(&session.state, &file)?;
+        open_to_plugins(&session.state, &file)?;
         let mut written = Err(Unwritten::Moved);
         let mut before = String::new();
         let by = Writer::now(session.paths.data(), Some(via.clone()));

@@ -274,7 +274,7 @@ fn folders_up(state: &State, from: Option<FolderId>) -> Vec<String> {
 }
 
 // Judged on the marks alone, never on the file: a book whose body is not read yet still counts as the diary.
-fn in_diary(state: &State, kept: &Kept) -> bool {
+pub(crate) fn in_diary(state: &State, kept: &Kept) -> bool {
     let book = match kept.page_of {
         Some(up) => state.docs.get(&up),
         None => Some(kept),

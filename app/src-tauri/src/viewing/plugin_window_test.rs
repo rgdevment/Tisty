@@ -1,7 +1,10 @@
+use tisty_core::Op;
+use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, Said};
 use tisty_plugin::contributes::{Block, Contributes};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
+use ulid::Ulid;
 
 use super::*;
 
@@ -75,4 +78,92 @@ fn a_plugin_writes_alone_only_with_blocks_write_and_a_proposal_needs_only_its_bl
 fn a_plugin_turned_off_writes_nothing() {
     assert!(may_write(None, true).is_err());
     assert!(may_write(None, false).is_err());
+}
+
+fn doc_under(state: &mut State, folder: Option<Ulid>, page_of: Option<Ulid>, diary: bool) -> Ulid {
+    let id = Ulid::generate();
+    let d = DocAdd {
+        step_of: None,
+        wrote: None,
+        guest: false,
+        sown: false,
+        made: None,
+        by: None,
+        said: diary.then(|| Said {
+            diary: true,
+            ..Default::default()
+        }),
+        file: format!("dev_a-{id}"),
+        order: "a0".into(),
+        folder,
+        page_of,
+        task_of: None,
+        edited: None,
+    };
+    apply(state, Op::DocAdd { id, d });
+    id
+}
+
+fn folder(state: &mut State, name: &str, parent: Option<Ulid>, icon: Option<&str>) -> Ulid {
+    let id = Ulid::generate();
+    let d = FolderAdd {
+        name: name.into(),
+        order: "a0".into(),
+        parent,
+        icon: icon.map(str::to_owned),
+        color: None,
+        computer: None,
+    };
+    apply(state, Op::FolderAdd { id, d });
+    id
+}
+
+fn apply(state: &mut State, op: Op) {
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::from_millisecond(1).unwrap(),
+        op,
+    ));
+}
+
+fn refused(state: &State, id: Ulid) -> Option<String> {
+    let file = state.docs[&id].file.clone();
+    open_to_plugins(state, &file)
+        .err()
+        .map(|one| one.code.to_string())
+}
+
+#[test]
+fn a_plugin_changes_no_block_in_the_diary_nor_in_what_agents_holds() {
+    let mut state = State::default();
+    let plain = doc_under(&mut state, None, None, false);
+    let book = doc_under(&mut state, None, None, true);
+    let month = doc_under(&mut state, None, Some(book), false);
+    let root = folder(&mut state, "AGENTS", None, Some("robot"));
+    let within = folder(&mut state, "claude", Some(root), None);
+    let rule = doc_under(&mut state, Some(within), None, false);
+    let page = doc_under(&mut state, None, Some(rule), false);
+    let alike = folder(&mut state, "AGENTS", None, None);
+    let other = doc_under(&mut state, Some(alike), None, false);
+
+    for kept in [book, month, rule, page] {
+        assert_eq!(refused(&state, kept).as_deref(), Some("blockKept"));
+    }
+    assert_eq!(refused(&state, plain), None);
+    assert_eq!(refused(&state, other), None);
+}
+
+#[test]
+fn a_document_taken_into_agents_stops_taking_a_plugins_words() {
+    let mut state = State::default();
+    let root = folder(&mut state, "AGENTS", None, Some("robot"));
+    let doc = doc_under(&mut state, None, None, false);
+    assert_eq!(refused(&state, doc), None);
+    state.docs.get_mut(&doc).unwrap().folder = Some(root);
+    assert_eq!(refused(&state, doc).as_deref(), Some("blockKept"));
+}
+
+#[test]
+fn a_document_nobody_knows_takes_nothing_from_a_plugin() {
+    assert!(open_to_plugins(&State::default(), "dev_a-1").is_err());
 }

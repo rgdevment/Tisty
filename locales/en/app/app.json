@@ -1301,6 +1301,7 @@
   "pieceMoved": "This changed in «{{name}}» since you opened it. Close this window and open it again from the document",
   "pieceUnread": "Written like this it would no longer read as what you opened, so it was not saved to «{{name}}». Mend it and it saves again",
   "blockDenied": "The plugin no longer has permission to change this block, so it was not saved. You can give it in Settings › Plugins",
+  "blockKept": "A plugin cannot change a block in the diary or in AGENTS",
   "diagramOf": "Diagram · {{name}}",
   "diagramOpen": "Open in the diagram window",
   "inPlaceFormula": "Formula code. Esc goes back to the block",
