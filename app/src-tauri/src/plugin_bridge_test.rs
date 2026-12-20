@@ -635,6 +635,32 @@ fn renewing_replaces_the_record_of_a_plugin_that_is_open() {
 }
 
 #[test]
+fn a_permission_turned_off_is_denied_on_the_very_next_call() {
+    let tmp = room();
+    let mut state = State::default();
+    let page = doc(&mut state, tmp.path(), "plain", None);
+    let approved = Approved::default();
+    let record = holding(vec![grant("docs.read", Reach::Everything)]);
+    assert!(approved.open(record.clone()));
+    let asked = || {
+        let held = approved.record(&record.id).unwrap();
+        ask(
+            &state,
+            tmp.path(),
+            &held,
+            Method::DocsRead,
+            json!({"id": page.to_string()}),
+        )
+    };
+    assert!(asked().is_ok());
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert_eq!(asked(), Err(Refused::Denied));
+}
+
+#[test]
 fn renewing_does_not_open_a_plugin_that_is_not_open() {
     let approved = Approved::default();
     approved.renew(everything());
