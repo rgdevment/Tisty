@@ -33,14 +33,10 @@ fn public_address(ip: IpAddr) -> bool {
         IpAddr::V6(one) => match embedded(one) {
             Some(inner) => public_address(IpAddr::V4(inner)),
             None => {
-                let head = one.segments()[0];
-                !(one.is_loopback()
-                    || one.is_unspecified()
-                    || one.is_multicast()
-                    || (head & 0xfe00) == 0xfc00
-                    || (head & 0xffc0) == 0xfe80
-                    || (head & 0xffc0) == 0xfec0
-                    || one.segments()[..2] == [0x64, 0xff9b])
+                let [first, second, ..] = one.segments();
+                // Only what is given out to the world: not a tunnel nor another range kept for protocols, nor the examples'.
+                (first & 0xe000) == 0x2000
+                    && !(first == 0x2001 && (second < 0x200 || second == 0xdb8))
             }
         },
     }

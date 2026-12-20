@@ -52,6 +52,13 @@ fn an_address_that_only_wears_another_one_is_still_inside() {
         "http://[::a00:1]/",
         "http://[::7f00:1]/",
         "http://[64:ff9b:1::1]/",
+        "http://[2001:0:4136:e378:8000:63bf:3fff:fdd2]/",
+        "http://[2001:db8::1]/",
+        "http://[100::1]/",
+        "http://[::ffff:0:a00:1]/",
+        "http://[fe80::1]/",
+        "http://[fd00::1]/",
+        "http://[ff02::1]/",
     ] {
         assert!(!reaches_outside(&address(inside)), "{inside}");
     }
