@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::timed::{Measured, Unit, middle};
+use crate::timed::{DISK, Measured, Unit, middle};
 
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Held {
@@ -178,6 +178,7 @@ impl Budgets {
     pub fn base_for(&self, measured: &[Measured]) -> BTreeMap<String, f64> {
         measured
             .iter()
+            .filter(|one| !one.name.starts_with(DISK))
             .filter(|one| match one.unit {
                 Unit::Ms => one.rounds > 1,
                 Unit::Ratio => !self.held.contains_key(&one.name),
@@ -222,7 +223,7 @@ fn paced_by(weighed: &Weighed) -> String {
 
 pub fn summary(weighed: &Weighed, runner: &str) -> String {
     let mut out = format!(
-        "### What a tick, a snapshot, a page and a sync round cost\n\nRunner `{runner}`: times are the median of the rounds, ratios divide the fastest rounds; held lines fail past their limit. {}\n\n| Measure | Median | p95 | Base | Limit | |\n| :-- | --: | --: | --: | --: | :-- |\n",
+        "### What a tick, a snapshot, a page and a sync round cost\n\nRunner `{runner}`: times are the median of the rounds, ratios divide the fastest rounds; held lines fail past their limit. The store is kept in memory where there is room for it, so no time waits for the disk and flushes are counted instead. {}\n\n| Measure | Median | p95 | Base | Limit | |\n| :-- | --: | --: | --: | --: | :-- |\n",
         paced_by(weighed)
     );
     for one in &weighed.lines {

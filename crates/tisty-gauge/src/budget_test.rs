@@ -322,3 +322,33 @@ fn the_summary_says_the_pace_and_marks_a_line_it_let_through() {
     let plain = summary(&budgets().weigh(&[ms("tick", 10.0)], "none"), "none");
     assert!(plain.contains("No reference line was measured"));
 }
+
+#[test]
+fn one_flush_more_than_the_repository_holds_is_over() {
+    let budgets: Budgets = serde_json::from_str(include_str!("../budgets.json")).unwrap();
+    let held: Vec<(&String, f64)> = budgets
+        .held
+        .iter()
+        .filter(|(name, _)| name.contains("flushes"))
+        .map(|(name, held)| (name, held.base))
+        .collect();
+    assert!(held.len() >= 15, "{} flush budgets", held.len());
+    for (name, base) in held {
+        let of = |value| vec![Measured::once(name.as_str(), Unit::Count, value)];
+        let same = budgets.weigh(&of(base), "none").lines;
+        assert_eq!(verdict_of(&same, name), Verdict::Within, "{name}");
+        let more = budgets.weigh(&of(base + 1.0), "none").lines;
+        assert_eq!(verdict_of(&more, name), Verdict::Over, "{name}");
+    }
+}
+
+#[test]
+fn a_base_leaves_out_what_the_disk_does_on_its_own() {
+    let twice = [std::time::Duration::from_millis(10); 2];
+    let measured = vec![
+        Measured::of_times(format!("{DISK}: one line"), &twice),
+        Measured::of_times("page", &twice),
+    ];
+    let base = budgets().base_for(&measured);
+    assert_eq!(base.keys().collect::<Vec<_>>(), vec!["page"]);
+}

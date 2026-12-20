@@ -1265,7 +1265,9 @@ pub(crate) fn created_where_nothing_stands(from: &Path, at: &Path) -> Result<boo
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
         Err(e) => return Err(io(e)),
     };
-    match std::io::copy(&mut source, &mut target).and_then(|_| target.sync_all()) {
+    match std::io::copy(&mut source, &mut target)
+        .and_then(|_| tisty_core::counting::flushed(&target))
+    {
         Ok(()) => Ok(true),
         Err(e) => {
             drop(target);
@@ -1339,7 +1341,7 @@ fn laid(
     let done = (|| {
         let file = std::fs::File::create(&tmp)?;
         fill(&file)?;
-        file.sync_all()?;
+        tisty_core::counting::flushed(&file)?;
         std::fs::rename(&tmp, at)
     })();
 

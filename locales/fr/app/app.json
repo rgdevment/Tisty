@@ -3542,5 +3542,6 @@
   "notOffered": "L'extension ne demande pas cette autorisation.",
   "scopeGone": "La liste ou le dossier choisi n'existe plus. Choisissez-en un autre.",
   "scopeMissing": "Choisissez d'abord une liste ou un dossier.",
-  "unwritable": "Tisty n'a pas pu l'écrire sur le disque."
+  "unwritable": "Tisty n'a pas pu l'écrire sur le disque.",
+  "unreadable": "Tisty n'a pas pu le lire."
 }

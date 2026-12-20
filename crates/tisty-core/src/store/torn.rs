@@ -179,7 +179,7 @@ pub(super) fn mended(path: &Path) -> Mended {
         .and_then(|mut kept| {
             kept.write_all(tail)?;
             kept.write_all(b"\n")?;
-            kept.sync_all()
+            crate::counting::flushed(&kept)
         });
     if let Err(why) = set_aside {
         witness::error(

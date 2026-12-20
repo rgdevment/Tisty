@@ -117,5 +117,8 @@
   "pluginWrote_one": "{{name}} a modifié une tâche",
   "pluginWrote_other": "{{name}} a modifié {{count}} tâches",
   "pluginWroteWhy": "Ce qu'elle a modifié reste dans l'historique de la tâche.",
-  "pluginWroteSee": "Voir"
+  "pluginWroteSee": "Voir",
+  "pluginsAway": "Extensions officielles que vous avez retirées",
+  "pluginRestore": "Réinstaller",
+  "pluginRestored": "{{name}} est de nouveau installée."
 }

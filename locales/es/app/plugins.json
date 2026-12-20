@@ -117,5 +117,8 @@
   "pluginWrote_one": "{{name}} cambió una tarea",
   "pluginWrote_other": "{{name}} cambió {{count}} tareas",
   "pluginWroteWhy": "Lo que cambió queda en el historial de la tarea.",
-  "pluginWroteSee": "Ver"
+  "pluginWroteSee": "Ver",
+  "pluginsAway": "Oficiales que quitaste",
+  "pluginRestore": "Volver a instalar",
+  "pluginRestored": "{{name}} se volvió a instalar."
 }
