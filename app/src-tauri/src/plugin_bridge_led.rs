@@ -59,7 +59,6 @@ pub fn folder(private: &Path, plugin: &str) -> PathBuf {
     private.join(FOLDER).join(plugin)
 }
 
-/// A plugin taken away leaves its files and the copies of what they replaced, but is no longer their author.
 pub fn disown(private: &Path, plugin: &str) {
     let _ = std::fs::remove_file(folder(private, plugin).join(BOOK));
 }

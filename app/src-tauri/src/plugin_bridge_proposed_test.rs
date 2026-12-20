@@ -9,22 +9,22 @@ use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
-const SKILLS: &str = "{home}/.claude/skills/**";
-const A: &str = "{home}/.claude/skills/a.md";
-const B: &str = "{home}/.claude/skills/b.md";
+pub(super) const SKILLS: &str = "{home}/.claude/skills/**";
+pub(super) const A: &str = "{home}/.claude/skills/a.md";
+pub(super) const B: &str = "{home}/.claude/skills/b.md";
 
-struct Room {
+pub(super) struct Room {
     _tmp: tempfile::TempDir,
-    home: tempfile::TempDir,
-    session: Mutex<crate::Session>,
+    pub(super) home: tempfile::TempDir,
+    pub(super) session: Mutex<crate::Session>,
 }
 
-struct Doc {
-    id: String,
-    file: String,
+pub(super) struct Doc {
+    pub(super) id: String,
+    pub(super) file: String,
 }
 
-fn room() -> Room {
+pub(super) fn room() -> Room {
     let tmp = tempfile::tempdir().unwrap();
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     std::fs::create_dir_all(paths.docs()).unwrap();
@@ -35,7 +35,7 @@ fn room() -> Room {
     }
 }
 
-fn grant(id: &str) -> Grant {
+pub(super) fn grant(id: &str) -> Grant {
     Grant {
         id: id.to_owned(),
         required: false,
@@ -45,7 +45,7 @@ fn grant(id: &str) -> Grant {
 }
 
 // Each test names its own plugin: the waiting proposals and the books are shared.
-fn plugin(id: &str) -> Installed {
+pub(super) fn plugin(id: &str) -> Installed {
     let granted = vec![grant("linked.write"), grant("docs.read")];
     Installed {
         id: id.to_owned(),
@@ -61,7 +61,7 @@ fn plugin(id: &str) -> Installed {
     }
 }
 
-fn link(target: &Path, at: &Path) -> bool {
+pub(super) fn link(target: &Path, at: &Path) -> bool {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
     #[cfg(unix)]
     return std::os::unix::fs::symlink(target, at).is_ok();
@@ -79,7 +79,7 @@ fn junction(target: &Path, at: &Path) -> bool {
 }
 
 impl Room {
-    fn doc(&self, body: &str) -> Doc {
+    pub(super) fn doc(&self, body: &str) -> Doc {
         let mut now = self.session.lock().unwrap();
         let made =
             tisty_core::docs::create(&now.paths.docs(), &now.config.device_id, body).unwrap();
@@ -106,7 +106,7 @@ impl Room {
         }
     }
 
-    fn rewrite(&self, doc: &Doc, body: &str) {
+    pub(super) fn rewrite(&self, doc: &Doc, body: &str) {
         let saved = crate::answers::laying::saved(
             &self.session,
             doc.file.clone(),
@@ -118,18 +118,18 @@ impl Room {
         assert!(saved.is_ok());
     }
 
-    fn at(&self, rest: &str) -> PathBuf {
+    pub(super) fn at(&self, rest: &str) -> PathBuf {
         self.home.path().join(".claude").join("skills").join(rest)
     }
 
-    fn put(&self, rest: &str, bytes: &[u8]) -> PathBuf {
+    pub(super) fn put(&self, rest: &str, bytes: &[u8]) -> PathBuf {
         let at = self.at(rest);
         std::fs::create_dir_all(at.parent().unwrap()).unwrap();
         std::fs::write(&at, bytes).unwrap();
         at
     }
 
-    fn bases<'a>(&'a self, env: &'a dyn Fn(&str) -> Option<PathBuf>) -> Bases<'a> {
+    pub(super) fn bases<'a>(&'a self, env: &'a dyn Fn(&str) -> Option<PathBuf>) -> Bases<'a> {
         Bases {
             home: Some(self.home.path()),
             wsl: &[],
@@ -141,46 +141,54 @@ impl Room {
         }
     }
 
-    fn look(&self, who: &Installed, args: &Value) -> Result<Looked, Refused> {
+    pub(super) fn look(&self, who: &Installed, args: &Value) -> Result<Looked, Refused> {
+        self.seen(who, asked(args)?)
+    }
+
+    pub(super) fn resolve(&self, who: &Installed, args: &Value) -> Result<Looked, Refused> {
+        self.seen(who, resolving(args)?)
+    }
+
+    fn seen(&self, who: &Installed, ask: Asked) -> Result<Looked, Refused> {
         let words = Words::of(&self.session, who);
         let env = |_: &str| None;
         let bases = self.bases(&env);
-        look_in(&words, asked(args)?, &bases)
+        look_in(&words, ask, &bases)
     }
 
-    fn write(&self, who: &Installed, ticket: &str) -> Result<(), Refused> {
+    pub(super) fn write(&self, who: &Installed, ticket: &str) -> Result<bool, Refused> {
         let words = Words::of(&self.session, who);
         let env = |_: &str| None;
         let bases = self.bases(&env);
         write_in(&words, ticket, &bases)
     }
 
-    fn folder(&self, who: &Installed) -> PathBuf {
+    pub(super) fn folder(&self, who: &Installed) -> PathBuf {
         let private = crate::held(&self.session).paths.private();
         led::folder(&private, &who.id)
     }
 
-    fn book(&self, who: &Installed) -> Book {
+    pub(super) fn book(&self, who: &Installed) -> Book {
         Book::open(&self.folder(who), &tisty_core::machine::here().unwrap())
     }
 }
 
-fn writes(doc: &Doc, path: &str) -> Value {
+pub(super) fn writes(doc: &Doc, path: &str) -> Value {
     json!({"path": path, "doc": doc.id})
 }
 
-fn removes(path: &str) -> Value {
+pub(super) fn removes(path: &str) -> Value {
     json!({"path": path, "remove": true})
 }
 
-fn ticket(looked: Result<Looked, Refused>) -> String {
+pub(super) fn ticket(looked: Result<Looked, Refused>) -> String {
     match looked {
         Ok(Looked::Ask { ticket, .. }) => ticket,
         other => panic!("not asked: {other:?}"),
     }
 }
 
-fn asking(looked: Result<Looked, Refused>) -> (Vec<Line>, &'static str, bool, String) {
+pub(super) fn asking(looked: Result<Looked, Refused>) -> (Vec<Line>, &'static str, bool, String) {
     match looked {
         Ok(Looked::Ask {
             lines,
@@ -355,7 +363,7 @@ fn a_new_file_is_made_with_the_body_and_one_trailing_newline_and_noted_in_the_bo
         b"# Voice\n\nhello\n"
     );
     let book = room.book(&who);
-    assert!(book.wrote(&room.at("a.md")));
+    assert!(book.doc(&room.at("a.md")).is_some());
     assert_eq!(book.doc(&room.at("a.md")), Some(doc.id.as_str()));
 }
 
@@ -415,7 +423,7 @@ fn a_change_of_an_existing_file_keeps_a_copy_of_the_old_bytes() {
 }
 
 #[test]
-fn the_same_bytes_are_settled_noted_in_the_book_and_give_no_ticket() {
+fn the_same_bytes_not_in_the_book_are_settled_with_no_ticket_and_not_noted() {
     let room = room();
     let doc = room.doc("# Voice\n\nhello");
     let who = plugin("p-settled");
@@ -423,11 +431,27 @@ fn the_same_bytes_are_settled_noted_in_the_book_and_give_no_ticket() {
 
     assert_eq!(room.look(&who, &writes(&doc, A)), Ok(Looked::Settled));
 
-    let book = room.book(&who);
-    assert!(book.wrote(&at));
-    assert_eq!(book.doc(&at), Some(doc.id.as_str()));
+    assert_eq!(room.book(&who).doc(&at), None);
     assert_eq!(room.write(&who, "any"), Err(Refused::Missing));
     assert!(files::kept(&room.folder(&who), &at).is_empty());
+    assert_eq!(room.look(&who, &removes(A)), Err(Refused::Unfit));
+}
+
+#[test]
+fn the_same_bytes_already_in_the_book_are_noted_again() {
+    let room = room();
+    let first = room.doc("# Voice\n\nhello");
+    let second = room.doc("# Voice\n\nhello");
+    let who = plugin("p-settled-again");
+    let looked = room.look(&who, &writes(&first, A));
+    room.write(&who, &ticket(looked)).unwrap();
+
+    assert_eq!(room.look(&who, &writes(&second, A)), Ok(Looked::Settled));
+
+    assert_eq!(
+        room.book(&who).doc(&room.at("a.md")),
+        Some(second.id.as_str())
+    );
 }
 
 #[test]
@@ -442,7 +466,7 @@ fn settling_a_removal_of_a_file_already_gone_forgets_it() {
 
     assert_eq!(room.look(&who, &removes(A)), Ok(Looked::Settled));
 
-    assert!(!room.book(&who).wrote(&at));
+    assert!(room.book(&who).doc(&at).is_none());
 }
 
 #[test]
@@ -521,7 +545,7 @@ fn a_ticket_works_once() {
     let looked = room.look(&who, &writes(&doc, A));
     let waiting = ticket(looked);
 
-    assert_eq!(room.write(&who, &waiting), Ok(()));
+    assert_eq!(room.write(&who, &waiting), Ok(false));
     std::fs::remove_file(room.at("a.md")).unwrap();
 
     assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
@@ -540,7 +564,7 @@ fn the_ticket_of_another_plugin_is_missing_and_does_not_undo_the_one_waiting() {
     assert_eq!(room.write(&other, &waiting), Err(Refused::Missing));
     assert!(!room.at("a.md").exists());
 
-    assert_eq!(room.write(&mine, &waiting), Ok(()));
+    assert_eq!(room.write(&mine, &waiting), Ok(false));
     assert!(room.at("a.md").exists());
 }
 
@@ -557,7 +581,7 @@ fn a_newer_proposal_of_the_same_plugin_replaces_the_older() {
 
     let newer_again = ticket(room.look(&who, &writes(&doc, B)));
     assert_ne!(newer, newer_again);
-    assert_eq!(room.write(&who, &newer_again), Ok(()));
+    assert_eq!(room.write(&who, &newer_again), Ok(false));
     assert!(room.at("b.md").exists());
     assert!(!room.at("a.md").exists());
 }
@@ -571,8 +595,8 @@ fn two_plugins_wait_each_with_its_own_proposal() {
     let first = ticket(room.look(&one, &writes(&doc, A)));
     let second = ticket(room.look(&two, &writes(&doc, B)));
 
-    assert_eq!(room.write(&one, &first), Ok(()));
-    assert_eq!(room.write(&two, &second), Ok(()));
+    assert_eq!(room.write(&one, &first), Ok(false));
+    assert_eq!(room.write(&two, &second), Ok(false));
     assert!(room.at("a.md").exists());
     assert!(room.at("b.md").exists());
 }
@@ -613,7 +637,7 @@ fn a_file_the_plugin_wrote_is_removed_with_a_copy_kept_and_dropped_from_the_book
         files::read_kept(&folder, &at, copies[0].n).unwrap(),
         b"# Voice\n\nhello\n"
     );
-    assert!(!room.book(&who).wrote(&at));
+    assert!(room.book(&who).doc(&at).is_none());
 }
 
 #[test]
@@ -645,7 +669,7 @@ fn a_file_changed_after_the_look_of_a_removal_is_changed_and_stays() {
     assert_eq!(room.write(&who, &waiting), Err(Refused::Changed));
 
     assert_eq!(std::fs::read(&at).unwrap(), b"edited meanwhile\n");
-    assert!(room.book(&who).wrote(&at));
+    assert!(room.book(&who).doc(&at).is_some());
 }
 
 #[test]
@@ -814,4 +838,185 @@ fn the_print_of_a_file_changing_differs_from_one_not_yet_there() {
     let (_, _, _, changing) = asking(room.look(&who, &writes(&doc, A)));
 
     assert_ne!(new, changing);
+}
+
+#[test]
+fn what_the_window_is_told_has_exactly_these_fields() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let who = plugin("p-json");
+
+    let asked = room.look(&who, &writes(&doc, A)).unwrap();
+    let settled = serde_json::to_value(Looked::Settled).unwrap();
+    let told = serde_json::to_value(&asked).unwrap();
+
+    assert_eq!(settled, json!({"kind": "settled"}));
+    let mut keys: Vec<&str> = told
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "at",
+            "does",
+            "kind",
+            "lines",
+            "onlyEndings",
+            "print",
+            "ticket",
+            "title"
+        ]
+    );
+    assert_eq!(told["kind"], "ask");
+}
+
+#[test]
+fn a_missing_last_newline_is_only_an_ending_too() {
+    let room = room();
+    let doc = room.doc("one\ntwo");
+    let who = plugin("p-last-newline");
+    room.put("a.md", b"one\ntwo");
+
+    let (_, _, endings, _) = asking(room.look(&who, &writes(&doc, A)));
+
+    assert!(endings);
+}
+
+#[test]
+fn a_file_taken_away_is_never_only_an_ending() {
+    let room = room();
+    let doc = room.doc("one\ntwo");
+    let who = plugin("p-remove-endings");
+    let at = room.at("a.md");
+    let looked = room.look(&who, &writes(&doc, A));
+    room.write(&who, &ticket(looked)).unwrap();
+
+    let (_, does, endings, _) = asking(room.look(&who, &removes(A)));
+    assert_eq!(does, "removes");
+    assert!(!endings);
+
+    std::fs::write(&at, b"").unwrap();
+    let (_, does, endings, _) = asking(room.look(&who, &removes(A)));
+    assert_eq!(does, "removes");
+    assert!(!endings);
+}
+
+#[test]
+fn an_invalid_byte_is_not_the_same_as_the_replacement_character_and_is_spelled() {
+    let room = room();
+    let doc = room.doc("a\u{fffd}");
+    let who = plugin("p-bad-byte");
+    room.put("a.md", b"a\xff\n");
+
+    let (lines, does, endings, _) = asking(room.look(&who, &writes(&doc, A)));
+
+    assert_eq!(does, "changes");
+    assert!(!endings);
+    assert!(lines.iter().any(|one| one.text == "a⟨0xFF⟩"), "{lines:?}");
+}
+
+#[test]
+fn what_hides_or_cannot_be_told_apart_is_spelled_and_a_line_ending_is_not() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let who = plugin("p-spelled");
+    room.put("a.md", "a\rb\r\nc\u{e0041}d\u{2800}e\n".as_bytes());
+
+    let (lines, _, _, _) = asking(room.look(&who, &writes(&doc, A)));
+
+    let said: Vec<&str> = lines.iter().map(|one| one.text.as_str()).collect();
+    assert!(said.contains(&"a⟨U+000D⟩b"), "{said:?}");
+    assert!(said.contains(&"c⟨U+E0041⟩d⟨U+2800⟩e"), "{said:?}");
+    assert_eq!(said.iter().filter(|one| one.contains("U+000D")).count(), 1);
+    assert!(
+        said.iter()
+            .all(|one| !one.contains(['\r', '\u{e0041}', '\u{2800}']))
+    );
+}
+
+fn agent_block(keys: &str) -> String {
+    format!("---\nagent: rule\n{keys}---\n\nSpeak softly.\n")
+}
+
+#[test]
+fn an_agent_block_too_big_to_read_as_properties_is_still_unfit() {
+    let room = room();
+    let who = plugin("p-agent-big");
+    let long = room.doc(&agent_block(&format!("description: {}\n", "x".repeat(600))));
+    let many: String = (1..=33).map(|n| format!("k{n}: a\n")).collect();
+    let keys = room.doc(&agent_block(&many));
+
+    assert_eq!(room.look(&who, &writes(&long, A)), Err(Refused::Unfit));
+    assert_eq!(room.look(&who, &writes(&keys, A)), Err(Refused::Unfit));
+    assert!(!room.at("a.md").exists());
+}
+
+#[test]
+fn the_same_file_in_another_case_keeps_one_entry_and_its_copies() {
+    if !Current::NAMES_FOLD_CASE {
+        return;
+    }
+    let room = room();
+    let doc = room.doc("# Voice\n\none");
+    let who = plugin("p-case");
+    let at = room.at("a.md");
+    let looked = room.look(&who, &writes(&doc, A));
+    room.write(&who, &ticket(looked)).unwrap();
+
+    room.rewrite(&doc, "# Voice\n\ntwo");
+    let loud = "{home}/.claude/skills/A.MD";
+    let looked = room.look(&who, &writes(&doc, loud));
+    room.write(&who, &ticket(looked)).unwrap();
+    room.rewrite(&doc, "# Voice\n\nthree");
+    let looked = room.look(&who, &writes(&doc, A));
+    room.write(&who, &ticket(looked)).unwrap();
+
+    let book = std::fs::read(room.folder(&who).join("book.json")).unwrap();
+    let book: Value = serde_json::from_slice(&book).unwrap();
+    assert_eq!(book["files"].as_object().unwrap().len(), 1);
+    assert_eq!(files::kept(&room.folder(&who), &at).len(), 2);
+    assert_eq!(room.book(&who).doc(&at), Some(doc.id.as_str()));
+}
+
+#[test]
+fn disowning_a_plugin_drops_its_waiting_ticket_and_its_book_and_leaves_the_copies() {
+    let room = room();
+    let doc = room.doc("# Voice\n\none");
+    let who = plugin("p-disowned");
+    let at = room.at("a.md");
+    let looked = room.look(&who, &writes(&doc, A));
+    room.write(&who, &ticket(looked)).unwrap();
+    room.rewrite(&doc, "# Voice\n\ntwo");
+    let waiting = ticket(room.look(&who, &writes(&doc, A)));
+    let private = crate::held(&room.session).paths.private();
+
+    disown(&private, &who.id);
+
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
+    assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\none\n");
+    assert_eq!(room.book(&who).doc(&at), None);
+}
+
+#[test]
+fn a_write_that_fails_keeps_the_ticket_so_the_same_yes_works_once_the_cause_is_gone() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nnew");
+    let who = plugin("p-failing");
+    let at = room.put("a.md", b"old\n");
+    let waiting = ticket(room.look(&who, &writes(&doc, A)));
+    let shelf = room.folder(&who).join("kept");
+    std::fs::create_dir_all(room.folder(&who)).unwrap();
+    std::fs::write(&shelf, b"in the way").unwrap();
+
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Failed));
+    assert_eq!(std::fs::read(&at).unwrap(), b"old\n");
+
+    std::fs::remove_file(&shelf).unwrap();
+    assert_eq!(room.write(&who, &waiting), Ok(false));
+    assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\nnew\n");
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
 }

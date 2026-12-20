@@ -39,10 +39,15 @@ async function changed(
   const { ticket, print, ...shown } = looked;
   const change = `${plugin.id} ${print}`;
   if (declined.has(change)) return false;
+  let failed = false;
   const yes = await waiting(
     askPerson(
       { ...shown, kind: "write", plugin: plugin.name },
-      () => pluginLinkedYes(plugin.id, ticket),
+      () =>
+        pluginLinkedYes(plugin.id, ticket).catch((problem) => {
+          failed = true;
+          throw problem;
+        }),
       signal,
     ),
   );
@@ -51,7 +56,8 @@ async function changed(
     return true;
   }
   if (!signal?.aborted) {
-    declined.add(change);
+    // Closed after a yes that could not be done: the person wanted it, so the same change may be asked for again.
+    if (!failed) declined.add(change);
     noes.set(plugin.id, said + 1);
   }
   return false;
