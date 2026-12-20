@@ -7,6 +7,9 @@ use std::time::Duration;
 use serde_json::Value;
 use tauri::{AppHandle, State, WebviewUrl};
 
+#[path = "lib_isolation_webrtc.rs"]
+mod webrtc;
+
 const SEALED: [&str; 7] = [
     "plugin-strict",
     "plugin-packaged",
