@@ -36,6 +36,7 @@ import {
   DRAWN_BLOCK,
   elementOf,
   emptyOfWords,
+  FIELDS,
   inCode,
   letterAhead,
   onSheet,
@@ -61,6 +62,7 @@ import {
   startIn,
   startOf,
 } from "./pageSpots";
+import { steppingOn } from "./pageStepping";
 import { composingKey, keptUnlaid, type Writer } from "./pageWriter";
 import { blanksFrom } from "./tails";
 
@@ -119,6 +121,7 @@ export const keysOn = (
 ) => {
   const { page, hands } = writer;
   const { put } = laying;
+  const stepping = steppingOn(writer, caret);
 
   // The block a key leaves: code, a quote or a callout at the page's root, or whatever holds code at the root.
   const blockLeft = (node: Node | null | undefined): Element | null => {
@@ -342,7 +345,7 @@ export const keysOn = (
 
   let keptBehind = false;
   let lastWay = 0;
-  let blankStep: Event | null = null;
+  let stepTaken: Event | null = null;
 
   const outOfMark = (range: AbstractRange) => {
     const ahead = letterAhead(range.startContainer, range.startOffset);
@@ -685,7 +688,7 @@ export const keysOn = (
     if (event.key === "ArrowDown" && plain && !event.defaultPrevented) return downOut(event);
     const walked = caretWalk(event) === "letter" && !event.shiftKey;
     if (walked || sideArrow(event) || sideReach(event)) {
-      if (event === blankStep) return;
+      if (event === stepTaken) return;
       const arrow = event.key === "ArrowRight" ? "ArrowRight" : "ArrowLeft";
       const way: Way = walked ? (letterOf(event) === "f" ? "forward" : "backward") : arrow;
       const across = acrossBreak(way, event.shiftKey);
@@ -813,17 +816,31 @@ export const keysOn = (
           event.key === "End" ||
           (event.metaKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")))));
 
+  const sideWay = (event: KeyboardEvent, letterWalk: boolean) => {
+    if (sideArrow(event)) return event.key === "ArrowLeft" ? "left" : "right";
+    if (!letterWalk || event.shiftKey) return null;
+    return letterOf(event) === "f" ? "forward" : "backward";
+  };
+
+  // A field or the Markdown view writes its own words, and chosen blocks walk as blocks, so their arrows are their own.
+  const walksAlone = (event: Event) =>
+    Boolean((event.target as Element | null)?.closest?.(`${FIELDS}, .cm-editor`)) ||
+    choosing.choosing();
+
   // The page's events come from its own window, so a key is told by what it carries, not by its class.
   const moved = (event: Event) => {
     const key = "key" in event ? String(event.key) : null;
     const held = event as KeyboardEvent;
     if (key !== null && edgeOfBegun(held)) return;
     const letterWalk = key !== null && !held.isComposing && caretWalk(held) === "letter";
-    const blankWay = sideArrow(held) || (letterWalk && !held.shiftKey);
+    const way = sideWay(held, letterWalk);
     const stepped =
-      blankWay && blankStepped(key === "ArrowLeft" || (letterWalk && letterOf(held) !== "f"));
+      way !== null &&
+      (blankStepped(way === "left" || way === "backward") ||
+        (!walksAlone(event) &&
+          stepping.taken({ key: { key: held.key, code: held.code, ctrlKey: held.ctrlKey }, way })));
     if (stepped) {
-      blankStep = event;
+      stepTaken = event;
       held.preventDefault();
     }
     const chosenAgain =
@@ -858,5 +875,6 @@ export const keysOn = (
     edgeClicked,
     edgeLetGo,
     choseAll,
+    drawn: stepping.drawn,
   };
 };

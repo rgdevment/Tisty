@@ -160,6 +160,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     choosing.shown();
     inPlace.relaid();
     input.caughtUp();
+    keys.drawn();
   };
 
   const native = nativeOn(writer, caret, laying, () => {
