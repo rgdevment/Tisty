@@ -813,6 +813,15 @@ fn a_wide_drawing_is_capped_to_the_page_width() {
 }
 
 #[test]
+fn a_tall_drawing_is_capped_to_the_page_height_and_keeps_its_proportions() {
+    let body = format!("```probe:chart\n{GRAPH}\n```");
+    let bytes = word_drawn(&body, &|_, _| Some(png_of(1000, 4000)));
+    let doc = part(&bytes, "word/document.xml");
+    assert!(doc.contains(r#"cx="2057400""#), "{doc}");
+    assert!(doc.contains(r#"cy="8229600""#), "{doc}");
+}
+
+#[test]
 fn to_word_leaves_a_diagram_as_its_code() {
     let body = format!("```mermaid\n{GRAPH}\n```");
     let plain = to_word(std::slice::from_ref(&body), None, &mut |_| None).unwrap();

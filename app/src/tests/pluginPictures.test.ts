@@ -189,8 +189,28 @@ describe("what a plugin answers as its drawing", () => {
       { svg: svg("", 'width="100%" height="50%"') },
       { svg: `<!DOCTYPE svg [<!ENTITY a "b">]>${svg("&a;")}` },
       { svg: svg("x".repeat(900_001)) },
+      { svg: svg("<text>\ud83d</text>") },
     ])
       expect(pictured(said)).toBeNull();
+  });
+
+  it("takes a whole emoji, and refuses one a character reference splits", () => {
+    expect(pictured({ svg: svg("<text>📈</text>") })).not.toBeNull();
+    const split = pictured({ svg: svg("<text>&#xD83D;</text>") });
+    expect(() => encodeURIComponent(split ?? "")).not.toThrow();
+  });
+
+  it("counts a copy as the engine finds it: its name decoded, and the first of two alike", () => {
+    const grown = (name: (at: number) => string, after = "") =>
+      Array.from(
+        { length: 12 },
+        (_, at) => `<g id="l${at + 1}">${`<use href="${name(at)}"/>`.repeat(10)}</g>`,
+      ).join("") + after;
+    const first = '<g id="l0"><path d="M0 0"/></g>';
+    const coded = grown((at) => ` #%6c${at} `);
+    expect(pictured({ svg: svg(first + coded) })).toBeNull();
+    const again = Array.from({ length: 13 }, (_, at) => `<g id="l${at}"/>`).join("");
+    expect(pictured({ svg: svg(first + grown((at) => `#l${at}`, again)) })).toBeNull();
   });
 
   it("takes copies of a shape, and refuses copies of copies that would never end drawing", () => {

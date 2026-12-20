@@ -8,6 +8,8 @@ const NAMESPACES: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordproce
 
 // Six inches, the width of a page's writing between its margins.
 const WIDEST: u64 = 6 * 914_400;
+// Nine inches, a little under the height between its margins, so a tall picture is seen whole.
+const HIGHEST: u64 = 9 * 914_400;
 const EMU_PER_PIXEL: u64 = 9_525;
 // The window draws a diagram at twice its size, so it stays sharp when Word zooms in.
 const DRAWN_SCALE: u64 = 2;
@@ -409,6 +411,10 @@ impl Writing<'_> {
         if cx > WIDEST {
             cy = cy * WIDEST / cx;
             cx = WIDEST;
+        }
+        if cy > HIGHEST {
+            cx = cx * HIGHEST / cy;
+            cy = HIGHEST;
         }
         let alt = escaped(alt);
         Some(format!(

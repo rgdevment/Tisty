@@ -18,6 +18,8 @@ const COSTLIEST = 200_000;
 const SVG = "http://www.w3.org/2000/svg";
 const XLINK = "http://www.w3.org/1999/xlink";
 const DECLARES = /<!(?:doctype|entity)/i;
+// Half of a pair no address can carry, so an image made of it would stop the whole document from leaving.
+const HALVED = /\p{Surrogate}/u;
 const PIXELS = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/;
 
 export interface Picture {
@@ -35,6 +37,16 @@ export const pictureKey = ({ language, source }: BlockSource): string => `${lang
 
 const pixels = (said: string | null): number => Number(PIXELS.exec(said ?? "")?.[1] ?? 0);
 
+// The id a `use` names, as the engine reads it: trimmed and decoded.
+const namedBy = (use: Element): string => {
+  const said = (use.getAttribute("href") ?? use.getAttributeNS(XLINK, "href") ?? "").trim();
+  try {
+    return decodeURIComponent(said.slice(1));
+  } catch {
+    return said.slice(1);
+  }
+};
+
 // What drawing it costs once each `use` stands for what it copies: copies of copies grow by powers, so a few
 // lines would hang the window that draws them.
 const costOf = (root: Element): number => {
@@ -44,9 +56,9 @@ const costOf = (root: Element): number => {
     const inside: Element[] = Array.from(one.getElementsByTagNameNS(SVG, "use"));
     if (one.localName === "use") inside.push(one);
     for (const use of inside) {
-      const to = use.getAttribute("href") ?? use.getAttributeNS(XLINK, "href") ?? "";
+      const to = namedBy(use);
       const held = known.get(to);
-      const target = held === undefined ? named.get(to.slice(1)) : undefined;
+      const target = held === undefined ? named.get(to) : undefined;
       if (target) {
         // Met again before it is known, it copies itself.
         known.set(to, Number.POSITIVE_INFINITY);
@@ -57,17 +69,18 @@ const costOf = (root: Element): number => {
     }
     return cost;
   };
-  const named = new Map<string, Element>(
-    Array.from(root.querySelectorAll("[id]"), (one) => [one.id, one]),
-  );
-  if (root.id) named.set(root.id, root);
+  // An id said twice is the first one's.
+  const named = new Map<string, Element>();
+  for (const one of [root, ...root.querySelectorAll("[id]")])
+    if (one.id && !named.has(one.id)) named.set(one.id, one);
   return of(root);
 };
 
 // What the plugin answered, only as an image of a known size: its markup never enters a page of Tisty's.
 export const pictured = (said: unknown): string | null => {
   const svg = (said as { svg?: unknown } | null)?.svg;
-  if (typeof svg !== "string" || svg.length > LONGEST || DECLARES.test(svg)) return null;
+  if (typeof svg !== "string" || svg.length > LONGEST) return null;
+  if (DECLARES.test(svg) || HALVED.test(svg)) return null;
   const read = new DOMParser().parseFromString(svg, "image/svg+xml");
   const root = read.documentElement;
   if (root.localName !== "svg" || root.namespaceURI !== SVG) return null;
