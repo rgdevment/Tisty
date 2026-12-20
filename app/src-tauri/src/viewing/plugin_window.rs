@@ -85,16 +85,16 @@ pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
         .ok_or_else(|| Refusal::of("blockDenied"))
 }
 
-// The diary and AGENTS hold only what the person and Tisty's own doors write in them, whatever a plugin was granted,
-// and what the person's policy keeps from plugins is not theirs to write either.
-pub(crate) fn open_to_plugins(state: &State, file: &str) -> Answer<()> {
+// The diary and an agent's own files hold only what the person and Tisty's own doors write in them, whatever a plugin
+// was granted, and what the person's policy keeps from plugins is not theirs to write either.
+pub(crate) fn open_to_plugins(root: &std::path::Path, state: &State, file: &str) -> Answer<()> {
     writable(state, file)?;
     let kept = state
         .docs
         .values()
         .find(|one| one.file == file)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    if kept_from_plugins(state, kept) {
+    if kept_from_plugins(root, state, kept) {
         return Err(Refusal::of("blockKept"));
     }
     Ok(())
@@ -177,7 +177,10 @@ pub fn plugin_block(
 }
 
 fn open(app: &AppHandle, session: &Mutex<Session>, views: &Views, asked: Fenced) -> Answer<()> {
-    open_to_plugins(&held(session).state, &asked.paper.file)?;
+    {
+        let session = held(session);
+        open_to_plugins(&session.paths.docs(), &session.state, &asked.paper.file)?;
+    }
     let body = viewing::doc_body(app, &asked.paper.file)?;
     let seek = Seek::Fence(&asked.language);
     let found = diagrams::still_sought(&body, seek, asked.place, &asked.was);
@@ -220,7 +223,7 @@ fn write(
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
         let (mut session, alone) = crate::answers::papers::held_alone(session)?;
-        open_to_plugins(&session.state, &file)?;
+        open_to_plugins(&session.paths.docs(), &session.state, &file)?;
         let mut written = Err(Unwritten::Moved);
         let mut before = String::new();
         let by = Writer::now(session.paths.data(), Some(via.clone()));

@@ -374,13 +374,14 @@ pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     Kind { diary, seen }
 }
 
-// What no plugin may take, whatever it was granted: the diary, what AGENTS holds, and what the person's policy keeps
-// from plugins. Writing a block in it and sharing it through one are both handing it over.
-pub(crate) fn kept_from_plugins(state: &State, kept: &Kept) -> bool {
+// What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
+// read counts as one), and what the person's policy keeps from plugins. Writing a block in it and sharing it through one
+// are both handing it over.
+pub(crate) fn kept_from_plugins(root: &std::path::Path, state: &State, kept: &Kept) -> bool {
     let kind = kind_of(state, kept);
     kind.diary
         || kind.seen != Seen::Visible
-        || tisty_core::api::syncing::agents::holding(state)(kept)
+        || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {

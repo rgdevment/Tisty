@@ -1299,8 +1299,8 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   link should last and, when you send it again, its own name for that share,
   none of it encrypted by Tisty; what it does with them is up to it and its
   terms. Pictures, files, pages and other languages stay here. A document
-  that is locked, archived or not yours does not go, nor your diary, what
-  AGENTS holds, or a kind you keep from sharing or from plugins.
+  that is locked, archived or not yours does not go, nor your diary, an
+  agent's own file in AGENTS, or a kind you keep from sharing or from plugins.
   Stopping asks the plugin to take the link down; a plugin that is gone cannot
   be asked, and then you can only forget the link. Deleting the document does
   not stop it, so stop it first.

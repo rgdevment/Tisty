@@ -88,7 +88,7 @@ fn handed_over(root: &Path, state: &State, file: &str) -> Answer<()> {
     }
     // Without plugins there is none to hand it to, and their bridge is not built.
     #[cfg(tisty_flag = "plugins")]
-    if crate::plugin_bridge::kept_from_plugins(state, kept) {
+    if crate::plugin_bridge::kept_from_plugins(root, state, kept) {
         return Err(Refusal::of(KEPT_FROM_PLUGINS));
     }
     Ok(())

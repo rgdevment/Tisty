@@ -378,7 +378,7 @@ fn a_plugin_is_handed_a_document_only_when_its_class_may_be_shared_and_plugins_m
 
 #[cfg(tisty_flag = "plugins")]
 #[test]
-fn what_agents_holds_is_never_handed_to_a_plugin() {
+fn an_agents_own_file_is_never_handed_to_a_plugin_and_a_common_one_in_agents_is() {
     use tisty_core::Op;
     use tisty_core::event::{DeviceId, Event, FolderAdd};
     let root = tempfile::tempdir().unwrap();
@@ -406,10 +406,23 @@ fn what_agents_holds_is_never_handed_to_a_plugin() {
         .find(|one| one.file == file)
         .unwrap();
     kept.folder = Some(folder);
+    kept.file = "dev_a-7".into();
+    // Words that cannot be read count as an agent's own.
     assert_eq!(
-        code_of(handed_over(root.path(), &state, &file)),
+        code_of(handed_over(root.path(), &state, "dev_a-7")),
         KEPT_FROM_PLUGINS
     );
+    std::fs::write(
+        root.path().join("dev_a-7.md"),
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+    )
+    .unwrap();
+    assert_eq!(
+        code_of(handed_over(root.path(), &state, "dev_a-7")),
+        KEPT_FROM_PLUGINS
+    );
+    std::fs::write(root.path().join("dev_a-7.md"), "# Notes\n\nMine.\n").unwrap();
+    assert!(handed_over(root.path(), &state, "dev_a-7").is_ok());
     assert_eq!(
         code_of(handed_over(root.path(), &state, "nobody.md")),
         "noSuchDoc"
