@@ -4,6 +4,7 @@ use tisty_core::Paths;
 
 #[test]
 fn a_provider_s_own_words_stay_in_the_log_and_the_window_says_a_sentence_of_its_own() {
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
     let refusal = said(Trouble::Broke(
         "Google Drive refused: 400 badRequest Invalid Value".into(),
     ));
@@ -17,6 +18,7 @@ fn a_provider_s_own_words_stay_in_the_log_and_the_window_says_a_sentence_of_its_
 
 #[test]
 fn a_document_that_holds_the_push_back_is_named_by_its_title() {
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
     let tmp = tempfile::tempdir().unwrap();
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     std::fs::create_dir_all(paths.docs()).unwrap();
@@ -56,6 +58,7 @@ fn a_document_that_holds_the_push_back_is_named_by_its_title() {
 
 #[test]
 fn a_spent_day_is_said_as_what_it_is() {
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
     let spent = said(Trouble::CloudSpent {
         provider: "Google Drive".into(),
     });
@@ -92,7 +95,7 @@ fn a_round_left_for_later_that_moved_nothing_is_not_said_to_have_just_synced() {
     assert!(synced_now(None, false, 0, false));
 }
 
-static ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use crate::LOG_ALONE as ALONE;
 
 fn diary_of(trouble: Trouble, last_ok: Option<jiff::Timestamp>) -> String {
     let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
@@ -135,11 +138,16 @@ fn a_stop_through_said_alone_has_no_last_ok() {
     let at = tmp.path().join("tisty.log");
     tisty_core::witness::keeps(at.clone(), true);
 
-    said(Trouble::Broke("it broke".into()));
+    // Its own words name its line, so a stop another part of the app logs here cannot pass for it.
+    said(Trouble::Broke("it broke alone".into()));
 
     let diary = std::fs::read_to_string(&at).unwrap_or_default();
-    assert!(diary.contains("a sync could not be finished"), "{diary}");
-    assert!(!diary.contains("last_ok"), "{diary}");
+    let line = diary
+        .lines()
+        .find(|line| line.contains("it broke alone"))
+        .unwrap_or_else(|| panic!("{diary}"));
+    assert!(line.contains("a sync could not be finished"), "{line}");
+    assert!(!line.contains("last_ok"), "{line}");
 }
 
 #[test]
