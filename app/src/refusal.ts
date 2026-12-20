@@ -273,6 +273,7 @@ const KNOWN = [
   "onlyADocumentShared",
   "brainstormStaysHere",
   "diaryStaysHere",
+  "documentsStayHere",
   "noIdentityToSign",
   "cannotSeal",
   "cannotFinish",
