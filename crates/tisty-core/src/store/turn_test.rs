@@ -85,6 +85,62 @@ fn a_writer_with_another_one_waiting_on_the_turn_is_queued_behind() {
 }
 
 #[test]
+fn a_hand_that_lets_go_and_comes_straight_back_goes_behind_the_one_waiting() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut back = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    let mut waiter = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    let (mut behind, mut expected) = (0, 0);
+
+    for _ in 0..20 {
+        let (waited, returned) = std::thread::scope(|scope| {
+            let waiting = back
+                .locked(|inside| {
+                    let waiting = scope.spawn(|| {
+                        let (id, op) = task();
+                        waiter.append(op).ok().map(|_| id)
+                    });
+                    while !queued_behind(inside.turn.as_ref()) && !waiting.is_finished() {
+                        std::thread::yield_now();
+                    }
+                    Ok(waiting)
+                })
+                .unwrap();
+            let (id, op) = task();
+            let returned = back.append(op).ok().map(|_| id);
+            (waiting.join().unwrap(), returned)
+        });
+        // A disk that stalls past the deadline turns one away; there is no order to hold then.
+        let (Some(waited), Some(returned)) = (waited, returned) else {
+            continue;
+        };
+        let read = ids_read(tmp.path());
+        expected += 1;
+        let at = |id| read.iter().position(|one| *one == id).unwrap();
+        behind += usize::from(at(waited) < at(returned));
+    }
+
+    assert!(
+        expected >= 10,
+        "the one waiting took its turn in {expected} of 20"
+    );
+    assert_eq!(behind, expected, "a hand cut in on the one waiting");
+}
+
+#[test]
+fn a_crowded_hand_holds_back_before_it_asks_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+
+    let let_go = Instant::now();
+    store.crowded = Some(let_go);
+    store.append(task().1).unwrap();
+
+    assert!(let_go.elapsed() >= LOCK_COURTESY);
+    const { assert!(LOCK_COURTESY.as_micros() >= LOCK_POLL.as_micros() * 4) };
+    assert!(store.crowded.is_none());
+}
+
+#[test]
 fn a_turn_that_cannot_be_opened_leaves_the_lock_alone_to_decide_and_nobody_crowded() {
     let tmp = tempfile::tempdir().unwrap();
     let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();

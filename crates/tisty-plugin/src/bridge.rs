@@ -16,6 +16,7 @@ pub enum Method {
     WslList,
     LinkedList,
     LinkedRead,
+    LinkedStatus,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -32,6 +33,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("platform.wsl.list", Method::WslList),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
+    ("linked.status", Method::LinkedStatus),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -53,7 +55,6 @@ pub const NOT_YET: &[&str] = &[
     "share.provider",
     "network",
     "mcp.tools",
-    "linked.status",
 ];
 
 impl Method {
@@ -74,6 +75,7 @@ impl Method {
             }
             Self::WslList => "platform.wsl",
             Self::LinkedList | Self::LinkedRead => "linked.read",
+            Self::LinkedStatus => "linked.status",
         }
     }
 }

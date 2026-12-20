@@ -2489,62 +2489,97 @@ fn an_event_built_by_hand_is_not_written_here_until_it_is_seeded() {
     assert!(written_here(&one.device, at));
 }
 
-fn hammered(at: &Path, how_long: std::time::Duration) -> (usize, usize) {
+/// What each hand has to write while the others never pause. Counted in writes and not in time: a
+/// hand left alone for a moment writes many times faster than one that shares the device.
+const QUOTA: usize = 60;
+
+fn has_its_quota(at: &Path, hand: &str) -> std::path::PathBuf {
+    at.join(format!("{hand}.done"))
+}
+
+/// Writes nonstop until every hand in `hands` has its quota, so the last to reach it is always opposed.
+fn hammered(at: &Path, hand: &str, hands: &[&str]) -> (usize, usize) {
+    let hung = std::time::Instant::now() + std::time::Duration::from_secs(120);
     let mut store = Store::open(at, DeviceId("dev_a".into())).unwrap();
-    let until = std::time::Instant::now() + how_long;
     let (mut wrote, mut refused) = (0, 0);
-    while std::time::Instant::now() < until {
-        match store.append(add("nonstop")) {
+    let mut refused_in_its_quota = 0;
+    while !hands.iter().all(|one| has_its_quota(at, one).exists()) {
+        assert!(std::time::Instant::now() < hung, "{hand} wrote {wrote}");
+        match store.append(add(hand)) {
             Ok(_) => wrote += 1,
             Err(_) => refused += 1,
         }
+        if wrote == QUOTA && !has_its_quota(at, hand).exists() {
+            refused_in_its_quota = refused;
+            std::fs::write(has_its_quota(at, hand), "").unwrap();
+        }
     }
-    (wrote, refused)
+    (wrote, refused_in_its_quota)
 }
 
-fn shared_fairly(results: &[(usize, usize)]) {
-    let busiest = results.iter().map(|(wrote, _)| *wrote).max().unwrap_or(0);
-    for (wrote, _) in results {
-        assert!(wrote * 5 >= busiest, "a hand was starved: {results:?}");
+/// How many times each hand came in, read from the log: writes in a row are one turn, however many.
+fn turns_taken(events: &[Event], hands: &[&str]) -> Vec<usize> {
+    let mut turns = vec![0; hands.len()];
+    let mut last = None;
+    for event in events {
+        let Op::TaskAdd { d, .. } = &event.op else {
+            continue;
+        };
+        let hand = hands.iter().position(|one| *one == d.title);
+        if hand != last {
+            turns[hand.unwrap()] += 1;
+            last = hand;
+        }
     }
-    let refused: usize = results.iter().map(|(_, refused)| refused).sum();
-    assert!(refused <= 2, "hands turned away: {results:?}");
+    turns
 }
 
-fn hands_hammering(hands: usize) {
+/// A hand shut out is refused again and again, and one passed over takes few turns while the others
+/// hand the device to each other. Both leave room for a machine that gives a hand no time to run:
+/// the order itself is held in `turn_tests`, where no clock counts.
+fn shared_fairly(at: &Path, hands: &[&str], results: &[(usize, usize)]) {
+    for (_, refused) in results {
+        assert!(refused * 4 <= QUOTA, "a hand was starved: {results:?}");
+    }
+    let events = read_all(at).unwrap();
+    let total: usize = results.iter().map(|(wrote, _)| wrote).sum();
+    assert_eq!(events.len(), total);
+    let turns = turns_taken(&events, hands);
+    let most = turns.iter().max().unwrap();
+    for one in &turns {
+        assert!(one * 5 + 10 >= *most, "a hand was passed over: {turns:?}");
+    }
+}
+
+fn hands_hammering(hands: &[&str]) {
     let tmp = tempfile::tempdir().unwrap();
     let results: Vec<(usize, usize)> = std::thread::scope(|scope| {
-        let running: Vec<_> = (0..hands)
-            .map(|_| scope.spawn(|| hammered(tmp.path(), std::time::Duration::from_millis(1500))))
+        let running: Vec<_> = hands
+            .iter()
+            .map(|hand| scope.spawn(|| hammered(tmp.path(), hand, hands)))
             .collect();
         running.into_iter().map(|one| one.join().unwrap()).collect()
     });
-    shared_fairly(&results);
-    let total: usize = results.iter().map(|(wrote, _)| wrote).sum();
-    let reader = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
-    assert_eq!(reader.read_all().unwrap().len(), total);
+    shared_fairly(tmp.path(), hands, &results);
 }
 
 #[test]
 fn two_threads_writing_nonstop_to_one_device_share_it() {
-    hands_hammering(2);
+    hands_hammering(&["one", "two"]);
 }
 
 #[test]
 fn three_threads_writing_nonstop_to_one_device_share_it() {
-    hands_hammering(3);
+    hands_hammering(&["one", "two", "three"]);
 }
 
 #[test]
 fn lock_hammer_child_process() {
-    let (Ok(dir), Ok(ms)) = (
-        std::env::var("TISTY_LOCK_CHILD_DIR"),
-        std::env::var("TISTY_LOCK_CHILD_MS"),
-    ) else {
+    let Ok(dir) = std::env::var("TISTY_LOCK_CHILD_DIR") else {
         return;
     };
     let dir = std::path::PathBuf::from(dir);
-    let (wrote, refused) = hammered(&dir, std::time::Duration::from_millis(ms.parse().unwrap()));
+    let (wrote, refused) = hammered(&dir, "child", &["parent", "child"]);
     std::fs::write(dir.join("child.count"), format!("{wrote} {refused}")).unwrap();
 }
 
@@ -2559,22 +2594,23 @@ fn another_process_and_this_one_writing_nonstop_share_it() {
             "--test-threads=1",
         ])
         .env("TISTY_LOCK_CHILD_DIR", tmp.path())
-        .env("TISTY_LOCK_CHILD_MS", "1500")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
         .unwrap();
 
-    let (wrote, refused) = hammered(tmp.path(), std::time::Duration::from_millis(1500));
+    let (wrote, refused) = hammered(tmp.path(), "parent", &["parent", "child"]);
     let status = child.wait().unwrap();
 
     assert!(status.success(), "the child ran to the end");
     let said = std::fs::read_to_string(tmp.path().join("child.count")).unwrap();
     let mut said = said.split(' ').map(|n| n.parse::<usize>().unwrap());
     let (theirs, their_refusals) = (said.next().unwrap(), said.next().unwrap());
-    shared_fairly(&[(wrote, refused), (theirs, their_refusals)]);
-    let reader = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
-    assert_eq!(reader.read_all().unwrap().len(), wrote + theirs);
+    shared_fairly(
+        tmp.path(),
+        &["parent", "child"],
+        &[(wrote, refused), (theirs, their_refusals)],
+    );
 }
 
 fn held_raw(dir: &Path, name: &str) -> File {
