@@ -1242,8 +1242,10 @@ the ones that will come, and for Tisty's own, Agents and Brain.
 - **How you sync.** With `sync.status`, a plugin sees whether this computer
   syncs through a folder, a cloud or not at all, and when it last did: never
   the place, the provider or the account. With `sync.round` it may set out a
-  round, once a minute at most, as Tisty does on its own: it reaches only the
-  place you sync through, and the plugin learns only whether anything moved.
+  round as Tisty does on its own, only while it acts for you (a command of
+  its own or its view in front), once a minute and 30 times a day at most:
+  it reaches only the place you sync through, and the plugin learns only
+  whether anything moved.
 - **It reads only what you approved.** A plugin reads tasks and documents
   through the window, and Tisty checks each call against the lists or folders
   you approved for it. Locked and archived documents need a permission of

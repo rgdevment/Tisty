@@ -116,12 +116,12 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
         keep.current,
         { id: plugin.id, hears: plugin.hears },
         {
-          // Out of sight, a plugin moves the window or asks the person only while one of its commands runs.
+          // Out of sight, a plugin moves the window, asks the person or sets out a round only while one of its commands runs.
           methods: {
             ...reads(plugin.id),
             ...opens(plugin.id, commanded),
             ...asksTargets(plugin, commanded),
-            ...rounds(plugin.id),
+            ...rounds(plugin.id, commanded),
           },
           grants: grantsOf(plugin),
         },

@@ -38,7 +38,7 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
           ...reads(owner.id),
           ...opens(owner.id, () => here),
           ...asksTargets(owner, () => here && justActed()),
-          ...rounds(owner.id),
+          ...rounds(owner.id, () => here),
         },
         grants: grantsOf(owner),
       },
