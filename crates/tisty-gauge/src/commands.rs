@@ -8,7 +8,7 @@ use tisty_core::{Config, Op, Paths, Store};
 use tisty_session::{Desk, Ledger};
 
 use crate::sow::{Sown, ZONE};
-use crate::timed::{Measured, Unit, timed};
+use crate::timed::{DISK, Measured, Unit, flushing, timed};
 
 pub fn ledger(paths: &Paths) -> tisty_core::Result<Ledger> {
     Ledger::open(paths.clone())
@@ -133,6 +133,7 @@ pub fn completing(
     let mut alone = Vec::new();
     let mut with_photo = Vec::new();
     let mut written = Vec::new();
+    let mut flushes = Vec::new();
     let ids: Vec<TaskId> = sown
         .person_open
         .iter()
@@ -142,14 +143,15 @@ pub fn completing(
         .collect();
     for id in ids {
         let before = tisty_core::store::read_all(desk.paths().store())?.len();
-        let (one, done) =
-            timed(|| tisty_session::tasks::complete(desk, id, &[], None, now(), |_, _| {}));
+        let (one, flushed, done) =
+            flushing(|| tisty_session::tasks::complete(desk, id, &[], None, now(), |_, _| {}));
         done.map_err(|refused| {
             tisty_core::Error::Io(std::io::Error::other(format!("{refused:?}")))
         })?;
         let (photo, shot) = timed(|| photographed(desk, sown.today));
         shot?;
         alone.push(one);
+        flushes.push(flushed);
         with_photo.push(one + photo);
         written.push(tisty_core::store::read_all(desk.paths().store())?.len() - before);
     }
@@ -162,6 +164,7 @@ pub fn completing(
             Unit::Count,
             events as f64,
         ),
+        Measured::flushes(format!("flushes of a complete {tag}"), &flushes),
     ])
 }
 
@@ -170,14 +173,15 @@ pub fn writing(
     file: &str,
     rounds: usize,
     name: &str,
-) -> tisty_core::Result<Measured> {
+) -> tisty_core::Result<Vec<Measured>> {
     let root = desk.paths().docs();
     let data = desk.paths().data().to_path_buf();
     let mut took = Vec::new();
+    let mut flushes = Vec::new();
     for round in 0..rounds {
         let was = tisty_core::docs::read(&root, file)?;
         let body = format!("{was}\nUna línea más, la {round}.\n");
-        let (one, done) = timed(|| -> tisty_core::Result<()> {
+        let (one, flushed, done) = flushing(|| -> tisty_core::Result<()> {
             let alone = tisty_core::docs::hold(&root).ok_or_else(|| {
                 tisty_core::Error::Io(std::io::Error::other("the documents are held"))
             })?;
@@ -196,8 +200,12 @@ pub fn writing(
         });
         done?;
         took.push(one);
+        flushes.push(flushed);
     }
-    Ok(Measured::of_times(name, &took))
+    Ok(vec![
+        Measured::of_times(name, &took),
+        Measured::flushes(format!("flushes to {name}"), &flushes),
+    ])
 }
 
 pub fn returning(
@@ -236,7 +244,8 @@ pub fn returning(
 
 pub fn commit_parts(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result<Vec<Measured>> {
     let store_root = sown.paths.store();
-    let mut fsyncs = Vec::new();
+    let mut disk = Vec::new();
+    let mut flushes = Vec::new();
     let mut prints = Vec::new();
     let mut appends = Vec::new();
     let mut advances = Vec::new();
@@ -244,9 +253,8 @@ pub fn commit_parts(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result
     let mut store = Store::open(&store_root, sown.machine.clone())?;
     let mut state = tisty_core::cache::project(&store_root, sown.paths.cache())?;
     let mut cache = tisty_core::cache::Cache::open(sown.paths.cache())?;
-    let floor = store_root
-        .join(sown.machine.0.as_str())
-        .join("gauge-floor.tmp");
+    let on_disk = tempfile::tempdir()?;
+    let floor = on_disk.path().join("gauge-floor.tmp");
     for round in 0..rounds {
         let (one, done) = timed(|| -> std::io::Result<()> {
             let mut file = std::fs::OpenOptions::new()
@@ -257,7 +265,7 @@ pub fn commit_parts(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result
             file.sync_all()
         });
         done?;
-        fsyncs.push(one);
+        disk.push(one);
         let (one, before) = timed(|| tisty_core::cache::fingerprint(&store_root));
         prints.push(one);
         let id = sown.person_open[round % sown.person_open.len()];
@@ -266,8 +274,9 @@ pub fn commit_parts(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result
             d: LogAdd::new(ulid::Ulid::generate(), format!("medida {round}"))
                 .in_zone(Some(ZONE.into())),
         };
-        let (one, events) = timed(|| store.append_batch(vec![op]));
+        let (one, flushed, events) = flushing(|| store.append_batch(vec![op]));
         let events = events?;
+        flushes.push(flushed);
         appends.push(one);
         for event in &events {
             state.apply(event);
@@ -280,11 +289,11 @@ pub fn commit_parts(sown: &Sown, rounds: usize, tag: &str) -> tisty_core::Result
         let (one, _) = timed(|| tisty_core::event::written_between(&before, &after));
         heard.push(one);
     }
-    let _ = std::fs::remove_file(floor);
     Ok(vec![
-        Measured::of_times(format!("write: fsync of one line alone {tag}"), &fsyncs),
+        Measured::of_times(format!("{DISK}: one line and its fsync {tag}"), &disk),
         Measured::of_times(format!("write: fingerprint of the store {tag}"), &prints),
         Measured::of_times(format!("write: lock, line and fsync {tag}"), &appends),
+        Measured::flushes(format!("flushes of a line written {tag}"), &flushes),
         Measured::of_times(format!("write: SQLite cache {tag}"), &advances),
         Measured::of_times(format!("write: the kinds a plugin hears {tag}"), &heard),
     ])

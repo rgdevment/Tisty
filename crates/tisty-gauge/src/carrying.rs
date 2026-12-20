@@ -10,7 +10,7 @@ use tisty_session::{Desk, Ledger};
 
 use crate::commands::photographed;
 use crate::sow::{Sown, ZONE, paths_under};
-use crate::timed::{Measured, Unit, timed};
+use crate::timed::{Measured, Unit, flushing, timed};
 
 pub struct Twin {
     pub paths: Paths,
@@ -25,6 +25,7 @@ pub struct Stages {
     pub attachments: Duration,
     pub rest: Duration,
     pub whole: Duration,
+    pub flushes: u64,
 }
 
 pub struct Rounded {
@@ -96,6 +97,7 @@ fn stages_of(began: Instant, heard: &[(Instant, Reached)], ended: Instant) -> St
         attachments: attachments_end - pages_end,
         rest: ended.saturating_duration_since(attachments_end),
         whole: ended - began,
+        flushes: 0,
     }
 }
 
@@ -110,24 +112,26 @@ pub fn round(twin: &Twin, folder: &Folder, way: Way) -> tisty_core::Result<Round
     let holds = twin.desk.config().holds();
     let mut heard: Vec<(Instant, Reached)> = Vec::new();
     let began = Instant::now();
-    let moved = {
+    let (_, flushes, moved) = flushing(|| {
         let mut saying = |said: Reached| heard.push((Instant::now(), said));
-        folder
-            .carry(
-                &twin.here,
-                Round {
-                    way,
-                    alive: &alive,
-                    holds,
-                    saying: &mut saying,
-                },
-            )
-            .map_err(trouble)?
-    };
+        folder.carry(
+            &twin.here,
+            Round {
+                way,
+                alive: &alive,
+                holds,
+                saying: &mut saying,
+            },
+        )
+    });
+    let moved = moved.map_err(trouble)?;
     let ended = Instant::now();
     Ok(Rounded {
         moved,
-        stages: stages_of(began, &heard, ended),
+        stages: Stages {
+            flushes,
+            ..stages_of(began, &heard, ended)
+        },
     })
 }
 
@@ -164,6 +168,11 @@ pub fn joined(root: &Path, sown: &Sown) -> tisty_core::Result<(Twin, Twin, Folde
     ))
 }
 
+fn flushed(name: &str, rounded: &[Stages]) -> Measured {
+    let each: Vec<u64> = rounded.iter().map(|one| one.flushes).collect();
+    Measured::flushes(name, &each)
+}
+
 fn staged(name: &str, rounded: &[Stages]) -> Vec<Measured> {
     let pick = |part: fn(&Stages) -> Duration| rounded.iter().map(part).collect::<Vec<_>>();
     vec![
@@ -178,6 +187,7 @@ fn staged(name: &str, rounded: &[Stages]) -> Vec<Measured> {
             &pick(|one| one.attachments),
         ),
         Measured::of_times(format!("{name}: the rest"), &pick(|one| one.rest)),
+        flushed(&format!("{name}: flushes"), rounded),
     ]
 }
 
@@ -229,14 +239,15 @@ pub fn idle_rounds(
     folder: &Folder,
     rounds: usize,
 ) -> tisty_core::Result<Vec<Measured>> {
-    let mut took = Vec::new();
+    let mut stages = Vec::new();
     for _ in 0..rounds {
-        took.push(round(near, folder, Way::Both)?.stages.whole);
+        stages.push(round(near, folder, Way::Both)?.stages);
     }
-    Ok(vec![Measured::of_times(
-        "sync: a round with nothing new",
-        &took,
-    )])
+    let took: Vec<Duration> = stages.iter().map(|one| one.whole).collect();
+    Ok(vec![
+        Measured::of_times("sync: a round with nothing new", &took),
+        flushed("sync: a round with nothing new: flushes", &stages),
+    ])
 }
 
 pub struct Crossing {
