@@ -6,6 +6,7 @@ import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
 import { opens } from "./opening";
+import { runs } from "./processAsking";
 
 interface Props {
   readonly plugin?: string;
@@ -39,6 +40,7 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
           ...opens(owner.id, () => here),
           ...asksTargets(owner, () => here && justActed()),
           ...proposes(owner, () => here && justActed()),
+          ...runs(owner, () => here && justActed()),
         },
         grants: grantsOf(owner),
       },

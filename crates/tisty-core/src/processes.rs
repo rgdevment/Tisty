@@ -26,6 +26,11 @@ pub struct Started {
 }
 
 pub fn run(started: Started) -> std::io::Result<Ran> {
+    run_until(started, &|| false)
+}
+
+/// Ends the whole tree as soon as `stopped` says so, as it does when its time is up.
+pub fn run_until(started: Started, stopped: &dyn Fn() -> bool) -> std::io::Result<Ran> {
     let Started {
         mut command,
         heard,
@@ -60,12 +65,14 @@ pub fn run(started: Started) -> std::io::Result<Ran> {
         });
     }
     let mut timed_out = false;
+    let mut cut = false;
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
             // Whoever reads its output waits for every holder of the pipe, so the tree must end before the answer.
-            Ok(None) if asked_at.elapsed() >= timeout => {
-                timed_out = true;
+            Ok(None) if asked_at.elapsed() >= timeout || stopped() => {
+                cut = true;
+                timed_out = asked_at.elapsed() >= timeout;
                 let (felled, done) = std::sync::mpsc::channel::<()>();
                 std::thread::spawn(move || {
                     let mut child = child;
@@ -79,7 +86,7 @@ pub fn run(started: Started) -> std::io::Result<Ran> {
             Err(_) => break None,
         }
     };
-    if !timed_out {
+    if !cut {
         let left = timeout.saturating_sub(asked_at.elapsed()) + AFTER_END;
         let _ = ended.recv_timeout(SAID_AFTER.min(left));
     }

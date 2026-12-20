@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
 import {
+  type ProcessAsked,
   type Question,
   reached,
   type TargetsAsked,
@@ -100,6 +101,42 @@ function Write({ asked, question }: Asking<WriteAsked>) {
         </button>
         <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
           {t(WRITE_YES[asked.does])}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function Process({ asked, question }: Asking<ProcessAsked>) {
+  const first = useRef<HTMLButtonElement>(null);
+  const { ready, busy, trouble, no, yes } = useAnswer(question);
+  return (
+    <Modal title={fill("pluginRunTitle", asked.plugin)} wide="page" first={first} onClose={no}>
+      <p className="text-[12.5px] text-soft">{t("pluginRunPowers")}</p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
+        <dt className="text-faint">{t("pluginRunName")}</dt>
+        <dd className="text-ink">
+          <PathSaid at={asked.name} />
+        </dd>
+        <dt className="text-faint">{t("pluginRunWith")}</dt>
+        <dd className="text-ink">
+          <PathSaid at={asked.with} />
+        </dd>
+        <dt className="text-faint">{t("pluginRunLines")}</dt>
+        <dd className="text-ink">{asked.lines}</dd>
+        <dt className="text-faint">{t("pluginRunSeconds")}</dt>
+        <dd className="text-ink">{asked.seconds}</dd>
+      </dl>
+      <pre className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-[10px] border border-hair px-3 py-2 font-mono text-[11.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+        {asked.script}
+      </pre>
+      <Trouble said={trouble} />
+      <div className="mt-5 flex justify-end gap-2">
+        <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
+          {t("pluginRunNo")}
+        </button>
+        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
+          {t("pluginRunYes")}
         </button>
       </div>
     </Modal>
@@ -226,6 +263,8 @@ export default function PluginAsking() {
     <div data-plugin-asking className="tisty-own">
       {question.asked.kind === "write" ? (
         <Write asked={question.asked} question={question} />
+      ) : question.asked.kind === "process" ? (
+        <Process asked={question.asked} question={question} />
       ) : (
         <Targets asked={question.asked} question={question} />
       )}

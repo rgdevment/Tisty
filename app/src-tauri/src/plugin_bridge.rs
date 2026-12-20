@@ -25,6 +25,8 @@ mod led;
 mod linked;
 #[path = "plugin_bridge_platform.rs"]
 mod platform;
+#[path = "plugin_bridge_process.rs"]
+pub mod process;
 #[path = "plugin_bridge_proposed.rs"]
 pub mod proposed;
 #[path = "plugin_bridge_words.rs"]
@@ -90,6 +92,11 @@ impl Approved {
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(id);
+    }
+
+    pub fn is_open(&self, id: &str) -> bool {
+        let open = self.open.read().unwrap_or_else(PoisonError::into_inner);
+        open.contains_key(id)
     }
 
     pub fn record(&self, id: &str) -> Option<Installed> {
@@ -433,6 +440,7 @@ pub enum Planned {
     LinkedStatus(String, Vec<String>, Option<String>),
     LinkedAsk(Box<Installed>, Option<Vec<String>>),
     LinkedPropose(proposed::Asked),
+    Process(process::Asked),
 }
 
 #[cfg(test)]
@@ -560,6 +568,7 @@ fn planned(
         | Method::LinkedStatus
         | Method::LinkedPropose
         | Method::LinkedResolve
+        | Method::ProcessesRun
             if !holds(record, method.permission()) =>
         {
             Err(Refused::Denied)
@@ -579,6 +588,7 @@ fn planned(
         }
         Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
         Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
+        Method::ProcessesRun => process::asked(args).map(Planned::Process),
         Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
@@ -681,6 +691,10 @@ fn finished(
         Planned::LinkedPropose(asked) => {
             json(&proposed::look(words.ok_or(Refused::Failed)?, asked)?)
         }
+        Planned::Process(asked) => json(&process::look(
+            words.ok_or(Refused::Failed)?.record(),
+            asked,
+        )?),
         Planned::LinkedStatus(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);

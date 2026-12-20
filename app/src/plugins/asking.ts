@@ -31,7 +31,19 @@ export interface WriteAsked {
   readonly onlyEndings: boolean;
 }
 
-export type Asked = TargetsAsked | WriteAsked;
+// A script to run once on this computer, whole.
+export interface ProcessAsked {
+  readonly kind: "process";
+  readonly plugin: string;
+  readonly name: string;
+  // The program that runs it here.
+  readonly with: string;
+  readonly script: string;
+  readonly lines: number;
+  readonly seconds: number;
+}
+
+export type Asked = TargetsAsked | WriteAsked | ProcessAsked;
 
 // What the person left marked; null when they said no or the plugin went away first.
 export type Answer = readonly string[] | null;

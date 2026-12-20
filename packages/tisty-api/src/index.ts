@@ -2,6 +2,7 @@
 export type * from "./contributes";
 export type * from "./documents";
 export type * from "./linkedBridge";
+export type * from "./processBridge";
 export type * from "./linkedFiles";
 export type * from "./links";
 export type * from "./look";

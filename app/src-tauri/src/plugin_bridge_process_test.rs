@@ -1,0 +1,495 @@
+use super::*;
+use serde_json::json;
+use tisty_plugin::manifest::Reach;
+use tisty_plugin::record::Grant;
+use tisty_plugin::trust::Provenance;
+
+const SECRET: &str = "echo ghp_1234567890abcdefghijklmnopqrstuvwx\n";
+
+// Each test names its own plugin: the waiting scripts are shared.
+fn plugin(id: &str) -> Installed {
+    let granted = vec![Grant {
+        id: PERMISSION.to_owned(),
+        required: false,
+        reach: Reach::Everything,
+        within: None,
+    }];
+    Installed {
+        id: id.to_owned(),
+        name: id.to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1.0.0".to_owned(),
+        print: "abc".to_owned(),
+        provenance: Provenance::Reviewed,
+        declared: granted.clone(),
+        granted,
+        guides: BTreeMap::new(),
+        linked: Vec::new(),
+    }
+}
+
+fn script(name: &str, script: &str) -> Value {
+    json!({"name": name, "script": script})
+}
+
+// What this computer can run, as the neighbours' hook tests do: PowerShell and a POSIX shell, wherever found.
+fn shells<'a>(posix: &'a str, windows: &'a str) -> Vec<(&'static str, &'a str)> {
+    let mut all = Vec::new();
+    if interpreter("sh").is_ok() {
+        all.push(("t.sh", posix));
+    }
+    if interpreter("ps1").is_ok() {
+        all.push(("t.ps1", windows));
+    }
+    all
+}
+
+fn ending() -> Option<&'static str> {
+    shells("", "").first().map(|(name, _)| &name[2..])
+}
+
+fn go(
+    who: &Installed,
+    name: &str,
+    body: &str,
+    seconds: u64,
+    scratch: &Path,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Ran, Refused> {
+    let args = json!({"name": name, "script": body, "seconds": seconds});
+    let looked = look(who, asked(&args)?)?;
+    run(who, &looked.ticket, scratch, stopped)
+}
+
+fn quick(who: &Installed, name: &str, body: &str, scratch: &Path) -> Result<Ran, Refused> {
+    go(who, name, body, 60, scratch, &|| false)
+}
+
+fn left_in(scratch: &Path) -> usize {
+    std::fs::read_dir(scratch).unwrap().count()
+}
+
+#[test]
+fn a_script_with_a_name_comes_with_seconds_that_default_to_sixty() {
+    let asked_ok = asked(&script("a.sh", "echo hi\n"));
+
+    assert_eq!(
+        asked_ok,
+        Ok(Asked {
+            name: "a.sh".to_owned(),
+            script: "echo hi\n".to_owned(),
+            seconds: 60,
+        })
+    );
+    assert_eq!(
+        asked(&json!({"name": "a.sh", "script": "x", "seconds": null})),
+        asked(&script("a.sh", "x"))
+    );
+    for seconds in [1, 600] {
+        let args = json!({"name": "a.py", "script": "x", "seconds": seconds});
+        assert_eq!(asked(&args).unwrap().seconds, seconds);
+    }
+}
+
+#[test]
+fn a_call_missing_something_or_with_the_wrong_types_is_invalid() {
+    for args in [
+        json!({}),
+        json!({"name": "a.sh"}),
+        json!({"script": "x"}),
+        json!({"name": 3, "script": "x"}),
+        json!({"name": "a.sh", "script": 3}),
+        json!({"name": ["a.sh"], "script": "x"}),
+        json!({"name": "a.sh", "script": "x", "seconds": "5"}),
+        json!({"name": "a.sh", "script": "x", "seconds": 1.5}),
+        json!({"name": "a.sh", "script": "x", "seconds": -1}),
+        json!({"name": "a.sh", "script": "x", "seconds": true}),
+    ] {
+        assert_eq!(asked(&args), Err(Refused::Invalid), "{args}");
+    }
+}
+
+#[test]
+fn a_name_is_a_plain_lowercase_file_with_an_ending_that_can_be_run() {
+    for name in [
+        "", "a/b.sh", "a\\b.sh", "../a.sh", "..\\a.sh", "..", "C:a.sh", "A.sh", "a.SH", "a", "a.",
+        ".sh", "-a.sh", "a.exe", "a.txt", "a b.sh",
+    ] {
+        assert_eq!(asked(&script(name, "x")), Err(Refused::Invalid), "{name:?}");
+    }
+    for name in ["a.sh", "a.ps1", "a.py", "a.js", "a-b_1.v2.sh"] {
+        assert!(asked(&script(name, "x")).is_ok(), "{name}");
+    }
+}
+
+#[test]
+fn a_blank_script_is_invalid() {
+    for body in ["", "   ", "\n\t \r\n"] {
+        assert_eq!(
+            asked(&script("a.sh", body)),
+            Err(Refused::Invalid),
+            "{body:?}"
+        );
+    }
+}
+
+#[test]
+fn seconds_outside_one_to_six_hundred_are_invalid() {
+    for seconds in [0, 601, 100_000] {
+        let args = json!({"name": "a.sh", "script": "x", "seconds": seconds});
+        assert_eq!(asked(&args), Err(Refused::Invalid), "{seconds}");
+    }
+}
+
+#[test]
+fn a_script_over_the_most_a_body_holds_is_too_big() {
+    let most = "x".repeat(BODY_AT_MOST as usize);
+    assert!(asked(&script("a.sh", &most)).is_ok());
+
+    let over = "x".repeat(BODY_AT_MOST as usize + 1);
+    assert_eq!(asked(&script("a.sh", &over)), Err(Refused::TooBig));
+}
+
+#[test]
+fn without_the_permission_to_run_it_is_denied() {
+    let mut who = plugin("p-run-no-permission");
+    who.granted.clear();
+    let args = asked(&script("a.sh", "exit 0\n")).unwrap();
+
+    assert_eq!(look(&who, args), Err(Refused::Denied));
+    assert_eq!(
+        run(&who, "any", Path::new("nowhere"), &|| false),
+        Err(Refused::Denied)
+    );
+}
+
+#[test]
+fn a_script_with_a_secret_is_denied() {
+    let who = plugin("p-run-secret");
+    let args = asked(&script("a.sh", SECRET)).unwrap();
+
+    assert_eq!(look(&who, args), Err(Refused::Denied));
+    assert_eq!(
+        run(&who, "any", Path::new("nowhere"), &|| false),
+        Err(Refused::Missing)
+    );
+}
+
+#[test]
+fn the_look_gives_the_name_the_program_the_lines_and_the_seconds() {
+    let Some(end) = ending() else { return };
+    let who = plugin("p-run-look");
+    let name = format!("a.{end}");
+    let args = json!({"name": name, "script": "one\ntwo\nthree\n", "seconds": 7});
+
+    let looked = look(&who, asked(&args).unwrap()).unwrap();
+
+    assert_eq!(looked.name, name);
+    assert_eq!(looked.script, "one\ntwo\nthree\n");
+    assert_eq!(looked.lines, 3);
+    assert_eq!(looked.seconds, 7);
+    assert!(!looked.with.is_empty());
+    assert!(!looked.ticket.is_empty());
+}
+
+#[test]
+fn hidden_characters_come_out_spelled_in_the_look() {
+    let Some(end) = ending() else { return };
+    let who = plugin("p-run-hidden");
+    let body = "echo he\u{200b}llo \u{202e}dlrow\n";
+
+    let looked = look(&who, asked(&script(&format!("a.{end}"), body)).unwrap()).unwrap();
+
+    assert!(
+        looked.script.contains("he⟨U+200B⟩llo ⟨U+202E⟩dlrow"),
+        "{}",
+        looked.script
+    );
+    assert!(!looked.script.contains(['\u{200b}', '\u{202e}']));
+}
+
+#[test]
+fn what_runs_is_the_true_text_and_not_the_one_spelled_for_the_person() {
+    if interpreter("sh").is_err() {
+        return;
+    }
+    let who = plugin("p-run-true-text");
+    let scratch = tempfile::tempdir().unwrap();
+
+    let ran = quick(&who, "t.sh", "echo 'a\u{200b}b' >&2\n", scratch.path()).unwrap();
+
+    assert_eq!(ran.said, "a\u{200b}b");
+}
+
+#[test]
+fn the_same_script_has_the_same_print_and_another_script_or_name_another() {
+    let Some(end) = ending() else { return };
+    let who = plugin("p-run-print");
+    let print = |name: &str, body: &str| {
+        let args = asked(&script(&format!("{name}.{end}"), body)).unwrap();
+        look(&who, args).unwrap().print
+    };
+
+    let first = print("a", "one\n");
+
+    assert_eq!(first, print("a", "one\n"));
+    assert_ne!(first, print("a", "two\n"));
+    assert_ne!(first, print("b", "one\n"));
+    assert_ne!(print("a", "one\n"), print("a", "one\n\n"));
+}
+
+#[test]
+fn the_tickets_of_the_same_script_differ_though_its_print_does_not() {
+    let Some(end) = ending() else { return };
+    let who = plugin("p-run-tickets");
+    let args = script(&format!("a.{end}"), "one\n");
+
+    let first = look(&who, asked(&args).unwrap()).unwrap();
+    let again = look(&who, asked(&args).unwrap()).unwrap();
+
+    assert_ne!(first.ticket, again.ticket);
+    assert_eq!(first.print, again.print);
+}
+
+#[test]
+fn what_the_window_is_told_has_exactly_these_fields() {
+    let Some(end) = ending() else { return };
+    let who = plugin("p-run-json");
+    let looked = look(&who, asked(&script(&format!("a.{end}"), "one\n")).unwrap()).unwrap();
+
+    let told = serde_json::to_value(&looked).unwrap();
+    let mut keys: Vec<&str> = told
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort_unstable();
+
+    assert_eq!(
+        keys,
+        [
+            "lines", "name", "print", "script", "seconds", "ticket", "with"
+        ]
+    );
+    let ran = Ran {
+        code: Some(0),
+        said: String::new(),
+        timed_out: false,
+        took_ms: 1,
+    };
+    assert_eq!(
+        serde_json::to_value(ran).unwrap(),
+        json!({"code": 0, "said": "", "timedOut": false, "tookMs": 1})
+    );
+}
+
+#[test]
+fn a_ticket_nobody_gave_is_missing() {
+    let who = plugin("p-run-unknown-ticket");
+
+    assert_eq!(
+        run(
+            &who,
+            "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+            Path::new("nowhere"),
+            &|| false
+        ),
+        Err(Refused::Missing)
+    );
+}
+
+#[test]
+fn a_ticket_works_once() {
+    let Some(end) = ending() else { return };
+    let who = plugin("p-run-twice");
+    let scratch = tempfile::tempdir().unwrap();
+    let args = script(&format!("a.{end}"), "exit 0\n");
+    let waiting = look(&who, asked(&args).unwrap()).unwrap().ticket;
+
+    assert!(run(&who, &waiting, scratch.path(), &|| false).is_ok());
+
+    assert_eq!(
+        run(&who, &waiting, scratch.path(), &|| false),
+        Err(Refused::Missing)
+    );
+}
+
+#[test]
+fn the_ticket_of_another_plugin_is_missing_and_does_not_undo_the_one_waiting() {
+    let Some(end) = ending() else { return };
+    let mine = plugin("p-run-mine");
+    let other = plugin("p-run-other");
+    let scratch = tempfile::tempdir().unwrap();
+    let args = script(&format!("a.{end}"), "exit 0\n");
+    let waiting = look(&mine, asked(&args).unwrap()).unwrap().ticket;
+
+    assert_eq!(
+        run(&other, &waiting, scratch.path(), &|| false),
+        Err(Refused::Missing)
+    );
+
+    assert!(run(&mine, &waiting, scratch.path(), &|| false).is_ok());
+}
+
+#[test]
+fn a_newer_script_of_the_same_plugin_replaces_the_older() {
+    let Some(end) = ending() else { return };
+    let who = plugin("p-run-newer");
+    let scratch = tempfile::tempdir().unwrap();
+    let args = script(&format!("a.{end}"), "exit 0\n");
+    let older = look(&who, asked(&args).unwrap()).unwrap().ticket;
+    let newer = look(&who, asked(&args).unwrap()).unwrap().ticket;
+
+    assert_eq!(
+        run(&who, &older, scratch.path(), &|| false),
+        Err(Refused::Missing)
+    );
+    let newer_again = look(&who, asked(&args).unwrap()).unwrap().ticket;
+    assert_ne!(newer, newer_again);
+    assert_eq!(
+        run(&who, &newer, scratch.path(), &|| false),
+        Err(Refused::Missing)
+    );
+    assert!(run(&who, &newer_again, scratch.path(), &|| false).is_ok());
+}
+
+#[test]
+fn the_exit_code_and_what_went_to_stderr_come_back() {
+    for (name, body) in shells(
+        "echo oops >&2; exit 3",
+        "[Console]::Error.WriteLine('oops'); exit 3",
+    ) {
+        let who = plugin(&format!("p-run-code-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+
+        assert_eq!(ran.code, Some(3), "{name}");
+        assert_eq!(ran.said, "oops", "{name}");
+        assert!(!ran.timed_out, "{name}");
+    }
+}
+
+#[test]
+fn it_starts_in_an_empty_folder_holding_only_itself_and_leaves_nothing_behind() {
+    for (name, body) in shells(
+        "ls -A >&2",
+        "[Console]::Error.Write(((Get-ChildItem -Force -Name) -join ','))",
+    ) {
+        let who = plugin(&format!("p-run-room-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+
+        assert_eq!(ran.said, name);
+        assert_eq!(left_in(scratch.path()), 0, "{name}");
+    }
+}
+
+#[test]
+fn it_gets_no_input_so_reading_ends_at_once() {
+    for (name, body) in shells(
+        "x=$(cat); echo \"eof[$x]\" >&2",
+        "$x = [Console]::In.ReadToEnd(); [Console]::Error.Write(\"eof[$x]\")",
+    ) {
+        let who = plugin(&format!("p-run-stdin-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+
+        assert_eq!(ran.said, "eof[]", "{name}");
+        assert_eq!(ran.code, Some(0), "{name}");
+    }
+}
+
+#[test]
+fn it_is_told_which_plugin_runs_it() {
+    for (name, body) in shells(
+        "echo \"$TISTY_PLUGIN\" >&2",
+        "[Console]::Error.Write($env:TISTY_PLUGIN)",
+    ) {
+        let id = format!("p-run-env-{name}");
+        let who = plugin(&id);
+        let scratch = tempfile::tempdir().unwrap();
+
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+
+        assert_eq!(ran.said, id);
+    }
+}
+
+#[test]
+fn a_script_past_its_seconds_is_cut_and_says_so() {
+    for (name, body) in shells("sleep 30", "Start-Sleep -Seconds 30") {
+        let who = plugin(&format!("p-run-timeout-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+
+        let ran = go(&who, name, body, 1, scratch.path(), &|| false).unwrap();
+
+        assert!(ran.timed_out, "{name}");
+        assert_eq!(ran.code, None, "{name}");
+        assert!(ran.took_ms < 15_000, "{name} {}", ran.took_ms);
+        assert_eq!(left_in(scratch.path()), 0, "{name}");
+    }
+}
+
+#[test]
+fn a_stop_gives_cancelled_and_ends_the_script_soon() {
+    for (name, body) in shells("sleep 30", "Start-Sleep -Seconds 30") {
+        let who = plugin(&format!("p-run-stop-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+        let began = Instant::now();
+        let stopped = || began.elapsed() > Duration::from_millis(500);
+
+        let ran = go(&who, name, body, 600, scratch.path(), &stopped);
+
+        assert_eq!(ran, Err(Refused::Cancelled), "{name}");
+        assert!(began.elapsed() < Duration::from_secs(15), "{name}");
+        assert_eq!(left_in(scratch.path()), 0, "{name}");
+    }
+}
+
+#[test]
+fn swept_takes_away_only_old_folders() {
+    let scratch = tempfile::tempdir().unwrap();
+    let old = scratch.path().join("old");
+    let fresh = scratch.path().join("fresh");
+    std::fs::create_dir_all(old.join("inside")).unwrap();
+    std::fs::create_dir_all(&fresh).unwrap();
+    aged(&old, Duration::from_secs(2 * SECONDS_AT_MOST + 60));
+
+    swept(scratch.path());
+
+    assert!(!old.exists());
+    assert!(fresh.exists());
+}
+
+#[test]
+fn a_folder_just_under_the_age_stays() {
+    let scratch = tempfile::tempdir().unwrap();
+    let young = scratch.path().join("young");
+    std::fs::create_dir_all(&young).unwrap();
+    aged(&young, Duration::from_secs(2 * SECONDS_AT_MOST - 120));
+
+    swept(scratch.path());
+
+    assert!(young.exists());
+}
+
+fn aged(folder: &Path, by: Duration) {
+    #[cfg(windows)]
+    let open = {
+        use std::os::windows::fs::OpenOptionsExt;
+        // A folder opens only with its own flag on Windows.
+        std::fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(0x0200_0000)
+            .open(folder)
+    };
+    #[cfg(not(windows))]
+    let open = std::fs::File::open(folder);
+    open.unwrap()
+        .set_modified(std::time::SystemTime::now() - by)
+        .unwrap();
+}

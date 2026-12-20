@@ -14,7 +14,8 @@ vi.mock("../api/plugins", () => ({
 import { pluginCall, pluginLinkedYes } from "../api/plugins";
 import { fill, t } from "../locales";
 import { ASK_METHOD, asksTargets, forgetDeclined } from "../plugins/linkedAsking";
-import { forgetNoes, NOES_IN_A_ROW, PROPOSE_METHOD, proposes } from "../plugins/linkedProposing";
+import { PROPOSE_METHOD, proposes } from "../plugins/linkedProposing";
+import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
 

@@ -11,6 +11,7 @@ import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
+import { runs } from "./processAsking";
 import { useThemeChosen, wearTheme } from "./theming";
 
 interface Props {
@@ -90,6 +91,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
                   ...opens(plugin.id, commanded),
                   ...asksTargets(plugin, commanded),
                   ...proposes(plugin, commanded),
+                  ...runs(plugin, commanded),
                 },
                 grants: grantsOf(plugin),
               },

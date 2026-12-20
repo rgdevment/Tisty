@@ -143,5 +143,13 @@
   "pluginWriteInto": "Dans le document « {{name}} ».",
   "pluginWriteKeptDoc": "Le texte précédent reste dans l'historique du document.",
   "pluginWriteYesTakes": "Modifier le document",
-  "pluginWriteYesRestores": "Restaurer la copie"
+  "pluginWriteYesRestores": "Restaurer la copie",
+  "pluginRunTitle": "{{name}} veut lancer un programme sur cet ordinateur",
+  "pluginRunPowers": "Il s'exécute une fois, avec vos propres droits : il peut lire et modifier tout ce que vous pouvez. Lisez-le en entier avant d'accepter.",
+  "pluginRunName": "Fichier",
+  "pluginRunWith": "Lancé avec",
+  "pluginRunLines": "Lignes",
+  "pluginRunSeconds": "Secondes au maximum",
+  "pluginRunNo": "Ne pas lancer",
+  "pluginRunYes": "Lancer une fois"
 }

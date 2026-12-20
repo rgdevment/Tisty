@@ -97,3 +97,28 @@ fn a_missing_program_is_an_error() {
     let command = Command::new("tisty-no-such-program-anywhere");
     assert!(run(started(command, b"", Duration::from_secs(5))).is_err());
 }
+
+#[test]
+fn a_stop_ends_a_long_child_soon_with_no_timeout_and_no_code() {
+    let Some(command) = shell("sleep 30", "Start-Sleep -Seconds 30") else {
+        return;
+    };
+    let before = Instant::now();
+    let stopped = || before.elapsed() > Duration::from_millis(400);
+
+    let ran = run_until(started(command, b"", Duration::from_secs(60)), &stopped).unwrap();
+
+    assert!(!ran.timed_out);
+    assert_eq!(ran.code, None);
+    assert!(before.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn run_does_not_stop_a_child_that_ends_on_its_own() {
+    let Some(command) = shell("exit 4", "exit 4") else {
+        return;
+    };
+    let ran = run(started(command, b"", Duration::from_secs(30))).unwrap();
+    assert_eq!(ran.code, Some(4));
+    assert!(!ran.timed_out);
+}

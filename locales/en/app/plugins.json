@@ -143,5 +143,13 @@
   "pluginWriteInto": "In the document “{{name}}”.",
   "pluginWriteKeptDoc": "The text it had stays in the document's history.",
   "pluginWriteYesTakes": "Change the document",
-  "pluginWriteYesRestores": "Put the copy back"
+  "pluginWriteYesRestores": "Put the copy back",
+  "pluginRunTitle": "{{name}} wants to run a program on this computer",
+  "pluginRunPowers": "It runs once, with your own permissions: it can read and change whatever you can. Read it whole before you accept.",
+  "pluginRunName": "File",
+  "pluginRunWith": "Runs with",
+  "pluginRunLines": "Lines",
+  "pluginRunSeconds": "Seconds at most",
+  "pluginRunNo": "Don't run it",
+  "pluginRunYes": "Run it once"
 }

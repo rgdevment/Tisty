@@ -20,6 +20,7 @@ pub enum Method {
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
+    ProcessesRun,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -40,6 +41,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
+    ("processes.run", Method::ProcessesRun),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -92,6 +94,7 @@ impl Method {
             Self::LinkedStatus | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
+            Self::ProcessesRun => "processes.run",
         }
     }
 }

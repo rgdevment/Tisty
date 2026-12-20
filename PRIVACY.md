@@ -1273,6 +1273,15 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   that the document take what one of those files says now, or that one of the
   copies go back over the file. The text the document had stays in its
   history. A locked document, or one of Agents, is never changed this way.
+- **Running a script.** With `processes.run`, a plugin may ask to run one
+  script on this computer. A dialog of Tisty's own shows it whole, with hidden
+  characters spelled out, and what would run it; nothing runs until you say yes
+  there, and a yes is for that one run and never remembered. It runs with your
+  own permissions, so it can reach whatever you can, the network included. It
+  reads no input, starts in an empty folder that is deleted afterwards, never
+  inside WSL, and stops at its time limit, ten minutes at most, or when the
+  plugin goes away. The plugin gets its exit code and what it wrote to its
+  error output.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for

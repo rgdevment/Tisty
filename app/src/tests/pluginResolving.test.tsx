@@ -13,7 +13,8 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginLinkedYes } from "../api/plugins";
 import { fill, t } from "../locales";
-import { forgetNoes, proposes, RESOLVE_METHOD } from "../plugins/linkedProposing";
+import { proposes, RESOLVE_METHOD } from "../plugins/linkedProposing";
+import { forgetNoes } from "../plugins/noes";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
 

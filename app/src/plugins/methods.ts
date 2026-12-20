@@ -37,7 +37,7 @@ export const KEEPS = {
   "store.keys": "store.own",
 } as const;
 
-function refused(error: unknown): never {
+export function refused(error: unknown): never {
   if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
   const code = SAID_BY_TISTY.find((one) => one === error);
   throw new BridgeRefusal(code ?? "failed");
