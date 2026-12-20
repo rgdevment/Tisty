@@ -33,6 +33,8 @@ pub mod clouding;
 pub mod comparing;
 pub mod cursor_copies;
 pub mod diary;
+#[cfg(tisty_flag = "plugins")]
+pub mod directory;
 pub mod document_types;
 pub mod drafting;
 pub mod earlier;
