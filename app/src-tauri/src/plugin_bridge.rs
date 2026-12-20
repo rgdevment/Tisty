@@ -16,6 +16,8 @@ use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
 
+#[path = "plugin_bridge_led.rs"]
+mod led;
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
 
@@ -392,6 +394,7 @@ pub enum Planned {
     Distros,
     LinkedList(Vec<String>),
     LinkedRead(Vec<String>, String),
+    LinkedStatus(String, Vec<String>, Option<String>),
 }
 
 #[cfg(test)]
@@ -514,13 +517,23 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList | Method::LinkedRead if !holds(record, method.permission()) => {
+        Method::LinkedList | Method::LinkedRead | Method::LinkedStatus
+            if !holds(record, method.permission()) =>
+        {
             Err(Refused::Denied)
         }
         Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
         Method::LinkedRead => {
             let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
             Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
+        }
+        Method::LinkedStatus => {
+            let path = text_arg(args, "path")?.map(str::to_owned);
+            Ok(Planned::LinkedStatus(
+                record.id.clone(),
+                record.linked.clone(),
+                path,
+            ))
         }
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
             let asked = crate::plugin_own::asked(record, method, args)?;
@@ -604,6 +617,15 @@ fn finished(
         Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
             linked::read(&approved, &path, bases)
         })?),
+        Planned::LinkedStatus(id, approved, path) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let folder = led::folder(&paths.private(), &id);
+            let here = tisty_core::machine::here().unwrap_or_default();
+            let book = led::Book::open(&folder, &here);
+            json(&linked::with_bases_here(|bases| {
+                led::status(&folder, &book, &approved, path.as_deref(), bases, stopped)
+            })?)
+        }
     }
 }
 

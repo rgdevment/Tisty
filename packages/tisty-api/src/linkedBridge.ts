@@ -1,3 +1,5 @@
+import type { Backup, Said } from "./linkedFiles";
+
 // What a plugin may read of the files outside Tisty the person approved on this computer, named from their base.
 export interface LinkedFile {
   readonly path: string;
@@ -14,7 +16,26 @@ export interface LinkedText {
   readonly text: string;
 }
 
+// Where a file stands against what Tisty last wrote there for the plugin. A file it never wrote is
+// "unwritten", whether or not there is one on disk.
+export type LinkedSaid =
+  | { state: "unwritten" }
+  | Extract<Said, { state: "synced" | "outside" | "linked" | "unreadable" }>;
+
+export interface LinkedBackup extends Backup {
+  readonly when?: string;
+}
+
+export interface LinkedStatus {
+  readonly path: string;
+  readonly doc: string | null;
+  readonly said: LinkedSaid;
+  readonly kept: readonly LinkedBackup[];
+}
+
 export interface LinkedMethods {
   "linked.list": { args: Record<string, never>; value: LinkedList };
   "linked.read": { args: { path: string }; value: LinkedText };
+  // Every file the plugin wrote, or the one it names.
+  "linked.status": { args: { path?: string }; value: LinkedStatus[] };
 }

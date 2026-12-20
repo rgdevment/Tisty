@@ -1845,5 +1845,83 @@ fn linked_list_with_nothing_approved_brings_no_files() {
     );
 }
 
+fn status_holder(provenance: Provenance, held: &str, approved: &[&str]) -> Installed {
+    let mut record = holding(vec![grant(held, Reach::Everything)]);
+    record.provenance = provenance;
+    record.linked = approved.iter().map(|one| (*one).to_owned()).collect();
+    record
+}
+
+#[test]
+fn linked_status_without_the_grant_is_denied() {
+    let state = State::default();
+    assert!(matches!(
+        plan(&state, &everything(), Method::LinkedStatus, &json!({})),
+        Err(Refused::Denied)
+    ));
+}
+
+#[test]
+fn linked_status_is_held_by_a_loose_or_a_listed_plugin_as_a_medium_permission() {
+    let state = State::default();
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        let record = status_holder(provenance, "linked.status", &["{home}/a/**"]);
+        assert!(matches!(
+            plan(&state, &record, Method::LinkedStatus, &json!({})),
+            Ok(Planned::LinkedStatus(..))
+        ));
+    }
+}
+
+#[test]
+fn linked_status_with_a_path_that_is_not_a_string_is_invalid() {
+    let state = State::default();
+    let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
+    for path in [json!(3), json!(true), json!(["x"]), json!({})] {
+        assert!(matches!(
+            plan(
+                &state,
+                &record,
+                Method::LinkedStatus,
+                &json!({"path": path})
+            ),
+            Err(Refused::Invalid)
+        ));
+    }
+}
+
+#[test]
+fn linked_status_with_the_grant_is_planned_with_the_record_id_and_approved_patterns() {
+    let state = State::default();
+    let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedStatus, &json!({})),
+        Ok(Planned::LinkedStatus(id, approved, None))
+            if id == "kanban-board" && approved == ["{home}/a/**"]
+    ));
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedStatus, &json!({"path": "{home}/a/x.md"})),
+        Ok(Planned::LinkedStatus(id, approved, Some(path)))
+            if id == "kanban-board" && approved == ["{home}/a/**"] && path == "{home}/a/x.md"
+    ));
+}
+
+#[test]
+fn holding_only_linked_read_does_not_open_linked_status_and_the_other_way_round() {
+    let state = State::default();
+    let reader = status_holder(Provenance::Reviewed, "linked.read", &["{home}/a/**"]);
+    let watcher = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
+    assert!(matches!(
+        plan(&state, &reader, Method::LinkedStatus, &json!({})),
+        Err(Refused::Denied)
+    ));
+    for method in [Method::LinkedList, Method::LinkedRead] {
+        assert!(matches!(
+            plan(&state, &watcher, method, &json!({"path": "a"})),
+            Err(Refused::Denied)
+        ));
+    }
+}
+
 #[path = "plugin_cancel_test.rs"]
 mod cancelling;
