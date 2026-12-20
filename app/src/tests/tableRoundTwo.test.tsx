@@ -476,12 +476,14 @@ describe("keys typed while the next cell is saved and opened", () => {
     expect(press(page.body, "x").defaultPrevented).toBe(false);
   });
 
-  it("lets the keys go after three seconds", async () => {
+  it("holds the keys while the next cell is still read, and lets them go after thirty seconds", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { page, seen } = made();
     await open(seen, 0, 0);
     press(input(page), "Tab");
-    vi.advanceTimersByTime(3001);
+    vi.advanceTimersByTime(29_000);
+    expect(press(page.body, "x").defaultPrevented).toBe(true);
+    vi.advanceTimersByTime(1001);
     expect(press(page.body, "x").defaultPrevented).toBe(false);
   });
 

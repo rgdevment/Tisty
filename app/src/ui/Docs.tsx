@@ -1,6 +1,5 @@
 import { open as pick } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { freshFence } from "tisty-diagrams/read";
 import type { Design } from "tisty-editor/read";
 import { acrossOf, type Head, laidIn, sheetFor } from "tisty-editor/read";
 import { agentHead } from "../agentDocs";
@@ -36,6 +35,7 @@ import {
   taskOf,
   viewDoc,
 } from "../core";
+import { freshFence } from "../diagrams";
 import type { Today } from "../diary";
 import { draftTyped, keepDraftsOf } from "../drafts";
 import { viewDiagram } from "../drawing";

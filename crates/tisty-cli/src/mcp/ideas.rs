@@ -11,6 +11,7 @@ use super::{Refused, UNSETTLED, doc_named, hitch, opened, retold, wrote};
 use tisty_core::api::documents::attach;
 use tisty_core::api::documents::docs;
 use tisty_core::api::documents::history;
+use tisty_core::api::documents::policy::{self, Sight};
 
 const IDEAS_AT_ONCE: usize = 50;
 
@@ -28,6 +29,30 @@ pub(super) fn reserved(said: &str) -> bool {
 pub(super) const NO_SHEET_YET: &str = "The person has no Ideas sheet yet: the first `doc_edit` \
     (`mode: \"append\"`, `doc: \"Ideas\"`) makes it, in no folder, and jots the ideas on it.";
 
+const KEPT_FROM_AGENTS: &str = "The person keeps Ideas from agents: none reads it, adds to it or \
+    makes another. Tell them the ideas here, and they jot the ones they want.";
+
+/// Said whether there is a sheet or not, so a sheet out of sight is neither given away nor made twice.
+fn kept_from_agents(state: &State) -> bool {
+    policy::agents_see(state, policy::IDEAS) != Sight::Shown
+}
+
+pub(super) fn none_in_sight(state: &State) -> &'static str {
+    match kept_from_agents(state) {
+        true => KEPT_FROM_AGENTS,
+        false => NO_SHEET_YET,
+    }
+}
+
+fn may_be_made(state: &State) -> Result<(), Refused> {
+    match kept_from_agents(state) {
+        true => Err(Refused::Tool(format!(
+            "{KEPT_FROM_AGENTS} Nothing was written."
+        ))),
+        false => Ok(()),
+    }
+}
+
 /// The first idea makes the sheet, as the window's quick capture does: at the top of the Library, in no folder.
 pub(super) fn jotted_on_a_new_sheet(
     paths: &Paths,
@@ -44,6 +69,7 @@ pub(super) fn jotted_on_a_new_sheet(
     ideas_in(said)?;
     let (state, mut store) = opened(paths)?;
     if sheet(paths, &state).is_none() {
+        may_be_made(&state)?;
         sheet_made(paths, &state, &mut store)?;
     }
     let (state, mut store) = opened(paths)?;
@@ -131,6 +157,7 @@ pub(super) fn sheet_may_start(paths: &Paths, state: &State, placed: bool) -> Res
             doc_named(state, &kept.file)
         )));
     }
+    may_be_made(state)?;
     if placed {
         return Err(Refused::Tool(
             "Ideas is pinned at the top of the Library on its own: send it without `folder` \
@@ -193,10 +220,12 @@ pub(super) fn is_sheet(body: &str) -> bool {
 
 pub(super) fn glance(paths: &Paths, state: &State) -> Option<(String, Value)> {
     let Some((kept, body)) = sheet(paths, state) else {
-        return Some((
-            NO_SHEET_YET.to_string(),
-            json!({ "doc": null, "ideas": 0, "marked": 0 }),
-        ));
+        return (!kept_from_agents(state)).then(|| {
+            (
+                NO_SHEET_YET.to_string(),
+                json!({ "doc": null, "ideas": 0, "marked": 0 }),
+            )
+        });
     };
     let waiting = brainstorm::ideas(&body);
     let marked = brainstorm::marked(kept, &body).len();

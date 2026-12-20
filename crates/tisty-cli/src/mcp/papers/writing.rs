@@ -775,7 +775,7 @@ pub(super) fn over_again(
     let kept_back: Vec<String> = loose.iter().map(|one| one.file.clone()).collect();
     let was = docs::read(&paths.docs(), which).unwrap_or_default();
     super::super::ideas::keeps_every_idea(state, which, &was, body)?;
-    super::super::diary::body_kept(&was, body)?;
+    super::super::guards::body_kept(&was, body)?;
 
     let made = docs::rewrite(
         &paths.docs(),
@@ -1273,7 +1273,7 @@ pub(super) fn in_its_place(
 
     still_speaks(&body, &whole)?;
     super::super::ideas::keeps_every_idea(state, which, &body, &whole)?;
-    super::super::diary::body_kept(&body, &whole)?;
+    super::super::guards::body_kept(&body, &whole)?;
 
     match docs::rewrite(
         &paths.docs(),

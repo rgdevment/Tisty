@@ -18,6 +18,8 @@ pub const POLICY_SINCE: &str = "1.61.0";
 pub const DOC: &str = "doc";
 pub const DIARY: &str = "diary";
 pub const IDEAS: &str = "ideas";
+/// A task's page, its steps' pages and what AGENTS holds: Tisty's own, which no word on a class reaches.
+pub const TISTY: &str = "tisty";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -199,6 +201,9 @@ pub fn floor(kind: &str) -> Effective {
 
 pub fn of(state: &State, kind: &str) -> Effective {
     let under = floor(kind);
+    if kind == TISTY {
+        return under;
+    }
     let said = state.policies.kinds.get(kind).copied().unwrap_or_default();
     Effective {
         agents: said.agents.unwrap_or(under.agents),
@@ -227,12 +232,31 @@ pub enum Index {
 /// Which class each document is, read once: the diary by its books on disk, as its readers always did.
 pub struct Classes {
     books: BTreeSet<DocId>,
+    tistys: BTreeSet<DocId>,
+}
+
+// A page goes where its document goes, so one hung under a task's page is the task's too.
+fn tistys_own(state: &State) -> impl Fn(&Kept) -> bool + '_ {
+    let in_agents = crate::agents::holding(state);
+    move |kept| {
+        let up = kept.page_of.and_then(|up| state.docs.get(&up));
+        in_agents(kept)
+            || state.of_a_task(kept).is_some()
+            || up.is_some_and(|up| state.of_a_task(up).is_some())
+    }
 }
 
 impl Classes {
     pub fn read(root: &Path, state: &State) -> Self {
+        let own = tistys_own(state);
         Self {
             books: crate::diary::books(root, state),
+            tistys: state
+                .docs
+                .values()
+                .filter(|one| own(one))
+                .map(|one| one.id)
+                .collect(),
         }
     }
 
@@ -241,6 +265,8 @@ impl Classes {
             DIARY
         } else if kept.brainstorm {
             IDEAS
+        } else if self.tistys.contains(&kept.id) {
+            TISTY
         } else {
             DOC
         }
@@ -252,6 +278,8 @@ pub fn class_held(root: &Path, state: &State, kept: &Kept) -> &'static str {
         DIARY
     } else if kept.brainstorm {
         IDEAS
+    } else if tistys_own(state)(kept) {
+        TISTY
     } else {
         DOC
     }

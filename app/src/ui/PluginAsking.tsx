@@ -205,12 +205,14 @@ function useRestInert(shown: boolean) {
   );
 }
 
-// Closing the window is a no: what Tisty asks then comes up where the person can reach it.
+// Closing the window is a no, whether Tisty asks what closing means, where the person must reach it, or goes to the tray.
 function useNoOnClosing(question: Question | null) {
   useEffect(() => {
     if (!question) return;
-    const off = onTold("closing", () => question.no());
-    return () => void off.then((stop) => stop());
+    const off = [onTold("closing", question.no), onTold("withdrawn", question.no)];
+    return () => {
+      for (const one of off) void one.then((stop) => stop());
+    };
   }, [question]);
 }
 
