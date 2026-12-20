@@ -112,3 +112,12 @@ export const pluginsCommunity = (on: boolean): Promise<void> => invoke("plugins_
 export const pluginPlaces = (): Promise<Places> => invoke("plugin_places");
 
 export const pluginForget = (): Promise<void> => invoke("plugin_forget");
+
+export interface Away {
+  id: string;
+  name: string;
+}
+
+export const pluginsAway = (): Promise<Away[]> => invoke("plugins_away");
+
+export const pluginRestore = (id: string): Promise<void> => invoke("plugin_restore", { id });

@@ -799,6 +799,113 @@ fn the_diary_reach_offers_no_place_and_keeps_none() {
     assert!(diary.within.is_none());
 }
 
+fn laid(paths: &tisty_core::Paths, id: &str) -> Installed {
+    let one = record(id, "1.0.0", Provenance::Loose);
+    let home = paths.cache().join(PACKAGES).join(id);
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::create_dir_all(records_at(paths.cache())).unwrap();
+    std::fs::write(home.join("app.js"), b"x").unwrap();
+    std::fs::write(
+        records_at(paths.cache()).join(format!("{id}.json")),
+        serde_json::to_vec(&one).unwrap(),
+    )
+    .unwrap();
+    let store = crate::plugin_own::file(&paths.private(), id);
+    std::fs::create_dir_all(store.parent().unwrap()).unwrap();
+    std::fs::write(store, b"{}").unwrap();
+    one
+}
+
+#[test]
+fn a_removed_plugin_takes_its_store_with_it_and_leaves_the_others_alone() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let gone = laid(&paths, ID);
+    laid(&paths, "calendar-view");
+
+    removed(&paths, &gone).unwrap();
+
+    let private = paths.private();
+    assert!(!crate::plugin_own::file(&private, ID).exists());
+    assert!(!paths.cache().join(PACKAGES).join(ID).exists());
+    assert!(crate::plugin_own::file(&private, "calendar-view").exists());
+    let left: Vec<String> = installed(paths.cache())
+        .into_iter()
+        .map(|one| one.id)
+        .collect();
+    assert_eq!(left, ["calendar-view"]);
+}
+
+#[test]
+fn a_removed_official_loses_its_store_and_is_kept_away() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let gone = laid(&paths, "cerebro");
+
+    removed(&paths, &gone).unwrap();
+
+    assert!(!crate::plugin_own::file(&paths.private(), "cerebro").exists());
+    assert!(
+        paths
+            .cache()
+            .join(tisty_plugin::record::REMOVED)
+            .join("cerebro")
+            .exists()
+    );
+}
+
+#[test]
+fn a_plugin_whose_store_cannot_be_emptied_stays_installed() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let kept = laid(&paths, ID);
+    let store = crate::plugin_own::file(&paths.private(), ID);
+    std::fs::remove_file(&store).unwrap();
+    std::fs::create_dir_all(store.join("held")).unwrap();
+
+    assert!(removed(&paths, &kept).is_err());
+
+    assert_eq!(installed(paths.cache()).len(), 1);
+    assert!(paths.cache().join(PACKAGES).join(ID).exists());
+}
+
+#[test]
+fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let kept = laid(&paths, "cerebro");
+    let store = crate::plugin_own::file(&paths.private(), "cerebro");
+    std::fs::remove_file(&store).unwrap();
+    std::fs::create_dir_all(store.join("held")).unwrap();
+
+    assert!(removed(&paths, &kept).is_err());
+
+    assert!(
+        !paths
+            .cache()
+            .join(tisty_plugin::record::REMOVED)
+            .join("cerebro")
+            .exists()
+    );
+}
+
+#[test]
+fn a_plugin_installed_under_an_id_once_used_finds_an_empty_store() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let before = laid(&paths, ID);
+    removed(&paths, &before).unwrap();
+    let store = crate::plugin_own::file(&paths.private(), ID);
+    std::fs::write(&store, b"{\"board\":1}").unwrap();
+
+    let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let kept = chosen(&judged, "all", false, true, paths.cache()).unwrap();
+    laid_down(&paths.private(), paths.cache(), &kept, &judged).unwrap();
+
+    assert!(!store.exists());
+    assert_eq!(installed(paths.cache()).len(), 1);
+}
+
 const LINKED_MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
     "permissions":[{"id":"linked.read","required":false}],
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md"]}"#;
