@@ -51,6 +51,8 @@ export interface PluginLocale {
 
 export interface OpenPlugin {
   readonly id: string;
+  // The mark of the installed package: with another one, its frames start again.
+  readonly print?: string;
   readonly name: string;
   readonly contributes: Contributes;
   readonly granted: readonly string[];

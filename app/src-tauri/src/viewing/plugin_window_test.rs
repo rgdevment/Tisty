@@ -12,6 +12,7 @@ use super::*;
 fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
     Opened {
         id: "probe".into(),
+        print: String::new(),
         name: "Probe".into(),
         contributes: Contributes {
             blocks: vec![Block {

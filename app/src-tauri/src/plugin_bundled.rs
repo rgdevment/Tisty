@@ -7,6 +7,9 @@ use tisty_plugin::archive::LIMITS;
 use tisty_plugin::bundled::{self, Settled};
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
+use tisty_plugin::update::Paused;
+
+use crate::{Answer, Refusal};
 
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
 pub const OFFICIALS: [&str; 1] = ["cerebro"];
@@ -82,6 +85,28 @@ fn intact(cache: &Path, record: &Installed) -> bool {
         && Package::from_contents(cached).is_ok_and(|one| one.print() == record.print)
 }
 
+struct Weighed {
+    contents: BTreeMap<String, Vec<u8>>,
+    package: Package,
+    current: Option<Installed>,
+    settled: Settled,
+}
+
+fn weighed(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Result<Weighed, String> {
+    let mut contents = BTreeMap::new();
+    read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
+    let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
+    let current = record_in(cache, id);
+    let removed = cache.join(REMOVED).join(id).exists();
+    let settled = bundled::settle_by(&package, current.as_ref(), removed, makers, &[]);
+    Ok(Weighed {
+        contents,
+        package,
+        current,
+        settled,
+    })
+}
+
 // Err when the copy is not there to read or cannot be put in place; the person's own plugins are never touched.
 pub fn settle_one(
     carried: &Path,
@@ -89,12 +114,12 @@ pub fn settle_one(
     id: &str,
     makers: &[&str],
 ) -> Result<Settled, String> {
-    let mut contents = BTreeMap::new();
-    read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
-    let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
-    let current = record_in(cache, id);
-    let removed = cache.join(REMOVED).join(id).exists();
-    let settled = bundled::settle_by(&package, current.as_ref(), removed, makers, &[]);
+    let Weighed {
+        contents,
+        package,
+        current,
+        settled,
+    } = weighed(carried, cache, id, makers)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
@@ -108,6 +133,63 @@ pub fn settle_one(
         _ => {}
     }
     Ok(settled)
+}
+
+/// The officials kept closed because their new version needs a permission the person never approved.
+pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let makers = bundled::makers(MAKER_ROOT);
+    OFFICIALS
+        .into_iter()
+        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, &makers))
+        .collect()
+}
+
+fn paused_one(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Option<Paused> {
+    match weighed(carried, cache, id, makers).ok()?.settled {
+        Settled::Paused(paused) => Some(paused),
+        _ => None,
+    }
+}
+
+/// The person answered what the new version asks for: it is laid down with what `choose` granted, and only if
+/// it is still the version they were shown.
+pub fn approved(
+    resources: &Path,
+    cache: &Path,
+    id: &str,
+    print: &str,
+    choose: impl FnOnce(Paused) -> Answer<Installed>,
+) -> Answer<()> {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !OFFICIALS.contains(&id) {
+        return Err(Refusal::of("notAnUpdate"));
+    }
+    let makers = bundled::makers(MAKER_ROOT);
+    approved_one(&resources.join(CARRIED), cache, id, &makers, print, choose)
+}
+
+fn approved_one(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    makers: &[&str],
+    print: &str,
+    choose: impl FnOnce(Paused) -> Answer<Installed>,
+) -> Answer<()> {
+    let found = weighed(carried, cache, id, makers).map_err(|_| Refusal::of("unreadable"))?;
+    let Settled::Paused(paused) = found.settled else {
+        return Err(Refusal::of("notAnUpdate"));
+    };
+    if paused.record.print != print {
+        return Err(Refusal::of("notAnUpdate"));
+    }
+    let record = choose(paused)?;
+    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))
 }
 
 fn removed_at(cache: &Path, id: &str) -> std::path::PathBuf {

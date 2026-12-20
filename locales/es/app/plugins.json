@@ -144,5 +144,13 @@
   "pluginTargetsHere": "Vale solo en este equipo. Las credenciales y los archivos que deciden qué se ejecuta quedan siempre fuera.",
   "pluginTargetsNo": "Ahora no",
   "pluginTargetsAll": "Marcar todo ({{name}})",
-  "pluginTargetsYes": "Permitir lo marcado ({{name}})"
+  "pluginTargetsYes": "Permitir lo marcado ({{name}})",
+  "pluginTurnedOn": "{{name}} volvió a encenderse.",
+  "pluginPaused": "En pausa",
+  "pluginPausedWhy": "La versión {{name}} necesita algo que aún no permites.",
+  "pluginPausedLook": "Ver qué pide",
+  "pluginPausedTitle": "Lo que ahora pide {{name}}",
+  "pluginPausedStays": "Sigue cerrado hasta que lo permitas. Tus datos y lo que ya elegiste quedan como están.",
+  "pluginPausedAllow": "Permitir y actualizar",
+  "pluginPausedDone": "{{name}} está al día y volvió a abrirse."
 }
