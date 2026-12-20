@@ -1,6 +1,5 @@
 import { open as pick } from "@tauri-apps/plugin-dialog";
 import { type MutableRefObject, useCallback, useEffect, useRef, useState } from "react";
-import type { Start } from "tisty-diagrams/read";
 import { dropAsked } from "./agentsDropping";
 import { agentsDrop, agentsReach, inAgents, type Reach } from "./agentsSync";
 import { onTold } from "./api/events";
@@ -19,6 +18,7 @@ import {
   type Papers,
   taskPageImport,
 } from "./core";
+import type { Start } from "./diagrams";
 import { viewDiagram } from "./drawing";
 import { dropLater } from "./dropLater";
 import { folderDropAsked, folderDropped } from "./folderDropping";
