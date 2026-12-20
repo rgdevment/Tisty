@@ -1,5 +1,5 @@
 use std::io::{Read, Write};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use tisty_platform::{Current, Processes};
@@ -26,11 +26,26 @@ pub struct Started {
 }
 
 pub fn run(started: Started) -> std::io::Result<Ran> {
-    run_until(started, &|| false)
+    ran(started, None)
 }
 
-/// Ends the whole tree as soon as `stopped` says so, as it does when its time is up.
-pub fn run_until(started: Started, stopped: &dyn Fn() -> bool) -> std::io::Result<Ran> {
+/// Dropping it ends the child and all it started.
+pub type Tied = Box<dyn Send>;
+
+/// What a run is held by, beside its time.
+pub struct Held<'a> {
+    /// Ends the whole tree as soon as it says so.
+    pub stopped: &'a dyn Fn() -> bool,
+    /// Ties the child as it starts, so nothing it started outlives it. One that cannot be tied does not run.
+    pub tied: &'a dyn Fn(&Child) -> std::io::Result<Tied>,
+}
+
+pub fn run_held(started: Started, held: Held<'_>) -> std::io::Result<Ran> {
+    ran(started, Some(held))
+}
+
+fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
+    let stopped = || held.as_ref().is_some_and(|held| (held.stopped)());
     let Started {
         mut command,
         heard,
@@ -44,6 +59,13 @@ pub fn run_until(started: Started, stopped: &dyn Fn() -> bool) -> std::io::Resul
     Current.alone(&mut command);
     let began = Instant::now();
     let mut child = command.spawn()?;
+    let tied = match held.as_ref().map(|held| (held.tied)(&child)).transpose() {
+        Ok(tied) => tied,
+        Err(why) => {
+            Current.felled(&mut child);
+            return Err(why);
+        }
+    };
     if let Some(mut into) = child.stdin.take() {
         std::thread::spawn(move || {
             let _ = into.write_all(&heard);
@@ -54,11 +76,13 @@ pub fn run_until(started: Started, stopped: &dyn Fn() -> bool) -> std::io::Resul
     if let Some(from) = child.stderr.take() {
         let into = std::sync::Arc::clone(&kept);
         std::thread::spawn(move || {
-            let mut from = from.take(SAID_AT_MOST as u64);
+            let mut from = from;
             let mut chunk = [0u8; 4096];
             while let Ok(read @ 1..) = from.read(&mut chunk) {
+                // Read to its end past what is kept: a program whose pipe closes under it breaks off midway.
                 if let Ok(mut said) = into.lock() {
-                    said.extend_from_slice(&chunk[..read]);
+                    let room = SAID_AT_MOST.saturating_sub(said.len());
+                    said.extend_from_slice(&chunk[..read.min(room)]);
                 }
             }
             let _ = tell.send(());
@@ -66,6 +90,7 @@ pub fn run_until(started: Started, stopped: &dyn Fn() -> bool) -> std::io::Resul
     }
     let mut timed_out = false;
     let mut cut = false;
+    let mut tied = Some(tied);
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
@@ -73,10 +98,19 @@ pub fn run_until(started: Started, stopped: &dyn Fn() -> bool) -> std::io::Resul
             Ok(None) if asked_at.elapsed() >= timeout || stopped() => {
                 cut = true;
                 timed_out = asked_at.elapsed() >= timeout;
+                let tied = tied.take().flatten();
                 let (felled, done) = std::sync::mpsc::channel::<()>();
                 std::thread::spawn(move || {
                     let mut child = child;
-                    Current.felled(&mut child);
+                    let held = tied.is_some();
+                    drop(tied);
+                    match held {
+                        true => {
+                            let _ = child.kill();
+                            let _ = child.wait();
+                        }
+                        false => Current.felled(&mut child),
+                    }
                     let _ = felled.send(());
                 });
                 let _ = done.recv_timeout(FELL_WITHIN);
@@ -86,6 +120,7 @@ pub fn run_until(started: Started, stopped: &dyn Fn() -> bool) -> std::io::Resul
             Err(_) => break None,
         }
     };
+    drop(tied);
     if !cut {
         let left = timeout.saturating_sub(asked_at.elapsed()) + AFTER_END;
         let _ = ended.recv_timeout(SAID_AFTER.min(left));

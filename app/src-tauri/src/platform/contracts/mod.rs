@@ -15,6 +15,7 @@ pub mod quick_window;
 pub mod shop;
 pub mod sight;
 pub mod spelling;
+pub mod tether;
 pub mod tray;
 pub mod updates;
 pub mod vault;

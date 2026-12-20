@@ -65,6 +65,7 @@ pub mod pasting;
 pub mod placing;
 #[cfg(tisty_flag = "plugins")]
 pub mod plugins;
+pub mod policies;
 pub mod printing;
 #[cfg(tisty_flag = "relay")]
 pub mod relaying;

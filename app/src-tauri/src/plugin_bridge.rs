@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
@@ -47,6 +47,7 @@ const LONGEST_BODY: usize = 200_000;
 pub const MOST_RUNNING_EACH: usize = 4;
 pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
+const MOST_EARLY: usize = 64;
 
 #[derive(Default)]
 pub struct Approved {
@@ -150,6 +151,8 @@ type Running = Arc<Mutex<HashMap<(String, String), Arc<AtomicBool>>>>;
 #[derive(Default)]
 pub struct Calls {
     running: Running,
+    // Stopped before they got here: the window's two words may arrive in either order.
+    early: Mutex<VecDeque<(String, String)>>,
 }
 
 impl Calls {
@@ -161,6 +164,9 @@ impl Calls {
         let key = (plugin.to_owned(), call.to_owned());
         if running.contains_key(&key) {
             return Err(Refused::Invalid);
+        }
+        if self.early().contains(&key) {
+            return Err(Refused::Cancelled);
         }
         let its = running.keys().filter(|(one, _)| one == plugin).count();
         if its >= MOST_RUNNING_EACH || running.len() >= MOST_RUNNING {
@@ -179,7 +185,20 @@ impl Calls {
         let running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(stop) = running.get(&(plugin.to_owned(), call.to_owned())) {
             stop.store(true, Ordering::Relaxed);
+            return;
         }
+        if call.len() > LONGEST_CALL {
+            return;
+        }
+        let mut early = self.early();
+        if early.len() >= MOST_EARLY {
+            early.pop_front();
+        }
+        early.push_back((plugin.to_owned(), call.to_owned()));
+    }
+
+    fn early(&self) -> std::sync::MutexGuard<'_, VecDeque<(String, String)>> {
+        self.early.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     #[cfg(test)]

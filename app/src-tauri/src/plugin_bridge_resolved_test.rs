@@ -357,7 +357,7 @@ fn letting_go_works_on_a_file_now_larger_than_the_limit() {
     let file = std::fs::OpenOptions::new().write(true).open(&at).unwrap();
     file.set_len(tisty_core::docs::READ_AT_MOST + 1).unwrap();
     drop(file);
-    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::TooBig));
+    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Unfit));
 
     assert_eq!(room.resolve(&who, &loose(A)), Ok(Looked::Settled));
 

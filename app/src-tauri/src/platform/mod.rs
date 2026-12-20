@@ -22,6 +22,7 @@ pub use contracts::quick_window::QuickWindow;
 pub use contracts::shop::Shop;
 pub use contracts::sight::Sight;
 pub use contracts::spelling::Spelling;
+pub use contracts::tether::Tether;
 pub use contracts::tray::Tray;
 pub use contracts::updates::Updates;
 pub use contracts::vault::Vault;

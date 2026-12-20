@@ -26,6 +26,8 @@ async function changed(
   const looked = (await called(plugin.id, method, args, signal)) as Looked;
   if (looked.kind === "settled") return true;
   const { ticket, print, ...shown } = looked;
+  // A command may have ended while Rust looked.
+  if (!allowed()) throw new BridgeRefusal("denied");
   if (saidNoTo(plugin.id, print)) return false;
   let failed = false;
   const yes = await waiting(

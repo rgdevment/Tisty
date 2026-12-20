@@ -52,6 +52,7 @@ const WRITE_TITLE = {
   removes: "pluginWriteRemovesTitle",
   takes: "pluginWriteTakesTitle",
   restores: "pluginWriteRestoresTitle",
+  adopts: "pluginWriteAdoptsTitle",
 } as const;
 
 const WRITE_YES = {
@@ -60,7 +61,34 @@ const WRITE_YES = {
   removes: "pluginWriteYesRemoves",
   takes: "pluginWriteYesTakes",
   restores: "pluginWriteYesRestores",
+  adopts: "pluginWriteYesAdopts",
 } as const;
+
+function Changes({ asked }: { asked: WriteAsked }) {
+  if (asked.does === "adopts")
+    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteAdopts")}</p>;
+  if (asked.onlyEndings)
+    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
+  const moved = asked.lines.filter((line) => line.side !== "same").length;
+  return (
+    <>
+      <p className="mt-3 text-[12.5px] text-soft">
+        {fill("pluginWriteCount", String(moved))}
+        {asked.endings && ` ${t("pluginWriteEndingsToo")}`}
+      </p>
+      <ComparedLines
+        lines={asked.lines}
+        gone={t("pluginWriteNow")}
+        came={t("pluginWriteAfter")}
+        tall
+        jumps
+      />
+      <p className="mt-2 text-[11.5px] text-faint">
+        {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
+      </p>
+    </>
+  );
+}
 
 function Write({ asked, question }: Asking<WriteAsked>) {
   const first = useRef<HTMLButtonElement>(null);
@@ -81,19 +109,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
           {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title)}
         </p>
       )}
-      {asked.onlyEndings ? (
-        <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>
-      ) : (
-        <ComparedLines
-          lines={asked.lines}
-          gone={t("pluginWriteNow")}
-          came={t("pluginWriteAfter")}
-          tall
-        />
-      )}
-      <p className="mt-2 text-[11.5px] text-faint">
-        {t(takes ? "pluginWriteKeptDoc" : "pluginWriteKept")}
-      </p>
+      <Changes asked={asked} />
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
         <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>

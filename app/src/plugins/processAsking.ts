@@ -14,6 +14,7 @@ function ran(plugin: string, ticket: string, signal?: AbortSignal) {
   const call = callToken();
   const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
   const running = pluginProcessYes(plugin, ticket, call);
+  if (signal?.aborted) stop();
   signal?.addEventListener("abort", stop, { once: true });
   return running.catch(refused).finally(() => signal?.removeEventListener("abort", stop));
 }
@@ -28,6 +29,8 @@ async function askedToRun(
   if (!allowed()) throw new BridgeRefusal("denied");
   if (saidEnough(plugin.id)) return { answer: "declined" };
   const { ticket, print, ...shown } = (await called(plugin.id, RUN_METHOD, args, signal)) as Looked;
+  // A command may have ended while Rust looked.
+  if (!allowed()) throw new BridgeRefusal("denied");
   if (saidNoTo(plugin.id, print)) return { answer: "declined" };
   const question = { ...shown, kind: "process", plugin: plugin.name } as const;
   const yes = await waiting(askPerson(question, async () => undefined, signal));

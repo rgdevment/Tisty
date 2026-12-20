@@ -83,7 +83,7 @@ use tisty_core::api::tasks::task_docs;
 #[cfg(test)]
 use asked::Resolving;
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
-use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tray};
+use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tether, Tray};
 pub(crate) use refusing::{Refusal, blamed, or_behind, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
@@ -912,6 +912,7 @@ pub fn run() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 runs::ended();
+                Current.let_go_of_all();
             }
             Current.ran(app, &event)
         });

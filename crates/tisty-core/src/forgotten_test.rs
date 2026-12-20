@@ -1,5 +1,6 @@
 use super::*;
 use crate::event::{DocAdd, Event, Flag, Op, Said, Tongue};
+use crate::policy::Indices;
 use crate::{DeviceId, State};
 
 const NOW: u64 = 1_800_000_000;
@@ -282,4 +283,35 @@ fn an_opening_is_written_down_here_under_the_document_s_own_name() {
         held.contains_key(looks_like_an_attachment),
         "a name is never read as an attachment's: {held:?}"
     );
+}
+
+#[test]
+fn a_class_the_person_takes_out_of_the_forgotten_never_counts() {
+    let mut shelf = Shelf::new();
+    let plain = shelf.put("guardado", 100, |_| {});
+    for (indices, found) in [
+        (
+            Indices {
+                forgotten: false,
+                ..Indices::ALL
+            },
+            vec![],
+        ),
+        (
+            Indices {
+                forgotten: true,
+                ..Indices::NONE
+            },
+            vec![plain],
+        ),
+    ] {
+        shelf.state.policies.kinds.insert(
+            crate::policy::DOC.into(),
+            crate::policy::Policy {
+                indices: Some(indices),
+                ..Default::default()
+            },
+        );
+        assert_eq!(shelf.docs_forgotten(), found, "{indices:?}");
+    }
 }

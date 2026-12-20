@@ -528,7 +528,7 @@ pub fn removed(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), 
     if !target.pieces.is_empty() || target.held {
         return Err(Refused::Held);
     }
-    crate::linked::remove(&super::folder(data), ledger, &target.root, &target.at)?;
+    crate::linked::remove(&super::folder(data), ledger, &target.root, &target.at, None)?;
     kept_ledger(data, ledger);
     Ok(())
 }

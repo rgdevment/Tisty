@@ -493,3 +493,77 @@ fn aged(folder: &Path, by: Duration) {
         .set_modified(std::time::SystemTime::now() - by)
         .unwrap();
 }
+
+#[test]
+fn what_a_dash_or_an_accent_says_is_what_runs() {
+    let who = plugin("pr-accents");
+    let scratch = tempfile::tempdir().unwrap();
+    let posix = "m='done — ; exit 9 #'; [ ${#m} -gt 5 ] || exit 8; exit 3\n";
+    // In a Windows code page the dash would end in a quote, and what follows would run.
+    let windows = "$m = \"done — ; exit 9 #\"\nif ($m.Length -ne 17) { exit 8 }\nexit 3\n";
+    for (name, body) in shells(posix, windows) {
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+        assert_eq!(ran.code, Some(3), "{name}: {}", ran.said);
+    }
+}
+
+#[test]
+fn only_a_powershell_script_with_more_than_ascii_is_marked() {
+    let spelled_as = |name: &str, body: &str| spelled(&asked(&script(name, body)).unwrap());
+
+    assert_eq!(spelled_as("a.ps1", "é"), "\u{feff}é".as_bytes());
+    assert_eq!(spelled_as("a.ps1", "\u{feff}é"), "\u{feff}é".as_bytes());
+    assert_eq!(spelled_as("a.ps1", "e"), b"e");
+    assert_eq!(spelled_as("a.sh", "é"), "é".as_bytes());
+    assert_eq!(spelled_as("a.py", "é"), "é".as_bytes());
+}
+
+#[test]
+fn one_stopped_before_its_turn_never_starts() {
+    let Some(ending) = ending() else {
+        return;
+    };
+    let who = plugin("pr-early");
+    let scratch = tempfile::tempdir().unwrap();
+    let mark = scratch.path().join("ran");
+    let body = match ending {
+        "ps1" => format!("Set-Content -Path '{}' -Value x\n", mark.display()),
+        _ => format!("echo x > '{}'\n", mark.display()),
+    };
+
+    let ran = go(
+        &who,
+        &format!("t.{ending}"),
+        &body,
+        60,
+        scratch.path(),
+        &|| true,
+    );
+
+    assert_eq!(ran, Err(Refused::Cancelled));
+    assert!(!mark.exists());
+    assert_eq!(left_in(scratch.path()), 0);
+}
+
+// What a script leaves running goes with it, whether it ended by itself or was stopped.
+#[test]
+fn what_a_script_started_ends_with_it() {
+    let who = plugin("pr-tree");
+    let scratch = tempfile::tempdir().unwrap();
+    let mark = scratch.path().join("alive");
+    let posix = format!(
+        "(sleep 3; echo x > '{}') >/dev/null 2>&1 &\nexit 0\n",
+        mark.display()
+    );
+    let windows = format!(
+        "$inner = \"Start-Sleep 3; Set-Content -Path '{}' -Value x\"\nStart-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $inner\nexit 0\n",
+        mark.display()
+    );
+    for (name, body) in shells(&posix, &windows) {
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+        assert_eq!(ran.code, Some(0), "{name}: {}", ran.said);
+        assert_eq!(left_in(scratch.path()), 0, "{name}");
+        std::thread::sleep(Duration::from_secs(6));
+        assert!(!mark.exists(), "{name}: what it started outlived it");
+    }
+}

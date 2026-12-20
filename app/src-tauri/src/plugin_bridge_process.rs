@@ -9,12 +9,13 @@ use tisty_core::api::documents::docs::BODY_AT_MOST;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{hook_name, hook_run};
 use tisty_core::api::syncing::linked::printed;
-use tisty_core::processes::{self, Started};
+use tisty_core::processes::{self, Held, Started};
 use tisty_plugin::bridge::holds;
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
 use super::{Approved, Calls, Refused, text_arg};
+use crate::platform::{Current, Tether};
 use crate::{Session, held};
 
 pub const PERMISSION: &str = "processes.run";
@@ -120,21 +121,28 @@ pub fn run(
     let copy = room.join(&asked.name);
     std::fs::create_dir_all(&room).map_err(|_| Refused::Failed)?;
     let _ = tisty_core::paths::ours_alone(&room);
-    std::fs::write(&copy, &asked.script).map_err(|_| Refused::Failed)?;
+    std::fs::write(&copy, spelled(&asked)).map_err(|_| Refused::Failed)?;
     let mut command = std::process::Command::new(program);
     command
         .args(args)
         .arg(&copy)
         .current_dir(&room)
         .env(NAME_VAR, &record.id);
-    let ran = processes::run_until(
+    // The call may have ended, or the plugin gone, while this waited for its turn.
+    if stopped() {
+        return Err(Refused::Cancelled);
+    }
+    let ran = processes::run_held(
         Started {
             command,
             heard: Vec::new(),
             timeout: Duration::from_secs(asked.seconds),
             asked_at,
         },
-        stopped,
+        Held {
+            stopped,
+            tied: &|child| Current.tethered(child),
+        },
     )
     .map_err(|_| Refused::Failed)?;
     if stopped() {
@@ -146,6 +154,17 @@ pub fn run(
         timed_out: ran.timed_out,
         took_ms: u64::try_from(ran.took.as_millis()).unwrap_or(u64::MAX),
     })
+}
+
+// Windows PowerShell reads a script with no mark in the system's own code page, where a dash or an accent can close a
+// string: the mark makes it read the very text the person was shown.
+fn spelled(asked: &Asked) -> Vec<u8> {
+    let marked = asked.script.starts_with('\u{feff}') || asked.script.is_ascii();
+    let powershell = tisty_core::api::syncing::agents::extension(&asked.name) == Some("ps1");
+    match powershell && !marked {
+        true => ["\u{feff}", &*asked.script].concat().into_bytes(),
+        false => asked.script.clone().into_bytes(),
+    }
 }
 
 fn waiting() -> std::sync::MutexGuard<'static, BTreeMap<String, (String, Asked)>> {
@@ -175,7 +194,13 @@ struct Away<'a>(&'a Path);
 
 impl Drop for Away<'_> {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(self.0);
+        // Windows holds the folder a moment more while the last of what was ended in it goes away.
+        for _ in 0..20 {
+            if std::fs::remove_dir_all(self.0).is_ok() || !self.0.exists() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
 }
 
