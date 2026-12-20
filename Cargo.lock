@@ -5784,6 +5784,7 @@ dependencies = [
  "reqwest",
  "rustls",
  "rustls-native-certs",
+ "schannel",
  "semver",
  "serde",
  "serde_json",

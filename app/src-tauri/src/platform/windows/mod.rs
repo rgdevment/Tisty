@@ -14,6 +14,7 @@ mod pdf;
 mod pictures;
 mod plugin_frames;
 mod quick_window;
+mod roots;
 mod shop;
 mod sight;
 mod spelling;

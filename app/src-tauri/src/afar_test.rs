@@ -275,7 +275,27 @@ fn a_certificate_never_sends_anyone_to_the_address_it_names() {
 }
 
 #[test]
-fn the_roots_brought_are_always_among_the_ones_weighed() {
-    assert!(roots().len() >= webpki_root_certs::TLS_SERVER_ROOT_CERTS.len() / 2);
+fn this_machine_gives_roots_to_weigh_a_server_against() {
+    assert!(!roots().is_empty());
     assert!(client(Duration::from_secs(1)).is_ok());
+}
+
+#[test]
+fn a_root_this_machine_turned_down_is_never_brought_back() {
+    let root = |one: &[u8]| Root::from(one.to_vec());
+    let (kept, brought) = (root(b"kept"), root(b"brought"));
+    let all = |kept: &[Root], no: &[Vec<u8>], fills| {
+        weighed(kept.to_vec(), std::slice::from_ref(&brought), no, fills)
+    };
+    let one = std::slice::from_ref(&kept);
+
+    assert_eq!(
+        all(one, &[], false),
+        vec![kept.clone()],
+        "its own are enough"
+    );
+    assert_eq!(all(one, &[], true), vec![brought.clone(), kept.clone()]);
+    assert_eq!(all(&[], &[], false), vec![brought.clone()]);
+    assert_eq!(all(one, &[b"brought".to_vec()], true), vec![kept.clone()]);
+    assert_eq!(all(one, &[b"kept".to_vec()], true), vec![brought.clone()]);
 }
