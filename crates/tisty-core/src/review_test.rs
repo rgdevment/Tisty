@@ -1,5 +1,6 @@
 use super::*;
 use crate::event::{DocAdd, Event, Flag, ListAdd, Said, TaskAdd};
+use crate::policy::Indices;
 use crate::{DeviceId, TaskId};
 
 const ZONE: &str = "America/Santiago";
@@ -290,4 +291,47 @@ fn a_marked_diary_page_is_never_counted_as_waiting_whether_or_not_agents_may_rea
         open, shut,
         "opening the diary to agents counts nothing more"
     );
+}
+
+#[test]
+fn a_class_the_person_takes_out_of_the_review_is_not_counted_as_waiting() {
+    let mut desk = Desk::new();
+    let plain = desk.doc("hevp3wf9-0001", "", |_| {});
+    desk.apply(Op::DocFlag {
+        id: plain,
+        d: Flag {
+            body: "Revisar".into(),
+            at: None,
+            by: None,
+            via: None,
+            reason: None,
+            instead: None,
+        },
+    });
+    for (indices, marked) in [
+        (
+            Indices {
+                review: false,
+                ..Indices::ALL
+            },
+            0,
+        ),
+        (
+            Indices {
+                review: true,
+                ..Indices::NONE
+            },
+            1,
+        ),
+    ] {
+        desk.state.policies.kinds.insert(
+            crate::policy::DOC.into(),
+            crate::policy::Policy {
+                indices: Some(indices),
+                ..Default::default()
+            },
+        );
+        let counted = waiting(desk.root(), &desk.state, &Used::new(), 1_800_000_000);
+        assert_eq!(counted.marked, marked, "{indices:?}");
+    }
 }

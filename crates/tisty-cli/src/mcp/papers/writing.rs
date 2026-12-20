@@ -280,6 +280,7 @@ pub(in crate::mcp) fn restore_doc(paths: &Paths, args: &Value) -> Result<Value, 
         ));
     };
     super::super::agents_kept::left_out(&state, kept)?;
+    super::versions::past_in_reach(paths, &state, kept)?;
     let named = doc_named(&state, &which);
     let past = match &version {
         Some(asked) => Some(super::versions::kept_here(
@@ -338,7 +339,6 @@ pub(in crate::mcp) fn restore_doc(paths: &Paths, args: &Value) -> Result<Value, 
             ),
         }));
     }
-    super::super::guards::plugin_kinds::marker_kept(paths, &now, &was)?;
     if past.is_some() {
         super::compacting::not_while_awaiting(&state, kept)?;
     }
@@ -623,8 +623,10 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
     let mut why = None;
     let (root, by) = (paths.docs(), crate::mcp::writing(paths));
     // Text added can close front matter left open, so the marks are looked for in the whole.
-    let marks_kept =
-        |was: &str, whole: &str| super::super::guards::plugin_kinds::marker_kept(paths, was, whole);
+    let marks_kept = |was: &str, whole: &str| {
+        super::super::ideas::keeps_every_idea(&state, &which, was, whole)?;
+        super::super::guards::body_kept(paths, was, whole)
+    };
     let whole = match &under {
         None => docs::amend_unkept(&root, &by, &which, |was| {
             let whole = docs::appended(was, &body);
