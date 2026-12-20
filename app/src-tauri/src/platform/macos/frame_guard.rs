@@ -16,6 +16,7 @@ use objc2_web_kit::{
     WKContentRuleList, WKContentRuleListStore, WKFrameInfo, WKNavigationAction,
     WKNavigationActionPolicy, WKScriptMessage, WKUserContentController, WKWebView,
 };
+use tisty_core::witness::{self, channel};
 
 use crate::plugin_frame::SCHEME;
 
@@ -195,12 +196,12 @@ fn let_in_without_network(view: Any, answer: Answer) {
     let store = MainThreadMarker::new()
         .and_then(|main| unsafe { WKContentRuleListStore::defaultStore(main) });
     let Some(store) = store else {
-        return answer.call((WKNavigationActionPolicy::Cancel,));
+        return kept_out(&answer);
     };
     let made = RcBlock::new(move |rules: *mut WKContentRuleList, _: *mut NSError| {
         // SAFETY: WebKit answers once, on the main thread, with the rules or nil.
         let Some(rules) = (unsafe { Retained::retain(rules) }) else {
-            return answer.call((WKNavigationActionPolicy::Cancel,));
+            return kept_out(&answer);
         };
         unsafe { controller.addContentRuleList(&rules) };
         RULES.set(Some(rules));
@@ -213,6 +214,16 @@ fn let_in_without_network(view: Any, answer: Answer) {
             Some(&made),
         );
     }
+}
+
+// A frame that never loads looks the same as an empty one, so the log is where it can be told.
+fn kept_out(answer: &Answer) {
+    witness::warn(
+        channel::WINDOW,
+        "a plugin's frame did not load: the rules that keep it off the network could not be made",
+        &[],
+    );
+    answer.call((WKNavigationActionPolicy::Cancel,));
 }
 
 // Replaces a method once, with a block made from what it did before; `false` where the class has no such method.
