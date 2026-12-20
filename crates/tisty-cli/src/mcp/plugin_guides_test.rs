@@ -337,3 +337,55 @@ fn whole_reads_the_whole_guide_even_with_a_section_called_whole() {
         "{answer}"
     );
 }
+
+fn stopped(paths: &Paths, id: &str) {
+    let mut marks = tisty_plugin::health::Marks::default();
+    marks.stop(id, tisty_plugin::health::Fault::Silent);
+    std::fs::write(
+        paths.cache().join(tisty_plugin::health::HEALTH),
+        marks.written(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_plugin_stopped_for_failing_offers_no_guide_until_it_is_turned_on_again() {
+    let (_room, paths) = home();
+    installed(
+        &paths,
+        "agentes",
+        Provenance::Reviewed,
+        &[("guide.md", "# Hi\n\nbody\n")],
+    );
+    stopped(&paths, "agentes");
+
+    let index = said(&paths, json!({}));
+    assert!(index.contains(NONE_OFFERS), "{index}");
+    let read = said(&paths, json!({ "topic": "agentes" }));
+    assert!(!read.contains("body"), "{read}");
+
+    std::fs::write(
+        paths.cache().join(tisty_plugin::health::HEALTH),
+        tisty_plugin::health::Marks::default().written(),
+    )
+    .unwrap();
+    let again = said(&paths, json!({ "topic": "agentes" }));
+    assert!(again.contains("body"), "{again}");
+}
+
+#[test]
+fn a_removed_plugin_offers_no_guide() {
+    let (_room, paths) = home();
+    installed(
+        &paths,
+        "agentes",
+        Provenance::Reviewed,
+        &[("guide.md", "# Hi\n\nbody\n")],
+    );
+    std::fs::remove_file(paths.cache().join(RECORDS).join("agentes.json")).unwrap();
+
+    let index = said(&paths, json!({}));
+    assert!(index.contains(NONE_OFFERS), "{index}");
+    let read = said(&paths, json!({ "topic": "agentes" }));
+    assert!(!read.contains("body"), "{read}");
+}
