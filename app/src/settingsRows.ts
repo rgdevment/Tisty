@@ -1,4 +1,4 @@
-import { PICK_UP_AND_RELAY } from "./featureFlags";
+import { PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import { t } from "./locales";
 import { AGENTS_PLUGIN } from "./officialPlugins";
 import { GROUPS, pageOf, shown } from "./settingsPages";
@@ -118,6 +118,7 @@ export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || AGE
 /// Whether this build draws the row, so search never sends the person to one that is not there.
 export const offered = (id: RowId): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
+  if (id === "diaryReach" && !PLUGINS) return false;
   if (!shown(ROWS[id].page)) return false;
   const shelf = ROWS[id].shelf;
   return shelf === undefined || shelfOffered(shelf);

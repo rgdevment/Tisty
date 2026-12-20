@@ -7,7 +7,7 @@ import { stamped } from "../format";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
-import { type Shelf, settingAt, shelfOffered } from "../settingsRows";
+import { offered, type Shelf, settingAt, shelfOffered } from "../settingsRows";
 import AgentsDiary from "./AgentsDiary";
 import AgentsMending from "./AgentsMending";
 import AgentsRelay from "./AgentsRelay";
@@ -125,7 +125,9 @@ export default function Agents({
         {shelf === "door" && (
           <>
             <Door {...props} />
-            <AgentsDiary busy={props.busy} quietly={props.quietly} fail={props.fail} />
+            {offered("diaryReach") && (
+              <AgentsDiary busy={props.busy} quietly={props.quietly} fail={props.fail} />
+            )}
           </>
         )}
         {shelf === "wired" && (
