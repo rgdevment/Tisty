@@ -124,5 +124,13 @@
   "pluginDocNothing": "Los agentes no escriben nada en ellos.",
   "pluginDocNoFiles": "No les adjuntan archivos.",
   "pluginDocByYou": "Solo tú pones o quitas la marca.",
-  "pluginDocByPlugin": "Ningún agente pone ni quita la marca."
+  "pluginDocByPlugin": "Ningún agente pone ni quita la marca.",
+  "pluginTargetsTitle": "{{name}} quiere usar archivos fuera de Tisty",
+  "pluginTargetsStatus": "Sabrá si cambian los que escriba.",
+  "pluginTargetsRead": "Podrá leerlos.",
+  "pluginTargetsWrite": "Podrá proponerte cambios, que verás antes de que se escriban.",
+  "pluginTargetsHere": "Vale solo en este equipo. Las credenciales y los archivos que deciden qué se ejecuta quedan siempre fuera.",
+  "pluginTargetsNo": "Ahora no",
+  "pluginTargetsAll": "Marcar todo ({{name}})",
+  "pluginTargetsYes": "Permitir lo marcado ({{name}})"
 }

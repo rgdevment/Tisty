@@ -270,7 +270,9 @@ fn text_well_formed(said: &str, longest: usize) -> bool {
 
 // Shown in the install dialog: text that hides or reorders itself could pass for another plugin.
 pub(crate) fn hidden_or_reordering(c: char) -> bool {
-    matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}')
+    matches!(c,
+        '\u{ad}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
+        | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}' | '\u{feff}' | '\u{ffa0}')
 }
 
 // A name alone, lowercase: no scheme, port, wildcard or bare address, so what is approved is what is reached.

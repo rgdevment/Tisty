@@ -124,5 +124,13 @@
   "pluginDocNothing": "Agents write nothing in them.",
   "pluginDocNoFiles": "They attach no files to them.",
   "pluginDocByYou": "Only you put the mark on or take it off.",
-  "pluginDocByPlugin": "No agent puts the mark on or takes it off."
+  "pluginDocByPlugin": "No agent puts the mark on or takes it off.",
+  "pluginTargetsTitle": "{{name}} wants to use files outside Tisty",
+  "pluginTargetsStatus": "It will know whether the ones it writes change.",
+  "pluginTargetsRead": "It will be able to read them.",
+  "pluginTargetsWrite": "It will be able to propose changes, which you see before they are written.",
+  "pluginTargetsHere": "This holds on this computer only. Credentials and the files that decide what runs always stay out.",
+  "pluginTargetsNo": "Not now",
+  "pluginTargetsAll": "Mark all ({{name}})",
+  "pluginTargetsYes": "Allow what is marked ({{name}})"
 }
