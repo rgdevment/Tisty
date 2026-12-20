@@ -451,47 +451,38 @@ fn a_stop_gives_cancelled_and_ends_the_script_soon() {
 }
 
 #[test]
-fn swept_takes_away_only_old_folders() {
+fn swept_takes_away_every_folder_no_run_of_this_tisty_holds() {
     let scratch = tempfile::tempdir().unwrap();
-    let old = scratch.path().join("old");
-    let fresh = scratch.path().join("fresh");
-    std::fs::create_dir_all(old.join("inside")).unwrap();
-    std::fs::create_dir_all(&fresh).unwrap();
-    aged(&old, Duration::from_secs(2 * SECONDS_AT_MOST + 60));
+    let left = scratch.path().join("left");
+    let running = scratch.path().join("running");
+    std::fs::create_dir_all(left.join("inside")).unwrap();
+    std::fs::create_dir_all(&running).unwrap();
+    live().insert(running.clone());
 
     swept(scratch.path());
 
-    assert!(!old.exists());
-    assert!(fresh.exists());
+    assert!(!left.exists());
+    assert!(running.exists());
+    live().remove(&running);
+    swept(scratch.path());
+    assert!(!running.exists());
 }
 
 #[test]
-fn a_folder_just_under_the_age_stays() {
-    let scratch = tempfile::tempdir().unwrap();
-    let young = scratch.path().join("young");
-    std::fs::create_dir_all(&young).unwrap();
-    aged(&young, Duration::from_secs(2 * SECONDS_AT_MOST - 120));
-
-    swept(scratch.path());
-
-    assert!(young.exists());
-}
-
-fn aged(folder: &Path, by: Duration) {
-    #[cfg(windows)]
-    let open = {
-        use std::os::windows::fs::OpenOptionsExt;
-        // A folder opens only with its own flag on Windows.
-        std::fs::OpenOptions::new()
-            .write(true)
-            .custom_flags(0x0200_0000)
-            .open(folder)
+fn a_run_leaves_nothing_it_held_marked_as_live() {
+    let Some(ending) = ending() else {
+        return;
     };
-    #[cfg(not(windows))]
-    let open = std::fs::File::open(folder);
-    open.unwrap()
-        .set_modified(std::time::SystemTime::now() - by)
-        .unwrap();
+    let scratch = tempfile::tempdir().unwrap();
+    quick(
+        &plugin("pr-live"),
+        &format!("t.{ending}"),
+        "exit 0\n",
+        scratch.path(),
+    )
+    .unwrap();
+
+    assert!(!live().iter().any(|one| one.starts_with(scratch.path())));
 }
 
 #[test]

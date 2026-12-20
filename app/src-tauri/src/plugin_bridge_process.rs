@@ -1,5 +1,5 @@
-use std::collections::BTreeMap;
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -55,6 +55,11 @@ pub struct Ran {
     took_ms: u64,
 }
 
+pub const RUNS: &str = "addon-runs";
+
+// The folders of the runs going on now; any other there is one a run left when Tisty ended under it.
+static LIVE: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
 // One script of each plugin waits at most, and a newer one of its own takes its place.
 static WAITING: Mutex<BTreeMap<String, (String, Asked)>> = Mutex::new(BTreeMap::new());
 
@@ -89,7 +94,11 @@ pub fn look(record: &Installed, asked: Asked) -> Result<Looked, Refused> {
         ticket: ulid::Ulid::generate().to_string(),
         print: printed([&*asked.name, &*asked.script].join("\0").as_bytes()),
         name: asked.name.clone(),
-        with: with.to_string_lossy().into_owned(),
+        with: with
+            .components()
+            .collect::<PathBuf>()
+            .to_string_lossy()
+            .into_owned(),
         script: String::from_utf8_lossy(&plain_to_see(asked.script.as_bytes())).into_owned(),
         lines: asked.script.lines().count(),
         seconds: asked.seconds,
@@ -117,6 +126,7 @@ pub fn run(
     // A folder of its own for this run, so no other file stands beside the script for it to pick up.
     swept(scratch);
     let room = scratch.join(ulid::Ulid::generate().to_string());
+    live().insert(room.clone());
     let _away = Away(&room);
     let copy = room.join(&asked.name);
     std::fs::create_dir_all(&room).map_err(|_| Refused::Failed)?;
@@ -176,24 +186,25 @@ fn interpreter(name: &str) -> Result<(std::path::PathBuf, Vec<String>), Refused>
     hook_run::interpreter(ending).map_err(|_| Refused::Missing)
 }
 
-// What a run cut short could not take away with it, once no run can still be using it.
-fn swept(scratch: &Path) {
-    let old = |at: &Path| {
-        let made = std::fs::metadata(at).and_then(|meta| meta.modified()).ok();
-        made.and_then(|when| when.elapsed().ok())
-            .is_some_and(|age| age > Duration::from_secs(2 * SECONDS_AT_MOST))
-    };
+/// What a run could not take away with it, because Tisty ended while it ran: no run of this Tisty uses it.
+pub fn swept(scratch: &Path) {
+    let live = live();
     for one in std::fs::read_dir(scratch).into_iter().flatten().flatten() {
-        if old(&one.path()) {
+        if !live.contains(&one.path()) {
             let _ = std::fs::remove_dir_all(one.path());
         }
     }
+}
+
+fn live() -> std::sync::MutexGuard<'static, BTreeSet<PathBuf>> {
+    LIVE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 struct Away<'a>(&'a Path);
 
 impl Drop for Away<'_> {
     fn drop(&mut self) {
+        live().remove(self.0);
         // Windows holds the folder a moment more while the last of what was ended in it goes away.
         for _ in 0..20 {
             if std::fs::remove_dir_all(self.0).is_ok() || !self.0.exists() {
@@ -221,7 +232,7 @@ pub async fn plugin_process_yes(
         let scratch = held(&app.state::<Mutex<Session>>())
             .paths
             .cache()
-            .join("addon-runs");
+            .join(RUNS);
         let open = app.state::<Approved>();
         // Whatever ends the plugin ends what it runs: the window stopping the call, or the plugin closed or taken away.
         let stopped = || place.stopped() || !open.is_open(&record.id);

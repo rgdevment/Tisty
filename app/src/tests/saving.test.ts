@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { letAsideGo } from "../keptAside";
 import {
   allUnanswered,
@@ -17,6 +17,11 @@ import {
   unansweredWords,
   unsettled,
 } from "../saving";
+
+// A limit is told to the millisecond here, so only the test moves the clock: the shared one also follows the real time.
+beforeAll(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: false });
+});
 
 const never = <T>() => new Promise<T>(() => {});
 

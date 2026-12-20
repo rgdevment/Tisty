@@ -24,6 +24,7 @@ describe("what each system can do", () => {
       hookExt: "sh",
       dropInCss: true,
       startupSettings: null,
+      schemeOrigin: expect.any(Function),
     });
   });
 
@@ -36,6 +37,7 @@ describe("what each system can do", () => {
       hookExt: "ps1",
       dropInCss: false,
       startupSettings: "ms-settings:startupapps",
+      schemeOrigin: expect.any(Function),
     });
   });
 
@@ -45,6 +47,13 @@ describe("what each system can do", () => {
       pasteByKeys: true,
       nativeTyping: false,
       hookExt: "sh",
+      schemeOrigin: expect.any(Function),
     });
+  });
+
+  it("serves a scheme of its own as the scheme on a Mac, and behind http elsewhere", () => {
+    expect(macos.abilities.schemeOrigin("demo")).toBe("demo://localhost");
+    for (const system of [windows, linux])
+      expect(system.abilities.schemeOrigin("demo")).toBe("http://demo.localhost");
   });
 });
