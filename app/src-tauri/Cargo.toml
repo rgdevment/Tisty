@@ -26,6 +26,8 @@ tauri-build = { workspace = true }
 tisty-locales.workspace = true
 
 [target."cfg(windows)".dependencies]
+# Which roots the person or whoever runs this machine said no to: no other crate here lists them.
+schannel = "0.1"
 winreg.workspace = true
 windows = { version = "0.62", features = [
   "ApplicationModel",
@@ -94,7 +96,7 @@ tauri-plugin-clipboard-manager = "2.3.2"
 # Without its zip feature: the Windows update is the NSIS setup itself, and zip 4 there carries advisories.
 tauri-plugin-updater = { version = "~2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
 url.workspace = true
-# The roots a server met at an address someone else chose is weighed against, in this process and without the system's own verifier.
+# What weighs a server met at an address someone else chose, in this process and without the system's own verifier.
 rustls = { version = "0.23", default-features = false, features = ["std"] }
 rustls-native-certs = "0.8"
 webpki-root-certs = "1"
