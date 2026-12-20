@@ -111,5 +111,7 @@
   "pluginNoScopeMissing": "Choose a list or a folder for each permission that asks for one.",
   "pluginNoInvalid": "Tisty did not understand that choice.",
   "pluginNoUnwritable": "Tisty could not save the plugin on this computer.",
-  "pluginNoGone": "That plugin is no longer installed."
+  "pluginNoGone": "That plugin is no longer installed.",
+  "pluginLinked": "Files outside Tisty it may ask to reach",
+  "pluginLinkedAsked": "Tisty asks you before it reaches each one, the first time the plugin needs it."
 }
