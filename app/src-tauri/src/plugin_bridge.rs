@@ -23,8 +23,9 @@ mod asked;
 mod led;
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
-#[path = "plugin_bridge_platform.rs"]
-mod platform;
+// What a plugin sends off this computer, kept here so only the bridge can call it.
+#[path = "plugin_bridge_net.rs"]
+mod net;
 #[path = "plugin_bridge_proposed.rs"]
 pub mod proposed;
 #[path = "plugin_bridge_words.rs"]
@@ -83,6 +84,39 @@ impl Approved {
         if let Some(kept) = open.get_mut(&record.id) {
             *kept = record;
         }
+    }
+
+    // Whether a call let in with `record` still may go on: its plugin open, and what `method` needs granted as it was.
+    pub fn stands(&self, record: &Installed, method: Method) -> bool {
+        let of = |one: &Installed| {
+            let its = one.granted.iter().filter(|it| it.id == method.permission());
+            its.cloned().collect::<Vec<_>>()
+        };
+        // A file approved meanwhile ends nothing; one taken back does.
+        let files = |now: &Installed| {
+            !method.permission().starts_with("linked.")
+                || record.linked.iter().all(|one| now.linked.contains(one))
+        };
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&record.id)
+            .is_some_and(|now| now.print == record.print && of(now) == of(record) && files(now))
+    }
+
+    // What changed in Settings while the packages were being read stands over what was read before. Read with the lock
+    // held, so whoever writes a record after this one is read renews it after this too.
+    pub fn catch_up(&self, read: impl Fn(&Installed) -> Option<Installed>) {
+        self.open
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|_, kept| match read(kept) {
+                Some(now) if now.print == kept.print && now.standing(SERVED) == Standing::Ready => {
+                    *kept = now;
+                    true
+                }
+                _ => false,
+            });
     }
 
     // Every plugin but Tisty's own leaves at once; their ids tell the frames and the window what to let go of.
@@ -316,7 +350,7 @@ fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
-fn kind_of(state: &State, kept: &Kept) -> Kind {
+pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     let diary = in_diary(state, kept);
     let class = match (diary, kept.brainstorm) {
         (true, _) => policy::DIARY,
@@ -442,6 +476,7 @@ pub enum Planned {
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
     Distros,
+    Fetch(net::Asked),
     LinkedList(Vec<String>),
     LinkedRead(Vec<String>, String),
     LinkedStatus(String, Vec<String>, Option<String>),
@@ -602,6 +637,9 @@ fn planned(
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
         },
+        Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
+        // Told from the session's settings, which a plan on the state does not hold.
+        Method::SyncStatus => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -674,7 +712,8 @@ fn finished(
             let paths = brain.ok_or(Refused::Failed)?;
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
-        Planned::Distros => json(&platform::distros()),
+        Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
+        Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),
         Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
             linked::listed(&approved, bases, stopped)
         })),
@@ -740,14 +779,30 @@ pub fn answer_in(
     finish(plan(state, record, method, args)?, paths)
 }
 
-pub fn call_now(
-    session: &Mutex<Session>,
-    record: &Installed,
-    ticket: &Ticket,
-    method: Method,
-    args: &Value,
-) -> Result<Value, Refused> {
-    call_until(session, record, method, args, &|| ticket.stopped())
+// How this computer syncs and when it last did: never where, with whom or under which account.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncStatus {
+    mode: &'static str,
+    last: Option<String>,
+}
+
+pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, Refused> {
+    if !holds(record, Method::SyncStatus.permission()) {
+        return Err(Refused::Denied);
+    }
+    // Asked without a way to reach the cloud, so no carrier is built and no key is read with the session held.
+    let chosen = tisty_carrier::chosen_with(session.config.sync.as_ref(), None).chosen;
+    let mode = match chosen {
+        tisty_carrier::Chosen::Folder => "folder",
+        tisty_carrier::Chosen::Cloud => "cloud",
+        tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => "off",
+    };
+    let last = session.config.synced_at.filter(|_| mode != "off");
+    Ok(SyncStatus {
+        mode,
+        last: last.map(|at| at.to_string()),
+    })
 }
 
 // Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
@@ -771,6 +826,10 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    if method == Method::SyncStatus {
+        let said = sync_status(&held(session), record)?;
+        return json(&said);
+    }
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {
         caught_up(session)?;
@@ -814,7 +873,10 @@ pub async fn plugin_call(
     // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Mutex<Session>>();
-        call_now(&session, &record, &ticket, method, &args)
+        let approved = app.state::<Approved>();
+        // Taken back while it runs, a permission ends the call it let in.
+        let stopped = || ticket.stopped() || !approved.stands(&record, method);
+        call_until(&session, &record, method, &args, &stopped)
     })
     .await
     // A call that broke is a failure, never a stop: only a cancel the window asked for says cancelled.

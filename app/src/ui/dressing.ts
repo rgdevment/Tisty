@@ -17,7 +17,7 @@ import type { DayAt } from "../diary";
 import { askAgain, serve, showing } from "../inUse";
 import { locale, t, told } from "../locales";
 import type { Held, PiecePlace } from "../pieceWindow";
-import { pluginBlocks } from "../plugins/blocks";
+import { type BlockOpener, pluginBlocks } from "../plugins/blocks";
 import { pictured } from "../previews";
 import { plainly } from "../refusal";
 import { type Attaching, attachedAs, pressed } from "./attached";
@@ -67,6 +67,8 @@ export type Reaching = {
   readonly onLanguage?: (at: [number, number], near: Anchor) => void;
   // Bytes, as the window's own reader counts them, never converted; `nth` and what it says find it when the page is a save behind.
   readonly onDiagram?: (at: number, nth: number, source: string) => void;
+  // A plugin's block asks for its own window; the page says where its fence sits.
+  readonly onBlock?: BlockOpener;
   // Where on the window's own screen its choices open, under the bar of the figure.
   readonly onDiagramExport?: (nth: number, source: string, at: { x: number; y: number }) => void;
   readonly onMore?: (asked: Extract<Went, { kind: "more" }>) => void;
@@ -336,7 +338,7 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     writable,
     brought: () => {
       held = pictures(page, live, { more: Boolean(reach?.onMore) });
-      lent = [...widgets(page, reach), ...pluginBlocks(page)];
+      lent = [...widgets(page, reach), ...pluginBlocks(page, undefined, reach?.onBlock)];
     },
     sites: reach && { glimpses: GLIMPSES },
   });

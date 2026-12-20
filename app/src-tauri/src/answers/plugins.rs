@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
 use tisty_plugin::package::Package;
@@ -66,6 +67,31 @@ pub struct Card {
     /// The files outside Tisty the manifest names for its `linked.*` permissions: shown before installing,
     /// approved one by one only when the plugin first needs each.
     pub linked: Vec<String>,
+    /// The types of document it declares, and what each holds agents to: no permission covers it, so it is told.
+    pub documents: Vec<Typed>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Typed {
+    kind: String,
+    made_by: Maker,
+    agents: &'static str,
+    attach: bool,
+}
+
+fn typed(one: &DocumentType) -> Typed {
+    let agents = match (one.write.mode, one.write.rewrite) {
+        (Mode::None, _) => "nothing",
+        (_, Rewrite::No) => "add",
+        _ => "write",
+    };
+    Typed {
+        kind: one.kind.clone(),
+        made_by: one.made_by,
+        agents,
+        attach: one.write.attach,
+    }
 }
 
 #[derive(Serialize)]
@@ -361,6 +387,7 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         warned_all: warning(official, admission.offered().iter()),
         warned_required: warning(official, admission.required()),
         linked: manifest.linked.clone(),
+        documents: manifest.documents.iter().map(typed).collect(),
     }));
     *judged = Some(Judged {
         admission,

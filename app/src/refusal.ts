@@ -356,6 +356,8 @@ const KNOWN = [
   "diagramMoved",
   "pieceMoved",
   "pieceUnread",
+  "blockDenied",
+  "blockKept",
   "diagramGone",
   "taskPageBehind",
   "nothingKeptBeside",
