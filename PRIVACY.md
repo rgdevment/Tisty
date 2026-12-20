@@ -1232,8 +1232,11 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   declare the hosts it would talk to, behind the `network` permission; with
   your yes, Tisty sends its requests for it, over `https` and to those hosts
   alone, never to this computer or your own network, and follows a redirect
-  only to another of them. Such a server gets what the plugin sends, your
-  address on the internet and Tisty's version, under that plugin's terms.
+  only to another of them. Your router's own address on the internet counts as
+  outside, so a host you approved could lead a connection there; nothing is sent
+  unless it proves with a certificate that it is that host. Such a server gets
+  what the plugin sends, your address on the internet and Tisty's version, under
+  that plugin's terms.
   Tisty adds no cookie and no account, and keeps no copy. Without that
   permission, a plugin sends nothing off this computer.
 - **How you sync.** With `sync.status`, a plugin sees whether this computer
