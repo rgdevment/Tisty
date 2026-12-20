@@ -12,15 +12,23 @@ use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches, unlocks};
+use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, holds_linked, reaches, unlocks};
 use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
 
+#[path = "plugin_bridge_asked.rs"]
+mod asked;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
+
+pub use asked::Approval;
+
+pub fn linked_approved(record: &Installed) -> Vec<Approval> {
+    linked::with_bases_here(|bases| asked::approved(record, bases))
+}
 
 const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
@@ -97,6 +105,7 @@ pub enum Refused {
     TooBig,
     Full,
     Failed,
+    Closed,
 }
 
 impl Refused {
@@ -112,6 +121,7 @@ impl Refused {
             Self::TooBig => "too-big",
             Self::Full => "full",
             Self::Failed => "failed",
+            Self::Closed => "closed",
         }
         .to_owned()
     }
@@ -198,6 +208,7 @@ pub struct TaskCard {
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StepCard {
+    id: String,
     text: String,
     done: bool,
 }
@@ -411,6 +422,7 @@ pub enum Planned {
     LinkedList(Vec<String>),
     LinkedRead(Vec<String>, String),
     LinkedStatus(String, Vec<String>, Option<String>),
+    LinkedAsk(Box<Installed>, Option<Vec<String>>),
 }
 
 #[cfg(test)]
@@ -479,6 +491,7 @@ fn planned(
                     .steps
                     .iter()
                     .map(|step| StepCard {
+                        id: step.id.to_string(),
                         text: step.text.clone(),
                         done: step.done,
                     })
@@ -551,6 +564,11 @@ fn planned(
                 path,
             ))
         }
+        Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
+        Method::LinkedAsk => Ok(Planned::LinkedAsk(
+            Box::new(record.clone()),
+            asked::patterns(args)?,
+        )),
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
             let asked = crate::plugin_own::asked(record, method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
@@ -559,6 +577,9 @@ fn planned(
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
         },
+        Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
+            Err(Refused::Unknown)
+        }
     }
 }
 
@@ -633,6 +654,15 @@ fn finished(
         Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
             linked::read(&approved, &path, bases)
         })?),
+        // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
+        Planned::LinkedAsk(record, patterns) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let manifest = crate::plugin_open::approved_manifest(paths.cache(), &record)
+                .ok_or(Refused::Failed)?;
+            json(&linked::with_bases_here(|bases| {
+                asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)
+            })?)
+        }
         Planned::LinkedStatus(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);
@@ -677,6 +707,19 @@ pub fn call_now(
     call_until(session, record, method, args, &|| ticket.stopped())
 }
 
+// Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
+fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
+    let (stale, paths, writes) = {
+        let session = held(session);
+        (session.stale(), session.paths.clone(), session.writes())
+    };
+    if stale {
+        let fresh = crate::session::projected(&paths, writes).map_err(|_| Refused::Failed)?;
+        held(session).adopt(fresh);
+    }
+    Ok(())
+}
+
 // The session lock is held only to take the state's snapshot; the snapshot is dropped before any file or index is read.
 pub fn call_until(
     session: &Mutex<Session>,
@@ -685,10 +728,27 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
-    let (state, paths) = {
+    let writes = method.permission() == crate::plugin_tasks::PERMISSION;
+    if writes {
+        caught_up(session)?;
+    }
+    let (state, paths, agent) = {
         let session = held(session);
-        (Arc::clone(&session.state), session.paths.clone())
+        let agent = session.seated_agent().cloned();
+        (Arc::clone(&session.state), session.paths.clone(), agent)
     };
+    if writes {
+        let planned = crate::plugin_tasks::planned(&state, record, agent.as_ref(), method, args);
+        drop(state);
+        let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+        if stopped() {
+            return Err(Refused::Cancelled);
+        }
+        let said = crate::plugin_tasks::written(&paths, &agent, record, planned)?;
+        // It is written already: a look back that failed is the window's next one to make, never a refusal.
+        let _ = caught_up(session);
+        return Ok(said);
+    }
     let planned = plan_until(&state, record, method, args, stopped);
     drop(state);
     finish_until(planned?, &paths, stopped)

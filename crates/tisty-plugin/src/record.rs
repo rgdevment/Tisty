@@ -123,6 +123,15 @@ impl Installed {
         self.linked.sort();
         Ok(())
     }
+
+    pub fn withdraw_linked(&mut self, pattern: &str) -> Result<(), Refusal> {
+        let before = self.linked.len();
+        self.linked.retain(|one| one != pattern);
+        match self.linked.len() == before {
+            true => Err(Refusal::NotOffered(pattern.to_owned())),
+            false => Ok(()),
+        }
+    }
 }
 
 #[cfg(test)]

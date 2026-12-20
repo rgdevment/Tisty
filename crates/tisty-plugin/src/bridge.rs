@@ -14,9 +14,14 @@ pub enum Method {
     StoreDelete,
     StoreKeys,
     WslList,
+    TasksCreate,
+    TasksUpdate,
+    TasksSteps,
+    TasksNote,
     LinkedList,
     LinkedRead,
     LinkedStatus,
+    LinkedAsk,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -31,9 +36,22 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.delete", Method::StoreDelete),
     ("store.keys", Method::StoreKeys),
     ("platform.wsl.list", Method::WslList),
+    ("tasks.create", Method::TasksCreate),
+    ("tasks.update", Method::TasksUpdate),
+    ("tasks.steps", Method::TasksSteps),
+    ("tasks.note", Method::TasksNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
+    ("linked.ask", Method::LinkedAsk),
+];
+
+// Any of them may ask the person for the files it needs: none does anything before that yes.
+pub const LINKED: &[&str] = &[
+    "linked.status",
+    "linked.read",
+    "linked.write",
+    "linked.resolve",
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -45,7 +63,6 @@ pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.block
 pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide"];
 
 pub const NOT_YET: &[&str] = &[
-    "tasks.write",
     "docs.write",
     "settings.own",
     "sync.status",
@@ -73,8 +90,12 @@ impl Method {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+                "tasks.write"
+            }
             Self::LinkedList | Self::LinkedRead => "linked.read",
-            Self::LinkedStatus => "linked.status",
+            // The least of them: any linked permission opens it, as `holds_linked` judges.
+            Self::LinkedStatus | Self::LinkedAsk => "linked.status",
         }
     }
 }
@@ -169,6 +190,10 @@ pub fn holds(record: &Installed, permission: &str) -> bool {
         .granted
         .iter()
         .any(|grant| grant.id == permission && record.within_ceiling(grant))
+}
+
+pub fn holds_linked(record: &Installed) -> bool {
+    LINKED.iter().any(|one| holds(record, one))
 }
 
 pub fn unlocks(record: &Installed) -> bool {

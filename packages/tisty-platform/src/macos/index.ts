@@ -21,5 +21,7 @@ export const macos: Platform = {
     hookExt: "sh",
     dropInCss: true,
     startupSettings: null,
+    // WebKit serves it as the scheme itself.
+    schemeOrigin: (scheme) => `${scheme}://localhost`,
   },
 };
