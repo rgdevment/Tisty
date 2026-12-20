@@ -834,12 +834,12 @@ fn the_diary_reach_offers_no_place_and_keeps_none() {
 
 fn laid(paths: &tisty_core::Paths, id: &str) -> Installed {
     let one = record(id, "1.0.0", Provenance::Loose);
-    let home = paths.cache().join(PACKAGES).join(id);
+    let home = paths.plugins().join(PACKAGES).join(id);
     std::fs::create_dir_all(&home).unwrap();
-    std::fs::create_dir_all(records_at(paths.cache())).unwrap();
+    std::fs::create_dir_all(records_at(&paths.plugins())).unwrap();
     std::fs::write(home.join("app.js"), b"x").unwrap();
     std::fs::write(
-        records_at(paths.cache()).join(format!("{id}.json")),
+        records_at(&paths.plugins()).join(format!("{id}.json")),
         serde_json::to_vec(&one).unwrap(),
     )
     .unwrap();
@@ -860,9 +860,9 @@ fn a_removed_plugin_takes_its_store_with_it_and_leaves_the_others_alone() {
 
     let private = paths.private();
     assert!(!crate::plugin_own::file(&private, ID).exists());
-    assert!(!paths.cache().join(PACKAGES).join(ID).exists());
+    assert!(!paths.plugins().join(PACKAGES).join(ID).exists());
     assert!(crate::plugin_own::file(&private, "calendar-view").exists());
-    let left: Vec<String> = installed(paths.cache())
+    let left: Vec<String> = installed(&paths.plugins())
         .into_iter()
         .map(|one| one.id)
         .collect();
@@ -880,7 +880,7 @@ fn a_removed_official_loses_its_store_and_is_kept_away() {
     assert!(!crate::plugin_own::file(&paths.private(), "cerebro").exists());
     assert!(
         paths
-            .cache()
+            .plugins()
             .join(tisty_plugin::record::REMOVED)
             .join("cerebro")
             .exists()
@@ -898,8 +898,8 @@ fn a_plugin_whose_store_cannot_be_emptied_stays_installed() {
 
     assert!(removed(&paths, &kept).is_err());
 
-    assert_eq!(installed(paths.cache()).len(), 1);
-    assert!(paths.cache().join(PACKAGES).join(ID).exists());
+    assert_eq!(installed(&paths.plugins()).len(), 1);
+    assert!(paths.plugins().join(PACKAGES).join(ID).exists());
 }
 
 #[test]
@@ -915,7 +915,7 @@ fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
 
     assert!(
         !paths
-            .cache()
+            .plugins()
             .join(tisty_plugin::record::REMOVED)
             .join("cerebro")
             .exists()
@@ -932,11 +932,11 @@ fn a_plugin_installed_under_an_id_once_used_finds_an_empty_store() {
     std::fs::write(&store, b"{\"board\":1}").unwrap();
 
     let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
-    let kept = chosen(&judged, "all", false, true, paths.cache()).unwrap();
-    laid_down(&paths.private(), paths.cache(), &kept, &judged).unwrap();
+    let kept = chosen(&judged, "all", false, true, &paths.plugins()).unwrap();
+    laid_down(&paths.private(), &paths.plugins(), &kept, &judged).unwrap();
 
     assert!(!store.exists());
-    assert_eq!(installed(paths.cache()).len(), 1);
+    assert_eq!(installed(&paths.plugins()).len(), 1);
 }
 
 const LINKED_MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",

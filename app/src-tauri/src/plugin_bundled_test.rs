@@ -239,6 +239,173 @@ fn two_starts_at_once_leave_one_whole_copy() {
     assert_eq!(listed(cache.path()).len(), 1);
 }
 
+const GRANTS: &[u8] = b"{\"id\":\"cerebro\",\"granted\":[{\"id\":\"docs.read\"}]}";
+
+fn kept_once_in_the_cache(cache: &Path) {
+    let package = cache.join(PACKAGES).join("cerebro");
+    std::fs::create_dir_all(package.join("deep")).unwrap();
+    std::fs::write(package.join("index.html"), b"<html>").unwrap();
+    std::fs::write(package.join("deep").join("a.js"), b"let a;").unwrap();
+    std::fs::create_dir_all(cache.join(REMOVED)).unwrap();
+    std::fs::write(cache.join(REMOVED).join("other"), b"").unwrap();
+    std::fs::write(cache.join(HEALTH), b"{\"cerebro\":1}").unwrap();
+    std::fs::write(cache.join(LAUNCHES), b"[1,2]").unwrap();
+    std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
+    std::fs::write(cache.join(RECORDS).join("cerebro.json"), GRANTS).unwrap();
+}
+
+fn names_in_cache(cache: &Path) -> Vec<&'static str> {
+    [PACKAGES, REMOVED, HEALTH, LAUNCHES, RECORDS]
+        .into_iter()
+        .filter(|one| cache.join(one).exists())
+        .collect()
+}
+
+#[test]
+fn what_the_cache_held_of_the_plugins_moves_home_and_leaves_the_cache_without_it() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+
+    moved_home(&cache, &home);
+
+    assert!(
+        names_in_cache(&cache).is_empty(),
+        "{:?}",
+        names_in_cache(&cache)
+    );
+    assert_eq!(
+        std::fs::read(
+            home.join(PACKAGES)
+                .join("cerebro")
+                .join("deep")
+                .join("a.js")
+        )
+        .unwrap(),
+        b"let a;"
+    );
+    assert_eq!(
+        std::fs::read(home.join(PACKAGES).join("cerebro").join("index.html")).unwrap(),
+        b"<html>"
+    );
+    assert!(home.join(REMOVED).join("other").exists());
+    assert_eq!(
+        std::fs::read(home.join(HEALTH)).unwrap(),
+        b"{\"cerebro\":1}"
+    );
+    assert_eq!(std::fs::read(home.join(LAUNCHES)).unwrap(), b"[1,2]");
+}
+
+#[test]
+fn the_records_arrive_with_their_grants_byte_for_byte() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        GRANTS
+    );
+}
+
+#[test]
+fn what_is_already_at_home_wins_over_the_cache_copy() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+    std::fs::create_dir_all(home.join(RECORDS)).unwrap();
+    std::fs::write(home.join(RECORDS).join("cerebro.json"), b"newer").unwrap();
+    std::fs::write(home.join(HEALTH), b"home health").unwrap();
+
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        b"newer"
+    );
+    assert_eq!(std::fs::read(home.join(HEALTH)).unwrap(), b"home health");
+    assert!(names_in_cache(&cache).is_empty());
+}
+
+#[test]
+fn moving_twice_changes_nothing() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+
+    moved_home(&cache, &home);
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        GRANTS
+    );
+    assert!(
+        home.join(PACKAGES)
+            .join("cerebro")
+            .join("index.html")
+            .exists()
+    );
+    assert!(names_in_cache(&cache).is_empty());
+}
+
+#[test]
+fn a_move_cut_short_is_finished_on_the_next_start() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    std::fs::create_dir_all(home.join(PACKAGES).join("cerebro")).unwrap();
+    std::fs::write(
+        home.join(PACKAGES).join("cerebro").join("index.html"),
+        b"<html>",
+    )
+    .unwrap();
+    std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
+    std::fs::write(cache.join(RECORDS).join("cerebro.json"), GRANTS).unwrap();
+    std::fs::create_dir_all(cache.join(PACKAGES).join("cerebro")).unwrap();
+    std::fs::write(
+        cache.join(PACKAGES).join("cerebro").join("index.html"),
+        b"stale",
+    )
+    .unwrap();
+
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        GRANTS
+    );
+    assert_eq!(
+        std::fs::read(home.join(PACKAGES).join("cerebro").join("index.html")).unwrap(),
+        b"<html>"
+    );
+    assert!(names_in_cache(&cache).is_empty());
+}
+
+#[test]
+fn nothing_in_the_cache_creates_no_home_folder() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(cache.join("index.json"), b"something else").unwrap();
+
+    moved_home(&cache, &home);
+
+    assert!(!home.exists());
+    assert!(cache.join("index.json").exists());
+}
+
+#[test]
+fn a_cache_that_does_not_exist_creates_no_home_folder() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path().join("home");
+
+    moved_home(&room.path().join("missing"), &home);
+
+    assert!(!home.exists());
+}
+
 fn resources_with(carried: PathBuf) -> PathBuf {
     let resources = tempfile::tempdir().unwrap().keep();
     std::fs::create_dir_all(resources.join(CARRIED)).unwrap();

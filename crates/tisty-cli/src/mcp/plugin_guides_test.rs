@@ -38,14 +38,14 @@ fn record(id: &str, provenance: Provenance, files: &[(&str, &str)]) -> Installed
 }
 
 fn put(paths: &Paths, record: &Installed, stem: &str, files: &[(&str, &str)]) {
-    let records = paths.cache().join(RECORDS);
+    let records = paths.plugins().join(RECORDS);
     std::fs::create_dir_all(&records).unwrap();
     std::fs::write(
         records.join(format!("{stem}.json")),
         serde_json::to_vec(record).unwrap(),
     )
     .unwrap();
-    let package = paths.cache().join(PACKAGES).join(&record.id);
+    let package = paths.plugins().join(PACKAGES).join(&record.id);
     std::fs::create_dir_all(&package).unwrap();
     for (file, text) in files {
         std::fs::write(package.join(file), text).unwrap();
@@ -142,7 +142,7 @@ fn a_guide_changed_on_disk_is_not_served() {
     );
     std::fs::write(
         paths
-            .cache()
+            .plugins()
             .join(PACKAGES)
             .join("agentes")
             .join("guide.md"),
@@ -165,7 +165,7 @@ fn a_guide_gone_from_disk_says_so() {
     );
     std::fs::remove_file(
         paths
-            .cache()
+            .plugins()
             .join(PACKAGES)
             .join("agentes")
             .join("guide.md"),
@@ -342,7 +342,7 @@ fn stopped(paths: &Paths, id: &str) {
     let mut marks = tisty_plugin::health::Marks::default();
     marks.stop(id, tisty_plugin::health::Fault::Silent);
     std::fs::write(
-        paths.cache().join(tisty_plugin::health::HEALTH),
+        paths.plugins().join(tisty_plugin::health::HEALTH),
         marks.written(),
     )
     .unwrap();
@@ -365,7 +365,7 @@ fn a_plugin_stopped_for_failing_offers_no_guide_until_it_is_turned_on_again() {
     assert!(!read.contains("body"), "{read}");
 
     std::fs::write(
-        paths.cache().join(tisty_plugin::health::HEALTH),
+        paths.plugins().join(tisty_plugin::health::HEALTH),
         tisty_plugin::health::Marks::default().written(),
     )
     .unwrap();
@@ -382,7 +382,7 @@ fn a_removed_plugin_offers_no_guide() {
         Provenance::Reviewed,
         &[("guide.md", "# Hi\n\nbody\n")],
     );
-    std::fs::remove_file(paths.cache().join(RECORDS).join("agentes.json")).unwrap();
+    std::fs::remove_file(paths.plugins().join(RECORDS).join("agentes.json")).unwrap();
 
     let index = said(&paths, json!({}));
     assert!(index.contains(NONE_OFFERS), "{index}");

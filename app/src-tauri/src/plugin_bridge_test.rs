@@ -2000,7 +2000,7 @@ const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;
 
 fn installed_asking(paths: &Paths, approved: &[&str]) -> Installed {
-    let folder = paths.cache().join("addons").join("kanban-board");
+    let folder = paths.plugins().join("addons").join("kanban-board");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("manifest.json"), ASKING).unwrap();
     std::fs::write(folder.join("app.js"), b"x").unwrap();
@@ -2083,7 +2083,7 @@ fn linked_ask_fails_when_the_package_on_disk_no_longer_matches_the_record() {
     let tmp = room();
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     let record = installed_asking(&paths, &[]);
-    let folder = paths.cache().join("addons").join("kanban-board");
+    let folder = paths.plugins().join("addons").join("kanban-board");
     std::fs::write(folder.join("app.js"), b"tampered").unwrap();
 
     let got = answer_in(

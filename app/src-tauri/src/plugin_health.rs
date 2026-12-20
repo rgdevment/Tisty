@@ -116,7 +116,7 @@ pub fn plugin_failed(
     if approved.record(&id).is_none() {
         return Err("denied".to_owned());
     }
-    let cache = held(&session).paths.cache().to_path_buf();
+    let cache = held(&session).paths.plugins();
     let live = app.try_state::<Live>();
     Ok(told(&warding, &cache, &approved, live.as_deref(), &id, fault).said())
 }

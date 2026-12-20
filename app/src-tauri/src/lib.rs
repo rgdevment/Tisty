@@ -758,6 +758,8 @@ pub(crate) fn opened(
         .store(came_back, std::sync::atomic::Ordering::SeqCst);
     answers::settings::appearance(app, session.config.theme);
     app.manage(answers::drafting::Drafts::of(&session.paths));
+    #[cfg(tisty_flag = "plugins")]
+    plugin_bundled::moved_home(session.paths.cache(), &session.paths.plugins());
     app.manage(Mutex::new(session));
     app.manage(herald::Speaking::new(
         app,

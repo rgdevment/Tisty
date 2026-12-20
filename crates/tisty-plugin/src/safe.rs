@@ -4,7 +4,7 @@ use crate::RESERVED_IDS;
 
 const FAILED_STARTS_BEFORE_SAFE: u8 = 2;
 
-/// Where the starts are kept, beside the records in the cache.
+/// Where the starts are kept, beside the records.
 pub const LAUNCHES: &str = "addon-launches.json";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
