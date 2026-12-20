@@ -2133,7 +2133,7 @@
   "diaryHoldsOnlyDays": "The diary holds only its days. Write it in a document of its own.",
   "diaryStaysPut": "The diary stays under Diary: it goes in no folder and is nobody's page.",
   "diaryIsOne": "The diary is one, so a year of it is not duplicated.",
-  "agentsHoldOnlyRules": "Agents holds only your assistants' files: a new one here is a rule. Bring other files with «Bring another file».",
+  "agentsHoldOnlyRules": "In Agents you only make or move in documents. Bring an agent's file with «Bring another file».",
   "agentsFolderHolds": "That folder of Agents still holds files. Move or delete them from their own menus first, so each agent knows.",
   "agentsKeepTheirFolders": "A folder of Agents stays inside Agents, where its agent reads it.",
   "importedFromTisty": "That file is one Tisty already keeps, so it is not brought in again as a new document. Duplicate the document instead.",

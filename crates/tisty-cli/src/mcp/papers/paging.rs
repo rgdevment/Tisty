@@ -99,7 +99,8 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
             let Some(up) = super::super::mistaken::named_document(&state, &said) else {
                 return Err(Refused::Tool(no_document_called(&state, &said)));
             };
-            super::super::agents_kept::left_out(&state, up)?;
+            super::super::agents_kept::left_out(paths, &state, up)?;
+            super::super::agents_kept::nothing_brought(&state, up)?;
             if up.page_of.is_some() {
                 return Err(Refused::Tool(format!(
                     "{said} is a page itself, and a page holds no pages. Name the document it \
@@ -138,7 +139,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
     if up.is_none() {
         super::super::placed::pages_let_go(paths, &state, &many)?;
     }
-    let (moving, already) = which_ones_move(&state, &many, up)?;
+    let (moving, already) = which_ones_move(paths, &state, &many, up)?;
 
     let under = up.and_then(|one| named_doc(&state, one));
     if let (Some(held), Some(over), true) = (&beside, up, moving.is_empty()) {
@@ -193,7 +194,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
                     order: None,
                 },
                 None => {
-                    let mut out = tisty_core::undo::unhung(&events, &state, *id);
+                    let mut out = let_go_outside(&events, &state, *id);
                     let home = out.folder.unwrap_or_default();
                     if let Some(order) = out.order.as_ref() {
                         let order = match last.get(&home) {
@@ -332,14 +333,19 @@ fn what_was_put(
 
 type Moving = (Vec<(String, DocId)>, Vec<String>);
 
-fn which_ones_move(state: &State, many: &[String], up: Option<DocId>) -> Result<Moving, Refused> {
+fn which_ones_move(
+    paths: &Paths,
+    state: &State,
+    many: &[String],
+    up: Option<DocId>,
+) -> Result<Moving, Refused> {
     let mut moving = Vec::new();
     let mut already = Vec::new();
     for which in many {
         let Some(kept) = super::super::mistaken::named_document(state, which) else {
             return Err(Refused::Tool(no_document_called(state, which)));
         };
-        super::super::agents_kept::left_out(state, kept)?;
+        super::super::agents_kept::left_out(paths, state, kept)?;
         super::compacting::awaiting(state, kept)?;
         if state.shut(kept.id) {
             return Err(Refused::Tool(format!(
@@ -388,4 +394,20 @@ fn which_ones_move(state: &State, many: &[String], up: Option<DocId>) -> Result<
         }
     }
     Ok((moving, already))
+}
+
+// Where a page let go lands: where it stood before it was hung, unless that is in AGENTS, which the tools bring
+// nothing into; then at the top.
+fn let_go_outside(
+    events: &[tisty_core::Event],
+    state: &tisty_core::State,
+    id: tisty_core::model::DocId,
+) -> tisty_core::event::Filed {
+    let mut out = tisty_core::undo::unhung(events, state, id);
+    if let Some(Some(at)) = out.folder
+        && tisty_core::api::syncing::agents::holds_folder(state, at)
+    {
+        out.folder = Some(None);
+    }
+    out
 }

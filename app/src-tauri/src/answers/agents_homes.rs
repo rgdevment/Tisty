@@ -136,7 +136,7 @@ pub(crate) fn approved(kept: &Kept, body: &str) -> bool {
 
 pub(crate) fn of_another(session: &Session, file: &str) -> bool {
     kept_of(session, file)
-        .filter(|kept| agents::holds(&session.state, kept))
+        .filter(|kept| agents::owns(&session.paths.docs(), &session.state, kept))
         .and_then(|kept| agents::computer_of(&session.state, kept.folder))
         .is_some_and(|one| one != *session.store.device())
 }

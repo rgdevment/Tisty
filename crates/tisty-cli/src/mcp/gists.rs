@@ -48,7 +48,7 @@ pub(super) fn sum_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(kept) = named_document(&state, &which) else {
         return Err(Refused::Tool(no_document_called(&state, &which)));
     };
-    super::agents_kept::left_out(&state, kept)?;
+    super::agents_kept::left_out(paths, &state, kept)?;
     if state.of_a_task(kept).is_some() {
         return Err(Refused::Tool(format!(
             "{} is a task's page. What a task stands at goes in `task_edit_steps` (`action: \
