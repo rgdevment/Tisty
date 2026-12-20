@@ -98,6 +98,22 @@ export const pluginsListed = (): Promise<Listed> => invoke("plugins_listed");
 
 export const pluginRemove = (id: string): Promise<void> => invoke("plugin_remove", { id });
 
+/** A plugin closed because its new version needs permissions the person never approved. */
+export interface PausedUpdate {
+  id: string;
+  version: string;
+  print: string;
+  asks: Asked[];
+}
+
+export const pluginsPaused = (): Promise<PausedUpdate[]> => invoke("plugins_paused");
+
+export const pluginUpdateApprove = (
+  id: string,
+  print: string,
+  within: Record<string, string>,
+): Promise<void> => invoke("plugin_update_approve", { id, print, within });
+
 export const pluginGrant = (
   id: string,
   permission: string,

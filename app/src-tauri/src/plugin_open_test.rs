@@ -410,6 +410,10 @@ fn install_as(cache: &Path, id: &str, provenance: Provenance) {
     write_record(cache, id, &record);
 }
 
+fn ids_of(all: Vec<(Installed, Opened)>) -> Vec<String> {
+    all.into_iter().map(|(record, _)| record.id).collect()
+}
+
 #[test]
 fn with_community_off_only_the_official_plugins_are_let_open() {
     let tmp = tempfile::tempdir().unwrap();
@@ -418,12 +422,12 @@ fn with_community_off_only_the_official_plugins_are_let_open() {
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     let all = listed(tmp.path());
     assert_eq!(all.len(), 3);
-    let off: Vec<String> = let_open(listed(tmp.path()), false)
+    let off: Vec<String> = let_open(listed(tmp.path()), false, &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
     assert_eq!(off, vec!["agentes".to_owned()]);
-    let on: Vec<String> = let_open(all, true)
+    let on: Vec<String> = let_open(all, true, &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
@@ -435,4 +439,41 @@ fn with_community_off_only_the_official_plugins_are_let_open() {
             "listed-board".to_owned()
         ]
     );
+}
+
+fn paused_settled(id: &str) -> Settled {
+    let record = record_for(id, &files_of(id));
+    Settled::Paused(tisty_plugin::update::Paused {
+        record,
+        asks: vec![grant("tasks.read")],
+    })
+}
+
+#[test]
+fn only_the_officials_settled_as_paused_are_given_as_paused() {
+    let settled = vec![
+        ("one", Ok(paused_settled("one"))),
+        (
+            "two",
+            Ok(Settled::Refused(tisty_plugin::Refusal::ReservedId(
+                "two".to_owned(),
+            ))),
+        ),
+        ("three", Ok(Settled::Current)),
+        ("four", Err("unreadable".to_owned())),
+        ("five", Ok(paused_settled("five"))),
+    ];
+
+    assert_eq!(paused_of(&settled), ["one", "five"]);
+}
+
+#[test]
+fn a_paused_official_is_left_out_and_the_rest_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "cerebro", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+
+    let kept = let_open(listed(tmp.path()), true, &["cerebro"]);
+
+    assert_eq!(ids_of(kept), ["kanban-board"]);
 }

@@ -1065,3 +1065,92 @@ fn a_pattern_the_person_takes_back_leaves_the_record_at_once() {
     let refusal = withdrawn_linked(cache.path(), ID, "{home}/.claude/CLAUDE.md").unwrap_err();
     assert_eq!(refusal.code, "notOffered");
 }
+
+fn paused_with(was: Vec<Grant>, asks: Vec<Grant>) -> Paused {
+    let mut kept = record(ID, "1.0.0", Provenance::Loose);
+    kept.version = "1.1.0".to_owned();
+    kept.print = "new".to_owned();
+    kept.granted = was;
+    Paused { record: kept, asks }
+}
+
+#[test]
+fn taking_a_paused_update_keeps_the_choice_already_there_and_sets_the_one_picked() {
+    let (state, list, folder) = world();
+    let mut before = grant("docs.read", Reach::Everything);
+    before.within = Some(folder.clone());
+    let paused = paused_with(vec![before], vec![grant("tasks.write", Reach::Everything)]);
+    let within = BTreeMap::from([(key_of("tasks.write", &Reach::Everything), list.clone())]);
+
+    let record = taken(paused, &within, &state).unwrap();
+
+    assert_eq!(granted_ids(&record), ["docs.read", "tasks.write"]);
+    assert_eq!(record.granted[0].within, Some(folder));
+    assert_eq!(record.granted[1].within, Some(list));
+}
+
+#[test]
+fn taking_a_paused_update_asks_nothing_again_of_what_was_already_narrowed() {
+    let (state, _, folder) = world();
+    let mut before = grant("docs.read", Reach::Everything);
+    before.within = Some(folder.clone());
+    let paused = paused_with(vec![before], vec![grant("links.read", Reach::Everything)]);
+
+    let record = taken(paused, &BTreeMap::new(), &state).unwrap();
+
+    assert_eq!(record.granted[0].within, Some(folder));
+    assert!(record.granted[1].within.is_none());
+}
+
+#[test]
+fn a_new_ask_that_must_be_narrowed_with_no_pick_refuses_with_scope_missing() {
+    let (state, _, _) = world();
+    let paused = paused_with(
+        Vec::new(),
+        vec![grant("tasks.read", Reach::List("Work".to_owned()))],
+    );
+
+    let refusal = taken(paused, &BTreeMap::new(), &state).unwrap_err();
+
+    assert_eq!(refusal.code, "scopeMissing");
+}
+
+#[test]
+fn a_new_ask_narrowed_to_a_place_that_does_not_exist_refuses_with_scope_gone() {
+    let (state, _, _) = world();
+    let paused = paused_with(Vec::new(), vec![grant("tasks.write", Reach::Everything)]);
+    let within = BTreeMap::from([(
+        key_of("tasks.write", &Reach::Everything),
+        ulid::Ulid::generate().to_string(),
+    )]);
+
+    let refusal = taken(paused, &within, &state).unwrap_err();
+
+    assert_eq!(refusal.code, "scopeGone");
+}
+
+#[test]
+fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_asks() {
+    let inbox = Reach::List("Inbox".to_owned());
+    let paused = paused_with(
+        Vec::new(),
+        vec![
+            grant("links.read", Reach::Everything),
+            grant("tasks.read", inbox.clone()),
+        ],
+    );
+
+    let shown = paused_update(&paused);
+
+    assert_eq!(shown.id, ID);
+    assert_eq!(shown.version, "1.1.0");
+    assert_eq!(shown.print, "new");
+    let keys: Vec<&str> = shown.asks.iter().map(|one| one.key.as_str()).collect();
+    assert_eq!(
+        keys,
+        [
+            key_of("links.read", &Reach::Everything),
+            key_of("tasks.read", &inbox)
+        ]
+    );
+}

@@ -10,6 +10,7 @@ use tisty_plugin::permission::{Class, Narrowing, rule_of};
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS};
 use tisty_plugin::safe::{LAUNCHES, Launches};
 use tisty_plugin::trust::{Provenance, Roots};
+use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
@@ -598,6 +599,86 @@ pub fn plugin_restore(
         | Ok(tisty_plugin::bundled::Settled::Current) => Ok(()),
         Ok(_) | Err(_) => Err(Refusal::of("unreadable")),
     }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PausedUpdate {
+    id: String,
+    version: String,
+    print: String,
+    asks: Vec<Asked>,
+}
+
+fn paused_update(paused: &Paused) -> PausedUpdate {
+    let record = &paused.record;
+    PausedUpdate {
+        id: record.id.clone(),
+        version: record.version.clone(),
+        print: record.print.clone(),
+        asks: paused.asks.iter().map(granted).collect(),
+    }
+}
+
+/// The plugins closed until the person answers what their new version asks for.
+#[tauri::command(async)]
+pub fn plugins_paused(
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Vec<PausedUpdate> {
+    use tauri::Manager;
+    let Ok(resources) = app.path().resource_dir() else {
+        return Vec::new();
+    };
+    let cache = held(&session).paths.cache().to_path_buf();
+    crate::plugin_bundled::paused(&resources, &cache)
+        .iter()
+        .map(paused_update)
+        .collect()
+}
+
+/// The person approved what the new version asks for, the one whose `print` they were shown.
+#[tauri::command(async)]
+pub fn plugin_update_approve(
+    id: String,
+    print: String,
+    within: BTreeMap<String, String>,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<()> {
+    use tauri::Manager;
+    let resources = app
+        .path()
+        .resource_dir()
+        .map_err(|_| Refusal::of("unreadable"))?;
+    let (cache, state) = {
+        let now = held(&session);
+        (
+            now.paths.cache().to_path_buf(),
+            std::sync::Arc::clone(&now.state),
+        )
+    };
+    crate::plugin_bundled::approved(&resources, &cache, &id, &print, |paused| {
+        taken(paused, &within, &state)
+    })
+}
+
+// Only Tisty's own pause, and they show no warning: any other that came this way would be refused for not reading it.
+// Only what is new is chosen here: what the person had narrowed before comes through the update as it was.
+fn taken(
+    paused: Paused,
+    within: &BTreeMap<String, String>,
+    state: &tisty_core::State,
+) -> Answer<Installed> {
+    let before = paused.record.granted.len();
+    let mut record = tisty_plugin::update::approve(paused, Way::All, false)
+        .map_err(|why| told(&why))?
+        .ok_or_else(|| Refusal::of("invalid"))?;
+    for grant in &mut record.granted[before..] {
+        let picked = within.get(&key_of(&grant.id, &grant.reach));
+        narrow(grant, picked, state)?;
+    }
+    Ok(record)
 }
 
 // A refusal here leaves the judged package in place, so the dialog can fix its choice without looking again.

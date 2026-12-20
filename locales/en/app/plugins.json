@@ -128,5 +128,13 @@
   "pluginTargetsHere": "This holds on this computer only. Credentials and the files that decide what runs always stay out.",
   "pluginTargetsNo": "Not now",
   "pluginTargetsAll": "Mark all ({{name}})",
-  "pluginTargetsYes": "Allow what is marked ({{name}})"
+  "pluginTargetsYes": "Allow what is marked ({{name}})",
+  "pluginTurnedOn": "{{name}} is on again.",
+  "pluginPaused": "Paused",
+  "pluginPausedWhy": "Version {{name}} needs something you have not allowed yet.",
+  "pluginPausedLook": "See what it asks for",
+  "pluginPausedTitle": "What {{name}} now asks for",
+  "pluginPausedStays": "It stays closed until you allow this. Your data and what you had chosen stay as they are.",
+  "pluginPausedAllow": "Allow and update",
+  "pluginPausedDone": "{{name}} is up to date and open again."
 }

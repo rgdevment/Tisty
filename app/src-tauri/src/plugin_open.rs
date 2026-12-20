@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::LIMITS;
+use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::locale::{self, Locales};
 use tisty_plugin::manifest::{self, Manifest, Reach, id_well_formed};
@@ -186,9 +187,23 @@ pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
 }
 
 // With community plugins off only Tisty's own open, whatever was installed before.
-fn let_open(all: Vec<(Installed, Opened)>, community: bool) -> Vec<(Installed, Opened)> {
+fn let_open(
+    all: Vec<(Installed, Opened)>,
+    community: bool,
+    paused: &[&str],
+) -> Vec<(Installed, Opened)> {
     all.into_iter()
         .filter(|(record, _)| community || record.is_official())
+        .filter(|(record, _)| !paused.contains(&record.id.as_str()))
+        .collect()
+}
+
+// An official whose new version waits for an answer stays closed until the person gives it in Settings.
+fn paused_of(settled: &[(&'static str, Result<Settled, String>)]) -> Vec<&'static str> {
+    settled
+        .iter()
+        .filter(|(_, said)| matches!(said, Ok(Settled::Paused(_))))
+        .map(|(id, _)| *id)
         .collect()
 }
 
@@ -206,13 +221,15 @@ pub fn plugins_open(
     };
     let cache = held(&session).paths.cache().to_path_buf();
     // What the person sees of a refused copy is its absence: their own plugins open the same.
-    if let Ok(resources) = app.path().resource_dir() {
-        let _ = crate::plugin_bundled::settle_officials(&resources, &cache);
-    }
+    let settled = match app.path().resource_dir() {
+        Ok(resources) => crate::plugin_bundled::settle_officials(&resources, &cache),
+        Err(_) => Vec::new(),
+    };
+    let paused = paused_of(&settled);
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let now = held(&session);
-    let all = let_open(all, crate::answers::plugins::community_on(&now));
+    let all = let_open(all, crate::answers::plugins::community_on(&now), &paused);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     live.keep(
         all.iter()
