@@ -1493,24 +1493,17 @@ fn cancelling_stops_only_that_call_and_its_place_comes_back_when_it_ends() {
 
     assert!(stopped.stopped());
     assert!(!running.stopped());
-    let got = call_now(
-        &session,
-        &everything(),
-        &stopped,
-        Method::DocsList,
-        &json!({}),
-    );
-    assert_eq!(got, Err(Refused::Cancelled));
-    assert!(
-        call_now(
+    let asked = |ticket: &Ticket| {
+        call_until(
             &session,
             &everything(),
-            &running,
             Method::DocsList,
-            &json!({})
+            &json!({}),
+            &|| ticket.stopped(),
         )
-        .is_ok()
-    );
+    };
+    assert_eq!(asked(&stopped), Err(Refused::Cancelled));
+    assert!(asked(&running).is_ok());
     drop((stopped, running));
     assert_eq!(calls.running(), 0);
 }
@@ -2110,4 +2103,65 @@ fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
         }),
     );
     assert!(sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}
+
+#[test]
+fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
+    let hosts = |one: &str| Reach::Hosts(vec![one.to_owned()]);
+    let mut record = holding(vec![grant("network", hosts("api.example.com"))]);
+    record.provenance = Provenance::Reviewed;
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let stands = || approved.stands(&record, Method::NetworkFetch);
+    assert!(stands());
+
+    let mut more = record.clone();
+    more.granted.push(grant("tasks.read", Reach::Everything));
+    approved.renew(more);
+    assert!(
+        stands(),
+        "another permission turned on changes nothing of it"
+    );
+
+    let mut elsewhere = record.clone();
+    elsewhere.granted = vec![grant("network", hosts("other.example.com"))];
+    approved.renew(elsewhere);
+    assert!(
+        !stands(),
+        "the host it was let in for is no longer approved"
+    );
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert!(!stands());
+
+    approved.renew(record.clone());
+    assert!(stands());
+    approved.close(&record.id);
+    assert!(!stands());
+}
+
+#[test]
+fn what_changed_while_the_plugins_were_read_stands_over_what_was_read_before() {
+    let mut record = holding(vec![grant("tasks.read", Reach::Everything)]);
+    record.provenance = Provenance::Reviewed;
+    let mut gone = record.clone();
+    gone.id = "gone-board".to_owned();
+    let mut swapped = record.clone();
+    swapped.id = "swapped-board".to_owned();
+    let approved = Approved::default();
+    approved.keep([record.clone(), gone, swapped.clone()]);
+
+    let mut off = record.clone();
+    off.granted.clear();
+    swapped.print = "another".to_owned();
+    let mut never = record.clone();
+    never.id = "never-opened".to_owned();
+    approved.catch_up(&[off, swapped, never]);
+
+    assert!(approved.record(&record.id).unwrap().granted.is_empty());
+    for id in ["gone-board", "swapped-board", "never-opened"] {
+        assert!(approved.record(id).is_none(), "{id}");
+    }
 }

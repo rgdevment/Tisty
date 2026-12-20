@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 
 use serde_json::json;
@@ -161,8 +161,8 @@ fn serving(reply: Vec<u8>) -> (Url, std::thread::JoinHandle<String>) {
     (Url::parse(&at).unwrap(), heard)
 }
 
-fn plain() -> reqwest::blocking::Client {
-    reqwest::blocking::Client::builder()
+fn plain() -> reqwest::Client {
+    reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .build()
@@ -171,6 +171,7 @@ fn plain() -> reqwest::blocking::Client {
 
 fn asking(url: Url, verb: Verb, body: Option<&str>) -> Asked {
     Asked {
+        plugin: "weather-board".to_owned(),
         verb,
         url,
         headers: HeaderMap::from_iter([(
@@ -188,7 +189,12 @@ fn the_answer_tells_its_status_its_text_and_only_the_headers_named() {
         b"HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nSet-Cookie: a=b\r\nX-Inner: 1\r\nContent-Length: 8\r\nConnection: close\r\n\r\n{\"a\": 1}"
             .to_vec(),
     );
-    let said = sent(&plain(), asking(url, Verb::POST, Some("hola"))).unwrap();
+    let said = until(
+        PATIENCE,
+        &|| false,
+        sent(plain(), asking(url, Verb::POST, Some("hola"))),
+    )
+    .unwrap();
 
     assert_eq!(
         serde_json::to_value(&said).unwrap(),
@@ -212,7 +218,12 @@ fn an_answer_past_the_limit_comes_cut() {
         long.len()
     );
     let (url, heard) = serving([head.into_bytes(), long.into_bytes()].concat());
-    let said = sent(&plain(), asking(url, Verb::GET, None)).unwrap();
+    let said = until(
+        PATIENCE,
+        &|| false,
+        sent(plain(), asking(url, Verb::GET, None)),
+    )
+    .unwrap();
     heard.join().unwrap();
 
     let said = serde_json::to_value(&said).unwrap();
@@ -220,14 +231,94 @@ fn an_answer_past_the_limit_comes_cut() {
     assert_eq!(said["body"]["text"].as_str().unwrap().len(), LONGEST_BODY);
 }
 
+// Says its headers at once and then a letter at a time, for as long as someone listens.
+fn dripping() -> (Url, std::thread::JoinHandle<()>) {
+    let door = TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = format!("http://{}/", door.local_addr().unwrap());
+    let heard = std::thread::spawn(move || {
+        let (mut line, _) = door.accept().unwrap();
+        let _ = line.read(&mut [0; 1024]);
+        let _ = line.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 800000\r\n\r\n");
+        while line.write_all(b"a").is_ok() {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    });
+    (Url::parse(&at).unwrap(), heard)
+}
+
 #[test]
-fn only_so_many_requests_are_in_flight_and_each_gives_its_place_back() {
-    static ROOM: AtomicUsize = AtomicUsize::new(0);
-    let held: Vec<Place> = (0..MOST_SENDING)
-        .map(|_| Place::taken(&ROOM).unwrap())
+fn an_answer_that_never_ends_is_dropped_at_the_limit_of_the_whole_call() {
+    let (url, heard) = dripping();
+    let started = Instant::now();
+    let patience = Duration::from_millis(600);
+
+    let said = until(
+        patience,
+        &|| false,
+        sent(plain(), asking(url, Verb::GET, None)),
+    );
+
+    assert_eq!(said, Err(Refused::Failed));
+    assert!(started.elapsed() >= patience);
+    assert!(started.elapsed() < Duration::from_secs(5));
+    heard.join().unwrap();
+}
+
+#[test]
+fn a_call_stopped_while_its_answer_comes_ends_there_and_lets_go_of_the_line() {
+    let (url, heard) = dripping();
+    let started = Instant::now();
+
+    let said = until(
+        PATIENCE,
+        &|| started.elapsed() > Duration::from_millis(300),
+        sent(plain(), asking(url, Verb::GET, None)),
+    );
+
+    assert_eq!(said, Err(Refused::Cancelled));
+    assert!(started.elapsed() < Duration::from_secs(5));
+    heard.join().unwrap();
+}
+
+#[test]
+fn a_lookup_that_hangs_is_not_waited_for() {
+    let started = Instant::now();
+    let said = until(Duration::from_millis(300), &|| false, async {
+        let _ = tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_secs(6))).await;
+        Ok(())
+    });
+    assert_eq!(said, Err(Refused::Failed));
+    assert!(started.elapsed() < Duration::from_secs(4));
+}
+
+#[test]
+fn a_call_stopped_before_it_begins_asks_nothing() {
+    let door = TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = Url::parse(&format!("http://{}/", door.local_addr().unwrap())).unwrap();
+    let said = until(
+        PATIENCE,
+        &|| true,
+        sent(plain(), asking(at, Verb::GET, None)),
+    );
+    assert_eq!(said, Err(Refused::Cancelled));
+    door.set_nonblocking(true).unwrap();
+    assert!(door.accept().is_err());
+}
+
+#[test]
+fn only_so_many_requests_are_in_flight_and_one_plugin_never_takes_them_all() {
+    static ROOM: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let mut held: Vec<Place> = (0..MOST_SENDING_EACH)
+        .map(|_| Place::taken(&ROOM, "one").unwrap())
         .collect();
-    assert_eq!(Place::taken(&ROOM).err(), Some(Refused::Busy));
+    assert_eq!(Place::taken(&ROOM, "one").err(), Some(Refused::Busy));
+    for n in held.len()..MOST_SENDING {
+        held.push(Place::taken(&ROOM, &format!("other-{n}")).unwrap());
+    }
+    assert_eq!(Place::taken(&ROOM, "last").err(), Some(Refused::Busy));
     drop(held);
-    assert!(Place::taken(&ROOM).is_ok());
+    assert!(Place::taken(&ROOM, "one").is_ok());
+    assert!(ROOM.lock().unwrap().is_empty());
     const { assert!(MOST_SENDING * 2 <= super::super::MOST_RUNNING) };
+    const { assert!(MOST_SENDING_EACH < MOST_SENDING) };
 }

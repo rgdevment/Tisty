@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
-use std::io::Read;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Duration;
+use std::future::Future;
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::{Method as Verb, Url};
@@ -14,18 +14,22 @@ use tisty_plugin::share;
 use super::{Body, LONGEST_BODY, Refused, cut};
 use crate::afar;
 
-// Under the window's own limit for a call, so the plugin hears what happened and not a silence.
+// For the whole call, its answer read included, and under the window's own limit: the plugin hears what happened.
 const PATIENCE: Duration = Duration::from_secs(8);
+// How often a call under way looks whether it was stopped or its permission taken back.
+const GLANCE: Duration = Duration::from_millis(100);
 const LONGEST_URL: usize = 4096;
 const LONGEST_SENT: usize = 500_000;
 const MOST_HEADERS: usize = 32;
 const LONGEST_HEADER: usize = 4096;
 // A character takes four bytes at most, so this never cuts what the body's own limit would keep.
-const MOST_READ: u64 = LONGEST_BODY as u64 * 4;
+const MOST_READ: usize = LONGEST_BODY * 4;
 
 // Far fewer than the bridge's places: servers that never answer must leave room for the calls that stay here.
 const MOST_SENDING: usize = 4;
-static SENDING: AtomicUsize = AtomicUsize::new(0);
+// And one plugin never takes them all.
+const MOST_SENDING_EACH: usize = 2;
+static SENDING: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 const VERBS: &[&str] = &["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"];
 
@@ -61,6 +65,7 @@ const TOLD: &[&str] = &[
 
 #[derive(Debug)]
 pub struct Asked {
+    pub plugin: String,
     pub verb: Verb,
     pub url: Url,
     pub headers: HeaderMap,
@@ -137,6 +142,7 @@ pub fn asked(record: &Installed, args: &Value) -> Result<Asked, Refused> {
         return Err(Refused::Invalid);
     }
     Ok(Asked {
+        plugin: record.id.clone(),
         verb: Verb::from_bytes(verb.as_bytes()).map_err(|_| Refused::Invalid)?,
         url,
         headers: headers(args)?,
@@ -145,39 +151,80 @@ pub fn asked(record: &Installed, args: &Value) -> Result<Asked, Refused> {
     })
 }
 
-struct Place(&'static AtomicUsize);
+struct Place {
+    of: &'static Mutex<Vec<String>>,
+    plugin: String,
+}
 
 impl Place {
-    fn taken(of: &'static AtomicUsize) -> Result<Self, Refused> {
-        // Held from here on, so one too many gives its place back as it is refused.
-        let place = Self(of);
-        match of.fetch_add(1, Ordering::AcqRel) < MOST_SENDING {
-            true => Ok(place),
-            false => Err(Refused::Busy),
+    fn taken(of: &'static Mutex<Vec<String>>, plugin: &str) -> Result<Self, Refused> {
+        let mut sending = of.lock().unwrap_or_else(PoisonError::into_inner);
+        let its = sending.iter().filter(|one| *one == plugin).count();
+        if sending.len() >= MOST_SENDING || its >= MOST_SENDING_EACH {
+            return Err(Refused::Busy);
         }
+        sending.push(plugin.to_owned());
+        Ok(Self {
+            of,
+            plugin: plugin.to_owned(),
+        })
     }
 }
 
 impl Drop for Place {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
+        let mut sending = self.of.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(at) = sending.iter().position(|one| *one == self.plugin) {
+            sending.swap_remove(at);
+        }
     }
 }
 
-pub fn fetched(asked: Asked) -> Result<Answered, Refused> {
-    let _place = Place::taken(&SENDING)?;
+pub fn fetched(asked: Asked, stopped: &dyn Fn() -> bool) -> Result<Answered, Refused> {
+    let _place = Place::taken(&SENDING, &asked.plugin)?;
     let hosts = asked.hosts.clone();
-    let client = afar::client_kept_to(PATIENCE, move |to| within(&hosts, to))
-        .map_err(|_| Refused::Failed)?;
-    sent(&client, asked)
+    let client = afar::client_kept_to(move |to| within(&hosts, to)).map_err(|_| Refused::Failed)?;
+    until(PATIENCE, stopped, sent(client, asked))
 }
 
-fn sent(client: &reqwest::blocking::Client, asked: Asked) -> Result<Answered, Refused> {
+// Dropping the work is what ends it, wherever it was: greeting, sending, following a redirect or reading the answer.
+fn until<T>(
+    patience: Duration,
+    stopped: &dyn Fn() -> bool,
+    work: impl Future<Output = Result<T, Refused>>,
+) -> Result<T, Refused> {
+    let started = Instant::now();
+    // Of its own, so nothing a far server does holds a thread the window or the cloud works on.
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|_| Refused::Failed)?;
+    let said = runtime.block_on(async {
+        let mut work = std::pin::pin!(work);
+        loop {
+            if stopped() {
+                return Err(Refused::Cancelled);
+            }
+            let left = patience.saturating_sub(started.elapsed());
+            if left.is_zero() {
+                return Err(Refused::Failed);
+            }
+            if let Ok(said) = tokio::time::timeout(left.min(GLANCE), &mut work).await {
+                return said;
+            }
+        }
+    });
+    // A lookup under way cannot be ended, and is not waited for either.
+    runtime.shutdown_background();
+    said
+}
+
+async fn sent(client: reqwest::Client, asked: Asked) -> Result<Answered, Refused> {
     let mut request = client.request(asked.verb, asked.url).headers(asked.headers);
     if let Some(body) = asked.body {
         request = request.body(body);
     }
-    let answer = request.send().map_err(|_| Refused::Failed)?;
+    let mut answer = request.send().await.map_err(|_| Refused::Failed)?;
     let status = answer.status().as_u16();
     let headers = TOLD
         .iter()
@@ -187,10 +234,13 @@ fn sent(client: &reqwest::blocking::Client, asked: Asked) -> Result<Answered, Re
         })
         .collect();
     let mut bytes = Vec::new();
-    answer
-        .take(MOST_READ + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| Refused::Failed)?;
+    while bytes.len() <= MOST_READ {
+        match answer.chunk().await.map_err(|_| Refused::Failed)? {
+            Some(more) => bytes.extend_from_slice(&more),
+            None => break,
+        }
+    }
+    bytes.truncate(MOST_READ + 1);
     Ok(Answered {
         status,
         headers,

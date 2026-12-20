@@ -72,6 +72,33 @@ impl Approved {
         }
     }
 
+    // Whether a call let in with `record` still may go on: its plugin open, and what `method` needs granted as it was.
+    pub fn stands(&self, record: &Installed, method: Method) -> bool {
+        let of = |one: &Installed| {
+            let its = one.granted.iter().filter(|it| it.id == method.permission());
+            its.cloned().collect::<Vec<_>>()
+        };
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&record.id)
+            .is_some_and(|now| now.print == record.print && of(now) == of(record))
+    }
+
+    // What changed in Settings while the packages were being read stands over what was read before.
+    pub fn catch_up(&self, now: &[Installed]) {
+        self.open
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|id, kept| match now.iter().find(|one| one.id == *id) {
+                Some(one) if one.print == kept.print && one.standing(SERVED) == Standing::Ready => {
+                    *kept = one.clone();
+                    true
+                }
+                _ => false,
+            });
+    }
+
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -641,7 +668,7 @@ fn finished(
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
-        Planned::Fetch(asked) => net::fetched(asked).and_then(|said| json(&said)),
+        Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),
         Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
             linked::listed(&approved, bases, stopped)
         })),
@@ -680,16 +707,6 @@ pub fn answer_in(
     args: &Value,
 ) -> Result<Value, Refused> {
     finish(plan(state, record, method, args)?, paths)
-}
-
-pub fn call_now(
-    session: &Mutex<Session>,
-    record: &Installed,
-    ticket: &Ticket,
-    method: Method,
-    args: &Value,
-) -> Result<Value, Refused> {
-    call_until(session, record, method, args, &|| ticket.stopped())
 }
 
 // How this computer syncs and when it last did: never where, with whom or under which account.
@@ -786,7 +803,10 @@ pub async fn plugin_call(
     // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Mutex<Session>>();
-        call_now(&session, &record, &ticket, method, &args)
+        let approved = app.state::<Approved>();
+        // Taken back while it runs, a permission ends the call it let in.
+        let stopped = || ticket.stopped() || !approved.stands(&record, method);
+        call_until(&session, &record, method, &args, &stopped)
     })
     .await
     // A call that broke is a failure, never a stop: only a cancel the window asked for says cancelled.

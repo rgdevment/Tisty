@@ -201,6 +201,7 @@ pub fn plugins_open(
     }
     let all = listed(&cache);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
+    approved.catch_up(&records(&cache));
     live.keep(
         all.iter()
             .map(|(record, _)| (record.id.clone(), cache.join(PACKAGES).join(&record.id))),
