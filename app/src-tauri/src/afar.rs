@@ -1,5 +1,5 @@
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 pub const REDIRECTS: usize = 5;
@@ -98,6 +98,24 @@ impl reqwest::dns::Resolve for Pinned {
     }
 }
 
+/// The system's verifier goes to fetch the certificate above the one a server shows from whatever address that one
+/// names, before trusting any of it: a request to this machine or its network, past every check here. So who a server
+/// is gets weighed in this process alone, against the roots this machine keeps and the ones Tisty brings.
+fn roots() -> &'static [reqwest::Certificate] {
+    static ROOTS: OnceLock<Vec<reqwest::Certificate>> = OnceLock::new();
+    ROOTS.get_or_init(|| {
+        let kept = rustls_native_certs::load_native_certs().certs;
+        let brought = webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter().cloned();
+        let mut read = rustls::RootCertStore::empty();
+        kept.into_iter()
+            .chain(brought)
+            // One that does not read would leave the client with none.
+            .filter(|one| read.add(one.clone()).is_ok())
+            .filter_map(|one| reqwest::Certificate::from_der(&one).ok())
+            .collect()
+    })
+}
+
 /// An IP written in the address never reaches the resolver, so `reaches_outside` stays the guard
 /// for those, before asking and on each redirect. No proxy: one would look the name up itself,
 /// past the check, and a proxy on this network is refused by the resolver anyway.
@@ -113,6 +131,7 @@ fn client_looking_up(
         .timeout(patience)
         .redirect(redirects())
         .no_proxy()
+        .tls_certs_only(roots().iter().cloned())
         .dns_resolver(Arc::new(Pinned { lookup }))
         .user_agent(concat!("tisty/", env!("CARGO_PKG_VERSION")))
         .build()
