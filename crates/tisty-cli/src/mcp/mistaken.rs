@@ -199,11 +199,12 @@ fn a_doc_line(state: &State, kept: &Kept) -> String {
 fn titled_but_not_one(state: &State, which: &str) -> Option<String> {
     if super::ideas::reserved(which) {
         let titled = docs_titled(state, which);
+        let none = super::ideas::none_in_sight(state);
         return Some(match titled.is_empty() {
-            true => super::ideas::NO_SHEET_YET.to_string(),
+            true => none.to_string(),
             false => format!(
                 "{} `doc: \"Ideas\"` names the sheet, not a document titled so: name {} by its id.",
-                super::ideas::NO_SHEET_YET,
+                none,
                 listed(titled.iter().map(|one| a_doc_line(state, one)))
             ),
         });

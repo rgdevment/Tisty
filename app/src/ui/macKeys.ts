@@ -1,13 +1,12 @@
-import { letterOf, modKey } from "tisty-diagrams/macKeys";
 import type { Edge, Pressed, Walk } from "tisty-platform";
-import { platform } from "tisty-platform";
+import { letterOf, platform } from "tisty-platform";
 
-export { keyOf, letterOf, modKey, shortcut } from "tisty-diagrams/macKeys";
 export type { Edge, LineKey } from "tisty-platform";
+export { keyOf, letterOf } from "tisty-platform";
 
 const keys = platform.keys;
 
-export const { menuClick, moveKey, pastePlain: PASTE_PLAIN } = keys;
+export const { menuClick, modKey, moveKey, pastePlain: PASTE_PLAIN, shortcut } = keys;
 export const { moveKeys: MOVE_KEYS, moveShortcuts: MOVE_SHORTCUTS } = keys;
 
 type Walked = Omit<Pressed, "isComposing">;
