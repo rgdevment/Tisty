@@ -1302,7 +1302,7 @@
   "pieceMoved": "Esto cambió en «{{name}}» desde que lo abriste. Cierra esta ventana y vuelve a abrirlo desde el documento",
   "pieceUnread": "Escrito así ya no se lee como lo que abriste, así que no se guardó en «{{name}}». Corrígelo y vuelve a guardarse",
   "blockDenied": "El complemento ya no tiene permiso para cambiar este bloque, así que no se guardó. Puedes dárselo en Configuración › Complementos",
-  "blockKept": "Un complemento no puede cambiar un bloque del diario ni de AGENTS",
+  "blockKept": "Un complemento no puede cambiar un bloque de este documento",
   "diagramOf": "Diagrama · {{name}}",
   "diagramOpen": "Abrir en la ventana de diagramas",
   "inPlaceFormula": "Código de la fórmula. Esc vuelve al bloque",

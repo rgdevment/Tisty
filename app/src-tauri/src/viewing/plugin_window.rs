@@ -7,12 +7,12 @@ use tisty_core::api::documents::history::Writer;
 use tisty_core::api::mcp::agent::through_plugin;
 use tisty_core::api::syncing::agents;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
-use tisty_plugin::bridge::holds;
+use tisty_plugin::bridge::{Seen, holds};
 use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
-use crate::plugin_bridge::{Approved, in_diary};
+use crate::plugin_bridge::{Approved, kind_of};
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views};
@@ -86,7 +86,8 @@ pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
         .ok_or_else(|| Refusal::of("blockDenied"))
 }
 
-// The diary and AGENTS hold only what the person and Tisty's own doors write in them, whatever a plugin was granted.
+// The diary and AGENTS hold only what the person and Tisty's own doors write in them, whatever a plugin was granted,
+// and what the person's policy keeps from plugins is not theirs to write either.
 pub(crate) fn open_to_plugins(state: &State, file: &str) -> Answer<()> {
     writable(state, file)?;
     let kept = state
@@ -94,7 +95,8 @@ pub(crate) fn open_to_plugins(state: &State, file: &str) -> Answer<()> {
         .values()
         .find(|one| one.file == file)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    if in_diary(state, kept) || agents::holding(state)(kept) {
+    let kind = kind_of(state, kept);
+    if kind.diary || kind.seen != Seen::Visible || agents::holding(state)(kept) {
         return Err(Refusal::of("blockKept"));
     }
     Ok(())

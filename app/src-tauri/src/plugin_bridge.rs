@@ -274,7 +274,7 @@ fn folders_up(state: &State, from: Option<FolderId>) -> Vec<String> {
 }
 
 // Judged on the marks alone, never on the file: a book whose body is not read yet still counts as the diary.
-pub(crate) fn in_diary(state: &State, kept: &Kept) -> bool {
+fn in_diary(state: &State, kept: &Kept) -> bool {
     let book = match kept.page_of {
         Some(up) => state.docs.get(&up),
         None => Some(kept),
@@ -282,7 +282,7 @@ pub(crate) fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
-fn kind_of(state: &State, kept: &Kept) -> Kind {
+pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     let diary = in_diary(state, kept);
     let class = match (diary, kept.brainstorm) {
         (true, _) => policy::DIARY,
