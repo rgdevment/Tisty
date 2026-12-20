@@ -88,7 +88,7 @@ fn a_grant_for_everything_reaches_any_task_and_any_doc() {
         Target::Doc {
             folders: &[],
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -124,7 +124,7 @@ fn a_grant_for_a_folder_reaches_a_doc_anywhere_under_it() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -139,7 +139,7 @@ fn a_grant_for_a_folder_does_not_reach_a_doc_outside_it() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
     assert!(!reaches(
@@ -148,7 +148,7 @@ fn a_grant_for_a_folder_does_not_reach_a_doc_outside_it() {
         Target::Doc {
             folders: &[],
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -169,7 +169,7 @@ fn a_folder_grant_never_reaches_a_task_nor_a_list_grant_a_doc() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -188,7 +188,7 @@ fn a_held_back_doc_needs_the_locked_grant_besides_its_reach() {
     let held = Target::Doc {
         folders: &chain,
         held_back: true,
-        diary: false,
+        kind: Kind::DOC,
     };
     let without = holding(vec![grant("docs.read", Reach::Everything)]);
     assert!(!reaches(&without, "docs.read", held));
@@ -209,7 +209,7 @@ fn the_locked_grant_alone_reaches_nothing() {
         Target::Doc {
             folders: &chain,
             held_back: true,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -227,7 +227,7 @@ fn the_locked_grant_does_not_widen_the_reach_of_the_folder() {
         Target::Doc {
             folders: &chain,
             held_back: true,
-            diary: false
+            kind: Kind::DOC
         }
     ));
 }
@@ -327,7 +327,7 @@ fn diary_doc(chain: &[String]) -> Target<'_> {
     Target::Doc {
         folders: chain,
         held_back: false,
-        diary: true,
+        kind: Kind::DIARY,
     }
 }
 
@@ -357,7 +357,7 @@ fn a_folder_the_person_chose_reaches_its_subfolders_and_nothing_else() {
     let doc = |folders| Target::Doc {
         folders,
         held_back: false,
-        diary: false,
+        kind: Kind::DOC,
     };
     assert!(reaches(&record, "docs.read", doc(&under)));
     assert!(!reaches(&record, "docs.read", doc(&beside)));
@@ -419,7 +419,7 @@ fn a_grant_for_the_diary_reaches_no_doc_outside_it_and_no_task() {
         Target::Doc {
             folders: &chain,
             held_back: false,
-            diary: false
+            kind: Kind::DOC
         }
     ));
     assert!(!reaches(&one, "tasks.read", Target::Task { list: None }));
@@ -435,7 +435,7 @@ fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
     let held = Target::Doc {
         folders: &[],
         held_back: true,
-        diary: true,
+        kind: Kind::DIARY,
     };
     let without = holding(vec![grant("docs.read", Reach::Diary)]);
     assert!(!reaches(&without, "docs.read", held));
@@ -464,6 +464,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksUpdate,
         Method::TasksSteps,
         Method::TasksNote,
+        Method::LinkedList,
+        Method::LinkedRead,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -516,6 +518,24 @@ fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
 }
 
 #[test]
+fn the_linked_methods_are_named_served_and_ask_for_linked_read() {
+    assert_eq!(Method::named("linked.list"), Some(Method::LinkedList));
+    assert_eq!(Method::named("linked.read"), Some(Method::LinkedRead));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.list"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.read"));
+    assert_eq!(Method::LinkedList.permission(), "linked.read");
+    assert_eq!(Method::LinkedRead.permission(), "linked.read");
+}
+
+#[test]
+fn linked_read_is_held_only_within_a_reviewed_ceiling() {
+    let mut one = holding(vec![grant("linked.read", Reach::Everything)]);
+    assert!(!holds(&one, "linked.read"));
+    one.provenance = Provenance::Reviewed;
+    assert!(holds(&one, "linked.read"));
+}
+
+#[test]
 fn a_permission_is_held_when_granted_within_the_ceiling() {
     let mut one = holding(vec![grant("platform.wsl", Reach::Everything)]);
     one.provenance = Provenance::Reviewed;
@@ -541,4 +561,57 @@ fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
     let chain = folders(&["F1"]);
 
     assert!(!reaches(&record, "docs.read", diary_doc(&chain)));
+}
+
+fn doc_of(kind: Kind) -> Target<'static> {
+    Target::Doc {
+        folders: &[],
+        held_back: false,
+        kind,
+    }
+}
+
+#[test]
+fn a_class_the_policy_hides_is_reached_by_no_grant_its_own_included() {
+    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
+    let own = holding(vec![grant("docs.read", Reach::Diary)]);
+    let hidden_diary = Kind {
+        diary: true,
+        seen: Seen::Hidden,
+    };
+    let hidden_doc = Kind {
+        diary: false,
+        seen: Seen::Hidden,
+    };
+    assert!(!reaches(&own, "docs.read", doc_of(hidden_diary)));
+    assert!(!reaches(&broad, "docs.read", doc_of(hidden_diary)));
+    assert!(!reaches(&broad, "docs.read", doc_of(hidden_doc)));
+}
+
+#[test]
+fn a_class_kept_to_its_own_reach_is_out_of_a_broad_one() {
+    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
+    let own = holding(vec![grant("docs.read", Reach::Diary)]);
+    let kept_doc = Kind {
+        diary: false,
+        seen: Seen::Own,
+    };
+    assert!(!reaches(&broad, "docs.read", doc_of(kept_doc)));
+    assert!(
+        !reaches(&own, "docs.read", doc_of(kept_doc)),
+        "the diary's reach holds only the diary"
+    );
+    assert!(reaches(&own, "docs.read", doc_of(Kind::DIARY)));
+    assert!(!reaches(&broad, "docs.read", doc_of(Kind::DIARY)));
+}
+
+#[test]
+fn a_diary_the_person_shows_to_plugins_is_reached_by_a_broad_grant() {
+    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
+    let shown = Kind {
+        diary: true,
+        seen: Seen::Visible,
+    };
+    assert!(reaches(&broad, "docs.read", doc_of(shown)));
+    assert!(reaches(&broad, "docs.read", doc_of(Kind::DOC)));
 }

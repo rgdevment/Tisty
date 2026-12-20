@@ -10,6 +10,9 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "busy",
   "full",
   "closed",
+  "unapproved",
+  "missing",
+  "too-big",
 ];
 const STOPPED_IN_RUST = "cancelled";
 
@@ -21,6 +24,8 @@ export const READS = {
   "links.network": "links.read",
   "links.card": "links.read",
   "platform.wsl.list": "platform.wsl",
+  "linked.list": "linked.read",
+  "linked.read": "linked.read",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.

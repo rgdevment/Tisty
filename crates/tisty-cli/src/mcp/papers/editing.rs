@@ -266,7 +266,7 @@ fn edited(
         }
         super::writing::still_speaks(&before, &after)?;
         super::super::ideas::keeps_every_idea(&state, &which, &before, &after)?;
-        super::super::diary::body_kept(&before, &after)?;
+        super::super::guards::body_kept(&before, &after)?;
     }
     let made =
         docs::edit(&paths.docs(), &crate::mcp::writing(paths), &which, old, new).map_err(|e| {
