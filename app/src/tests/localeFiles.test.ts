@@ -120,6 +120,7 @@ describe("the language folders", () => {
       "app",
       "connected",
       "diagrams",
+      "documentTypes",
       "editing",
       "help",
       "layers",

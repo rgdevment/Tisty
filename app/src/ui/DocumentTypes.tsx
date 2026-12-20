@@ -139,7 +139,7 @@ export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
             className="mt-2 flex items-start gap-3 rounded-[10px] border border-hair px-3 py-2"
           >
             <span className="min-w-0 flex-1 text-[12.5px] leading-snug">
-              <span className="block break-all font-mono text-[12px]">{row.kind}</span>
+              <span className="block break-all font-mono text-[12.5px]">{row.kind}</span>
               <span className={row.plugin ? "block text-faint" : "block text-hue-amber"}>
                 {row.plugin ? fill("docTypeOf", row.plugin) : t("docTypeAway")}
               </span>
@@ -207,7 +207,7 @@ function Deciding({ row, onClose, onDecide }: DecidingProps) {
     INDICES.filter((index) => (index === one) !== rules.indices.includes(index));
   return (
     <Modal title={t("docTypeTitle")} wide onClose={onClose}>
-      <p className="break-all font-mono text-[12px]">{row.kind}</p>
+      <p className="break-all font-mono text-[12.5px]">{row.kind}</p>
       <p className="mt-1 text-[12.5px] leading-snug text-soft">{t("docTypeTitleWhy")}</p>
       {row.proposed && Object.keys(row.proposed).length > 0 && (
         <button
@@ -282,7 +282,7 @@ function Choice({ type, name, label, on, proposed, onTurn }: ChoiceProps) {
       <input type={type} name={name} checked={on} onChange={onTurn} />
       {label}
       {proposed && (
-        <span className="rounded-md border border-hair px-1.5 text-[11px] text-faint">
+        <span className="rounded-md border border-hair px-1.5 text-[11.5px] text-faint">
           {t("docTypeProposed")}
         </span>
       )}
