@@ -26,6 +26,8 @@ export const READS = {
   "docs.read": "docs.read",
   "links.network": "links.read",
   "links.card": "links.read",
+  "files.facts": "links.read",
+  "files.thumb": "links.read",
   "platform.wsl.list": "platform.wsl",
   "sync.status": "sync.status",
   "linked.list": "linked.read",

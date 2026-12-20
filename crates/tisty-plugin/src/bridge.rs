@@ -9,6 +9,8 @@ pub enum Method {
     DocsRead,
     LinksNetwork,
     LinksCard,
+    FilesFacts,
+    FilesThumb,
     StoreGet,
     StoreSet,
     StoreDelete,
@@ -35,6 +37,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.read", Method::DocsRead),
     ("links.network", Method::LinksNetwork),
     ("links.card", Method::LinksCard),
+    ("files.facts", Method::FilesFacts),
+    ("files.thumb", Method::FilesThumb),
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
@@ -99,7 +103,10 @@ impl Method {
         match self {
             Self::TasksList | Self::TasksGet => "tasks.read",
             Self::DocsList | Self::DocsRead => "docs.read",
-            Self::LinksNetwork | Self::LinksCard => "links.read",
+            // A file is seen only beside a task or a document the network shows.
+            Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
+                "links.read"
+            }
             Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
                 crate::own::PERMISSION
             }
