@@ -2,7 +2,7 @@ import type { Earlier } from "./api/documents";
 import type { Signing } from "./crediting";
 import { stamped, weigh } from "./format";
 import { fill, t } from "./locales";
-import { agentNamed, clientNamed, machineOf } from "./who";
+import { agentNamed, byPlugin, clientNamed, machineOf } from "./who";
 
 export {
   type Compared,
@@ -25,7 +25,7 @@ export const whenOf = (one: Earlier, now = new Date()): string =>
 export const writerOf = (one: Earlier, signing: Signing = "named"): string | undefined => {
   if (!one.by) return undefined;
   if (one.via) {
-    if (signing === "named") return clientNamed(one.via);
+    if (signing === "named" || byPlugin(one.via)) return clientNamed(one.via);
     return signing === "mark" ? "◆" : t("anAgent");
   }
   return agentNamed(one.by) ? t("anAssistant") : t("earlierByYou");
@@ -33,7 +33,8 @@ export const writerOf = (one: Earlier, signing: Signing = "named"): string | und
 
 // Where the writer's name is hidden, it waits on hover, as it does on the task.
 export const writerWhy = (one: Earlier, signing: Signing = "named"): string | undefined => {
-  const name = one.by && one.via && signing !== "named" ? clientNamed(one.via) : undefined;
+  const hidden = signing !== "named" && !byPlugin(one.via);
+  const name = one.by && one.via && hidden ? clientNamed(one.via) : undefined;
   return name ? fill("agentWroteIt", name) : undefined;
 };
 

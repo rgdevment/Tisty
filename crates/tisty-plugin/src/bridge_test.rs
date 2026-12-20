@@ -460,6 +460,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::StoreDelete,
         Method::StoreKeys,
         Method::WslList,
+        Method::SyncStatus,
+        Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
         Method::TasksSteps,
@@ -573,6 +575,15 @@ fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
     let chain = folders(&["F1"]);
 
     assert!(!reaches(&record, "docs.read", diary_doc(&chain)));
+}
+
+#[test]
+fn sync_status_and_the_network_are_served_and_wait_no_longer() {
+    for (name, permission) in [("sync.status", "sync.status"), ("network.fetch", "network")] {
+        assert_eq!(Method::named(name).unwrap().permission(), permission);
+        assert!(!NOT_YET.contains(&permission), "{permission}");
+    }
+    assert!(NOT_YET.contains(&"sync.round"));
 }
 
 fn reviewed(id: &str) -> Installed {

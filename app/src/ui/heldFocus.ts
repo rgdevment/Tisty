@@ -22,7 +22,8 @@ export const useHeldFocus = (
   // biome-ignore lint/correctness/useExhaustiveDependencies: the focus is taken once, when it opens
   useEffect(() => {
     const came = document.activeElement as HTMLElement | null;
-    opening()?.focus();
+    // A long dialog whose first button sits at its end still opens at its title.
+    opening()?.focus({ preventScroll: true });
     return () => came?.focus?.();
   }, [box]);
 

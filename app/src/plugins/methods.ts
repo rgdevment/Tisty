@@ -26,6 +26,7 @@ export const READS = {
   "links.network": "links.read",
   "links.card": "links.read",
   "platform.wsl.list": "platform.wsl",
+  "sync.status": "sync.status",
   "linked.list": "linked.read",
   "linked.read": "linked.read",
   "linked.status": "linked.status",
@@ -37,6 +38,11 @@ export const KEEPS = {
   "store.set": "store.own",
   "store.delete": "store.own",
   "store.keys": "store.own",
+} as const;
+
+// Sent by Tisty in Rust, only to the hosts approved: no plugin's frame reaches the network itself.
+export const SENDS = {
+  "network.fetch": "network",
 } as const;
 
 // Written by Tisty in Rust as this computer's agent, held to its door; the person is told of each.
@@ -69,7 +75,8 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  for (const [name, permission] of Object.entries({ ...READS, ...KEEPS, ...WRITES })) {
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+  for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,
       run: (args, signal) => called(plugin, name, args, signal),

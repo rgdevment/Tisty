@@ -1,4 +1,4 @@
-use crate::manifest::Reach;
+use crate::manifest::{Reach, host_well_formed};
 use crate::record::{Grant, Installed, Standing};
 
 pub const PROVIDER: &str = "share.provider";
@@ -24,12 +24,7 @@ pub fn provider(installed: &Installed, served: &[(u64, u64)]) -> Result<Provider
     if held(installed, PROVIDER).next().is_none() {
         return Err(Withheld::NoProvider);
     }
-    let mut hosts: Vec<String> = held(installed, NETWORK)
-        .flat_map(hosts_of)
-        .cloned()
-        .collect();
-    hosts.sort();
-    hosts.dedup();
+    let hosts = hosts(installed);
     if hosts.is_empty() {
         return Err(Withheld::NoNetwork);
     }
@@ -37,6 +32,18 @@ pub fn provider(installed: &Installed, served: &[(u64, u64)]) -> Result<Provider
         id: installed.id.clone(),
         hosts,
     })
+}
+
+// Only what was approved, and judged again: a record is a file on disk, and no name it holds may reach this computer.
+pub fn hosts(installed: &Installed) -> Vec<String> {
+    let mut hosts: Vec<String> = held(installed, NETWORK)
+        .flat_map(hosts_of)
+        .filter(|host| host_well_formed(host))
+        .cloned()
+        .collect();
+    hosts.sort();
+    hosts.dedup();
+    hosts
 }
 
 fn held<'a>(installed: &'a Installed, id: &'static str) -> impl Iterator<Item = &'a Grant> {

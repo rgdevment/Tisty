@@ -1520,24 +1520,17 @@ fn cancelling_stops_only_that_call_and_its_place_comes_back_when_it_ends() {
 
     assert!(stopped.stopped());
     assert!(!running.stopped());
-    let got = call_now(
-        &session,
-        &everything(),
-        &stopped,
-        Method::DocsList,
-        &json!({}),
-    );
-    assert_eq!(got, Err(Refused::Cancelled));
-    assert!(
-        call_now(
+    let asked = |ticket: &Ticket| {
+        call_until(
             &session,
             &everything(),
-            &running,
             Method::DocsList,
-            &json!({})
+            &json!({}),
+            &|| ticket.stopped(),
         )
-        .is_ok()
-    );
+    };
+    assert_eq!(asked(&stopped), Err(Refused::Cancelled));
+    assert!(asked(&running).is_ok());
     drop((stopped, running));
     assert_eq!(calls.running(), 0);
 }
@@ -2108,6 +2101,79 @@ fn linked_ask_fails_when_the_package_on_disk_no_longer_matches_the_record() {
 mod cancelling;
 
 #[test]
+fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let record = holding(vec![grant("sync.status", Reach::Everything)]);
+    let ask = |record: &Installed| {
+        call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
+    };
+
+    assert_eq!(ask(&everything()), Err(Refused::Denied));
+    assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
+
+    let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
+    {
+        let mut now = session.lock().unwrap();
+        now.config.synced_at = Some(at);
+    }
+    assert_eq!(
+        ask(&record),
+        Ok(json!({"mode": "off", "last": null})),
+        "a place let go of says nothing of when it was used"
+    );
+    let folder = tmp.path().join("shared-by-mario");
+    std::fs::create_dir_all(&folder).unwrap();
+    {
+        let mut now = session.lock().unwrap();
+        now.config.sync = Some(tisty_core::config::Sync::Folder(folder));
+    }
+    let said = ask(&record).unwrap();
+    assert_eq!(said, json!({"mode": "folder", "last": at.to_string()}));
+
+    {
+        let mut now = session.lock().unwrap();
+        now.config.sync = Some(tisty_core::config::Sync::Cloud(
+            serde_json::from_value(json!({
+                "provider": "google",
+                "account": "1234",
+                "email": "someone@example.com",
+            }))
+            .unwrap(),
+        ));
+    }
+    assert_eq!(
+        ask(&record),
+        Ok(json!({"mode": "cloud", "last": at.to_string()}))
+    );
+}
+
+#[test]
+fn a_permission_turned_off_holds_for_the_next_call_and_a_closed_plugin_is_not_opened_by_it() {
+    let hosts = Reach::Hosts(vec!["api.example.com".to_owned()]);
+    let mut record = holding(vec![grant("network", hosts)]);
+    record.provenance = Provenance::Reviewed;
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let state = State::default();
+    let ask = || {
+        let held = approved.record(&record.id).unwrap();
+        let args = json!({"url": "https://api.example.com/"});
+        plan(&state, &held, Method::NetworkFetch, &args).map(|_| ())
+    };
+    assert_eq!(ask(), Ok(()));
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert_eq!(ask(), Err(Refused::Denied));
+
+    approved.close(&record.id);
+    approved.renew(record.clone());
+    assert!(approved.record(&record.id).is_none());
+}
+
+#[test]
 fn a_write_sees_what_was_written_beside_it_and_the_session_holds_it_after() {
     use tisty_core::event::{DeviceKind, TaskAdd};
     let tmp = room();
@@ -2218,6 +2284,85 @@ fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
         }),
     );
     assert!(sight(&state, &everything()).shows(&seen_file(&state, sheet)));
+}
+
+#[test]
+fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
+    let hosts = |one: &str| Reach::Hosts(vec![one.to_owned()]);
+    let mut record = holding(vec![grant("network", hosts("api.example.com"))]);
+    record.provenance = Provenance::Reviewed;
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let stands = || approved.stands(&record, Method::NetworkFetch);
+    assert!(stands());
+
+    let mut more = record.clone();
+    more.granted.push(grant("tasks.read", Reach::Everything));
+    approved.renew(more);
+    assert!(
+        stands(),
+        "another permission turned on changes nothing of it"
+    );
+
+    let mut elsewhere = record.clone();
+    elsewhere.granted = vec![grant("network", hosts("other.example.com"))];
+    approved.renew(elsewhere);
+    assert!(
+        !stands(),
+        "the host it was let in for is no longer approved"
+    );
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert!(!stands());
+
+    approved.renew(record.clone());
+    assert!(stands());
+    approved.close(&record.id);
+    assert!(!stands());
+}
+
+#[test]
+fn a_file_taken_back_ends_the_read_under_way_and_one_approved_meanwhile_does_not() {
+    let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
+    record.provenance = Provenance::Reviewed;
+    record.linked = vec!["~/.one".to_owned()];
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+
+    let mut more = record.clone();
+    more.linked.push("~/.two".to_owned());
+    approved.renew(more);
+    assert!(approved.stands(&record, Method::LinkedRead));
+
+    let mut none = record.clone();
+    none.linked.clear();
+    approved.renew(none);
+    assert!(!approved.stands(&record, Method::LinkedRead));
+}
+
+#[test]
+fn what_changed_while_the_plugins_were_read_stands_over_what_was_read_before() {
+    let mut record = holding(vec![grant("tasks.read", Reach::Everything)]);
+    record.provenance = Provenance::Reviewed;
+    let mut gone = record.clone();
+    gone.id = "gone-board".to_owned();
+    let mut swapped = record.clone();
+    swapped.id = "swapped-board".to_owned();
+    let approved = Approved::default();
+    approved.keep([record.clone(), gone, swapped.clone()]);
+
+    let mut off = record.clone();
+    off.granted.clear();
+    swapped.print = "another".to_owned();
+    let written = [off, swapped];
+    approved.catch_up(|kept| written.iter().find(|one| one.id == kept.id).cloned());
+
+    assert!(approved.record(&record.id).unwrap().granted.is_empty());
+    for id in ["gone-board", "swapped-board"] {
+        assert!(approved.record(id).is_none(), "{id}");
+    }
 }
 
 fn named(id: &str, provenance: Provenance) -> Installed {

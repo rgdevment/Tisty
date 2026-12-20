@@ -1225,12 +1225,23 @@ and **Stop it** closes it whenever you like.
 Installing plugins is not offered yet. What follows is what already holds for
 the ones that will come, and for Tisty's own, Agents and Brain.
 
-- **A plugin reaches no network.** It runs in a frame of its own, on Windows
-  only, under a policy that lets it load and fetch nothing but its own
-  package's files, from your disk. WebRTC is blocked in that frame and in any
-  frame it makes, since that policy does not govern it. A plugin may declare
-  the hosts it would talk to, behind the `network` permission, but nothing
-  opens them yet: today no plugin can send anything off this computer.
+- **A plugin reaches only the servers you approved.** It runs in a frame of its
+  own, on Windows only, under a policy that lets it load and fetch nothing but
+  its own package's files, from your disk. WebRTC is blocked in that frame and
+  in any frame it makes, since that policy does not govern it. A plugin may
+  declare the hosts it would talk to, behind the `network` permission; with
+  your yes, Tisty sends its requests for it, over `https` and to those hosts
+  alone, never to this computer or your own network, and follows a redirect
+  only to another of them. Your router's own address on the internet counts as
+  outside, so a host you approved could lead a connection there; nothing is sent
+  unless it proves with a certificate that it is that host. Such a server gets
+  what the plugin sends, your address on the internet and Tisty's version, under
+  that plugin's terms.
+  Tisty adds no cookie and no account, and keeps no copy. Without that
+  permission, a plugin sends nothing off this computer.
+- **How you sync.** With `sync.status`, a plugin sees whether this computer
+  syncs through a folder, a cloud or not at all, and when it last did: never
+  the place, the provider or the account.
 - **It reads only what you approved.** A plugin reads tasks and documents
   through the window, and Tisty checks each call against the lists or folders
   you approved for it. Locked and archived documents need a permission of

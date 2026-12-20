@@ -103,6 +103,7 @@ pub(super) fn written_doc(
     let body = moved.unwrap_or(body);
     let (folder, page_of) = where_it_lands(paths, &state, args)?;
     super::super::diary::may_start(&body)?;
+    super::super::guards::plugin_kinds::marker_kept(paths, "", &body)?;
     if super::super::ideas::is_sheet(&body) {
         let placed = folder.is_some() || page_of.is_some();
         super::super::ideas::sheet_may_start(paths, &state, placed)?;
@@ -624,7 +625,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
     // Text added can close front matter left open, so the marks are looked for in the whole.
     let marks_kept = |was: &str, whole: &str| {
         super::super::ideas::keeps_every_idea(&state, &which, was, whole)?;
-        super::super::guards::body_kept(was, whole)
+        super::super::guards::body_kept(paths, was, whole)
     };
     let whole = match &under {
         None => docs::amend_unkept(&root, &by, &which, |was| {
@@ -783,7 +784,7 @@ pub(super) fn over_again(
     let kept_back: Vec<String> = loose.iter().map(|one| one.file.clone()).collect();
     let was = docs::read(&paths.docs(), which).unwrap_or_default();
     super::super::ideas::keeps_every_idea(state, which, &was, body)?;
-    super::super::guards::body_kept(&was, body)?;
+    super::super::guards::body_kept(paths, &was, body)?;
 
     let made = docs::rewrite(
         &paths.docs(),
@@ -1281,7 +1282,7 @@ pub(super) fn in_its_place(
 
     still_speaks(&body, &whole)?;
     super::super::ideas::keeps_every_idea(state, which, &body, &whole)?;
-    super::super::guards::body_kept(&body, &whole)?;
+    super::super::guards::body_kept(paths, &body, &whole)?;
 
     match docs::rewrite(
         &paths.docs(),

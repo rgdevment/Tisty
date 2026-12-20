@@ -52,3 +52,19 @@ export const pluginFailed = (
 ): Promise<"again" | "stopped" | "restored"> => invoke("plugin_failed", { id, fault });
 
 export const pluginWorked = (id: string): Promise<void> => invoke("plugin_worked", { id });
+
+// Rust holds which block a window opened: from there it only names what to do, and the text to write.
+export type BlockAsked =
+  | {
+      kind: "open";
+      paper: { id: string; file: string; title: string; place: string };
+      at: number;
+      nth: number;
+      source: string;
+      plugin: string;
+      language: string;
+    }
+  | { kind: "write"; now: string }
+  | { kind: "accept"; now: string };
+
+export const pluginBlock = (asked: BlockAsked): Promise<void> => invoke("plugin_block", { asked });

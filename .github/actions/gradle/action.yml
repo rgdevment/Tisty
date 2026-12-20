@@ -1,0 +1,56 @@
+name: What Gradle downloads
+description: The Gradle downloads an earlier run on main kept, and a short wait in place of a failure when a repository turns one away.
+
+inputs:
+  kept:
+    description: Whether to take the downloads main kept. A release takes none and downloads its own.
+    default: "true"
+
+outputs:
+  key:
+    description: The key to keep them under.
+    value: ${{ steps.key.outputs.key }}
+  paths:
+    description: What is worth keeping.
+    value: ${{ steps.key.outputs.paths }}
+  cache-hit:
+    description: Whether main already kept these very versions.
+    value: ${{ steps.kept.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    # The Tauri crates bring Gradle modules of their own, so their versions count as Gradle's files do.
+    - id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        asked=$(git ls-files -s -- 'app/mobile/**/*.gradle' 'app/mobile/**/*.gradle.kts' 'app/mobile/**/gradle-wrapper.properties')
+        crates=$(grep -A1 -E '^name = "tauri' Cargo.lock)
+        [ -n "$asked" ] || { echo "::error::no Gradle file to take the key from"; exit 1; }
+        {
+          echo "key=gradle-$RUNNER_OS-$(printf '%s\n%s\n' "$asked" "$crates" | sha256sum | cut -c1-16)"
+          echo "paths<<END"
+          echo "~/.gradle/caches/modules-2"
+          echo "~/.gradle/wrapper"
+          echo "END"
+        } >> "$GITHUB_OUTPUT"
+
+    - id: kept
+      if: inputs.kept == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.key.outputs.paths }}
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: gradle-${{ runner.os }}-
+
+    # Gradle asks again by itself after a 429, a 5xx or a timeout, but gives up after three tries and three seconds.
+    # Six tries waiting 1, 2, 4, 8 and 16 s cover a download alone: a build that fails is never run twice.
+    - name: A download turned away is asked for again
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle
+        {
+          echo "systemProp.org.gradle.internal.network.retry.max.attempts=6"
+          echo "systemProp.org.gradle.internal.network.retry.initial.backOff=1000"
+        } >> ~/.gradle/gradle.properties
