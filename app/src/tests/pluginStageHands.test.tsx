@@ -1,0 +1,142 @@
+import { cleanup, render } from "@testing-library/react";
+import type { OpenPlugin } from "tisty-api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+type Method = { run: (args: unknown) => Promise<unknown> };
+const mounts: {
+  plugin: { id: string; near?: string };
+  methods: Record<string, Method>;
+  frame: HTMLIFrameElement;
+}[] = [];
+
+vi.mock("../plugins/frame", async (original) => {
+  const real = await original<typeof import("../plugins/frame")>();
+  return {
+    ...real,
+    mountPlugin: vi.fn(
+      (
+        into: HTMLElement,
+        plugin: { id: string; near?: string },
+        wiring: { methods: Record<string, Method> },
+      ) => {
+        const frame = document.createElement("iframe");
+        into.append(frame);
+        mounts.push({ plugin, methods: wiring.methods, frame });
+        const stop = vi.fn(() => frame.remove());
+        return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
+      },
+    ),
+  };
+});
+vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
+vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+
+import { setOpen } from "../plugins/host";
+import PluginStage from "../plugins/PluginStage";
+
+const viewer: OpenPlugin = {
+  id: "viewer",
+  name: "Viewer",
+  contributes: {
+    commands: [],
+    views: [{ id: "main", title: "Main", icon: "puzzle", entry: "ui/view.html" }],
+    bars: [],
+    blocks: [],
+  },
+  granted: ["ui.views"],
+};
+
+beforeEach(() => {
+  mounts.length = 0;
+  setOpen([viewer]);
+});
+afterEach(() => {
+  cleanup();
+  setOpen(null);
+});
+
+const last = () => mounts[mounts.length - 1];
+
+describe("PluginStage hands", () => {
+  it("calls onLeave when the view asks to leave", async () => {
+    const onLeave = vi.fn();
+    const onGone = vi.fn();
+    render(<PluginStage plugin="viewer" view="main" onGone={onGone} onLeave={onLeave} />);
+    await last()?.methods["ui.leave"].run(undefined);
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onGone).not.toHaveBeenCalled();
+  });
+
+  it("falls back to onGone when there is no onLeave", async () => {
+    const onGone = vi.fn();
+    render(<PluginStage plugin="viewer" view="main" onGone={onGone} />);
+    await last()?.methods["ui.leave"].run(undefined);
+    expect(onGone).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not leave once it has unmounted", async () => {
+    const onLeave = vi.fn();
+    const view = render(
+      <PluginStage plugin="viewer" view="main" onGone={() => {}} onLeave={onLeave} />,
+    );
+    const { methods } = last() ?? { methods: {} };
+    view.unmount();
+    await methods["ui.leave"].run(undefined);
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it("passes near in the hello", () => {
+    render(<PluginStage plugin="viewer" view="main" near="task-1" onGone={() => {}} />);
+    expect(last()?.plugin.near).toBe("task-1");
+  });
+
+  it("mounts again when near changes", () => {
+    const view = render(<PluginStage plugin="viewer" view="main" near="a" onGone={() => {}} />);
+    view.rerender(<PluginStage plugin="viewer" view="main" near="b" onGone={() => {}} />);
+    expect(mounts.map((one) => one.plugin.near)).toEqual(["a", "b"]);
+  });
+
+  it("does not mount again when only onLeave changes", () => {
+    const view = render(
+      <PluginStage plugin="viewer" view="main" onGone={() => {}} onLeave={() => {}} />,
+    );
+    view.rerender(<PluginStage plugin="viewer" view="main" onGone={() => {}} onLeave={() => {}} />);
+    expect(mounts).toHaveLength(1);
+  });
+
+  it("offers copy under ui.open and leave under ui.views", () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(Object.keys(last()?.methods ?? {})).toEqual(
+      expect.arrayContaining(["ui.open", "ui.copy", "ui.leave"]),
+    );
+  });
+
+  it("focuses the frame of a view standing in for one of Tisty's own", () => {
+    const focus = vi.spyOn(HTMLIFrameElement.prototype, "focus");
+    render(<PluginStage plugin="viewer" view="main" ownHeader onGone={() => {}} />);
+    expect(focus).toHaveBeenCalled();
+    focus.mockRestore();
+  });
+
+  it("leaves the focus where it was for any other view, so the window's keys still answer", () => {
+    const focus = vi.spyOn(HTMLIFrameElement.prototype, "focus");
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(focus).not.toHaveBeenCalled();
+    focus.mockRestore();
+  });
+
+  it("draws its own header with a title by default", () => {
+    const { container } = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector("[data-tauri-drag-region]")).toBeNull();
+  });
+
+  it("draws only a drag strip with ownHeader", () => {
+    const { container } = render(
+      <PluginStage plugin="viewer" view="main" ownHeader onGone={() => {}} />,
+    );
+    expect(container.querySelector("header")).toBeNull();
+    expect(container.querySelector("h1")).toBeNull();
+    expect(container.querySelector("[data-tauri-drag-region]")).not.toBeNull();
+  });
+});

@@ -1,10 +1,8 @@
-import type { OpenAsked } from "tisty-api";
 import { movedOnceSure } from "./agentsMoving";
 import { folderShown, inAgents } from "./agentsSync";
-import { taskOf } from "./api/tasks";
 import { chosenWidth, railed, useBreadth } from "./breadth";
 import { docAway, docFile, type Filed, folderFile } from "./core";
-import { DeskActsProvider, DeskProvider, deskOf, seeing, useDeskActsHeld } from "./desk";
+import { DeskActsProvider, DeskProvider, deskOf, useDeskActsHeld } from "./desk";
 import { deleteKey, hereChoices, NEW_DOC_KEY } from "./docMenus";
 import { PLUGINS } from "./featureFlags";
 import { useFilled, useFocused } from "./focusing";
@@ -12,8 +10,8 @@ import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
 import { AGENTS_PLUGIN, BRAINSTY_PLUGIN } from "./officialPlugins";
+import { finderOf } from "./plugins/finding";
 import { drawsTheBrain, useHosted } from "./plugins/host";
-import type { Found } from "./plugins/opening";
 import PluginHost from "./plugins/PluginHost";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
@@ -66,23 +64,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
     );
   }
   const desk = shown;
-  // A doc is named by its docs.list id or by the file its links name; Rust reads it by the first.
-  const findAsked = (asked: OpenAsked): Found | undefined => {
-    const id = asked.task;
-    if (id === undefined) {
-      const doc = desk.papers.docs.find((one) => one.id === asked.doc || one.file === asked.doc);
-      return doc && { read: ["docs.read", doc.id], open: () => desk.openDoc(doc.file) };
-    }
-    const open = () =>
-      taskOf(id).then(
-        (task) => {
-          desk.setChosen(seeing(task));
-          desk.opening(task);
-        },
-        (e: unknown) => desk.setError(saidPlainly(e)),
-      );
-    return { read: ["tasks.get", id], open };
-  };
+  const findAsked = finderOf(desk);
   const {
     papers,
     chosen,

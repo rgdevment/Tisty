@@ -64,7 +64,9 @@ pub fn waiting(root: &Path, state: &State, opened: &Used, now: u64) -> Waiting {
                 kept.flagged.is_some()
                     && kept.page_of.is_none()
                     && !state.held_away(kept)
-                    && crate::policy::counted(state, classes.of(kept), crate::policy::Index::Review)
+                    && classes
+                        .policy(state, kept)
+                        .counts(crate::policy::Index::Review)
             })
             .count(),
         forgotten: crate::forgotten::forgotten(root, state, opened, now).len(),

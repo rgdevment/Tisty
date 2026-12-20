@@ -251,3 +251,14 @@ fn nothing_is_failed_before_any_crash_or_after_resuming() {
 
     assert!(!launches.failed("kanban-board"));
 }
+
+#[test]
+fn leaving_on_purpose_neither_counts_nor_clears_what_failed_before() {
+    let mut launches = Launches::default();
+    crash(&mut launches, "a");
+    launches.begin(true);
+    launches.left();
+    assert_eq!(launches.begin(true), Start::WithPlugins);
+    launches.loading("a");
+    assert!(matches!(launches.begin(true), Start::Safe(_)));
+}

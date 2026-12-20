@@ -349,15 +349,15 @@ fn an_agent_sees_the_diary_only_when_it_is_open_and_never_while_it_asks() {
 fn every_axis_answers_as_the_native_checks_did_while_the_log_says_nothing() {
     let state = State::default();
     for index in [Index::Brain, Index::Alike, Index::Review, Index::Forgotten] {
-        assert!(!counted(&state, DIARY, index), "{index:?}");
-        assert!(counted(&state, DOC, index), "{index:?}");
+        assert!(!of(&state, DIARY).counts(index), "{index:?}");
+        assert!(of(&state, DOC).counts(index), "{index:?}");
     }
-    assert!(counted(&state, IDEAS, Index::Brain));
-    assert!(counted(&state, IDEAS, Index::Alike));
-    assert!(counted(&state, IDEAS, Index::Review));
-    assert!(!counted(&state, IDEAS, Index::Forgotten));
-    assert!(!shared(&state, DIARY) && !shared(&state, IDEAS) && shared(&state, DOC));
-    assert!(!keeps_notes(&state, DIARY) && keeps_notes(&state, IDEAS) && keeps_notes(&state, DOC));
+    assert!(of(&state, IDEAS).counts(Index::Brain));
+    assert!(of(&state, IDEAS).counts(Index::Alike));
+    assert!(of(&state, IDEAS).counts(Index::Review));
+    assert!(!of(&state, IDEAS).counts(Index::Forgotten));
+    assert!(!of(&state, DIARY).shared() && !of(&state, IDEAS).shared() && of(&state, DOC).shared());
+    assert!(!of(&state, DIARY).notes && of(&state, IDEAS).notes && of(&state, DOC).notes);
     assert_eq!(agents_see(&state, DIARY), Sight::Hidden);
     assert_eq!(agents_see(&state, IDEAS), Sight::Shown);
 }
@@ -497,4 +497,28 @@ fn closing_documents_never_takes_a_task_s_page_nor_agents_from_an_agent() {
         }
         assert_eq!(of(&desk.state, TISTY), floor(TISTY));
     }
+}
+
+#[test]
+fn a_word_with_indices_written_to_json_and_read_back_leaves_the_same_indices() {
+    let word = Word(Policy {
+        indices: Some(Indices {
+            brain: true,
+            alike: false,
+            review: true,
+            forgotten: false,
+        }),
+        ..Default::default()
+    });
+    let op = Op::DocPolicy(Declared {
+        kind: DOC.into(),
+        d: word,
+    });
+    let line = serde_json::to_string(&ev(AFTER, "dev_here", op)).unwrap();
+    assert!(line.contains(r#""indices":["brain","review"]"#), "{line}");
+
+    let back: Event = serde_json::from_str(&line).unwrap();
+    let mut state = State::default();
+    state.apply(&back);
+    assert_eq!(of(&state, DOC).indices, word.0.indices.unwrap());
 }

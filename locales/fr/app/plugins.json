@@ -164,6 +164,12 @@
   "pluginWriteCount": "Lignes qui changent : {{name}}.",
   "pluginWriteEndingsToo": "Les fins de ligne de tout le fichier changent aussi.",
   "pluginTurnedOn": "{{name}} est de nouveau active.",
+  "pluginsSafe": "Tisty s'est ouvert sans les extensions de la communauté",
+  "pluginsSafeWhy": "Il n'a pas pu finir de s'ouvrir deux fois de suite, il les a donc laissées de côté.",
+  "pluginsSafeSuspect": "Il n'a pas pu finir de s'ouvrir deux fois de suite, il les a donc laissées de côté. La dernière fois, il chargeait {{name}}.",
+  "pluginsResume": "Les charger à nouveau",
+  "pluginsResumed": "Les extensions de la communauté sont de nouveau chargées.",
+  "pluginStandingSafe": "En attente : Tisty s'est ouvert sans elle.",
   "pluginPaused": "En pause",
   "pluginPausedWhy": "La version {{name}} a besoin de quelque chose que vous n'avez pas encore autorisé.",
   "pluginPausedLook": "Voir ce qu'elle demande",
@@ -175,5 +181,9 @@
   "pluginApprovedTake": "Retirer",
   "pluginApprovedTaken": "{{name}} n'a plus cette autorisation.",
   "pluginApprovedInside": "Retirer seulement celui-ci ne change rien : il est dans {{name}}, que vous avez aussi autorisé.",
-  "pluginApprovedNowhere": "Cet endroit n'existe plus sur cet ordinateur."
+  "pluginApprovedNowhere": "Cet endroit n'existe plus sur cet ordinateur.",
+  "pluginNoNotDownloaded": "Tisty n'a pas pu télécharger l'extension. Vérifiez la connexion et réessayez.",
+  "pluginStopped": "Arrêtée",
+  "pluginStoppedWhy": "Elle ne répondait plus à Tisty, qui l'a donc désactivée.",
+  "pluginTurnOn": "Réactiver"
 }

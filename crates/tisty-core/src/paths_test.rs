@@ -267,3 +267,18 @@ fn a_cloud_mirror_stays_with_this_machine_s_settings_and_never_with_its_data() {
         "{sly:?}"
     );
 }
+
+#[test]
+fn the_plugins_live_among_the_private_files_and_not_in_the_cache() {
+    let p = paths();
+
+    assert!(p.plugins().starts_with(p.private()), "{:?}", p.plugins());
+    assert!(!p.plugins().starts_with(p.cache()), "{:?}", p.plugins());
+}
+
+#[test]
+fn leaving_takes_the_installed_plugins_with_it() {
+    let p = paths();
+
+    assert!(p.swept_on_leaving().contains(&p.plugins()));
+}

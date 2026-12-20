@@ -322,6 +322,36 @@ fn a_plugin_with_no_event_granted_hears_nothing() {
     assert!(listed(tmp.path())[0].1.hears.is_empty());
 }
 
+#[test]
+fn plugins_must_never_be_kept_in_the_cache_which_a_restore_empties_whole() {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut sources: Vec<std::path::PathBuf> = std::fs::read_dir(&src)
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            let name = path.file_name().unwrap().to_string_lossy();
+            name.starts_with("plugin_") && name.ends_with(".rs") && !name.ends_with("_test.rs")
+        })
+        .collect();
+    sources.push(src.join("answers").join("plugins.rs"));
+    sources.push(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../crates/tisty-cli/src/mcp/plugin_guides.rs"),
+    );
+    assert!(sources.len() >= 5, "{sources:?}");
+
+    let kept_in_the_cache: Vec<_> = sources
+        .iter()
+        .filter(|path| std::fs::read_to_string(path).unwrap().contains(".cache()"))
+        .collect();
+
+    assert!(
+        kept_in_the_cache.is_empty(),
+        "plugins, their records and their grants must live in Paths::plugins(), never in the cache: {kept_in_the_cache:?}"
+    );
+}
+
 const THEMED_MANIFEST: &str = r##"{"id":"ID","name":"Kanban","version":"1.0.0","api":"1.0.0",
     "permissions":[{"id":"ui.views","required":true}],
     "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}]},
@@ -481,12 +511,12 @@ fn with_community_off_only_the_official_plugins_are_let_open() {
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     let all = listed(tmp.path());
     assert_eq!(all.len(), 3);
-    let off: Vec<String> = let_open(listed(tmp.path()), false, &[])
+    let off: Vec<String> = let_open(listed(tmp.path()), false, &Spared::default(), &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
     assert_eq!(off, vec!["agentes".to_owned()]);
-    let on: Vec<String> = let_open(all, true, &[])
+    let on: Vec<String> = let_open(all, true, &Spared::default(), &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
@@ -532,7 +562,37 @@ fn a_paused_official_is_left_out_and_the_rest_open() {
     install_as(tmp.path(), "cerebro", Provenance::Reviewed);
     install(tmp.path(), "kanban-board");
 
-    let kept = let_open(listed(tmp.path()), true, &["cerebro"]);
+    let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["cerebro"]);
+
+    assert_eq!(ids_of(kept), ["kanban-board"]);
+}
+
+#[test]
+fn after_a_safe_start_only_officials_open_though_community_is_on() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "cerebro", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+    let spared = Spared {
+        safe: true,
+        without: Vec::new(),
+    };
+
+    let kept = let_open(listed(tmp.path()), true, &spared, &[]);
+
+    assert_eq!(ids_of(kept), ["cerebro"]);
+}
+
+#[test]
+fn an_official_left_out_stays_out_and_the_rest_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "cerebro", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+    let spared = Spared {
+        safe: false,
+        without: vec!["cerebro".to_owned()],
+    };
+
+    let kept = let_open(listed(tmp.path()), true, &spared, &[]);
 
     assert_eq!(ids_of(kept), ["kanban-board"]);
 }

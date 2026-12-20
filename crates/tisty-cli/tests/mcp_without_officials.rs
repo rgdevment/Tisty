@@ -64,9 +64,13 @@ impl Served {
         self.home.path().join("cache")
     }
 
-    fn docs(&self) -> PathBuf {
+    fn paths(&self) -> Paths {
         let root = self.home.path();
-        Paths::new(root.join("data"), root.join("config")).docs()
+        Paths::new(root.join("data"), root.join("config"))
+    }
+
+    fn docs(&self) -> PathBuf {
+        self.paths().docs()
     }
 
     fn body(&self, file: &str) -> String {
@@ -120,25 +124,26 @@ impl Served {
 
     /// Leaves on disk what the window leaves when the plugin for these documents stands so.
     fn finds(&self, official: &str, stands: Stands) {
-        let cache = self.cache();
-        let gone = cache.join(REMOVED).join(official);
+        let plugins = self.paths().plugins();
+        std::fs::create_dir_all(&plugins).unwrap();
+        let gone = plugins.join(REMOVED).join(official);
         match stands {
             Stands::On | Stands::Back => {
                 let _ = std::fs::remove_file(&gone);
-                installs(&cache, official, Provenance::Reviewed, "# Hi\n");
+                installs(&plugins, official, Provenance::Reviewed, "# Hi\n");
             }
             Stands::Stopped => {
                 let mut marks = Marks::default();
                 marks.stop(official, Fault::Silent);
-                std::fs::write(cache.join(HEALTH), marks.written()).unwrap();
+                std::fs::write(plugins.join(HEALTH), marks.written()).unwrap();
             }
             Stands::Removed => {
-                std::fs::remove_file(cache.join(HEALTH)).unwrap();
-                uninstalls(&cache, official);
+                std::fs::remove_file(plugins.join(HEALTH)).unwrap();
+                uninstalls(&plugins, official);
             }
             Stands::Anothers => {
-                uninstalls(&cache, official);
-                installs(&cache, STRANGER, Provenance::Loose, ITS_GUIDE);
+                uninstalls(&plugins, official);
+                installs(&plugins, STRANGER, Provenance::Loose, ITS_GUIDE);
                 self.lets_community_plugins_in();
             }
         }
@@ -174,7 +179,7 @@ fn grant(id: &str) -> Grant {
 }
 
 // Granted all it could ask of documents, so what holds the diary back is never a permission missing.
-fn installs(cache: &Path, id: &str, provenance: Provenance, guide: &str) {
+fn installs(plugins: &Path, id: &str, provenance: Provenance, guide: &str) {
     let granted = ["mcp.guide", "docs.read", "docs.locked"]
         .map(grant)
         .to_vec();
@@ -190,22 +195,22 @@ fn installs(cache: &Path, id: &str, provenance: Provenance, guide: &str) {
         guides: [("guide.md".to_owned(), sha256(guide.as_bytes()))].into(),
         linked: Vec::new(),
     };
-    std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
+    std::fs::create_dir_all(plugins.join(RECORDS)).unwrap();
     std::fs::write(
-        cache.join(RECORDS).join(format!("{id}.json")),
+        plugins.join(RECORDS).join(format!("{id}.json")),
         serde_json::to_vec(&record).unwrap(),
     )
     .unwrap();
-    let package = cache.join(PACKAGES).join(id);
+    let package = plugins.join(PACKAGES).join(id);
     std::fs::create_dir_all(&package).unwrap();
     std::fs::write(package.join("guide.md"), guide).unwrap();
 }
 
-fn uninstalls(cache: &Path, id: &str) {
-    std::fs::remove_file(cache.join(RECORDS).join(format!("{id}.json"))).unwrap();
-    std::fs::remove_dir_all(cache.join(PACKAGES).join(id)).unwrap();
-    std::fs::create_dir_all(cache.join(REMOVED)).unwrap();
-    std::fs::write(cache.join(REMOVED).join(id), b"").unwrap();
+fn uninstalls(plugins: &Path, id: &str) {
+    std::fs::remove_file(plugins.join(RECORDS).join(format!("{id}.json"))).unwrap();
+    std::fs::remove_dir_all(plugins.join(PACKAGES).join(id)).unwrap();
+    std::fs::create_dir_all(plugins.join(REMOVED)).unwrap();
+    std::fs::write(plugins.join(REMOVED).join(id), b"").unwrap();
 }
 
 fn refused(result: &Value) -> bool {
@@ -341,7 +346,7 @@ fn what_is_written_while_the_officials_are_gone_is_known_for_what_it_is_once_the
     let served = Served::new();
     for official in ["diario", "ideas"] {
         served.finds(official, Stands::On);
-        uninstalls(&served.cache(), official);
+        uninstalls(&served.paths().plugins(), official);
     }
     let (book, page) = served.person().writes_in_the_diary(day(), WALK);
     let jotted = served.call(
@@ -393,6 +398,6 @@ fn tisty_s_skills_and_rules_on_the_diary_and_ideas_are_its_own_words_however_the
                 "{official} {stands:?}"
             );
         }
-        uninstalls(&served.cache(), STRANGER);
+        uninstalls(&served.paths().plugins(), STRANGER);
     }
 }

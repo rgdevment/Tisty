@@ -357,12 +357,26 @@ pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
         (false, true) => policy::IDEAS,
         (false, false) => policy::DOC,
     };
-    let seen = match policy::of(state, class).plugins {
+    let seen = match policy::marked::held_unread(state, kept, class).plugins {
         Plugins::Visible => Seen::Visible,
         Plugins::Own => Seen::Own,
         Plugins::Hidden => Seen::Hidden,
     };
     Kind { diary, seen }
+}
+
+// Its own types are the only ones a plugin reaches when they are kept to whoever declares them.
+pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
+    match kind_of(state, kept) {
+        Kind {
+            diary: false,
+            seen: Seen::Own,
+        } if policy::marked::kept_to(state, kept, plugin) => Kind {
+            diary: false,
+            seen: Seen::Visible,
+        },
+        kind => kind,
+    }
 }
 
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
@@ -373,7 +387,7 @@ fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
-            kind: kind_of(state, kept),
+            kind: kind_for(state, &record.id, kept),
         },
     )
 }
@@ -723,7 +737,7 @@ fn finished(
         // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
         Planned::LinkedAsk(record, patterns) => {
             let paths = brain.ok_or(Refused::Failed)?;
-            let manifest = crate::plugin_open::approved_manifest(paths.cache(), &record)
+            let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
                 .ok_or(Refused::Failed)?;
             json(&linked::with_bases_here(|bases| {
                 asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)

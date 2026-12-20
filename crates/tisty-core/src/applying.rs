@@ -709,7 +709,12 @@ impl State {
     pub(crate) fn doc_said(&mut self, event: &Event, id: &DocId, d: &Said) {
         let agreed = self.agreed(event, d);
         let with_task_agreed = d.with_task_agreed && !self.assistants.contains(&event.device);
+        let marks = self
+            .docs
+            .get(id)
+            .and_then(|kept| crate::policy::marked::marks_left(self, &event.device, kept, d));
         if let Some(kept) = self.docs.get_mut(id) {
+            kept.kinds = marks;
             // Stamped only when what it names changes, so reading the same body again moves nothing.
             if let Some(named) = d.with_task
                 && kept.with_task != named
@@ -895,6 +900,7 @@ impl State {
                 ideas_flagged: Vec::new(),
                 brainstorm: d.said.as_ref().is_some_and(|one| one.brainstorm),
                 diary: d.said.as_ref().is_some_and(|one| one.diary),
+                kinds: d.said.as_ref().and_then(|one| one.kinds.clone()),
                 compacted: None,
                 folder_was: None,
                 lifted_from: None,

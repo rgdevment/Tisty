@@ -62,7 +62,7 @@ export interface Refused {
 
 export type Looked = Card | Refused;
 
-export type Standing = "ready" | "off" | "disabled";
+export type Standing = "ready" | "off" | "safe" | "disabled";
 
 export interface Row {
   id: string;
@@ -73,12 +73,15 @@ export interface Row {
   standing: Standing;
   why: string | null;
   failed: boolean;
+  stopped: boolean;
   granted: Asked[];
   off: Asked[];
 }
 
 export interface Listed {
   community: boolean;
+  // Two starts in a row failed and community plugins wait, with the name of the one then loading when it is known.
+  safe: { suspect: string | null } | null;
   plugins: Row[];
 }
 
@@ -122,6 +125,8 @@ export const pluginUpdateApprove = (
   print: string,
   within: Record<string, string>,
 ): Promise<void> => invoke("plugin_update_approve", { id, print, within });
+
+export const pluginTurnOn = (id: string): Promise<void> => invoke("plugin_turn_on", { id });
 
 export const pluginGrant = (
   id: string,

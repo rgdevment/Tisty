@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::archive::LIMITS;
+use crate::health::{HEALTH, Marks};
 use crate::manifest::{self, Manifest, id_well_formed};
 use crate::package::{Package, names_a_device};
 use crate::record::{Installed, PACKAGES, RECORDS};
@@ -73,6 +74,23 @@ pub fn package(cache: &Path, record: &Installed) -> Option<(Manifest, Package)> 
     }
     let manifest = manifest::read(package.manifest()).ok()?;
     (manifest.id == record.id).then_some((manifest, package))
+}
+
+/// An installed plugin that may speak here: let in, not stopped, and its package still the one approved.
+pub fn let_in(
+    cache: &Path,
+    id: &str,
+    served: &[(u64, u64)],
+    community: bool,
+) -> Option<(Installed, Manifest)> {
+    let record = record(cache, id)?;
+    let stopped = std::fs::read(cache.join(HEALTH))
+        .is_ok_and(|bytes| Marks::read(&bytes).stopped(id).is_some());
+    if stopped || !record.is_let_in(served, community) {
+        return None;
+    }
+    let (manifest, _) = package(cache, &record)?;
+    Some((record, manifest))
 }
 
 #[cfg(test)]

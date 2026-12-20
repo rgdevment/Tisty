@@ -164,6 +164,12 @@
   "pluginWriteCount": "Lines that change: {{name}}.",
   "pluginWriteEndingsToo": "The line endings of the whole file change too.",
   "pluginTurnedOn": "{{name}} is on again.",
+  "pluginsSafe": "Tisty opened without community plugins",
+  "pluginsSafeWhy": "It could not finish opening twice in a row, so it left them out.",
+  "pluginsSafeSuspect": "It could not finish opening twice in a row, so it left them out. The last time it was loading {{name}}.",
+  "pluginsResume": "Load them again",
+  "pluginsResumed": "Community plugins are loaded again.",
+  "pluginStandingSafe": "Waiting: Tisty opened without it.",
   "pluginPaused": "Paused",
   "pluginPausedWhy": "Version {{name}} needs something you have not allowed yet.",
   "pluginPausedLook": "See what it asks for",
@@ -175,5 +181,9 @@
   "pluginApprovedTake": "Take back",
   "pluginApprovedTaken": "{{name}} no longer has that permission.",
   "pluginApprovedInside": "Taking this back alone changes nothing: it is inside {{name}}, which you also allowed.",
-  "pluginApprovedNowhere": "This computer has no such place now."
+  "pluginApprovedNowhere": "This computer has no such place now.",
+  "pluginNoNotDownloaded": "Tisty could not download the plugin. Check the connection and try again.",
+  "pluginStopped": "Stopped",
+  "pluginStoppedWhy": "It stopped answering Tisty, so Tisty turned it off.",
+  "pluginTurnOn": "Turn on again"
 }

@@ -3,7 +3,7 @@ use crate::{
     linking, news, pieces, quick_keys, sealing, spelling, viewing,
 };
 #[cfg(tisty_flag = "plugins")]
-use crate::{plugin_bridge, plugin_events, plugin_health, plugin_open};
+use crate::{plugin_bridge, plugin_events, plugin_health, plugin_launch, plugin_open};
 
 // Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
 #[allow(clippy::too_many_lines)]
@@ -126,6 +126,16 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_health::plugin_failed,
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_worked,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_turn_on,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugin_loading,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugin_loaded,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugins_opened,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugins_resume,
         #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
         #[cfg(tisty_flag = "plugins")]
@@ -454,6 +464,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::policies::diary_policy,
         answers::policies::diary_policy_set,
         answers::policies::doc_ask_answer,
+        answers::document_types::document_types,
+        answers::document_types::document_type_decide,
         answers::diary::diary_newest,
         answers::diary::diary_laid,
         answers::diary::diary_day_words,

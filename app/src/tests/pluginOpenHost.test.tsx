@@ -25,7 +25,7 @@ vi.mock("../plugins/frame", async (original) => {
       wirings.set(plugin.id, wiring);
       calls.set(plugin.id, call);
       const stop = vi.fn();
-      return { frame, bridge: { call, stop, stopped: false }, stop };
+      return { frame, bridge: { call, stop, stopped: false, heard: true }, stop };
     }),
   };
 });
@@ -62,7 +62,7 @@ describe("PluginHost ui.open", () => {
     const onOpen = (asked: OpenAsked) => ({
       read: [
         asked.task === undefined ? "docs.read" : "tasks.get",
-        asked.task ?? asked.doc,
+        asked.task ?? asked.doc ?? "",
       ] as const,
       open: () => opened(asked),
     });
@@ -93,7 +93,7 @@ describe("PluginHost ui.open", () => {
     const onOpen = (asked: OpenAsked) => ({
       read: [
         asked.task === undefined ? "docs.read" : "tasks.get",
-        asked.task ?? asked.doc,
+        asked.task ?? asked.doc ?? "",
       ] as const,
       open: () => opened(asked),
     });

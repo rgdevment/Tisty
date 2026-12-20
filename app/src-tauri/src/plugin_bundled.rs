@@ -5,8 +5,10 @@ use std::sync::Mutex;
 use tisty_core::api::documents::guide_seal::MAKER_ROOT;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::bundled::{self, Settled};
+use tisty_plugin::health::HEALTH;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
+use tisty_plugin::safe::LAUNCHES;
 use tisty_plugin::update::Paused;
 
 use crate::{Answer, Refusal};
@@ -190,6 +192,76 @@ fn approved_one(
     }
     let record = choose(paused)?;
     place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))
+}
+
+// What a Tisty before this one kept of its plugins in the cache, moved in the order a cut leaves whole:
+// the packages first, the records that point at them last.
+const ONCE_IN_THE_CACHE: [&str; 5] = [PACKAGES, REMOVED, HEALTH, LAUNCHES, RECORDS];
+
+/// Moves the plugins a Tisty before this one kept in the cache into their own place, once per start and
+/// before any official is settled; what is already there wins, and a move cut short is taken up again.
+pub fn moved_home(cache: &Path, home: &Path) {
+    let _alone = SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if ONCE_IN_THE_CACHE
+        .iter()
+        .all(|one| !cache.join(one).exists())
+    {
+        return;
+    }
+    if std::fs::create_dir_all(home).is_err() {
+        return;
+    }
+    for one in ONCE_IN_THE_CACHE {
+        let from = cache.join(one);
+        if from.is_dir() {
+            let _ = std::fs::create_dir_all(home.join(one));
+            for entry in std::fs::read_dir(&from).into_iter().flatten().flatten() {
+                let _ = carried_over(&entry.path(), &home.join(one).join(entry.file_name()));
+            }
+            let _ = std::fs::remove_dir(&from);
+        } else if from.is_file() {
+            let _ = carried_over(&from, &home.join(one));
+        }
+    }
+}
+
+// A rename where both lie on one volume, a copy then a removal where they do not.
+fn carried_over(from: &Path, to: &Path) -> std::io::Result<()> {
+    if to.exists() {
+        return remove_all(from);
+    }
+    if std::fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    // Copied beside and named at the end: a copy cut short is never taken for the plugin at the next start.
+    let part = to.with_extension("moving");
+    let _ = remove_all(&part);
+    copied_all(from, &part)?;
+    std::fs::rename(&part, to)?;
+    remove_all(from)
+}
+
+fn copied_all(from: &Path, to: &Path) -> std::io::Result<()> {
+    if from.is_dir() {
+        std::fs::create_dir_all(to)?;
+        for entry in std::fs::read_dir(from)? {
+            let entry = entry?;
+            copied_all(&entry.path(), &to.join(entry.file_name()))?;
+        }
+        Ok(())
+    } else {
+        std::fs::copy(from, to).map(|_| ())
+    }
+}
+
+fn remove_all(at: &Path) -> std::io::Result<()> {
+    if at.is_dir() {
+        std::fs::remove_dir_all(at)
+    } else {
+        std::fs::remove_file(at)
+    }
 }
 
 fn removed_at(cache: &Path, id: &str) -> std::path::PathBuf {

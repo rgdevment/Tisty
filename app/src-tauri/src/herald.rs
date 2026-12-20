@@ -410,6 +410,7 @@ pub fn watch(
                 );
             }
             if stirred {
+                crate::answers::papers::marks_if_chosen_more(&app);
                 let _ = ToWindow::Stirred(None).everywhere(&app);
             } else if watching.glanced {
                 // The window read its tasks back with the answer; its documents and what is new are read again here.
