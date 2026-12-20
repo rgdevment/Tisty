@@ -119,6 +119,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_restore,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugins_paused,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_update_approve,
+        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_cancel,
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_failed,
@@ -126,6 +130,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_health::plugin_worked,
         #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
+        #[cfg(tisty_flag = "plugins")]
+        viewing::plugin_window::plugin_block,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]

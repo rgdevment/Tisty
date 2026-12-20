@@ -111,6 +111,17 @@ describe("PluginHost frames follow the open list", () => {
     expect(made[1].call).toHaveBeenCalledTimes(1);
   });
 
+  it("stops the old frame and makes another when the package changes under the same permissions", async () => {
+    await mountedNow([plugin({ print: "old" })]);
+    const [before] = mounted();
+
+    await act(async () => setOpen([plugin({ print: "new" })]));
+
+    expect(before.stop).toHaveBeenCalledTimes(1);
+    expect(mounted()).toHaveLength(2);
+    expect(mounted()[1].stop).not.toHaveBeenCalled();
+  });
+
   it("stops the old frame and makes another when the events it hears change", async () => {
     await mountedNow([plugin()]);
 

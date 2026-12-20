@@ -131,3 +131,18 @@ fn the_parts_of_a_commit_are_reported() {
     all_finite(&out);
     assert_eq!(out[3].value, 1.0, "one flush for the whole batch");
 }
+
+#[test]
+fn a_quarter_of_a_page_is_measured_and_the_page_is_put_back() {
+    let room = tempfile::tempdir().unwrap();
+    let sown = sown_in(&room);
+    let mut desk = ledger(&sown.paths).unwrap();
+    let was = tisty_core::docs::read(&sown.paths.docs(), &sown.big_doc).unwrap();
+
+    let out = writing_a_quarter(&mut desk, &sown.big_doc, 2, "quarter").unwrap();
+
+    assert_eq!(names(&out), vec!["quarter", "flushes to quarter"]);
+    all_finite(&out);
+    let now = tisty_core::docs::read(&sown.paths.docs(), &sown.big_doc).unwrap();
+    assert_eq!(now, was);
+}

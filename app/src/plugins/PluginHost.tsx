@@ -97,8 +97,8 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
     };
   }, [load]);
 
-  // The frames follow the open list: one that left it stops, one that came back or was granted anew starts,
-  // and one that only changed its words stays as it is.
+  // The frames follow the open list: one that left it stops, one that came back, was granted anew or was
+  // updated starts, and one that only changed its words stays as it is.
   useEffect(() => {
     const wantedNow = new Map(plugins.filter(inTheBack).map((one) => [one.id, one]));
     for (const [id, { frame }] of [...frames.current]) {
@@ -107,7 +107,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
       frames.current.delete(id);
     }
     for (const plugin of wantedNow.values()) {
-      const made = JSON.stringify([plugin.granted, plugin.hears ?? []]);
+      const made = JSON.stringify([plugin.print, plugin.granted, plugin.hears ?? []]);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;
       before?.frame.stop();

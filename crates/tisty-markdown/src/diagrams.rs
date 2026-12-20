@@ -47,6 +47,29 @@ impl Held {
     }
 }
 
+/// What a window looks for in a document: one of Tisty's own pieces, or a fence in a plugin's language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Seek<'a> {
+    Held(Held),
+    Fence(&'a str),
+}
+
+impl Seek<'_> {
+    fn fences(self, tongue: &str) -> bool {
+        match self {
+            Self::Held(held) => held.fences(tongue),
+            Self::Fence(wanted) => wanted == tongue,
+        }
+    }
+
+    fn as_read(self, now: &str) -> String {
+        match self {
+            Self::Held(held) => held.as_read(now),
+            Self::Fence(_) => as_read(now),
+        }
+    }
+}
+
 /// Why a window's words were not written: its piece is gone, or they would no longer read as it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unwritten {
@@ -59,36 +82,40 @@ pub fn diagrams(text: &str) -> Vec<Diagram> {
 }
 
 pub fn held_in(text: &str, held: Held) -> Vec<Diagram> {
+    sought_in(text, Seek::Held(held))
+}
+
+pub fn sought_in(text: &str, seek: Seek) -> Vec<Diagram> {
     let doc = crate::read(text);
     let mut found = Vec::new();
-    gather(doc.blocks(), text, held, &mut found);
+    gather(doc.blocks(), text, seek, &mut found);
     found
 }
 
-fn gather(blocks: &[Block], text: &str, held: Held, found: &mut Vec<Diagram>) {
+fn gather(blocks: &[Block], text: &str, seek: Seek, found: &mut Vec<Diagram>) {
     for block in blocks {
         match &block.kind {
             Kind::Code {
                 tongue: Some(tongue),
                 ..
-            } if held.fences(tongue) => found.push(fence(block, text)),
-            Kind::Table { .. } if held == Held::Table => {
+            } if seek.fences(tongue) => found.push(fence(block, text)),
+            Kind::Table { .. } if seek == Seek::Held(Held::Table) => {
                 let end = block.at.start + text[block.at.clone()].trim_end().len();
                 let inside =
                     block.at.start..line_end(text, end.saturating_sub(1).max(block.at.start));
                 found.push(lined(text, block.at.clone(), inside));
             }
-            Kind::Front if held == Held::Front => {
+            Kind::Front if seek == Seek::Held(Held::Front) => {
                 let end = block.at.start + text[block.at.clone()].trim_end().len();
                 let opened = line_end(text, block.at.start);
                 let inside = opened..line_start(text, end).max(opened);
                 found.push(lined(text, block.at.clone(), inside));
             }
             _ => {
-                if held == Held::InlineFormula {
+                if seek == Seek::Held(Held::InlineFormula) {
                     formulas(block, text, found);
                 }
-                gather(&block.inner, text, held, found);
+                gather(&block.inner, text, seek, found);
             }
         }
     }
@@ -155,8 +182,12 @@ pub fn still(text: &str, place: Place, was: &str) -> Option<(Place, Diagram)> {
 }
 
 pub fn still_in(text: &str, held: Held, place: Place, was: &str) -> Option<(Place, Diagram)> {
+    still_sought(text, Seek::Held(held), place, was)
+}
+
+pub fn still_sought(text: &str, seek: Seek, place: Place, was: &str) -> Option<(Place, Diagram)> {
     let was = was.replace('\r', "");
-    let found = held_in(text, held);
+    let found = sought_in(text, seek);
     let alike = found.iter().filter(|one| one.source == was).count();
     let nth = found
         .iter()
@@ -205,13 +236,26 @@ pub fn redrawn_in(
     was: &str,
     now: &str,
 ) -> Result<(String, Place), Unwritten> {
-    let (place, chosen) = still_in(text, held, place, was).ok_or(Unwritten::Moved)?;
-    let now = match (held, &chosen.inside) {
-        (Held::InlineFormula, Some(inside)) => walled(&text[inside.clone()], &held.as_read(now)),
-        _ => held.as_read(now),
+    redrawn_sought(text, Seek::Held(held), place, was, now)
+}
+
+// Read back after writing: words that would close the fence, or no longer read as its piece, are never written.
+pub fn redrawn_sought(
+    text: &str,
+    seek: Seek,
+    place: Place,
+    was: &str,
+    now: &str,
+) -> Result<(String, Place), Unwritten> {
+    let (place, chosen) = still_sought(text, seek, place, was).ok_or(Unwritten::Moved)?;
+    let now = match (seek, &chosen.inside) {
+        (Seek::Held(Held::InlineFormula), Some(inside)) => {
+            walled(&text[inside.clone()], &seek.as_read(now))
+        }
+        _ => seek.as_read(now),
     };
-    let body = written_into(text, held, &chosen, &now);
-    let (place, _) = still_in(&body, held, place, &now).ok_or(Unwritten::Unread)?;
+    let body = written_into(text, seek, &chosen, &now);
+    let (place, _) = still_sought(&body, seek, place, &now).ok_or(Unwritten::Unread)?;
     Ok((body, place))
 }
 
@@ -221,7 +265,11 @@ pub fn at_place(text: &str, place: Place) -> Option<(Place, String)> {
 }
 
 pub fn at_place_in(text: &str, held: Held, place: Place) -> Option<(Place, String)> {
-    let found = held_in(text, held);
+    at_place_sought(text, Seek::Held(held), place)
+}
+
+pub fn at_place_sought(text: &str, seek: Seek, place: Place) -> Option<(Place, String)> {
+    let found = sought_in(text, seek);
     let nth = found
         .iter()
         .position(|one| one.at.start == place.at)
@@ -292,8 +340,8 @@ pub fn as_read(now: &str) -> String {
         .collect()
 }
 
-fn written_into(text: &str, held: Held, diagram: &Diagram, now: &str) -> String {
-    if let (Held::InlineFormula, Some(inside)) = (held, &diagram.inside) {
+fn written_into(text: &str, seek: Seek, diagram: &Diagram, now: &str) -> String {
+    if let (Seek::Held(Held::InlineFormula), Some(inside)) = (seek, &diagram.inside) {
         return format!("{}{now}{}", &text[..inside.start], &text[inside.end..]);
     }
     let (room, lead) = match &diagram.inside {

@@ -258,11 +258,26 @@ export const written = (browser, text) =>
     timeoutMsg: `the page never held "${text}"`,
   });
 
+// The last step of the welcome: gone, closed to any other answer while it writes, or open as if none had been given.
+const lastStep = () => {
+  const no = document.querySelector('[data-testid="welcome-agents-no"]');
+  return no === null ? "gone" : no.disabled ? "writing" : "open";
+};
+
 // A first run asks for a language, a mode and agents: answered in Spanish, alone, with no agents.
 export const welcomed = async (browser) => {
   for (const id of ["welcome-tongue-es", "welcome-alone", "welcome-not-now", "welcome-agents-no"]) await pressed(browser, id);
   // The last answer sows the lists and writes the guide before the window is free: how long that took is told.
   const asked = Date.now();
+  await browser.waitUntil(async () => (await browser.execute(lastStep)) !== "open", {
+    timeout: SLOW,
+    timeoutMsg: "the window never took the last answer of the welcome",
+  });
+  // It waits for the disk dozens of times, so a machine whose disk is busy takes it past the wait for a window that only draws.
+  await browser.waitUntil(async () => (await browser.execute(lastStep)) === "gone", {
+    timeout: 60_000,
+    timeoutMsg: "the welcome took its last answer and is still writing the lists and the guide",
+  });
   await pressed(browser, "nav-tasks");
   console.log(`# the welcome let the window go ${Date.now() - asked} ms after its last answer`);
   await (await byId(browser, "capture")).waitForDisplayed({ timeout: SLOW });

@@ -364,3 +364,56 @@ fn leveled_refuses_an_unknown_level_and_a_document_without_a_card() {
     assert!(leveled(&body, "").is_none());
     assert!(leveled("no card here\n", "global").is_none());
 }
+
+#[test]
+fn the_agent_key_alone_claims_a_document_in_any_case_or_quoted_or_with_any_value() {
+    for body in [
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+        "---\nAgent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+        "---\nAGENT: x\n---\n# Rule\n",
+        "---\n\"agent\": claude/rule/CLAUDE.md\n---\n# Rule\n",
+        "---\n'agent': x\n---\n# Rule\n",
+        "---\ntitle: Mine\nagent:\n---\n# Rule\n",
+        "\u{feff}---\nagent: x\n---\n# Rule\n",
+        "---\r\nagent: x\r\n---\r\n# Rule\r\n",
+    ] {
+        assert!(claimed(body), "{body:?}");
+    }
+}
+
+#[test]
+fn an_invalid_card_or_a_block_too_large_to_read_is_still_claimed() {
+    let broken = "---\nagent: not an address at all\nzzz: crlf\n---\n# Rule\n";
+    assert!(Card::of(broken).is_none());
+    assert!(claimed(broken));
+    let many: String = (0..40).map(|n| format!("k{n}: v\n")).collect();
+    let crowded = format!("---\n{many}agent: claude/rule/CLAUDE.md\n---\n# Rule\n");
+    assert!(front::fields(&crowded).is_empty(), "too many keys to read");
+    assert!(claimed(&crowded));
+    let wide = format!(
+        "---\nnote: {}\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+        "x".repeat(front::BLOCK_AT_MOST)
+    );
+    assert!(front::fields(&wide).is_empty(), "block past the readable");
+    assert!(claimed(&wide));
+}
+
+#[test]
+fn the_agent_key_only_nested_or_in_the_text_claims_nothing() {
+    for body in [
+        "# Notes\n\nagent: claude/rule/CLAUDE.md\n",
+        "---\ntitle: Mine\n---\nagent: claude/rule/CLAUDE.md\n",
+        "---\ntitle: Mine\nmeta:\n  agent: claude/rule/CLAUDE.md\n---\n# Notes\n",
+        "---\ntitle: Mine\nmeta:\n\tagent: x\n---\n# Notes\n",
+        "---\ntags:\n  - agent\n---\n# Notes\n",
+        "---\ntitle: agent: claude/rule/CLAUDE.md\n---\n# Notes\n",
+        "---\nagents: x\n---\n# Notes\n",
+        "---\ntisty-agent: x\n---\n# Notes\n",
+        "# Notes\n\n---\nagent: x\n---\n",
+        "---\n\nagent: x\n---\n# Notes\n",
+        "---\nagent: never closed\n# Notes\n",
+        "",
+    ] {
+        assert!(!claimed(body), "{body:?}");
+    }
+}

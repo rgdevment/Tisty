@@ -187,7 +187,7 @@ written once with the crates that carry it.
 | `w3c-keyname` | 2.2.8 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
-## In the core (369 crates)
+## In the core (372 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -422,12 +422,14 @@ written once with the crates that carry it.
 | `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
+| `rustls-native-certs` | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
 | `rustls-webpki` | 0.103.17 | ISC |
 | `ryu` | 1.0.23 | Apache-2.0 OR BSL-1.0 |
 | `salsa20` | 0.11.0 | MIT OR Apache-2.0 |
 | `same-file` | 1.0.6 | Unlicense/MIT |
+| `schannel` | 0.1.30 | MIT |
 | `scopeguard` | 1.2.0 | MIT OR Apache-2.0 |
 | `scrypt` | 0.12.0 | MIT OR Apache-2.0 |
 | `security-framework` | 3.7.0 | MIT OR Apache-2.0 |
@@ -520,6 +522,7 @@ written once with the crates that carry it.
 | `want` | 0.3.2 | MIT |
 | `web_atoms` | 0.3.0 | MIT OR Apache-2.0 |
 | `web-time` | 1.1.0 | MIT OR Apache-2.0 |
+| `webpki-root-certs` | 1.0.12 | CDLA-Permissive-2.0 |
 | `webview2-com` | 0.39.1 | MIT |
 | `webview2-com-sys` | 0.39.1 | MIT |
 | `weezl` | 0.1.12 | MIT OR Apache-2.0 |

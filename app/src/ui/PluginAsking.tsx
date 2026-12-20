@@ -101,7 +101,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       first={first}
       onClose={no}
     >
-      <p className="text-[12px] text-ink">
+      <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>
       {(asked.title || takes) && (
@@ -129,7 +129,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
   return (
     <Modal title={fill("pluginRunTitle", asked.plugin)} wide="page" first={first} onClose={no}>
       <p className="text-[12.5px] text-soft">{t("pluginRunPowers")}</p>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
         <dt className="text-faint">{t("pluginRunName")}</dt>
         <dd className="text-ink">
           <PathSaid at={asked.name} />

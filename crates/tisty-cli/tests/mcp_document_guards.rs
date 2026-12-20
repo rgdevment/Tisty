@@ -1090,3 +1090,28 @@ fn text_added_still_closes_front_matter_that_marks_nothing() {
         assert!(on_disk(&served, &file).contains("uno\n\n---\n\ndos"));
     }
 }
+
+#[test]
+fn going_back_never_returns_a_mark_the_person_took_off() {
+    let served = Served::new();
+    for (mark, why) in MARKS {
+        let file = served
+            .person()
+            .writes_doc(&format!("---\n{mark}\n---\n\n# Acta\n\nuno\n"));
+        let plain = "# Acta\n\nuno\n";
+        served.person().rewrites_doc(&file, plain);
+        let versions = served.call("workspace_read", json!({ "doc": file, "view": "versions" }));
+        let first = kept(&versions)["versions"]
+            .as_array()
+            .and_then(|rows| rows.last())
+            .unwrap_or_else(|| panic!("{mark}: {versions}"))["version"]
+            .clone();
+        let back = served.call(
+            "doc_edit",
+            json!({ "doc": file, "mode": "restore", "version": first, "even_if_more": true }),
+        );
+        assert!(refused(&back), "{mark}: {back}");
+        assert!(said(&back).contains(why), "{mark}: {back}");
+        assert_eq!(on_disk(&served, &file), plain, "{mark}");
+    }
+}

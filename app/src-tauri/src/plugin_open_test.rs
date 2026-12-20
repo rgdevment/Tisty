@@ -1,6 +1,9 @@
 use std::collections::BTreeMap;
 
-use tisty_plugin::manifest::Reach;
+use tisty_plugin::approved::DEEPEST;
+use tisty_plugin::archive::LIMITS;
+use tisty_plugin::manifest::{self, Reach};
+use tisty_plugin::package::Package;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
 
@@ -90,6 +93,7 @@ fn listed_returns_the_plugin_with_its_contributes_and_granted_ids() {
     assert_eq!(all[0].1.contributes, expected);
     assert_eq!(all[0].1.contributes.views.len(), 1);
     assert_eq!(all[0].1.name, "Kanban");
+    assert_eq!(all[0].1.print, record.print);
     assert_eq!(all[0].1.granted, vec!["ui.views".to_owned()]);
 }
 
@@ -378,6 +382,38 @@ fn a_plugin_without_a_theme_has_none_and_sends_no_field() {
 }
 
 #[test]
+fn what_is_approved_now_follows_the_record_on_disk() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record.clone()));
+
+    record.granted.clear();
+    write_record(tmp.path(), "kanban-board", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record));
+
+    std::fs::remove_file(tmp.path().join(RECORDS).join("kanban-board.json")).unwrap();
+    assert_eq!(record_now(tmp.path(), "kanban-board"), None);
+    assert_eq!(record_now(tmp.path(), "../kanban-board"), None);
+}
+
+#[test]
+fn a_plugin_stopped_for_failing_or_kept_under_another_name_has_nothing_approved() {
+    let tmp = tempfile::tempdir().unwrap();
+    let record = install(tmp.path(), "kanban-board");
+    write_record(tmp.path(), "kanban-other", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-other"), None);
+
+    let mut marks = crate::plugin_health::marks(tmp.path());
+    marks.stop("kanban-board", tisty_plugin::health::Fault::Silent);
+    std::fs::write(
+        tmp.path().join(tisty_plugin::health::HEALTH),
+        serde_json::to_vec(&marks).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(record_now(tmp.path(), "kanban-board"), None);
+}
+
+#[test]
 fn the_approved_manifest_is_that_of_an_intact_package() {
     let tmp = tempfile::tempdir().unwrap();
     let record = install(tmp.path(), "kanban-board");
@@ -401,12 +437,40 @@ fn the_approved_manifest_is_none_when_the_package_is_missing() {
     assert!(approved_manifest(tmp.path(), &record).is_none());
 }
 
+#[test]
+fn a_record_is_read_as_it_is_now_and_one_being_written_keeps_what_was_held() {
+    let dir = tempfile::tempdir().unwrap();
+    let kept = install(dir.path(), "kanban-board");
+    let at = dir.path().join(RECORDS).join("kanban-board.json");
+
+    let mut off = kept.clone();
+    off.granted.clear();
+    write_record(dir.path(), "kanban-board", &off);
+    assert_eq!(as_written(dir.path(), &kept), Some(off.clone()));
+
+    for half in ["", "{\"id\": \"kanban-bo"] {
+        std::fs::write(&at, half).unwrap();
+        assert_eq!(as_written(dir.path(), &kept), Some(kept.clone()));
+    }
+
+    off.id = "another-board".to_owned();
+    write_record(dir.path(), "kanban-board", &off);
+    assert_eq!(as_written(dir.path(), &kept), Some(kept.clone()));
+
+    std::fs::remove_file(&at).unwrap();
+    assert_eq!(as_written(dir.path(), &kept), None);
+}
+
 fn install_as(cache: &Path, id: &str, provenance: Provenance) {
     let files = files_of(id);
     write_package(cache, id, &files);
     let mut record = record_for(id, &files);
     record.provenance = provenance;
     write_record(cache, id, &record);
+}
+
+fn ids_of(all: Vec<(Installed, Opened)>) -> Vec<String> {
+    all.into_iter().map(|(record, _)| record.id).collect()
 }
 
 #[test]
@@ -417,12 +481,12 @@ fn with_community_off_only_the_official_plugins_are_let_open() {
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     let all = listed(tmp.path());
     assert_eq!(all.len(), 3);
-    let off: Vec<String> = let_open(listed(tmp.path()), false)
+    let off: Vec<String> = let_open(listed(tmp.path()), false, &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
     assert_eq!(off, vec!["agentes".to_owned()]);
-    let on: Vec<String> = let_open(all, true)
+    let on: Vec<String> = let_open(all, true, &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
@@ -434,4 +498,41 @@ fn with_community_off_only_the_official_plugins_are_let_open() {
             "listed-board".to_owned()
         ]
     );
+}
+
+fn paused_settled(id: &str) -> Settled {
+    let record = record_for(id, &files_of(id));
+    Settled::Paused(tisty_plugin::update::Paused {
+        record,
+        asks: vec![grant("tasks.read")],
+    })
+}
+
+#[test]
+fn only_the_officials_settled_as_paused_are_given_as_paused() {
+    let settled = vec![
+        ("one", Ok(paused_settled("one"))),
+        (
+            "two",
+            Ok(Settled::Refused(tisty_plugin::Refusal::ReservedId(
+                "two".to_owned(),
+            ))),
+        ),
+        ("three", Ok(Settled::Current)),
+        ("four", Err("unreadable".to_owned())),
+        ("five", Ok(paused_settled("five"))),
+    ];
+
+    assert_eq!(paused_of(&settled), ["one", "five"]);
+}
+
+#[test]
+fn a_paused_official_is_left_out_and_the_rest_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "cerebro", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+
+    let kept = let_open(listed(tmp.path()), true, &["cerebro"]);
+
+    assert_eq!(ids_of(kept), ["kanban-board"]);
 }

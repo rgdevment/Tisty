@@ -9,6 +9,8 @@ use super::{
 };
 
 struct Shelf {
+    _room: tempfile::TempDir,
+    paths: tisty_core::Paths,
     state: State,
     root: FolderId,
     claude: FolderId,
@@ -42,10 +44,26 @@ fn shelf() -> Shelf {
     let rule = kept("ab12cd34-0001", Some(claude), None);
     let under = kept("ab12cd34-0002", None, Some(rule.id));
     let mine = kept("ab12cd34-0003", Some(notes), None);
-    for one in [rule, under, mine] {
+    let common = kept("ab12cd34-0004", Some(claude), None);
+    let hung = kept("ab12cd34-0005", None, Some(common.id));
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    std::fs::create_dir_all(paths.docs()).unwrap();
+    for (one, body) in [
+        (&rule, "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n"),
+        (&under, "# A page of the rule\n"),
+        (&mine, "# Mine\n"),
+        (&common, "# A common one\n"),
+        (&hung, "# Under the common one\n"),
+    ] {
+        std::fs::write(paths.docs().join(format!("{}.md", one.file)), body).unwrap();
+    }
+    for one in [rule, under, mine, common, hung] {
         state.docs.insert(one.id, one);
     }
     Shelf {
+        _room: room,
+        paths,
         state,
         root,
         claude,
@@ -102,7 +120,8 @@ fn a_document_is_meant_by_its_id_however_it_is_wrapped() {
 fn only_the_exact_name_of_a_document_in_agents_may_become_a_proposal() {
     let shelf = shelf();
     let found = |said: &str| {
-        kept_in_agents(&shelf.state, said).map(|(one, exactly)| (one.file.clone(), exactly))
+        kept_in_agents(&shelf.paths, &shelf.state, said)
+            .map(|(one, exactly)| (one.file.clone(), exactly))
     };
     assert_eq!(found("ab12cd34-0001"), Some(("ab12cd34-0001".into(), true)));
     assert_eq!(
@@ -122,10 +141,28 @@ fn only_the_exact_name_of_a_document_in_agents_may_become_a_proposal() {
 fn a_tool_that_found_a_document_in_agents_still_writes_nothing_there() {
     let shelf = shelf();
     for file in ["ab12cd34-0001", "ab12cd34-0002"] {
-        let refused = left_out(&shelf.state, &named(&shelf, file));
+        let refused = left_out(&shelf.paths, &shelf.state, &named(&shelf, file));
         assert!(matches!(refused, Err(super::Refused::Tool(_))), "{file}");
     }
-    assert!(left_out(&shelf.state, &named(&shelf, "ab12cd34-0003")).is_ok());
+    assert!(left_out(&shelf.paths, &shelf.state, &named(&shelf, "ab12cd34-0003")).is_ok());
+}
+
+#[test]
+fn a_document_in_agents_without_the_agent_key_is_left_open_like_any_other() {
+    let shelf = shelf();
+    let found = |said: &str| kept_in_agents(&shelf.paths, &shelf.state, said).is_some();
+    assert!(found("ab12cd34-0001") && found("ab12cd34-0002"));
+    assert!(!found("ab12cd34-0004"), "no proposal is taken for it");
+    assert!(!found("ab12cd34-0005"));
+    for file in ["ab12cd34-0004", "ab12cd34-0005"] {
+        let open = left_out(&shelf.paths, &shelf.state, &named(&shelf, file));
+        assert!(open.is_ok(), "{file}");
+    }
+    // A body that cannot be read counts as an assistant's.
+    std::fs::remove_file(shelf.paths.docs().join("ab12cd34-0004.md")).unwrap();
+    assert!(found("ab12cd34-0004"));
+    let shut = left_out(&shelf.paths, &shelf.state, &named(&shelf, "ab12cd34-0004"));
+    assert!(matches!(shut, Err(super::Refused::Tool(_))));
 }
 
 #[test]
@@ -368,4 +405,20 @@ fn a_tool_past_the_door_still_leaves_an_agents_document_alone() {
         before
     );
     assert_eq!(ops(&home.paths), at_first, "a tool wrote past the door");
+}
+
+#[test]
+fn a_common_document_holding_an_assistants_page_is_kept_with_it() {
+    let shelf = shelf();
+    let common = named(&shelf, "ab12cd34-0004");
+    assert!(left_out(&shelf.paths, &shelf.state, &common).is_ok());
+
+    std::fs::write(
+        shelf.paths.docs().join("ab12cd34-0005.md"),
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Hung\n",
+    )
+    .unwrap();
+
+    let kept = left_out(&shelf.paths, &shelf.state, &common);
+    assert!(matches!(kept, Err(super::Refused::Tool(_))));
 }

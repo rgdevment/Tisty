@@ -43,6 +43,15 @@ export interface Card {
   warnedAll: Warning | null;
   warnedRequired: Warning | null;
   linked: string[];
+  documents: DocumentType[];
+}
+
+/** A type of document the plugin declares, and what it holds agents to in documents with its mark. */
+export interface DocumentType {
+  kind: string;
+  madeBy: "person" | "agents" | "plugin";
+  agents: "write" | "add" | "nothing";
+  attach: boolean;
 }
 
 export interface Refused {
@@ -97,6 +106,22 @@ export const pluginInstall = (
 export const pluginsListed = (): Promise<Listed> => invoke("plugins_listed");
 
 export const pluginRemove = (id: string): Promise<void> => invoke("plugin_remove", { id });
+
+/** A plugin closed because its new version needs permissions the person never approved. */
+export interface PausedUpdate {
+  id: string;
+  version: string;
+  print: string;
+  asks: Asked[];
+}
+
+export const pluginsPaused = (): Promise<PausedUpdate[]> => invoke("plugins_paused");
+
+export const pluginUpdateApprove = (
+  id: string,
+  print: string,
+  within: Record<string, string>,
+): Promise<void> => invoke("plugin_update_approve", { id, print, within });
 
 export const pluginGrant = (
   id: string,

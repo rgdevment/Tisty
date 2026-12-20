@@ -21,6 +21,37 @@ pub fn in_days(days: i64) -> String {
     here().checked_add(span).unwrap().date().to_string()
 }
 
+// A document's id is drawn at random, as eight letters or digits and four digits: one can hold a word
+// that no answer may tell, so a check for told words looks at the answer with each id put out of the way.
+pub fn without_ids(said: &str) -> String {
+    let chars: Vec<char> = said.chars().collect();
+    let word = |c: char| c.is_ascii_alphanumeric();
+    let id_at = |at: usize| {
+        let Some(id) = chars.get(at..at + 13) else {
+            return false;
+        };
+        (at == 0 || !word(chars[at - 1]))
+            && chars.get(at + 13).is_none_or(|&after| !word(after))
+            && id[..8]
+                .iter()
+                .all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && id[8] == '-'
+            && id[9..].iter().all(char::is_ascii_digit)
+    };
+    let mut kept = String::with_capacity(said.len());
+    let mut at = 0;
+    while at < chars.len() {
+        if id_at(at) {
+            kept.push_str("<id>");
+            at += 13;
+        } else {
+            kept.push(chars[at]);
+            at += 1;
+        }
+    }
+    kept
+}
+
 const PHONE: &str = "dev_phone001";
 
 pub fn task(said: &str) -> TaskId {
