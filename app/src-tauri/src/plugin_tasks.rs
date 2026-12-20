@@ -21,12 +21,19 @@ pub struct Planned {
     pub ops: Vec<Op>,
 }
 
+// What the MCP turns away too: the log is printed in terminals, and a control character would drive one.
+fn plain(said: &str) -> bool {
+    !said
+        .chars()
+        .any(|c| c.is_control() && c != '\n' && c != '\t')
+}
+
 fn text<'a>(args: &'a Value, key: &str, longest: usize) -> Result<Option<&'a str>, Refused> {
     match args.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(said)) => {
             let said = said.trim();
-            if said.is_empty() || said.chars().count() > longest {
+            if said.is_empty() || said.chars().count() > longest || !plain(said) {
                 return Err(Refused::Invalid);
             }
             Ok(Some(said))
@@ -41,7 +48,9 @@ fn many(args: &Value, key: &str) -> Result<Vec<String>, Refused> {
         Some(Value::Array(all)) if all.len() <= MOST_STEPS => all
             .iter()
             .map(|one| match one.as_str().map(str::trim) {
-                Some(said) if !said.is_empty() && said.chars().count() <= LONGEST_STEP => {
+                Some(said)
+                    if !said.is_empty() && said.chars().count() <= LONGEST_STEP && plain(said) =>
+                {
                     Ok(said.to_owned())
                 }
                 _ => Err(Refused::Invalid),
@@ -223,6 +232,18 @@ pub fn only_notes_on_the_persons(state: &State, op: &Op) -> bool {
     }
 }
 
+// Said done, a task waits for the person's answer as it was said: as over the MCP, only a note or a day still goes in.
+pub fn waits_as_said(state: &State, op: &Op) -> bool {
+    match op.about_whom().and_then(|id| state.tasks.get(&id)) {
+        Some(task) if task.resolved.is_some() => match op {
+            Op::TaskLog { .. } => true,
+            Op::TaskUpdate { d, .. } => d.title.is_none(),
+            _ => false,
+        },
+        _ => true,
+    }
+}
+
 pub fn planned(
     state: &State,
     record: &Installed,
@@ -245,11 +266,11 @@ pub fn planned(
         return Err(Refused::Invalid);
     }
     // The same door the MCP is held to decides, so a plugin never has more than an assistant.
-    if !planned
-        .ops
-        .iter()
-        .all(|op| state.door_lets(agent, op) && only_notes_on_the_persons(state, op))
-    {
+    if !planned.ops.iter().all(|op| {
+        state.door_lets(agent, op)
+            && only_notes_on_the_persons(state, op)
+            && waits_as_said(state, op)
+    }) {
         return Err(Refused::Denied);
     }
     Ok(planned)

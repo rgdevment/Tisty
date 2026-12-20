@@ -799,3 +799,74 @@ fn a_tick_on_the_persons_task_never_reaches_the_store() {
     let (_, after) = replayed(&paths);
     assert_eq!(after.len(), events.len());
 }
+
+#[test]
+fn a_task_already_said_done_takes_a_note_or_a_day_and_nothing_else() {
+    let mut state = seated();
+    let task = made_by_the_plugin(&mut state, json!({"title": "ship it", "steps": ["pack"]}));
+    let step = state.tasks[&task].steps[0].id;
+    put(
+        &mut state,
+        &agent(),
+        Op::TaskResolve {
+            id: task,
+            d: tisty_core::event::Resolve::new(Ulid::generate()).as_word(true),
+        },
+    );
+    assert!(state.tasks[&task].resolved.is_some());
+    let id = task.to_string();
+
+    for (method, args) in [
+        (Method::TasksSteps, json!({"id": id, "add": ["one more"]})),
+        (
+            Method::TasksSteps,
+            json!({"id": id, "tick": [step.to_string()]}),
+        ),
+        (Method::TasksUpdate, json!({"id": id, "title": "other"})),
+        (
+            Method::TasksUpdate,
+            json!({"id": id, "title": "other", "day": "2027-02-01"}),
+        ),
+    ] {
+        assert_eq!(
+            refused(&state, &writer(), method, args.clone()),
+            Some(Refused::Denied),
+            "{args}"
+        );
+    }
+    for (method, args) in [
+        (Method::TasksNote, json!({"id": id, "body": "seen"})),
+        (Method::TasksUpdate, json!({"id": id, "day": "2027-02-01"})),
+    ] {
+        assert_eq!(
+            refused(&state, &writer(), method, args.clone()),
+            None,
+            "{args}"
+        );
+    }
+}
+
+#[test]
+fn control_characters_are_invalid_everywhere_and_a_new_line_or_tab_is_not() {
+    let mut state = seated();
+    let task = made_by_the_plugin(&mut state, json!({"title": "plain"}));
+    let id = task.to_string();
+
+    for said in ["a\u{1b}[2Jb", "a\u{0}b", "a\rb", "a\u{9b}b"] {
+        for (method, args) in [
+            (Method::TasksCreate, json!({"title": said})),
+            (Method::TasksCreate, json!({"title": "x", "steps": [said]})),
+            (Method::TasksUpdate, json!({"id": id, "title": said})),
+            (Method::TasksSteps, json!({"id": id, "add": [said]})),
+            (Method::TasksNote, json!({"id": id, "body": said})),
+        ] {
+            assert_eq!(
+                refused(&state, &writer(), method, args.clone()),
+                Some(Refused::Invalid),
+                "{args}"
+            );
+        }
+    }
+    let body = json!({"id": id, "body": "one\n\ttwo"});
+    assert_eq!(refused(&state, &writer(), Method::TasksNote, body), None);
+}

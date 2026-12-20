@@ -610,6 +610,19 @@ pub fn call_now(
     call_until(session, record, method, args, &|| ticket.stopped())
 }
 
+// Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
+fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
+    let (stale, paths, writes) = {
+        let session = held(session);
+        (session.stale(), session.paths.clone(), session.writes())
+    };
+    if stale {
+        let fresh = crate::session::projected(&paths, writes).map_err(|_| Refused::Failed)?;
+        held(session).adopt(fresh);
+    }
+    Ok(())
+}
+
 // The session lock is held only to take the state's snapshot; the snapshot is dropped before any file or index is read.
 pub fn call_until(
     session: &Mutex<Session>,
@@ -618,12 +631,16 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    let writes = method.permission() == crate::plugin_tasks::PERMISSION;
+    if writes {
+        caught_up(session)?;
+    }
     let (state, paths, agent) = {
         let session = held(session);
         let agent = session.seated_agent().cloned();
         (Arc::clone(&session.state), session.paths.clone(), agent)
     };
-    if method.permission() == crate::plugin_tasks::PERMISSION {
+    if writes {
         let planned = crate::plugin_tasks::planned(&state, record, agent.as_ref(), method, args);
         drop(state);
         let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
@@ -631,7 +648,8 @@ pub fn call_until(
             return Err(Refused::Cancelled);
         }
         let said = crate::plugin_tasks::written(&paths, &agent, record, planned)?;
-        let _ = held(session).reload();
+        // It is written already: a look back that failed is the window's next one to make, never a refusal.
+        let _ = caught_up(session);
         return Ok(said);
     }
     let planned = plan_until(&state, record, method, args, stopped);
