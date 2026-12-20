@@ -8,6 +8,7 @@ use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_core::model::{DocId, Kept};
 use tisty_core::{Paths, State};
+use tisty_markdown::front;
 use tisty_plugin::record::Installed;
 
 use super::{Refused, doc_reached, doc_writable};
@@ -102,7 +103,7 @@ impl<'a> Words<'a> {
         let text = std::str::from_utf8(file).map_err(|_| Refused::Unfit)?;
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let will = ended_as(&was, docs::settled(&text.replace("\r\n", "\n")));
-        if will.trim().is_empty() || agents::claimed(&will) {
+        if will.trim().is_empty() || agents::claimed(&will) || !class_kept(&was, &will) {
             return Err(Refused::Unfit);
         }
         Ok((was.into_bytes(), will.into_bytes()))
@@ -116,6 +117,9 @@ impl<'a> Words<'a> {
         let read = docs::read(&now.paths.docs(), file).map_err(|_| Refused::Missing)?;
         if read.as_bytes() != was {
             return Err(Refused::Changed);
+        }
+        if !class_kept(&read, body) {
+            return Err(Refused::Unfit);
         }
         if writable(&now.state, file).is_err() {
             return Err(Refused::Changed);
@@ -162,4 +166,21 @@ impl<'a> Words<'a> {
         let ledger = Ledger::open(paths.data(), &here);
         targets(&homes, &gated_on((state, paths, &me), &ledger), &ledger)
     }
+}
+
+// The lines that say what a document is, and so who reaches it, change only by the person's own hand: the diary's,
+// the Ideas sheet's, a plugin's type and the ideas it holds. A take that would put or take away one is refused whole.
+fn class_kept(was: &str, will: &str) -> bool {
+    let marks = |body: &str| {
+        let mut kinds: Vec<String> = front::fields(body)
+            .into_iter()
+            .filter(|one| one.key.eq_ignore_ascii_case(tisty_plugin::documents::FIELD))
+            .flat_map(|one| one.values)
+            .map(|kind| kind.to_ascii_lowercase())
+            .collect();
+        kinds.sort();
+        let ideas = tisty_core::api::links::brainstorm::ideas(body) > 0;
+        (front::diary(body), front::brainstorm(body), ideas, kinds)
+    };
+    marks(was) == marks(will)
 }
