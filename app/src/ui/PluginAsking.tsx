@@ -49,6 +49,8 @@ const WRITE_TITLE = {
   makes: "pluginWriteMakesTitle",
   changes: "pluginWriteChangesTitle",
   removes: "pluginWriteRemovesTitle",
+  takes: "pluginWriteTakesTitle",
+  restores: "pluginWriteRestoresTitle",
   adopts: "pluginWriteAdoptsTitle",
 } as const;
 
@@ -56,6 +58,8 @@ const WRITE_YES = {
   makes: "pluginWriteYes",
   changes: "pluginWriteYes",
   removes: "pluginWriteYesRemoves",
+  takes: "pluginWriteYesTakes",
+  restores: "pluginWriteYesRestores",
   adopts: "pluginWriteYesAdopts",
 } as const;
 
@@ -69,7 +73,7 @@ function Changes({ asked }: { asked: WriteAsked }) {
     <>
       <p className="mt-3 text-[12.5px] text-soft">
         {fill("pluginWriteCount", String(moved))}
-        {asked.endings && ` ${t("pluginWriteEndingsToo")}`}
+        {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
       </p>
       <ComparedLines
         lines={asked.lines}
@@ -78,7 +82,9 @@ function Changes({ asked }: { asked: WriteAsked }) {
         tall
         jumps
       />
-      <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteKept")}</p>
+      <p className="mt-2 text-[11.5px] text-faint">
+        {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
+      </p>
     </>
   );
 }
@@ -86,6 +92,7 @@ function Changes({ asked }: { asked: WriteAsked }) {
 function Write({ asked, question }: Asking<WriteAsked>) {
   const first = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
+  const takes = asked.does === "takes";
   return (
     <Modal
       title={fill(WRITE_TITLE[asked.does], asked.plugin)}
@@ -96,8 +103,10 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>
-      {asked.title && (
-        <p className="mt-1 text-[12.5px] text-soft">{fill("pluginWriteFrom", asked.title)}</p>
+      {(asked.title || takes) && (
+        <p className="mt-1 text-[12.5px] text-soft">
+          {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title || t("untitledDoc"))}
+        </p>
       )}
       <Changes asked={asked} />
       <Trouble said={trouble} />

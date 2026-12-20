@@ -471,6 +471,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedStatus,
         Method::LinkedAsk,
         Method::LinkedPropose,
+        Method::LinkedResolve,
     ];
     for method in all {
         let names: Vec<&str> = METHODS

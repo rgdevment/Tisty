@@ -1283,7 +1283,10 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   look, nothing is touched. Tisty keeps a copy of what it replaces in
   `private/addon-linked/`, at most twenty of each file, and refuses a document
   with a secret inside. Taking the plugin away leaves the files and their
-  copies.
+  copies. With `linked.resolve`, and through the same dialog, it may propose
+  that a document it may write take what one of those files says now, or that
+  one of the copies go back over the file. The text the document had stays in
+  its history. A locked document, or one of Agents, is never changed this way.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
