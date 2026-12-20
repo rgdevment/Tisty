@@ -254,7 +254,7 @@ describe("a plugin proposes a file outside Tisty", () => {
   it("refuses a proposal while the plugin has a question open, and the other way round", async () => {
     render(<PluginAsking />);
     const asking = () => asksTargets(plugin(), () => true)[ASK_METHOD];
-    call.mockResolvedValueOnce([{ pattern: "{home}/a", at: "C:/a", approved: false }]);
+    call.mockResolvedValueOnce([{ pattern: "{home}/a", at: "C:/a", approved: false, inside: [] }]);
     const targets = asking().run({});
     await screen.findByRole("dialog");
     await expect(propose()).rejects.toMatchObject({ code: "busy" });
@@ -275,13 +275,12 @@ describe("a plugin proposes a file outside Tisty", () => {
     call.mockResolvedValue(looked());
     yes.mockRejectedValueOnce({ code: "changed" });
     const answered = propose();
-    const ended = answered.catch((problem: unknown) => problem);
     await answer("pluginWriteYes");
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoChanged"));
     expect(screen.getByRole("dialog")).toBeTruthy();
     await userEvent.click(button("pluginWriteNo"));
-    expect(await ended).toMatchObject({ code: "failed" });
+    await expect(answered).resolves.toEqual({ answer: "declined" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

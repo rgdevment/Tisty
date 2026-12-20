@@ -45,11 +45,13 @@ export interface LinkedProposed {
 
 export interface LinkedMethods {
   // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
-  // Only while the plugin is in view or one of its commands runs; a no stands until Tisty opens again.
+  // Only right after they pressed something while its view is open, or while one of its commands runs, and
+  // "denied" otherwise. A no stands until Tisty opens again.
   "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
   // Asks the person to write a document's words into that file, or to take away a file the plugin wrote. Tisty
   // works out the bytes and shows what changes; the plugin learns only how it ended. Refused as "unfit" when
-  // the document may not go there, and as "changed" when the file moved meanwhile.
+  // the document may not go there, and as "changed" when the file moved meanwhile. It asks under the same
+  // conditions as "linked.ask", and after three noes in a row it stops asking until Tisty opens again.
   "linked.propose": {
     args: { path: string; doc: string } | { path: string; remove: true };
     value: LinkedProposed;

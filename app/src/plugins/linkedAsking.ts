@@ -1,7 +1,7 @@
 import type { OpenPlugin } from "tisty-api";
-import { pluginLinkedApprove } from "../api/plugins";
-import { askPerson, oneAtATime, type Target } from "./asking";
-import { BridgeRefusal, type Methods } from "./bridge";
+import { pluginLinkedApprove, pluginLinkedWithdraw } from "../api/plugins";
+import { askPerson, oneAtATime, reached, type Target } from "./asking";
+import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import { called } from "./methods";
 
 export const ASK_METHOD = "linked.ask";
@@ -22,6 +22,12 @@ export const forgetDeclined = () => {
   unmarked.clear();
 };
 
+// Taken back by the person, it is not asked for again until Tisty opens: the plugin does not undo what they did.
+export async function withdraws(plugin: string, pattern: string): Promise<void> {
+  await pluginLinkedWithdraw(plugin, pattern);
+  unmarked.add(keyOf(plugin, pattern));
+}
+
 const wide = (pattern: string) => pattern.includes("*");
 
 // Whole folders first: what reaches the most is never left below the fold.
@@ -33,6 +39,7 @@ async function askedOnce(
   allowed: () => boolean,
   args: unknown,
   signal?: AbortSignal,
+  waiting: Waiting = (asked) => asked,
 ) {
   const resolved = (await called(plugin.id, ASK_METHOD, args, signal)) as Resolved[];
   const had = resolved.filter((one) => one.approved).map((one) => one.pattern);
@@ -41,27 +48,32 @@ async function askedOnce(
   );
   if (targets.length === 0 || refusing.has(plugin.id)) return { approved: had };
   if (!allowed()) throw new BridgeRefusal("denied");
-  const marked = await askPerson(
-    {
-      kind: "targets",
-      plugin: plugin.name,
-      granted: plugin.granted,
-      targets: [...targets].sort(widestFirst),
-    },
-    (marked) => pluginLinkedApprove(plugin.id, marked),
-    signal,
+  const marked = await waiting(
+    askPerson(
+      {
+        kind: "targets",
+        plugin: plugin.name,
+        granted: plugin.granted,
+        targets: [...targets].sort(widestFirst),
+      },
+      (marked) => pluginLinkedApprove(plugin.id, marked),
+      signal,
+    ),
   );
-  if (marked) {
-    for (const { pattern } of targets)
-      if (!marked.includes(pattern)) unmarked.add(keyOf(plugin.id, pattern));
-  } else if (!signal?.aborted) refusing.add(plugin.id);
-  return { approved: [...had, ...(marked ?? [])].sort() };
+  if (!marked) {
+    if (!signal?.aborted) refusing.add(plugin.id);
+    return { approved: had };
+  }
+  const given = targets.filter((one) => reached(one, marked)).map((one) => one.pattern);
+  for (const { pattern } of targets)
+    if (!given.includes(pattern)) unmarked.add(keyOf(plugin.id, pattern));
+  return { approved: [...had, ...given].sort() };
 }
 
 // The plugin learns which names it may use, never where they are: the place is shown to the person alone.
 export function asksTargets(plugin: OpenPlugin, allowed: () => boolean): Methods {
-  const run = (args: unknown, signal?: AbortSignal) =>
-    oneAtATime(plugin.id, () => askedOnce(plugin, allowed, args, signal));
+  const run = (args: unknown, signal?: AbortSignal, waiting?: Waiting) =>
+    oneAtATime(plugin.id, () => askedOnce(plugin, allowed, args, signal, waiting));
   const permission = LINKED.find((one) => plugin.granted.includes(one)) ?? LINKED[0];
   return { [ASK_METHOD]: { permission, patient: true, run } };
 }

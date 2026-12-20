@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { justActed } from "./asking";
 import { mountPlugin } from "./frame";
 import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
@@ -36,8 +37,8 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
         methods: {
           ...reads(owner.id),
           ...opens(owner.id, () => here),
-          ...asksTargets(owner, () => here),
-          ...proposes(owner, () => here),
+          ...asksTargets(owner, () => here && justActed()),
+          ...proposes(owner, () => here && justActed()),
         },
         grants: grantsOf(owner),
       },

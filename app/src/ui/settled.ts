@@ -12,7 +12,8 @@ export function useSettled(): boolean {
     const stop = () => clearTimeout(timer);
     const start = () => {
       stop();
-      if (!document.hidden) timer = setTimeout(() => setSettled(true), SETTLES_MS);
+      if (!document.hidden && document.hasFocus())
+        timer = setTimeout(() => setSettled(true), SETTLES_MS);
     };
     start();
     window.addEventListener("focus", start);

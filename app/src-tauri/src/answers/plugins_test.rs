@@ -893,3 +893,17 @@ fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
     .unwrap_err();
     assert_eq!(refusal.code, "gone");
 }
+
+#[test]
+fn a_pattern_the_person_takes_back_leaves_the_record_at_once() {
+    let (cache, file) = linked_cache();
+    let both = named(&["{home}/.claude/CLAUDE.md", "{home}/.claude/skills/**"]);
+    approved_linked(cache.path(), ID, &both).unwrap();
+
+    let returned = withdrawn_linked(cache.path(), ID, "{home}/.claude/CLAUDE.md").unwrap();
+    assert_eq!(returned.linked, named(&["{home}/.claude/skills/**"]));
+    assert_eq!(approved_in(&file), returned.linked);
+
+    let refusal = withdrawn_linked(cache.path(), ID, "{home}/.claude/CLAUDE.md").unwrap_err();
+    assert_eq!(refusal.code, "notOffered");
+}

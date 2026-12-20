@@ -1,5 +1,6 @@
 use serde::Serialize;
 use serde_json::Value;
+use tisty_plugin::record::Installed;
 use tisty_plugin::targets::{self, Bases, MOST};
 
 use super::Refused;
@@ -9,6 +10,15 @@ pub struct Target {
     pub pattern: String,
     pub at: String,
     pub approved: bool,
+    /// The other patterns asked with it whose yes reaches this one too.
+    pub inside: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Approval {
+    pub pattern: String,
+    /// None when this computer has no such place now.
+    pub at: Option<String>,
 }
 
 pub fn patterns(args: &Value) -> Result<Option<Vec<String>>, Refused> {
@@ -34,18 +44,35 @@ pub fn targets(
     if asked.is_some_and(|asked| asked.iter().any(|one| !named.contains(one))) {
         return Err(Refused::Invalid);
     }
+    let wanted = |one: &&String| asked.is_none_or(|asked| asked.contains(one));
+    let covers = |one: &String, other: &String| targets::covers(one, other, bases.case);
     Ok(named
         .iter()
-        .filter(|one| asked.is_none_or(|asked| asked.contains(one)))
+        .filter(wanted)
         .filter_map(|pattern| {
             let at = targets::shown(pattern, bases)?;
             Some(Target {
                 pattern: pattern.clone(),
                 at: at.to_string_lossy().into_owned(),
-                approved: approved.contains(pattern),
+                approved: approved.iter().any(|one| covers(one, pattern)),
+                inside: named
+                    .iter()
+                    .filter(wanted)
+                    .filter(|one| *one != pattern && covers(one, pattern))
+                    .cloned()
+                    .collect(),
             })
         })
         .collect())
+}
+
+/// Where each approved pattern is on this computer, for the person to see and take back.
+pub fn approved(record: &Installed, bases: &Bases<'_>) -> Vec<Approval> {
+    let place = |pattern: &String| Approval {
+        pattern: pattern.clone(),
+        at: targets::shown(pattern, bases).map(|at| at.to_string_lossy().into_owned()),
+    };
+    record.linked.iter().map(place).collect()
 }
 
 #[cfg(test)]

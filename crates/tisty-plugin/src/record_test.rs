@@ -230,3 +230,17 @@ fn a_record_with_no_linked_approved_is_saved_without_the_key() {
 
     assert!(serde_json::to_string(&one).unwrap().contains("linked"));
 }
+
+#[test]
+fn a_pattern_taken_back_is_gone_and_one_never_approved_is_refused() {
+    let named = texts(&["a/**", "b/**"]);
+    let mut one = record("kanban-board", "1.0.0", Provenance::Reviewed);
+    one.approve_linked(&named, &named).unwrap();
+
+    one.withdraw_linked("a/**").unwrap();
+    assert_eq!(one.linked, texts(&["b/**"]));
+
+    let refused = one.withdraw_linked("a/**");
+    assert_eq!(refused, Err(Refusal::NotOffered("a/**".to_owned())));
+    assert_eq!(one.linked, texts(&["b/**"]));
+}

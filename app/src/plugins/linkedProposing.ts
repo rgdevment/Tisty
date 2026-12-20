@@ -1,7 +1,7 @@
 import type { LinkedProposed, OpenPlugin } from "tisty-api";
 import { pluginLinkedYes } from "../api/plugins";
 import { askPerson, oneAtATime, type WriteAsked } from "./asking";
-import { BridgeRefusal, type Methods } from "./bridge";
+import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import { called } from "./methods";
 
 export const PROPOSE_METHOD = "linked.propose";
@@ -23,7 +23,11 @@ export const forgetNoes = () => {
 
 // Rust hands the change to the window alone: the plugin learns how it ended, never what the file held.
 export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
-  const proposed = async (args: unknown, signal?: AbortSignal): Promise<LinkedProposed> => {
+  const proposed = async (
+    args: unknown,
+    signal?: AbortSignal,
+    waiting: Waiting = (asked) => asked,
+  ): Promise<LinkedProposed> => {
     if (!allowed()) throw new BridgeRefusal("denied");
     const said = noes.get(plugin.id) ?? 0;
     if (said >= NOES_IN_A_ROW) return { answer: "declined" };
@@ -32,10 +36,12 @@ export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
     const { ticket, print, ...shown } = looked;
     const change = `${plugin.id} ${print}`;
     if (declined.has(change)) return { answer: "declined" };
-    const yes = await askPerson(
-      { ...shown, kind: "write", plugin: plugin.name },
-      () => pluginLinkedYes(plugin.id, ticket),
-      signal,
+    const yes = await waiting(
+      askPerson(
+        { ...shown, kind: "write", plugin: plugin.name },
+        () => pluginLinkedYes(plugin.id, ticket),
+        signal,
+      ),
     );
     if (yes) {
       noes.delete(plugin.id);
@@ -51,7 +57,7 @@ export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
     [PROPOSE_METHOD]: {
       permission: "linked.write",
       patient: true,
-      run: (args, signal) => oneAtATime(plugin.id, () => proposed(args, signal)),
+      run: (args, signal, waiting) => oneAtATime(plugin.id, () => proposed(args, signal, waiting)),
     },
   };
 }

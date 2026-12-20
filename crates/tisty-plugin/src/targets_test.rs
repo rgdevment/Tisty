@@ -984,3 +984,29 @@ fn a_malformed_pattern_is_shown_nowhere() {
     assert_eq!(shown_with("{home}/**", &[], &[]), None);
     assert_eq!(shown_with("{home}/.claude/settings.json", &[], &[]), None);
 }
+
+#[test]
+fn a_pattern_covers_what_every_file_of_the_other_would_also_fit() {
+    for (one, other, covered) in [
+        ("{home}/.a/z/**", "{home}/.a/z/b/c.md", true),
+        ("{home}/.a/z/**", "{home}/.a/z/b/*", true),
+        ("{home}/.a/z/**", "{home}/.a/z/b/**", true),
+        ("{home}/.a/z/**", "{home}/.a/z/**", true),
+        ("{home}/.a/z/*", "{home}/.a/z/b.md", true),
+        ("{home}/.a/z/*", "{home}/.a/z/b/c.md", false),
+        ("{home}/.a/z/*", "{home}/.a/z/**", false),
+        ("{home}/.a/z/b.md", "{home}/.a/z/*", false),
+        ("{home}/.a/z/b/**", "{home}/.a/z/c/d.md", false),
+        ("{home}/.codex/z/**", "{env:CODEX_HOME}/z/b.md", false),
+    ] {
+        assert_eq!(covers(one, other, Case::Kept), covered, "{one} {other}");
+    }
+}
+
+#[test]
+fn a_pattern_covers_another_spelling_only_where_names_fold() {
+    let (one, other) = ("{home}/.a/z/Skills/**", "{home}/.a/z/skills/b.md");
+
+    assert!(covers(one, other, Case::Folded));
+    assert!(!covers(one, other, Case::Kept));
+}

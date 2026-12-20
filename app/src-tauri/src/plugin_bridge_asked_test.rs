@@ -43,6 +43,7 @@ fn target(pattern: &str, at: &Path, approved: bool) -> Target {
         pattern: pattern.to_owned(),
         at: at.to_string_lossy().into_owned(),
         approved,
+        inside: Vec::new(),
     }
 }
 
@@ -191,4 +192,29 @@ fn asking_for_an_empty_list_tells_an_empty_list() {
     let got = told(&[SKILLS, NOTES], &[SKILLS], Some(&[]), &[]).unwrap();
 
     assert!(got.is_empty());
+}
+
+const ONE: &str = "{home}/.claude/skills/one/SKILL.md";
+
+#[test]
+fn a_file_inside_a_folder_asked_with_it_says_so() {
+    let told = told(&[SKILLS, ONE, NOTES], &[], None, &[]).unwrap();
+
+    let inside: Vec<_> = told.iter().map(|one| one.inside.clone()).collect();
+    assert_eq!(inside, [vec![], said(&[SKILLS]), vec![]]);
+}
+
+#[test]
+fn a_folder_that_is_not_asked_for_now_is_not_named() {
+    let told = told(&[SKILLS, ONE], &[], Some(&[ONE]), &[]).unwrap();
+
+    assert!(told[0].inside.is_empty());
+}
+
+#[test]
+fn a_file_inside_an_approved_folder_is_already_approved() {
+    let told = told(&[SKILLS, ONE, NOTES], &[SKILLS], None, &[]).unwrap();
+
+    let approved: Vec<_> = told.iter().map(|one| one.approved).collect();
+    assert_eq!(approved, [true, true, false]);
 }

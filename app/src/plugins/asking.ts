@@ -6,7 +6,12 @@ import { BridgeRefusal } from "./bridge";
 export interface Target {
   readonly pattern: string;
   readonly at: string;
+  // Other patterns of the same question whose yes reaches this one too.
+  readonly inside: readonly string[];
 }
+
+export const reached = (one: Target, marked: { includes(pattern: string): boolean }) =>
+  marked.includes(one.pattern) || one.inside.some((wider) => marked.includes(wider));
 
 export interface TargetsAsked {
   readonly kind: "targets";
@@ -46,6 +51,10 @@ function put(next: Question | null) {
   for (const one of listeners) one();
 }
 
+// Whether the person pressed something in the window, a plugin's view included, a moment ago. The webview
+// tells it, so a view merely left open cannot bring up a question on its own.
+export const justActed = () => navigator.userActivation?.isActive ?? false;
+
 const covered = () => document.querySelector('[aria-modal="true"]') !== null;
 
 // Only the person answers, and to one question at a time: a second one, or one that would come up under or over
@@ -57,9 +66,8 @@ export function askPerson(
 ): Promise<Answer> {
   if (question || covered()) return Promise.reject(new BridgeRefusal("busy"));
   if (signal?.aborted) return Promise.resolve(null);
-  return new Promise((done, refuse) => {
+  return new Promise((done) => {
     let acting = false;
-    let broke = false;
     const shut = () => {
       if (question !== mine) return false;
       signal?.removeEventListener("abort", gone);
@@ -72,9 +80,7 @@ export function askPerson(
     const mine: Question = {
       asked,
       no() {
-        if (acting || !shut()) return;
-        if (broke) refuse(new BridgeRefusal("failed"));
-        else done(null);
+        if (!acting && shut()) done(null);
       },
       async yes(marked) {
         if (acting || question !== mine) return;
@@ -82,7 +88,6 @@ export function askPerson(
         try {
           await act(marked);
         } catch (problem) {
-          broke = true;
           acting = false;
           if (signal?.aborted) gone();
           throw problem;
