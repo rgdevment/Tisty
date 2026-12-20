@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::Refusal;
 use crate::api;
 use crate::contributes::{self, Contributes, SaidContributes};
+use crate::documents::{self, DocumentType, SaidDocument};
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
@@ -29,6 +30,8 @@ pub struct Manifest {
     pub linked: Vec<String>,
     pub theme: Option<Theme>,
     pub contributes: Contributes,
+    /// The types of document it declares, which give it no reach over them.
+    pub documents: Vec<DocumentType>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +69,8 @@ struct Said {
     theme: Option<SaidTheme>,
     #[serde(default)]
     contributes: Option<SaidContributes>,
+    #[serde(default)]
+    documents: Vec<SaidDocument>,
 }
 
 #[derive(Deserialize)]
@@ -119,6 +124,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
     let theme = said.theme.map(theme::read).transpose()?;
     let contributes =
         contributes::read(said.contributes.unwrap_or_default(), &said.id, &permissions)?;
+    let documents = documents::read(said.documents, &said.id)?;
     Ok(Manifest {
         id: said.id,
         name: said.name,
@@ -129,6 +135,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
         linked,
         theme,
         contributes,
+        documents,
     })
 }
 

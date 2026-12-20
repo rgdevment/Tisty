@@ -1,6 +1,9 @@
 use std::collections::BTreeMap;
 
-use tisty_plugin::manifest::Reach;
+use tisty_plugin::approved::DEEPEST;
+use tisty_plugin::archive::LIMITS;
+use tisty_plugin::manifest::{self, Reach};
+use tisty_plugin::package::Package;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
 

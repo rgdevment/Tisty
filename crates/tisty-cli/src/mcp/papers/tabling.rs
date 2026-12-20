@@ -45,7 +45,7 @@ pub(in crate::mcp) fn edit_table(paths: &Paths, args: &Value) -> Result<Value, R
     let next = grid::edits(&body, table.at.clone(), &edits).map_err(refused)?;
     super::writing::still_speaks(&body, &next)?;
     super::super::ideas::keeps_every_idea(&state, &which, &body, &next)?;
-    super::super::guards::body_kept(&body, &next)?;
+    super::super::guards::body_kept(paths, &body, &next)?;
     let print = attach::printed(body.as_bytes());
     let made = docs::rewrite(
         &paths.docs(),
