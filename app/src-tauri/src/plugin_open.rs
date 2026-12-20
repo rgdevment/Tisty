@@ -182,6 +182,16 @@ pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
         .collect()
 }
 
+// Nothing once its record is gone. One that does not read is being written right now, and whoever writes it renews it.
+fn as_written(cache: &Path, kept: &Installed) -> Option<Installed> {
+    let said = std::fs::read(cache.join(RECORDS).join(format!("{}.json", kept.id))).ok()?;
+    let now = serde_json::from_slice(&said).ok();
+    Some(
+        now.filter(|now: &Installed| now.id == kept.id)
+            .unwrap_or_else(|| kept.clone()),
+    )
+}
+
 #[tauri::command(async)]
 pub fn plugins_open(
     app: tauri::AppHandle,
@@ -201,7 +211,7 @@ pub fn plugins_open(
     }
     let all = listed(&cache);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
-    approved.catch_up(&records(&cache));
+    approved.catch_up(|kept| as_written(&cache, kept));
     live.keep(
         all.iter()
             .map(|(record, _)| (record.id.clone(), cache.join(PACKAGES).join(&record.id))),

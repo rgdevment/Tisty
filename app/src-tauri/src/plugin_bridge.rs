@@ -85,14 +85,15 @@ impl Approved {
             .is_some_and(|now| now.print == record.print && of(now) == of(record))
     }
 
-    // What changed in Settings while the packages were being read stands over what was read before.
-    pub fn catch_up(&self, now: &[Installed]) {
+    // What changed in Settings while the packages were being read stands over what was read before. Read with the lock
+    // held, so whoever writes a record after this one is read renews it after this too.
+    pub fn catch_up(&self, read: impl Fn(&Installed) -> Option<Installed>) {
         self.open
             .write()
             .unwrap_or_else(PoisonError::into_inner)
-            .retain(|id, kept| match now.iter().find(|one| one.id == *id) {
-                Some(one) if one.print == kept.print && one.standing(SERVED) == Standing::Ready => {
-                    *kept = one.clone();
+            .retain(|_, kept| match read(kept) {
+                Some(now) if now.print == kept.print && now.standing(SERVED) == Standing::Ready => {
+                    *kept = now;
                     true
                 }
                 _ => false,

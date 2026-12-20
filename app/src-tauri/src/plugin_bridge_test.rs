@@ -2156,12 +2156,11 @@ fn what_changed_while_the_plugins_were_read_stands_over_what_was_read_before() {
     let mut off = record.clone();
     off.granted.clear();
     swapped.print = "another".to_owned();
-    let mut never = record.clone();
-    never.id = "never-opened".to_owned();
-    approved.catch_up(&[off, swapped, never]);
+    let written = [off, swapped];
+    approved.catch_up(|kept| written.iter().find(|one| one.id == kept.id).cloned());
 
     assert!(approved.record(&record.id).unwrap().granted.is_empty());
-    for id in ["gone-board", "swapped-board", "never-opened"] {
+    for id in ["gone-board", "swapped-board"] {
         assert!(approved.record(id).is_none(), "{id}");
     }
 }
