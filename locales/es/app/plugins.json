@@ -122,7 +122,19 @@
   "pluginBlockRefuse": "Dejarlo como está",
   "pluginBlockAccept": "Aceptar el cambio",
   "pluginBlockWritten": "{{name}} cambió un bloque de «{{other}}». Lo tienes en el historial del documento.",
+  "pluginWrote_one": "{{name}} cambió una tarea",
+  "pluginWrote_other": "{{name}} cambió {{count}} tareas",
+  "pluginWroteWhy": "Lo que cambió queda en el historial de la tarea.",
+  "pluginWroteSee": "Ver",
   "pluginsAway": "Oficiales que quitaste",
   "pluginRestore": "Volver a instalar",
-  "pluginRestored": "{{name}} se volvió a instalar."
+  "pluginRestored": "{{name}} se volvió a instalar.",
+  "pluginTargetsTitle": "{{name}} quiere usar archivos fuera de Tisty",
+  "pluginTargetsStatus": "Sabrá si cambian los que escriba.",
+  "pluginTargetsRead": "Podrá leerlos.",
+  "pluginTargetsWrite": "Podrá proponerte cambios, que verás antes de que se escriban.",
+  "pluginTargetsHere": "Vale solo en este equipo. Las credenciales y los archivos que deciden qué se ejecuta quedan siempre fuera.",
+  "pluginTargetsNo": "Ahora no",
+  "pluginTargetsAll": "Marcar todo ({{name}})",
+  "pluginTargetsYes": "Permitir lo marcado ({{name}})"
 }

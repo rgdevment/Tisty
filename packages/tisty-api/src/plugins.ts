@@ -1,3 +1,21 @@
+// Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
+// too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
+// no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
+// Tisty not approved, not there, or over what is read; timeout and stopped: the call ended unanswered.
+export type Refusal =
+  | "unknown"
+  | "denied"
+  | "invalid"
+  | "timeout"
+  | "busy"
+  | "full"
+  | "closed"
+  | "failed"
+  | "stopped"
+  | "unapproved"
+  | "missing"
+  | "too-big";
+
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface Body {
   readonly text: string;
@@ -12,6 +30,7 @@ export interface TaskCard {
 }
 
 export interface StepCard {
+  readonly id: string;
   readonly text: string;
   readonly done: boolean;
 }
@@ -74,6 +93,32 @@ export interface BlockPictureAsked extends BlockSource {
 // Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
 export interface BlockPicture {
   readonly svg: string;
+}
+
+// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
+// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
+// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
+// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
+export interface WriteMethods {
+  "tasks.create": {
+    args: { title: string; list?: string; steps?: string[] };
+    value: { id: string };
+  };
+  "tasks.update": {
+    args: {
+      id: string;
+      title?: string;
+      day?: string | null;
+      deadline?: string | null;
+      list?: string;
+    };
+    value: { id: string };
+  };
+  "tasks.steps": {
+    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
+    value: { id: string };
+  };
+  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
 }
 
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,

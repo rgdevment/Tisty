@@ -1,3 +1,5 @@
+import type { Refusal } from "tisty-api";
+
 export const BRIDGE_VERSION = 1;
 export const CALL_TIMEOUT_MS = 10_000;
 export const MOST_PENDING = 32;
@@ -5,18 +7,7 @@ export const MOST_PER_SECOND = 200;
 const LONGEST_METHOD = 64;
 const LARGEST_MESSAGE = 1_000_000;
 
-export type Refusal =
-  | "unknown"
-  | "denied"
-  | "invalid"
-  | "timeout"
-  | "busy"
-  | "full"
-  | "failed"
-  | "stopped"
-  | "unapproved"
-  | "missing"
-  | "too-big";
+export type { Refusal };
 
 // What a plugin fails at, as Rust's health counts it: never what Tisty refused it.
 export type Fault = "silent" | "unreadable" | "flooded" | "navigated";
@@ -37,10 +28,15 @@ export interface Grant {
 
 export type Grants = ReadonlyMap<string, Grant>;
 
+export type Waiting = <T>(asked: Promise<T>) => Promise<T>;
+
 export interface Method {
   permission: string;
-  // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too.
-  run(args: unknown, signal?: AbortSignal): Promise<unknown>;
+  // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
+  patient?: true;
+  // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
+  // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
+  run(args: unknown, signal?: AbortSignal, waiting?: Waiting): Promise<unknown>;
   reach?(args: unknown): string | undefined;
 }
 
@@ -135,6 +131,10 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       timer: ReturnType<typeof setTimeout>;
     }
   >();
+  // While the person answers a question of this plugin, what Tisty awaits from it waits too: the plugin may be
+  // waiting for that answer itself, and their reading time is no silence of its own.
+  let withPerson = 0;
+  const held = new Set<() => void>();
   const unanswered = new Set<number>();
   const halting = new Set<AbortController>();
   let running = 0;
@@ -146,13 +146,31 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     if (!stopped) port.postMessage(message);
   };
 
-  const outcome = async (work: Promise<unknown>, halt: AbortController): Promise<Reply> => {
+  const outcome = async (
+    work: Promise<unknown>,
+    halt: AbortController,
+    patient?: true,
+  ): Promise<Reply> => {
     try {
-      const value = await cutOff(work, timeoutMs);
+      const value = await (patient ? work : cutOff(work, timeoutMs));
       return { ok: true, value: encoded(value) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
       return { ok: false, error: error instanceof BridgeRefusal ? error.code : "failed" };
+    }
+  };
+
+  const onPerson: Waiting = async (asked) => {
+    withPerson += 1;
+    try {
+      return await asked;
+    } finally {
+      withPerson -= 1;
+      if (withPerson === 0) {
+        const again = [...held];
+        held.clear();
+        for (const one of again) one();
+      }
     }
   };
 
@@ -184,14 +202,14 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     running += 1;
     const halt = new AbortController();
     halting.add(halt);
-    const work = Promise.resolve().then(() => method.run(args, halt.signal));
+    const work = Promise.resolve().then(() => method.run(args, halt.signal, onPerson));
     // A run that outlives its time limit keeps its slot until it really ends.
     const release = () => {
       running -= 1;
       halting.delete(halt);
     };
     work.then(release, release);
-    reply(await outcome(work, halt));
+    reply(await outcome(work, halt, method.patient));
   };
 
   const settle = (data: Record<string, unknown>) => {
@@ -251,11 +269,16 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       asked += 1;
       const id = asked;
       return new Promise((done, refuse) => {
-        const timer = setTimeout(() => {
+        const late = () => {
+          if (withPerson > 0) return void held.add(restart);
           waiting.delete(id);
           refuse(new BridgeRefusal("timeout"));
-        }, withinMs);
-        waiting.set(id, { done, refuse, timer });
+        };
+        const restart = () => {
+          const pending = waiting.get(id);
+          if (pending) pending.timer = setTimeout(late, withinMs);
+        };
+        waiting.set(id, { done, refuse, timer: setTimeout(late, withinMs) });
         send({ kind: "call", id, method, args: body });
       });
     },
@@ -272,6 +295,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       pending.refuse(new BridgeRefusal("stopped"));
     }
     waiting.clear();
+    held.clear();
     for (const halt of halting) halt.abort();
     halting.clear();
     port.onmessage = null;

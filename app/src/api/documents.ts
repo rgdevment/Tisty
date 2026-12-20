@@ -305,6 +305,7 @@ export interface Diary {
   page: string | null;
   day: string;
   open: boolean;
+  asks: boolean;
 }
 
 export interface Today {
@@ -324,6 +325,33 @@ export const diaryFileIdea = (idea: string, heading: string): Promise<Today> =>
   invoke("diary_file_idea", { idea, heading });
 
 export const diaryAgents = (open: boolean): Promise<void> => invoke("diary_agents", { open });
+
+export type DiaryReach = "closed" | "ask" | "open";
+
+export type AskAnswer = "once" | "always" | "no";
+
+export interface AskCard {
+  id: string;
+  doc: string;
+  by: string;
+  at: string;
+  answer: AskAnswer | null;
+}
+
+export interface DiaryPolicy {
+  agents: DiaryReach;
+  asksFrom: string | null;
+  behind: string[];
+  asks: AskCard[];
+}
+
+export const diaryPolicy = (): Promise<DiaryPolicy> => invoke("diary_policy");
+
+export const diaryPolicySet = (agents: DiaryReach): Promise<DiaryPolicy> =>
+  invoke("diary_policy_set", { agents });
+
+export const docAskAnswer = (id: string, answer: AskAnswer): Promise<DiaryPolicy> =>
+  invoke("doc_ask_answer", { id, answer });
 
 export const diaryNewest = (file: string): Promise<string | null> =>
   invoke("diary_newest", { file });
