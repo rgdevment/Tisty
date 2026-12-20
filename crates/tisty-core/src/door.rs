@@ -1,4 +1,4 @@
-use crate::event::{Event, Op, TaskPatch};
+use crate::event::{DeviceId, Event, Op, TaskPatch};
 use crate::model::{StepId, Task};
 use crate::state::State;
 
@@ -65,6 +65,20 @@ impl State {
     }
 }
 
+impl State {
+    /// What the door would say now to this assistant's write, asked before it is written: a client that hears no
+    /// can say why, where the replay would only let the write go. What it does not name a task of passes here.
+    pub fn door_lets(&self, by: &DeviceId, op: &Op) -> bool {
+        let Some(task) = op.about_whom().and_then(|id| self.tasks.get(&id)) else {
+            return true;
+        };
+        self.lets_agents(
+            task,
+            &Event::new(by.clone(), jiff::Timestamp::now(), op.clone()),
+        )
+    }
+}
+
 /// A bell is the one thing an assistant adds to any open task: `remind` only ever adds one.
 pub(crate) fn only_bells(d: &TaskPatch) -> bool {
     d.reminders.is_some()
@@ -112,3 +126,7 @@ fn ticked_by_agent(task: &Task, step: StepId) -> bool {
 fn mendable(task: &Task, step: StepId) -> bool {
     task.step(step).is_some_and(|one| !one.done)
 }
+
+#[cfg(test)]
+#[path = "door_test.rs"]
+mod tests;

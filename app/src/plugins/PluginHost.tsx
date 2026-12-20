@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
 import type { OpenAsked, OpenPlugin } from "tisty-api";
 import { pluginsOpen } from "../api/plugins";
+import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
+import { asksTargets } from "./linkedAsking";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
+import PluginWrote from "./PluginWrote";
 import { useThemeChosen, wearTheme } from "./theming";
 
 interface Props {
@@ -74,16 +77,18 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
         setOpen(plugins);
         for (const plugin of plugins) {
           if (!inTheBack(plugin)) continue;
+          const commanded = () => (running.get(plugin.id) ?? 0) > 0;
           frames.set(
             plugin.id,
             mountPlugin(
               keep.current,
               { id: plugin.id, hears: plugin.hears },
               {
-                // Out of sight, a plugin moves the window only while one of its commands runs.
+                // Out of sight, a plugin moves the window or asks the person only while one of its commands runs.
                 methods: {
                   ...reads(plugin.id),
-                  ...opens(plugin.id, () => (running.get(plugin.id) ?? 0) > 0),
+                  ...opens(plugin.id, commanded),
+                  ...asksTargets(plugin, commanded),
                 },
                 grants: grantsOf(plugin),
               },
@@ -99,5 +104,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
     };
   }, [load]);
 
-  return <div ref={keep} hidden aria-hidden="true" />;
+  return (
+    <>
+      <div ref={keep} hidden aria-hidden="true" />
+      <PluginWrote onOpen={(asked) => opened.current?.(asked)} />
+      <PluginAsking />
+    </>
+  );
 }

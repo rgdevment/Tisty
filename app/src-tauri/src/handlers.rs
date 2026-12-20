@@ -101,6 +101,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_linked_approve,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_linked_approved,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_linked_withdraw,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_places,
@@ -441,6 +445,9 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::diary::diary_stick,
         answers::diary::diary_file_idea,
         answers::diary::diary_agents,
+        answers::policies::diary_policy,
+        answers::policies::diary_policy_set,
+        answers::policies::doc_ask_answer,
         answers::diary::diary_newest,
         answers::diary::diary_laid,
         answers::diary::diary_day_words,
