@@ -1260,14 +1260,14 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   `private/addon-linked/` on this computer, never synced. An update keeps only
   the names its new manifest still gives.
 - **Writing files outside Tisty.** With `linked.write`, a plugin may propose
-  that one of those files take the words of a document it already reads, or
-  that a file it wrote be deleted. It never hands Tisty the bytes: Tisty works
-  them out, and a dialog of its own shows where the file is and what would
-  change, line by line, with hidden characters spelled out. Nothing is written
-  until you say yes there, no permission or seal skips it, and the plugin
-  learns only how it ended. A file that already says the same is asked for
-  too, so the plugin cannot find out what it says. If the file or the document
-  moves while you look, nothing is touched. Tisty keeps a copy of what it replaces in
+  that one of those files take the words of a document it already reads, or that
+  a file it wrote be deleted. It never hands Tisty the bytes: Tisty works them
+  out, and a dialog of its own shows where the file is and what would change,
+  line by line, with hidden characters spelled out. Nothing is written until you
+  say yes there, no permission or seal skips it, and the plugin learns only how
+  it ended. A file that already says the same is asked for too, so the plugin
+  cannot find out what it says. If the file or the document moves while you
+  look, nothing is touched. Tisty keeps a copy of what it replaces in
   `private/addon-linked/`, at most twenty of each file, and refuses a document
   with a secret inside. Taking the plugin away leaves the files and their
   copies.

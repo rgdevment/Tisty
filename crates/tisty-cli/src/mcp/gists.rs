@@ -57,6 +57,12 @@ pub(super) fn sum_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             super::doc_named(&state, &which)
         )));
     }
+    if !policy::keeps_notes(&state, policy::class_held(&paths.docs(), &state, kept)) {
+        return Err(Refused::Tool(format!(
+            "The person lets no agent keep a note on {}. Nothing was written.",
+            super::doc_named(&state, &which)
+        )));
+    }
     let held = tisty_core::cache::Cache::open(paths.cache()).ok().flatten();
     let Some(card) = docs::card_of(&paths.docs(), held.as_ref(), &which) else {
         return Err(Refused::Tool(format!(
