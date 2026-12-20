@@ -59,6 +59,9 @@ pub struct Block {
     // A page of its own where the person works on the block at length, writing back to its fence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window: Option<String>,
+    // A page that is never shown: asked for the block as an SVG where no page runs, on paper and in Word.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +90,7 @@ impl Contributes {
             .chain(self.views.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().filter_map(|one| one.window.as_deref()))
+            .chain(self.blocks.iter().filter_map(|one| one.picture.as_deref()))
             .collect()
     }
 }
@@ -138,6 +142,8 @@ struct SaidBlock {
     entry: String,
     #[serde(default)]
     window: Option<String>,
+    #[serde(default)]
+    picture: Option<String>,
 }
 
 pub(crate) fn read(
@@ -208,6 +214,10 @@ pub(crate) fn read(
             .window
             .map(|page| entry(page, "blocks", &one.language))
             .transpose()?;
+        let picture = one
+            .picture
+            .map(|page| entry(page, "blocks", &one.language))
+            .transpose()?;
         let entry = entry(one.entry, "blocks", &one.language)?;
         Ok((
             one.language.clone(),
@@ -216,6 +226,7 @@ pub(crate) fn read(
                 title,
                 entry,
                 window,
+                picture,
             },
         ))
     })?;
@@ -227,7 +238,7 @@ pub(crate) fn read(
     })
 }
 
-fn keyed<S, T>(
+pub(crate) fn keyed<S, T>(
     said: Vec<S>,
     kind: &'static str,
     most: usize,
@@ -240,7 +251,7 @@ fn keyed<S, T>(
     let mut read = Vec::with_capacity(said.len());
     for each in said {
         let (key, value) = one(each)?;
-        if kind != "blocks" && !key_well_formed(&key) {
+        if !matches!(kind, "blocks" | "documents") && !key_well_formed(&key) {
             return Err(bad(
                 kind,
                 &key,
@@ -255,7 +266,7 @@ fn keyed<S, T>(
     Ok(read)
 }
 
-fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
+pub(crate) fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
     Refusal::BadContribution {
         kind,
         key: key.to_owned(),
@@ -302,7 +313,7 @@ fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal>
     }
 }
 
-fn key_well_formed(key: &str) -> bool {
+pub(crate) fn key_well_formed(key: &str) -> bool {
     (1..=LONGEST_KEY).contains(&key.len())
         && key.starts_with(|c: char| c.is_ascii_lowercase())
         && !key.ends_with('-')

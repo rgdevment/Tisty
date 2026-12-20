@@ -1,0 +1,113 @@
+use super::*;
+use crate::record::{Grant, PACKAGES};
+use crate::trust::Provenance;
+
+const MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0"}"#;
+
+fn files() -> BTreeMap<String, Vec<u8>> {
+    BTreeMap::from([
+        ("manifest.json".to_owned(), MANIFEST.as_bytes().to_vec()),
+        ("notes/about.txt".to_owned(), b"about".to_vec()),
+    ])
+}
+
+fn record_for(id: &str, files: &BTreeMap<String, Vec<u8>>) -> Installed {
+    Installed {
+        id: id.to_owned(),
+        name: "Kanban".to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1.0.0".to_owned(),
+        print: Package::from_contents(files.clone()).unwrap().print(),
+        provenance: Provenance::Loose,
+        declared: Vec::<Grant>::new(),
+        granted: Vec::new(),
+        guides: BTreeMap::new(),
+        linked: Vec::new(),
+    }
+}
+
+fn write_record(cache: &Path, stem: &str, record: &Installed) {
+    let folder = cache.join(RECORDS);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(
+        folder.join(format!("{stem}.json")),
+        serde_json::to_vec(record).unwrap(),
+    )
+    .unwrap();
+}
+
+fn install(cache: &Path) -> Installed {
+    let files = files();
+    for (name, bytes) in &files {
+        let at = cache.join(PACKAGES).join("kanban-board").join(name);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, bytes).unwrap();
+    }
+    let record = record_for("kanban-board", &files);
+    write_record(cache, "kanban-board", &record);
+    record
+}
+
+#[test]
+fn a_record_is_read_back_as_it_was_approved() {
+    let tmp = tempfile::tempdir().unwrap();
+    let installed = install(tmp.path());
+
+    assert_eq!(record(tmp.path(), "kanban-board"), Some(installed));
+}
+
+#[test]
+fn a_record_that_is_absent_or_has_a_badly_formed_id_is_none() {
+    let tmp = tempfile::tempdir().unwrap();
+    install(tmp.path());
+
+    assert_eq!(record(tmp.path(), "other"), None);
+    assert_eq!(record(tmp.path(), "../x"), None);
+    assert_eq!(record(tmp.path(), "con"), None);
+    assert_eq!(record(tmp.path(), "Kanban"), None);
+}
+
+#[test]
+fn a_record_whose_id_differs_from_its_file_is_none() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_record(tmp.path(), "other", &record_for("kanban-board", &files()));
+
+    assert_eq!(record(tmp.path(), "other"), None);
+}
+
+#[test]
+fn an_intact_package_gives_its_manifest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let installed = install(tmp.path());
+
+    let (manifest, _) = package(tmp.path(), &installed).unwrap();
+
+    assert_eq!(manifest.id, "kanban-board");
+}
+
+#[test]
+fn a_package_with_one_byte_changed_is_none() {
+    let tmp = tempfile::tempdir().unwrap();
+    let installed = install(tmp.path());
+    let at = tmp
+        .path()
+        .join(PACKAGES)
+        .join("kanban-board/notes/about.txt");
+
+    std::fs::write(at, b"abouT").unwrap();
+
+    assert!(package(tmp.path(), &installed).is_none());
+}
+
+#[test]
+fn a_package_with_an_added_file_or_no_folder_is_none() {
+    let tmp = tempfile::tempdir().unwrap();
+    let installed = install(tmp.path());
+    let folder = tmp.path().join(PACKAGES).join("kanban-board");
+
+    std::fs::write(folder.join("extra.txt"), b"x").unwrap();
+    assert!(package(tmp.path(), &installed).is_none());
+
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(package(tmp.path(), &installed).is_none());
+}

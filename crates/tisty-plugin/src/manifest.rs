@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::Refusal;
 use crate::api;
 use crate::contributes::{self, Contributes, SaidContributes};
+use crate::documents::{self, DocumentType, SaidDocument};
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
@@ -29,6 +30,8 @@ pub struct Manifest {
     pub linked: Vec<String>,
     pub theme: Option<Theme>,
     pub contributes: Contributes,
+    /// The types of document it declares, which give it no reach over them.
+    pub documents: Vec<DocumentType>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +69,8 @@ struct Said {
     theme: Option<SaidTheme>,
     #[serde(default)]
     contributes: Option<SaidContributes>,
+    #[serde(default)]
+    documents: Vec<SaidDocument>,
 }
 
 #[derive(Deserialize)]
@@ -119,6 +124,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
     let theme = said.theme.map(theme::read).transpose()?;
     let contributes =
         contributes::read(said.contributes.unwrap_or_default(), &said.id, &permissions)?;
+    let documents = documents::read(said.documents, &said.id)?;
     Ok(Manifest {
         id: said.id,
         name: said.name,
@@ -129,6 +135,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
         linked,
         theme,
         contributes,
+        documents,
     })
 }
 
@@ -262,10 +269,10 @@ fn text_well_formed(said: &str, longest: usize) -> bool {
 }
 
 // Shown in the install dialog: text that hides or reorders itself could pass for another plugin.
-pub(crate) fn hidden_or_reordering(c: char) -> bool {
+pub fn hidden_or_reordering(c: char) -> bool {
     matches!(c,
         '\u{ad}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
-        | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}' | '\u{feff}' | '\u{ffa0}')
+        | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}' | '\u{feff}' | '\u{ffa0}' | '\u{e0000}'..='\u{e0fff}')
 }
 
 // A name alone, lowercase: no scheme, port, wildcard or bare address, so what is approved is what is reached.

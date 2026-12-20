@@ -70,9 +70,9 @@ fn is_tool_refusal(said: &Result<Option<Value>, Refused>) -> bool {
 }
 
 #[test]
-fn an_ask_is_noted_first_then_agents_kept_and_the_diary() {
+fn an_ask_is_noted_first_then_agents_kept_the_diary_and_a_plugin_s_types() {
     let names: Vec<&str> = GUARDS.iter().map(|(name, _)| *name).collect();
-    assert_eq!(names, ["asked", "agents_kept", "diary"]);
+    assert_eq!(names, ["asked", "agents_kept", "diary", "plugin_kinds"]);
 }
 
 #[test]

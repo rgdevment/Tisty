@@ -3,6 +3,7 @@ use tisty_core::Paths;
 use tisty_core::api::documents::docs;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::guide::{self, GUIDE};
+use tisty_plugin::health::{HEALTH, Marks};
 use tisty_plugin::manifest::id_well_formed;
 use tisty_plugin::package::sha256;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
@@ -11,7 +12,7 @@ use super::catalogue::{SECTIONED_PAST, size};
 use super::jsonrpc::said_alone;
 
 // Off unless the person turned on community plugins on this computer, in Settings › Plugins.
-fn community_on(paths: &Paths) -> bool {
+pub(super) fn community_on(paths: &Paths) -> bool {
     tisty_core::Config::load(&paths.config_file())
         .ok()
         .flatten()
@@ -19,8 +20,12 @@ fn community_on(paths: &Paths) -> bool {
         .unwrap_or(false)
 }
 
+// What the window opens offers a guide: a plugin removed, let in by no switch, or stopped for failing offers none.
 fn offering(paths: &Paths) -> Vec<Installed> {
     let community = community_on(paths);
+    let stopped = std::fs::read(paths.cache().join(HEALTH))
+        .map(|bytes| Marks::read(&bytes))
+        .unwrap_or_default();
     let Ok(records) = std::fs::read_dir(paths.cache().join(RECORDS)) else {
         return Vec::new();
     };
@@ -33,6 +38,7 @@ fn offering(paths: &Paths) -> Vec<Installed> {
             (path.extension()? == "json" && record.id == stem && id_well_formed(&record.id))
                 .then_some(record)
         })
+        .filter(|record| stopped.stopped(&record.id).is_none())
         .filter(|record| record.offers_guide(SERVED, community))
         .collect();
     all.sort_by(|one, other| one.id.cmp(&other.id));

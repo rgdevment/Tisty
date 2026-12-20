@@ -5,6 +5,7 @@ import {
   type Away,
   type Listed,
   type Card as Looked,
+  type PausedUpdate,
   type Places,
   pluginForget,
   pluginGrant,
@@ -15,17 +16,22 @@ import {
   pluginsAway,
   pluginsCommunity,
   pluginsListed,
+  pluginsPaused,
+  pluginUpdateApprove,
   type Row,
 } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
 import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { canOf, FROM_WORD, mustPick, refusedAs, troubleOf, warningFor } from "../plugins/keeping";
+import { withdraws } from "../plugins/linkedAsking";
 import { sure } from "../sure";
 import Card, { type Word } from "./Card";
 import Modal from "./Modal";
+import PluginApproved from "./PluginApproved";
 import PluginAsked, { PluginWarned } from "./PluginAsked";
 import PluginInstall from "./PluginInstall";
+import PluginPaused from "./PluginPaused";
 import { Knob, mild, risky, strong } from "./Rows";
 
 interface Props {
@@ -41,6 +47,8 @@ interface Refusal {
 export default function Plugins({ tell, fail }: Props) {
   const [listed, setListed] = useState<Listed | null>(null);
   const [away, setAway] = useState<Away[]>([]);
+  const [paused, setPaused] = useState<PausedUpdate[]>([]);
+  const [answering, setAnswering] = useState<{ row: Row; update: PausedUpdate } | null>(null);
   const [places, setPlaces] = useState<Places | null>(null);
   const [card, setCard] = useState<Looked | null>(null);
   const [refused, setRefused] = useState<Refusal | null>(null);
@@ -57,6 +65,9 @@ export default function Plugins({ tell, fail }: Props) {
     pluginsAway()
       .then((all) => setAway(all ?? []))
       .catch(() => setAway([]));
+    pluginsPaused()
+      .then((all) => setPaused(all ?? []))
+      .catch(() => setPaused([]));
   }, [fail]);
   useEffect(look, [look]);
 
@@ -141,6 +152,23 @@ export default function Plugins({ tell, fail }: Props) {
           </div>
         </Modal>
       )}
+      {answering && (
+        <PluginPaused
+          update={answering.update}
+          name={answering.row.name}
+          places={places}
+          onClose={() => setAnswering(null)}
+          onAllow={(within) => {
+            const { row, update } = answering;
+            setAnswering(null);
+            doing(
+              "plugins",
+              pluginUpdateApprove(row.id, update.print, within).then(reopened),
+              fill("pluginPausedDone", row.name),
+            );
+          }}
+        />
+      )}
       {allowing && (
         <Allowing
           row={allowing.row}
@@ -186,11 +214,26 @@ export default function Plugins({ tell, fail }: Props) {
             <Plugin
               key={row.id}
               row={row}
+              paused={paused.find((one) => one.id === row.id)}
               places={places}
               working={working}
               onTurn={(asked, on) => turn(row, asked, on)}
               onRemove={() => void remove(row)}
-            />
+              onAnswer={(update) => setAnswering({ row, update })}
+            >
+              <PluginApproved
+                id={row.id}
+                listed={listed}
+                working={working}
+                onTake={(pattern) =>
+                  doing(
+                    "plugins",
+                    withdraws(row.id, pattern),
+                    fill("pluginApprovedTaken", row.name),
+                  )
+                }
+              />
+            </Plugin>
           ))}
         </ul>
         {away.length > 0 && (
@@ -230,13 +273,25 @@ export default function Plugins({ tell, fail }: Props) {
 
 interface PluginProps {
   row: Row;
+  paused?: PausedUpdate;
   places: Places | null;
   working: boolean;
   onTurn: (asked: Asked, on: boolean) => void;
   onRemove: () => void;
+  onAnswer: (update: PausedUpdate) => void;
+  children?: React.ReactNode;
 }
 
-function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
+function Plugin({
+  row,
+  paused,
+  places,
+  working,
+  onTurn,
+  onRemove,
+  onAnswer,
+  children,
+}: PluginProps) {
   return (
     <li data-plugin={row.id} className="mt-3 rounded-[10px] border border-hair px-3 py-2.5">
       <div className="flex items-start gap-3">
@@ -254,7 +309,7 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
           {row.standing === "off" && (
             <span className="block text-[11.5px] text-hue-amber">{t("pluginStandingOff")}</span>
           )}
-          {row.standing === "disabled" && (
+          {row.standing === "disabled" && !paused && (
             <span className="block text-[11.5px] text-hue-amber">
               {t("pluginStandingDisabled")}
             </span>
@@ -264,7 +319,23 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
               <span className="font-semibold">{t("pluginFailed")}</span> · {t("pluginFailedWhy")}
             </span>
           )}
+          {paused && (
+            <span role="status" className="mt-1 block text-[11.5px] text-hue-amber">
+              <span className="font-semibold">{t("pluginPaused")}</span> ·{" "}
+              {fill("pluginPausedWhy", paused.version)}
+            </span>
+          )}
         </span>
+        {paused && (
+          <button
+            type="button"
+            onClick={() => onAnswer(paused)}
+            disabled={working}
+            className={mild}
+          >
+            {t("pluginPausedLook")}
+          </button>
+        )}
         <button type="button" onClick={onRemove} disabled={working} className={risky}>
           {t("pluginRemove")}
         </button>
@@ -307,6 +378,7 @@ function Plugin({ row, places, working, onTurn, onRemove }: PluginProps) {
           </ul>
         </>
       )}
+      {children}
     </li>
   );
 }

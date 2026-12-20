@@ -17,12 +17,13 @@ pub fn doc_word(
     dateline: Option<leaving_word::Dateline>,
     drawings: Option<Vec<Drawing>>,
 ) -> Answer<()> {
-    let drawn: std::collections::HashMap<String, Vec<u8>> = drawings
+    let drawn: std::collections::HashMap<(Option<String>, String), Vec<u8>> = drawings
         .unwrap_or_default()
         .into_iter()
         .filter_map(|one| {
             let png = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, one.png);
-            Some((leaving_word::drawn_key(&one.source), png.ok()?))
+            let key = (one.language, leaving_word::drawn_key(&one.source));
+            Some((key, png.ok()?))
         })
         .collect();
     let (data, beside) = {
@@ -40,9 +41,16 @@ pub fn doc_word(
         .ok()?;
         Some(bytes)
     };
-    let made = leaving_word::to_word_drawn(&bodies, dateline.as_ref(), &mut picture, &|key| {
-        drawn.get(key).cloned()
-    })
+    let made = leaving_word::to_word_drawn(
+        &bodies,
+        dateline.as_ref(),
+        &mut picture,
+        &|language, key| {
+            drawn
+                .get(&(language.map(str::to_owned), key.to_owned()))
+                .cloned()
+        },
+    )
     .map_err(|e| {
         blamed(
             channel::WINDOW,
@@ -53,9 +61,12 @@ pub fn doc_word(
     keep_file(at, made)
 }
 
-/// A diagram as the window drew it for Word: its source and its PNG, in base64.
+/// A block as the window drew it for Word: its source and its PNG, in base64, and its language when
+/// a plugin drew it.
 #[derive(serde::Deserialize)]
 pub struct Drawing {
+    #[serde(default)]
+    language: Option<String>,
     source: String,
     png: String,
 }

@@ -2,8 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
-import { type Question, reached, type TargetsAsked, useQuestion } from "../plugins/asking";
+import {
+  type Question,
+  reached,
+  type TargetsAsked,
+  useQuestion,
+  type WriteAsked,
+} from "../plugins/asking";
 import { troubleOf } from "../plugins/keeping";
+import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
 import { mild, strong } from "./Rows";
@@ -14,29 +21,110 @@ interface Asking<T> {
   readonly question: Question;
 }
 
-function Targets({ asked, question }: Asking<TargetsAsked>) {
-  const no = useRef<HTMLButtonElement>(null);
+// The person's answer to any question: none counts before they could see it, and a yes that fails says why.
+function useAnswer(question: Question) {
   const settled = useSettled();
-  const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
+  const yes = (marked: readonly string[]) => {
+    setBusy(true);
+    setTrouble(undefined);
+    question
+      .yes(marked)
+      .catch((problem) => setTrouble(troubleOf(problem)))
+      .finally(() => setBusy(false));
+  };
+  return { ready: settled && !busy, busy, trouble, no: () => settled && question.no(), yes };
+}
+
+function Trouble({ said }: { said?: string }) {
+  return said ? (
+    <p role="alert" className="mt-3 text-[12.5px] text-urgent">
+      {said}
+    </p>
+  ) : null;
+}
+
+const WRITE_TITLE = {
+  makes: "pluginWriteMakesTitle",
+  changes: "pluginWriteChangesTitle",
+  removes: "pluginWriteRemovesTitle",
+  adopts: "pluginWriteAdoptsTitle",
+} as const;
+
+const WRITE_YES = {
+  makes: "pluginWriteYes",
+  changes: "pluginWriteYes",
+  removes: "pluginWriteYesRemoves",
+  adopts: "pluginWriteYesAdopts",
+} as const;
+
+function Changes({ asked }: { asked: WriteAsked }) {
+  if (asked.does === "adopts")
+    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteAdopts")}</p>;
+  if (asked.onlyEndings)
+    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
+  const moved = asked.lines.filter((line) => line.side !== "same").length;
+  return (
+    <>
+      <p className="mt-3 text-[12.5px] text-soft">
+        {fill("pluginWriteCount", String(moved))}
+        {asked.endings && ` ${t("pluginWriteEndingsToo")}`}
+      </p>
+      <ComparedLines
+        lines={asked.lines}
+        gone={t("pluginWriteNow")}
+        came={t("pluginWriteAfter")}
+        tall
+        jumps
+      />
+      <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteKept")}</p>
+    </>
+  );
+}
+
+function Write({ asked, question }: Asking<WriteAsked>) {
+  const first = useRef<HTMLButtonElement>(null);
+  const { ready, busy, trouble, no, yes } = useAnswer(question);
+  return (
+    <Modal
+      title={fill(WRITE_TITLE[asked.does], asked.plugin)}
+      wide="page"
+      first={first}
+      onClose={no}
+    >
+      <p className="text-[12.5px] text-ink">
+        <PathSaid at={asked.at} />
+      </p>
+      {asked.title && (
+        <p className="mt-1 text-[12.5px] text-soft">{fill("pluginWriteFrom", asked.title)}</p>
+      )}
+      <Changes asked={asked} />
+      <Trouble said={trouble} />
+      <div className="mt-5 flex justify-end gap-2">
+        <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
+          {t("pluginWriteNo")}
+        </button>
+        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
+          {t(WRITE_YES[asked.does])}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function Targets({ asked, question }: Asking<TargetsAsked>) {
+  const no = useRef<HTMLButtonElement>(null);
+  const { ready, busy, trouble, no: refuse, yes } = useAnswer(question);
+  const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set());
   const given = asked.targets.filter((one) => reached(one, [...marked]));
   const all = given.length === asked.targets.length;
-  const refuse = () => settled && question.no();
   const turn = (pattern: string) =>
     setMarked((was) => {
       const next = new Set(was);
       if (!next.delete(pattern)) next.add(pattern);
       return next;
     });
-  const allow = () => {
-    setBusy(true);
-    setTrouble(undefined);
-    question
-      .yes([...marked])
-      .catch((problem) => setTrouble(troubleOf(problem)))
-      .finally(() => setBusy(false));
-  };
   const reads = asked.granted.includes("linked.read");
   const writes = asked.granted.includes("linked.write") || asked.granted.includes("linked.resolve");
   return (
@@ -80,11 +168,7 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
         </ul>
       </div>
       <p className="mt-2 text-[11.5px] leading-relaxed text-faint">{t("pluginTargetsHere")}</p>
-      {trouble && (
-        <p role="alert" className="mt-3 text-[12.5px] text-urgent">
-          {trouble}
-        </p>
-      )}
+      <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
         <button ref={no} type="button" className={mild} disabled={busy} onClick={refuse}>
           {t("pluginTargetsNo")}
@@ -92,8 +176,8 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
         <button
           type="button"
           className={strong}
-          disabled={!settled || busy || marked.size === 0}
-          onClick={allow}
+          disabled={!ready || marked.size === 0}
+          onClick={() => yes([...marked])}
         >
           {fill("pluginTargetsYes", String(given.length))}
         </button>
@@ -147,7 +231,11 @@ export default function PluginAsking() {
   if (!question) return null;
   return createPortal(
     <div data-plugin-asking className="tisty-own">
-      <Targets asked={question.asked} question={question} />
+      {question.asked.kind === "write" ? (
+        <Write asked={question.asked} question={question} />
+      ) : (
+        <Targets asked={question.asked} question={question} />
+      )}
     </div>,
     document.body,
   );

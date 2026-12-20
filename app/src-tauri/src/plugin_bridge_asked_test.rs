@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use super::*;
 use serde_json::json;
 use tisty_plugin::targets::Case;
+use tisty_plugin::trust::Provenance;
 
 const SKILLS: &str = "{home}/.claude/skills/**";
 const NOTES: &str = "{home}/.claude/CLAUDE.md";
@@ -217,4 +218,63 @@ fn a_file_inside_an_approved_folder_is_already_approved() {
 
     let approved: Vec<_> = told.iter().map(|one| one.approved).collect();
     assert_eq!(approved, [true, true, false]);
+}
+
+fn kept(linked: &[&str]) -> Installed {
+    Installed {
+        id: "acme.tidy".to_owned(),
+        name: "Tidy".to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1".to_owned(),
+        print: String::new(),
+        provenance: Provenance::Loose,
+        declared: Vec::new(),
+        granted: Vec::new(),
+        guides: std::collections::BTreeMap::new(),
+        linked: said(linked),
+    }
+}
+
+fn shown_inside(linked: &[&str], wsl: &[PathBuf]) -> Vec<Approval> {
+    let home = home();
+    let env = |_: &str| None;
+    approved(
+        &kept(linked),
+        &Bases {
+            home: Some(&home),
+            wsl,
+            env: &env,
+            case: Case::Kept,
+        },
+    )
+}
+
+#[test]
+fn an_approved_file_inside_an_approved_folder_names_the_folder() {
+    let got = shown_inside(&[SKILLS, ONE], &[]);
+
+    let inside: Vec<_> = got.iter().map(|one| one.inside.clone()).collect();
+    assert_eq!(inside, [vec![], said(&[SKILLS])]);
+}
+
+#[test]
+fn an_approved_folder_and_an_unrelated_file_name_nothing_inside() {
+    let got = shown_inside(&[SKILLS, NOTES], &[]);
+
+    assert!(got.iter().all(|one| one.inside.is_empty()));
+}
+
+#[test]
+fn a_file_no_longer_names_a_folder_that_is_gone_from_the_record() {
+    let got = shown_inside(&[ONE], &[]);
+
+    assert!(got[0].inside.is_empty());
+}
+
+#[test]
+fn an_approved_name_with_no_place_here_has_no_place_and_keeps_its_inside() {
+    let got = shown_inside(&["{wsl}/.codex/skills/**", "{wsl}/.codex/skills/one"], &[]);
+
+    assert_eq!(got[1].at, None);
+    assert_eq!(got[1].inside, said(&["{wsl}/.codex/skills/**"]));
 }

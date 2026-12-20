@@ -1,8 +1,10 @@
 pub mod api;
+pub mod approved;
 pub mod archive;
 pub mod bridge;
 pub mod bundled;
 pub mod contributes;
+pub mod documents;
 pub mod guide;
 pub mod health;
 pub mod install;

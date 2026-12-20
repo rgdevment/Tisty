@@ -12,6 +12,7 @@ use super::*;
 fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
     Opened {
         id: "probe".into(),
+        print: String::new(),
         name: "Probe".into(),
         contributes: Contributes {
             blocks: vec![Block {
@@ -19,6 +20,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
                 title: "Chart".into(),
                 entry: "block.html".into(),
                 window: window.map(str::to_owned),
+                picture: None,
             }],
             ..Contributes::default()
         },

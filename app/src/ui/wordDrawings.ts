@@ -1,7 +1,12 @@
+import type { BlockSource } from "tisty-api";
 import { drawing, sourceOf } from "tisty-editor/read";
 import { docDrawn } from "../core";
+import { PLUGINS } from "../featureFlags";
+import { languageOf } from "../plugins/blocks";
+import { blockPictures, type Picture, pictureKey } from "../plugins/pictures";
 
-export type Drawing = { readonly source: string; readonly png: string };
+/** A block as Word shows it, with its language only when a plugin drew it. */
+export type Drawing = { readonly language?: string; readonly source: string; readonly png: string };
 
 export type Raster = (svg: string) => Promise<string | null>;
 
@@ -23,10 +28,8 @@ export const sized = (svg: string): string | null => {
   return new XMLSerializer().serializeToString(root);
 };
 
-export const rastered: Raster = (svg) =>
+const shotOf: Raster = (fitted) =>
   new Promise((done) => {
-    const fitted = sized(svg);
-    if (!fitted) return done(null);
     const shot = new Image();
     shot.onerror = () => done(null);
     shot.onload = () => {
@@ -47,18 +50,45 @@ export const rastered: Raster = (svg) =>
     shot.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fitted)}`;
   });
 
+export const rastered: Raster = async (svg) => {
+  const fitted = sized(svg);
+  return fitted ? shotOf(fitted) : null;
+};
+
 type Ways = {
   readonly drawn?: (body: string) => Promise<string>;
   readonly draw?: (source: string) => Promise<string | null>;
   readonly raster?: Raster;
+  readonly pictures?: (
+    asked: readonly BlockSource[],
+    width: number,
+  ) => Promise<ReadonlyMap<string, Picture>>;
+  /** A plugin's drawing, which already says its size. */
+  readonly shot?: Raster;
 };
+
+// The room between the margins of the page `to_word` writes, in pixels.
+const ACROSS = 576;
+
+const fencedOn = (page: Document): BlockSource[] =>
+  Array.from(page.querySelectorAll("figure.code > pre > code")).flatMap((code) => {
+    const language = languageOf(code);
+    return language ? [{ language, source: code.textContent ?? "" }] : [];
+  });
 
 export const drawingsForWord = async (
   bodies: readonly string[],
-  { drawn = docDrawn, draw = (source) => drawing(source, false), raster = rastered }: Ways = {},
+  {
+    drawn = docDrawn,
+    draw = (source) => drawing(source, false),
+    raster = rastered,
+    pictures = PLUGINS ? blockPictures : undefined,
+    shot = shotOf,
+  }: Ways = {},
 ): Promise<Drawing[]> => {
   const out: Drawing[] = [];
   const seen = new Set<string>();
+  const fenced: BlockSource[] = [];
   for (const body of bodies) {
     const html = await drawn(body).catch(() => "");
     const page = new DOMParser().parseFromString(html, "text/html");
@@ -70,6 +100,16 @@ export const drawingsForWord = async (
       const png = svg ? await raster(svg).catch(() => null) : null;
       if (png) out.push({ source, png });
     }
+    if (pictures) fenced.push(...fencedOn(page));
+  }
+  if (!pictures || !fenced.length) return out;
+  const found = await pictures(fenced, ACROSS).catch(() => new Map<string, Picture>());
+  for (const { language, source } of new Map(
+    fenced.map((one) => [pictureKey(one), one]),
+  ).values()) {
+    const picture = found.get(pictureKey({ language, source }));
+    const png = picture ? await shot(picture.svg).catch(() => null) : null;
+    if (png) out.push({ language, source: drawnKey(source), png });
   }
   return out;
 };

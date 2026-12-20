@@ -423,6 +423,7 @@ const KNOWN = [
   "invalid",
   "lookAgain",
   "notOffered",
+  "notAnUpdate",
   "scopeGone",
   "scopeMissing",
   "unwritable",

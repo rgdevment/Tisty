@@ -1,6 +1,6 @@
 import type { OpenPlugin } from "tisty-api";
 import { pluginLinkedApprove, pluginLinkedWithdraw } from "../api/plugins";
-import { askPerson, reached, type Target } from "./asking";
+import { askPerson, oneAtATime, reached, type Target } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import { called } from "./methods";
 
@@ -15,8 +15,6 @@ interface Resolved extends Target {
 // closes it for every name, and a name left unmarked is not asked for again.
 const refusing = new Set<string>();
 const unmarked = new Set<string>();
-// One question of a plugin at a time, whichever of its frames asks, until what it approved is written.
-const asking = new Set<string>();
 const keyOf = (plugin: string, pattern: string) => `${plugin} ${pattern}`;
 
 export const forgetDeclined = () => {
@@ -77,15 +75,8 @@ async function askedOnce(
 
 // The plugin learns which names it may use, never where they are: the place is shown to the person alone.
 export function asksTargets(plugin: OpenPlugin, allowed: () => boolean): Methods {
-  const run = async (args: unknown, signal?: AbortSignal, waiting?: Waiting) => {
-    if (asking.has(plugin.id)) throw new BridgeRefusal("busy");
-    asking.add(plugin.id);
-    try {
-      return await askedOnce(plugin, allowed, args, signal, waiting);
-    } finally {
-      asking.delete(plugin.id);
-    }
-  };
+  const run = (args: unknown, signal?: AbortSignal, waiting?: Waiting) =>
+    oneAtATime(plugin.id, () => askedOnce(plugin, allowed, args, signal, waiting));
   const permission = LINKED.find((one) => plugin.granted.includes(one)) ?? LINKED[0];
   return { [ASK_METHOD]: { permission, patient: true, run } };
 }

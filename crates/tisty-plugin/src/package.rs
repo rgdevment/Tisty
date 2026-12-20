@@ -133,7 +133,7 @@ fn well_placed(path: &str) -> bool {
         })
 }
 
-fn names_a_device(part: &str) -> bool {
+pub(crate) fn names_a_device(part: &str) -> bool {
     let stem = part.split('.').next().unwrap_or(part).to_ascii_uppercase();
     matches!(
         stem.as_str(),

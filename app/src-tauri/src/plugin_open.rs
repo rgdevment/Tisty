@@ -4,11 +4,11 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
-use tisty_plugin::archive::LIMITS;
+use tisty_plugin::approved;
+use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::locale::{self, Locales};
-use tisty_plugin::manifest::{self, Manifest, Reach, id_well_formed};
-use tisty_plugin::package::Package;
+use tisty_plugin::manifest::{Manifest, Reach, id_well_formed};
 use tisty_plugin::permission::EVENTS;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
 use tisty_plugin::theme::{Mode, Theme};
@@ -22,6 +22,8 @@ const HEAR: &str = "events.hear";
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Opened {
     pub id: String,
+    // The mark of the package its frames load: another one, and what they run is another plugin's code.
+    pub print: String,
     pub name: String,
     pub contributes: Contributes,
     pub granted: Vec<String>,
@@ -88,74 +90,17 @@ fn records(cache: &Path) -> Vec<Installed> {
     all
 }
 
-struct Gathered {
-    contents: BTreeMap<String, Vec<u8>>,
-    bytes: u64,
-}
-
-const DEEPEST: usize = 32;
-
-fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
-    if under.matches('/').count() >= DEEPEST {
-        return None;
-    }
-    for entry in std::fs::read_dir(folder).ok()? {
-        let entry = entry.ok()?;
-        let name = entry.file_name().into_string().ok()?;
-        let path = if under.is_empty() {
-            name
-        } else {
-            format!("{under}/{name}")
-        };
-        let kind = entry.file_type().ok()?;
-        if kind.is_dir() {
-            gather(&entry.path(), &path, into)?;
-        } else if kind.is_file() {
-            let size = entry.metadata().ok()?.len();
-            into.bytes += size;
-            let over = into.contents.len() >= LIMITS.files
-                || size > LIMITS.file_bytes
-                || into.bytes > LIMITS.total_bytes;
-            if over {
-                return None;
-            }
-            let bytes = std::fs::read(entry.path()).ok()?;
-            if bytes.len() as u64 != size {
-                return None;
-            }
-            into.contents.insert(path, bytes);
-        } else {
-            return None;
-        }
-    }
-    Some(())
-}
-
-// The package on disk must still be the one approved: its print is taken again from every file.
-fn approved_package(cache: &Path, record: &Installed) -> Option<(Manifest, Package)> {
-    let mut gathered = Gathered {
-        contents: BTreeMap::new(),
-        bytes: 0,
-    };
-    gather(&cache.join(PACKAGES).join(&record.id), "", &mut gathered)?;
-    let package = Package::from_contents(gathered.contents).ok()?;
-    if package.print() != record.print {
-        return None;
-    }
-    let manifest = manifest::read(package.manifest()).ok()?;
-    (manifest.id == record.id).then_some((manifest, package))
-}
-
 pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
-    approved_package(cache, record).map(|(manifest, _)| manifest)
+    approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
 fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
-    let (manifest, package) = approved_package(cache, record)?;
+    let (manifest, package) = approved::package(cache, record)?;
     let locales = locale::read(&manifest, &package).ok()?;
     Some(Opened {
         locales,
         id: record.id.clone(),
+        print: record.print.clone(),
         name: record.name.clone(),
         contributes: manifest.contributes,
         granted: record
@@ -205,9 +150,23 @@ fn as_written(cache: &Path, kept: &Installed) -> Option<Installed> {
 }
 
 // With community plugins off only Tisty's own open, whatever was installed before.
-fn let_open(all: Vec<(Installed, Opened)>, community: bool) -> Vec<(Installed, Opened)> {
+fn let_open(
+    all: Vec<(Installed, Opened)>,
+    community: bool,
+    paused: &[&str],
+) -> Vec<(Installed, Opened)> {
     all.into_iter()
         .filter(|(record, _)| community || record.is_official())
+        .filter(|(record, _)| !paused.contains(&record.id.as_str()))
+        .collect()
+}
+
+// An official whose new version waits for an answer stays closed until the person gives it in Settings.
+fn paused_of(settled: &[(&'static str, Result<Settled, String>)]) -> Vec<&'static str> {
+    settled
+        .iter()
+        .filter(|(_, said)| matches!(said, Ok(Settled::Paused(_))))
+        .map(|(id, _)| *id)
         .collect()
 }
 
@@ -225,13 +184,15 @@ pub fn plugins_open(
     };
     let cache = held(&session).paths.cache().to_path_buf();
     // What the person sees of a refused copy is its absence: their own plugins open the same.
-    if let Ok(resources) = app.path().resource_dir() {
-        let _ = crate::plugin_bundled::settle_officials(&resources, &cache);
-    }
+    let settled = match app.path().resource_dir() {
+        Ok(resources) => crate::plugin_bundled::settle_officials(&resources, &cache),
+        Err(_) => Vec::new(),
+    };
+    let paused = paused_of(&settled);
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let now = held(&session);
-    let all = let_open(all, crate::answers::plugins::community_on(&now));
+    let all = let_open(all, crate::answers::plugins::community_on(&now), &paused);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     live.keep(

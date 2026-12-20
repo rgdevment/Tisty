@@ -123,6 +123,21 @@ impl Card {
     }
 }
 
+/// Whether a document has the `agent:` key, whatever it says and also in a block too large to read as properties: one
+/// whose card does not read is still an assistant's, so it stays closed.
+pub fn claimed(body: &str) -> bool {
+    use tisty_markdown::front;
+    let named = |key: &str| key.trim().eq_ignore_ascii_case(front::AGENT);
+    let in_block = front::span(body).is_some_and(|at| {
+        body[at]
+            .lines()
+            .filter(|line| !line.starts_with([' ', '\t']))
+            .filter_map(|line| line.split_once(':'))
+            .any(|(key, _)| named(key.trim_matches(['"', '\''])))
+    });
+    in_block || front::fields(body).iter().any(|one| named(&one.key))
+}
+
 fn extension(name: &str) -> String {
     let leaf = name.rsplit('/').next().unwrap_or(name);
     match leaf.rsplit_once('.') {

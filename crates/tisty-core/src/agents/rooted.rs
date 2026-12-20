@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use crate::State;
 use crate::event::{DeviceId, Op};
@@ -88,6 +89,24 @@ pub fn holding(state: &State) -> impl Fn(&Kept) -> bool + '_ {
             .into_iter()
             .flatten()
             .any(|one| one.folder.is_some_and(|at| tree.contains(&at)))
+    }
+}
+
+/// Whether a document in AGENTS is an assistant's own: one with the `agent:` key, or a page of one. Any other there is
+/// as common as in any folder.
+pub fn owns(root: &Path, state: &State, kept: &Kept) -> bool {
+    owning(root, state)(kept)
+}
+
+/// The same for many at once, read from their words: one whose words cannot be read counts as an assistant's.
+pub fn owning<'a>(root: &'a Path, state: &'a State) -> impl Fn(&Kept) -> bool + 'a {
+    let inside = holding(state);
+    move |kept| {
+        let up = kept.page_of.and_then(|up| state.docs.get(&up));
+        inside(kept)
+            && [Some(kept), up].into_iter().flatten().any(|one| {
+                crate::docs::read(root, &one.file).map_or(true, |body| super::claimed(&body))
+            })
     }
 }
 

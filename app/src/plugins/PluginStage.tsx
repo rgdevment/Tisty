@@ -3,6 +3,7 @@ import { justActed } from "./asking";
 import { mountPlugin } from "./frame";
 import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
+import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
 import { opens } from "./opening";
 
@@ -37,6 +38,7 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
           ...reads(owner.id),
           ...opens(owner.id, () => here),
           ...asksTargets(owner, () => here && justActed()),
+          ...proposes(owner, () => here && justActed()),
         },
         grants: grantsOf(owner),
       },
