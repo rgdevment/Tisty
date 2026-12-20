@@ -996,6 +996,7 @@
   "onlyADocumentShared": "Una página va con su documento, y las palabras de una tarea se quedan con la tarea",
   "brainstormStaysHere": "Ideas se queda aquí; una idea viaja en el documento al que va",
   "diaryStaysHere": "Tu diario se queda aquí, solo para ti",
+  "documentsStayHere": "Elegiste que tus documentos se queden aquí, así que ninguno se comparte",
   "noIdentityToSign": "Este computador todavía no tiene una identidad con la que firmar",
   "cannotSeal": "Este documento no se pudo dejar listo para compartir",
   "folioUnreached": "No se pudo llegar a Folio. Revisa tu conexión e inténtalo de nuevo.",
