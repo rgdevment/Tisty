@@ -39,8 +39,17 @@ pub(super) fn left_out(paths: &Paths, state: &State, kept: &Kept) -> Result<(), 
     let docs = paths.docs();
     let owns = agents::owning(&docs, state);
     let own_page = || state.pages_of(kept.id).into_iter().any(&owns);
-    match owns(kept) || own_page() {
-        true => Err(document_kept(kept)),
+    if owns(kept) {
+        return Err(document_kept(kept));
+    }
+    match own_page() {
+        true => Err(refused(
+            &format!(
+                "the document {:?}",
+                kept.title.clone().unwrap_or_else(|| kept.file.clone())
+            ),
+            "One of its pages is an assistant's file: tell the person what to change, and they do it from the window.",
+        )),
         false => Ok(()),
     }
 }

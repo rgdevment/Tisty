@@ -1806,3 +1806,44 @@ fn reading_a_common_document_in_another_computers_folder_carries_no_notice() {
         "{read}"
     );
 }
+
+// A property called `agent` that is no card stays as the person wrote it, outside AGENTS as in it.
+#[test]
+fn a_rewrite_that_keeps_an_agent_property_that_is_no_card_still_writes() {
+    let served = Served::new();
+    let person = person::Person::at(served.home.path());
+    let doc = person.writes_doc("---\nagent: Ana\n---\n# Notes\n\nMine.\n");
+    let print = tisty_core::docs::print_of_text(&served.body(&doc));
+    let said = served.call(
+        "doc_edit",
+        json!({ "doc": doc, "mode": "rewrite", "print": print, "content": "---\nagent: Ana\n---\n# Notes\n\nMine, and more.\n" }),
+    );
+    assert_ne!(said["result"]["isError"], true, "{said}");
+    assert!(served.body(&doc).contains("Mine, and more."));
+    let made = served.call(
+        "doc_create",
+        json!({ "body": "---\nagent: Ana\n---\n# New\n" }),
+    );
+    assert_eq!(made["result"]["isError"], true, "{made}");
+}
+
+// Hung outside and let go again, a document that came from AGENTS lands at the top, never back in it.
+#[test]
+fn a_page_let_go_does_not_return_to_agents() {
+    let served = Served::new();
+    let (doc, _) = served.with_common();
+    let hung = served.call(
+        "doc_organize",
+        json!({ "action": "add_page", "docs": [doc], "parent": served.elsewhere }),
+    );
+    assert_ne!(hung["result"]["isError"], true, "{hung}");
+    let loose = served.call(
+        "doc_organize",
+        json!({ "action": "remove_page", "docs": [doc] }),
+    );
+    assert_ne!(loose["result"]["isError"], true, "{loose}");
+
+    let kept = served.file_of(&doc);
+    assert_eq!(kept.page_of, None);
+    assert_eq!(kept.folder, None);
+}

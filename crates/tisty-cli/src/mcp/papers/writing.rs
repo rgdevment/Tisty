@@ -53,7 +53,8 @@ pub(super) fn written_doc(
     let (state, mut store) = opened(paths)?;
 
     keeps(&body)?;
-    if agents::claimed(&body) {
+    // Written new, no shape of the key may come with it; over a document, only adding one is refused, by the guard.
+    if agents::Card::of(&body).is_some() || text(args, "doc").is_none() && agents::claimed(&body) {
         return Err(Refused::Tool(
             "a body with an `agent:` line is an assistant's own file, which only the person makes, \
              in AGENTS. Write it without that line, or tell the person what the file should say."
