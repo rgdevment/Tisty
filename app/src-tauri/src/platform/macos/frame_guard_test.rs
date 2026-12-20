@@ -112,6 +112,7 @@ define_class!(
     }
 );
 
+#[allow(unsafe_code)]
 fn made<T: DefinedClass + ClassType<Super = NSObject> + AllocAnyThread>(
     holding: T::Ivars,
 ) -> Retained<T> {
@@ -123,6 +124,7 @@ fn frame(main: bool, protocol: &str) -> Retained<Frame> {
     made::<Frame>((main, made::<Origin>(protocol.to_string())))
 }
 
+#[allow(unsafe_code)]
 fn times_heard(frames: &[(bool, &str)]) -> u32 {
     let handler = made::<Handler>(Cell::new(0));
     assert!(heard_apart(Handler::class()));
@@ -165,6 +167,7 @@ fn a_class_without_the_method_is_said_not_to_be_held() {
 }
 
 // Who answered, and what: the window's rule counts the times it was asked.
+#[allow(unsafe_code)]
 fn asked(url: &str, target: Option<bool>, downloads: bool) -> (u32, Vec<WKNavigationActionPolicy>) {
     assert!(heard_apart(Handler::class()) && decided_apart(Delegate::class()));
     let delegate = made::<Delegate>(Cell::new(0));
