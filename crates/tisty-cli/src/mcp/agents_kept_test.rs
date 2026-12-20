@@ -406,3 +406,19 @@ fn a_tool_past_the_door_still_leaves_an_agents_document_alone() {
     );
     assert_eq!(ops(&home.paths), at_first, "a tool wrote past the door");
 }
+
+#[test]
+fn a_common_document_holding_an_assistants_page_is_kept_with_it() {
+    let shelf = shelf();
+    let common = named(&shelf, "ab12cd34-0004");
+    assert!(left_out(&shelf.paths, &shelf.state, &common).is_ok());
+
+    std::fs::write(
+        shelf.paths.docs().join("ab12cd34-0005.md"),
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Hung\n",
+    )
+    .unwrap();
+
+    let kept = left_out(&shelf.paths, &shelf.state, &common);
+    assert!(matches!(kept, Err(super::Refused::Tool(_))));
+}

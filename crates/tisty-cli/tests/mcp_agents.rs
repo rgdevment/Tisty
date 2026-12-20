@@ -1730,9 +1730,9 @@ fn nothing_is_made_or_filed_into_agents_with_common_documents_around() {
     assert_eq!(out["result"]["isError"], true, "{out}");
 }
 
-// A common document takes pages as in any folder, and they stand where it stands.
+// The tools bring nothing into AGENTS: no page under a common document there, no language beside one.
 #[test]
-fn a_page_is_made_and_hung_under_a_common_document_of_agents() {
+fn nothing_is_hung_under_or_joined_to_a_common_document_of_agents() {
     let served = Served::new();
     let (doc, _) = served.with_common();
     for (name, args) in [
@@ -1744,10 +1744,38 @@ fn a_page_is_made_and_hung_under_a_common_document_of_agents() {
             "doc_organize",
             json!({ "action": "add_page", "docs": [served.elsewhere], "parent": doc }),
         ),
+        (
+            "doc_create",
+            json!({ "body": "# In English\n", "translation_of": doc, "lang": "en" }),
+        ),
+        (
+            "doc_organize",
+            json!({ "action": "link_translation", "docs": [served.elsewhere], "parent": doc }),
+        ),
     ] {
-        let said = served.call(name, args);
-        assert_ne!(said["result"]["isError"], true, "{name}: {said}");
+        let said = served.call(name, args.clone());
+        assert_eq!(said["result"]["isError"], true, "{name} {args}: {said}");
     }
+}
+
+#[test]
+fn an_agent_key_of_any_shape_is_never_added_to_a_common_document() {
+    let served = Served::new();
+    let (doc, _) = served.with_common();
+    let before = served.body(&doc);
+    for front in [
+        "---\n\"agent\": claude/rule/CLAUDE.md\n---\n",
+        "---\nagent: claude/rule/CLAUDE.md, loud\n---\n",
+        "---\nAGENT: nobody\n---\n",
+    ] {
+        let print = tisty_core::docs::print_of_text(&served.body(&doc));
+        let said = served.call(
+            "doc_edit",
+            json!({ "doc": doc, "mode": "rewrite", "print": print, "content": format!("{front}{before}") }),
+        );
+        assert_eq!(said["result"]["isError"], true, "{front}: {said}");
+    }
+    assert_eq!(served.body(&doc), before);
 }
 
 #[test]

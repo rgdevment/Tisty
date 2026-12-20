@@ -53,7 +53,7 @@ pub(super) fn written_doc(
     let (state, mut store) = opened(paths)?;
 
     keeps(&body)?;
-    if agents::Card::of(&body).is_some() {
+    if agents::claimed(&body) {
         return Err(Refused::Tool(
             "a body with an `agent:` line is an assistant's own file, which only the person makes, \
              in AGENTS. Write it without that line, or tell the person what the file should say."
@@ -980,6 +980,7 @@ pub(super) fn where_it_lands(
             let Some(up) = super::super::mistaken::named_document(state, &said) else {
                 return Err(Refused::Tool(no_document_called(state, &said)));
             };
+            super::super::agents_kept::nothing_brought(state, up)?;
             let named = doc_named(state, &said);
             if up.page_of.is_some() {
                 return Err(Refused::Tool(format!(

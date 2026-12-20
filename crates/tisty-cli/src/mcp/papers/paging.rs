@@ -100,6 +100,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
                 return Err(Refused::Tool(no_document_called(&state, &said)));
             };
             super::super::agents_kept::left_out(paths, &state, up)?;
+            super::super::agents_kept::nothing_brought(&state, up)?;
             if up.page_of.is_some() {
                 return Err(Refused::Tool(format!(
                     "{said} is a page itself, and a page holds no pages. Name the document it \

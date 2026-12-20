@@ -51,6 +51,7 @@ fn found<'a>(paths: &Paths, state: &'a State, which: &str) -> Result<&'a Kept, R
         .find(|one| one.file == which && state.doc_in_sight(one))
         .ok_or_else(|| Refused::Tool(format!("no document here is named {which:?}.")))?;
     super::super::agents_kept::left_out(paths, state, kept)?;
+    super::super::agents_kept::nothing_brought(state, kept)?;
     if kept.page_of.is_some() {
         return Err(Refused::Tool(format!(
             "{} is a page, and a page is in the language of its document: join the document instead.",

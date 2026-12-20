@@ -33,10 +33,22 @@ pub(super) fn proposed_or_left(
     Ok(None)
 }
 
-/// Only a document with the `agent:` key is kept so: any other in AGENTS is as common as in any folder.
+/// Only a document with the `agent:` key is kept so, and one holding a page that has it: any other in AGENTS is as
+/// common as in any folder.
 pub(super) fn left_out(paths: &Paths, state: &State, kept: &Kept) -> Result<(), Refused> {
-    match agents::owns(&paths.docs(), state, kept) {
+    let docs = paths.docs();
+    let owns = agents::owning(&docs, state);
+    let own_page = || state.pages_of(kept.id).into_iter().any(&owns);
+    match owns(kept) || own_page() {
         true => Err(document_kept(kept)),
+        false => Ok(()),
+    }
+}
+
+/// Nothing comes into AGENTS through the tools: no page hung under a document there, no language beside one.
+pub(super) fn nothing_brought(state: &State, up: &Kept) -> Result<(), Refused> {
+    match agents::holds(state, up) {
+        true => Err(folder_kept()),
         false => Ok(()),
     }
 }
@@ -45,7 +57,9 @@ pub(super) fn left_out(paths: &Paths, state: &State, kept: &Kept) -> Result<(), 
 pub(super) fn agent_line_kept(before: &str, after: &str) -> Result<(), Refused> {
     let address = |body: &str| agents::Card::of(body).map(|card| (card.address(), card.computer));
     let after_card = address(after);
-    match after_card.is_some() && after_card != address(before) {
+    // The key alone makes it one, though no card reads from it.
+    let claims = agents::claimed(after) && !agents::claimed(before);
+    match claims || after_card.is_some() && after_card != address(before) {
         true => Err(Refused::Tool(
             "an `agent:` line makes an assistant's own file, which only the person makes, in \
              AGENTS. Leave that line as it was. Nothing was written."
