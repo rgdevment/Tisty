@@ -8,7 +8,6 @@ use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_core::model::{DocId, Kept};
 use tisty_core::{Paths, State};
-use tisty_markdown::front;
 use tisty_plugin::record::Installed;
 
 use super::{Refused, doc_reached, doc_writable};
@@ -69,7 +68,7 @@ impl<'a> Words<'a> {
     pub fn wanted(&self, doc: &str, at: &Path) -> Result<Vec<u8>, Refused> {
         let kept = self.kept(doc)?;
         let body = docs::read(&self.paths().docs(), &kept.file).map_err(|_| Refused::Missing)?;
-        let bytes = match says_agent(&body) {
+        let bytes = match agents::claimed(&body) {
             true => self.agents_own(&kept.file, at)?,
             false => docs::settled(&body).into_bytes(),
         };
@@ -94,7 +93,7 @@ impl<'a> Words<'a> {
         }
         let was = docs::read(&self.paths().docs(), &kept.file).map_err(|_| Refused::Missing)?;
         // A locked document and one of Agents change only by the person's own hand, until they say otherwise.
-        if writable(&self.here().0, &kept.file).is_err() || says_agent(&was) {
+        if writable(&self.here().0, &kept.file).is_err() || agents::claimed(&was) {
             return Err(Refused::Unfit);
         }
         if file.len() as u64 > BODY_AT_MOST || secret_in(file).is_some() {
@@ -103,7 +102,7 @@ impl<'a> Words<'a> {
         let text = std::str::from_utf8(file).map_err(|_| Refused::Unfit)?;
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let will = ended_as(&was, docs::settled(&text.replace("\r\n", "\n")));
-        if will.trim().is_empty() || says_agent(&will) {
+        if will.trim().is_empty() || agents::claimed(&will) {
             return Err(Refused::Unfit);
         }
         Ok((was.into_bytes(), will.into_bytes()))
@@ -163,18 +162,4 @@ impl<'a> Words<'a> {
         let ledger = Ledger::open(paths.data(), &here);
         targets(&homes, &gated_on((state, paths, &me), &ledger), &ledger)
     }
-}
-
-// The key alone is enough, also in a block too large to read as properties: one whose card does not read stays with
-// Agents, which then places it nowhere.
-fn says_agent(body: &str) -> bool {
-    let named = |key: &str| key.trim().eq_ignore_ascii_case(front::AGENT);
-    let in_block = front::span(body).is_some_and(|at| {
-        body[at]
-            .lines()
-            .filter(|line| !line.starts_with([' ', '\t']))
-            .filter_map(|line| line.split_once(':'))
-            .any(|(key, _)| named(key.trim_matches(['"', '\''])))
-    });
-    in_block || front::fields(body).iter().any(|one| named(&one.key))
 }
