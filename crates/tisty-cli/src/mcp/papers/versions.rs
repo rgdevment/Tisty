@@ -78,7 +78,7 @@ pub(super) fn page_or_doc(state: &State, which: &str) -> Result<String, Refused>
 // What the person took out of their diary stays out of an assistant's reach, open or not.
 pub(super) fn past_in_reach(paths: &Paths, state: &State, kept: &Kept) -> Result<(), Refused> {
     let class = policy::class_held(&paths.docs(), state, kept);
-    if policy::keeps_notes(state, class) {
+    if policy::marked::held_as(&paths.docs(), state, kept, class).notes {
         return Ok(());
     }
     Err(Refused::Tool(match class {

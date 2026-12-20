@@ -230,10 +230,17 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
                 doc_named(&state, &which)
             )));
         }
+        // One more property may take the block past what is read, and its marks with it.
+        let mut why = None;
         let whole = docs::amend(&paths.docs(), &crate::mcp::writing(paths), &which, |was| {
-            Some(tisty_markdown::front::with_field(was, "lang", &said))
+            let whole = tisty_markdown::front::with_field(was, "lang", &said);
+            why = crate::mcp::guards::body_kept(paths, was, &whole).err();
+            why.is_none().then_some(whole)
         })
         .map_err(hitch)?;
+        if let Some(said) = why {
+            return Err(said);
+        }
         if let Some(whole) = whole {
             retold(&state, &mut store, &which, &whole)?;
         }

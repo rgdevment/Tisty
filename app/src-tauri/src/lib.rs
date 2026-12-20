@@ -86,6 +86,11 @@ use tisty_core::api::tasks::task_docs;
 
 #[cfg(test)]
 use asked::Resolving;
+
+// A process keeps one log, so a test that points it at its own file holds this for as long as it reads it:
+// a lock of each test file's own let the others write into it.
+#[cfg(test)]
+pub(crate) static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
 use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tray};
 pub(crate) use refusing::{Refusal, blamed, or_behind, refusal_code};
@@ -770,6 +775,7 @@ pub(crate) fn opened(
     hearing::listen(app.clone());
     leaving::keep_telling(app.clone());
     answers::papers::tags_once(app.clone());
+    answers::papers::marks_once(app.clone());
 
     app.manage(answers::freeing::Stopping::default());
     Current.follow_bar(app.clone());

@@ -12,7 +12,7 @@ use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
-use crate::plugin_bridge::{Approved, kind_of};
+use crate::plugin_bridge::{Approved, kind_for};
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views};
@@ -88,14 +88,14 @@ pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
 
 // The diary and AGENTS hold only what the person and Tisty's own doors write in them, whatever a plugin was granted,
 // and what the person's policy keeps from plugins is not theirs to write either.
-pub(crate) fn open_to_plugins(state: &State, file: &str) -> Answer<()> {
+pub(crate) fn open_to_plugins(state: &State, file: &str, plugin: &str) -> Answer<()> {
     writable(state, file)?;
     let kept = state
         .docs
         .values()
         .find(|one| one.file == file)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    let kind = kind_of(state, kept);
+    let kind = kind_for(state, plugin, kept);
     if kind.diary || kind.seen != Seen::Visible || agents::holding(state)(kept) {
         return Err(Refusal::of("blockKept"));
     }
@@ -179,7 +179,7 @@ pub fn plugin_block(
 }
 
 fn open(app: &AppHandle, session: &Mutex<Session>, views: &Views, asked: Fenced) -> Answer<()> {
-    open_to_plugins(&held(session).state, &asked.paper.file)?;
+    open_to_plugins(&held(session).state, &asked.paper.file, &asked.plugin)?;
     let body = viewing::doc_body(app, &asked.paper.file)?;
     let seek = Seek::Fence(&asked.language);
     let found = diagrams::still_sought(&body, seek, asked.place, &asked.was);
@@ -222,7 +222,7 @@ fn write(
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
         let (mut session, alone) = crate::answers::papers::held_alone(session)?;
-        open_to_plugins(&session.state, &file)?;
+        open_to_plugins(&session.state, &file, &fenced.plugin)?;
         let mut written = Err(Unwritten::Moved);
         let mut before = String::new();
         let by = Writer::now(session.paths.data(), Some(via.clone()));

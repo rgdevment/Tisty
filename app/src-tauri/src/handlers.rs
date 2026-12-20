@@ -454,6 +454,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::policies::diary_policy,
         answers::policies::diary_policy_set,
         answers::policies::doc_ask_answer,
+        answers::document_types::document_types,
+        answers::document_types::document_type_decide,
         answers::diary::diary_newest,
         answers::diary::diary_laid,
         answers::diary::diary_day_words,
