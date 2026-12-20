@@ -737,7 +737,7 @@ fn finished(
         // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
         Planned::LinkedAsk(record, patterns) => {
             let paths = brain.ok_or(Refused::Failed)?;
-            let manifest = crate::plugin_open::approved_manifest(paths.cache(), &record)
+            let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
                 .ok_or(Refused::Failed)?;
             json(&linked::with_bases_here(|bases| {
                 asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)

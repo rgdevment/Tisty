@@ -203,6 +203,44 @@ fn a_plugin_turned_on_again_loses_its_mark_and_keeps_the_others() {
 }
 
 #[test]
+fn a_stopped_plugin_the_person_turns_on_loses_its_mark_and_is_not_stopped_by_one_more_failure() {
+    let cache = tempfile::tempdir().unwrap();
+    let warding = Warding::default();
+    let (approved, live) = opened("kanban-board");
+    for _ in 0..FAILURES_BEFORE_STOP {
+        told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "kanban-board",
+            Fault::Silent,
+        );
+    }
+    assert_eq!(
+        marks(cache.path()).stopped("kanban-board"),
+        Some(Fault::Silent)
+    );
+
+    assert!(cleared(cache.path(), "kanban-board").unwrap());
+    forgotten(&warding, "kanban-board");
+
+    assert_eq!(marks(cache.path()).stopped("kanban-board"), None);
+    let (approved, live) = opened("kanban-board");
+    let said = told(
+        &warding,
+        cache.path(),
+        &approved,
+        Some(&live),
+        "kanban-board",
+        Fault::Silent,
+    );
+    assert_eq!(said, Told::Again);
+    assert_eq!(marks(cache.path()).stopped("kanban-board"), None);
+    assert!(approved.record("kanban-board").is_some());
+}
+
+#[test]
 fn clearing_a_cache_with_no_marks_writes_nothing() {
     let cache = tempfile::tempdir().unwrap();
 

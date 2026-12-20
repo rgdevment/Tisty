@@ -20,7 +20,7 @@ vi.mock("../plugins/frame", async (original) => {
       const call = vi.fn().mockResolvedValue(`answer of ${plugin.id}`);
       const stop = vi.fn(() => frame.remove());
       mounted.push({ ...plugin, call, stop });
-      return { frame, bridge: { call, stop, stopped: false }, stop };
+      return { frame, bridge: { call, stop, stopped: false, heard: true }, stop };
     }),
   };
 });

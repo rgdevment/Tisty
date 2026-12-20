@@ -50,6 +50,8 @@ mod plugin_frame;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_launch;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_open;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_own;
@@ -763,6 +765,13 @@ pub(crate) fn opened(
         .store(came_back, std::sync::atomic::Ordering::SeqCst);
     answers::settings::appearance(app, session.config.theme);
     app.manage(answers::drafting::Drafts::of(&session.paths));
+    #[cfg(tisty_flag = "plugins")]
+    {
+        let home = session.paths.plugins();
+        plugin_bundled::moved_home(session.paths.cache(), &home);
+        let community = answers::plugins::community_waits(&session);
+        app.state::<plugin_launch::Launch>().begin(&home, community);
+    }
     app.manage(Mutex::new(session));
     app.manage(herald::Speaking::new(
         app,
@@ -922,6 +931,8 @@ pub fn run() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 runs::ended();
+                #[cfg(tisty_flag = "plugins")]
+                app.state::<plugin_launch::Launch>().left();
             }
             Current.ran(app, &event)
         });
