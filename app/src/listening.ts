@@ -14,7 +14,7 @@ import { AT_A_GLANCE } from "./glance";
 import { keptAll } from "./kept";
 import { fill, t } from "./locales";
 import { heardStirred } from "./ownWrites";
-import { setRounder } from "./plugins/rounds";
+import { roundForAPlugin, setRounder } from "./plugins/rounds";
 import { gathering, type Refresh } from "./refreshing";
 import { saidPlainly } from "./refusal";
 import { attachedAll } from "./reshaping";
@@ -138,7 +138,7 @@ export function useListening({
       },
     );
     carries.current = carrier;
-    setRounder(carrier.round);
+    setRounder(() => roundForAPlugin(carrier.round));
     return () => {
       setRounder(null);
       carrier.stop();

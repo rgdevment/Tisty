@@ -1,4 +1,6 @@
 import type { Carried } from "../api/sync";
+import type { Footing } from "../footing";
+import { footNow } from "../footNow";
 import { BridgeRefusal, type Methods } from "./bridge";
 
 export const ROUND_METHOD = "sync.round";
@@ -8,11 +10,12 @@ export const ROUND_EVERY_MS = 60_000;
 export const ROUNDS_A_DAY = 30;
 const DAY_MS = 24 * 60 * 60_000;
 
-// How a round a plugin asked for ended: what moved, never which documents or tasks. "none" carried nothing,
-// for there is no place to sync through or the round could not finish.
-export type RoundCarried = Carried | "none";
+// How a round a plugin asked for ended: what moved, never which documents or tasks. "off": this computer syncs
+// through nothing. "held": Tisty does not sync right now, for the person paused it, it is offline, a choice or a
+// limit waits, or the round could not finish; a plugin's ask never goes past any of that.
+export type RoundCarried = Carried | "off" | "held";
 
-type Rounder = () => Promise<Carried | undefined>;
+type Rounder = () => Promise<RoundCarried>;
 
 let rounder: Rounder | null = null;
 const last = new Map<string, number>();
@@ -48,12 +51,25 @@ export function rounds(
         const rounds = today?.day === day ? today.rounds : 0;
         if (rounds >= ROUNDS_A_DAY) throw new BridgeRefusal("full");
         last.set(plugin, at);
-        spent.set(plugin, { day, rounds: rounds + 1 });
-        const carried = await (rounder?.() ?? Promise.resolve(undefined));
-        return { carried: carried ?? "none" } satisfies { carried: RoundCarried };
+        const carried = rounder ? await rounder() : "off";
+        // Only a round that set out is counted for the day; one held back cost the place nothing.
+        if (carried !== "off" && carried !== "held") spent.set(plugin, { day, rounds: rounds + 1 });
+        return { carried } satisfies { carried: RoundCarried };
       },
     },
   };
+}
+
+// Tisty's own foot decides: only when it says all is well does a plugin's round set out, as Tisty's own would.
+export async function roundForAPlugin(
+  round: () => Promise<Carried | undefined>,
+  foot: () => Promise<Footing | null> = footNow,
+): Promise<RoundCarried> {
+  const now = await foot().catch(() => undefined);
+  if (now === null) return "off";
+  if (now?.kind === "syncing") return "busy";
+  if (now?.kind !== "ok") return "held";
+  return (await round().catch(() => undefined)) ?? "held";
 }
 
 export function forgetRounds() {
