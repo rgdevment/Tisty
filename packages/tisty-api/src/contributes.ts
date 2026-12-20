@@ -27,6 +27,8 @@ export interface PluginBlock {
   readonly entry: string;
   // A page of its own where the block is worked on at length and written back to its fence.
   readonly window?: string;
+  // A page never shown, asked with `block.picture` for the block as an SVG where no page runs: on paper and in Word.
+  readonly picture?: string;
 }
 
 export interface Contributes {

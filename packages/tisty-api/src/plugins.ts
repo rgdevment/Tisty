@@ -141,6 +141,17 @@ export interface BlockDecided {
   readonly source: string;
 }
 
+// Tisty calls the block's picture page with it, in Tisty's light colours; `width` is the room on the page, in pixels.
+export interface BlockPictureAsked extends BlockSource {
+  readonly width: number;
+}
+
+// What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
+// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
+export interface BlockPicture {
+  readonly svg: string;
+}
+
 // Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
 // On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
 // "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
