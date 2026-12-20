@@ -93,11 +93,15 @@ export default function Plugins({ tell, fail }: Props) {
       });
   };
 
-  const install = async () => {
-    const folder = await open({ directory: true });
-    if (typeof folder !== "string") return;
+  const install = async (from: "folder" | "zip") => {
+    const at = await open(
+      from === "folder"
+        ? { directory: true }
+        : { multiple: false, filters: [{ name: "Zip", extensions: ["zip"] }] },
+    );
+    if (typeof at !== "string") return;
     setWorking(true);
-    pluginLook(folder)
+    pluginLook(at)
       .then((looked) => (looked.kind === "card" ? setCard(looked) : setRefused(looked)))
       .catch((problem) => fail({ card: "plugins", text: troubleOf(problem) }))
       .finally(() => setWorking(false));
@@ -236,23 +240,33 @@ export default function Plugins({ tell, fail }: Props) {
           </div>
         )}
         <p className="text-[12.5px] leading-snug text-faint">{t("pluginsInstallWhy")}</p>
-        <button
-          type="button"
-          onClick={() => void install()}
-          disabled={working}
-          className={`mt-2 ${mild}`}
-        >
-          {t("pluginsInstall")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setExploring(true)}
-          disabled={working}
-          title={t("pluginsExploreWhy")}
-          className={`mt-2 ml-2 ${mild}`}
-        >
-          {t("pluginsExplore")}
-        </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void install("folder")}
+            disabled={working}
+            className={mild}
+          >
+            {t("pluginsInstall")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void install("zip")}
+            disabled={working}
+            className={mild}
+          >
+            {t("pluginsInstallZip")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExploring(true)}
+            disabled={working}
+            title={t("pluginsExploreWhy")}
+            className={mild}
+          >
+            {t("pluginsExplore")}
+          </button>
+        </div>
         {listed && listed.plugins.length === 0 && (
           <p className="mt-3 text-[13px] text-faint">{t("pluginsNone")}</p>
         )}

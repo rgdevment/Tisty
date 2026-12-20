@@ -203,9 +203,9 @@ report will never be dismissed for being inconvenient.
   package is asked for over HTTPS and, whatever answers, held to the size and
   the SHA-256 the directory signed before it is unpacked, and then judged like
   any other: its own manifest, its permissions and the ceiling its provenance
-  allows. That key
-  counts on this path alone. A package from a folder is judged as a loose one
-  even when it carries the directory's attestation.
+  allows. That key counts on this path alone. A package from a folder or a
+  `.zip` is judged as a loose one even when it carries the directory's
+  attestation.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,

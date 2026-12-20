@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tisty_plugin::archive::{self, LIMITS};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
@@ -379,18 +380,37 @@ pub(crate) fn community_waits(session: &Session) -> bool {
             .any(|record| !record.is_official())
 }
 
-fn looked_at(folder: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
+// Never read past what a package may weigh unpacked: nothing larger can be one.
+fn read_zip(at: &Path) -> std::io::Result<Result<BTreeMap<String, Vec<u8>>, Refused>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    std::fs::File::open(at)?
+        .take(LIMITS.total_bytes + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > LIMITS.total_bytes {
+        return Ok(Err(Refused::ArchiveTooBig("bytes")));
+    }
+    Ok(archive::contents(&bytes, LIMITS))
+}
+
+fn looked_at(at: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
     let mut judged = None;
-    let looked = judging(folder, community, cache, &mut judged);
+    let looked = judging(at, community, cache, &mut judged);
     (looked, judged)
 }
 
 // A directory's attestation counts only on the explorer's road, against the index in force: here it is left
 // out, so a package withdrawn from the directory installs as a loose one, under the medium ceiling.
-fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
-    let mut contents = match read_folder(folder) {
-        Ok(Some(contents)) => contents,
-        Ok(None) => return spoken("tooMuch"),
+fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
+    let zipped = at.is_file();
+    let read = if zipped {
+        read_zip(at)
+    } else {
+        read_folder(at).map(|found| found.ok_or(Refused::ArchiveTooBig("files")))
+    };
+    let mut contents = match read {
+        Ok(Ok(contents)) => contents,
+        Ok(Err(why)) => return refused(&why),
         Err(_) => return spoken("unreadable"),
     };
     contents.remove(tisty_plugin::package::LISTING);
@@ -404,7 +424,8 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         community,
         cache,
     };
-    judged_from(contents, Some(folder), &looking, judged)
+    // A folder is read again when it installs; a zip installs from the very bytes the dialog judged.
+    judged_from(contents, (!zipped).then_some(at), &looking, judged)
 }
 
 pub struct LookingAt<'a> {
@@ -472,7 +493,7 @@ pub fn judged_from(
 
 #[tauri::command]
 pub async fn plugin_look(
-    folder: String,
+    at: String,
     session: tauri::State<'_, Mutex<Session>>,
     looking: tauri::State<'_, Looking>,
 ) -> Answer<Looked> {
@@ -483,7 +504,7 @@ pub async fn plugin_look(
         let now = held(&session);
         (community_on(&now), now.paths.plugins())
     };
-    let at = PathBuf::from(folder);
+    let at = PathBuf::from(at);
     let (looked, judged) = elsewhere(move || looked_at(&at, community, &cache)).await?;
     *looking
         .0

@@ -97,7 +97,8 @@ export interface Places {
 
 export type Way = "all" | "required";
 
-export const pluginLook = (folder: string): Promise<Looked> => invoke("plugin_look", { folder });
+// What is chosen is a package's folder, unpacked, or its .zip.
+export const pluginLook = (at: string): Promise<Looked> => invoke("plugin_look", { at });
 
 export const pluginInstall = (
   print: string,

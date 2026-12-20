@@ -1152,6 +1152,90 @@ fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     assert_eq!(standing(&ours, true, true), ("ready", None));
 }
 
+fn zip_of(folder: &Path) -> (tempfile::TempDir, PathBuf) {
+    let contents = read_folder(folder).unwrap().unwrap();
+    let files: Vec<(&str, Vec<u8>)> = contents
+        .iter()
+        .map(|(name, bytes)| (name.as_str(), bytes.clone()))
+        .collect();
+    let room = tempfile::tempdir().unwrap();
+    let at = room.path().join("kanban.zip");
+    std::fs::write(&at, crate::answers::directory::tests::zipped_owned(&files)).unwrap();
+    (room, at)
+}
+
+#[test]
+fn a_zip_is_judged_like_its_folder_and_installs_from_the_bytes_that_were_judged() {
+    let folder = loose(&[perm("store.own", true)]);
+    let (_room, at) = zip_of(folder.path());
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(&at, true, cache.path());
+    let (by_folder, _) = looked_at(folder.path(), true, cache.path());
+
+    assert_eq!(said(&looked), said(&by_folder));
+    assert_eq!(said(&looked)["provenance"], "loose");
+    let judged = judged.unwrap();
+    assert!(matches!(judged.source, Source::Held(_)));
+    let kept = chosen(&judged, "all", false, true, cache.path()).unwrap();
+    // Changed or gone by the time the person says yes, it installs what the dialog showed.
+    std::fs::remove_file(&at).unwrap();
+    written(cache.path(), &kept, &judged).unwrap();
+    assert_eq!(
+        std::fs::read(cache.path().join(PACKAGES).join(ID).join("app.js")).unwrap(),
+        b"x"
+    );
+}
+
+#[test]
+fn a_zip_carrying_a_directory_attestation_is_loose_and_never_above_the_medium_ceiling() {
+    let cache = tempfile::tempdir().unwrap();
+    let (folder, _) = judged_listed(&[perm("store.own", true)]);
+    let (_room, at) = zip_of(folder.path());
+    let (risky, _) = judged_listed(&[
+        perm("store.own", true),
+        r#"{"id":"network","required":true,"hosts":["api.example.com"]}"#.to_owned(),
+    ]);
+    let (_other, over) = zip_of(risky.path());
+
+    let (looked, _) = looked_at(&at, true, cache.path());
+    let (refused, judged) = looked_at(&over, true, cache.path());
+
+    assert_eq!(said(&looked)["provenance"], "loose");
+    assert_eq!(said(&refused)["code"], "overCeiling");
+    assert!(judged.is_none());
+}
+
+#[test]
+fn a_zip_waits_for_community_plugins_like_any_other() {
+    let folder = loose(&[perm("store.own", true)]);
+    let (_room, at) = zip_of(folder.path());
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, _) = looked_at(&at, false, cache.path());
+
+    assert_eq!(said(&looked)["code"], "communityOff");
+}
+
+#[test]
+fn a_file_that_is_no_zip_and_one_past_the_weight_are_refused() {
+    let room = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let no_zip = room.path().join("notes.zip");
+    std::fs::write(&no_zip, b"not a zip at all").unwrap();
+    let huge = room.path().join("huge.zip");
+    std::fs::File::create(&huge)
+        .unwrap()
+        .set_len(LIMITS.total_bytes + 1)
+        .unwrap();
+
+    let (looked, _) = looked_at(&no_zip, true, cache.path());
+    let (heavy, _) = looked_at(&huge, true, cache.path());
+
+    assert_eq!(said(&looked)["code"], "unreadable");
+    assert_eq!(said(&heavy)["code"], "tooMuch");
+}
+
 fn opened_both() -> (
     tempfile::TempDir,
     Mutex<Session>,

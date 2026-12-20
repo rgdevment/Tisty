@@ -59,7 +59,7 @@ describe("the words a plugin permission is told in", () => {
     expect(refusedAs("overCeiling", "processes.run")).toBe(
       "It needs a permission its origin does not allow: Run programs on this computer. It does not install.",
     );
-    expect(refusedAs("lookAgain")).toBe("The folder changed since you chose it. Choose it again.");
+    expect(refusedAs("lookAgain")).toBe("The package changed since you chose it. Choose it again.");
   });
 
   it("falls back to the general refusal when the code is not a plugin one", () => {
