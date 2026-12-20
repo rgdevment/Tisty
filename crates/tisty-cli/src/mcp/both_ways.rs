@@ -135,7 +135,7 @@ impl<'a> Seen<'a> {
             .tasks
             .get(&task)
             .filter(|one| !one.folded() && (from_task || one.is_open()))?;
-        let kept = writable(&self.state, kept)?;
+        let kept = writable(self.paths, &self.state, kept)?;
         let (target, back_to) = match from_task {
             true => (Node::Doc(kept.file.clone()), Node::Task(task)),
             false => (Node::Task(task), Node::Doc(kept.file.clone())),
@@ -323,7 +323,7 @@ fn rest_of_line(text: &str, from: usize) -> String {
     text[from..end].to_string()
 }
 
-fn writable<'a>(state: &'a State, file: &str) -> Option<&'a Kept> {
+fn writable<'a>(paths: &Paths, state: &'a State, file: &str) -> Option<&'a Kept> {
     state.docs.values().find(|one| {
         one.file == file
             && state.of_a_task(one).is_none()
@@ -331,7 +331,7 @@ fn writable<'a>(state: &'a State, file: &str) -> Option<&'a Kept> {
             && !state.held_away(one)
             && !state.shut(one.id)
             && one.compacted.is_none()
-            && !agents::holds(state, one)
+            && !agents::owns(&paths.docs(), state, one)
     })
 }
 

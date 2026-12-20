@@ -22,10 +22,7 @@ pub(crate) fn may_hang(session: &Session, page: DocId, book: Option<DocId>) -> A
         return Err(Refusal::of("noSuchDoc"));
     };
     match book.and_then(|up| state.docs.get(&up)) {
-        Some(book) => {
-            places.may_hang(state, page, book).map_err(refused)?;
-            lodged(session, &places, page.id, places.of_doc(state, book))
-        }
+        Some(book) => places.may_hang(state, page, book).map_err(refused),
         None => places.may_file(state, page).map_err(refused),
     }
 }
@@ -92,25 +89,6 @@ pub(crate) fn may_shelve(
         .map_err(refused)
 }
 
-/// Filing `doc` into `into`: a plain document does not slip into AGENTS, where every file is an agent's.
-pub(crate) fn may_lodge(session: &Session, doc: DocId, into: Option<FolderId>) -> Answer<()> {
-    let places = places(session);
-    lodged(session, &places, doc, places.of_folder(into))
-}
-
-fn lodged(session: &Session, places: &Places, doc: DocId, into: Place) -> Answer<()> {
-    let state = &session.state;
-    let Some(kept) = state.docs.get(&doc) else {
-        return Err(Refusal::of("noSuchDoc"));
-    };
-    let agents_own = into == Place::Agents
-        && docs::read(&session.paths.docs(), &kept.file)
-            .is_ok_and(|body| tisty_core::api::syncing::agents::Card::of(&body).is_some());
-    places
-        .may_lodge(state, kept, into, agents_own)
-        .map_err(refused)
-}
-
 /// A diagram is a document to the store, so the window says which it is making and AGENTS refuses it here.
 #[tauri::command]
 pub fn doc_new(
@@ -167,8 +145,7 @@ pub fn doc_place(session: tauri::State<'_, Mutex<Session>>, file: String) -> Ans
     };
     let place = places(&session).of_doc(&session.state, kept);
     let agents_own = place == Place::Agents
-        && docs::read(&session.paths.docs(), &kept.file)
-            .is_ok_and(|body| tisty_core::api::syncing::agents::Card::of(&body).is_some());
+        && tisty_core::api::syncing::agents::owns(&session.paths.docs(), &session.state, kept);
     Ok(Placed {
         place,
         cards: !agents_own,

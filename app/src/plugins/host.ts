@@ -84,16 +84,29 @@ export const barOf = (plugins: readonly OpenPlugin[], where: BarPlace): Shown<Pl
 export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =>
   plugins.flatMap((plugin) => offered(plugin).blocks.map((item) => ({ plugin, item })));
 
-export const viewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
-  plugins.flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
-
 export const BRAIN_PLUGIN = "cerebro";
 
-export const brainViewOf = (plugins: readonly OpenPlugin[]): Shown<PluginView> | undefined =>
-  viewsOf(plugins).find((one) => one.plugin.id === BRAIN_PLUGIN);
+// Until the brain plugin does all the native brain view does, its view stays out of sight.
+export const BRAIN_VIEW_READY: boolean = false;
 
-export const drawsTheBrain = (plugins: readonly OpenPlugin[]): boolean =>
-  brainViewOf(plugins) !== undefined;
+export const viewsOf = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): Shown<PluginView>[] =>
+  plugins
+    .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
+    .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
+
+export const brainViewOf = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): Shown<PluginView> | undefined =>
+  ready ? viewsOf(plugins, ready).find((one) => one.plugin.id === BRAIN_PLUGIN) : undefined;
+
+export const drawsTheBrain = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): boolean => brainViewOf(plugins, ready) !== undefined;
 
 export const viewOf = (
   plugins: readonly OpenPlugin[],

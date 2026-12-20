@@ -481,7 +481,7 @@ fn a_distro_that_is_not_a_registry_id_has_no_ledger() {
     );
 }
 
-static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use crate::LOG_ALONE;
 
 fn warnings_after(run: impl FnOnce()) -> Vec<String> {
     let _alone = LOG_ALONE.lock().unwrap_or_else(|e| e.into_inner());

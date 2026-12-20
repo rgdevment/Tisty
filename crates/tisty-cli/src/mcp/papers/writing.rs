@@ -53,7 +53,8 @@ pub(super) fn written_doc(
     let (state, mut store) = opened(paths)?;
 
     keeps(&body)?;
-    if agents::Card::of(&body).is_some() {
+    // Written new, no shape of the key may come with it; over a document, only adding one is refused, by the guard.
+    if agents::Card::of(&body).is_some() || text(args, "doc").is_none() && agents::claimed(&body) {
         return Err(Refused::Tool(
             "a body with an `agent:` line is an assistant's own file, which only the person makes, \
              in AGENTS. Write it without that line, or tell the person what the file should say."
@@ -72,7 +73,7 @@ pub(super) fn written_doc(
         }
         let mut first = None;
         if let Some(kept) = super::super::mistaken::named_document(&state, &which) {
-            super::super::agents_kept::left_out(&state, kept)?;
+            super::super::agents_kept::left_out(paths, &state, kept)?;
             first = super::compacting::correcting(paths, kept, args);
             if first.is_none() {
                 super::compacting::released(&state, kept, args, &mut store)?;
@@ -279,7 +280,7 @@ pub(in crate::mcp) fn restore_doc(paths: &Paths, args: &Value) -> Result<Value, 
             super::super::mistaken::no_document_called(&state, &which),
         ));
     };
-    super::super::agents_kept::left_out(&state, kept)?;
+    super::super::agents_kept::left_out(paths, &state, kept)?;
     super::versions::past_in_reach(paths, &state, kept)?;
     let named = doc_named(&state, &which);
     let past = match &version {
@@ -593,7 +594,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
     let Some(kept) = super::super::mistaken::named_document(&state, &which) else {
         return Err(Refused::Tool(no_document_called(&state, &which)));
     };
-    super::super::agents_kept::left_out(&state, kept)?;
+    super::super::agents_kept::left_out(paths, &state, kept)?;
     let named = doc_named(&state, &which);
     if state.held_away(kept) {
         return Err(super::put_away(&state, kept, &named));
@@ -980,6 +981,7 @@ pub(super) fn where_it_lands(
             let Some(up) = super::super::mistaken::named_document(state, &said) else {
                 return Err(Refused::Tool(no_document_called(state, &said)));
             };
+            super::super::agents_kept::nothing_brought(state, up)?;
             let named = doc_named(state, &said);
             if up.page_of.is_some() {
                 return Err(Refused::Tool(format!(

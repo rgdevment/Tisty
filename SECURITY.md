@@ -157,8 +157,8 @@ report will never be dismissed for being inconvenient.
   arrives — copied, joined, carried in a parcel or shared — with its pages,
   versions, languages and files.
 - **A plugin runs apart, and only with what you approved.** Nothing loads
-  third-party code into the process or the window. A plugin you install runs
-  its code in a frame of its own and in that frame's workers: the frame has no
+  third-party code into the process or the window. A plugin you install runs its
+  code in a frame of its own and in that frame's workers: the frame has no
   origin it shares with Tisty, is served from its own scheme under a policy that
   lets it load only its own package's files, and reaches nothing of Tisty but
   the calls its manifest declares and you approved. The window checks each call
@@ -174,23 +174,25 @@ report will never be dismissed for being inconvenient.
   connect out unasked. Installing plugins is not offered yet. The frame's policy
   lets a plugin fetch only its own files, WebRTC, which that policy does not
   govern, is taken out of the frame and of any frame it makes, and so are the
-  hints to connect ahead on a Mac, so a plugin
-  reaches no network by itself. The hosts a manifest names behind `network`
-  are asked by Tisty, in Rust, once you approve them: only over `https`, only
-  public addresses, checked on the same lookup the connection uses, and a
-  redirect is followed only to another approved host. Of the files outside
-  Tisty a manifest names behind `linked`, a
-  plugin reads only those you approved on this computer, judged again in Rust
-  when read, never through a link, never past a document's size and never
-  with a secret inside; nothing writes them yet. No name may cover a whole
-  home or an app's whole folder, nor a file that says what runs, a
-  credential, a private key or a folder like `.ssh`. Each read is weighed in
-  Rust against what Tisty loaded, never against what the call claims, and only
-  within the lists and folders you approved; the diary is never inside a
-  wider reach, the root included, but only its own. No seal and no
-  permission reaches what you approve with: the permissions dialog,
-  installing, Settings › Plugins, the seal check, About, Privacy, connecting
-  agents and the network you approved.
+  hints to connect ahead on a Mac, so a plugin reaches no network by itself.
+  The hosts a manifest names behind `network` are asked by Tisty, in Rust,
+  once you approve them: only over `https`, only public addresses, checked on
+  the same lookup the connection uses, and a redirect is followed only to
+  another approved host. Of the files outside Tisty a manifest names behind
+  `linked`, a plugin reads only those you approved on this computer, judged
+  again in Rust when read, never through a link, never past a document's size
+  and never with a secret inside. It writes none by itself: it names a
+  document, Rust works out the bytes, and only your yes in Tisty's own dialog,
+  over the change you were shown, writes them, judged again at that moment. No
+  name may cover a whole home or an app's whole folder, nor a script, a
+  program or any other file that says what runs, wherever it sits, nor
+  anything in a folder such as `.git`, `hooks` or `bin`, nor a credential, a
+  private key or a folder like `.ssh`. Each read is weighed in Rust against
+  what Tisty loaded, never against what the call claims, and only within the
+  lists and folders you approved; the diary is never inside a wider reach, the
+  root included, but only its own. No seal and no permission reaches what you
+  approve with: the permissions dialog, installing, Settings › Plugins, the
+  seal check, About, Privacy, connecting agents and the network you approved.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,

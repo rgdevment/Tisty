@@ -84,6 +84,7 @@ pub fn write_over(
     if seen.is_some_and(|seen| *seen != was.as_deref().map(printed)) {
         return Err(Fault::Changed);
     }
+    let open_to = std::fs::metadata(at).map(|meta| meta.permissions()).ok();
     if let Some(was) = was
         && was != bytes
     {
@@ -92,8 +93,22 @@ pub fn write_over(
     if let Some(parent) = at.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    crate::store::write_atomic(at, bytes)?;
+    let still = || match seen {
+        Some(seen) => reads_as(at, seen).map_err(|why| std::io::Error::other(why.to_string())),
+        None => Ok(true),
+    };
+    if !crate::store::write_atomic_if(at, bytes, still)? {
+        return Err(Fault::Changed);
+    }
+    // Whoever could read or run it still can: the new file came in closed to everyone else.
+    if let Some(open_to) = open_to {
+        let _ = std::fs::set_permissions(at, open_to);
+    }
     Ok(())
+}
+
+fn reads_as(at: &Path, seen: &Option<String>) -> Result<bool, Fault> {
+    Ok(on_disk(at)?.as_deref().map(printed) == *seen)
 }
 
 // A folder left with nothing in it goes, up to the linked folder and the ones right under it,
@@ -139,14 +154,26 @@ pub fn write(
     Ok(())
 }
 
-/// Takes the file away with a backup first, and forgets it was written. Whether there was one to take.
-pub fn remove(base: &Path, book: &mut impl Book, root: &Path, at: &Path) -> Result<bool, Fault> {
+/// Takes the file away with a backup first, and forgets it was written. Whether there was one to take. With `seen`,
+/// it must still read as it was looked at, or it stays.
+pub fn remove(
+    base: &Path,
+    book: &mut impl Book,
+    root: &Path,
+    at: &Path,
+    seen: Option<&Option<String>>,
+) -> Result<bool, Fault> {
     if escapes(root, at) {
         return Err(Fault::Linked);
     }
     let gone = match on_disk(at)? {
         Some(was) => {
             super::keep(base, at, &was)?;
+            if let Some(seen) = seen
+                && !reads_as(at, seen)?
+            {
+                return Err(Fault::Changed);
+            }
             std::fs::remove_file(at)?;
             emptied_up(root, at);
             true

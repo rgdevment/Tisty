@@ -8,6 +8,7 @@ import { mountPlugin, type PluginFrame } from "./frame";
 import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
 import { asksTargets } from "./linkedAsking";
+import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
 import PluginWrote from "./PluginWrote";
@@ -121,6 +122,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
             ...reads(plugin.id),
             ...opens(plugin.id, commanded),
             ...asksTargets(plugin, commanded),
+            ...proposes(plugin, commanded),
             ...rounds(plugin.id, commanded),
           },
           grants: grantsOf(plugin),

@@ -95,7 +95,7 @@ pub(crate) fn doc_moving(
     let kept = state
         .docs
         .get(&id)
-        .filter(|kept| agents::holds(state, kept))?;
+        .filter(|kept| agents::owns(&session.paths.docs(), state, kept))?;
     let into = to.filter(|at| agents::holds_folder(state, *at))?;
     let files: Vec<String> = std::iter::once(id)
         .chain(state.kin(id))

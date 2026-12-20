@@ -368,6 +368,8 @@ struct Own {
     state: State,
     tistys: Vec<DocId>,
     plain: DocId,
+    /// A document in AGENTS without the `agent:` key, and a page of it.
+    common: Vec<DocId>,
 }
 
 fn a_desk_with_tistys_own() -> Own {
@@ -410,15 +412,24 @@ fn a_desk_with_tistys_own() -> Own {
     let step = written(&root, &mut state, "# Un paso\n", Some(words));
     state.docs.get_mut(&step).unwrap().step_of = Some(ulid::Ulid::generate());
     let hung = written(&root, &mut state, "# Colgada de la tarea\n", Some(words));
-    let rule = written(&root, &mut state, "# Una regla\n", None);
+    let rule = written(
+        &root,
+        &mut state,
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Una regla\n",
+        None,
+    );
     state.docs.get_mut(&rule).unwrap().folder = Some(claude);
     let page = written(&root, &mut state, "# Página de la regla\n", Some(rule));
+    let common = written(&root, &mut state, "# Una nota común\n", None);
+    state.docs.get_mut(&common).unwrap().folder = Some(claude);
+    let common_page = written(&root, &mut state, "# Su página\n", Some(common));
     Own {
         _room: room,
         root,
         state,
         tistys: vec![words, step, hung, rule, page],
         plain,
+        common: vec![common, common_page],
     }
 }
 
@@ -433,6 +444,30 @@ fn the_pages_of_a_task_and_of_agents_are_tistys_own_class() {
     }
     assert_eq!(classes.of(&desk.state.docs[&desk.plain]), DOC);
     assert_eq!(floor(TISTY), floor(DOC), "they answer as they did");
+}
+
+#[test]
+fn a_document_in_agents_without_the_agent_key_and_its_pages_are_the_common_class() {
+    let desk = a_desk_with_tistys_own();
+    let classes = Classes::read(&desk.root, &desk.state);
+    for id in &desk.common {
+        let kept = &desk.state.docs[id];
+        assert_eq!(classes.of(kept), DOC, "{:?}", kept.title);
+        assert_eq!(class_held(&desk.root, &desk.state, kept), DOC);
+    }
+}
+
+#[test]
+fn a_document_in_agents_whose_body_cannot_be_read_stays_the_assistants_class() {
+    let mut desk = a_desk_with_tistys_own();
+    let id = desk.common[0];
+    let file = desk.state.docs[&id].file.clone();
+    std::fs::remove_file(desk.root.join(format!("{file}.md"))).unwrap();
+    let kept = &desk.state.docs[&id];
+    assert_eq!(class_held(&desk.root, &desk.state, kept), TISTY);
+    desk.state.docs.get_mut(&id).unwrap().folder = None;
+    let kept = &desk.state.docs[&id];
+    assert_eq!(class_held(&desk.root, &desk.state, kept), DOC);
 }
 
 #[test]
@@ -453,6 +488,13 @@ fn closing_documents_never_takes_a_task_s_page_nor_agents_from_an_agent() {
             kind == TISTY,
             "{kind} {agents}"
         );
+        for id in &desk.common {
+            assert_eq!(
+                desk.state.docs.contains_key(id),
+                kind == TISTY,
+                "a common document in AGENTS closes as any: {kind} {agents}"
+            );
+        }
         assert_eq!(of(&desk.state, TISTY), floor(TISTY));
     }
 }
