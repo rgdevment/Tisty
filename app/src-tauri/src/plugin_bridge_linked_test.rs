@@ -41,9 +41,19 @@ fn link(target: &Path, at: &Path) -> bool {
     return std::os::unix::fs::symlink(target, at).is_ok();
     #[cfg(windows)]
     return match target.is_dir() {
-        true => std::os::windows::fs::symlink_dir(target, at).is_ok(),
+        true => std::os::windows::fs::symlink_dir(target, at).is_ok() || junction(target, at),
         false => std::os::windows::fs::symlink_file(target, at).is_ok(),
     };
+}
+
+// A junction needs no privilege on Windows and follows as a link does, so these tests run there too.
+#[cfg(windows)]
+fn junction(target: &Path, at: &Path) -> bool {
+    std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .args([at, target])
+        .output()
+        .is_ok_and(|ran| ran.status.success())
 }
 
 #[test]
@@ -407,4 +417,67 @@ fn a_file_under_a_linked_folder_is_denied() {
         read_one(home.path(), "{home}/.claude/skills/linked/x.md"),
         Err(Refused::Denied)
     );
+}
+
+const MOVED: &str = "{env:CLAUDE_CONFIG_DIR}/skills/**";
+
+fn moved<T>(home: &Path, folder: &Path, run: impl FnOnce(&[String], &Bases<'_>) -> T) -> T {
+    let env = |name: &str| (name == "CLAUDE_CONFIG_DIR").then(|| folder.to_path_buf());
+    run(
+        &[MOVED.to_owned()],
+        &Bases {
+            home: Some(home),
+            wsl: &[],
+            env: &env,
+            case: Case::Kept,
+        },
+    )
+}
+
+#[test]
+fn a_moved_app_folder_is_listed_and_read() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    put(folder.path(), "skills/a.md", b"a");
+
+    moved(home.path(), folder.path(), |approved, bases| {
+        assert_eq!(
+            paths(&listed(approved, bases, &|| false)),
+            ["{env:CLAUDE_CONFIG_DIR}/skills/a.md"]
+        );
+        assert!(read(approved, "{env:CLAUDE_CONFIG_DIR}/skills/a.md", bases).is_ok());
+    });
+}
+
+#[test]
+fn a_moved_app_folder_that_is_itself_a_link_gives_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    put(outside.path(), "skills/a.md", b"a");
+    let folder = home.path().join("moved");
+    if !link(outside.path(), &folder) {
+        return;
+    }
+
+    moved(home.path(), &folder, |approved, bases| {
+        assert!(listed(approved, bases, &|| false).files.is_empty());
+        assert_eq!(
+            read(approved, "{env:CLAUDE_CONFIG_DIR}/skills/a.md", bases),
+            Err(Refused::Denied)
+        );
+    });
+}
+
+#[test]
+fn a_home_that_is_itself_a_link_is_still_read() {
+    let real = tempfile::tempdir().unwrap();
+    put(real.path(), ".claude/skills/a.md", b"a");
+    let beside = tempfile::tempdir().unwrap();
+    let home = beside.path().join("me");
+    if !link(real.path(), &home) {
+        return;
+    }
+
+    assert_eq!(paths(&list(&home)), ["{home}/.claude/skills/a.md"]);
+    assert!(read_one(&home, "{home}/.claude/skills/a.md").is_ok());
 }

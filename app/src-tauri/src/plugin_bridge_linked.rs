@@ -3,8 +3,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use tisty_core::agent::secret_in;
-use tisty_core::docs::BODY_AT_MOST;
+use tisty_core::api::documents::docs::BODY_AT_MOST;
+use tisty_core::api::mcp::agent::secret_in;
 use tisty_platform::{Current, Facts, Folders};
 use tisty_plugin::targets::{self, Bases, Case};
 
@@ -50,11 +50,14 @@ fn is_link(at: &Path) -> bool {
     std::fs::symlink_metadata(at).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
-fn linked_on_the_way(root: &Path, at: &Path) -> bool {
+// The one rule on links every linked method keeps: none is followed from the base down to the file.
+// The home folder may itself be a link; a folder a variable names is an app's own, so it may not.
+fn linked_on_the_way(root: &Path, at: &Path, bases: &Bases<'_>) -> bool {
+    let home = bases.home == Some(root);
     !at.starts_with(root)
         || at
             .ancestors()
-            .take_while(|step| step.starts_with(root) && *step != root)
+            .take_while(|step| step.starts_with(root) && !(home && *step == root))
             .any(is_link)
 }
 
@@ -70,7 +73,7 @@ pub fn listed(approved: &[String], bases: &Bases<'_>, stopped: &dyn Fn() -> bool
         if stopped() || crowded {
             break;
         }
-        if linked_on_the_way(&root, &start) {
+        if linked_on_the_way(&root, &start, bases) {
             continue;
         }
         crowded = walked(&start, 0, &walk, &mut seen);
@@ -132,7 +135,7 @@ pub fn read(approved: &[String], said: &str, bases: &Bases<'_>) -> Result<Linked
     if !targets::allows(approved, &at, bases) {
         return Err(Refused::Unapproved);
     }
-    if linked_on_the_way(&root, &at) {
+    if linked_on_the_way(&root, &at, bases) {
         return Err(Refused::Denied);
     }
     let meta = std::fs::symlink_metadata(&at).map_err(|_| Refused::Missing)?;
@@ -142,7 +145,7 @@ pub fn read(approved: &[String], said: &str, bases: &Bases<'_>) -> Result<Linked
     if meta.len() > BODY_AT_MOST {
         return Err(Refused::TooBig);
     }
-    let bytes = read_unswapped(&root, &at)?;
+    let bytes = read_unswapped(&root, &at, bases)?;
     if secret_in(&bytes).is_some() {
         return Err(Refused::Denied);
     }
@@ -152,7 +155,7 @@ pub fn read(approved: &[String], said: &str, bases: &Bases<'_>) -> Result<Linked
 }
 
 // Read through one handle; the path must then still be that plain file, so a link swapped in meanwhile is refused.
-fn read_unswapped(root: &Path, at: &Path) -> Result<Vec<u8>, Refused> {
+fn read_unswapped(root: &Path, at: &Path, bases: &Bases<'_>) -> Result<Vec<u8>, Refused> {
     let file = std::fs::File::open(at).map_err(|_| Refused::Missing)?;
     let opened = file.metadata().map_err(|_| Refused::Missing)?;
     let mut bytes = Vec::new();
@@ -167,7 +170,7 @@ fn read_unswapped(root: &Path, at: &Path) -> Result<Vec<u8>, Refused> {
         && opened.is_file()
         && now.len() == opened.len()
         && now.modified().ok() == opened.modified().ok();
-    match same && !linked_on_the_way(root, at) {
+    match same && !linked_on_the_way(root, at, bases) {
         true => Ok(bytes),
         false => Err(Refused::Denied),
     }
