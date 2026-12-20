@@ -2298,6 +2298,25 @@ fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
 }
 
 #[test]
+fn a_file_taken_back_ends_the_read_under_way_and_one_approved_meanwhile_does_not() {
+    let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
+    record.provenance = Provenance::Reviewed;
+    record.linked = vec!["~/.one".to_owned()];
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+
+    let mut more = record.clone();
+    more.linked.push("~/.two".to_owned());
+    approved.renew(more);
+    assert!(approved.stands(&record, Method::LinkedRead));
+
+    let mut none = record.clone();
+    none.linked.clear();
+    approved.renew(none);
+    assert!(!approved.stands(&record, Method::LinkedRead));
+}
+
+#[test]
 fn what_changed_while_the_plugins_were_read_stands_over_what_was_read_before() {
     let mut record = holding(vec![grant("tasks.read", Reach::Everything)]);
     record.provenance = Provenance::Reviewed;

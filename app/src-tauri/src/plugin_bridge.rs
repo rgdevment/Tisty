@@ -86,11 +86,16 @@ impl Approved {
             let its = one.granted.iter().filter(|it| it.id == method.permission());
             its.cloned().collect::<Vec<_>>()
         };
+        // A file approved meanwhile ends nothing; one taken back does.
+        let files = |now: &Installed| {
+            !method.permission().starts_with("linked.")
+                || record.linked.iter().all(|one| now.linked.contains(one))
+        };
         self.open
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .get(&record.id)
-            .is_some_and(|now| now.print == record.print && of(now) == of(record))
+            .is_some_and(|now| now.print == record.print && of(now) == of(record) && files(now))
     }
 
     // What changed in Settings while the packages were being read stands over what was read before. Read with the lock

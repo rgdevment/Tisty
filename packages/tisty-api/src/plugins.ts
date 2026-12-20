@@ -76,7 +76,8 @@ export interface Fetching {
   readonly body?: string;
 }
 
-// Any status the server gave, errors too; "failed" is no answer within 8 seconds. The body is text, cut past 200,000
+// Any status the server gave, errors too; "failed" is no answer, body included, within 8 seconds, and "busy" a third
+// request while two of the plugin's are under way. The body is text, cut past 200,000
 // characters, and of the headers only content-type, etag, last-modified, link, location and retry-after are told.
 export interface Fetched {
   readonly status: number;
