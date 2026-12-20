@@ -29,6 +29,8 @@ export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Pr
 export interface LinkedApproval {
   readonly pattern: string;
   readonly at: string | null;
+  // Other approved names that reach this one too: taken back alone, the plugin still gets to it.
+  readonly inside: readonly string[];
 }
 
 export const pluginLinkedApproved = (id: string): Promise<readonly LinkedApproval[]> =>

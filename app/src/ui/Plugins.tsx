@@ -24,9 +24,11 @@ import { fill, t } from "../locales";
 import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { canOf, FROM_WORD, mustPick, refusedAs, troubleOf, warningFor } from "../plugins/keeping";
+import { withdraws } from "../plugins/linkedAsking";
 import { sure } from "../sure";
 import Card, { type Word } from "./Card";
 import Modal from "./Modal";
+import PluginApproved from "./PluginApproved";
 import PluginAsked, { PluginWarned } from "./PluginAsked";
 import PluginInstall from "./PluginInstall";
 import PluginPaused from "./PluginPaused";
@@ -218,7 +220,20 @@ export default function Plugins({ tell, fail }: Props) {
               onTurn={(asked, on) => turn(row, asked, on)}
               onRemove={() => void remove(row)}
               onAnswer={(update) => setAnswering({ row, update })}
-            />
+            >
+              <PluginApproved
+                id={row.id}
+                listed={listed}
+                working={working}
+                onTake={(pattern) =>
+                  doing(
+                    "plugins",
+                    withdraws(row.id, pattern),
+                    fill("pluginApprovedTaken", row.name),
+                  )
+                }
+              />
+            </Plugin>
           ))}
         </ul>
         {away.length > 0 && (
@@ -264,9 +279,19 @@ interface PluginProps {
   onTurn: (asked: Asked, on: boolean) => void;
   onRemove: () => void;
   onAnswer: (update: PausedUpdate) => void;
+  children?: React.ReactNode;
 }
 
-function Plugin({ row, paused, places, working, onTurn, onRemove, onAnswer }: PluginProps) {
+function Plugin({
+  row,
+  paused,
+  places,
+  working,
+  onTurn,
+  onRemove,
+  onAnswer,
+  children,
+}: PluginProps) {
   return (
     <li data-plugin={row.id} className="mt-3 rounded-[10px] border border-hair px-3 py-2.5">
       <div className="flex items-start gap-3">
@@ -353,6 +378,7 @@ function Plugin({ row, paused, places, working, onTurn, onRemove, onAnswer }: Pl
           </ul>
         </>
       )}
+      {children}
     </li>
   );
 }
