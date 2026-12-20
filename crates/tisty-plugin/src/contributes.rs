@@ -56,6 +56,9 @@ pub struct Block {
     pub language: String,
     pub title: String,
     pub entry: String,
+    // A page of its own where the person works on the block at length, writing back to its fence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,6 +86,7 @@ impl Contributes {
         main.into_iter()
             .chain(self.views.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
+            .chain(self.blocks.iter().filter_map(|one| one.window.as_deref()))
             .collect()
     }
 }
@@ -132,6 +136,8 @@ struct SaidBlock {
     language: String,
     title: String,
     entry: String,
+    #[serde(default)]
+    window: Option<String>,
 }
 
 pub(crate) fn read(
@@ -198,6 +204,10 @@ pub(crate) fn read(
             ));
         }
         let title = title(one.title, "blocks", &one.language)?;
+        let window = one
+            .window
+            .map(|page| entry(page, "blocks", &one.language))
+            .transpose()?;
         let entry = entry(one.entry, "blocks", &one.language)?;
         Ok((
             one.language.clone(),
@@ -205,6 +215,7 @@ pub(crate) fn read(
                 language: one.language,
                 title,
                 entry,
+                window,
             },
         ))
     })?;

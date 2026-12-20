@@ -48,6 +48,8 @@ mod plugin_frame;
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_open;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_window;
 mod queued;
 mod quick_keys;
 mod reaching;
@@ -985,6 +987,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         plugin_health::plugin_worked,
         #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_window::plugin_block,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]

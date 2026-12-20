@@ -13,13 +13,16 @@ import {
   widened,
 } from "tisty-editor/edit";
 import { BOXES, bytesAt, charsAt, heads, stepLine, steppedTitle } from "tisty-editor/read";
+import { pluginBlock } from "../api/plugins";
 import { copied, copyAttached, type Mend, opened } from "../core";
 import { viewDiagram } from "../drawing";
 import { CATCHES, takesFiles } from "../dropped";
+import { PLUGINS } from "../featureFlags";
 import { fill, t } from "../locales";
 import { DOC, taskCard } from "../markdown";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
+import type { BlockOpener } from "../plugins/blocks";
 import { named } from "../previews";
 import { settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
@@ -141,6 +144,20 @@ export default function Sheet(props: Readonly<Props>) {
       place: said.current.place ?? "",
     };
     viewDiagram(paper, at, nth, source).catch((e) => said.current.onFail?.(e));
+  };
+  const block: BlockOpener = (plugin, language, at, nth, source) => {
+    const named = said.current.file;
+    // A page not written yet has no file the block could be written back into.
+    if (!named || named.startsWith("unwritten:")) return;
+    const paper = {
+      id: "",
+      file: named,
+      title: said.current.label,
+      place: said.current.place ?? "",
+    };
+    pluginBlock({ kind: "open", paper, at, nth, source, plugin, language }).catch((e) =>
+      said.current.onFail?.(e),
+    );
   };
   const diagramOut = (nth: number, source: string, at: { x: number; y: number }) =>
     setMenu({
@@ -1197,6 +1214,7 @@ export default function Sheet(props: Readonly<Props>) {
           onTaskStep={props.onTaskStep && ((...asked) => said.current.onTaskStep?.(...asked))}
           again={`${arrived}:${redrawn}:${props.again ?? ""}`}
           onDiagram={reading || fixed || !props.wholeable ? undefined : diagram}
+          onBlock={reading || fixed || !props.wholeable || !PLUGINS ? undefined : block}
           onDiagramExport={fixed ? undefined : diagramOut}
           onPiece={piece}
           onOutline={(heads) => said.current.onOutline?.(heads)}

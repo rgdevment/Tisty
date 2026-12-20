@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Showing, viewShown } from "./core";
 import { adopt, t } from "./locales";
 import { pieceSave } from "./pieceWindow";
+import BlockWindow from "./plugins/BlockWindow";
 import { saidPlainly } from "./refusal";
 import Diagramming from "./ui/drawing/Diagramming";
 import Menu from "./ui/Menu";
@@ -50,6 +51,7 @@ export default function Viewing() {
   );
 
   if (shown?.kind === "diagram") return <Diagramming paper={shown.paper} source={shown.source} />;
+  if (shown?.kind === "block") return <BlockWindow shown={shown} />;
   return <Piece shown={shown} trouble={trouble} />;
 }
 

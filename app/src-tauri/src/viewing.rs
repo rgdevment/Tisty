@@ -57,6 +57,19 @@ pub enum Shown {
         code: bool,
     },
     Diagram(crate::diagramming::Drawn),
+    #[cfg(tisty_flag = "plugins")]
+    Block(Fenced),
+}
+
+// A block a plugin draws, opened in a window of its own: the plugin and the language say whose it is.
+#[cfg(tisty_flag = "plugins")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fenced {
+    pub paper: Paper,
+    pub place: tisty_markdown::diagrams::Place,
+    pub was: String,
+    pub language: String,
+    pub plugin: String,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -73,6 +86,8 @@ pub enum Showing {
         paper: Paper,
         source: String,
     },
+    #[cfg(tisty_flag = "plugins")]
+    Block(Box<crate::plugin_window::BlockShown>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -662,6 +677,8 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
         Shown::File(at) => named(at),
         Shown::Doc(paper) => paper.title.clone(),
         Shown::Diagram(drawn) => drawn.paper.title.clone(),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Block(fenced) => fenced.paper.title.clone(),
         Shown::Piece { .. } => "Tisty".into(),
     };
     let lang = lang_of(app);
@@ -829,6 +846,10 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
             paper: drawn.paper,
             source: drawn.was,
         },
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Block(fenced) => {
+            Showing::Block(Box::new(crate::plugin_window::showing(&app, fenced)?))
+        }
     })
 }
 
@@ -861,6 +882,8 @@ pub fn view_facts(
         Shown::Doc(paper) if paper.id.is_empty() => Err(Refusal::of("noSuchDoc")),
         Shown::Doc(paper) => crate::answers::papers::doc_facts(session, paper.file),
         Shown::Diagram(drawn) => crate::answers::papers::doc_facts(session, drawn.paper.file),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Block(fenced) => crate::answers::papers::doc_facts(session, fenced.paper.file),
         Shown::Piece { .. } => Err(Refusal::of("notAllowed")),
     }
 }

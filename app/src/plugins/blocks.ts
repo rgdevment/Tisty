@@ -1,4 +1,5 @@
 import type { OpenPlugin } from "tisty-api";
+import { spanned } from "tisty-editor/read";
 import { placeCopied } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { BridgeRefusal, type Method } from "./bridge";
@@ -9,6 +10,7 @@ import { opens } from "./opening";
 
 export const BLOCK_READ = "block.read";
 export const BLOCK_SIZE = "block.size";
+export const BLOCK_OPEN = "block.open";
 const BLOCKS = "ui.blocks";
 const SHORTEST = 40;
 const TALLEST = 2400;
@@ -58,8 +60,28 @@ const sized = (frame: HTMLIFrameElement) => {
   };
 };
 
+export type BlockOpener = (
+  plugin: string,
+  language: string,
+  at: number,
+  nth: number,
+  source: string,
+) => void;
+
+const placeOf = (drawn: HTMLElement, language: string) => {
+  const at = spanned(drawn.getAttribute("data-at"))?.[0];
+  const alike = Array.from(drawn.ownerDocument.querySelectorAll("figure.plugin-block")).filter(
+    (one) => (one as HTMLElement).dataset.language === language,
+  );
+  return { at: at ?? 0, nth: Math.max(0, alike.indexOf(drawn)) };
+};
+
 // The fence is drawn by the plugin that declares its language; without it the page keeps the code.
-export function pluginBlocks(page: Document, plugins = openPlugins()): Lending[] {
+export function pluginBlocks(
+  page: Document,
+  plugins = openPlugins(),
+  onOpen?: BlockOpener,
+): Lending[] {
   const known = languages(plugins);
   if (known.size === 0) return [];
   return Array.from(page.querySelectorAll("figure.code > pre > code")).flatMap((code) => {
@@ -81,6 +103,16 @@ export function pluginBlocks(page: Document, plugins = openPlugins()): Lending[]
       ...opens(plugin.id, () => here),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
     };
+    if (item.window && onOpen)
+      methods[BLOCK_OPEN] = {
+        permission: BLOCKS,
+        run: async () => {
+          if (!here) throw new BridgeRefusal("stopped");
+          const { at, nth } = placeOf(drawn, language);
+          onOpen(plugin.id, language, at, nth, source);
+          return null;
+        },
+      };
     const mounted = mountPlugin(
       drawn,
       { id: plugin.id, entry: item.entry },

@@ -110,5 +110,13 @@
   "pluginNoScopeMissing": "Choisissez une liste ou un dossier pour chaque autorisation qui en demande.",
   "pluginNoInvalid": "Tisty n'a pas compris ce choix.",
   "pluginNoUnwritable": "Tisty n'a pas pu enregistrer l'extension sur cet ordinateur.",
-  "pluginNoGone": "Cette extension n'est plus installée."
+  "pluginNoGone": "Cette extension n'est plus installée.",
+  "pluginCanBlocksWrite": "Modifier ses blocs sans vous montrer le changement avant",
+  "pluginBlockProposes": "{{name}} propose un changement",
+  "pluginBlockProposesWhy": "C'est le bloc de « {{name}} » ouvert dans cette fenêtre. Rien ne change tant que vous ne l'acceptez pas.",
+  "pluginBlockNow": "Maintenant",
+  "pluginBlockProposed": "Proposé",
+  "pluginBlockRefuse": "Le laisser tel quel",
+  "pluginBlockAccept": "Accepter le changement",
+  "pluginBlockWritten": "{{name}} a modifié un bloc de « {{other}} ». Vous l'avez dans l'historique du document."
 }

@@ -110,5 +110,13 @@
   "pluginNoScopeMissing": "Elige una lista o una carpeta para cada permiso que la pide.",
   "pluginNoInvalid": "Tisty no entendió esa elección.",
   "pluginNoUnwritable": "Tisty no pudo guardar el complemento en este equipo.",
-  "pluginNoGone": "Ese complemento ya no está instalado."
+  "pluginNoGone": "Ese complemento ya no está instalado.",
+  "pluginCanBlocksWrite": "Cambiar sus bloques sin mostrarte el cambio antes",
+  "pluginBlockProposes": "{{name}} propone un cambio",
+  "pluginBlockProposesWhy": "Es el bloque de «{{name}}» abierto en esta ventana. Nada cambia hasta que lo aceptes.",
+  "pluginBlockNow": "Ahora",
+  "pluginBlockProposed": "Propuesto",
+  "pluginBlockRefuse": "Dejarlo como está",
+  "pluginBlockAccept": "Aceptar el cambio",
+  "pluginBlockWritten": "{{name}} cambió un bloque de «{{other}}». Lo tienes en el historial del documento."
 }

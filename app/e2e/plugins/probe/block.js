@@ -7,6 +7,9 @@ var reached = internals && internals.invoke
   : Promise.resolve("no core");
 Promise.race([reached, new Promise(function (done) { setTimeout(function () { done("core silent"); }, 3000); })])
   .then(function (how) { said.textContent += " · " + how; });
+document.getElementById("open").onclick = function () {
+  probe.call("block.open", null);
+};
 probe.ready(function () {
   probe.call("block.read", null).then(function (block) {
     document.getElementById("source").textContent = block.language + ": " + block.source;

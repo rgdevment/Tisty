@@ -24,6 +24,8 @@ export interface PluginBlock {
   readonly language: string;
   readonly title: string;
   readonly entry: string;
+  // A page of its own where the block is worked on at length and written back to its fence.
+  readonly window?: string;
 }
 
 export interface Contributes {

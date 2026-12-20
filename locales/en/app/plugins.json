@@ -110,5 +110,13 @@
   "pluginNoScopeMissing": "Choose a list or a folder for each permission that asks for one.",
   "pluginNoInvalid": "Tisty did not understand that choice.",
   "pluginNoUnwritable": "Tisty could not save the plugin on this computer.",
-  "pluginNoGone": "That plugin is no longer installed."
+  "pluginNoGone": "That plugin is no longer installed.",
+  "pluginCanBlocksWrite": "Change its blocks without showing you the change first",
+  "pluginBlockProposes": "{{name}} proposes a change",
+  "pluginBlockProposesWhy": "It is the block of “{{name}}” open in this window. Nothing changes until you accept it.",
+  "pluginBlockNow": "Now",
+  "pluginBlockProposed": "Proposed",
+  "pluginBlockRefuse": "Leave it as it is",
+  "pluginBlockAccept": "Accept the change",
+  "pluginBlockWritten": "{{name}} changed a block of “{{other}}”. You have it in the document's history."
 }

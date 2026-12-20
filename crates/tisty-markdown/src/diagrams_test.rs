@@ -416,3 +416,178 @@ fn a_display_formula_keeps_its_walls_on_their_own_lines_after_its_window_writes_
         assert_eq!(body, after, "{text:?} with {now:?}");
     }
 }
+
+mod by_tongue {
+    use super::super::{
+        Held, Place, Seek, Unwritten, at_place_sought, redrawn_in, redrawn_sought, sought_in,
+        still_sought,
+    };
+
+    const KANBAN: Seek = Seek::Fence("kanban");
+
+    #[test]
+    fn only_fences_of_that_exact_language_are_found() {
+        let text = "```kanban\na\n```\n\n```kanban:x\nb\n```\n\n```kan\nc\n```\n\n```mermaid\nd\n```\n\n```Kanban\ne\n```\n";
+        let found = sought_in(text, KANBAN);
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].source, "a\n");
+        assert!(sought_in(text, Seek::Fence("kanban:x")).len() == 1);
+        assert!(sought_in(text, Seek::Fence("kanb")).is_empty());
+        assert!(sought_in(text, Seek::Fence("mermaid")).len() == 1);
+    }
+
+    #[test]
+    fn a_mermaid_fence_is_not_a_plugin_fence_and_the_reverse() {
+        let text = "```mermaid\ngraph TD\n```\n\n```kanban\na\n```\n";
+
+        assert_eq!(sought_in(text, KANBAN).len(), 1);
+        assert_eq!(sought_in(text, Seek::Held(Held::Widget)).len(), 0);
+        assert_eq!(sought_in(text, Seek::Held(Held::Diagram)).len(), 1);
+    }
+
+    #[test]
+    fn nested_fences_are_found_too() {
+        let quoted = "> ```kanban\n> a\n> ```\n";
+        let listed = "- item\n\n  ```kanban\n  b\n  ```\n";
+
+        assert_eq!(sought_in(quoted, KANBAN).len(), 1);
+        assert_eq!(sought_in(listed, KANBAN).len(), 1);
+        let (body, _) =
+            redrawn_sought(quoted, KANBAN, Place { at: 0, nth: 0 }, "a\n", "z\ny").unwrap();
+        assert_eq!(body, "> ```kanban\n> z\n> y\n> ```\n");
+    }
+
+    fn two() -> &'static str {
+        "```kanban\nsame\n```\n\ntext\n\n```kanban\nsame\n```\n"
+    }
+
+    #[test]
+    fn the_right_fence_is_written_when_two_exist() {
+        let text = two();
+        let found = sought_in(text, KANBAN);
+        let second = Place {
+            at: found[1].at.start,
+            nth: 1,
+        };
+
+        let (body, place) = redrawn_sought(text, KANBAN, second, "same\n", "other").unwrap();
+
+        assert_eq!(
+            body,
+            "```kanban\nsame\n```\n\ntext\n\n```kanban\nother\n```\n"
+        );
+        assert_eq!(place.nth, 1);
+        let first = Place {
+            at: found[0].at.start,
+            nth: 0,
+        };
+        let (body, _) = redrawn_sought(text, KANBAN, first, "same\n", "other").unwrap();
+        assert_eq!(
+            body,
+            "```kanban\nother\n```\n\ntext\n\n```kanban\nsame\n```\n"
+        );
+    }
+
+    #[test]
+    fn words_that_would_close_the_fence_are_never_written() {
+        let text = "```kanban\na\n```\n\nafter\n";
+        let place = Place { at: 0, nth: 0 };
+
+        for now in ["x\n```\ninjected", "x\n````", "```", "x\n```  \ny"] {
+            assert_eq!(
+                redrawn_sought(text, KANBAN, place, "a\n", now).map(|one| one.0),
+                Err(Unwritten::Unread),
+                "{now:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_longer_fence_line_inside_is_refused_but_a_shorter_one_is_text() {
+        let text = "```kanban\na\n```\n";
+        let place = Place { at: 0, nth: 0 };
+
+        assert_eq!(
+            redrawn_sought(text, KANBAN, place, "a\n", "x\n`````").map(|one| one.0),
+            Err(Unwritten::Unread)
+        );
+        assert!(redrawn_sought(text, KANBAN, place, "a\n", "x\n``y").is_ok());
+    }
+
+    #[test]
+    fn a_fence_that_changed_or_went_is_moved() {
+        let text = "```kanban\nchanged\n```\n";
+        let place = Place { at: 0, nth: 0 };
+
+        assert_eq!(
+            redrawn_sought(text, KANBAN, place, "a\n", "b").map(|one| one.0),
+            Err(Unwritten::Moved)
+        );
+        assert_eq!(
+            redrawn_sought("no fence here\n", KANBAN, place, "a\n", "b").map(|one| one.0),
+            Err(Unwritten::Moved)
+        );
+        assert!(still_sought(text, KANBAN, place, "a\n").is_none());
+        assert!(still_sought(text, KANBAN, place, "changed\n").is_some());
+    }
+
+    #[test]
+    fn a_fence_of_another_language_at_that_place_is_moved() {
+        let text = "```kanban\na\n```\n";
+
+        assert_eq!(
+            redrawn_sought(
+                text,
+                Seek::Fence("gantt"),
+                Place { at: 0, nth: 0 },
+                "a\n",
+                "b"
+            )
+            .map(|one| one.0),
+            Err(Unwritten::Moved)
+        );
+    }
+
+    #[test]
+    fn at_place_finds_the_fence_by_where_it_sits() {
+        let text = two();
+        let found = sought_in(text, KANBAN);
+        let (place, source) = at_place_sought(
+            text,
+            KANBAN,
+            Place {
+                at: found[1].at.start,
+                nth: 9,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(place.nth, 1);
+        assert_eq!(source, "same\n");
+        // A moved place falls back to its nth; with no such nth there is nothing.
+        assert_eq!(
+            at_place_sought(text, KANBAN, Place { at: 3, nth: 0 }).map(|one| one.0.nth),
+            Some(0)
+        );
+        assert_eq!(at_place_sought(text, KANBAN, Place { at: 3, nth: 5 }), None);
+    }
+
+    #[test]
+    fn the_held_functions_behave_as_through_seek() {
+        let text = "```mermaid\ngraph TD\n```\n";
+        let place = Place { at: 0, nth: 0 };
+
+        assert_eq!(
+            redrawn_in(text, Held::Diagram, place, "graph TD\n", "graph LR").unwrap(),
+            redrawn_sought(
+                text,
+                Seek::Held(Held::Diagram),
+                place,
+                "graph TD\n",
+                "graph LR"
+            )
+            .unwrap()
+        );
+    }
+}

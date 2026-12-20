@@ -29,8 +29,16 @@ export const agentNamed = (device: string | undefined): string | undefined =>
 
 export const agentTag = (): string => tag;
 
-export const clientNamed = (via: string | undefined | null): string | undefined =>
-  via ? clients[via] || via : undefined;
+const PLUGIN = "plugin:";
+
+export const byPlugin = (via: string | undefined | null): boolean => !!via?.startsWith(PLUGIN);
+
+// A plugin signs by its id behind a prefix, so it never reads as an agent's own name.
+export const clientNamed = (via: string | undefined | null): string | undefined => {
+  if (!via) return undefined;
+  if (via.startsWith(PLUGIN)) return via.slice(PLUGIN.length);
+  return clients[via] || via;
+};
 
 export const signedBy = (
   device: string | undefined,
