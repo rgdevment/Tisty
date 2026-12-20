@@ -218,3 +218,22 @@ fn a_type_that_says_nothing_of_sharing_falls_to_what_rules_any_document() {
     shares(&mut home, "acme/ticket", Share::Yes);
     assert!(refused(&home, ticket).is_none(), "its own word wins");
 }
+
+#[test]
+fn a_page_of_a_type_kept_here_stays_out_of_what_is_gathered_and_the_person_is_told() {
+    let (_tmp, mut home) = home();
+    let doc = home.wrote("# Paseos\n", None);
+    home.wrote("---\nkind: kanban/minutes\n---\n\n# Acta\n", Some(doc));
+    let left = |home: &Home| {
+        let gathered = gathered(&desk(home), &asked(doc)).unwrap();
+        let told = gathered.told();
+        told.iter()
+            .any(|one| matches!(one, Told::PageLeftBehind { .. }))
+    };
+    assert!(!left(&home), "with no choice the page goes with it");
+
+    shares(&mut home, "kanban/minutes", Share::Never);
+
+    assert!(refused(&home, doc).is_none(), "the document itself goes");
+    assert!(left(&home), "the page of a type kept here stays");
+}

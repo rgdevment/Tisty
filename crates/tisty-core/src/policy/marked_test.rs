@@ -151,9 +151,10 @@ fn an_assistant_cannot_take_away_a_mark_the_person_chose_for_but_can_one_nobody_
     state.apply(&ev(AFTER + 5, "dev_assistant", Op::DocSaid { id, d: said }));
     assert_eq!(state.docs[&id].kinds, marks(&[INVOICE]));
 
+    // Taking the line away writes another body; the same one read back keeps the mark.
     let by_the_person = Said {
         kinds: marks(&[]),
-        ..Said::of("# Doc\n")
+        ..Said::of("# Doc, sin la línea\n")
     };
     state.apply(&ev(
         AFTER + 6,
@@ -428,4 +429,41 @@ fn a_body_read_with_the_flag_says_its_marks_even_when_there_are_none() {
 #[test]
 fn a_body_read_without_the_flag_says_nothing_of_marks() {
     assert_eq!(Said::of(&front(INVOICE)).kinds, None);
+}
+
+#[test]
+fn the_same_body_read_back_by_the_person_keeps_a_chosen_mark_and_brings_no_news() {
+    let mut state = with_an_assistant();
+    let room = tempfile::tempdir().unwrap();
+    decide(&mut state, 0, INVOICE, json!({ "agents": "closed" }));
+    let id = written(room.path(), &mut state, "# Doc\n", marks(&[INVOICE]), None);
+    let by_assistant = Said {
+        kinds: marks(&[]),
+        ..Said::of("# Doc\n")
+    };
+    state.apply(&ev(
+        AFTER + 5,
+        "dev_assistant",
+        Op::DocSaid {
+            id,
+            d: by_assistant,
+        },
+    ));
+    assert_eq!(state.docs[&id].kinds, marks(&[INVOICE]));
+
+    let read_back = Said {
+        kinds: marks(&[]),
+        ..Said::of("# Doc\n")
+    };
+    assert!(!read_back.news_for(&state.docs[&id]));
+    state.apply(&ev(AFTER + 6, "dev_here", Op::DocSaid { id, d: read_back }));
+    assert_eq!(state.docs[&id].kinds, marks(&[INVOICE]));
+
+    let edited = Said {
+        kinds: marks(&[]),
+        ..Said::of("# Doc editado\n")
+    };
+    assert!(edited.news_for(&state.docs[&id]));
+    state.apply(&ev(AFTER + 7, "dev_here", Op::DocSaid { id, d: edited }));
+    assert_eq!(state.docs[&id].kinds, marks(&[]), "the person edited it");
 }

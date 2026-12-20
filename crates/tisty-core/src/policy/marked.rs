@@ -198,8 +198,9 @@ pub(crate) fn marks_left(
             .filter(|marks| !another || !marks.is_empty());
     };
     let mut marks = now.clone();
-    if state.assistants.contains(device) {
-        // What the person chose for holds even if the hand of an assistant takes the line away.
+    let again = said.print.is_some() && said.print == kept.print;
+    if state.assistants.contains(device) || again {
+        // What the person chose for holds even if an assistant took the line away, also when that body is read back.
         marks.extend(
             kept.kinds
                 .iter()

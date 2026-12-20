@@ -489,7 +489,8 @@ impl Gathering<'_> {
             .is_some_and(Remembered::edited_through_a_link);
         for page in state.pages_read(kept.id, body) {
             let not_ours = !goes_as_mine(self.desk, page, edits_through_a_link);
-            let stays = not_ours || state.shut(page.id) || state.held_away(page);
+            let kept_home = !policy::marked::held(&root, state, page).shared();
+            let stays = not_ours || kept_home || state.shut(page.id) || state.held_away(page);
             let read = (!stays)
                 .then(|| docs::read(&root, &page.file).ok())
                 .flatten();

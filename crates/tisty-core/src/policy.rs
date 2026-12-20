@@ -54,6 +54,19 @@ pub struct Indices {
 }
 
 impl Indices {
+    /// The names a word on a policy gives them by, in one order.
+    pub fn named(self) -> Vec<&'static str> {
+        [
+            (self.brain, "brain"),
+            (self.alike, "alike"),
+            (self.review, "review"),
+            (self.forgotten, "forgotten"),
+        ]
+        .into_iter()
+        .filter_map(|(on, name)| on.then_some(name))
+        .collect()
+    }
+
     pub const ALL: Self = Self {
         brain: true,
         alike: true,
@@ -137,9 +150,32 @@ fn indices_said(said: &Value) -> Indices {
     counted
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(from = "Value")]
 pub struct Word(pub Policy);
+
+// Written as it is read back: indices by name, so a word replayed anywhere lands the same.
+impl Serialize for Word {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        let said = self.0;
+        let mut out = serde_json::Map::new();
+        let mut put = |key: &str, value: Option<Value>| {
+            if let Some(value) = value {
+                out.insert(key.to_owned(), value);
+            }
+        };
+        put("agents", said.agents.map(|one| json_of(&one)));
+        put("share", said.share.map(|one| json_of(&one)));
+        put("plugins", said.plugins.map(|one| json_of(&one)));
+        put("indices", said.indices.map(|one| Value::from(one.named())));
+        put("notes", said.notes.map(Value::Bool));
+        Value::Object(out).serialize(to)
+    }
+}
+
+fn json_of(one: &impl Serialize) -> Value {
+    serde_json::to_value(one).unwrap_or(Value::Null)
+}
 
 impl From<Value> for Word {
     fn from(said: Value) -> Self {

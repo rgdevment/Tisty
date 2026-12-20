@@ -456,3 +456,27 @@ fn closing_documents_never_takes_a_task_s_page_nor_agents_from_an_agent() {
         assert_eq!(of(&desk.state, TISTY), floor(TISTY));
     }
 }
+
+#[test]
+fn a_word_with_indices_written_to_json_and_read_back_leaves_the_same_indices() {
+    let word = Word(Policy {
+        indices: Some(Indices {
+            brain: true,
+            alike: false,
+            review: true,
+            forgotten: false,
+        }),
+        ..Default::default()
+    });
+    let op = Op::DocPolicy(Declared {
+        kind: DOC.into(),
+        d: word,
+    });
+    let line = serde_json::to_string(&ev(AFTER, "dev_here", op)).unwrap();
+    assert!(line.contains(r#""indices":["brain","review"]"#), "{line}");
+
+    let back: Event = serde_json::from_str(&line).unwrap();
+    let mut state = State::default();
+    state.apply(&back);
+    assert_eq!(of(&state, DOC).indices, word.0.indices.unwrap());
+}

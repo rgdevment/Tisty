@@ -1328,6 +1328,15 @@ impl Said {
         self
     }
 
+    // The same body read back carries no news in the marks the log kept for it against an assistant.
+    fn marks_news(&self, now: &[String], kept: &crate::model::Kept) -> bool {
+        let again = self.print.is_some() && self.print == kept.print;
+        match &kept.kinds {
+            Some(was) => was != now && !(again && now.iter().all(|one| was.contains(one))),
+            None => true,
+        }
+    }
+
     pub fn news_for(&self, kept: &crate::model::Kept) -> bool {
         kept.title.as_deref() != Some(self.title.as_str())
             || kept.bytes != self.bytes
@@ -1337,7 +1346,10 @@ impl Said {
             || (self.print.is_some() && self.print != kept.print)
             || (self.brainstorm && !kept.brainstorm)
             || (self.diary && !kept.diary)
-            || (self.kinds.is_some() && self.kinds != kept.kinds)
+            || self
+                .kinds
+                .as_ref()
+                .is_some_and(|now| self.marks_news(now, kept))
             || (self.agreed && self.print.is_some() && self.print != kept.agreed)
             || (self.agreed && self.knows_computers && !kept.agreed_knowing)
             || self
