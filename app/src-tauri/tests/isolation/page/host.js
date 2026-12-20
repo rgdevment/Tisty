@@ -35,6 +35,10 @@ if (mac) {
     src: `${plugin}/packaged/keyed.html?as=keyed-sealed`,
     sandbox: 'allow-scripts',
   }
+  frames['keyed-open'] = {
+    src: `${plugin}/open/keyed.html?as=keyed-open`,
+    sandbox: 'allow-scripts',
+  }
   frames['keyed-control'] = {
     src: `${plugin}/open/keyed.html?as=keyed-control`,
     sandbox: 'allow-scripts allow-same-origin',
@@ -65,7 +69,7 @@ function finish() {
       windowRtc: typeof RTCPeerConnection,
     },
   }).then(() => {
-    // WebKit's navigation rule cannot tell the window from a frame: the window leaves last, once the report is in.
+    // Without the guard nothing tells the window from a frame here: the window leaves last, once the report is in.
     if (mac) leave()
   })
 }

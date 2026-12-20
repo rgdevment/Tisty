@@ -1,0 +1,170 @@
+// WebKit hands the window's message handlers to every frame, and asks one delegate about every frame's navigation. wry
+// says neither which frame speaks nor which one is leaving, so both questions are put here first, where WebKit answers
+// them: in the app's own process, out of a page's reach, and without counting on the invoke key staying secret.
+
+use std::ptr::NonNull;
+use std::sync::{Mutex, OnceLock, PoisonError};
+
+use block2::{DynBlock, RcBlock};
+use objc2::runtime::{AnyClass, AnyObject, Imp, Method, Sel};
+use objc2::{ClassType, sel};
+use objc2_web_kit::{
+    WKFrameInfo, WKNavigationAction, WKNavigationActionPolicy, WKScriptMessage,
+    WKUserContentController, WKWebView,
+};
+
+use crate::plugin_frame::SCHEME;
+
+type Any = NonNull<AnyObject>;
+type Decide = DynBlock<dyn Fn(WKNavigationActionPolicy)>;
+
+/// Puts both questions in place, once. A window made before them keeps its own rule, which lets no plugin frame load, so
+/// this is asked before the first one; `false` where WebKit no longer has what they stand on, and then no plugin loads.
+pub fn installed() -> bool {
+    static INSTALLED: OnceLock<bool> = OnceLock::new();
+    // The handlers first: only the second lets a plugin's frame in, and never with the first one missing.
+    *INSTALLED.get_or_init(|| handlers_watched() && delegates_watched())
+}
+
+#[allow(unsafe_code)]
+fn handlers_watched() -> bool {
+    let asked = sel!(addScriptMessageHandler:name:);
+    replaced(WKUserContentController::class(), asked, |was| {
+        // SAFETY: the method takes these two objects and returns nothing.
+        let add: unsafe extern "C-unwind" fn(Any, Sel, *mut AnyObject, *mut AnyObject) =
+            unsafe { std::mem::transmute(was) };
+        RcBlock::new(
+            move |controller: Any, handler: *mut AnyObject, name: *mut AnyObject| {
+                // SAFETY: WebKit's caller passes a live handler or nil.
+                let kept = unsafe { handler.as_ref() }.is_none_or(|one| heard_apart(one.class()));
+                // A handler that cannot be held to the window is left out: the window has its other road, `ipc://`.
+                if kept {
+                    unsafe { add(controller, asked, handler, name) };
+                }
+            },
+        )
+    })
+}
+
+#[allow(unsafe_code)]
+fn delegates_watched() -> bool {
+    let asked = sel!(setNavigationDelegate:);
+    replaced(WKWebView::class(), asked, |was| {
+        // SAFETY: the method takes one object and returns nothing.
+        let set: unsafe extern "C-unwind" fn(Any, Sel, *mut AnyObject) =
+            unsafe { std::mem::transmute(was) };
+        RcBlock::new(move |view: Any, delegate: *mut AnyObject| {
+            // SAFETY: WebKit's caller passes a live delegate or nil.
+            if let Some(one) = unsafe { delegate.as_ref() } {
+                // One that decides nothing keeps WebKit's own rule.
+                decided_apart(one.class());
+            }
+            unsafe { set(view, asked, delegate) };
+        })
+    })
+}
+
+/// Has every handler of this class hear the window alone, never a frame inside it.
+#[allow(unsafe_code)]
+pub(super) fn heard_apart(handlers: &'static AnyClass) -> bool {
+    let asked = sel!(userContentController:didReceiveScriptMessage:);
+    replaced(handlers, asked, |was| {
+        // SAFETY: the method takes these two objects and returns nothing.
+        let hear: unsafe extern "C-unwind" fn(Any, Sel, Any, NonNull<WKScriptMessage>) =
+            unsafe { std::mem::transmute(was) };
+        RcBlock::new(
+            move |handler: Any, controller: Any, message: NonNull<WKScriptMessage>| {
+                // SAFETY: WebKit calls this on the main thread with a live message.
+                if unsafe { the_window_speaks(&message.as_ref().frameInfo()) } {
+                    unsafe { hear(handler, asked, controller, message) };
+                }
+            },
+        )
+    })
+}
+
+/// Has every delegate of this class asked about everything but a plugin's page inside a frame, which may load.
+#[allow(unsafe_code)]
+pub(super) fn decided_apart(delegates: &'static AnyClass) -> bool {
+    let asked = sel!(webView:decidePolicyForNavigationAction:decisionHandler:);
+    replaced(delegates, asked, |was| {
+        // SAFETY: the method takes these objects and a block, and returns nothing.
+        let decide: unsafe extern "C-unwind" fn(
+            Any,
+            Sel,
+            Any,
+            NonNull<WKNavigationAction>,
+            NonNull<Decide>,
+        ) = unsafe { std::mem::transmute(was) };
+        RcBlock::new(
+            move |delegate: Any,
+                  view: Any,
+                  action: NonNull<WKNavigationAction>,
+                  answer: NonNull<Decide>| {
+                // SAFETY: WebKit calls this on the main thread with a live action and a block it awaits once.
+                unsafe {
+                    match a_plugin_frame_loads(action.as_ref()) {
+                        Some(policy) => answer.as_ref().call((policy,)),
+                        None => decide(delegate, asked, view, action, answer),
+                    }
+                }
+            },
+        )
+    })
+}
+
+// A frame inside the window is not the window, and neither is a page with no origin of its own or one a plugin serves.
+#[allow(unsafe_code)]
+unsafe fn the_window_speaks(frame: &WKFrameInfo) -> bool {
+    unsafe { frame.isMainFrame() && an_app_origin(&frame.securityOrigin().protocol().to_string()) }
+}
+
+pub(super) fn an_app_origin(protocol: &str) -> bool {
+    !protocol.is_empty() && !protocol.eq_ignore_ascii_case(SCHEME)
+}
+
+// `None` leaves it to the window's rule, which lets the window go to no plugin's page.
+#[allow(unsafe_code)]
+unsafe fn a_plugin_frame_loads(action: &WKNavigationAction) -> Option<WKNavigationActionPolicy> {
+    unsafe {
+        let scheme = action.request().URL()?.scheme()?.to_string();
+        if !scheme.eq_ignore_ascii_case(SCHEME) || action.targetFrame()?.isMainFrame() {
+            return None;
+        }
+        Some(if action.shouldPerformDownload() {
+            WKNavigationActionPolicy::Cancel
+        } else {
+            WKNavigationActionPolicy::Allow
+        })
+    }
+}
+
+// Replaces a method once, with a block made from what it did before; `false` where the class has no such method.
+#[allow(unsafe_code)]
+fn replaced<F: ?Sized + 'static>(
+    class: &'static AnyClass,
+    asked: Sel,
+    with: impl FnOnce(Imp) -> RcBlock<F>,
+) -> bool {
+    static DONE: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+    let Some(method) = class.instance_method(asked) else {
+        return false;
+    };
+    let mut done = DONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let one = std::ptr::from_ref::<Method>(method) as usize;
+    if !done.contains(&one) {
+        let block = with(method.implementation());
+        // SAFETY: the runtime copies the block for good, and each caller's block takes what the method takes after its
+        // selector, which is what `imp_implementationWithBlock` passes on.
+        unsafe {
+            let ours = objc2::ffi::imp_implementationWithBlock(RcBlock::as_ptr(&block).cast());
+            method.set_implementation(ours);
+        }
+        done.push(one);
+    }
+    true
+}
+
+#[cfg(test)]
+#[path = "frame_guard_test.rs"]
+mod tests;

@@ -59,7 +59,7 @@ fn plugin_frames_keep_their_contract() {
         format!("{scheme}://localhost")
     );
     assert!(
-        !Current.frames_held_apart(),
-        "plugins load in WKWebView: run tests/isolation_macos.rs first, it says what still lets a frame reach a command"
+        Current.frames_held_apart(),
+        "WebKit no longer has the methods the frame guard stands on, so no plugin loads on a Mac"
     );
 }

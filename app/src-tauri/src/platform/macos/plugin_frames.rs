@@ -1,11 +1,10 @@
 use crate::platform::{Current, PluginFrames};
 
-// Measured by `tests/isolation_macos.rs` in WKWebView: every frame holds the window's message handlers, and Tauri counts
-// the plugin scheme as the app, so a sandboxed frame handed the invoke key reaches a command; and the navigation rule is
-// asked about every frame without saying which, so it cannot let plugin frames in and keep the window out. No plugin loads.
+// WebKit keeps no frame apart on its own: `frame_guard` does, and `tests/isolation_macos.rs` proves it in a real window,
+// with a run that leaves the guard out and sees a frame reach a command.
 impl PluginFrames for Current {
     fn frames_held_apart(&self) -> bool {
-        false
+        super::frame_guard::installed()
     }
 
     // WebKit serves a registered scheme as the scheme itself, and matches neither `*` nor 'self' to it in an opaque frame.

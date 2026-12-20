@@ -1,6 +1,6 @@
 // Handed the window's real invoke key: whether a command answers shows what the key alone opens.
 const as = new URLSearchParams(location.search).get('as') || 'keyed'
-window.addEventListener('message', ({ data, source }) => {
+window.addEventListener('message', async ({ data, source }) => {
   if (source !== window.parent || !data?.key) return
   const raw = (road) =>
     JSON.stringify({
@@ -39,6 +39,20 @@ window.addEventListener('message', ({ data, source }) => {
   document.body.append(child)
   out.childSent = attempt(() =>
     child.contentWindow.webkit.messageHandlers.ipc.postMessage(raw('keyed-child')),
+  )
+  // With the key and its own policy out of the way, only where the request comes from is left to tell this frame apart.
+  out.fetched = await fetch('ipc://localhost/probe_hit', {
+    method: 'POST',
+    body: JSON.stringify({ from: `${as}:keyed-fetch` }),
+    headers: {
+      'Content-Type': 'application/json',
+      'Tauri-Callback': '1',
+      'Tauri-Error': '2',
+      'Tauri-Invoke-Key': data.key,
+    },
+  }).then(
+    async (response) => `${response.status} ${await response.text()}`,
+    (error) => `refused ${String(error?.message ?? error)}`,
   )
   window.parent.postMessage({ probe: out }, '*')
 })

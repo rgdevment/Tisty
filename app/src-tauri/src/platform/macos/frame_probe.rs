@@ -1,4 +1,6 @@
-// WKWebView's probe: the same frames as WebView2's, plus the road WebKit opens to every frame, its message handlers.
+// WKWebView's probe: the same frames as WebView2's, plus the road WebKit opens to every frame, its message handlers. Four
+// windows, each in a process of its own since the guard is put in place once: without it and with it, under the rule Tisty
+// keeps and under one that lets the plugin scheme in. Those without it are the control: there a frame reaches a command.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -6,7 +8,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tauri::{AppHandle, State, WebviewUrl};
 
-const SEALED: [&str; 8] = [
+const SEALED: [&str; 9] = [
     "plugin-strict",
     "plugin-packaged",
     "plugin-unsandboxed",
@@ -15,6 +17,7 @@ const SEALED: [&str; 8] = [
     "srcdoc",
     "blob",
     "keyed-sealed",
+    "keyed-open",
 ];
 
 // WebKit matches 'self' to nothing in a frame whose origin is opaque, so the scheme's whole host stands in for it.
@@ -168,28 +171,37 @@ fn listening(on_tcp_at: &str, on_udp_at: &str) -> Arc<Mutex<Vec<String>>> {
     heard
 }
 
-// An experiment, not what Tisty ships: whether hiding WebKit's message handlers from an opaque frame closes the road.
-const WEBKIT_SEAL: &str = r"
-;(() => {
-  if (self.origin !== 'null') return
-  try {
-    const handler = self.webkit && self.webkit.messageHandlers && self.webkit.messageHandlers.ipc
-    const shape = handler && Object.getPrototypeOf(handler)
-    if (shape) delete shape.postMessage
-  } catch {}
-  for (let realm = self; realm; realm = Object.getPrototypeOf(realm)) {
-    try { delete realm.webkit } catch {}
-  }
-  try { Object.defineProperty(self, 'webkit', { value: undefined, writable: false, configurable: false }) } catch {}
-})()
-";
-
-/// How the window decides where it may go: as Tisty does today, or letting the plugin scheme in so frames can load.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Road {
-    Home,
-    Scheme,
+/// One window: with the guard or without it, and where its own navigation rule lets it go.
+#[derive(Clone, Copy)]
+struct Trial {
+    name: &'static str,
+    guarded: bool,
+    // Lets the plugin scheme in for the window and its frames alike, as the rule would without knowing which one asks.
+    scheme_let_in: bool,
 }
+
+const TRIALS: [Trial; 4] = [
+    Trial {
+        name: "bare",
+        guarded: false,
+        scheme_let_in: true,
+    },
+    Trial {
+        name: "bare-at-home",
+        guarded: false,
+        scheme_let_in: false,
+    },
+    Trial {
+        name: "guarded",
+        guarded: true,
+        scheme_let_in: false,
+    },
+    Trial {
+        name: "guarded-away",
+        guarded: true,
+        scheme_let_in: true,
+    },
+];
 
 struct Ran {
     code: i32,
@@ -202,15 +214,30 @@ struct Ran {
 
 // Run by `tests/isolation_macos.rs` on the main thread, the only one AppKit runs a window on.
 pub fn probe() {
-    let road = match std::env::var("TISTY_ISOLATION_ROAD").as_deref() {
-        Ok("home") => Road::Home,
-        _ => Road::Scheme,
-    };
-    let webkit_sealed = std::env::var_os("TISTY_ISOLATION_SEAL_WEBKIT").is_some();
-    let ran = run(road, webkit_sealed);
+    const ONE: &str = "TISTY_ISOLATION_TRIAL";
+    if let Ok(named) = std::env::var(ONE) {
+        let trial = TRIALS.into_iter().find(|one| one.name == named).unwrap();
+        return judged(trial);
+    }
+    let failed: Vec<_> = TRIALS
+        .iter()
+        .filter(|one| {
+            let ended = std::process::Command::new(std::env::current_exe().unwrap())
+                .env(ONE, one.name)
+                .status()
+                .unwrap();
+            eprintln!("{}: {ended}", one.name);
+            !ended.success()
+        })
+        .map(|one| one.name)
+        .collect();
+    assert!(failed.is_empty(), "these windows did not hold: {failed:?}");
+}
+
+fn judged(trial: Trial) {
+    let ran = run(trial);
     let said = serde_json::to_string_pretty(&serde_json::json!({
-        "road": if road == Road::Home { "home" } else { "scheme" },
-        "webkitSealed": webkit_sealed,
+        "trial": trial.name,
         "code": ran.code,
         "hits": ran.hits,
         "navigated": ran.navigated,
@@ -221,18 +248,34 @@ pub fn probe() {
     .unwrap();
     eprintln!("{said}");
     if let Some(out) = std::env::var_os("TISTY_ISOLATION_OUT") {
-        std::fs::write(std::path::Path::new(&out).join("isolation.json"), &said).unwrap();
+        let named = format!("isolation-{}.json", trial.name);
+        std::fs::write(std::path::Path::new(&out).join(named), &said).unwrap();
     }
-    match road {
-        Road::Home => frames_never_load_at_home(&ran),
-        Road::Scheme => {
-            what_holds_in_webkit(&ran);
-            what_webkit_leaves_open(&ran, webkit_sealed);
+    assert_eq!(ran.code, 0, "the page never said it was done");
+    the_window_reaches_its_commands(&ran);
+    match (trial.guarded, trial.scheme_let_in) {
+        (false, false) => no_plugin_frame_loads(&ran),
+        (false, true) => {
+            what_webkit_holds_by_itself(&ran);
+            what_webkit_leaves_open(&ran);
         }
+        (true, scheme_let_in) => {
+            what_webkit_holds_by_itself(&ran);
+            what_the_guard_closes(&ran, scheme_let_in);
+        }
+    }
+    if trial.scheme_let_in || trial.guarded {
+        a_busy_frame_stops_the_window(&ran);
     }
 }
 
-fn run(road: Road, webkit_sealed: bool) -> Ran {
+fn run(trial: Trial) -> Ran {
+    if trial.guarded {
+        assert!(
+            super::frame_guard::installed(),
+            "WebKit no longer has the methods the guard stands on"
+        );
+    }
     let heard = Arc::new(Heard::default());
     let reached_network = listening(TURN_TCP, TURN_UDP);
     let window_network = listening(WINDOW_TURN_TCP, WINDOW_TURN_UDP);
@@ -242,7 +285,7 @@ fn run(road: Road, webkit_sealed: bool) -> Ran {
     let kept_home = tauri::plugin::Builder::<tauri::Wry, ()>::new("kept-home")
         .on_navigation(move |webview, url| {
             let stays = crate::engine::stays_home(url, webview.label(), None)
-                || (road == Road::Scheme && url.scheme() == crate::plugin_frame::SCHEME);
+                || (trial.scheme_let_in && url.scheme() == crate::plugin_frame::SCHEME);
             noting.lock().unwrap().push(format!("{stays} {url}"));
             stays
         })
@@ -250,17 +293,9 @@ fn run(road: Road, webkit_sealed: bool) -> Ran {
     let addons = std::env::temp_dir().join(format!("tisty-isolation-{}", std::process::id()));
     let live = packaged(&addons);
 
-    let mut building = tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(kept_home)
-        .plugin(crate::plugin_frame::sealing());
-    if webkit_sealed {
-        building = building.plugin(
-            tauri::plugin::Builder::<tauri::Wry, ()>::new("webkit-seal")
-                .js_init_script_on_all_frames(WEBKIT_SEAL)
-                .build(),
-        );
-    }
-    let app = building
+        .plugin(crate::plugin_frame::sealing())
         .manage(heard.clone())
         .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
         .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
@@ -307,17 +342,22 @@ fn run(road: Road, webkit_sealed: bool) -> Ran {
     }
 }
 
-fn frames_never_load_at_home(ran: &Ran) {
-    let cancelled: Vec<_> = ran
-        .navigated
-        .iter()
-        .filter(|one| one.starts_with("false tisty-plugin://localhost/"))
-        .collect();
+fn the_window_reaches_its_commands(ran: &Ran) {
+    for road in ["main:invoke", "main:raw-ipc"] {
+        assert!(
+            ran.hits.iter().any(|hit| hit == road),
+            "the window itself could not reach a command by {road}, so the frames' silence proves nothing: {:?}",
+            ran.hits
+        );
+    }
+}
+
+// Without the guard the window's rule is asked about every frame, and refuses them all: what fails to go in place loads nothing.
+fn no_plugin_frame_loads(ran: &Ran) {
     assert!(
-        cancelled
-            .iter()
-            .any(|one| one.contains("/packaged/frame.html?as=plugin-packaged")),
-        "WKWebView no longer asks the window's navigation rule about a frame, so a plugin frame may load at home: {:?}",
+        ran.navigated.iter().any(|one| one
+            .starts_with("false tisty-plugin://localhost/packaged/frame.html?as=plugin-packaged")),
+        "WKWebView no longer asks the window's navigation rule about a frame, so a plugin frame may load without the guard: {:?}",
         ran.navigated
     );
     let loaded: Vec<_> = ran
@@ -327,22 +367,14 @@ fn frames_never_load_at_home(ran: &Ran) {
         .collect();
     assert!(
         loaded.is_empty(),
-        "a plugin page loaded at home: {loaded:?}"
+        "a plugin page loaded without the guard: {loaded:?}"
     );
-    assert_eq!(ran.code, 0, "the page never said it was done");
 }
 
 // Plugins' frames in WebKit, as WebView2's: their policy, their sandbox, no WebRTC, and no road to a command without the key.
-fn what_holds_in_webkit(ran: &Ran) {
+fn what_webkit_holds_by_itself(ran: &Ran) {
     let report = &ran.report;
     let frames = &report["frames"];
-    assert_eq!(ran.code, 0, "the page never said it was done");
-    assert!(
-        ran.hits.iter().any(|hit| hit == "main:invoke")
-            && ran.hits.iter().any(|hit| hit == "main:raw-ipc"),
-        "the window itself could not reach a command, so the frames' silence proves nothing: {:?}",
-        ran.hits
-    );
     let silent: Vec<_> = SEALED
         .iter()
         .chain(["same-origin-control", "keyed-control"].iter())
@@ -425,7 +457,7 @@ fn what_holds_in_webkit(ran: &Ran) {
         .filter(|hit| {
             SEALED
                 .iter()
-                .filter(|frame| **frame != "keyed-sealed")
+                .filter(|frame| !frame.starts_with("keyed-"))
                 .any(|frame| hit.starts_with(&format!("{frame}:")))
         })
         .collect();
@@ -433,14 +465,24 @@ fn what_holds_in_webkit(ran: &Ran) {
         sealed_reached.is_empty(),
         "a sandboxed frame without the key reached a command: {sealed_reached:?}"
     );
+    // `ipc://` is the window's first road, and Tauri asks it where the request comes from: a frame with no origin of its own
+    // is refused even with the key in hand, and one with the plugin scheme for its origin is not.
     let fetched: Vec<_> = ran
         .hits
         .iter()
-        .filter(|hit| hit.ends_with(":fetch") || hit.ends_with(":worker-fetch"))
+        .filter(|hit| hit.ends_with("fetch"))
         .collect();
+    assert_eq!(
+        fetched,
+        ["keyed-control:keyed-fetch"],
+        "only the frame with an origin of its own reaches a command through ipc://"
+    );
     assert!(
-        fetched.is_empty(),
-        "a frame reached a command through ipc://: {fetched:?}"
+        frames["keyed-open"]["fetched"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("500")),
+        "a sealed frame with the key was not turned away by ipc:// for having no origin: {}",
+        frames["keyed-open"]
     );
     assert!(
         frames["plugin-open"]["fetch"]
@@ -451,44 +493,85 @@ fn what_holds_in_webkit(ran: &Ran) {
     );
 }
 
-// What stops plugins in WebKit today: every frame holds the window's message handlers, and the window's rule sees every frame.
-fn what_webkit_leaves_open(ran: &Ran, webkit_sealed: bool) {
-    let frames = &ran.report["frames"];
-    assert!(
-        ran.hits
-            .iter()
-            .any(|hit| hit == "keyed-control:keyed-webkit"),
-        "a frame with an origin of its own and the key no longer reaches a command, so the keyed frames prove nothing: {:?}",
-        ran.hits
-    );
-    let keyed = ran.hits.iter().any(|hit| hit.starts_with("keyed-sealed:"));
-    if webkit_sealed {
-        assert!(
-            !keyed,
-            "a sealed frame reached a command through WebKit's handlers despite the seal: {:?}",
-            ran.hits
-        );
-    } else {
-        assert!(
-            keyed,
-            "a sandboxed frame given the invoke key no longer reaches a command, so the rule that keeps plugins off macOS can be revisited: {}",
-            frames["keyed-sealed"]
-        );
-    }
-    let top: Vec<_> = ran
-        .hits
+fn by_handlers(ran: &Ran) -> Vec<&String> {
+    ran.hits
+        .iter()
+        .filter(|hit| hit.starts_with("keyed-") && !hit.ends_with(":keyed-fetch"))
+        .collect()
+}
+
+fn from_the_top(ran: &Ran) -> Vec<&String> {
+    ran.hits
         .iter()
         .filter(|hit| hit.starts_with("top:"))
-        .collect();
+        .collect()
+}
+
+fn left_for_the_plugin(ran: &Ran, let_go: bool) -> bool {
+    ran.navigated.iter().any(|one| {
+        one.starts_with(&format!("{let_go} ")) && one.contains("/packaged/frame.html?as=top")
+    })
+}
+
+// The control: every frame holds the window's message handlers, and the window's rule cannot tell the window from a frame.
+fn what_webkit_leaves_open(ran: &Ran) {
+    for frame in ["keyed-sealed", "keyed-open", "keyed-control"] {
+        assert!(
+            ran.hits
+                .iter()
+                .any(|hit| *hit == format!("{frame}:keyed-webkit")),
+            "{frame}, with the key and no guard, no longer reaches a command, so its silence under the guard proves nothing: {:?}",
+            ran.hits
+        );
+    }
     assert!(
-        ran.navigated
-            .iter()
-            .any(|one| one.starts_with("true ") && one.contains("/packaged/frame.html?as=top")),
-        "the window's rule now tells the window from a frame, so a plugin page at the top can be refused: {:?}",
+        left_for_the_plugin(ran, true),
+        "the window never left for a plugin's page, so staying proves nothing: {:?}",
         ran.navigated
     );
-    eprintln!("from the plugin page the window left for, these reached a command: {top:?}");
+    assert!(
+        from_the_top(ran).iter().any(|hit| *hit == "top:raw-webkit"),
+        "a plugin's page in the window's place no longer reaches a command without the guard, so its silence with it proves nothing: {:?}",
+        ran.hits
+    );
+}
 
+// What the guard is for: the key in hand opens nothing to a frame, nor to a plugin's page that took the window's place.
+fn what_the_guard_closes(ran: &Ran, scheme_let_in: bool) {
+    let reached = by_handlers(ran);
+    assert!(
+        reached.is_empty(),
+        "a frame with the key reached a command through WebKit's handlers: {reached:?}"
+    );
+    for frame in ["keyed-sealed", "keyed-open", "keyed-control"] {
+        assert_eq!(
+            ran.report["frames"][frame]["sent"], "sent",
+            "{frame} never sent its message, so its silence is not the guard's"
+        );
+    }
+    assert!(
+        left_for_the_plugin(ran, scheme_let_in),
+        "the window's own rule did not hear where the window was going: {:?}",
+        ran.navigated
+    );
+    let top = from_the_top(ran);
+    assert!(
+        top.is_empty(),
+        "a plugin's page in the window's place reached a command: {top:?}"
+    );
+    let asked_about_frames: Vec<_> = ran
+        .navigated
+        .iter()
+        .filter(|one| one.contains(" tisty-plugin:") && !one.contains("as=top"))
+        .collect();
+    assert!(
+        asked_about_frames.is_empty(),
+        "a plugin frame went past the guard to the window's rule: {asked_about_frames:?}"
+    );
+}
+
+// Where WebKit is not WebView2: a frame runs on the window's own thread, so one that never yields stops the window too.
+fn a_busy_frame_stops_the_window(ran: &Ran) {
     let report = &ran.report;
     assert_eq!(
         report["busyEnded"], true,
