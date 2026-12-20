@@ -13,6 +13,22 @@ describe("pluginAddress", () => {
     expect(PLUGIN_ORIGIN).toBe("http://tisty-plugin.localhost");
   });
 
+  it("builds it as the Mac's engine serves the scheme when the window runs there", async () => {
+    vi.resetModules();
+    const told = vi
+      .spyOn(navigator, "userAgent", "get")
+      .mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    try {
+      const onMac = await import("../plugins/frame");
+      expect(onMac.pluginAddress("my-plugin")).toBe(
+        "tisty-plugin://localhost/my-plugin/index.html",
+      );
+    } finally {
+      told.mockRestore();
+      vi.resetModules();
+    }
+  });
+
   it("builds the address of a file in a folder", () => {
     expect(pluginAddress("abc", "ui/main.js")).toBe("http://tisty-plugin.localhost/abc/ui/main.js");
   });

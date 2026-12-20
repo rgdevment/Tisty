@@ -100,6 +100,8 @@ export interface Abilities {
   readonly dropInCss: boolean;
   /** Where the system lists the apps that open with it, if the window can take the person there. */
   readonly startupSettings: string | null;
+  /** Where the window's engine serves a scheme of Tisty's own. */
+  readonly schemeOrigin: (scheme: string) => string;
 }
 
 /** What the window does differently on each system; one folder per system fulfils it. */
