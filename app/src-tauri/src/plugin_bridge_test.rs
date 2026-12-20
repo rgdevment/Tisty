@@ -1960,3 +1960,56 @@ fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
     );
     assert!(sight(&state, &everything()).shows(&seen_file(&state, sheet)));
 }
+
+// Every permission in the table but the one named, each approved whole, for a plugin whose seal allows them all.
+fn all_but(left_out: &str) -> Installed {
+    let granted = tisty_plugin::permission::TABLE
+        .iter()
+        .filter(|rule| rule.id != left_out)
+        .map(|rule| grant(rule.id, Reach::Everything))
+        .collect();
+    let mut record = holding(granted);
+    record.provenance = Provenance::ReviewedToChangeTisty;
+    record
+}
+
+#[test]
+fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let ask =
+        |record: &Installed, method| call_until(&session, record, method, &json!({}), &|| false);
+    for (name, method) in tisty_plugin::bridge::METHODS {
+        assert_eq!(
+            ask(&all_but(method.permission()), *method),
+            Err(Refused::Denied),
+            "{name} answered without {}",
+            method.permission()
+        );
+        assert_ne!(
+            ask(&all_but("none"), *method),
+            Err(Refused::Denied),
+            "{name} is denied with {} approved",
+            method.permission()
+        );
+    }
+}
+
+#[test]
+fn a_permission_the_seal_does_not_allow_admits_no_method() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let mut record = all_but("none");
+    record.provenance = Provenance::Loose;
+    for (name, method) in tisty_plugin::bridge::METHODS {
+        let rule = tisty_plugin::permission::rule_of(method.permission()).unwrap();
+        if record.provenance.allows(rule) {
+            continue;
+        }
+        assert_eq!(
+            call_until(&session, &record, *method, &json!({}), &|| false),
+            Err(Refused::Denied),
+            "{name}"
+        );
+    }
+}

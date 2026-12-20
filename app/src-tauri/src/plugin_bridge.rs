@@ -420,7 +420,16 @@ pub fn plan(
     method: Method,
     args: &Value,
 ) -> Result<Planned, Refused> {
+    admitted(record, method)?;
     plan_until(state, record, method, args, &|| false)
+}
+
+// The one place a call's permission is asked, before any of it is done, so no method answers for its own.
+fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
+    match holds(record, method.permission()) {
+        true => Ok(()),
+        false => Err(Refused::Denied),
+    }
 }
 
 // Decided on a snapshot of the state, never under the session lock; a stopped call gives up between items.
@@ -534,22 +543,16 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList | Method::LinkedRead if !holds(record, method.permission()) => {
-            Err(Refused::Denied)
-        }
         Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
         Method::LinkedRead => {
             let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
             Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
         }
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
-            let asked = crate::plugin_own::asked(record, method, args)?;
+            let asked = crate::plugin_own::asked(method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
-        Method::WslList => match holds(record, method.permission()) {
-            true => Ok(Planned::Distros),
-            false => Err(Refused::Denied),
-        },
+        Method::WslList => Ok(Planned::Distros),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -683,6 +686,7 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    admitted(record, method)?;
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {
         caught_up(session)?;

@@ -308,34 +308,6 @@ fn with_no_agent_seated_every_write_is_closed() {
 }
 
 #[test]
-fn without_the_grant_every_write_is_denied_whether_or_not_an_agent_is_seated() {
-    let mut state = seated();
-    let own = task_by(&mut state, &agent(), "water the plants", None, false);
-    let id = own.to_string();
-    let mut reader = writer();
-    reader.granted[0].id = "tasks.read".to_owned();
-    let asks = [
-        (Method::TasksCreate, json!({"title": "x"})),
-        (Method::TasksUpdate, json!({"id": id, "title": "y"})),
-        (Method::TasksSteps, json!({"id": id, "add": ["b"]})),
-        (Method::TasksNote, json!({"id": id, "body": "hello"})),
-    ];
-
-    for (method, args) in asks {
-        assert_eq!(
-            planned(&state, &reader, Some(&agent()), method, &args).err(),
-            Some(Refused::Denied),
-            "{method:?}"
-        );
-        assert_eq!(
-            planned(&state, &reader, None, method, &args).err(),
-            Some(Refused::Denied),
-            "{method:?} with no agent"
-        );
-    }
-}
-
-#[test]
 fn a_task_outside_the_granted_list_is_denied_for_every_write() {
     let mut state = seated();
     let home = list(&mut state, "Home");
