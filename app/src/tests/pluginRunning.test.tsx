@@ -272,6 +272,15 @@ describe("a plugin asks to run a script", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("shows nothing when the command ended while Rust looked", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const allowed = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
+
+    await expect(run(ARGS, { allowed })).rejects.toMatchObject({ code: "denied" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("takes no answer, yes or no, before the person could see the question", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked());

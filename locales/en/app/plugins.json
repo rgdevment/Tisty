@@ -137,7 +137,7 @@
   "pluginWriteYes": "Write the file",
   "pluginWriteYesRemoves": "Delete the file",
   "pluginNoChanged": "The file or the document changed while you were looking, so nothing was touched. The plugin can ask again.",
-  "pluginNoNotWritten": "Tisty could not write the file.",
+  "pluginNoNotWritten": "Tisty could not save the change.",
   "pluginWriteTakesTitle": "{{name}} wants to change a document with what a file says",
   "pluginWriteRestoresTitle": "{{name}} wants to put back a copy of a file outside Tisty",
   "pluginWriteInto": "In the document “{{name}}”.",

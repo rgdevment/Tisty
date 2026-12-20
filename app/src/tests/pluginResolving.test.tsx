@@ -36,6 +36,7 @@ const looked = (over: Record<string, unknown> = {}) => ({
     { side: "file", text: "new words" },
   ],
   onlyEndings: false,
+  endings: false,
   ...over,
 });
 
@@ -109,6 +110,18 @@ describe("a plugin resolves a file that moved", () => {
 
     await expect(answered).resolves.toStrictEqual({ answer: "done" });
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1");
+  });
+
+  it("names the document a take changes even when it has no title, and says nothing of the file's endings", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked({ title: null, endings: true }));
+    const answered = resolve();
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain(fill("pluginWriteInto", t("untitledDoc")));
+    expect(dialog.textContent).not.toContain(t("pluginWriteEndingsToo"));
+    await answer("pluginWriteNo");
+    await answered;
   });
 
   it("words a copy put back with its own title and button", async () => {

@@ -18,6 +18,7 @@ fn loose(path: &str) -> Value {
 fn resolver(id: &str) -> Installed {
     let mut who = plugin(id);
     who.granted.push(grant("linked.resolve"));
+    who.granted.push(grant("docs.write"));
     who
 }
 
@@ -198,6 +199,79 @@ fn a_take_reads_the_file_without_its_bom_and_with_plain_line_endings() {
 
     assert_eq!(body_of(&room, &doc), "# Voice\n\nfile words\n");
     assert_eq!(std::fs::read(&at).unwrap(), said.as_bytes());
+    assert_eq!(standing(&room, &who, A), led::Said::Synced);
+    assert_eq!(room.resolve(&who, &takes(A)), Ok(Looked::Settled));
+    let session = &room.session;
+    let body = "# Voice\n\nother words".to_owned();
+    // An editor still holding the old text is told the document moved, so this one writes over it knowingly.
+    let held =
+        crate::answers::laying::saved(session, doc.file.clone(), body.clone(), None, None, None);
+    assert!(held.is_err());
+    let over =
+        crate::answers::laying::saved(session, doc.file.clone(), body, Some(true), None, None);
+    assert!(over.is_ok());
+    assert_eq!(standing(&room, &who, A), led::Said::Pending);
+}
+
+#[test]
+fn a_take_needs_the_right_to_write_that_document() {
+    let room = room();
+    let who = resolver("r-docs-write");
+    let (doc, at) = written(&room, &who);
+    std::fs::write(&at, b"# Voice\n\nfile words\n").unwrap();
+    let mut reads = who.clone();
+    reads.granted.retain(|one| one.id != "docs.write");
+
+    assert_eq!(room.resolve(&reads, &takes(A)), Err(Refused::Denied));
+    let waiting = ticket(room.resolve(&who, &takes(A)));
+    assert_eq!(room.write(&reads, &waiting), Err(Refused::Denied));
+
+    assert_eq!(body_of(&room, &doc), "# Voice\n\nwords\n");
+    assert!(matches!(
+        room.resolve(&reads, &restores(A, 9)),
+        Err(Refused::Missing)
+    ));
+}
+
+#[test]
+fn an_archived_document_cannot_be_taken_into() {
+    let room = room();
+    let mut who = resolver("r-archived");
+    who.granted.push(grant("docs.locked"));
+    let (doc, at) = written(&room, &who);
+    std::fs::write(&at, b"# Voice\n\nfile words\n").unwrap();
+    let id = doc.id.parse().unwrap();
+    let shelved = Op::DocArchive { id };
+    room.session.lock().unwrap().commit(shelved).unwrap();
+
+    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Unfit));
+}
+
+// Typed a moment before, so the rule for the person's own writing would keep no version of it.
+#[test]
+fn two_takes_in_a_row_keep_both_texts_they_cover() {
+    let room = room();
+    let who = resolver("r-history-twice");
+    let (doc, at) = written(&room, &who);
+    room.rewrite(&doc, "# Voice\n\ntyped just now");
+    for said in ["first", "second"] {
+        std::fs::write(&at, format!("# Voice\n\n{said} from the file\n")).unwrap();
+        let looked = room.resolve(&who, &takes(A));
+        assert_eq!(room.write(&who, &ticket(looked)), Ok(true));
+    }
+
+    let now = crate::held(&room.session);
+    let data = now.paths.data().to_path_buf();
+    let versions = tisty_core::history::versions(&data, &doc.file);
+    let kept: Vec<String> = versions
+        .iter()
+        .filter(|one| !one.spare)
+        .filter_map(|one| tisty_core::history::read(&data, &doc.file, &one.print))
+        .collect();
+    for text in ["typed just now", "first from the file"] {
+        let whole = format!("# Voice\n\n{text}\n");
+        assert!(kept.contains(&whole), "{text}: {kept:?}");
+    }
 }
 
 #[test]
@@ -210,7 +284,7 @@ fn a_file_that_cannot_be_taken_is_refused_and_nothing_changes() {
         (b"---\nagent: rule\n---\nSpeak.\n", Refused::Unfit),
         (b"\xff\xfeabc", Refused::Unfit),
         (b"  \n\n", Refused::Unfit),
-        (b"-----BEGIN PRIVATE KEY-----\nMIIEow\n", Refused::Denied),
+        (b"-----BEGIN PRIVATE KEY-----\nMIIEow\n", Refused::Unfit),
     ];
 
     for (bytes, why) in cases {
@@ -228,7 +302,7 @@ fn a_file_that_is_gone_cannot_be_taken() {
     let (_, at) = written(&room, &who);
     std::fs::remove_file(&at).unwrap();
 
-    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Missing));
+    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Unfit));
 }
 
 #[test]

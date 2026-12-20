@@ -3,6 +3,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
+use tisty_core::api::documents::history;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_core::model::{DocId, Kept};
@@ -10,11 +11,12 @@ use tisty_core::{Paths, State};
 use tisty_markdown::front;
 use tisty_plugin::record::Installed;
 
-use super::{Refused, doc_reached};
+use super::{Refused, doc_reached, doc_writable};
 use crate::answers::agents_gate::gated_on;
-use crate::answers::agents_sync::rewritten;
+use crate::answers::papers::{book_of, named_anew, writable};
+use crate::answers::weaving::ended_as;
 use crate::wiring::agents::{Homes, Placed, targets};
-use crate::{Session, held};
+use crate::{Session, held, signing};
 
 /// The bytes a document becomes in a file outside Tisty. Tisty works them out: a plugin names the document alone.
 pub struct Words<'a> {
@@ -83,30 +85,31 @@ impl<'a> Words<'a> {
         }
     }
 
-    /// The document as it reads now, and as it would with what its file says: the whole text, nothing joined.
+    /// The document as it reads now, and as it would with what its file says: the whole text, nothing joined. Whatever
+    /// is wrong with the file is told in one word, so the plugin never learns what it holds.
     pub fn taken(&self, doc: &str, file: &[u8]) -> Result<(Vec<u8>, Vec<u8>), Refused> {
         let kept = self.kept(doc)?;
+        if !doc_writable(&self.here().0, self.record, kept) {
+            return Err(Refused::Denied);
+        }
         let was = docs::read(&self.paths().docs(), &kept.file).map_err(|_| Refused::Missing)?;
         // A locked document and one of Agents change only by the person's own hand, until they say otherwise.
-        if self.here().0.shut(kept.id) || says_agent(&was) {
+        if writable(&self.here().0, &kept.file).is_err() || says_agent(&was) {
             return Err(Refused::Unfit);
         }
-        if file.len() as u64 > BODY_AT_MOST {
-            return Err(Refused::TooBig);
+        if file.len() as u64 > BODY_AT_MOST || secret_in(file).is_some() {
+            return Err(Refused::Unfit);
         }
         let text = std::str::from_utf8(file).map_err(|_| Refused::Unfit)?;
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-        let will = docs::settled(&text.replace("\r\n", "\n"));
+        let will = ended_as(&was, docs::settled(&text.replace("\r\n", "\n")));
         if will.trim().is_empty() || says_agent(&will) {
             return Err(Refused::Unfit);
         }
-        match secret_in(file) {
-            Some(_) => Err(Refused::Denied),
-            None => Ok((was.into_bytes(), will.into_bytes())),
-        }
+        Ok((was.into_bytes(), will.into_bytes()))
     }
 
-    /// Writes it over the words the person saw, which stay in the document's history.
+    /// Writes it over the words the person saw, which are always kept as a version in the document's history.
     pub fn take(&self, doc: &str, was: &[u8], body: &[u8]) -> Result<(), Refused> {
         let file = &self.kept(doc)?.file;
         let body = std::str::from_utf8(body).map_err(|_| Refused::Unfit)?;
@@ -115,7 +118,23 @@ impl<'a> Words<'a> {
         if read.as_bytes() != was {
             return Err(Refused::Changed);
         }
-        rewritten(&mut now, file, body).map_err(|_| Refused::Failed)
+        if writable(&now.state, file).is_err() {
+            return Err(Refused::Changed);
+        }
+        let root = now.paths.docs();
+        let by = history::Writer::unanswered(now.paths.data());
+        let made = docs::rewrite(&root, &by, file, body, &docs::print_of_text(&read))
+            .map_err(|_| Refused::Failed)?;
+        let docs::Rewrite::Made { whole, .. } = made else {
+            return Err(Refused::Changed);
+        };
+        now.corpus.forget(file);
+        let title = docs::titled(&whole);
+        let book = book_of(&now, file, &title);
+        let hand = signing(&now.state);
+        now.retell_written(file, &whole, hand);
+        named_anew(&mut now, &root, book, file, &title);
+        Ok(())
     }
 
     // A document of Agents goes only where its own card says, with the words a person approved: the gate of

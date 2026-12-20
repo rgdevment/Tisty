@@ -168,10 +168,12 @@ fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked,
     }
     let side = |bytes: &Option<Vec<u8>>| bytes.clone().unwrap_or_default();
     let (was, will) = (side(&change.was), side(&change.will));
-    if too_long(&will) {
+    // Too much of the plugin's own words is said so; too much in the file, or in a copy of it, is not.
+    let own = matches!(change.asked.wish, Wish::Write { .. });
+    if own && too_long(&will) {
         return Err(Refused::TooBig);
     }
-    if too_long(&was) {
+    if too_long(&was) || too_long(&will) {
         return Err(Refused::Unfit);
     }
     let lines = compared(&plain_to_see(&was), &plain_to_see(&will));
@@ -272,7 +274,7 @@ fn worked_out(
             (disk.clone(), Some(copy))
         }
         Wish::Take => {
-            let now = disk.as_deref().ok_or(Refused::Missing)?;
+            let now = disk.as_deref().ok_or(Refused::Unfit)?;
             let (was, will) = words.taken(named, now)?;
             (Some(was), Some(will))
         }
@@ -458,7 +460,7 @@ fn ends_of(bytes: &[u8]) -> Option<(bool, bool)> {
 }
 
 // The same words whatever ends their lines, the last one included.
-fn ended_alike(bytes: &[u8]) -> Vec<u8> {
+pub fn ended_alike(bytes: &[u8]) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len() + 1);
     for &byte in bytes {
         if byte == b'\n' && out.last() == Some(&b'\r') {
