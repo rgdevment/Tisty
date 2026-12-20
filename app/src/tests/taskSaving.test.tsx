@@ -21,6 +21,7 @@ const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   doc: null as unknown,
   refuse: undefined as string | undefined,
+  refusals: null as (() => void)[] | null,
   moved: false,
   weaving: undefined as (() => void) | undefined,
   reading: undefined as (() => void) | undefined,
@@ -44,6 +45,11 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "task_step_dates") return Promise.resolve([]);
     if (cmd === "doc_write") {
       if (ipc.moved) return Promise.reject({ code: "documentMoved", name: "t_one-0001" });
+      const refusals = ipc.refusals;
+      if (refusals)
+        return new Promise((_, refused) =>
+          refusals.push(() => refused({ code: "documentHeldOpen" })),
+        );
       if (ipc.refuse) return Promise.reject({ code: ipc.refuse });
       ipc.doc = { ...(ipc.doc as object), body: args.body };
       return Promise.resolve(null);
@@ -100,6 +106,7 @@ beforeEach(() => {
   ipc.calls = [];
   ipc.doc = null;
   ipc.refuse = undefined;
+  ipc.refusals = null;
   ipc.moved = false;
   ipc.weaving = undefined;
   ipc.reading = undefined;
@@ -111,6 +118,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const refuse of ipc.refusals ?? []) refuse();
   cleanup();
   vi.useRealTimers();
   asksSure(null);
@@ -152,6 +160,29 @@ describe("a task page whose save failed", () => {
     await settled();
     expect(await leftUnsaved()).toBe(false);
     expect(unsettled()).toBe(false);
+  });
+
+  it("sends and keeps the newest words when an older save is refused after them", async () => {
+    await open("mine\n");
+    vi.useFakeTimers();
+    const refusals: (() => void)[] = [];
+    ipc.refusals = refusals;
+    const refused = (nth: number) => act(async () => refusals[nth]?.());
+
+    await typing("mine, disc\n");
+    await blur();
+    await typing("mine, disco\n");
+    await blur();
+    await refused(0);
+    expect(draftOf(KEY)?.words).toBe("mine, disco\n");
+    await refused(1);
+    expect(written()).toEqual(["mine, disc\n", "mine, disco\n"]);
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1_000)));
+    await refused(2);
+
+    expect(written()).toEqual(["mine, disc\n", "mine, disco\n", "mine, disco\n"]);
+    expect(draftOf(KEY)).toMatchObject({ words: "mine, disco\n", base: "mine\n" });
   });
 
   it("makes leaving the app ask before it lets go of the words", async () => {

@@ -14,6 +14,7 @@ export {
   diaryToday,
   diaryUnstick,
   diaryWrite,
+  IDEA_AT_MOST,
   type Today,
 } from "./api/documents";
 

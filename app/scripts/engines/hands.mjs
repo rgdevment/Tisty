@@ -109,6 +109,28 @@ export const handsOn = (page, frame) => {
     }
     await page.waitForFunction(() => window.engines.drawn());
   };
+  // A transition waiting on its change paints nothing, so what is drawn meanwhile is written on before any frame, as on a
+  // busy machine. An engine without transitions runs it as it comes.
+  const unpainted = async (run) => {
+    const held = await frame.evaluate(() => {
+      if (!document.startViewTransition) return false;
+      return new Promise((stopped) => {
+        const going = document.startViewTransition(
+          () =>
+            new Promise((done) => {
+              window.paintAgain = done;
+              stopped(true);
+            }),
+        );
+        for (const one of [going.ready, going.finished]) one.catch(() => {});
+      });
+    });
+    try {
+      await run();
+    } finally {
+      if (held) await frame.evaluate(() => window.paintAgain());
+    }
+  };
   const oneDrawingLet = async () => {
     const before = await page.evaluate(() => {
       if (window.engines.holding() === 0) return null;
@@ -166,6 +188,7 @@ export const handsOn = (page, frame) => {
     busyTyped,
     drawingsHeld,
     coreSlowed,
+    unpainted,
     oneDrawingLet,
     command,
     cut,
