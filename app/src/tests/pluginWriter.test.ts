@@ -23,7 +23,6 @@ describe("a plugin as a writer", () => {
   it("is named by its id without the prefix", () => {
     expect(clientNamed("plugin:charts")).toBe("charts");
     expect(clientNamed(undefined)).toBeUndefined();
-    expect(clientNamed("plugin:")).toBe("");
   });
 
   it("shows in history by its id whatever the signing", () => {

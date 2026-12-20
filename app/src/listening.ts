@@ -10,6 +10,7 @@ import { fireAll } from "./dropLater";
 import { CALENDAR, caughtBy, whenFilesLand } from "./dropped";
 import { PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import type { Freshness } from "./freshness";
+import { AT_A_GLANCE } from "./glance";
 import { keptAll } from "./kept";
 import { fill, t } from "./locales";
 import { heardStirred } from "./ownWrites";
@@ -198,11 +199,12 @@ export function useListening({
     const along = onTold("carrying", (step) => {
       setAfoot((was) => (was ? step.payload : was));
     });
-    // A plugin that changes a block on its own says so here, so no change goes unseen.
+    // A plugin that changes a block on its own says so here, long enough for a window that sits behind the block's.
     const blockWritten = PLUGINS
       ? onTold("blockWritten", ({ payload }) =>
           telling.current(
             fill("pluginBlockWritten", clientNamed(payload.via) ?? "", payload.title),
+            AT_A_GLANCE,
           ),
         )
       : null;
