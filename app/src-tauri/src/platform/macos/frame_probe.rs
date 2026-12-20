@@ -147,9 +147,8 @@ const TURN_TCP: &str = "127.0.0.1:34781";
 const TURN_UDP: &str = "127.0.0.1:34782";
 const WINDOW_TURN_TCP: &str = "127.0.0.1:34783";
 const WINDOW_TURN_UDP: &str = "127.0.0.1:34784";
-// Where a frame asks WebKit to connect ahead, and where one whose policy lets it connect anywhere asks the same.
+// Where a frame asks WebKit to connect ahead.
 const HINTED: &str = "127.0.0.1:34785";
-const LET_HINT: &str = "127.0.0.1:34786";
 
 fn listening(on_tcp_at: &str, on_udp_at: &str) -> Arc<Mutex<Vec<String>>> {
     let heard = Arc::new(Mutex::new(Vec::new()));
@@ -213,7 +212,6 @@ struct Ran {
     network: Vec<String>,
     window_network: Vec<String>,
     hinted: Vec<String>,
-    let_hint: Vec<String>,
     report: Value,
 }
 
@@ -249,7 +247,6 @@ fn judged(trial: Trial) {
         "network": ran.network,
         "windowNetwork": ran.window_network,
         "hinted": ran.hinted,
-        "letHint": ran.let_hint,
         "report": ran.report,
     }))
     .unwrap();
@@ -265,10 +262,12 @@ fn judged(trial: Trial) {
         (false, true) => {
             what_webkit_holds_by_itself(&ran);
             what_webkit_leaves_open(&ran);
+            connected_ahead(&ran, false);
         }
         (true, scheme_let_in) => {
             what_webkit_holds_by_itself(&ran);
             what_the_guard_closes(&ran, scheme_let_in);
+            connected_ahead(&ran, true);
         }
     }
     if trial.scheme_let_in || trial.guarded {
@@ -287,7 +286,6 @@ fn run(trial: Trial) -> Ran {
     let reached_network = listening(TURN_TCP, TURN_UDP);
     let window_network = listening(WINDOW_TURN_TCP, WINDOW_TURN_UDP);
     let hinted = listening(HINTED, HINTED);
-    let let_hint = listening(LET_HINT, LET_HINT);
     let navigated = Arc::new(Mutex::new(Vec::<String>::new()));
     let noting = navigated.clone();
     // WKWebView asks this of every frame's navigation, not the window's alone, and says nothing of which frame it is.
@@ -310,9 +308,11 @@ fn run(trial: Trial) -> Ran {
         .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
         .setup(move |app| {
             // In front and awake: WebKit slows the timers of a window nobody sees, and the clock below would measure that.
+            // A locked screen hides every window, so the page is also told never to rest.
             crate::engine::window(app, "main", WebviewUrl::App("index.html".into()))
                 .inner_size(480.0, 360.0)
                 .always_on_top(true)
+                .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled)
                 .focused(true)
                 .build()?;
             Ok(())
@@ -342,7 +342,6 @@ fn run(trial: Trial) -> Ran {
     let network = reached_network.lock().unwrap().clone();
     let window_network = window_network.lock().unwrap().clone();
     let hinted = hinted.lock().unwrap().clone();
-    let let_hint = let_hint.lock().unwrap().clone();
     Ran {
         code,
         hits,
@@ -350,7 +349,6 @@ fn run(trial: Trial) -> Ran {
         network,
         window_network,
         hinted,
-        let_hint,
         report,
     }
 }
@@ -546,6 +544,16 @@ fn what_webkit_leaves_open(ran: &Ran) {
         from_the_top(ran).iter().any(|hit| *hit == "top:raw-webkit"),
         "a plugin's page in the window's place no longer reaches a command without the guard, so its silence with it proves nothing: {:?}",
         ran.hits
+    );
+}
+
+// The hints go past a frame's content policy, so the run without the guard must see one arrive.
+fn connected_ahead(ran: &Ran, guarded: bool) {
+    assert_eq!(
+        ran.hinted.is_empty(),
+        guarded,
+        "whether a plugin frame may connect ahead changed: {:?}",
+        ran.hinted
     );
 }
 

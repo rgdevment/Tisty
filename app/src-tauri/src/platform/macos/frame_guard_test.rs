@@ -163,13 +163,17 @@ fn a_class_watched_twice_still_hears_each_message_once() {
 #[test]
 fn a_class_without_the_method_is_said_not_to_be_held() {
     assert!(!heard_apart(NSObject::class()));
-    assert!(!decided_apart(NSObject::class()));
+    assert!(!decided_apart(NSObject::class(), let_in));
+}
+
+fn let_in(_view: Any, answer: Answer) {
+    answer.call((WKNavigationActionPolicy::Allow,));
 }
 
 // Who answered, and what: the window's rule counts the times it was asked.
 #[allow(unsafe_code)]
 fn asked(url: &str, target: Option<bool>, downloads: bool) -> (u32, Vec<WKNavigationActionPolicy>) {
-    assert!(heard_apart(Handler::class()) && decided_apart(Delegate::class()));
+    assert!(heard_apart(Handler::class()) && decided_apart(Delegate::class(), let_in));
     let delegate = made::<Delegate>(Cell::new(0));
     let target = target.map(|main| frame(main, "tauri"));
     let action = made::<Action>((url.to_string(), target, downloads));

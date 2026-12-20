@@ -118,6 +118,6 @@ windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_System_Th
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSCalendar", "NSDictionary", "NSEnumerator", "NSError", "NSGeometry", "NSObject", "NSRange", "NSString", "NSURL", "NSURLRequest", "objc2-core-foundation"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPrintInfo", "NSPrintOperation", "NSResponder", "NSWindow", "NSWorkspace"] }
-objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "WKFrameInfo", "WKNavigationAction", "WKNavigationDelegate", "WKScriptMessage", "WKSecurityOrigin", "WKUserContentController", "WKWebView", "objc2-app-kit"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "WKContentRuleList", "WKContentRuleListStore", "WKFrameInfo", "WKNavigationAction", "WKNavigationDelegate", "WKScriptMessage", "WKSecurityOrigin", "WKUserContentController", "WKWebView", "WKWebViewConfiguration", "objc2-app-kit"] }
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "bitflags", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationSound", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 block2 = "0.6"

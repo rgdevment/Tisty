@@ -2,22 +2,33 @@
 // says neither which frame speaks nor which one is leaving, so both questions are put here first, where WebKit answers
 // them: in the app's own process, out of a page's reach, and without counting on the invoke key staying secret.
 
+use std::cell::RefCell;
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use block2::{DynBlock, RcBlock};
+use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Method, Sel};
-use objc2::{ClassType, sel};
+use objc2::{ClassType, MainThreadMarker, sel};
+use objc2_foundation::{NSError, NSString};
 use objc2_web_kit::{
-    WKFrameInfo, WKNavigationAction, WKNavigationActionPolicy, WKScriptMessage,
-    WKUserContentController, WKWebView,
+    WKContentRuleList, WKContentRuleListStore, WKFrameInfo, WKNavigationAction,
+    WKNavigationActionPolicy, WKScriptMessage, WKUserContentController, WKWebView,
 };
 
 use crate::plugin_frame::SCHEME;
 
 type Any = NonNull<AnyObject>;
 type Decide = DynBlock<dyn Fn(WKNavigationActionPolicy)>;
+type Answer = RcBlock<dyn Fn(WKNavigationActionPolicy)>;
+
+// WebView2 is started with no name it can resolve. WebKit takes no such argument, and its hints to look a name up or to
+// connect ahead ask no content policy, but they do ask these rules: no frame inside a window reaches an address.
+const NO_ADDRESS: &str = r#"[
+  {"trigger": {"url-filter": "^https?:", "load-context": ["child-frame"]}, "action": {"type": "block"}},
+  {"trigger": {"url-filter": "^wss?:", "load-context": ["child-frame"]}, "action": {"type": "block"}}
+]"#;
 
 // Whether some handler went through here: were wry to hand its own to WebKit another way, no plugin's frame would load.
 static HEARD_APART: AtomicBool = AtomicBool::new(false);
@@ -61,7 +72,7 @@ fn delegates_watched() -> bool {
             // SAFETY: WebKit's caller passes a live delegate or nil.
             if let Some(one) = unsafe { delegate.as_ref() } {
                 // One that decides nothing keeps WebKit's own rule.
-                decided_apart(one.class());
+                decided_apart(one.class(), let_in_without_network);
             }
             unsafe { set(view, asked, delegate) };
         })
@@ -91,9 +102,9 @@ pub(super) fn heard_apart(handlers: &'static AnyClass) -> bool {
     held
 }
 
-/// Has every delegate of this class asked about everything but a plugin's page inside a frame, which may load.
+/// Has every delegate of this class asked about everything but a plugin's page inside a frame, which `let_in` answers for.
 #[allow(unsafe_code)]
-pub(super) fn decided_apart(delegates: &'static AnyClass) -> bool {
+pub(super) fn decided_apart(delegates: &'static AnyClass, let_in: fn(Any, Answer)) -> bool {
     let asked = sel!(webView:decidePolicyForNavigationAction:decisionHandler:);
     replaced(delegates, asked, |was| {
         // SAFETY: the method takes these objects and a block, and returns nothing.
@@ -112,7 +123,8 @@ pub(super) fn decided_apart(delegates: &'static AnyClass) -> bool {
                 // SAFETY: WebKit calls this on the main thread with a live action and a block it awaits once.
                 unsafe {
                     match a_plugin_frame_loads(action.as_ref()) {
-                        Some(policy) => answer.as_ref().call((policy,)),
+                        Some(true) => let_in(view, answer.as_ref().copy()),
+                        Some(false) => answer.as_ref().call((WKNavigationActionPolicy::Cancel,)),
                         None => decide(delegate, asked, view, action, answer),
                     }
                 }
@@ -133,7 +145,7 @@ pub(super) fn an_app_origin(protocol: &str) -> bool {
 
 // `None` leaves it to the window's rule, which lets the window go to no plugin's page.
 #[allow(unsafe_code)]
-unsafe fn a_plugin_frame_loads(action: &WKNavigationAction) -> Option<WKNavigationActionPolicy> {
+unsafe fn a_plugin_frame_loads(action: &WKNavigationAction) -> Option<bool> {
     if !HEARD_APART.load(Ordering::Acquire) {
         return None;
     }
@@ -142,11 +154,48 @@ unsafe fn a_plugin_frame_loads(action: &WKNavigationAction) -> Option<WKNavigati
         if !scheme.eq_ignore_ascii_case(SCHEME) || action.targetFrame()?.isMainFrame() {
             return None;
         }
-        Some(if action.shouldPerformDownload() {
-            WKNavigationActionPolicy::Cancel
-        } else {
-            WKNavigationActionPolicy::Allow
-        })
+        Some(!action.shouldPerformDownload())
+    }
+}
+
+thread_local! {
+    static RULES: RefCell<Option<Retained<WKContentRuleList>>> = const { RefCell::new(None) };
+}
+
+// The frame waits for its window to hold the rules, and does not load if they cannot be made.
+#[allow(unsafe_code)]
+fn let_in_without_network(view: Any, answer: Answer) {
+    // SAFETY: WebKit asks on the main thread about a live view, and its controller is the one the view was made with.
+    let controller = unsafe {
+        view.cast::<WKWebView>()
+            .as_ref()
+            .configuration()
+            .userContentController()
+    };
+    if let Some(rules) = RULES.with_borrow(Clone::clone) {
+        unsafe { controller.addContentRuleList(&rules) };
+        return answer.call((WKNavigationActionPolicy::Allow,));
+    }
+    let store = MainThreadMarker::new()
+        .and_then(|main| unsafe { WKContentRuleListStore::defaultStore(main) });
+    let Some(store) = store else {
+        return answer.call((WKNavigationActionPolicy::Cancel,));
+    };
+    let made = RcBlock::new(move |rules: *mut WKContentRuleList, _: *mut NSError| {
+        // SAFETY: WebKit answers once, on the main thread, with the rules or nil.
+        let Some(rules) = (unsafe { Retained::retain(rules) }) else {
+            return answer.call((WKNavigationActionPolicy::Cancel,));
+        };
+        unsafe { controller.addContentRuleList(&rules) };
+        RULES.set(Some(rules));
+        answer.call((WKNavigationActionPolicy::Allow,));
+    });
+    unsafe {
+        store.compileContentRuleListForIdentifier_encodedContentRuleList_completionHandler(
+            Some(&NSString::from_str("plugin-frames")),
+            Some(&NSString::from_str(NO_ADDRESS)),
+            Some(&made),
+        );
     }
 }
 

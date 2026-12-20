@@ -167,10 +167,9 @@ function scriptOf(src) {
 
 // WebView2 is started with no name it can resolve; WebKit has no such lock, so a hint to connect ahead must go nowhere.
 function hinted(as) {
-  const port = self.origin === 'null' ? 34785 : 34786
   return [
-    ['preconnect', `http://127.0.0.1:${port}/`],
-    ['dns-prefetch', `//hint-${as}.local/`],
+    ['preconnect', 'http://127.0.0.1:34785/'],
+    ['dns-prefetch', `http://hint-${as}.invalid/`],
   ].map(([rel, href]) => {
     const one = document.createElement('link')
     one.rel = rel
