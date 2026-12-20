@@ -74,6 +74,15 @@ export const wholeStamp = (at: Date): string => formats().whole.format(at);
 
 export const dayOf = (iso: string): string => formats().day.format(new Date(iso));
 
+// A date fixed for every computer, so it is named as the log holds it and not by the hour here.
+export const fixedDay = (iso: string): string =>
+  new Intl.DateTimeFormat(locale(), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+
 export const todayLong = (now = new Date()): string =>
   new Intl.DateTimeFormat(locale(), {
     weekday: "long",

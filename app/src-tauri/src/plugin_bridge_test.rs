@@ -4,6 +4,7 @@ use super::*;
 use serde_json::json;
 use tisty_core::Op;
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, ListAdd, TaskAdd};
+use tisty_platform::{Current, Folders};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
@@ -632,6 +633,32 @@ fn renewing_replaces_the_record_of_a_plugin_that_is_open() {
     fresh.linked = vec!["{home}/.claude/skills/**".to_owned()];
     approved.renew(fresh.clone());
     assert_eq!(approved.record("kanban-board"), Some(fresh));
+}
+
+#[test]
+fn a_permission_turned_off_is_denied_on_the_very_next_call() {
+    let tmp = room();
+    let mut state = State::default();
+    let page = doc(&mut state, tmp.path(), "plain", None);
+    let approved = Approved::default();
+    let record = holding(vec![grant("docs.read", Reach::Everything)]);
+    assert!(approved.open(record.clone()));
+    let asked = || {
+        let held = approved.record(&record.id).unwrap();
+        ask(
+            &state,
+            tmp.path(),
+            &held,
+            Method::DocsRead,
+            json!({"id": page.to_string()}),
+        )
+    };
+    assert!(asked().is_ok());
+
+    let mut off = record.clone();
+    off.granted.clear();
+    approved.renew(off);
+    assert_eq!(asked(), Err(Refused::Denied));
 }
 
 #[test]
@@ -1921,6 +1948,160 @@ fn holding_only_linked_read_does_not_open_linked_status_and_the_other_way_round(
             Err(Refused::Denied)
         ));
     }
+}
+
+#[test]
+fn linked_ask_without_any_linked_permission_is_denied() {
+    let state = State::default();
+    assert!(matches!(
+        plan(&state, &everything(), Method::LinkedAsk, &json!({})),
+        Err(Refused::Denied)
+    ));
+    assert!(matches!(
+        plan(&state, &holding(Vec::new()), Method::LinkedAsk, &json!({})),
+        Err(Refused::Denied)
+    ));
+}
+
+#[test]
+fn linked_ask_with_linked_status_alone_is_planned_for_a_loose_plugin() {
+    let state = State::default();
+    let record = status_holder(Provenance::Loose, "linked.status", &["{home}/a/**"]);
+
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedAsk, &json!({})),
+        Ok(Planned::LinkedAsk(one, None)) if one.id == "kanban-board"
+    ));
+}
+
+#[test]
+fn linked_ask_is_planned_with_the_patterns_asked() {
+    let state = State::default();
+    let record = status_holder(Provenance::Reviewed, "linked.read", &[]);
+
+    assert!(matches!(
+        plan(&state, &record, Method::LinkedAsk, &json!({"patterns": ["{home}/a/**"]})),
+        Ok(Planned::LinkedAsk(_, Some(asked))) if asked == ["{home}/a/**"]
+    ));
+}
+
+#[test]
+fn linked_ask_with_patterns_that_are_not_strings_is_invalid() {
+    let state = State::default();
+    let record = status_holder(Provenance::Loose, "linked.status", &[]);
+    for patterns in [json!("x"), json!([3]), json!({})] {
+        assert!(matches!(
+            plan(
+                &state,
+                &record,
+                Method::LinkedAsk,
+                &json!({"patterns": patterns})
+            ),
+            Err(Refused::Invalid)
+        ));
+    }
+}
+
+const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
+    "permissions":[{"id":"linked.status","required":false}],
+    "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;
+
+fn installed_asking(paths: &Paths, approved: &[&str]) -> Installed {
+    let folder = paths.cache().join("addons").join("kanban-board");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("manifest.json"), ASKING).unwrap();
+    std::fs::write(folder.join("app.js"), b"x").unwrap();
+    let contents = BTreeMap::from([
+        ("manifest.json".to_owned(), ASKING.as_bytes().to_vec()),
+        ("app.js".to_owned(), b"x".to_vec()),
+    ]);
+    let mut record = status_holder(Provenance::Loose, "linked.status", approved);
+    record.print = tisty_plugin::package::Package::from_contents(contents)
+        .unwrap()
+        .print();
+    record
+}
+
+#[test]
+fn linked_ask_answers_the_targets_the_manifest_names_with_a_place_here() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &["{home}/.claude/CLAUDE.md"]);
+    let home = Current.home().unwrap();
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({}),
+    )
+    .unwrap();
+
+    let skills = home.join(".claude").join("skills").join("**");
+    let notes = home.join(".claude").join("CLAUDE.md");
+    assert_eq!(
+        got,
+        json!([
+            {"pattern": "{home}/.claude/skills/**", "at": skills.to_string_lossy(), "approved": false, "inside": []},
+            {"pattern": "{home}/.claude/CLAUDE.md", "at": notes.to_string_lossy(), "approved": true, "inside": []},
+        ])
+    );
+}
+
+#[test]
+fn linked_ask_for_one_pattern_answers_only_that_one() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &[]);
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({"patterns": ["{home}/.claude/CLAUDE.md"]}),
+    )
+    .unwrap();
+
+    assert_eq!(got.as_array().unwrap().len(), 1);
+    assert_eq!(got[0]["pattern"], "{home}/.claude/CLAUDE.md");
+}
+
+#[test]
+fn linked_ask_for_a_pattern_the_manifest_does_not_name_is_invalid() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &[]);
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({"patterns": ["{home}/.ssh/**"]}),
+    );
+
+    assert_eq!(got, Err(Refused::Invalid));
+}
+
+#[test]
+fn linked_ask_fails_when_the_package_on_disk_no_longer_matches_the_record() {
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let record = installed_asking(&paths, &[]);
+    let folder = paths.cache().join("addons").join("kanban-board");
+    std::fs::write(folder.join("app.js"), b"tampered").unwrap();
+
+    let got = answer_in(
+        &State::default(),
+        &paths,
+        &record,
+        Method::LinkedAsk,
+        &json!({}),
+    );
+
+    assert_eq!(got, Err(Refused::Failed));
 }
 
 #[path = "plugin_cancel_test.rs"]

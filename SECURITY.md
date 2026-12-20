@@ -164,10 +164,17 @@ report will never be dismissed for being inconvenient.
   the calls its manifest declares and you approved. The window checks each call
   before it runs and cuts it off when it takes too long. A test opens such a
   frame in a real WebView2 on every Windows build and fails if it reaches any of
-  Tisty's commands. This is verified on Windows only, so plugins load only
-  there, and installing them is not offered yet. The frame's policy lets a
-  plugin fetch only its own files, and WebRTC, which that policy does not
-  govern, is taken out of the frame and of any frame it makes, so a plugin
+  Tisty's commands. On a Mac, WebKit hands the window's message channel to every
+  frame, so Tisty asks WebKit itself, in its own process, which frame speaks and
+  which one is leaving: only the window is heard, and only a frame inside it may
+  load a plugin's page. The same probe runs there by hand, in a real window,
+  with the window's own key handed to the frame, and again without that guard to
+  see a frame get through. If the guard cannot be put in place, no plugin loads,
+  and none does on a Mac older than macOS 15.5, where WebKit still lets a frame
+  connect out unasked. Installing plugins is not offered yet. The frame's policy
+  lets a plugin fetch only its own files, WebRTC, which that policy does not
+  govern, is taken out of the frame and of any frame it makes, and so are the
+  hints to connect ahead on a Mac, so a plugin
   reaches no network: the hosts a manifest names behind `network` are not
   opened yet. Of the files outside Tisty a manifest names behind `linked`, a
   plugin reads only those you approved on this computer, judged again in Rust
@@ -185,7 +192,8 @@ report will never be dismissed for being inconvenient.
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,
   such as notifications, the clipboard, spell checking and printing to PDF on
-  both systems, `sysctl` on macOS, and on Windows the shell, the imaging
+  both systems, `sysctl` and telling a plugin's frame from the window on macOS,
+  and on Windows the shell, the imaging
   component, a program's version information, a file's identity on disk, the
   taskbar, DPAPI, the Store and the updater's restart. It is marked where it is
   needed, in the files a test lists by name, and that test fails if a mark
@@ -201,7 +209,7 @@ report will never be dismissed for being inconvenient.
   to the Rust side. Three openings are worth naming because they are real.
   Scripts may compile WebAssembly, which is what draws the PDF you see before
   exporting it; a frame may show a `blob:`, which is that PDF, built in memory
-  on your machine and never fetched; and on Windows a frame may show a plugin
+  on your machine and never fetched; and a frame may show a plugin
   you installed, from its own scheme, apart as said above. None lets remote
   code in: a blob has no origin to be loaded from, a plugin's files come from
   the package on your disk, and there is no path by which either arrives.
@@ -214,9 +222,13 @@ report will never be dismissed for being inconvenient.
   runs it or draws it. Opened from its card, it goes to the program your system
   chose for it, outside Tisty.
   On Windows every window also starts WebView2 with no name it can resolve and no
-  WebRTC over UDP, as a second lock. macOS has no such arguments, which holds
-  because nothing foreign runs there to reach for them: plugins load only on
-  Windows.
+  WebRTC over UDP, as a second lock. macOS has no such arguments: there, once a
+  plugin loads, the window holds a rule that blocks every web address for the
+  frames inside it.
+
+  One thing a Mac does not hold yet: WebKit runs a frame on the window's own
+  thread, so a plugin that never yields stops the window until Tisty is closed.
+  It reaches nothing by it.
 
 - **A hook runs only what you saw.** A hook you make in Agents reaches an agent
   only after you see the whole script and press **Register** on that computer;

@@ -33,7 +33,16 @@ export interface LinkedStatus {
   readonly kept: readonly LinkedBackup[];
 }
 
+// The names the plugin may use from now on, each as its manifest gives it.
+export interface LinkedApproved {
+  readonly approved: readonly string[];
+}
+
 export interface LinkedMethods {
+  // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
+  // Only right after they pressed something while its view is open, or while one of its commands runs, and
+  // "denied" otherwise. A no stands until Tisty opens again.
+  "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
   "linked.list": { args: Record<string, never>; value: LinkedList };
   "linked.read": { args: { path: string }; value: LinkedText };
   // Every file the plugin wrote, or the one it names.

@@ -9,6 +9,7 @@ use tisty_core::witness::channel;
 use crate::{Answer, Refusal, Session, blamed, caught, held, signing};
 use tisty_core::api::documents::diary_page;
 use tisty_core::api::documents::docs;
+use tisty_core::api::documents::policy;
 use tisty_core::api::links::brainstorm;
 
 #[derive(Debug, serde::Serialize)]
@@ -17,6 +18,7 @@ pub struct Kept {
     pub page: Option<String>,
     pub day: String,
     pub open: bool,
+    pub asks: bool,
 }
 
 #[derive(Debug, PartialEq, Eq, serde::Serialize)]
@@ -47,6 +49,7 @@ pub fn kept(session: &Session, today: Date) -> Kept {
         book: book.map(|one| one.file.clone()),
         day: diary::day_title(today, words(session)),
         open: session.state.diary_open,
+        asks: policy::of(&session.state, policy::DIARY).agents == policy::Agents::Ask,
     }
 }
 
@@ -195,8 +198,16 @@ fn written_today(
 
 #[tauri::command(async)]
 pub fn diary_agents(session: tauri::State<'_, Mutex<Session>>, open: bool) -> Answer<()> {
-    let mut session = held(&session);
-    if session.state.diary_open != open {
+    agents_turned(&mut held(&session), open)
+}
+
+pub(crate) fn agents_turned(session: &mut Session, open: bool) -> Answer<()> {
+    let wanted = if open {
+        policy::Agents::Open
+    } else {
+        policy::Agents::Closed
+    };
+    if policy::of(&session.state, policy::DIARY).agents != wanted {
         session.commit(Op::DiaryAgents { open })?;
     }
     Ok(())
