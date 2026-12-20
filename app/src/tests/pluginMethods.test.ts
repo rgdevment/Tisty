@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({
@@ -11,12 +12,21 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
-import { KEEPS, READS, reads } from "../plugins/methods";
+import { KEEPS, READS, reads, WRITES } from "../plugins/methods";
+import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
 
 const call = vi.mocked(pluginCall);
 const cancel = vi.mocked(pluginCancel);
 
+function noticed(): readonly Wrote[] {
+  const shown = renderHook(() => useWrote());
+  const now = shown.result.current;
+  shown.unmount();
+  return now;
+}
+
 beforeEach(() => {
+  for (const one of noticed()) dismissed(one.plugin);
   call.mockReset();
   cancel.mockClear();
 });
@@ -24,7 +34,7 @@ beforeEach(() => {
 describe("reads", () => {
   it("makes a method of each read and each store call with its permission", () => {
     const methods = reads("kanban-board");
-    const all = { ...READS, ...KEEPS };
+    const all = { ...READS, ...KEEPS, ...WRITES };
     expect(Object.keys(methods).sort()).toEqual(Object.keys(all).sort());
     for (const [name, permission] of Object.entries(all)) {
       expect(methods[name].permission).toBe(permission);
@@ -76,7 +86,7 @@ describe("reads", () => {
     expect(call).toHaveBeenCalledWith("kanban-board", "tasks.list", args, expect.any(String));
   });
 
-  it.each(["unknown", "denied", "invalid", "busy", "full"])(
+  it.each(["unknown", "denied", "invalid", "busy", "full", "closed"])(
     "turns a %s rejection into its refusal",
     async (code) => {
       call.mockRejectedValue(code);
@@ -160,4 +170,39 @@ describe("reads", () => {
       expect((error as BridgeRefusal).code).toBe("failed");
     },
   );
+
+  it("asks for tasks.write on every task write", () => {
+    const methods = reads("kanban-board");
+    for (const name of ["tasks.create", "tasks.update", "tasks.steps", "tasks.note"]) {
+      expect(methods[name].permission).toBe("tasks.write");
+    }
+  });
+
+  it("tells the person of a task a plugin wrote, once the write succeeded", async () => {
+    call.mockResolvedValue({ id: "T1" });
+    await expect(reads("kanban-board")["tasks.create"].run({ title: "x" })).resolves.toEqual({
+      id: "T1",
+    });
+    expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T1"] }]);
+  });
+
+  it("tells nothing of a read, nor of a write that was refused", async () => {
+    call.mockResolvedValueOnce([{ id: "T1" }]);
+    await reads("kanban-board")["tasks.list"].run({});
+    call.mockRejectedValueOnce("denied");
+    await reads("kanban-board")
+      ["tasks.note"].run({ id: "T1", body: "x" })
+      .catch(() => undefined);
+    expect(noticed()).toEqual([]);
+  });
+
+  it("passes closed through as Tisty's own word, never as a failure of the plugin", async () => {
+    call.mockRejectedValue("closed");
+    const error = await reads("p")
+      ["tasks.note"].run({ id: "x", body: "y" })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BridgeRefusal);
+    expect((error as BridgeRefusal).code).toBe("closed");
+    expect((error as BridgeRefusal).code).not.toBe("failed");
+  });
 });

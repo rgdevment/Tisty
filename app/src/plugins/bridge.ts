@@ -1,3 +1,5 @@
+import type { Refusal } from "tisty-api";
+
 export const BRIDGE_VERSION = 1;
 export const CALL_TIMEOUT_MS = 10_000;
 export const MOST_PENDING = 32;
@@ -5,20 +7,7 @@ export const MOST_PER_SECOND = 200;
 const LONGEST_METHOD = 64;
 const LARGEST_MESSAGE = 1_000_000;
 
-export type Refusal =
-  | "unknown"
-  | "denied"
-  | "invalid"
-  | "timeout"
-  | "busy"
-  | "full"
-  | "failed"
-  | "stopped"
-  | "unapproved"
-  | "missing"
-  | "too-big"
-  | "unfit"
-  | "changed";
+export type { Refusal };
 
 // What a plugin fails at, as Rust's health counts it: never what Tisty refused it.
 export type Fault = "silent" | "unreadable" | "flooded" | "navigated";

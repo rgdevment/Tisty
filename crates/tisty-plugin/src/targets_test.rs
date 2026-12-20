@@ -1010,3 +1010,92 @@ fn a_pattern_covers_another_spelling_only_where_names_fold() {
     assert!(covers(one, other, Case::Folded));
     assert!(!covers(one, other, Case::Kept));
 }
+
+const RUNS: [&str; 22] = [
+    ".claude/hooks/x.md",
+    ".claude/skills/one/x.sh",
+    ".claude/skills/one/scripts/make.py",
+    ".claude/skills/one/RUN.PS1",
+    ".claude/skills/one/notes.txt.cmd",
+    "bin/any/file.md",
+    ".local/bin/tool",
+    "work/repo/.git/hooks/pre-commit",
+    "work/repo/.git/config",
+    "work/repo/.vscode/tasks.json",
+    "work/repo/package.json",
+    "work/repo/Makefile",
+    ".config/git/config",
+    ".config/autostart/x.desktop",
+    ".config/fish/conf.d/x.txt",
+    ".vimrc",
+    ".inputrc",
+    ".cshrc",
+    ".tcshrc",
+    ".cargo/env",
+    "Library/LaunchAgents/x.plist",
+    "AppData/Roaming/app/x.lnk",
+];
+
+#[test]
+fn nothing_that_runs_is_a_target_by_name() {
+    for at in RUNS {
+        let said = format!("{{home}}/{at}");
+        assert_eq!(parse(&said), None, "{said}");
+        assert!(read(&[said]).is_err(), "{at}");
+    }
+}
+
+#[test]
+fn nothing_that_runs_is_reached_under_a_wildcard() {
+    let wide = [
+        "{home}/.claude/skills/**",
+        "{home}/.claude/projects/**",
+        "{home}/work/repo/**",
+        "{home}/.config/git/*",
+        "{home}/.config/fish/**",
+        "{home}/AppData/Roaming/**",
+    ];
+    for at in RUNS {
+        assert!(!at_home(&wide, at), "{at}");
+    }
+    assert!(!at_home(&wide, ".claude/projects/x/hooks/note.md"));
+    assert!(!at_home(&wide, ".claude/skills/one/Run.Bat"));
+}
+
+// Every file an assistant reads as words, where Agents keeps them.
+#[test]
+fn the_rules_skills_and_memories_of_every_assistant_stay_targets() {
+    for at in [
+        ".claude/CLAUDE.md",
+        ".claude/rules/voice.md",
+        ".claude/skills/one/SKILL.md",
+        ".claude/skills/one/reference/api.json",
+        ".claude/projects/some-project/memory/MEMORY.md",
+        ".codex/AGENTS.md",
+        ".codex/AGENTS.override.md",
+        ".agents/skills/one/SKILL.md",
+        ".copilot/copilot-instructions.md",
+        ".copilot/instructions/voice.instructions.md",
+        ".gemini/GEMINI.md",
+        ".gemini/tisty-rules.md",
+        ".gemini/tisty-memory.md",
+        ".dsh/AGENTS.md",
+        ".cursor/skills/one/SKILL.md",
+    ] {
+        let said = format!("{{home}}/{at}");
+        assert!(parse(&said).is_some(), "{said}");
+        assert!(at_home(&[&said], at), "{at}");
+    }
+}
+
+#[test]
+fn the_names_that_run_are_kept_in_lower_case_and_once() {
+    for list in [DENIED, DENIED_FOLDERS, DENIED_ENDINGS] {
+        let once: BTreeSet<&str> = list.iter().copied().collect();
+        assert_eq!(once.len(), list.len());
+        assert!(
+            list.iter().all(|one| *one == one.to_lowercase()),
+            "{list:?}"
+        );
+    }
+}

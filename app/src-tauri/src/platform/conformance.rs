@@ -7,7 +7,8 @@ use std::path::Path;
 use tisty_carrier::Secrets;
 
 use crate::platform::{
-    CommandReach, Distros, FileStamp, GlobalShortcut, Links, Notices, Pictures, Shop, Updates,
+    CommandReach, Distros, FileStamp, GlobalShortcut, Links, Notices, Pictures, PluginFrames, Shop,
+    Updates,
 };
 use crate::quick_keys::Door;
 use crate::shop::Shelf;
@@ -306,4 +307,15 @@ fn crc32(bytes: &[u8]) -> u32 {
         }
     }
     !crc
+}
+
+// Each plugin's policy names the scheme where the engine serves it, and only under that plugin's own path.
+pub fn plugin_frames(frames: &dyn PluginFrames) {
+    let scheme = crate::plugin_frame::SCHEME;
+    let origin = frames.scheme_origin(scheme);
+    assert!(
+        origin == format!("http://{scheme}.localhost") || origin == format!("{scheme}://localhost"),
+        "{origin} is neither form Tauri serves a scheme at"
+    );
+    assert!(crate::plugin_frame::policy("demo").contains(&format!("script-src {origin}/demo/ ")));
 }
