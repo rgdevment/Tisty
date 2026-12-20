@@ -177,6 +177,30 @@ export const COMPOSING = [
     was: "",
     now: "\n- 가\n",
   },
+  ...[
+    ["ALineJustBegun", "", "\n가\n"],
+    ["ATitleJustBegun", "## ", "\n## 가\n"],
+    ["AQuoteJustBegun", "> ", "\n> 가\n"],
+  ].map(([where, opening, now]) => ({
+    name: `ime08HangulOn${where}BeforeItIsPaintedIsDrawn`,
+    doc: WRITING_DOC,
+    run: async (hands) => {
+      await atTheEnd(hands);
+      await hands.unpainted(async () => {
+        await hands.press("Enter");
+        await hands.typed(opening);
+        await settled(hands.page);
+        const ime = await hands.ime();
+        for (const syllable of ["ㄱ", "가"]) {
+          await ime.set(syllable);
+          await hands.page.waitForTimeout(REAL_GAP_MS);
+        }
+        await ime.commit("가");
+      });
+    },
+    was: "",
+    now,
+  })),
   {
     name: "ime09SlashThatTheInputMethodConfirmsOpensTheMenuAsATypedOneDoes",
     doc: WRITING_DOC,
