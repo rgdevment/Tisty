@@ -175,5 +175,9 @@
   "pluginApprovedTake": "Retirer",
   "pluginApprovedTaken": "{{name}} n'a plus cette autorisation.",
   "pluginApprovedInside": "Retirer seulement celui-ci ne change rien : il est dans {{name}}, que vous avez aussi autorisé.",
-  "pluginApprovedNowhere": "Cet endroit n'existe plus sur cet ordinateur."
+  "pluginApprovedNowhere": "Cet endroit n'existe plus sur cet ordinateur.",
+  "pluginNoNotDownloaded": "Tisty n'a pas pu télécharger l'extension. Vérifiez la connexion et réessayez.",
+  "pluginStopped": "Arrêtée",
+  "pluginStoppedWhy": "Elle ne répondait plus à Tisty, qui l'a donc désactivée.",
+  "pluginTurnOn": "Réactiver"
 }

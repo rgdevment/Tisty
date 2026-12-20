@@ -116,6 +116,7 @@ pub struct Row {
     standing: &'static str,
     why: Option<&'static str>,
     failed: bool,
+    stopped: bool,
     granted: Vec<Asked>,
     off: Vec<Asked>,
 }
@@ -745,6 +746,7 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
     let launches = std::fs::read(now.paths.plugins().join(LAUNCHES))
         .map(|bytes| Launches::read(&bytes))
         .unwrap_or_default();
+    let health = crate::plugin_health::marks(&now.paths.plugins());
     let mut plugins: Vec<Row> = installed(&now.paths.plugins())
         .iter()
         .map(|record| {
@@ -758,6 +760,7 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
                 standing,
                 why,
                 failed: launches.failed(&record.id),
+                stopped: health.stopped(&record.id).is_some(),
                 granted: record.granted.iter().map(granted).collect(),
                 off: record.off().into_iter().map(granted).collect(),
             }
@@ -786,6 +789,8 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
+    // Installed again later, it starts without the mark that stopped it.
+    let _ = crate::plugin_health::cleared(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
     std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
 }

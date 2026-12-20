@@ -175,5 +175,9 @@
   "pluginApprovedTake": "Retirar",
   "pluginApprovedTaken": "{{name}} ya no tiene ese permiso.",
   "pluginApprovedInside": "Retirar solo este no cambia nada: está dentro de {{name}}, que también permitiste.",
-  "pluginApprovedNowhere": "Ese lugar ya no existe en este equipo."
+  "pluginApprovedNowhere": "Ese lugar ya no existe en este equipo.",
+  "pluginNoNotDownloaded": "Tisty no pudo descargar el complemento. Revisa la conexión y vuelve a intentarlo.",
+  "pluginStopped": "Detenido",
+  "pluginStoppedWhy": "Dejó de responderle a Tisty, así que Tisty lo apagó.",
+  "pluginTurnOn": "Volver a encender"
 }

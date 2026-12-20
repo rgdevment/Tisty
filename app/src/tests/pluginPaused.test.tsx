@@ -55,6 +55,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   standing: "ready",
   why: null,
   failed: false,
+  stopped: false,
   granted: [],
   off: [],
   ...over,
@@ -102,13 +103,15 @@ afterEach(() => {
 });
 
 describe("Settings > Plugins, an official paused for what its new version asks", () => {
-  it("says the plugin is paused with the version, not disabled", async () => {
-    await mount([row({ standing: "disabled" })], [asking("links.read")]);
+  it("says the plugin is paused with the version, not disabled nor stopped", async () => {
+    await mount([row({ stopped: true, standing: "disabled" })], [asking("links.read")]);
 
     const status = cerebro().getByRole("status").textContent ?? "";
     expect(status).toContain(t("pluginPaused"));
     expect(status).toContain(fill("pluginPausedWhy", "1.1.0"));
     expect(cerebro().queryByText(t("pluginStandingDisabled"))).toBeNull();
+    expect(cerebro().queryByText(t("pluginStopped"))).toBeNull();
+    expect(cerebro().queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
   });
 
   it("says nothing of a pause for a row that is not in the paused list", async () => {

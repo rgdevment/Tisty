@@ -5,7 +5,7 @@ use tisty_plugin::health::{Failed, Fault, HEALTH, Marks, Ward};
 
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
-use crate::{Session, held};
+use crate::{Answer, Refusal, Session, held};
 
 // What the window does next: keep the plugin, stop its frames, or open them again from the installer's copy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,8 +48,6 @@ fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
 }
 
 // Turned on again by the person: its mark goes, so the next list opens it. Nothing written when it had none.
-// Settings calls it from the switch that turns a plugin on again.
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn cleared(cache: &Path, id: &str) -> std::io::Result<bool> {
     let mut all = marks(cache);
     if !all.again(id) {
@@ -59,8 +57,6 @@ pub fn cleared(cache: &Path, id: &str) -> std::io::Result<bool> {
 }
 
 // Turned on again by the person: its count starts from no failures, and an official may come back from the installer once more.
-// Settings calls it from the switch that turns a plugin on again.
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn forgotten(warding: &Warding, id: &str) {
     warding
         .0
@@ -119,6 +115,19 @@ pub fn plugin_failed(
     let cache = held(&session).paths.plugins();
     let live = app.try_state::<Live>();
     Ok(told(&warding, &cache, &approved, live.as_deref(), &id, fault).said())
+}
+
+// The person turns on again a plugin Tisty stopped: it starts from no failures and opens at the next list.
+#[tauri::command]
+pub fn plugin_turn_on(
+    session: tauri::State<'_, Mutex<Session>>,
+    warding: tauri::State<'_, Warding>,
+    id: String,
+) -> Answer<()> {
+    let cache = held(&session).paths.plugins();
+    cleared(&cache, &id).map_err(|_| Refusal::of("unwritable"))?;
+    forgotten(&warding, &id);
+    Ok(())
 }
 
 // Only an event or a command answered in time says a plugin works; a ping answered says only that it is there.

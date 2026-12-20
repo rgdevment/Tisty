@@ -887,6 +887,53 @@ fn a_removed_official_loses_its_store_and_is_kept_away() {
     );
 }
 
+fn stopped_for_failing(paths: &tisty_core::Paths, ids: &[&str]) {
+    let mut marks = tisty_plugin::health::Marks::default();
+    for id in ids {
+        marks.stop(id, tisty_plugin::health::Fault::Silent);
+    }
+    std::fs::create_dir_all(paths.plugins()).unwrap();
+    std::fs::write(
+        paths.plugins().join(tisty_plugin::health::HEALTH),
+        marks.written(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_removed_plugin_loses_the_mark_that_stopped_it_and_not_the_mark_of_another() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let gone = laid(&paths, ID);
+    laid(&paths, "calendar-view");
+    stopped_for_failing(&paths, &[ID, "calendar-view"]);
+    assert!(
+        crate::plugin_health::marks(&paths.plugins())
+            .stopped(ID)
+            .is_some()
+    );
+
+    removed(&paths, &gone).unwrap();
+
+    let marks = crate::plugin_health::marks(&paths.plugins());
+    assert_eq!(marks.stopped(ID), None);
+    assert_eq!(
+        marks.stopped("calendar-view"),
+        Some(tisty_plugin::health::Fault::Silent)
+    );
+}
+
+#[test]
+fn a_plugin_removed_without_a_mark_writes_no_marks() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let gone = laid(&paths, ID);
+
+    removed(&paths, &gone).unwrap();
+
+    assert!(!paths.plugins().join(tisty_plugin::health::HEALTH).exists());
+}
+
 #[test]
 fn a_plugin_whose_store_cannot_be_emptied_stays_installed() {
     let room = tempfile::tempdir().unwrap();

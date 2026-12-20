@@ -17,6 +17,7 @@ import {
   pluginsCommunity,
   pluginsListed,
   pluginsPaused,
+  pluginTurnOn,
   pluginUpdateApprove,
   type Row,
 } from "../api/pluginKeeping";
@@ -99,6 +100,9 @@ export default function Plugins({ tell, fail }: Props) {
       .finally(() => setWorking(false));
   };
 
+  const turnOn = (row: Row) =>
+    doing("plugins", pluginTurnOn(row.id).then(reopened), fill("pluginTurnedOn", row.name));
+
   const remove = async (row: Row) => {
     if (!(await sure(fill("pluginRemoveSure", row.name)))) return;
     doing(
@@ -120,7 +124,7 @@ export default function Plugins({ tell, fail }: Props) {
       setAllowing({ row, asked });
       return;
     }
-    doing("plugins", pluginGrant(row.id, asked.key, on, false));
+    doing("plugins", pluginGrant(row.id, asked.key, on, false).then(reopened));
   };
 
   const community = listed?.community ?? false;
@@ -137,8 +141,7 @@ export default function Plugins({ tell, fail }: Props) {
           }}
           onInstalled={(name) => {
             setCard(null);
-            tell({ card: "plugins", text: fill("pluginInstalled", name) });
-            look();
+            doing("plugins", reopened(), fill("pluginInstalled", name));
           }}
         />
       )}
@@ -177,7 +180,10 @@ export default function Plugins({ tell, fail }: Props) {
           onClose={() => setAllowing(null)}
           onAllow={(read, within) => {
             setAllowing(null);
-            doing("plugins", pluginGrant(allowing.row.id, allowing.asked.key, true, read, within));
+            doing(
+              "plugins",
+              pluginGrant(allowing.row.id, allowing.asked.key, true, read, within).then(reopened),
+            );
           }}
         />
       )}
@@ -219,6 +225,7 @@ export default function Plugins({ tell, fail }: Props) {
               working={working}
               onTurn={(asked, on) => turn(row, asked, on)}
               onRemove={() => void remove(row)}
+              onTurnOn={() => turnOn(row)}
               onAnswer={(update) => setAnswering({ row, update })}
             >
               <PluginApproved
@@ -278,6 +285,7 @@ interface PluginProps {
   working: boolean;
   onTurn: (asked: Asked, on: boolean) => void;
   onRemove: () => void;
+  onTurnOn: () => void;
   onAnswer: (update: PausedUpdate) => void;
   children?: React.ReactNode;
 }
@@ -289,9 +297,12 @@ function Plugin({
   working,
   onTurn,
   onRemove,
+  onTurnOn,
   onAnswer,
   children,
 }: PluginProps) {
+  // One kept out for another reason would stay out: only a plugin that could open is offered back.
+  const stopped = row.stopped && row.standing === "ready" && !paused;
   return (
     <li data-plugin={row.id} className="mt-3 rounded-[10px] border border-hair px-3 py-2.5">
       <div className="flex items-start gap-3">
@@ -325,6 +336,11 @@ function Plugin({
               {fill("pluginPausedWhy", paused.version)}
             </span>
           )}
+          {stopped && (
+            <span role="status" className="mt-1 block text-[11.5px] text-urgent">
+              <span className="font-semibold">{t("pluginStopped")}</span> · {t("pluginStoppedWhy")}
+            </span>
+          )}
         </span>
         {paused && (
           <button
@@ -334,6 +350,11 @@ function Plugin({
             className={mild}
           >
             {t("pluginPausedLook")}
+          </button>
+        )}
+        {stopped && (
+          <button type="button" onClick={onTurnOn} disabled={working} className={mild}>
+            {t("pluginTurnOn")}
           </button>
         )}
         <button type="button" onClick={onRemove} disabled={working} className={risky}>

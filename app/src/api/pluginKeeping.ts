@@ -73,6 +73,7 @@ export interface Row {
   standing: Standing;
   why: string | null;
   failed: boolean;
+  stopped: boolean;
   granted: Asked[];
   off: Asked[];
 }
@@ -122,6 +123,8 @@ export const pluginUpdateApprove = (
   print: string,
   within: Record<string, string>,
 ): Promise<void> => invoke("plugin_update_approve", { id, print, within });
+
+export const pluginTurnOn = (id: string): Promise<void> => invoke("plugin_turn_on", { id });
 
 export const pluginGrant = (
   id: string,
