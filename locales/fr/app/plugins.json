@@ -121,5 +121,8 @@
   "pluginBlockProposed": "Proposé",
   "pluginBlockRefuse": "Le laisser tel quel",
   "pluginBlockAccept": "Accepter le changement",
-  "pluginBlockWritten": "{{name}} a modifié un bloc de « {{other}} ». Vous l'avez dans l'historique du document."
+  "pluginBlockWritten": "{{name}} a modifié un bloc de « {{other}} ». Vous l'avez dans l'historique du document.",
+  "pluginsAway": "Extensions officielles que vous avez retirées",
+  "pluginRestore": "Réinstaller",
+  "pluginRestored": "{{name}} est de nouveau installée."
 }

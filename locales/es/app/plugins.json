@@ -121,5 +121,8 @@
   "pluginBlockProposed": "Propuesto",
   "pluginBlockRefuse": "Dejarlo como está",
   "pluginBlockAccept": "Aceptar el cambio",
-  "pluginBlockWritten": "{{name}} cambió un bloque de «{{other}}». Lo tienes en el historial del documento."
+  "pluginBlockWritten": "{{name}} cambió un bloque de «{{other}}». Lo tienes en el historial del documento.",
+  "pluginsAway": "Oficiales que quitaste",
+  "pluginRestore": "Volver a instalar",
+  "pluginRestored": "{{name}} se volvió a instalar."
 }

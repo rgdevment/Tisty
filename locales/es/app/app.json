@@ -3545,5 +3545,6 @@
   "notOffered": "El complemento no pide ese permiso.",
   "scopeGone": "La lista o carpeta elegida ya no existe. Elige otra.",
   "scopeMissing": "Primero elige una lista o carpeta.",
-  "unwritable": "Tisty no pudo guardarlo en el disco."
+  "unwritable": "Tisty no pudo guardarlo en el disco.",
+  "unreadable": "Tisty no pudo leerlo."
 }

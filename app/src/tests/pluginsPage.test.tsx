@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Listed, Looked, Row } from "../api/pluginKeeping";
+import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
-import { setOpen } from "../plugins/host";
+import { openPlugins, setOpen } from "../plugins/host";
 import { asksSure } from "../sure";
 import Plugins from "../ui/Plugins";
 
@@ -14,6 +15,7 @@ const ipc = vi.hoisted(() => ({
   looked: null as unknown,
   folder: null as string | null,
   places: { lists: [], folders: [] } as unknown,
+  away: [] as unknown,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -21,6 +23,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     ipc.calls.push({ cmd, args: args ?? {} });
     if (cmd === "plugins_listed") return Promise.resolve(ipc.listed);
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
+    if (cmd === "plugins_away") return Promise.resolve(ipc.away);
     if (cmd === "plugin_look") return Promise.resolve(ipc.looked);
     return Promise.resolve(null);
   },
@@ -88,6 +91,7 @@ beforeEach(() => {
   ipc.looked = null;
   ipc.folder = null;
   ipc.places = { lists: [], folders: [] };
+  ipc.away = [];
   sure = [];
   yes = true;
   asksSure((said) => {
@@ -180,6 +184,18 @@ describe("Settings > Plugins", () => {
         text: fill("pluginRemoved", "Tidy Helper"),
       }),
     );
+  });
+
+  it("takes a removed plugin out of the window at once and keeps the others", async () => {
+    const contributes = { commands: [], views: [], bars: [], blocks: [] };
+    const opened = (id: string): OpenPlugin => ({ id, name: id, granted: [], contributes });
+    setOpen([opened("acme.tidy"), opened("acme.other")]);
+    await mount(listing([row()]));
+
+    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginRemove") }));
+
+    await waitFor(() => expect(openPlugins().map((one) => one.id)).toEqual(["acme.other"]));
+    expect(called("plugin_remove")).toHaveLength(1);
   });
 
   it("removes nothing on no", async () => {
@@ -401,6 +417,42 @@ describe("Settings > Plugins", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(called("plugin_look")).toEqual([]);
+  });
+
+  it("lists the official plugins that were removed", async () => {
+    ipc.away = [{ id: "cerebro", name: "Cerebro" }];
+
+    await mount(listing([]));
+
+    await screen.findByText(t("pluginsAway"));
+    expect(screen.getByText("Cerebro")).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("pluginRestore") })).toBeTruthy();
+  });
+
+  it("hides the removed officials list when none was removed", async () => {
+    await mount(listing([]));
+
+    expect(screen.queryByText(t("pluginsAway"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("pluginRestore") })).toBeNull();
+  });
+
+  it("installs a removed official again and says so", async () => {
+    ipc.away = [{ id: "cerebro", name: "Cerebro" }];
+    const { tell } = await mount(listing([]));
+    await screen.findByText(t("pluginsAway"));
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginRestore") }));
+
+    await waitFor(() => expect(called("plugin_restore")).toHaveLength(1));
+    expect(called("plugin_restore")[0].args).toEqual({ id: "cerebro" });
+    // Back in the window without a restart; with the flag off no list is ever asked for.
+    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "plugins",
+        text: fill("pluginRestored", "Cerebro"),
+      }),
+    );
   });
 });
 
