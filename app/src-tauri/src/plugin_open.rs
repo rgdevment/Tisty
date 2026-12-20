@@ -6,6 +6,7 @@ use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::contributes::Contributes;
+use tisty_plugin::locale::{self, Locales};
 use tisty_plugin::manifest::{self, Manifest, Reach, id_well_formed};
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::EVENTS;
@@ -24,6 +25,9 @@ pub struct Opened {
     pub name: String,
     pub contributes: Contributes,
     pub granted: Vec<String>,
+    // What the window shows of the plugin, by language; it falls back to `en`, then to `name` and the titles.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub locales: Locales,
     // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
     pub hears: Vec<String>,
     // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
@@ -116,7 +120,7 @@ fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
 }
 
 // The package on disk must still be the one approved: its print is taken again from every file.
-pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
+fn approved_package(cache: &Path, record: &Installed) -> Option<(Manifest, Package)> {
     let mut gathered = Gathered {
         contents: BTreeMap::new(),
         bytes: 0,
@@ -127,12 +131,18 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
         return None;
     }
     let manifest = manifest::read(package.manifest()).ok()?;
-    (manifest.id == record.id).then_some(manifest)
+    (manifest.id == record.id).then_some((manifest, package))
+}
+
+pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
+    approved_package(cache, record).map(|(manifest, _)| manifest)
 }
 
 fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
-    let manifest = approved_manifest(cache, record)?;
+    let (manifest, package) = approved_package(cache, record)?;
+    let locales = locale::read(&manifest, &package).ok()?;
     Some(Opened {
+        locales,
         id: record.id.clone(),
         name: record.name.clone(),
         contributes: manifest.contributes,

@@ -37,8 +37,6 @@ mod plugged;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
 #[cfg(tisty_flag = "plugins")]
-mod plugin_bridge_linked;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_bridge_platform;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bundled;
@@ -52,6 +50,8 @@ mod plugin_frame;
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_open;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_own;
 mod queued;
 mod quick_keys;
 mod reaching;

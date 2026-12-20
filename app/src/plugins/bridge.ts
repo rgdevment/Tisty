@@ -11,6 +11,7 @@ export type Refusal =
   | "invalid"
   | "timeout"
   | "busy"
+  | "full"
   | "failed"
   | "stopped"
   | "unapproved"

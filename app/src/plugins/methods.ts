@@ -7,6 +7,7 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "denied",
   "invalid",
   "busy",
+  "full",
   "unapproved",
   "missing",
   "too-big",
@@ -23,6 +24,14 @@ export const READS = {
   "platform.wsl.list": "platform.wsl",
   "linked.list": "linked.read",
   "linked.read": "linked.read",
+} as const;
+
+// The plugin's own store: written by Tisty in Rust, so these too are only passed along.
+export const KEEPS = {
+  "store.get": "store.own",
+  "store.set": "store.own",
+  "store.delete": "store.own",
+  "store.keys": "store.own",
 } as const;
 
 function refused(error: unknown): never {
@@ -43,7 +52,7 @@ function called(plugin: string, name: string, args: unknown, signal?: AbortSigna
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  for (const [name, permission] of Object.entries(READS)) {
+  for (const [name, permission] of Object.entries({ ...READS, ...KEEPS })) {
     methods[name] = {
       permission,
       run: (args, signal) => called(plugin, name, args, signal),
