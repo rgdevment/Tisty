@@ -120,5 +120,13 @@
   "pluginWroteSee": "Voir",
   "pluginsAway": "Extensions officielles que vous avez retirées",
   "pluginRestore": "Réinstaller",
-  "pluginRestored": "{{name}} est de nouveau installée."
+  "pluginRestored": "{{name}} est de nouveau installée.",
+  "pluginTargetsTitle": "{{name}} veut utiliser des fichiers hors de Tisty",
+  "pluginTargetsStatus": "Elle saura si ceux qu'elle écrit changent.",
+  "pluginTargetsRead": "Elle pourra les lire.",
+  "pluginTargetsWrite": "Elle pourra proposer des changements, que vous verrez avant qu'ils soient écrits.",
+  "pluginTargetsHere": "Cela vaut sur cet ordinateur seulement. Les identifiants et les fichiers qui décident de ce qui s'exécute restent toujours en dehors.",
+  "pluginTargetsNo": "Pas maintenant",
+  "pluginTargetsAll": "Tout cocher ({{name}})",
+  "pluginTargetsYes": "Autoriser ce qui est coché ({{name}})"
 }

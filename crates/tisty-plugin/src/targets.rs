@@ -234,6 +234,41 @@ pub fn starts(patterns: &[String], bases: &Bases<'_>) -> Vec<(PathBuf, PathBuf)>
         .collect()
 }
 
+// Where a pattern points on this computer, its wildcards as written: what the person is shown before saying yes.
+// A base this computer does not have points nowhere, so there is nothing to ask about.
+pub fn shown(pattern: &str, bases: &Bases<'_>) -> Option<PathBuf> {
+    let pattern = parse(pattern)?;
+    let [root] = roots(&pattern.base, bases).try_into().ok()?;
+    Some(pattern.steps.iter().fold(root, |at, one| match one {
+        Step::Name(name) => at.join(name),
+        Step::One => at.join("*"),
+        Step::Below => at.join("**"),
+    }))
+}
+
+// Whether a yes to one pattern already reaches everything the other names, so nobody is told a file stays out when it does not.
+pub fn covers(one: &str, other: &str, case: Case) -> bool {
+    match (parse(one), parse(other)) {
+        (Some(one), Some(other)) => one.base == other.base && holds(&one.steps, &other.steps, case),
+        _ => false,
+    }
+}
+
+fn holds(steps: &[Step], other: &[Step], case: Case) -> bool {
+    match (steps.split_first(), other.split_first()) {
+        (None, None) => true,
+        (Some((Step::Below, left)), _) if holds(left, other, case) => true,
+        (Some((Step::Below, _)), Some((_, rest))) => holds(steps, rest, case),
+        (Some((Step::One, steps)), Some((Step::Name(_) | Step::One, rest))) => {
+            holds(steps, rest, case)
+        }
+        (Some((Step::Name(name), steps)), Some((Step::Name(one), rest))) => {
+            same(name, one, case) && holds(steps, rest, case)
+        }
+        _ => false,
+    }
+}
+
 // Whether some pattern could still reach a file below this folder, so a walk never enters one it cannot use.
 pub fn may_hold(patterns: &[String], dir: &Path, bases: &Bases<'_>) -> bool {
     patterns.iter().filter_map(|one| parse(one)).any(|pattern| {

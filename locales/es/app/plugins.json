@@ -120,5 +120,13 @@
   "pluginWroteSee": "Ver",
   "pluginsAway": "Oficiales que quitaste",
   "pluginRestore": "Volver a instalar",
-  "pluginRestored": "{{name}} se volvió a instalar."
+  "pluginRestored": "{{name}} se volvió a instalar.",
+  "pluginTargetsTitle": "{{name}} quiere usar archivos fuera de Tisty",
+  "pluginTargetsStatus": "Sabrá si cambian los que escriba.",
+  "pluginTargetsRead": "Podrá leerlos.",
+  "pluginTargetsWrite": "Podrá proponerte cambios, que verás antes de que se escriban.",
+  "pluginTargetsHere": "Vale solo en este equipo. Las credenciales y los archivos que deciden qué se ejecuta quedan siempre fuera.",
+  "pluginTargetsNo": "Ahora no",
+  "pluginTargetsAll": "Marcar todo ({{name}})",
+  "pluginTargetsYes": "Permitir lo marcado ({{name}})"
 }

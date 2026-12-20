@@ -25,7 +25,7 @@ vi.mock("../plugins/frame", async (original) => {
   };
 });
 
-vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true }));
+vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true, PLUGINS: true }));
 vi.mock("../plugins/health", async (original) => ({
   ...(await original<typeof import("../plugins/health")>()),
   failed: vi.fn(async () => undefined),

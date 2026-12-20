@@ -469,6 +469,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedList,
         Method::LinkedRead,
         Method::LinkedStatus,
+        Method::LinkedAsk,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -581,6 +582,62 @@ fn sync_status_and_the_network_are_served_and_wait_no_longer() {
         assert!(!NOT_YET.contains(&permission), "{permission}");
     }
     assert!(NOT_YET.contains(&"sync.round"));
+}
+
+fn reviewed(id: &str) -> Installed {
+    let mut one = holding(vec![grant(id, Reach::Everything)]);
+    one.provenance = Provenance::Reviewed;
+    one
+}
+
+#[test]
+fn each_linked_permission_alone_opens_the_linked_door_to_a_reviewed_plugin() {
+    for id in LINKED {
+        assert!(holds_linked(&reviewed(id)), "{id}");
+    }
+}
+
+#[test]
+fn no_linked_permission_leaves_the_linked_door_shut() {
+    assert!(!holds_linked(&holding(Vec::new())));
+    assert!(!holds_linked(&reviewed("tasks.read")));
+    assert!(!holds_linked(&reviewed("platform.wsl")));
+}
+
+#[test]
+fn a_critical_linked_permission_held_by_a_loose_plugin_leaves_the_door_shut() {
+    for id in ["linked.read", "linked.write", "linked.resolve"] {
+        let one = holding(vec![grant(id, Reach::Everything)]);
+
+        assert!(!holds_linked(&one), "{id}");
+    }
+}
+
+#[test]
+fn the_medium_linked_status_opens_the_door_even_to_a_loose_plugin() {
+    let one = holding(vec![grant("linked.status", Reach::Everything)]);
+
+    assert!(holds_linked(&one));
+}
+
+#[test]
+fn every_linked_permission_is_in_the_table_and_the_table_has_no_other() {
+    for id in LINKED {
+        assert!(TABLE.iter().any(|rule| rule.id == *id), "{id}");
+    }
+    let outside: Vec<&str> = TABLE
+        .iter()
+        .map(|rule| rule.id)
+        .filter(|id| id.starts_with("linked.") && !LINKED.contains(id))
+        .collect();
+    assert!(outside.is_empty(), "not in LINKED: {outside:?}");
+}
+
+#[test]
+fn linked_ask_is_named_served_and_opened_by_the_least_linked_permission() {
+    assert_eq!(Method::named("linked.ask"), Some(Method::LinkedAsk));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.ask"));
+    assert_eq!(Method::LinkedAsk.permission(), "linked.status");
 }
 
 fn doc_of(kind: Kind) -> Target<'static> {

@@ -216,6 +216,9 @@ fn a_name_that_is_empty_padded_or_has_control_characters_is_refused() {
         "   ",
         "Kanban\\u202enori",
         "Kan\\u200bban",
+        "Kan\\u00adban",
+        "Kan\\u3164ban",
+        "Kan\\u2028ban",
         "\\ufeffKanban",
         "a\\u2066b",
     ] {
