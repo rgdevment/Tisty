@@ -1,3 +1,17 @@
+// Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed) never count
+// against the plugin's health; closed: the person turned assistants off in Settings › Agents, so no plugin
+// writes tasks either; full: its own store is at its limit; timeout and stopped: the call ended unanswered.
+export type Refusal =
+  | "unknown"
+  | "denied"
+  | "invalid"
+  | "timeout"
+  | "busy"
+  | "full"
+  | "closed"
+  | "failed"
+  | "stopped";
+
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface Body {
   readonly text: string;
@@ -40,10 +54,10 @@ export interface ReadMethods {
   "docs.read": { args: { id: string }; value: DocRead };
 }
 
-// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP:
-// on a task of the person's it may leave a note, but never tick, close or delete. Each returns the task's id;
-// "closed" means the person shut the door to assistants. A title or step is up to 500 characters, 50 steps
-// a call, a note 10,000 characters; a day is YYYY-MM-DD, or null to take it off.
+// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
+// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
+// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
+// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
 export interface WriteMethods {
   "tasks.create": {
     args: { title: string; list?: string; steps?: string[] };

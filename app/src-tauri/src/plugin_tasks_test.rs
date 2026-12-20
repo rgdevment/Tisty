@@ -1,1 +1,800 @@
+use std::collections::BTreeMap;
 
+use tisty_core::event::{DeviceKind, Event, ListAdd, StepAdd};
+use tisty_plugin::bridge::METHODS;
+use tisty_plugin::manifest::Reach;
+use tisty_plugin::record::Grant;
+use tisty_plugin::trust::Provenance;
+
+use super::*;
+
+fn agent() -> DeviceId {
+    DeviceId("dev_agent".into())
+}
+
+fn person() -> DeviceId {
+    DeviceId("dev_laptop".into())
+}
+
+fn put(state: &mut State, who: &DeviceId, op: Op) {
+    state.apply(&Event::new(who.clone(), jiff::Timestamp::now(), op));
+}
+
+fn seated() -> State {
+    let mut state = State::default();
+    put(
+        &mut state,
+        &agent(),
+        Op::DeviceJoin {
+            d: agent(),
+            k: Some(DeviceKind::Agent),
+            p: None,
+        },
+    );
+    state
+}
+
+fn list(state: &mut State, name: &str) -> ListId {
+    let id = Ulid::generate();
+    let d = ListAdd {
+        name: name.into(),
+        order: "a0".into(),
+        color: None,
+    };
+    put(state, &person(), Op::ListAdd { id, d });
+    id
+}
+
+fn task_by(
+    state: &mut State,
+    who: &DeviceId,
+    title: &str,
+    list: Option<ListId>,
+    for_person: bool,
+) -> TaskId {
+    let id = Ulid::generate();
+    let mut d = TaskAdd::new(title, "a0");
+    d.list = list;
+    d.for_person = for_person;
+    put(state, who, Op::TaskAdd { id, d });
+    id
+}
+
+fn step_in(state: &mut State, who: &DeviceId, task: TaskId, text: &str) -> StepId {
+    let step = Ulid::generate();
+    let d = StepAdd {
+        step,
+        text: text.into(),
+        order: "a0".into(),
+    };
+    put(state, who, Op::StepAdd { id: task, d });
+    step
+}
+
+fn holding(reach: Reach, within: Option<String>) -> Installed {
+    let granted = vec![Grant {
+        id: PERMISSION.to_owned(),
+        required: true,
+        reach,
+        within,
+    }];
+    Installed {
+        id: "kanban-board".to_owned(),
+        name: "Kanban".to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1.0.0".to_owned(),
+        print: "abc".to_owned(),
+        provenance: Provenance::Reviewed,
+        declared: granted.clone(),
+        granted,
+        guides: BTreeMap::new(),
+    }
+}
+
+fn writer() -> Installed {
+    holding(Reach::Everything, None)
+}
+
+fn only(list: ListId) -> Installed {
+    holding(Reach::List(list.to_string()), None)
+}
+
+fn plan(
+    state: &State,
+    record: &Installed,
+    method: Method,
+    args: Value,
+) -> Result<Planned, Refused> {
+    planned(state, record, Some(&agent()), method, &args)
+}
+
+fn refused(state: &State, record: &Installed, method: Method, args: Value) -> Option<Refused> {
+    plan(state, record, method, args).err()
+}
+
+fn run(state: &mut State, method: Method, args: Value) -> Planned {
+    let said = plan(state, &writer(), method, args).unwrap();
+    for op in &said.ops {
+        put(state, &agent(), op.clone());
+    }
+    said
+}
+
+fn made_by_the_plugin(state: &mut State, args: Value) -> TaskId {
+    run(state, Method::TasksCreate, args).task
+}
+
+fn day_of(spec: &DateSpec) -> String {
+    spec.at.date().to_string()
+}
+
+#[test]
+fn on_a_persons_task_a_note_is_allowed() {
+    let mut state = seated();
+    let mine = task_by(&mut state, &person(), "pay the rent", None, true);
+
+    let said = plan(
+        &state,
+        &writer(),
+        Method::TasksNote,
+        json!({"id": mine.to_string(), "body": "the landlord moved the date"}),
+    )
+    .unwrap();
+
+    assert_eq!(said.task, mine);
+    assert!(matches!(said.ops.as_slice(), [Op::TaskLog { .. }]));
+}
+
+#[test]
+fn on_a_persons_task_ticking_a_step_is_denied_and_so_is_unticking_one() {
+    let mut state = seated();
+    let mine = task_by(&mut state, &person(), "pay the rent", None, true);
+    let step = step_in(&mut state, &person(), mine, "transfer");
+
+    for key in ["tick", "untick"] {
+        let args = json!({"id": mine.to_string(), key: [step.to_string()]});
+        assert_eq!(
+            refused(&state, &writer(), Method::TasksSteps, args),
+            Some(Refused::Denied),
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn on_a_persons_task_only_a_note_passes_and_no_other_write_does() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let mine = task_by(&mut state, &person(), "pay the rent", None, true);
+    let id = mine.to_string();
+
+    for args in [
+        json!({"id": id, "title": "pay the rent early"}),
+        json!({"id": id, "day": "2026-12-24", "deadline": "2026-12-31"}),
+        json!({"id": id, "list": home.to_string()}),
+    ] {
+        assert_eq!(
+            refused(&state, &writer(), Method::TasksUpdate, args.clone()),
+            Some(Refused::Denied),
+            "{args}"
+        );
+    }
+    let add = json!({"id": id, "add": ["call the bank"]});
+    assert_eq!(
+        refused(&state, &writer(), Method::TasksSteps, add),
+        Some(Refused::Denied)
+    );
+    let note = json!({"id": id, "body": "hello"});
+    assert!(plan(&state, &writer(), Method::TasksNote, note).is_ok());
+}
+
+#[test]
+fn the_provisional_layer_lets_only_a_note_through_on_a_persons_task() {
+    let mut state = seated();
+    let mine = task_by(&mut state, &person(), "pay the rent", None, true);
+    let own = task_by(&mut state, &agent(), "water", None, false);
+    let step = step_in(&mut state, &agent(), own, "fill");
+    let log = |id| Op::TaskLog {
+        id,
+        d: LogAdd::new(Ulid::generate(), "hello"),
+    };
+    let rename = |id| Op::TaskUpdate {
+        id,
+        d: TaskPatch {
+            title: Some("new".into()),
+            ..Default::default()
+        },
+    };
+    let add = |id| Op::StepAdd {
+        id,
+        d: StepAdd {
+            step: Ulid::generate(),
+            text: "x".into(),
+            order: "a1".into(),
+        },
+    };
+
+    assert!(only_notes_on_the_persons(&state, &log(mine)));
+    assert!(!only_notes_on_the_persons(&state, &rename(mine)));
+    assert!(!only_notes_on_the_persons(&state, &add(mine)));
+    assert!(only_notes_on_the_persons(&state, &log(own)));
+    assert!(only_notes_on_the_persons(&state, &rename(own)));
+    assert!(only_notes_on_the_persons(&state, &add(own)));
+    assert!(only_notes_on_the_persons(
+        &state,
+        &Op::StepDone {
+            id: own,
+            d: StepRef { step }
+        }
+    ));
+    let unknown = Ulid::generate();
+    assert!(only_notes_on_the_persons(&state, &rename(unknown)));
+    assert!(only_notes_on_the_persons(&state, &log(unknown)));
+}
+
+#[test]
+fn no_bridge_method_closes_or_deletes_a_task() {
+    let names: Vec<&str> = METHODS
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| name.starts_with("tasks."))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "tasks.list",
+            "tasks.get",
+            "tasks.create",
+            "tasks.update",
+            "tasks.steps",
+            "tasks.note"
+        ]
+    );
+
+    let mut state = seated();
+    let own = made_by_the_plugin(&mut state, json!({"title": "water the plants"}));
+    let step = step_in(&mut state, &agent(), own, "fill the can");
+    let id = own.to_string();
+    let every_ask = [
+        (Method::TasksCreate, json!({"title": "x", "steps": ["a"]})),
+        (
+            Method::TasksUpdate,
+            json!({"id": id, "title": "y", "day": "2026-12-24", "deadline": null}),
+        ),
+        (
+            Method::TasksSteps,
+            json!({"id": id, "add": ["b"], "tick": [step.to_string()]}),
+        ),
+        (
+            Method::TasksNote,
+            json!({"id": id, "body": "done and dusted"}),
+        ),
+    ];
+    for (method, args) in every_ask {
+        let said = plan(&state, &writer(), method, args).unwrap();
+        for op in &said.ops {
+            assert!(
+                !matches!(
+                    op,
+                    Op::TaskDone { .. }
+                        | Op::TaskResolve { .. }
+                        | Op::TaskDrop { .. }
+                        | Op::TaskHide { .. }
+                        | Op::TaskUnresolve { .. }
+                ),
+                "{method:?} planned {op:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn with_no_agent_seated_every_write_is_closed() {
+    let mut state = seated();
+    let own = task_by(&mut state, &agent(), "water the plants", None, false);
+    let id = own.to_string();
+    let asks = [
+        (Method::TasksCreate, json!({"title": "x"})),
+        (Method::TasksUpdate, json!({"id": id, "title": "y"})),
+        (Method::TasksSteps, json!({"id": id, "add": ["b"]})),
+        (Method::TasksNote, json!({"id": id, "body": "hello"})),
+    ];
+
+    for (method, args) in asks {
+        let said = planned(&state, &writer(), None, method, &args).err();
+        assert_eq!(said, Some(Refused::Closed), "{method:?}");
+    }
+}
+
+#[test]
+fn without_the_grant_every_write_is_denied_whether_or_not_an_agent_is_seated() {
+    let mut state = seated();
+    let own = task_by(&mut state, &agent(), "water the plants", None, false);
+    let id = own.to_string();
+    let mut reader = writer();
+    reader.granted[0].id = "tasks.read".to_owned();
+    let asks = [
+        (Method::TasksCreate, json!({"title": "x"})),
+        (Method::TasksUpdate, json!({"id": id, "title": "y"})),
+        (Method::TasksSteps, json!({"id": id, "add": ["b"]})),
+        (Method::TasksNote, json!({"id": id, "body": "hello"})),
+    ];
+
+    for (method, args) in asks {
+        assert_eq!(
+            planned(&state, &reader, Some(&agent()), method, &args).err(),
+            Some(Refused::Denied),
+            "{method:?}"
+        );
+        assert_eq!(
+            planned(&state, &reader, None, method, &args).err(),
+            Some(Refused::Denied),
+            "{method:?} with no agent"
+        );
+    }
+}
+
+#[test]
+fn a_task_outside_the_granted_list_is_denied_for_every_write() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let work = list(&mut state, "Work");
+    let outside = task_by(&mut state, &agent(), "file the report", Some(work), false);
+    let step = step_in(&mut state, &agent(), outside, "draft");
+    let loose = task_by(&mut state, &agent(), "loose end", None, false);
+    let record = only(home);
+
+    for id in [outside, loose] {
+        let id = id.to_string();
+        let asks = [
+            (Method::TasksUpdate, json!({"id": id, "title": "y"})),
+            (Method::TasksSteps, json!({"id": id, "add": ["b"]})),
+            (
+                Method::TasksSteps,
+                json!({"id": id, "tick": [step.to_string()]}),
+            ),
+            (Method::TasksNote, json!({"id": id, "body": "hello"})),
+        ];
+        for (method, args) in asks {
+            assert_eq!(
+                refused(&state, &record, method, args),
+                Some(Refused::Denied),
+                "{method:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_move_to_a_list_outside_reach_is_denied_even_from_a_list_inside_it() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let work = list(&mut state, "Work");
+    let inside = task_by(&mut state, &agent(), "water", Some(home), false);
+
+    let said = refused(
+        &state,
+        &only(home),
+        Method::TasksUpdate,
+        json!({"id": inside.to_string(), "list": work.to_string()}),
+    );
+
+    assert_eq!(said, Some(Refused::Denied));
+}
+
+#[test]
+fn creating_in_a_list_outside_reach_is_denied_and_with_no_list_where_none_is_reached_is_invalid() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let work = list(&mut state, "Work");
+    let record = only(home);
+
+    assert_eq!(
+        refused(
+            &state,
+            &record,
+            Method::TasksCreate,
+            json!({"title": "x", "list": work.to_string()})
+        ),
+        Some(Refused::Denied)
+    );
+    assert_eq!(
+        refused(&state, &record, Method::TasksCreate, json!({"title": "x"})),
+        Some(Refused::Invalid)
+    );
+    let in_reach = plan(
+        &state,
+        &record,
+        Method::TasksCreate,
+        json!({"title": "x", "list": home.to_string()}),
+    )
+    .unwrap();
+    assert!(matches!(
+        &in_reach.ops[0],
+        Op::TaskAdd { d, .. } if d.list == Some(home)
+    ));
+}
+
+#[test]
+fn the_list_the_person_chose_narrows_a_wider_reach() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let work = list(&mut state, "Work");
+    let at_home = task_by(&mut state, &agent(), "water", Some(home), false);
+    let at_work = task_by(&mut state, &agent(), "report", Some(work), false);
+    let record = holding(Reach::Everything, Some(home.to_string()));
+
+    let note = |task: TaskId| json!({"id": task.to_string(), "body": "hello"});
+
+    assert!(plan(&state, &record, Method::TasksNote, note(at_home)).is_ok());
+    assert_eq!(
+        refused(&state, &record, Method::TasksNote, note(at_work)),
+        Some(Refused::Denied)
+    );
+}
+
+#[test]
+fn an_archived_list_is_denied_and_an_unknown_one_is_invalid() {
+    let mut state = seated();
+    let old = list(&mut state, "Old");
+    put(&mut state, &person(), Op::ListArchive { id: old });
+
+    assert_eq!(
+        refused(
+            &state,
+            &writer(),
+            Method::TasksCreate,
+            json!({"title": "x", "list": old.to_string()})
+        ),
+        Some(Refused::Denied)
+    );
+    for said in [Ulid::generate().to_string(), "not a list".to_owned()] {
+        assert_eq!(
+            refused(
+                &state,
+                &writer(),
+                Method::TasksCreate,
+                json!({"title": "x", "list": said})
+            ),
+            Some(Refused::Invalid)
+        );
+    }
+}
+
+#[test]
+fn a_closed_hidden_dropped_or_unknown_task_is_denied() {
+    let mut state = seated();
+    let done = task_by(&mut state, &agent(), "done", None, false);
+    let hidden = task_by(&mut state, &agent(), "hidden", None, false);
+    let dropped = task_by(&mut state, &agent(), "dropped", None, false);
+    put(
+        &mut state,
+        &person(),
+        Op::TaskDone {
+            id: done,
+            filled: false,
+        },
+    );
+    put(&mut state, &person(), Op::TaskHide { id: hidden });
+    put(&mut state, &person(), Op::TaskDrop { id: dropped });
+
+    for id in [done, hidden, dropped, Ulid::generate()] {
+        let args = json!({"id": id.to_string(), "body": "hello"});
+        assert_eq!(
+            refused(&state, &writer(), Method::TasksNote, args),
+            Some(Refused::Denied),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn on_a_task_the_plugin_created_the_whole_contract_works() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let errands = list(&mut state, "Errands");
+    let made = run(
+        &mut state,
+        Method::TasksCreate,
+        json!({"title": "  plan the trip  ", "list": home.to_string(), "steps": ["book", "pack"]}),
+    );
+    let id = made.task;
+    let key = id.to_string();
+    let task = &state.tasks[&id];
+    assert_eq!(task.title, "plan the trip");
+    assert_eq!(task.list, Some(home));
+    assert_eq!(task.created_by.as_ref(), Some(&agent()));
+    let texts: Vec<&str> = task.steps.iter().map(|one| one.text.as_str()).collect();
+    assert_eq!(texts, ["book", "pack"]);
+    assert!(task.steps[0].order < task.steps[1].order);
+
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": key, "title": "plan the big trip"}),
+    );
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": key, "day": "2026-12-24", "deadline": "2026-12-31"}),
+    );
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": key, "list": errands.to_string()}),
+    );
+    let task = &state.tasks[&id];
+    assert_eq!(task.title, "plan the big trip");
+    assert_eq!(
+        task.date.as_ref().map(day_of).as_deref(),
+        Some("2026-12-24")
+    );
+    assert_eq!(
+        task.deadline.as_ref().map(day_of).as_deref(),
+        Some("2026-12-31")
+    );
+    assert_eq!(task.list, Some(errands));
+
+    run(
+        &mut state,
+        Method::TasksSteps,
+        json!({"id": key, "add": ["pay"]}),
+    );
+    let steps: Vec<StepId> = state.tasks[&id].steps.iter().map(|one| one.id).collect();
+    assert_eq!(steps.len(), 3);
+    assert_eq!(state.tasks[&id].steps[2].text, "pay");
+    assert!(state.tasks[&id].steps[1].order < state.tasks[&id].steps[2].order);
+
+    run(
+        &mut state,
+        Method::TasksSteps,
+        json!({"id": key, "tick": [steps[0].to_string(), steps[1].to_string()]}),
+    );
+    assert!(state.tasks[&id].steps[0].done && state.tasks[&id].steps[1].done);
+
+    run(
+        &mut state,
+        Method::TasksSteps,
+        json!({"id": key, "untick": [steps[1].to_string()]}),
+    );
+    assert!(state.tasks[&id].steps[0].done && !state.tasks[&id].steps[1].done);
+
+    run(
+        &mut state,
+        Method::TasksNote,
+        json!({"id": key, "body": "tickets bought"}),
+    );
+    assert_eq!(state.tasks[&id].log.last().unwrap().body, "tickets bought");
+}
+
+#[test]
+fn a_null_day_clears_it_and_a_task_already_in_the_list_asks_nothing_to_move() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let id = made_by_the_plugin(
+        &mut state,
+        json!({"title": "water", "list": home.to_string()}),
+    );
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": id.to_string(), "day": "2026-12-24"}),
+    );
+    assert!(state.tasks[&id].date.is_some());
+
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": id.to_string(), "day": null}),
+    );
+    assert!(state.tasks[&id].date.is_none());
+
+    let same_list = refused(
+        &state,
+        &writer(),
+        Method::TasksUpdate,
+        json!({"id": id.to_string(), "list": home.to_string()}),
+    );
+    assert_eq!(same_list, Some(Refused::Invalid));
+}
+
+#[test]
+fn bad_input_to_create_is_invalid() {
+    let state = seated();
+    let too_long = "x".repeat(LONGEST_TITLE + 1);
+    let long_step = "x".repeat(LONGEST_STEP + 1);
+    let many_steps = vec!["a"; MOST_STEPS + 1];
+
+    for args in [
+        json!({}),
+        json!({"title": ""}),
+        json!({"title": "   "}),
+        json!({"title": 7}),
+        json!({"title": too_long}),
+        json!({"title": "x", "steps": "one"}),
+        json!({"title": "x", "steps": [""]}),
+        json!({"title": "x", "steps": [3]}),
+        json!({"title": "x", "steps": [long_step]}),
+        json!({"title": "x", "steps": many_steps}),
+        json!({"title": "x", "list": 5}),
+    ] {
+        assert_eq!(
+            refused(&state, &writer(), Method::TasksCreate, args.clone()),
+            Some(Refused::Invalid),
+            "{args}"
+        );
+    }
+    let at_the_edge = json!({
+        "title": "x".repeat(LONGEST_TITLE),
+        "steps": vec!["a"; MOST_STEPS],
+    });
+    assert!(plan(&state, &writer(), Method::TasksCreate, at_the_edge).is_ok());
+}
+
+#[test]
+fn bad_input_to_update_steps_and_note_is_invalid() {
+    let mut state = seated();
+    let id = made_by_the_plugin(&mut state, json!({"title": "water", "steps": ["fill"]}));
+    let known = id.to_string();
+    let too_long = "x".repeat(LONGEST_NOTE + 1);
+
+    let asks = [
+        (Method::TasksUpdate, json!({})),
+        (Method::TasksUpdate, json!({"id": "nope", "title": "y"})),
+        (Method::TasksUpdate, json!({"id": known})),
+        (Method::TasksUpdate, json!({"id": known, "title": ""})),
+        (Method::TasksUpdate, json!({"id": known, "day": "tomorrow"})),
+        (Method::TasksUpdate, json!({"id": known, "day": 5})),
+        (
+            Method::TasksUpdate,
+            json!({"id": known, "deadline": "2026-13-45"}),
+        ),
+        (Method::TasksSteps, json!({"id": known})),
+        (Method::TasksSteps, json!({"id": known, "add": [""]})),
+        (Method::TasksSteps, json!({"id": known, "tick": ["junk"]})),
+        (
+            Method::TasksSteps,
+            json!({"id": known, "tick": [Ulid::generate().to_string()]}),
+        ),
+        (
+            Method::TasksSteps,
+            json!({"id": known, "untick": [Ulid::generate().to_string()]}),
+        ),
+        (Method::TasksNote, json!({"id": known})),
+        (Method::TasksNote, json!({"id": known, "body": "  "})),
+        (Method::TasksNote, json!({"id": known, "body": too_long})),
+        (Method::TasksNote, json!({"body": "hello"})),
+    ];
+    for (method, args) in asks {
+        assert_eq!(
+            refused(&state, &writer(), method, args.clone()),
+            Some(Refused::Invalid),
+            "{method:?} {args}"
+        );
+    }
+    let at_the_edge = json!({"id": known, "body": "x".repeat(LONGEST_NOTE)});
+    assert!(plan(&state, &writer(), Method::TasksNote, at_the_edge).is_ok());
+}
+
+#[test]
+fn a_method_that_is_not_a_write_is_unknown_here() {
+    let state = seated();
+
+    assert_eq!(
+        refused(&state, &writer(), Method::TasksList, json!({})),
+        Some(Refused::Unknown)
+    );
+}
+
+fn stored() -> (tempfile::TempDir, Paths) {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    (tmp, paths)
+}
+
+fn seeded(paths: &Paths) -> (ListId, TaskId, StepId) {
+    let mut agents = Store::open(paths.store(), agent()).unwrap();
+    agents
+        .append(Op::DeviceJoin {
+            d: agent(),
+            k: Some(DeviceKind::Agent),
+            p: None,
+        })
+        .unwrap();
+    let mut mine = Store::open(paths.store(), person()).unwrap();
+    let home = Ulid::generate();
+    let d = ListAdd {
+        name: "Home".into(),
+        order: "a0".into(),
+        color: None,
+    };
+    mine.append(Op::ListAdd { id: home, d }).unwrap();
+    let task = Ulid::generate();
+    let mut d = TaskAdd::new("pay the rent", "a0");
+    d.list = Some(home);
+    d.for_person = true;
+    mine.append(Op::TaskAdd { id: task, d }).unwrap();
+    let step = Ulid::generate();
+    let d = StepAdd {
+        step,
+        text: "transfer".into(),
+        order: "a0".into(),
+    };
+    mine.append(Op::StepAdd { id: task, d }).unwrap();
+    (home, task, step)
+}
+
+fn replayed(paths: &Paths) -> (State, Vec<Event>) {
+    let events = tisty_core::store::read_all(paths.store()).unwrap();
+    (State::replay(&events), events)
+}
+
+#[test]
+fn a_note_written_through_the_store_carries_the_plugin_and_the_agent_device() {
+    let (_tmp, paths) = stored();
+    let (_home, task, _step) = seeded(&paths);
+    let (state, _) = replayed(&paths);
+    let record = writer();
+    let args = json!({"id": task.to_string(), "body": "the landlord moved the date"});
+
+    let said = planned(&state, &record, Some(&agent()), Method::TasksNote, &args).unwrap();
+    let reply = written(&paths, &agent(), &record, said).unwrap();
+
+    assert_eq!(reply, json!({"id": task.to_string()}));
+    let (state, events) = replayed(&paths);
+    let logged: Vec<&Event> = events
+        .iter()
+        .filter(|one| matches!(one.op, Op::TaskLog { .. }))
+        .collect();
+    assert_eq!(logged.len(), 1);
+    assert_eq!(logged[0].device, agent());
+    assert_eq!(logged[0].via.as_deref(), Some("plugin:kanban-board"));
+    let entry = state.tasks[&task].log.last().unwrap();
+    assert_eq!(entry.body, "the landlord moved the date");
+    assert_eq!(entry.by.as_ref(), Some(&agent()));
+}
+
+#[test]
+fn a_task_created_through_the_store_replays_with_its_steps_in_the_list() {
+    let (_tmp, paths) = stored();
+    let (home, _task, _step) = seeded(&paths);
+    let (state, _) = replayed(&paths);
+    let record = only(home);
+    let args =
+        json!({"title": "plan the trip", "list": home.to_string(), "steps": ["book", "pack"]});
+
+    let said = planned(&state, &record, Some(&agent()), Method::TasksCreate, &args).unwrap();
+    let reply = written(&paths, &agent(), &record, said).unwrap();
+
+    let id: TaskId = reply["id"].as_str().unwrap().parse().unwrap();
+    let (state, events) = replayed(&paths);
+    let task = &state.tasks[&id];
+    assert_eq!(task.title, "plan the trip");
+    assert_eq!(task.list, Some(home));
+    assert_eq!(task.created_by.as_ref(), Some(&agent()));
+    let texts: Vec<&str> = task.steps.iter().map(|one| one.text.as_str()).collect();
+    assert_eq!(texts, ["book", "pack"]);
+    let ours: Vec<&Event> = events
+        .iter()
+        .filter(|one| one.device == agent() && one.entity_id() == Some(id))
+        .collect();
+    assert_eq!(ours.len(), 3);
+    assert!(
+        ours.iter()
+            .all(|one| one.via.as_deref() == Some("plugin:kanban-board"))
+    );
+}
+
+#[test]
+fn a_tick_on_the_persons_task_never_reaches_the_store() {
+    let (_tmp, paths) = stored();
+    let (_home, task, step) = seeded(&paths);
+    let (state, events) = replayed(&paths);
+    let args = json!({"id": task.to_string(), "tick": [step.to_string()]});
+
+    let said = planned(&state, &writer(), Some(&agent()), Method::TasksSteps, &args);
+
+    assert_eq!(said.err(), Some(Refused::Denied));
+    let (_, after) = replayed(&paths);
+    assert_eq!(after.len(), events.len());
+}

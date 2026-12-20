@@ -215,6 +215,14 @@ fn noted(state: &State, record: &Installed, args: &Value) -> Result<Planned, Ref
     })
 }
 
+// Provisional, stricter than the door: on a task of the person's a plugin only leaves notes.
+pub fn only_notes_on_the_persons(state: &State, op: &Op) -> bool {
+    match op.about_whom().and_then(|id| state.tasks.get(&id)) {
+        Some(task) if !state.agents_own(task) => matches!(op, Op::TaskLog { .. }),
+        _ => true,
+    }
+}
+
 pub fn planned(
     state: &State,
     record: &Installed,
@@ -237,7 +245,11 @@ pub fn planned(
         return Err(Refused::Invalid);
     }
     // The same door the MCP is held to decides, so a plugin never has more than an assistant.
-    if !planned.ops.iter().all(|op| state.door_lets(agent, op)) {
+    if !planned
+        .ops
+        .iter()
+        .all(|op| state.door_lets(agent, op) && only_notes_on_the_persons(state, op))
+    {
         return Err(Refused::Denied);
     }
     Ok(planned)
