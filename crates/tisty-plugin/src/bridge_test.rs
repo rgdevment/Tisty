@@ -581,7 +581,7 @@ fn sync_status_and_the_network_are_served_and_wait_no_longer() {
         assert_eq!(Method::named(name).unwrap().permission(), permission);
         assert!(!NOT_YET.contains(&permission), "{permission}");
     }
-    assert!(NOT_YET.contains(&"sync.round"));
+    assert!(NOT_YET.contains(&"share.folio"));
 }
 
 fn reviewed(id: &str) -> Installed {
@@ -691,4 +691,14 @@ fn a_diary_the_person_shows_to_plugins_is_reached_by_a_broad_grant() {
     };
     assert!(reaches(&broad, "docs.read", doc_of(shown)));
     assert!(reaches(&broad, "docs.read", doc_of(Kind::DOC)));
+}
+
+#[test]
+fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
+    assert!(IN_WINDOW.contains(&"sync.round"));
+    assert!(!NOT_YET.contains(&"sync.round"));
+    assert!(
+        Method::named("sync.round").is_none(),
+        "no bridge method sets a round out"
+    );
 }

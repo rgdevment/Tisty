@@ -5,6 +5,7 @@ import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { reads } from "./methods";
 import { opens } from "./opening";
+import { rounds } from "./rounds";
 
 interface Props {
   readonly plugin?: string;
@@ -37,6 +38,7 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
           ...reads(owner.id),
           ...opens(owner.id, () => here),
           ...asksTargets(owner, () => here && justActed()),
+          ...rounds(owner.id),
         },
         grants: grantsOf(owner),
       },

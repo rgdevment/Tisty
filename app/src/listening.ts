@@ -14,6 +14,7 @@ import { AT_A_GLANCE } from "./glance";
 import { keptAll } from "./kept";
 import { fill, t } from "./locales";
 import { heardStirred } from "./ownWrites";
+import { setRounder } from "./plugins/rounds";
 import { gathering, type Refresh } from "./refreshing";
 import { saidPlainly } from "./refusal";
 import { attachedAll } from "./reshaping";
@@ -137,7 +138,11 @@ export function useListening({
       },
     );
     carries.current = carrier;
-    return () => carrier.stop();
+    setRounder(carrier.round);
+    return () => {
+      setRounder(null);
+      carrier.stop();
+    };
   }, [noted, latest, lookPapers, carries, setError]);
 
   useEffect(() => {

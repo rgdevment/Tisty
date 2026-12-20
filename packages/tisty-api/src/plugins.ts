@@ -85,6 +85,15 @@ export interface Fetched {
   readonly body: Body;
 }
 
+// A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways. It tells how it
+// ended, never what moved; "none" means nothing could be carried, and "busy" a round within a minute of its last.
+export interface RoundMethods {
+  "sync.round": {
+    args: Record<string, never>;
+    value: { carried: "came" | "sent" | "both" | "same" | "busy" | "none" };
+  };
+}
+
 export interface NetworkMethods {
   "network.fetch": { args: Fetching; value: Fetched };
 }

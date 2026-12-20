@@ -61,7 +61,15 @@ pub const LINKED: &[&str] = &[
 pub const LOCKED: &str = "docs.locked";
 
 // Served by the window itself, never as bridge methods.
-pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.blocks", "ui.open"];
+// A round a plugin asks for is set out by the window, so it is told and settled as any other.
+pub const IN_WINDOW: &[&str] = &[
+    "ui.commands",
+    "ui.views",
+    "ui.bars",
+    "ui.blocks",
+    "ui.open",
+    "sync.round",
+];
 
 // Served outside the bridge too: the window tells a plugin the saves it may hear, the MCP reads its guide to agents,
 // and a block's own window writes its fence back through a command that judges the grant itself.
@@ -70,7 +78,6 @@ pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide", "blocks.write"];
 pub const NOT_YET: &[&str] = &[
     "docs.write",
     "settings.own",
-    "sync.round",
     "share.folio",
     "share.provider",
     "mcp.tools",
