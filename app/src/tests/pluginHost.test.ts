@@ -2,6 +2,7 @@ import type { CommandAsked, Contributes, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import {
   BRAIN_PLUGIN,
+  BRAIN_VIEW_READY,
   barOf,
   brainViewOf,
   commandsOf,
@@ -118,26 +119,39 @@ describe("the lists the window shows", () => {
     expect(viewsOf([plugin(["ui.commands"])])).toEqual([]);
   });
 
-  it("brainViewOf names the brain plugin's own view, or nothing", () => {
+  it("brainViewOf names the brain plugin's own view once it is ready, or nothing", () => {
     const brain = plugin(["ui.views"], BRAIN_PLUGIN);
-    expect(brainViewOf([plugins[0], brain])?.plugin).toBe(brain);
-    expect(brainViewOf([plugins[0], brain])?.item.id).toBe("main");
-    expect(brainViewOf(plugins)).toBeUndefined();
-    expect(brainViewOf([plugin(["ui.commands"], BRAIN_PLUGIN)])).toBeUndefined();
+    expect(brainViewOf([plugins[0], brain], true)?.plugin).toBe(brain);
+    expect(brainViewOf([plugins[0], brain], true)?.item.id).toBe("main");
+    expect(brainViewOf(plugins, true)).toBeUndefined();
+    expect(brainViewOf([plugin(["ui.commands"], BRAIN_PLUGIN)], true)).toBeUndefined();
   });
 
-  it("drawsTheBrain is true only while the brain plugin shows a view", () => {
-    expect(drawsTheBrain([plugin(["ui.views"], BRAIN_PLUGIN)])).toBe(true);
-    expect(drawsTheBrain([plugin(["ui.commands"], BRAIN_PLUGIN)])).toBe(false);
-    expect(drawsTheBrain([plugin(["ui.views"], BRAIN_PLUGIN, { contributes: undefined })])).toBe(
-      false,
-    );
-    expect(drawsTheBrain(plugins)).toBe(false);
-    expect(drawsTheBrain([])).toBe(false);
+  it("drawsTheBrain is true only while the ready brain plugin shows a view", () => {
+    expect(drawsTheBrain([plugin(["ui.views"], BRAIN_PLUGIN)], true)).toBe(true);
+    expect(drawsTheBrain([plugin(["ui.commands"], BRAIN_PLUGIN)], true)).toBe(false);
+    expect(
+      drawsTheBrain([plugin(["ui.views"], BRAIN_PLUGIN, { contributes: undefined })], true),
+    ).toBe(false);
+    expect(drawsTheBrain(plugins, true)).toBe(false);
+    expect(drawsTheBrain([], true)).toBe(false);
   });
 
-  it("drawsTheBrain finds the brain plugin among others", () => {
-    expect(drawsTheBrain([...plugins, plugin(["ui.views"], BRAIN_PLUGIN)])).toBe(true);
+  it("drawsTheBrain finds the ready brain plugin among others", () => {
+    expect(drawsTheBrain([...plugins, plugin(["ui.views"], BRAIN_PLUGIN)], true)).toBe(true);
+  });
+
+  it("keeps the brain plugin's view out of sight until it matches the native view", () => {
+    const brain = plugin(["ui.views"], BRAIN_PLUGIN);
+    expect(BRAIN_VIEW_READY).toBe(false);
+    expect(brainViewOf([plugins[0], brain])).toBeUndefined();
+    expect(drawsTheBrain([...plugins, brain])).toBe(false);
+    expect(viewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
+      "first-one",
+      "second-one",
+    ]);
+    expect(viewOf([brain], BRAIN_PLUGIN, "main")).toBeUndefined();
+    expect(viewsOf([brain], true).map((one) => one.plugin.id)).toEqual([BRAIN_PLUGIN]);
   });
 
   it("viewOf finds one view by plugin and id, or nothing", () => {
