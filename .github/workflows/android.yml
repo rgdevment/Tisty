@@ -27,6 +27,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/android.yml"
+      - ".github/actions/gradle/**"
       - "scripts/android-version.mjs"
       - "scripts/android-version.test.mjs"
       - "app/mobile/src-tauri/gen/android/**"
@@ -84,6 +85,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      # What a version ships is built from its own downloads: a tag takes nothing another run kept.
+      - uses: ./.github/actions/gradle
+        with:
+          kept: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
       - run: npm ci
 

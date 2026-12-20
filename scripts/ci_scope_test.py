@@ -371,6 +371,11 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(unclassified, [])
         self.assertEqual(scope, ci_scope.full_scope())
 
+    def test_gradle_action_escalates_all_as_the_other_build_actions_do(self) -> None:
+        scope, unclassified = ci_scope.classify([".github/actions/gradle/action.yml"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertEqual(scope, ci_scope.full_scope())
+
     def test_unknown_path_escalates_conservatively(self) -> None:
         scope, unclassified = ci_scope.classify(["brand-new-dir/thing.xyz"], "pull_request")
         self.assertEqual(unclassified, ["brand-new-dir/thing.xyz"])
