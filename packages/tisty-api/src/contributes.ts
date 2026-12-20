@@ -27,6 +27,8 @@ export interface PluginBlock {
   readonly entry: string;
   // A page of its own where the block is worked on at length and written back to its fence.
   readonly window?: string;
+  // A page never shown, asked with `block.picture` for the block as an SVG where no page runs: on paper and in Word.
+  readonly picture?: string;
 }
 
 export interface Contributes {
@@ -49,6 +51,8 @@ export interface PluginLocale {
 
 export interface OpenPlugin {
   readonly id: string;
+  // The mark of the installed package: with another one, its frames start again.
+  readonly print?: string;
   readonly name: string;
   readonly contributes: Contributes;
   readonly granted: readonly string[];

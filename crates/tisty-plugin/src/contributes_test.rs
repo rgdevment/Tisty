@@ -536,6 +536,37 @@ fn the_probe_plugin_declares_a_window_for_its_block_and_may_write_to_it() {
     );
 }
 
+fn block_with_picture(picture: &str) -> String {
+    format!(
+        r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","picture":"{picture}"}}]}}"#
+    )
+}
+
+#[test]
+fn a_block_picture_is_an_html_entry_of_the_package() {
+    let got = read_all(&block_with_picture("ui/picture.html")).unwrap();
+
+    assert_eq!(got.blocks[0].picture.as_deref(), Some("ui/picture.html"));
+    assert_eq!(got.blocks[0].window, None);
+    assert!(got.entries().contains("ui/picture.html"));
+    for picture in ["", "p.js", "p.svg", "../p.html", "/p.html", "a b.html"] {
+        bad_one(read_all(&block_with_picture(picture)), "blocks");
+    }
+}
+
+#[test]
+fn the_probe_plugin_declares_a_picture_for_its_block() {
+    let read = crate::manifest::read(include_bytes!(
+        "../../../app/e2e/plugins/probe/manifest.json"
+    ))
+    .unwrap();
+
+    assert_eq!(
+        read.contributes.blocks[0].picture.as_deref(),
+        Some("picture.html")
+    );
+}
+
 fn block_with_window(window: &str) -> String {
     format!(
         r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","window":"{window}"}}]}}"#

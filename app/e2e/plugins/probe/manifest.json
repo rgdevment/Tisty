@@ -26,7 +26,8 @@
         "language": "probe-points:chart",
         "title": "Probe chart",
         "entry": "block.html",
-        "window": "window.html"
+        "window": "window.html",
+        "picture": "picture.html"
       }
     ]
   },

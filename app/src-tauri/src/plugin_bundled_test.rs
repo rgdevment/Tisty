@@ -393,3 +393,160 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     assert_eq!(said["locales"]["en"]["name"], said["name"]);
     assert!(said["locales"]["fr"]["commands"].is_null());
 }
+
+const ASKED: &str = "events.hear";
+
+// An older version of cerebro installed, from before it asked for `events.hear`.
+fn kept_back(carried: &Path, cache: &Path) -> Installed {
+    let Settled::Installed(mut record) = settle_one(carried, cache, "cerebro", &makers()).unwrap()
+    else {
+        panic!("not installed");
+    };
+    record.version = "0.0.1".to_owned();
+    record.print = "old".to_owned();
+    record.granted.retain(|one| one.id != ASKED);
+    record.declared.retain(|one| one.id != ASKED);
+    std::fs::write(
+        cache.join(RECORDS).join("cerebro.json"),
+        serde_json::to_vec(&record).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(cache.join(PACKAGES).join("cerebro/view.js"), b"old").unwrap();
+    record
+}
+
+fn disk_of(cache: &Path) -> (Vec<u8>, Vec<u8>) {
+    (
+        std::fs::read(cache.join(RECORDS).join("cerebro.json")).unwrap(),
+        std::fs::read(cache.join(PACKAGES).join("cerebro/view.js")).unwrap(),
+    )
+}
+
+fn taken_whole(paused: Paused) -> Answer<Installed> {
+    tisty_plugin::update::approve(paused, tisty_plugin::install::Path::All, false)
+        .map(|record| record.unwrap())
+        .map_err(|_| Refusal::of("invalid"))
+}
+
+#[test]
+fn a_new_version_asking_for_a_permission_never_approved_is_paused_and_nothing_is_laid_down() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    kept_back(&carried, cache.path());
+    let before = disk_of(cache.path());
+
+    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+
+    assert!(matches!(settled, Settled::Paused(_)), "{settled:?}");
+    assert_eq!(disk_of(cache.path()), before);
+    assert_eq!(record_in(cache.path(), "cerebro").unwrap().print, "old");
+}
+
+#[test]
+fn the_paused_official_is_given_with_the_permission_it_asks_for() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    kept_back(&carried, cache.path());
+
+    let paused = paused_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+
+    let asks: Vec<&str> = paused.asks.iter().map(|one| one.id.as_str()).collect();
+    assert_eq!(asks, [ASKED]);
+    assert_ne!(paused.record.version, "0.0.1");
+}
+
+#[test]
+fn nothing_is_given_as_paused_when_the_official_is_current() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+
+    assert!(paused_one(&carried, cache.path(), "cerebro", &makers()).is_none());
+}
+
+#[test]
+fn approving_the_print_that_was_shown_lays_the_new_version_down() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    kept_back(&carried, cache.path());
+    let shown = paused_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+
+    approved_one(
+        &carried,
+        cache.path(),
+        "cerebro",
+        &makers(),
+        &shown.record.print,
+        taken_whole,
+    )
+    .unwrap();
+
+    let record = record_in(cache.path(), "cerebro").unwrap();
+    assert_eq!(record.version, shown.record.version);
+    assert_eq!(record.print, shown.record.print);
+    assert!(record.granted.iter().any(|one| one.id == ASKED));
+    assert_eq!(
+        settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap(),
+        Settled::Current
+    );
+    assert_eq!(listed(cache.path()).len(), 1);
+}
+
+#[test]
+fn approving_another_print_than_the_one_shown_changes_nothing() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    kept_back(&carried, cache.path());
+    let before = disk_of(cache.path());
+
+    let refusal = approved_one(
+        &carried,
+        cache.path(),
+        "cerebro",
+        &makers(),
+        "another",
+        taken_whole,
+    )
+    .unwrap_err();
+
+    assert_eq!(refusal.code, "notAnUpdate");
+    assert_eq!(disk_of(cache.path()), before);
+}
+
+#[test]
+fn approving_when_nothing_is_paused_is_not_an_update() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let before = disk_of(cache.path());
+    let print = record_in(cache.path(), "cerebro").unwrap().print;
+
+    let refusal = approved_one(
+        &carried,
+        cache.path(),
+        "cerebro",
+        &makers(),
+        &print,
+        taken_whole,
+    )
+    .unwrap_err();
+
+    assert_eq!(refusal.code, "notAnUpdate");
+    assert_eq!(disk_of(cache.path()), before);
+}
+
+#[test]
+fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    kept_back(&carried, cache.path());
+    let shown = paused_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let before = disk_of(cache.path());
+
+    let refusal = approved_one(
+        &carried,
+        cache.path(),
+        "cerebro",
+        &makers(),
+        &shown.record.print,
+        |_| Err(Refusal::of("scopeMissing")),
+    )
+    .unwrap_err();
+
+    assert_eq!(refusal.code, "scopeMissing");
+    assert_eq!(disk_of(cache.path()), before);
+    assert!(paused_one(&carried, cache.path(), "cerebro", &makers()).is_some());
+}
