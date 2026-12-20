@@ -7,6 +7,7 @@ use tisty_plugin::targets::{self, Bases};
 
 use super::Refused;
 use super::linked::linked_on_the_way;
+use super::proposed::ended_alike;
 
 // Beside the plugin's own store, so it never travels with the data: what was written here says nothing elsewhere.
 const FOLDER: &str = "addon-linked";
@@ -203,10 +204,17 @@ fn weighed(led: &Led, path: &str, asked: &Asked<'_>, bases: &Bases<'_>) -> Said 
         Err(Fault::TooBig) => return Said::Unreadable { why: "too-big" },
         Err(_) => return Said::Unreadable { why: "unreadable" },
     };
-    let here = (asked.want)(&led.doc, &at)
-        .map_or_else(|| led.print.clone(), |wanted| linked::printed(&wanted));
+    let wanted = (asked.want)(&led.doc, &at);
+    let here = wanted
+        .as_deref()
+        .map_or_else(|| led.print.clone(), linked::printed);
+    // One whose words were taken keeps its own line endings and mark: that alone leaves nothing to write.
+    let alike = wanted
+        .zip(now.as_deref())
+        .is_some_and(|(wanted, now)| plain_words(&wanted) == plain_words(now));
     match linked::weigh(Some(&led.print), &here, now) {
         Stand::UpToDate => Said::Synced,
+        Stand::Write if alike => Said::Synced,
         Stand::Write => Said::Pending,
         // Told as a file that moved on both sides: that both now say the same is for the person to see, not the plugin.
         Stand::Agreed | Stand::Both { .. } => Said::Both,
@@ -219,6 +227,10 @@ fn weighed(led: &Led, path: &str, asked: &Asked<'_>, bases: &Bases<'_>) -> Said 
             gone: false,
         },
     }
+}
+
+fn plain_words(bytes: &[u8]) -> Vec<u8> {
+    ended_alike(bytes.strip_prefix("\u{feff}".as_bytes()).unwrap_or(bytes))
 }
 
 impl Backup {

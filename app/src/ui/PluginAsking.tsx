@@ -73,7 +73,7 @@ function Changes({ asked }: { asked: WriteAsked }) {
     <>
       <p className="mt-3 text-[12.5px] text-soft">
         {fill("pluginWriteCount", String(moved))}
-        {asked.endings && ` ${t("pluginWriteEndingsToo")}`}
+        {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
       </p>
       <ComparedLines
         lines={asked.lines}
@@ -103,9 +103,9 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       <p className="text-[12px] text-ink">
         <PathSaid at={asked.at} />
       </p>
-      {asked.title && (
+      {(asked.title || takes) && (
         <p className="mt-1 text-[12.5px] text-soft">
-          {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title)}
+          {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title || t("untitledDoc"))}
         </p>
       )}
       <Changes asked={asked} />

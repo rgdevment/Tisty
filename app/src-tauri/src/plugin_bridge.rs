@@ -318,10 +318,18 @@ fn kind_of(state: &State, kept: &Kept) -> Kind {
 }
 
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.read")
+}
+
+fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.write")
+}
+
+fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) -> bool {
     let folders = folders_up(state, kept.folder);
     reaches(
         record,
-        "docs.read",
+        permission,
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),

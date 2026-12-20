@@ -61,7 +61,7 @@ export interface LinkedMethods {
     value: LinkedProposed;
   };
   // For a file the plugin wrote that moved outside, asked as "linked.propose" is. "take" brings what it says now into
-  // its document; "restore" puts back the copy numbered `n` in "linked.status"; "loose" leaves the file as it is
+  // its document, which "docs.write" must reach; "restore" puts back the copy numbered `n` in "linked.status"; "loose" leaves the file as it is
   // and forgets the plugin wrote it, with nothing to ask. To write the document over it again, propose it.
   "linked.resolve": {
     args: { path: string; do: "take" | "loose" } | { path: string; do: "restore"; n: number };
