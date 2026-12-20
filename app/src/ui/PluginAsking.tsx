@@ -93,7 +93,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       first={first}
       onClose={no}
     >
-      <p className="text-[12px] text-ink">
+      <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>
       {asked.title && (
