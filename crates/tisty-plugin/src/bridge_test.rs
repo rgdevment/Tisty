@@ -460,6 +460,10 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::StoreDelete,
         Method::StoreKeys,
         Method::WslList,
+        Method::TasksCreate,
+        Method::TasksUpdate,
+        Method::TasksSteps,
+        Method::TasksNote,
     ];
     for method in all {
         let names: Vec<&str> = METHODS

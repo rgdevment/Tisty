@@ -52,6 +52,8 @@ mod plugin_health;
 mod plugin_open;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_own;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_tasks;
 mod queued;
 mod quick_keys;
 mod reaching;

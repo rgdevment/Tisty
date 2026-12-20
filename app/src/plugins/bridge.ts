@@ -12,6 +12,7 @@ export type Refusal =
   | "timeout"
   | "busy"
   | "full"
+  | "closed"
   | "failed"
   | "stopped";
 

@@ -8,6 +8,7 @@ import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
+import PluginWrote from "./PluginWrote";
 import { useThemeChosen, wearTheme } from "./theming";
 
 interface Props {
@@ -99,5 +100,10 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
     };
   }, [load]);
 
-  return <div ref={keep} hidden aria-hidden="true" />;
+  return (
+    <>
+      <div ref={keep} hidden aria-hidden="true" />
+      <PluginWrote onOpen={(asked) => opened.current?.(asked)} />
+    </>
+  );
 }

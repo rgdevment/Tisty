@@ -14,6 +14,10 @@ pub enum Method {
     StoreDelete,
     StoreKeys,
     WslList,
+    TasksCreate,
+    TasksUpdate,
+    TasksSteps,
+    TasksNote,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -28,6 +32,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.delete", Method::StoreDelete),
     ("store.keys", Method::StoreKeys),
     ("platform.wsl.list", Method::WslList),
+    ("tasks.create", Method::TasksCreate),
+    ("tasks.update", Method::TasksUpdate),
+    ("tasks.steps", Method::TasksSteps),
+    ("tasks.note", Method::TasksNote),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -39,7 +47,6 @@ pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.block
 pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide"];
 
 pub const NOT_YET: &[&str] = &[
-    "tasks.write",
     "docs.write",
     "settings.own",
     "sync.status",
@@ -68,6 +75,9 @@ impl Method {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+                "tasks.write"
+            }
         }
     }
 }

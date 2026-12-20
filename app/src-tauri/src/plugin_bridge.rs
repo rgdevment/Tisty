@@ -77,6 +77,7 @@ pub enum Refused {
     Cancelled,
     Full,
     Failed,
+    Closed,
 }
 
 impl Refused {
@@ -89,6 +90,7 @@ impl Refused {
             Self::Cancelled => "cancelled",
             Self::Full => "full",
             Self::Failed => "failed",
+            Self::Closed => "closed",
         }
         .to_owned()
     }
@@ -175,6 +177,7 @@ pub struct TaskCard {
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StepCard {
+    id: String,
     text: String,
     done: bool,
 }
@@ -438,6 +441,7 @@ fn planned(
                     .steps
                     .iter()
                     .map(|step| StepCard {
+                        id: step.id.to_string(),
                         text: step.text.clone(),
                         done: step.done,
                     })
@@ -500,6 +504,9 @@ fn planned(
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
         },
+        Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
+            Err(Refused::Unknown)
+        }
     }
 }
 
@@ -611,10 +618,22 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
-    let (state, paths) = {
+    let (state, paths, agent) = {
         let session = held(session);
-        (Arc::clone(&session.state), session.paths.clone())
+        let agent = session.seated_agent().cloned();
+        (Arc::clone(&session.state), session.paths.clone(), agent)
     };
+    if method.permission() == crate::plugin_tasks::PERMISSION {
+        let planned = crate::plugin_tasks::planned(&state, record, agent.as_ref(), method, args);
+        drop(state);
+        let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+        if stopped() {
+            return Err(Refused::Cancelled);
+        }
+        let said = crate::plugin_tasks::written(&paths, &agent, record, planned)?;
+        let _ = held(session).reload();
+        return Ok(said);
+    }
     let planned = plan_until(&state, record, method, args, stopped);
     drop(state);
     finish_until(planned?, &paths, stopped)
