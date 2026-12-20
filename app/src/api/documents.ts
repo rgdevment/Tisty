@@ -175,7 +175,7 @@ export const docWord = (
   bodies: string[],
   at: string,
   dateline?: Dateline,
-  drawings: readonly { source: string; png: string }[] = [],
+  drawings: readonly { language?: string; source: string; png: string }[] = [],
 ): Promise<void> => invoke("doc_word", { bodies, at, dateline: dateline ?? null, drawings });
 
 export const docAway = (id: string, away: boolean): Promise<void> =>

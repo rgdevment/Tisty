@@ -1,0 +1,172 @@
+import type { BlockPictureAsked, BlockSource, OpenPlugin } from "tisty-api";
+import { lit } from "../ui/lit";
+import { mountPlugin } from "./frame";
+import { blocksOf, grantsOf, openPlugins } from "./host";
+import { reads } from "./methods";
+
+export const BLOCK_PICTURE = "block.picture";
+export const PICTURE_WITHIN_MS = 8_000;
+// However many blocks a document holds, a plugin keeps the person waiting no longer than this.
+export const PICTURES_WITHIN_MS = 20_000;
+const LONGEST = 900_000;
+// On its longest side: past what a sheet or a Word page shows, and what a canvas draws at twice its size.
+const LARGEST = 2_000;
+const HIGH = 900;
+
+const COSTLIEST = 200_000;
+
+const SVG = "http://www.w3.org/2000/svg";
+const XLINK = "http://www.w3.org/1999/xlink";
+const DECLARES = /<!(?:doctype|entity)/i;
+const PIXELS = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/;
+
+export interface Picture {
+  readonly svg: string;
+  readonly title: string;
+}
+
+type Pictured = {
+  readonly plugin: OpenPlugin;
+  readonly page: string;
+  readonly title: string;
+};
+
+export const pictureKey = ({ language, source }: BlockSource): string => `${language}\n${source}`;
+
+const pixels = (said: string | null): number => Number(PIXELS.exec(said ?? "")?.[1] ?? 0);
+
+// What drawing it costs once each `use` stands for what it copies: copies of copies grow by powers, so a few
+// lines would hang the window that draws them.
+const costOf = (root: Element): number => {
+  const known = new Map<string, number>();
+  const of = (one: Element): number => {
+    let cost = 1 + one.getElementsByTagName("*").length;
+    const inside: Element[] = Array.from(one.getElementsByTagNameNS(SVG, "use"));
+    if (one.localName === "use") inside.push(one);
+    for (const use of inside) {
+      const to = use.getAttribute("href") ?? use.getAttributeNS(XLINK, "href") ?? "";
+      const held = known.get(to);
+      const target = held === undefined ? named.get(to.slice(1)) : undefined;
+      if (target) {
+        // Met again before it is known, it copies itself.
+        known.set(to, Number.POSITIVE_INFINITY);
+        known.set(to, of(target));
+      }
+      cost += known.get(to) ?? 0;
+      if (cost > COSTLIEST) return cost;
+    }
+    return cost;
+  };
+  const named = new Map<string, Element>(
+    Array.from(root.querySelectorAll("[id]"), (one) => [one.id, one]),
+  );
+  if (root.id) named.set(root.id, root);
+  return of(root);
+};
+
+// What the plugin answered, only as an image of a known size: its markup never enters a page of Tisty's.
+export const pictured = (said: unknown): string | null => {
+  const svg = (said as { svg?: unknown } | null)?.svg;
+  if (typeof svg !== "string" || svg.length > LONGEST || DECLARES.test(svg)) return null;
+  const read = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const root = read.documentElement;
+  if (root.localName !== "svg" || root.namespaceURI !== SVG) return null;
+  if (read.getElementsByTagName("parsererror").length || costOf(root) > COSTLIEST) return null;
+  const box = (root.getAttribute("viewBox") ?? "")
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const boxed = box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0;
+  const wide = pixels(root.getAttribute("width")) || (boxed ? box[2] : 0);
+  const high = pixels(root.getAttribute("height")) || (boxed ? box[3] : 0);
+  if (!(wide > 0 && high > 0)) return null;
+  if (!boxed) root.setAttribute("viewBox", `0 0 ${wide} ${high}`);
+  const scale = Math.min(1, LARGEST / Math.max(wide, high));
+  root.setAttribute("width", String(wide * scale));
+  root.setAttribute("height", String(high * scale));
+  root.removeAttribute("style");
+  return new XMLSerializer().serializeToString(root);
+};
+
+const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
+  new Map(
+    blocksOf(plugins).flatMap(({ plugin, item }) =>
+      item.picture
+        ? [[item.language, { plugin, page: item.picture, title: item.title }] as const]
+        : [],
+    ),
+  );
+
+// In the window but unseen: a frame outside it, or one not displayed, is never told to draw.
+const roomFor = (width: number): HTMLElement => {
+  const room = document.createElement("div");
+  room.inert = true;
+  room.setAttribute("aria-hidden", "true");
+  room.style.cssText = `${lit()};position:fixed;left:0;top:0;width:${width}px;height:${HIGH}px;opacity:0;pointer-events:none;z-index:-1`;
+  document.body.append(room);
+  return room;
+};
+
+// A plugin that does not answer in time, or stops, leaves the rest of its blocks as their code.
+const drawnBy = async (
+  { plugin, page, title }: Pictured,
+  asked: readonly BlockSource[],
+  width: number,
+  found: Map<string, Picture>,
+) => {
+  const room = roomFor(width);
+  const until = Date.now() + PICTURES_WITHIN_MS;
+  let stop = () => {};
+  try {
+    const { frame, bridge } = mountPlugin(
+      room,
+      { id: plugin.id, entry: page },
+      { methods: reads(plugin.id), grants: grantsOf(plugin) },
+      room,
+    );
+    stop = () => bridge.stop();
+    frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+    for (const { language, source } of asked) {
+      const left = Math.min(PICTURE_WITHIN_MS, until - Date.now());
+      if (left <= 0) return;
+      const about: BlockPictureAsked = { language, source, width };
+      try {
+        const svg = pictured(await bridge.call(BLOCK_PICTURE, about, left));
+        if (svg) found.set(pictureKey({ language, source }), { svg, title });
+      } catch (error) {
+        // A page that says no to one block may still draw the next; one that is silent will not.
+        if ((error as { code?: unknown } | null)?.code !== "failed") return;
+      }
+    }
+  } catch {
+    return;
+  } finally {
+    stop();
+    room.remove();
+  }
+};
+
+/** The blocks their plugins drew for where no page runs, by `pictureKey`; any other stays as its code. */
+export const blockPictures = async (
+  asked: readonly BlockSource[],
+  width: number,
+  plugins = openPlugins(),
+): Promise<ReadonlyMap<string, Picture>> => {
+  const known = pages(plugins);
+  const work = new Map<string, { by: Pictured; blocks: Map<string, BlockSource> }>();
+  for (const one of asked) {
+    const by = known.get(one.language);
+    if (!by || !one.source.trim()) continue;
+    const at = `${by.plugin.id}/${by.page}`;
+    const held = work.get(at) ?? { by, blocks: new Map() };
+    held.blocks.set(pictureKey(one), one);
+    work.set(at, held);
+  }
+  const found = new Map<string, Picture>();
+  await Promise.all(
+    Array.from(work.values(), ({ by, blocks }) =>
+      drawnBy(by, Array.from(blocks.values()), Math.round(width), found),
+    ),
+  );
+  return found;
+};

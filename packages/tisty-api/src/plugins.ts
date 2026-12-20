@@ -65,6 +65,17 @@ export interface BlockDecided {
   readonly source: string;
 }
 
+// Tisty calls the block's picture page with it, in Tisty's light colours; `width` is the room on the page, in pixels.
+export interface BlockPictureAsked extends BlockSource {
+  readonly width: number;
+}
+
+// What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
+// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
+export interface BlockPicture {
+  readonly svg: string;
+}
+
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
 // a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".
 export interface StoreMethods {

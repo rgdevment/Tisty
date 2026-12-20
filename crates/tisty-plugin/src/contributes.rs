@@ -59,6 +59,9 @@ pub struct Block {
     // A page of its own where the person works on the block at length, writing back to its fence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window: Option<String>,
+    // A page that is never shown: asked for the block as an SVG where no page runs, on paper and in Word.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +90,7 @@ impl Contributes {
             .chain(self.views.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().filter_map(|one| one.window.as_deref()))
+            .chain(self.blocks.iter().filter_map(|one| one.picture.as_deref()))
             .collect()
     }
 }
@@ -138,6 +142,8 @@ struct SaidBlock {
     entry: String,
     #[serde(default)]
     window: Option<String>,
+    #[serde(default)]
+    picture: Option<String>,
 }
 
 pub(crate) fn read(
@@ -208,6 +214,10 @@ pub(crate) fn read(
             .window
             .map(|page| entry(page, "blocks", &one.language))
             .transpose()?;
+        let picture = one
+            .picture
+            .map(|page| entry(page, "blocks", &one.language))
+            .transpose()?;
         let entry = entry(one.entry, "blocks", &one.language)?;
         Ok((
             one.language.clone(),
@@ -216,6 +226,7 @@ pub(crate) fn read(
                 title,
                 entry,
                 window,
+                picture,
             },
         ))
     })?;
