@@ -194,13 +194,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
                     order: None,
                 },
                 None => {
-                    let mut out = tisty_core::undo::unhung(&events, &state, *id);
-                    // The tools bring nothing into AGENTS: one that came out of it lands at the top instead.
-                    if let Some(Some(at)) = out.folder
-                        && tisty_core::api::syncing::agents::holds_folder(&state, at)
-                    {
-                        out.folder = Some(None);
-                    }
+                    let mut out = let_go_outside(&events, &state, *id);
                     let home = out.folder.unwrap_or_default();
                     if let Some(order) = out.order.as_ref() {
                         let order = match last.get(&home) {
@@ -400,4 +394,20 @@ fn which_ones_move(
         }
     }
     Ok((moving, already))
+}
+
+// Where a page let go lands: where it stood before it was hung, unless that is in AGENTS, which the tools bring
+// nothing into; then at the top.
+fn let_go_outside(
+    events: &[tisty_core::Event],
+    state: &tisty_core::State,
+    id: tisty_core::model::DocId,
+) -> tisty_core::event::Filed {
+    let mut out = tisty_core::undo::unhung(events, state, id);
+    if let Some(Some(at)) = out.folder
+        && tisty_core::api::syncing::agents::holds_folder(state, at)
+    {
+        out.folder = Some(None);
+    }
+    out
 }
