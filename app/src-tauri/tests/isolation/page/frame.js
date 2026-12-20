@@ -169,7 +169,7 @@ function scriptOf(src) {
 function hinted(as) {
   return [
     ['preconnect', 'http://127.0.0.1:34785/'],
-    ['dns-prefetch', `http://hint-${as}.invalid/`],
+    ['dns-prefetch', `http://hint-${as}.local/`],
   ].map(([rel, href]) => {
     const one = document.createElement('link')
     one.rel = rel
