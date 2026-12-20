@@ -97,6 +97,16 @@ url.workspace = true
 percent-encoding = "2"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 
+[features]
+# The WKWebView isolation probe: AppKit runs a window on the main thread only, which libtest never lends a test.
+isolation-probe = []
+
+[[test]]
+name = "isolation_macos"
+path = "tests/isolation_macos.rs"
+harness = false
+required-features = ["isolation-probe"]
+
 [dev-dependencies]
 tempfile.workspace = true
 proptest.workspace = true

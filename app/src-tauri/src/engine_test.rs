@@ -180,6 +180,7 @@ fn only_the_plugin_frame_names_the_plugin_scheme() {
             !path.ends_with("plugin_frame.rs")
                 && !path.ends_with("plugin_frame_test.rs")
                 && !path.ends_with("lib_isolation.rs")
+                && !path.ends_with("frame_probe.rs")
         })
         .collect();
     assert!(

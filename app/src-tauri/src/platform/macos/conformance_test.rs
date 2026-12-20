@@ -48,3 +48,18 @@ fn updates_keeps_its_contract() {
 fn shop_keeps_its_contract() {
     conformance::shop(&Current);
 }
+
+#[test]
+fn plugin_frames_keep_their_contract() {
+    use crate::platform::PluginFrames;
+    conformance::plugin_frames(&Current);
+    let scheme = crate::plugin_frame::SCHEME;
+    assert_eq!(
+        Current.scheme_origin(scheme),
+        format!("{scheme}://localhost")
+    );
+    assert!(
+        !Current.frames_held_apart(),
+        "plugins load in WKWebView: run tests/isolation_macos.rs first, it says what still lets a frame reach a command"
+    );
+}

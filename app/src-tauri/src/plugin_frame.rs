@@ -6,7 +6,6 @@ use tauri::http::{Method, Request, Response, StatusCode};
 pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
-pub const ORIGIN: &str = "http://tisty-plugin.localhost";
 const SEAL: &str = include_str!("plugin_seal.js");
 const LONGEST_PATH: usize = 512;
 
@@ -57,8 +56,13 @@ impl Live {
     }
 }
 
+pub fn origin() -> String {
+    use crate::platform::{Current, PluginFrames};
+    Current.scheme_origin(SCHEME)
+}
+
 pub fn policy(id: &str) -> String {
-    let own = format!("{ORIGIN}/{id}/");
+    let own = format!("{}/{id}/", origin());
     format!(
         "default-src 'none'; script-src {own} 'wasm-unsafe-eval'; worker-src blob:; style-src {own} 'unsafe-inline'; img-src {own} data: blob:; font-src {own}; media-src {own} blob:; connect-src {own}; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; webrtc 'block'; sandbox allow-scripts"
     )
