@@ -493,6 +493,7 @@ describe("Settings > Plugins", () => {
       warnedAll: null,
       warnedRequired: null,
       linked: [],
+      documents: [],
     } satisfies Looked;
     const { tell } = await mount(listing([]));
     await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
