@@ -1,4 +1,5 @@
 use tisty_core::Op;
+use tisty_core::api::documents::policy::{self, Plugins, Policy};
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, Said};
 use tisty_plugin::contributes::{Block, Contributes};
 use tisty_plugin::manifest::Reach;
@@ -162,6 +163,26 @@ fn a_document_taken_into_agents_stops_taking_a_plugins_words() {
     assert_eq!(refused(&state, doc), None);
     state.docs.get_mut(&doc).unwrap().folder = Some(root);
     assert_eq!(refused(&state, doc).as_deref(), Some("blockKept"));
+}
+
+#[test]
+fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one() {
+    let mut state = State::default();
+    let doc = doc_under(&mut state, None, None, false);
+    let idea = doc_under(&mut state, None, None, false);
+    state.docs.get_mut(&idea).unwrap().brainstorm = true;
+    assert_eq!(refused(&state, idea), None);
+    for plugins in [Plugins::Hidden, Plugins::Own] {
+        state.policies.kinds.insert(
+            policy::IDEAS.to_owned(),
+            Policy {
+                plugins: Some(plugins),
+                ..Policy::default()
+            },
+        );
+        assert_eq!(refused(&state, idea).as_deref(), Some("blockKept"));
+        assert_eq!(refused(&state, doc), None);
+    }
 }
 
 #[test]
