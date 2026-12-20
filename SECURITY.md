@@ -163,8 +163,11 @@ report will never be dismissed for being inconvenient.
   there, and installing them is not offered yet. The frame's policy lets a
   plugin fetch only its own files, and WebRTC, which that policy does not
   govern, is taken out of the frame and of any frame it makes, so a plugin
-  reaches no network: the hosts a manifest names behind `network` are not
-  opened yet. The files outside Tisty a manifest names behind `linked` are
+  reaches no network by itself. The hosts a manifest names behind `network`
+  are asked by Tisty, in Rust, once you approve them: only over `https`, only
+  public addresses, checked on the same lookup the connection uses, and a
+  redirect is followed only to another approved host.
+  The files outside Tisty a manifest names behind `linked` are
   not reached yet either, and no name may cover a whole home or an app's
   whole folder, nor a file that says what runs, a credential, a private key or
   a folder like `.ssh`. Each read is weighed in Rust against what Tisty

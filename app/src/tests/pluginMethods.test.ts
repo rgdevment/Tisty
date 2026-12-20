@@ -11,7 +11,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
-import { KEEPS, READS, reads } from "../plugins/methods";
+import { KEEPS, READS, reads, SENDS } from "../plugins/methods";
 
 const call = vi.mocked(pluginCall);
 const cancel = vi.mocked(pluginCancel);
@@ -24,7 +24,7 @@ beforeEach(() => {
 describe("reads", () => {
   it("makes a method of each read and each store call with its permission", () => {
     const methods = reads("kanban-board");
-    const all = { ...READS, ...KEEPS };
+    const all = { ...READS, ...KEEPS, ...SENDS };
     expect(Object.keys(methods).sort()).toEqual(Object.keys(all).sort());
     for (const [name, permission] of Object.entries(all)) {
       expect(methods[name].permission).toBe(permission);

@@ -1740,3 +1740,51 @@ fn wsl_list_granted_above_the_ceiling_is_denied() {
 
 #[path = "plugin_cancel_test.rs"]
 mod cancelling;
+
+#[test]
+fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let record = holding(vec![grant("sync.status", Reach::Everything)]);
+    let ask = |record: &Installed| {
+        call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
+    };
+
+    assert_eq!(ask(&everything()), Err(Refused::Denied));
+    assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
+
+    let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
+    {
+        let mut now = session.lock().unwrap();
+        now.config.synced_at = Some(at);
+    }
+    assert_eq!(
+        ask(&record),
+        Ok(json!({"mode": "off", "last": null})),
+        "a place let go of says nothing of when it was used"
+    );
+    let folder = tmp.path().join("shared-by-mario");
+    std::fs::create_dir_all(&folder).unwrap();
+    {
+        let mut now = session.lock().unwrap();
+        now.config.sync = Some(tisty_core::config::Sync::Folder(folder));
+    }
+    let said = ask(&record).unwrap();
+    assert_eq!(said, json!({"mode": "folder", "last": at.to_string()}));
+
+    {
+        let mut now = session.lock().unwrap();
+        now.config.sync = Some(tisty_core::config::Sync::Cloud(
+            serde_json::from_value(json!({
+                "provider": "google",
+                "account": "1234",
+                "email": "someone@example.com",
+            }))
+            .unwrap(),
+        ));
+    }
+    assert_eq!(
+        ask(&record),
+        Ok(json!({"mode": "cloud", "last": at.to_string()}))
+    );
+}

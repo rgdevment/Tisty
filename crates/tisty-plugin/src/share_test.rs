@@ -121,3 +121,27 @@ fn a_loose_plugin_holding_risky_grants_beyond_its_ceiling_is_no_provider() {
     let one = record("sender-plugin", Provenance::Loose, full());
     assert_eq!(provider(&one, &[(1, 0)]), Err(Withheld::NoProvider));
 }
+
+#[test]
+fn a_host_written_into_the_record_that_names_this_computer_or_is_no_name_is_dropped() {
+    let names = [
+        "ipc.localhost",
+        "tisty-plugin.localhost",
+        "a.example.com",
+        "x.com:443",
+        "127.0.0.1",
+    ];
+    let one = record(
+        "sender-plugin",
+        Provenance::Listed,
+        vec![grant(NETWORK, hosts(&names))],
+    );
+    assert_eq!(super::hosts(&one), ["a.example.com"]);
+}
+
+#[test]
+fn hosts_the_plugin_declared_but_was_not_granted_are_not_reached() {
+    let mut one = record("sender-plugin", Provenance::Listed, Vec::new());
+    one.declared = full();
+    assert!(super::hosts(&one).is_empty());
+}

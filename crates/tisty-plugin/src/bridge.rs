@@ -14,6 +14,8 @@ pub enum Method {
     StoreDelete,
     StoreKeys,
     WslList,
+    SyncStatus,
+    NetworkFetch,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -28,6 +30,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.delete", Method::StoreDelete),
     ("store.keys", Method::StoreKeys),
     ("platform.wsl.list", Method::WslList),
+    ("sync.status", Method::SyncStatus),
+    ("network.fetch", Method::NetworkFetch),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -42,11 +46,9 @@ pub const NOT_YET: &[&str] = &[
     "tasks.write",
     "docs.write",
     "settings.own",
-    "sync.status",
     "sync.round",
     "share.folio",
     "share.provider",
-    "network",
     "mcp.tools",
     "linked.status",
 ];
@@ -68,6 +70,8 @@ impl Method {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
+            Self::SyncStatus => "sync.status",
+            Self::NetworkFetch => crate::share::NETWORK,
         }
     }
 }

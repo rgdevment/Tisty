@@ -16,6 +16,10 @@ use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
 
+// What a plugin sends off this computer, kept here so only the bridge can call it.
+#[path = "plugin_bridge_net.rs"]
+mod net;
+
 const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
@@ -370,6 +374,7 @@ pub enum Planned {
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
     Distros,
+    Fetch(net::Asked),
 }
 
 #[cfg(test)]
@@ -500,6 +505,9 @@ fn planned(
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
         },
+        Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
+        // Told from the session's settings, which a plan on the state does not hold.
+        Method::SyncStatus => Err(Refused::Unknown),
     }
 }
 
@@ -568,6 +576,7 @@ fn finished(
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
+        Planned::Fetch(asked) => net::fetched(asked).and_then(|said| json(&said)),
     }
 }
 
@@ -603,6 +612,30 @@ pub fn call_now(
     call_until(session, record, method, args, &|| ticket.stopped())
 }
 
+// How this computer syncs and when it last did: never where, with whom or under which account.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncStatus {
+    mode: &'static str,
+    last: Option<String>,
+}
+
+pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, Refused> {
+    if !holds(record, Method::SyncStatus.permission()) {
+        return Err(Refused::Denied);
+    }
+    let mode = match session.keeping().chosen {
+        tisty_carrier::Chosen::Folder => "folder",
+        tisty_carrier::Chosen::Cloud => "cloud",
+        tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => "off",
+    };
+    let last = session.config.synced_at.filter(|_| mode != "off");
+    Ok(SyncStatus {
+        mode,
+        last: last.map(|at| at.to_string()),
+    })
+}
+
 // The session lock is held only to take the state's snapshot; the snapshot is dropped before any file or index is read.
 pub fn call_until(
     session: &Mutex<Session>,
@@ -611,6 +644,10 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    if method == Method::SyncStatus {
+        let said = sync_status(&held(session), record)?;
+        return json(&said);
+    }
     let (state, paths) = {
         let session = held(session);
         (Arc::clone(&session.state), session.paths.clone())

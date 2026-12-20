@@ -13,6 +13,7 @@ export const READS = {
   "links.network": "links.read",
   "links.card": "links.read",
   "platform.wsl.list": "platform.wsl",
+  "sync.status": "sync.status",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
@@ -21,6 +22,11 @@ export const KEEPS = {
   "store.set": "store.own",
   "store.delete": "store.own",
   "store.keys": "store.own",
+} as const;
+
+// Sent by Tisty in Rust, only to the hosts approved: no plugin's frame reaches the network itself.
+export const SENDS = {
+  "network.fetch": "network",
 } as const;
 
 function refused(error: unknown): never {
@@ -41,7 +47,7 @@ function called(plugin: string, name: string, args: unknown, signal?: AbortSigna
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  for (const [name, permission] of Object.entries({ ...READS, ...KEEPS })) {
+  for (const [name, permission] of Object.entries({ ...READS, ...KEEPS, ...SENDS })) {
     methods[name] = {
       permission,
       run: (args, signal) => called(plugin, name, args, signal),

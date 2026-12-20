@@ -102,16 +102,26 @@ impl reqwest::dns::Resolve for Pinned {
 /// for those, before asking and on each redirect. No proxy: one would look the name up itself,
 /// past the check, and a proxy on this network is refused by the resolver anyway.
 pub fn client(patience: Duration) -> reqwest::Result<reqwest::blocking::Client> {
-    client_looking_up(patience, Arc::new(looked_up))
+    client_looking_up(patience, Arc::new(looked_up), |_| true)
+}
+
+/// As [`client`], but a redirect is followed only to where `lets` says yes as well.
+#[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
+pub fn client_kept_to(
+    patience: Duration,
+    lets: impl Fn(&reqwest::Url) -> bool + Send + Sync + 'static,
+) -> reqwest::Result<reqwest::blocking::Client> {
+    client_looking_up(patience, Arc::new(looked_up), lets)
 }
 
 fn client_looking_up(
     patience: Duration,
     lookup: Arc<Lookup>,
+    lets: impl Fn(&reqwest::Url) -> bool + Send + Sync + 'static,
 ) -> reqwest::Result<reqwest::blocking::Client> {
     reqwest::blocking::Client::builder()
         .timeout(patience)
-        .redirect(redirects())
+        .redirect(redirects(lets))
         .no_proxy()
         .dns_resolver(Arc::new(Pinned { lookup }))
         .user_agent(concat!("tisty/", env!("CARGO_PKG_VERSION")))
@@ -122,9 +132,11 @@ pub fn follows(hops: usize, to: &reqwest::Url) -> bool {
     hops < REDIRECTS && reaches_outside(to)
 }
 
-fn redirects() -> reqwest::redirect::Policy {
-    reqwest::redirect::Policy::custom(|attempt| {
-        if follows(attempt.previous().len(), attempt.url()) {
+fn redirects(
+    lets: impl Fn(&reqwest::Url) -> bool + Send + Sync + 'static,
+) -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(move |attempt| {
+        if lets(attempt.url()) && follows(attempt.previous().len(), attempt.url()) {
             attempt.follow()
         } else {
             attempt.stop()
