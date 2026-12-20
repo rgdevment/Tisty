@@ -269,7 +269,8 @@ pub(crate) fn hidden_or_reordering(c: char) -> bool {
 }
 
 // A name alone, lowercase: no scheme, port, wildcard or bare address, so what is approved is what is reached.
-fn host_well_formed(host: &str) -> bool {
+// `localhost` at the end names this computer: the window's own channel and every plugin's files are served under it.
+pub(crate) fn host_well_formed(host: &str) -> bool {
     let labels: Vec<&str> = host.split('.').collect();
     host.len() <= LONGEST_HOST
         && labels.len() >= 2
@@ -283,7 +284,7 @@ fn host_well_formed(host: &str) -> bool {
         })
         && labels
             .last()
-            .is_some_and(|top| top.chars().any(|c| c.is_ascii_lowercase()))
+            .is_some_and(|top| *top != "localhost" && top.chars().any(|c| c.is_ascii_lowercase()))
 }
 
 #[cfg(test)]

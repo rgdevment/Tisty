@@ -56,6 +56,63 @@ export interface ReadMethods {
   "tasks.get": { args: { id: string }; value: TaskRead };
   "docs.list": { args: { folder?: string }; value: DocCard[] };
   "docs.read": { args: { id: string }; value: DocRead };
+  "sync.status": { args: Record<string, never>; value: SyncStatus };
+}
+
+// How this computer syncs and when it last did; never where, with whom or under which account.
+export interface SyncStatus {
+  readonly mode: "off" | "folder" | "cloud";
+  readonly last: string | null;
+}
+
+// A request Tisty sends for the plugin, under network and only to the hosts approved: https on its own port, public
+// addresses alone, and a redirect followed only to another approved host. A frame's own fetch reaches nothing.
+// The url is up to 4 KB, the body 500 KB of text and only past GET and HEAD, and 32 headers; cookies, the host, the
+// origin, the user agent and how the body travels are Tisty's, so a call that names them is refused as "invalid".
+export interface Fetching {
+  readonly url: string;
+  readonly method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string;
+}
+
+// Any status the server gave, errors too; "failed" is no answer, body included, within 8 seconds, and "busy" a third
+// request while two of the plugin's are under way. The body is text, cut past 200,000
+// characters, and of the headers only content-type, etag, last-modified, link, location and retry-after are told.
+export interface Fetched {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: Body;
+}
+
+export interface NetworkMethods {
+  "network.fetch": { args: Fetching; value: Fetched };
+}
+
+// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
+// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
+// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
+// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
+export interface WriteMethods {
+  "tasks.create": {
+    args: { title: string; list?: string; steps?: string[] };
+    value: { id: string };
+  };
+  "tasks.update": {
+    args: {
+      id: string;
+      title?: string;
+      day?: string | null;
+      deadline?: string | null;
+      list?: string;
+    };
+    value: { id: string };
+  };
+  "tasks.steps": {
+    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
+    value: { id: string };
+  };
+  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
 }
 
 export interface BlockSource {

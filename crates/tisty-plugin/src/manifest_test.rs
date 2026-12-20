@@ -289,6 +289,8 @@ fn a_host_that_is_not_a_plain_lowercase_name_is_refused() {
         "X.com",
         "127.0.0.1",
         "localhost",
+        "ipc.localhost",
+        "tisty-plugin.localhost",
         "-a.com",
         "a-.com",
         "a..com",

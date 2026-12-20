@@ -194,6 +194,16 @@ pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
         .collect()
 }
 
+// Nothing once its record is gone. One that does not read is being written right now, and whoever writes it renews it.
+fn as_written(cache: &Path, kept: &Installed) -> Option<Installed> {
+    let said = std::fs::read(cache.join(RECORDS).join(format!("{}.json", kept.id))).ok()?;
+    let now = serde_json::from_slice(&said).ok();
+    Some(
+        now.filter(|now: &Installed| now.id == kept.id)
+            .unwrap_or_else(|| kept.clone()),
+    )
+}
+
 // With community plugins off only Tisty's own open, whatever was installed before.
 fn let_open(all: Vec<(Installed, Opened)>, community: bool) -> Vec<(Installed, Opened)> {
     all.into_iter()
@@ -223,6 +233,7 @@ pub fn plugins_open(
     let now = held(&session);
     let all = let_open(all, crate::answers::plugins::community_on(&now));
     approved.keep(all.iter().map(|(record, _)| record.clone()));
+    approved.catch_up(|kept| as_written(&cache, kept));
     live.keep(
         all.iter()
             .map(|(record, _)| (record.id.clone(), cache.join(PACKAGES).join(&record.id))),

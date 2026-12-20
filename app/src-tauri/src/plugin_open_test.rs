@@ -433,6 +433,30 @@ fn the_approved_manifest_is_none_when_the_package_is_missing() {
     assert!(approved_manifest(tmp.path(), &record).is_none());
 }
 
+#[test]
+fn a_record_is_read_as_it_is_now_and_one_being_written_keeps_what_was_held() {
+    let dir = tempfile::tempdir().unwrap();
+    let kept = install(dir.path(), "kanban-board");
+    let at = dir.path().join(RECORDS).join("kanban-board.json");
+
+    let mut off = kept.clone();
+    off.granted.clear();
+    write_record(dir.path(), "kanban-board", &off);
+    assert_eq!(as_written(dir.path(), &kept), Some(off.clone()));
+
+    for half in ["", "{\"id\": \"kanban-bo"] {
+        std::fs::write(&at, half).unwrap();
+        assert_eq!(as_written(dir.path(), &kept), Some(kept.clone()));
+    }
+
+    off.id = "another-board".to_owned();
+    write_record(dir.path(), "kanban-board", &off);
+    assert_eq!(as_written(dir.path(), &kept), Some(kept.clone()));
+
+    std::fs::remove_file(&at).unwrap();
+    assert_eq!(as_written(dir.path(), &kept), None);
+}
+
 fn install_as(cache: &Path, id: &str, provenance: Provenance) {
     let files = files_of(id);
     write_package(cache, id, &files);
