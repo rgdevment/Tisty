@@ -113,5 +113,13 @@
   "pluginNoUnwritable": "Tisty n'a pas pu enregistrer l'extension sur cet ordinateur.",
   "pluginNoGone": "Cette extension n'est plus installée.",
   "pluginLinked": "Fichiers hors de Tisty qu'elle peut demander",
-  "pluginLinkedAsked": "Tisty vous demande avant d'atteindre chacun, la première fois que l'extension en a besoin."
+  "pluginLinkedAsked": "Tisty vous demande avant d'atteindre chacun, la première fois que l'extension en a besoin.",
+  "pluginTargetsTitle": "{{name}} veut utiliser des fichiers hors de Tisty",
+  "pluginTargetsStatus": "Elle saura si ceux qu'elle écrit changent.",
+  "pluginTargetsRead": "Elle pourra les lire.",
+  "pluginTargetsWrite": "Elle pourra proposer des changements, que vous verrez avant qu'ils soient écrits.",
+  "pluginTargetsHere": "Cela vaut sur cet ordinateur seulement. Les identifiants et les fichiers qui décident de ce qui s'exécute restent toujours en dehors.",
+  "pluginTargetsNo": "Pas maintenant",
+  "pluginTargetsAll": "Tout cocher ({{name}})",
+  "pluginTargetsYes": "Autoriser ce qui est coché ({{name}})"
 }

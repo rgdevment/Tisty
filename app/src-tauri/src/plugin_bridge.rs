@@ -11,11 +11,13 @@ use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{Method, Target, holds, reaches, unlocks};
+use tisty_plugin::bridge::{Method, Target, holds, holds_linked, reaches, unlocks};
 use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
 
+#[path = "plugin_bridge_asked.rs"]
+mod asked;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
@@ -395,6 +397,7 @@ pub enum Planned {
     LinkedList(Vec<String>),
     LinkedRead(Vec<String>, String),
     LinkedStatus(String, Vec<String>, Option<String>),
+    LinkedAsk(Box<Installed>, Option<Vec<String>>),
 }
 
 #[cfg(test)]
@@ -535,6 +538,11 @@ fn planned(
                 path,
             ))
         }
+        Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
+        Method::LinkedAsk => Ok(Planned::LinkedAsk(
+            Box::new(record.clone()),
+            asked::patterns(args)?,
+        )),
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
             let asked = crate::plugin_own::asked(record, method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
@@ -617,6 +625,15 @@ fn finished(
         Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
             linked::read(&approved, &path, bases)
         })?),
+        // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
+        Planned::LinkedAsk(record, patterns) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let manifest = crate::plugin_open::approved_manifest(paths.cache(), &record)
+                .ok_or(Refused::Failed)?;
+            json(&linked::with_bases_here(|bases| {
+                asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)
+            })?)
+        }
         Planned::LinkedStatus(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);

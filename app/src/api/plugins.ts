@@ -21,6 +21,10 @@ export const pluginCall = (id: string, method: string, args: unknown, call: stri
 export const pluginCancel = (id: string, call: string): Promise<void> =>
   invoke("plugin_cancel", { id, call });
 
+// Only once the person said yes: Rust takes from these names no more than the installed package gives.
+export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Promise<void> =>
+  invoke("plugin_linked_approve", { id, patterns });
+
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);

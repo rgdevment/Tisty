@@ -873,3 +873,114 @@ fn a_folder_outside_every_root_or_under_a_denied_one_holds_nothing() {
 fn a_folder_holds_nothing_when_no_pattern_is_approved() {
     assert!(!holds(&[], ".claude"));
 }
+
+fn shown_with(pattern: &str, wsl: &[PathBuf], vars: &[(&str, PathBuf)]) -> Option<PathBuf> {
+    let home = root("home");
+    let env = |name: &str| {
+        vars.iter()
+            .find(|(one, _)| *one == name)
+            .map(|(_, value)| value.clone())
+    };
+    shown(
+        pattern,
+        &Bases {
+            home: Some(&home),
+            wsl,
+            env: &env,
+            case: Case::Kept,
+        },
+    )
+}
+
+#[test]
+fn a_literal_file_is_shown_at_its_place_under_home() {
+    let at = shown_with("{home}/.claude/CLAUDE.md", &[], &[]);
+
+    assert_eq!(at, Some(root("home").join(".claude").join("CLAUDE.md")));
+}
+
+#[test]
+fn a_wildcard_in_the_middle_is_shown_as_written() {
+    let at = shown_with("{home}/.claude/projects/*/memory/MEMORY.md", &[], &[]);
+
+    let expected = root("home")
+        .join(".claude")
+        .join("projects")
+        .join("*")
+        .join("memory")
+        .join("MEMORY.md");
+    assert_eq!(at, Some(expected));
+}
+
+#[test]
+fn a_wildcard_at_the_end_is_shown_as_written() {
+    let at = shown_with("{home}/.claude/skills/**", &[], &[]);
+
+    assert_eq!(
+        at,
+        Some(root("home").join(".claude").join("skills").join("**"))
+    );
+}
+
+#[test]
+fn an_environment_folder_that_is_set_is_shown_at_its_place() {
+    let claude = root("claude");
+
+    let at = shown_with(
+        "{env:CLAUDE_CONFIG_DIR}/skills/**",
+        &[],
+        &[("CLAUDE_CONFIG_DIR", claude.clone())],
+    );
+
+    assert_eq!(at, Some(claude.join("skills").join("**")));
+}
+
+#[test]
+fn an_environment_folder_that_is_not_set_is_shown_nowhere() {
+    assert_eq!(
+        shown_with("{env:CLAUDE_CONFIG_DIR}/skills/**", &[], &[]),
+        None
+    );
+}
+
+#[test]
+fn an_environment_folder_naming_the_home_folder_itself_is_shown_nowhere() {
+    let at = shown_with(
+        "{env:CLAUDE_CONFIG_DIR}/skills/**",
+        &[],
+        &[("CLAUDE_CONFIG_DIR", root("home"))],
+    );
+
+    assert_eq!(at, None);
+}
+
+#[test]
+fn a_wsl_pattern_without_a_distribution_is_shown_nowhere() {
+    assert_eq!(shown_with("{wsl}/.codex/skills/*", &[], &[]), None);
+}
+
+#[test]
+fn a_wsl_pattern_with_one_distribution_is_shown_at_its_place() {
+    let wsl = vec![root("wsl-a")];
+
+    let at = shown_with("{wsl}/.codex/skills/*", &wsl, &[]);
+
+    assert_eq!(
+        at,
+        Some(root("wsl-a").join(".codex").join("skills").join("*"))
+    );
+}
+
+#[test]
+fn a_wsl_pattern_with_several_distributions_is_shown_nowhere() {
+    let wsl = vec![root("wsl-a"), root("wsl-b")];
+
+    assert_eq!(shown_with("{wsl}/.codex/skills/*", &wsl, &[]), None);
+}
+
+#[test]
+fn a_malformed_pattern_is_shown_nowhere() {
+    assert_eq!(shown_with("nope", &[], &[]), None);
+    assert_eq!(shown_with("{home}/**", &[], &[]), None);
+    assert_eq!(shown_with("{home}/.claude/settings.json", &[], &[]), None);
+}

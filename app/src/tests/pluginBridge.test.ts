@@ -580,3 +580,71 @@ describe("the rate of messages", () => {
     expect(bridge.stopped).toBe(false);
   });
 });
+
+describe("a method that waits on the person", () => {
+  function waits() {
+    let answer: (value: unknown) => void = () => {};
+    const run = () => new Promise((done) => (answer = done));
+    const methods: Methods = { ask: { permission: "read", patient: true, run } };
+    return { methods, answer: (value: unknown) => answer(value) };
+  }
+
+  it("runs past the time any other method has", async () => {
+    const asked = waits();
+    const { plugin, seen, settled } = connect(asked.methods, { timeoutMs: 20 });
+    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    await nap(80);
+    expect(seen).toEqual([]);
+    asked.answer("yes");
+    expect(await settled(1)).toEqual([{ kind: "reply", id: 1, ok: true, value: '"yes"' }]);
+  });
+
+  it("holds the clock of what Tisty awaits from the plugin, which may wait for that answer", async () => {
+    const asked = waits();
+    const { bridge, plugin, seen } = connect(asked.methods, { timeoutMs: 40 });
+    const command = bridge.call("command", null);
+    const ended = vi.fn();
+    command.then(ended, ended);
+    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    await nap(120);
+    expect(ended).not.toHaveBeenCalled();
+
+    asked.answer("yes");
+    await nap(15);
+    plugin.postMessage({ kind: "reply", id: seen[0].id, ok: true, value: "1" });
+    await expect(command).resolves.toBe(1);
+  });
+
+  it("counts again once the person answered, so a silent plugin is still found out", async () => {
+    const asked = waits();
+    const { bridge, plugin } = connect(asked.methods, { timeoutMs: 30 });
+    const command = bridge.call("command", null);
+    command.catch(() => undefined);
+    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    await nap(80);
+    asked.answer("yes");
+    await expect(command).rejects.toMatchObject({ code: "timeout" });
+  });
+
+  it("is aborted when the bridge stops", async () => {
+    const heard = vi.fn();
+    const methods: Methods = {
+      ask: {
+        permission: "read",
+        patient: true,
+        run: (_args, signal) =>
+          new Promise((done) => {
+            signal?.addEventListener("abort", () => {
+              heard();
+              done(null);
+            });
+          }),
+      },
+    };
+    const { bridge, plugin } = connect(methods);
+    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    await nap(20);
+    bridge.stop();
+    expect(heard).toHaveBeenCalledOnce();
+  });
+});

@@ -113,5 +113,13 @@
   "pluginNoUnwritable": "Tisty no pudo guardar el complemento en este equipo.",
   "pluginNoGone": "Ese complemento ya no está instalado.",
   "pluginLinked": "Archivos fuera de Tisty que puede pedir",
-  "pluginLinkedAsked": "Tisty te pregunta antes de llegar a cada uno, la primera vez que el complemento lo necesita."
+  "pluginLinkedAsked": "Tisty te pregunta antes de llegar a cada uno, la primera vez que el complemento lo necesita.",
+  "pluginTargetsTitle": "{{name}} quiere usar archivos fuera de Tisty",
+  "pluginTargetsStatus": "Sabrá si cambian los que escriba.",
+  "pluginTargetsRead": "Podrá leerlos.",
+  "pluginTargetsWrite": "Podrá proponerte cambios, que verás antes de que se escriban.",
+  "pluginTargetsHere": "Vale solo en este equipo. Las credenciales y los archivos que deciden qué se ejecuta quedan siempre fuera.",
+  "pluginTargetsNo": "Ahora no",
+  "pluginTargetsAll": "Marcar todo ({{name}})",
+  "pluginTargetsYes": "Permitir lo marcado ({{name}})"
 }

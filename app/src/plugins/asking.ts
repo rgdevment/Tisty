@@ -1,0 +1,97 @@
+import { useSyncExternalStore } from "react";
+import { BridgeRefusal } from "./bridge";
+
+// One file or folder outside Tisty a plugin asks for: the name its manifest gives it, and where that is on this computer.
+export interface Target {
+  readonly pattern: string;
+  readonly at: string;
+}
+
+export interface TargetsAsked {
+  readonly kind: "targets";
+  readonly plugin: string;
+  readonly granted: readonly string[];
+  readonly targets: readonly Target[];
+}
+
+export type Asked = TargetsAsked;
+
+// What the person left marked; null when they said no or the plugin went away first.
+export type Answer = readonly string[] | null;
+
+export interface Question {
+  readonly asked: Asked;
+  no(): void;
+  // Does what the person said yes to. When it fails the question stays, so they see it did not happen.
+  yes(marked: readonly string[]): Promise<void>;
+}
+
+let question: Question | null = null;
+const listeners = new Set<() => void>();
+
+function put(next: Question | null) {
+  question = next;
+  for (const one of listeners) one();
+}
+
+const covered = () => document.querySelector('[aria-modal="true"]') !== null;
+
+// Only the person answers, and to one question at a time: a second one, or one that would come up under or over
+// another dialog, is refused and never queued.
+export function askPerson(
+  asked: Asked,
+  act: (marked: readonly string[]) => Promise<void>,
+  signal?: AbortSignal,
+): Promise<Answer> {
+  if (question || covered()) return Promise.reject(new BridgeRefusal("busy"));
+  if (signal?.aborted) return Promise.resolve(null);
+  return new Promise((done, refuse) => {
+    let acting = false;
+    let broke = false;
+    const shut = () => {
+      if (question !== mine) return false;
+      signal?.removeEventListener("abort", gone);
+      put(null);
+      return true;
+    };
+    const gone = () => {
+      if (!acting && shut()) done(null);
+    };
+    const mine: Question = {
+      asked,
+      no() {
+        if (acting || !shut()) return;
+        if (broke) refuse(new BridgeRefusal("failed"));
+        else done(null);
+      },
+      async yes(marked) {
+        if (acting || question !== mine) return;
+        acting = true;
+        try {
+          await act(marked);
+        } catch (problem) {
+          broke = true;
+          acting = false;
+          if (signal?.aborted) gone();
+          throw problem;
+        }
+        if (shut()) done(marked);
+      },
+    };
+    signal?.addEventListener("abort", gone, { once: true });
+    put(mine);
+  });
+}
+
+const now = () => question;
+
+export function useQuestion(): Question | null {
+  return useSyncExternalStore(
+    (changed) => {
+      listeners.add(changed);
+      return () => listeners.delete(changed);
+    },
+    now,
+    now,
+  );
+}

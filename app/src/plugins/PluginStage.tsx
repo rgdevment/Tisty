@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { mountPlugin } from "./frame";
 import { grantsOf, useHosted, viewOf } from "./host";
+import { asksTargets } from "./linkedAsking";
 import { reads } from "./methods";
 import { opens } from "./opening";
 
@@ -30,7 +31,14 @@ export default function PluginStage({ plugin, view, onGone }: Props) {
     const mounted = mountPlugin(
       into.current,
       { id: owner.id, entry, hears: owner.hears },
-      { methods: { ...reads(owner.id), ...opens(owner.id, () => here) }, grants: grantsOf(owner) },
+      {
+        methods: {
+          ...reads(owner.id),
+          ...opens(owner.id, () => here),
+          ...asksTargets(owner, () => here),
+        },
+        grants: grantsOf(owner),
+      },
     );
     mounted.frame.className = "h-full w-full border-0";
     return () => {

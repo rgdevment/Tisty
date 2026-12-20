@@ -113,5 +113,13 @@
   "pluginNoUnwritable": "Tisty could not save the plugin on this computer.",
   "pluginNoGone": "That plugin is no longer installed.",
   "pluginLinked": "Files outside Tisty it may ask to reach",
-  "pluginLinkedAsked": "Tisty asks you before it reaches each one, the first time the plugin needs it."
+  "pluginLinkedAsked": "Tisty asks you before it reaches each one, the first time the plugin needs it.",
+  "pluginTargetsTitle": "{{name}} wants to use files outside Tisty",
+  "pluginTargetsStatus": "It will know whether the ones it writes change.",
+  "pluginTargetsRead": "It will be able to read them.",
+  "pluginTargetsWrite": "It will be able to propose changes, which you see before they are written.",
+  "pluginTargetsHere": "This holds on this computer only. Credentials and the files that decide what runs always stay out.",
+  "pluginTargetsNo": "Not now",
+  "pluginTargetsAll": "Mark all ({{name}})",
+  "pluginTargetsYes": "Allow what is marked ({{name}})"
 }

@@ -1,0 +1,194 @@
+use std::path::{Path, PathBuf};
+
+use super::*;
+use serde_json::json;
+use tisty_plugin::targets::Case;
+
+const SKILLS: &str = "{home}/.claude/skills/**";
+const NOTES: &str = "{home}/.claude/CLAUDE.md";
+const CODEX: &str = "{wsl}/.codex/skills/*";
+
+fn said(list: &[&str]) -> Vec<String> {
+    list.iter().map(|one| (*one).to_owned()).collect()
+}
+
+fn home() -> PathBuf {
+    std::env::temp_dir().join("tisty-asked").join("home")
+}
+
+fn told(
+    named: &[&str],
+    approved: &[&str],
+    asked: Option<&[&str]>,
+    wsl: &[PathBuf],
+) -> Result<Vec<Target>, Refused> {
+    let home = home();
+    let env = |_: &str| None;
+    let asked = asked.map(said);
+    targets(
+        &said(named),
+        &said(approved),
+        asked.as_deref(),
+        &Bases {
+            home: Some(&home),
+            wsl,
+            env: &env,
+            case: Case::Kept,
+        },
+    )
+}
+
+fn target(pattern: &str, at: &Path, approved: bool) -> Target {
+    Target {
+        pattern: pattern.to_owned(),
+        at: at.to_string_lossy().into_owned(),
+        approved,
+    }
+}
+
+#[test]
+fn patterns_that_are_absent_ask_for_nothing_in_particular() {
+    assert_eq!(patterns(&json!({})), Ok(None));
+    assert_eq!(patterns(&json!({"patterns": null})), Ok(None));
+}
+
+#[test]
+fn patterns_that_are_an_array_of_strings_are_read() {
+    assert_eq!(
+        patterns(&json!({"patterns": [SKILLS, NOTES]})),
+        Ok(Some(said(&[SKILLS, NOTES])))
+    );
+}
+
+#[test]
+fn patterns_that_are_an_empty_array_ask_for_none() {
+    assert_eq!(patterns(&json!({"patterns": []})), Ok(Some(Vec::new())));
+}
+
+#[test]
+fn patterns_that_are_not_an_array_are_invalid() {
+    for bad in [json!("x"), json!(3), json!(true), json!({"a": 1})] {
+        assert_eq!(patterns(&json!({"patterns": bad})), Err(Refused::Invalid));
+    }
+}
+
+#[test]
+fn a_pattern_that_is_not_a_string_makes_them_invalid() {
+    for bad in [json!(3), json!(null), json!(["x"]), json!({})] {
+        assert_eq!(
+            patterns(&json!({"patterns": [SKILLS, bad]})),
+            Err(Refused::Invalid)
+        );
+    }
+}
+
+#[test]
+fn more_patterns_than_the_most_are_invalid() {
+    let many = vec!["a"; MOST + 1];
+    let few = vec!["a"; MOST];
+
+    assert_eq!(patterns(&json!({"patterns": many})), Err(Refused::Invalid));
+    assert_eq!(
+        patterns(&json!({"patterns": few})).unwrap().unwrap().len(),
+        MOST
+    );
+}
+
+#[test]
+fn every_named_pattern_is_told_when_none_is_asked() {
+    let got = told(&[SKILLS, NOTES], &[NOTES], None, &[]).unwrap();
+
+    assert_eq!(
+        got,
+        vec![
+            target(
+                SKILLS,
+                &home().join(".claude").join("skills").join("**"),
+                false
+            ),
+            target(NOTES, &home().join(".claude").join("CLAUDE.md"), true),
+        ]
+    );
+}
+
+#[test]
+fn only_the_patterns_asked_are_told_in_the_order_of_the_manifest() {
+    let got = told(&[SKILLS, NOTES], &[], Some(&[NOTES, SKILLS]), &[]).unwrap();
+    let only = told(&[SKILLS, NOTES], &[], Some(&[NOTES]), &[]).unwrap();
+
+    let order: Vec<&str> = got.iter().map(|one| one.pattern.as_str()).collect();
+    assert_eq!(order, [SKILLS, NOTES]);
+    assert_eq!(only.len(), 1);
+    assert_eq!(only[0].pattern, NOTES);
+}
+
+#[test]
+fn a_pattern_the_manifest_does_not_name_is_invalid_and_nothing_is_told() {
+    let got = told(
+        &[SKILLS, NOTES],
+        &[],
+        Some(&[NOTES, "{home}/.claude/other/**"]),
+        &[],
+    );
+
+    assert_eq!(got, Err(Refused::Invalid));
+}
+
+#[test]
+fn a_pattern_with_no_place_on_this_computer_is_left_out() {
+    let got = told(&[SKILLS, CODEX, "nope"], &[], None, &[]).unwrap();
+
+    let names: Vec<&str> = got.iter().map(|one| one.pattern.as_str()).collect();
+    assert_eq!(names, [SKILLS]);
+}
+
+#[test]
+fn a_pattern_with_a_place_here_is_told_even_when_asked_among_ones_with_none() {
+    let wsl = vec![home().join("distro")];
+
+    let got = told(&[SKILLS, CODEX], &[], Some(&[CODEX]), &wsl).unwrap();
+
+    assert_eq!(
+        got,
+        vec![target(
+            CODEX,
+            &home()
+                .join("distro")
+                .join(".codex")
+                .join("skills")
+                .join("*"),
+            false
+        )]
+    );
+}
+
+#[test]
+fn a_pattern_asked_that_has_no_place_here_is_left_out_without_refusing() {
+    let got = told(&[SKILLS, CODEX], &[], Some(&[CODEX]), &[]).unwrap();
+
+    assert!(got.is_empty());
+}
+
+#[test]
+fn a_pattern_is_approved_only_when_the_record_holds_it() {
+    let got = told(
+        &[SKILLS, NOTES],
+        &[SKILLS, "{home}/.claude/gone/**"],
+        None,
+        &[],
+    )
+    .unwrap();
+
+    let flags: Vec<(&str, bool)> = got
+        .iter()
+        .map(|one| (one.pattern.as_str(), one.approved))
+        .collect();
+    assert_eq!(flags, [(SKILLS, true), (NOTES, false)]);
+}
+
+#[test]
+fn asking_for_an_empty_list_tells_an_empty_list() {
+    let got = told(&[SKILLS, NOTES], &[SKILLS], Some(&[]), &[]).unwrap();
+
+    assert!(got.is_empty());
+}
