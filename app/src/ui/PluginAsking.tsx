@@ -49,12 +49,22 @@ const WRITE_TITLE = {
   makes: "pluginWriteMakesTitle",
   changes: "pluginWriteChangesTitle",
   removes: "pluginWriteRemovesTitle",
+  takes: "pluginWriteTakesTitle",
+  restores: "pluginWriteRestoresTitle",
+} as const;
+
+const WRITE_YES = {
+  makes: "pluginWriteYes",
+  changes: "pluginWriteYes",
+  removes: "pluginWriteYesRemoves",
+  takes: "pluginWriteYesTakes",
+  restores: "pluginWriteYesRestores",
 } as const;
 
 function Write({ asked, question }: Asking<WriteAsked>) {
   const first = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
-  const removes = asked.does === "removes";
+  const takes = asked.does === "takes";
   return (
     <Modal
       title={fill(WRITE_TITLE[asked.does], asked.plugin)}
@@ -66,7 +76,9 @@ function Write({ asked, question }: Asking<WriteAsked>) {
         <PathSaid at={asked.at} />
       </p>
       {asked.title && (
-        <p className="mt-1 text-[12.5px] text-soft">{fill("pluginWriteFrom", asked.title)}</p>
+        <p className="mt-1 text-[12.5px] text-soft">
+          {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title)}
+        </p>
       )}
       {asked.onlyEndings ? (
         <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>
@@ -78,14 +90,16 @@ function Write({ asked, question }: Asking<WriteAsked>) {
           tall
         />
       )}
-      <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteKept")}</p>
+      <p className="mt-2 text-[11.5px] text-faint">
+        {t(takes ? "pluginWriteKeptDoc" : "pluginWriteKept")}
+      </p>
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
         <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginWriteNo")}
         </button>
         <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
-          {t(removes ? "pluginWriteYesRemoves" : "pluginWriteYes")}
+          {t(WRITE_YES[asked.does])}
         </button>
       </div>
     </Modal>

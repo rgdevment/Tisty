@@ -80,7 +80,7 @@
   "pluginCanLinkedStatus": "Voir l'état de vos fichiers liés",
   "pluginCanLinkedRead": "Lire vos fichiers liés",
   "pluginCanLinkedWrite": "Modifier vos fichiers liés",
-  "pluginCanLinkedResolve": "Trouver où sont vos fichiers liés",
+  "pluginCanLinkedResolve": "Reprendre dans vos documents ce qui a changé dans vos fichiers liés, ou restaurer une copie",
   "pluginCanProcessesRun": "Lancer des programmes sur cet ordinateur",
   "pluginCanPlatformWsl": "Utiliser WSL sur cet ordinateur",
   "pluginCanEditorInside": "Travailler dans l'éditeur",
@@ -134,5 +134,11 @@
   "pluginWriteYes": "Écrire le fichier",
   "pluginWriteYesRemoves": "Supprimer le fichier",
   "pluginNoChanged": "Le fichier ou le document a changé pendant que vous regardiez, donc rien n'a été touché. L'extension peut le redemander.",
-  "pluginNoNotWritten": "Tisty n'a pas pu écrire le fichier."
+  "pluginNoNotWritten": "Tisty n'a pas pu écrire le fichier.",
+  "pluginWriteTakesTitle": "{{name}} veut modifier un document avec le contenu d'un fichier",
+  "pluginWriteRestoresTitle": "{{name}} veut restaurer une copie d'un fichier hors de Tisty",
+  "pluginWriteInto": "Dans le document « {{name}} ».",
+  "pluginWriteKeptDoc": "Le texte précédent reste dans l'historique du document.",
+  "pluginWriteYesTakes": "Modifier le document",
+  "pluginWriteYesRestores": "Restaurer la copie"
 }

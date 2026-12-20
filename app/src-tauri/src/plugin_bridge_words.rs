@@ -11,7 +11,7 @@ use tisty_markdown::front;
 use tisty_plugin::record::Installed;
 
 use super::{Refused, doc_reached};
-use crate::answers::agents_sync::gated;
+use crate::answers::agents_sync::{gated, rewritten};
 use crate::wiring::agents::{Homes, Placed, targets};
 use crate::{Session, held};
 
@@ -80,6 +80,41 @@ impl<'a> Words<'a> {
             Some(_) => Err(Refused::Denied),
             None => Ok(bytes),
         }
+    }
+
+    /// The document as it reads now, and as it would with what its file says: the whole text, nothing joined.
+    pub fn taken(&self, doc: &str, file: &[u8]) -> Result<(Vec<u8>, Vec<u8>), Refused> {
+        let kept = self.kept(doc)?;
+        let was = docs::read(&self.paths().docs(), &kept.file).map_err(|_| Refused::Missing)?;
+        // A locked document and one of Agents change only by the person's own hand, until they say otherwise.
+        if self.here().0.shut(kept.id) || says_agent(&was) {
+            return Err(Refused::Unfit);
+        }
+        if file.len() as u64 > BODY_AT_MOST {
+            return Err(Refused::TooBig);
+        }
+        let text = std::str::from_utf8(file).map_err(|_| Refused::Unfit)?;
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        let will = docs::settled(&text.replace("\r\n", "\n"));
+        if will.trim().is_empty() || says_agent(&will) {
+            return Err(Refused::Unfit);
+        }
+        match secret_in(file) {
+            Some(_) => Err(Refused::Denied),
+            None => Ok((was.into_bytes(), will.into_bytes())),
+        }
+    }
+
+    /// Writes it over the words the person saw, which stay in the document's history.
+    pub fn take(&self, doc: &str, was: &[u8], body: &[u8]) -> Result<(), Refused> {
+        let file = &self.kept(doc)?.file;
+        let body = std::str::from_utf8(body).map_err(|_| Refused::Unfit)?;
+        let mut now = held(self.session);
+        let read = docs::read(&now.paths.docs(), file).map_err(|_| Refused::Missing)?;
+        if read.as_bytes() != was {
+            return Err(Refused::Changed);
+        }
+        rewritten(&mut now, file, body).map_err(|_| Refused::Failed)
     }
 
     // A document of Agents goes only where its own card says, with the words a person approved: the gate of

@@ -80,7 +80,7 @@
   "pluginCanLinkedStatus": "Ver el estado de tus archivos enlazados",
   "pluginCanLinkedRead": "Leer tus archivos enlazados",
   "pluginCanLinkedWrite": "Cambiar tus archivos enlazados",
-  "pluginCanLinkedResolve": "Encontrar dónde están tus archivos enlazados",
+  "pluginCanLinkedResolve": "Traer a tus documentos lo que cambió en tus archivos enlazados, o restaurar una copia",
   "pluginCanProcessesRun": "Ejecutar programas en este equipo",
   "pluginCanPlatformWsl": "Usar WSL en este equipo",
   "pluginCanEditorInside": "Trabajar dentro del editor",
@@ -134,5 +134,11 @@
   "pluginWriteYes": "Escribir el archivo",
   "pluginWriteYesRemoves": "Eliminar el archivo",
   "pluginNoChanged": "El archivo o el documento cambió mientras lo mirabas, así que no se tocó nada. El complemento puede pedirlo de nuevo.",
-  "pluginNoNotWritten": "Tisty no pudo escribir el archivo."
+  "pluginNoNotWritten": "Tisty no pudo escribir el archivo.",
+  "pluginWriteTakesTitle": "{{name}} quiere cambiar un documento con lo que dice un archivo",
+  "pluginWriteRestoresTitle": "{{name}} quiere restaurar una copia de un archivo fuera de Tisty",
+  "pluginWriteInto": "En el documento «{{name}}».",
+  "pluginWriteKeptDoc": "El texto anterior queda en el historial del documento.",
+  "pluginWriteYesTakes": "Cambiar el documento",
+  "pluginWriteYesRestores": "Restaurar la copia"
 }

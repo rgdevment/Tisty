@@ -80,7 +80,7 @@
   "pluginCanLinkedStatus": "See the state of your linked files",
   "pluginCanLinkedRead": "Read your linked files",
   "pluginCanLinkedWrite": "Change your linked files",
-  "pluginCanLinkedResolve": "Find where your linked files are",
+  "pluginCanLinkedResolve": "Bring what changed in your linked files into your documents, or put a copy back",
   "pluginCanProcessesRun": "Run programs on this computer",
   "pluginCanPlatformWsl": "Use WSL on this computer",
   "pluginCanEditorInside": "Work inside the editor",
@@ -134,5 +134,11 @@
   "pluginWriteYes": "Write the file",
   "pluginWriteYesRemoves": "Delete the file",
   "pluginNoChanged": "The file or the document changed while you were looking, so nothing was touched. The plugin can ask again.",
-  "pluginNoNotWritten": "Tisty could not write the file."
+  "pluginNoNotWritten": "Tisty could not write the file.",
+  "pluginWriteTakesTitle": "{{name}} wants to change a document with what a file says",
+  "pluginWriteRestoresTitle": "{{name}} wants to put back a copy of a file outside Tisty",
+  "pluginWriteInto": "In the document “{{name}}”.",
+  "pluginWriteKeptDoc": "The text it had stays in the document's history.",
+  "pluginWriteYesTakes": "Change the document",
+  "pluginWriteYesRestores": "Put the copy back"
 }

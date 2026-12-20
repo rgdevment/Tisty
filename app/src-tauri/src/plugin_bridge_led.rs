@@ -85,8 +85,8 @@ impl Book {
             .map(|(one, led)| (one.as_path(), led))
     }
 
-    pub fn wrote(&self, at: &Path) -> bool {
-        self.led(at).is_some()
+    pub fn spelled(&self, at: &Path) -> Option<&Path> {
+        self.led(at).map(|(one, _)| one)
     }
 
     pub fn doc(&self, at: &Path) -> Option<&str> {

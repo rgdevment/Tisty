@@ -16,13 +16,28 @@ use super::words::Words;
 use super::{Refused, text_arg};
 use crate::answers::agents_sync::{Line, compared, too_long};
 
-pub const PERMISSION: &str = "linked.write";
-
-/// What a plugin asks for: a document's words there, or the file it wrote taken away. Never the bytes.
+/// What a plugin asks for, of one file. Never the bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Wish {
+    /// A document's words there.
     Write { doc: String },
+    /// The file it wrote taken away.
     Remove,
+    /// What the file says now, into the document it was written from.
+    Take,
+    /// One of the copies kept of it, back over it.
+    Restore { n: u64 },
+    /// The file left as it stands, and no longer the plugin's.
+    Loose,
+}
+
+impl Wish {
+    fn permission(&self) -> &'static str {
+        match self {
+            Self::Write { .. } | Self::Remove => "linked.write",
+            Self::Take | Self::Restore { .. } | Self::Loose => "linked.resolve",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,15 +46,38 @@ pub struct Asked {
     wish: Wish,
 }
 
-// A proposal as the person is shown it. Their yes holds for these bytes over those seen, and for nothing else.
+// A change as the person is shown it. Their yes holds for this one alone: worked out again, it must come out the same.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Shown {
-    ticket: String,
-    plugin: String,
+struct Change {
     asked: Asked,
-    at: PathBuf,
-    seen: Option<String>,
-    wanted: Option<Vec<u8>>,
+    spot: Spot,
+    /// The document whose words go there or come back.
+    doc: Option<String>,
+    /// What the file holds now, or None when there is none.
+    disk: Option<Vec<u8>>,
+    /// What changes: the file itself, or the document when its file is taken.
+    was: Option<Vec<u8>>,
+    will: Option<Vec<u8>>,
+}
+
+impl Change {
+    fn does(&self) -> &'static str {
+        match (&self.asked.wish, &self.was, &self.will) {
+            (Wish::Take, _, _) => "takes",
+            (Wish::Restore { .. }, _, _) => "restores",
+            (_, _, None) => "removes",
+            (_, None, Some(_)) => "makes",
+            (_, Some(_), Some(_)) => "changes",
+        }
+    }
+
+    // The same for the same change, so the window knows one the person already said no to.
+    fn print(&self) -> String {
+        let at = self.spot.at.to_string_lossy();
+        let was = self.was.as_deref().map(files::printed).unwrap_or_default();
+        let will = self.will.as_deref().map(files::printed).unwrap_or_default();
+        files::printed([self.does(), &at, &was, &will].join("\0").as_bytes())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -49,7 +87,6 @@ pub enum Looked {
     Settled,
     Ask {
         ticket: String,
-        /// The same for the same change, so the window knows one the person already said no to.
         print: String,
         at: String,
         title: Option<String>,
@@ -59,6 +96,7 @@ pub enum Looked {
     },
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Spot {
     root: PathBuf,
     at: PathBuf,
@@ -66,7 +104,7 @@ struct Spot {
 
 // One proposal of each plugin waits at most, and a newer one of its own takes its place: another plugin asking
 // never undoes the one the person is reading.
-static WAITING: Mutex<BTreeMap<String, Shown>> = Mutex::new(BTreeMap::new());
+static WAITING: Mutex<BTreeMap<String, (String, Change)>> = Mutex::new(BTreeMap::new());
 static WRITING: Mutex<()> = Mutex::new(());
 
 pub fn asked(args: &Value) -> Result<Asked, Refused> {
@@ -86,111 +124,148 @@ pub fn asked(args: &Value) -> Result<Asked, Refused> {
     Ok(Asked { path, wish })
 }
 
+/// The other side of a file that moved: what it says taken in, an earlier copy put back, or the file let go. Writing
+/// Tisty's words over it again is a proposal like any other.
+pub fn resolving(args: &Value) -> Result<Asked, Refused> {
+    let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?.to_owned();
+    let n = &args["n"];
+    let wish = match text_arg(args, "do")? {
+        Some("take") if n.is_null() => Wish::Take,
+        Some("loose") if n.is_null() => Wish::Loose,
+        Some("restore") => Wish::Restore {
+            n: n.as_u64().ok_or(Refused::Invalid)?,
+        },
+        _ => return Err(Refused::Invalid),
+    };
+    Ok(Asked { path, wish })
+}
+
 /// What the window shows the person before anything is written. The plugin is never given this.
 pub fn look(words: &Words<'_>, asked: Asked) -> Result<Looked, Refused> {
     with_bases_here(|bases| look_in(words, asked, bases))
 }
 
 fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked, Refused> {
-    let shown = shown(words, asked, bases)?;
-    if shown.seen.as_deref() == shown.wanted.as_deref().map(files::printed).as_deref() {
-        settled(words, &shown)?;
+    if asked.wish == Wish::Loose {
+        let_go(words, &asked, bases)?;
         return Ok(Looked::Settled);
     }
-    let now = files::on_disk(&shown.at).map_err(refused)?;
-    if now.as_deref().map(files::printed) != shown.seen {
-        return Err(Refused::Changed);
+    let change = worked_out(words, asked, bases)?;
+    if change.was == change.will {
+        settled(words, &change)?;
+        return Ok(Looked::Settled);
     }
-    let (was, will) = (
-        now.unwrap_or_default(),
-        shown.wanted.clone().unwrap_or_default(),
-    );
+    let side = |bytes: &Option<Vec<u8>>| bytes.clone().unwrap_or_default();
+    let (was, will) = (side(&change.was), side(&change.will));
     if too_long(&was) || too_long(&will) {
         return Err(Refused::TooBig);
     }
     let lines = compared(&plain_to_see(&was), &plain_to_see(&will));
+    let ticket = ulid::Ulid::generate().to_string();
     let looked = Looked::Ask {
-        ticket: shown.ticket.clone(),
-        print: files::printed(&[shown.at.to_string_lossy().as_bytes(), &was, &will].join(&0)),
-        at: shown.at.to_string_lossy().into_owned(),
-        title: match &shown.asked.wish {
+        ticket: ticket.clone(),
+        print: change.print(),
+        at: change.spot.at.to_string_lossy().into_owned(),
+        title: match &change.asked.wish {
             Wish::Write { doc } => words.title(doc),
-            Wish::Remove => None,
+            Wish::Take => change.doc.as_deref().and_then(|doc| words.title(doc)),
+            _ => None,
         },
-        does: match (&shown.wanted, &shown.seen) {
-            (None, _) => "removes",
-            (Some(_), None) => "makes",
-            (Some(_), Some(_)) => "changes",
-        },
+        does: change.does(),
         only_endings: lines.iter().all(|one| one.side == "same"),
         lines,
     };
     WAITING
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
-        .insert(shown.plugin.clone(), shown);
+        .insert(words.record().id.clone(), (ticket, change));
     Ok(looked)
 }
 
 /// The person said yes to what that ticket showed. Everything is judged again, and anything that moved refuses.
-pub fn write(words: &Words<'_>, ticket: &str) -> Result<(), Refused> {
+/// Whether a document changed, for the window to read it again.
+pub fn write(words: &Words<'_>, ticket: &str) -> Result<bool, Refused> {
     with_bases_here(|bases| write_in(words, ticket, bases))
 }
 
-fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<(), Refused> {
-    let shown = WAITING
+fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<bool, Refused> {
+    let (_, shown) = WAITING
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .remove(&words.record().id)
-        .filter(|one| one.ticket == ticket)
+        .filter(|(one, _)| one == ticket)
         .ok_or(Refused::Missing)?;
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
-    let spot = spot(words.record(), &shown.asked.path, bases)?;
-    let wanted = wanted(words, &shown.asked.wish, &spot.at)?;
-    if spot.at != shown.at || wanted != shown.wanted {
+    if worked_out(words, shown.asked.clone(), bases)? != shown {
         return Err(Refused::Changed);
     }
-    put(words, &shown, &spot)
+    put(words, &shown)?;
+    Ok(shown.asked.wish == Wish::Take)
 }
 
-fn shown(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Shown, Refused> {
-    let spot = spot(words.record(), &asked.path, bases)?;
-    let seen = files::on_disk(&spot.at)
-        .map_err(refused)?
-        .as_deref()
-        .map(files::printed);
-    if asked.wish == Wish::Remove {
-        let (_, book) = book(words)?;
-        // It may take away only what it wrote: any other file was never the plugin's.
-        if !book.wrote(&spot.at) {
-            return Err(Refused::Unfit);
+fn worked_out(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Change, Refused> {
+    let spot = spot(words.record(), &asked, bases)?;
+    let disk = files::on_disk(&spot.at).map_err(refused)?;
+    let (folder, book) = book(words)?;
+    let doc = match &asked.wish {
+        Wish::Write { doc } => Some(doc.clone()),
+        // Any other file was never the plugin's: it may neither take it away nor learn of it.
+        _ => Some(book.doc(&spot.at).ok_or(Refused::Unfit)?.to_owned()),
+    };
+    let named = doc.as_deref().unwrap_or_default();
+    let (was, will) = match &asked.wish {
+        Wish::Write { doc } => (disk.clone(), Some(words.wanted(doc, &spot.at)?)),
+        Wish::Remove | Wish::Loose => (disk.clone(), None),
+        Wish::Restore { n } => {
+            let written = book.spelled(&spot.at).ok_or(Refused::Unfit)?;
+            let copy = files::read_kept(&folder, written, *n).map_err(refused)?;
+            (disk.clone(), Some(copy))
         }
-    }
-    Ok(Shown {
-        ticket: ulid::Ulid::generate().to_string(),
-        plugin: words.record().id.clone(),
-        wanted: wanted(words, &asked.wish, &spot.at)?,
+        Wish::Take => {
+            let now = disk.as_deref().ok_or(Refused::Missing)?;
+            let (was, will) = words.taken(named, now)?;
+            (Some(was), Some(will))
+        }
+    };
+    Ok(Change {
         asked,
-        at: spot.at,
-        seen,
+        spot,
+        doc,
+        disk,
+        was,
+        will,
     })
 }
 
-fn wanted(words: &Words<'_>, wish: &Wish, at: &Path) -> Result<Option<Vec<u8>>, Refused> {
-    match wish {
-        Wish::Write { doc } => words.wanted(doc, at).map(Some),
-        Wish::Remove => Ok(None),
+// Nothing on disk is read or touched, so it goes even when the file now is a link or too large.
+fn let_go(words: &Words<'_>, asked: &Asked, bases: &Bases<'_>) -> Result<(), Refused> {
+    let (_, at) = placed(words.record(), asked, bases)?;
+    let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let (folder, mut book) = book(words)?;
+    if book.doc(&at).is_none() {
+        return Err(Refused::Unfit);
     }
+    book.drop(&at);
+    book.save(&folder).map_err(|_| Refused::Failed)
 }
 
-fn spot(record: &Installed, said: &str, bases: &Bases<'_>) -> Result<Spot, Refused> {
-    if !holds(record, PERMISSION) {
+fn placed(
+    record: &Installed,
+    asked: &Asked,
+    bases: &Bases<'_>,
+) -> Result<(PathBuf, PathBuf), Refused> {
+    if !holds(record, asked.wish.permission()) {
         return Err(Refused::Denied);
     }
-    let (base, at) = targets::unspelled(said, bases).ok_or(Refused::Invalid)?;
+    let (base, at) = targets::unspelled(&asked.path, bases).ok_or(Refused::Invalid)?;
     if !targets::allows(&record.linked, &at, bases) {
         return Err(Refused::Unapproved);
     }
+    Ok((base, at))
+}
+
+fn spot(record: &Installed, asked: &Asked, bases: &Bases<'_>) -> Result<Spot, Refused> {
+    let (base, at) = placed(record, asked, bases)?;
     if linked_on_the_way(&base, &at, bases) {
         return Err(Refused::Denied);
     }
@@ -221,34 +296,46 @@ fn book(words: &Words<'_>) -> Result<(PathBuf, Book), Refused> {
     Ok((folder, book))
 }
 
-fn settled(words: &Words<'_>, shown: &Shown) -> Result<(), Refused> {
+fn settled(words: &Words<'_>, change: &Change) -> Result<(), Refused> {
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let (folder, mut book) = book(words)?;
-    match (&shown.asked.wish, &shown.wanted) {
-        (Wish::Write { doc }, Some(bytes)) => book.note(&shown.at, bytes, doc),
-        _ => book.drop(&shown.at),
-    }
+    noted(&mut book, change);
     book.save(&folder).map_err(|_| Refused::Failed)
 }
 
-fn put(words: &Words<'_>, shown: &Shown, spot: &Spot) -> Result<(), Refused> {
+// A copy put back leaves the book as it was: the file then stands as one changed outside, which it is.
+fn noted(book: &mut Book, change: &Change) {
+    let at = &change.spot.at;
+    let doc = change.doc.as_deref().unwrap_or_default();
+    match (&change.asked.wish, &change.will, &change.disk) {
+        (Wish::Write { .. }, Some(bytes), _) | (Wish::Take, _, Some(bytes)) => {
+            book.note(at, bytes, doc);
+        }
+        (Wish::Restore { .. }, _, _) => {}
+        _ => book.drop(at),
+    }
+}
+
+fn put(words: &Words<'_>, change: &Change) -> Result<(), Refused> {
     let (folder, mut book) = book(words)?;
-    if files::escapes(&spot.root, &spot.at) {
+    let Spot { root, at } = &change.spot;
+    if files::escapes(root, at) {
         return Err(Refused::Denied);
     }
-    match (&shown.asked.wish, &shown.wanted) {
-        (Wish::Write { doc }, Some(bytes)) => {
-            files::write_over(&folder, &spot.at, bytes, Some(&shown.seen)).map_err(refused)?;
-            book.note(&spot.at, bytes, doc);
+    let seen = change.disk.as_deref().map(files::printed);
+    match (&change.asked.wish, &change.will) {
+        (Wish::Take, Some(body)) => {
+            let was = change.was.as_deref().unwrap_or_default();
+            words.take(change.doc.as_deref().unwrap_or_default(), was, body)?;
         }
-        _ => {
-            let now = files::on_disk(&spot.at).map_err(refused)?;
-            if now.as_deref().map(files::printed) != shown.seen {
-                return Err(Refused::Changed);
-            }
-            files::remove(&folder, &mut book, &spot.root, &spot.at).map_err(refused)?;
+        (_, Some(bytes)) => {
+            files::write_over(&folder, at, bytes, Some(&seen)).map_err(refused)?;
+        }
+        (_, None) => {
+            files::remove(&folder, &mut book, root, at).map_err(refused)?;
         }
     }
+    noted(&mut book, change);
     // The file is as the person said already: a book left behind only makes the next look settle it.
     if book.save(&folder).is_err() {
         tisty_core::witness::warn(
