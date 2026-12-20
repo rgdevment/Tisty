@@ -54,6 +54,14 @@ fn book_of(files: &[(&Path, Led)]) -> Book {
     }
 }
 
+fn asked<'a>(approved: &'a [String], said: Option<&'a str>) -> Asked<'a> {
+    Asked {
+        approved,
+        said,
+        want: &|_, _| None,
+    }
+}
+
 fn told_with(
     home: &Path,
     folder: &Path,
@@ -62,7 +70,7 @@ fn told_with(
     said: Option<&str>,
 ) -> Result<Vec<Status>, Refused> {
     bases(home, |bases| {
-        status(folder, book, approved, said, bases, &|| false)
+        status(folder, book, &asked(approved, said), bases, &|| false)
     })
 }
 
@@ -420,13 +428,19 @@ fn a_stop_gives_up_between_files() {
     let a = put(home.path(), ".claude/skills/a.md", b"a");
     let b = put(home.path(), ".claude/skills/b.md", b"b");
     let book = book_of(&[(&a, led(b"a", "doc-a")), (&b, led(b"b", "doc-b"))]);
-    let asked = Cell::new(0);
+    let times = Cell::new(0);
 
     let told = bases(home.path(), |bases| {
-        status(folder.path(), &book, &approved(), None, bases, &|| {
-            asked.set(asked.get() + 1);
-            asked.get() > 1
-        })
+        status(
+            folder.path(),
+            &book,
+            &asked(&approved(), None),
+            bases,
+            &|| {
+                times.set(times.get() + 1);
+                times.get() > 1
+            },
+        )
     })
     .unwrap();
 
@@ -442,7 +456,13 @@ fn a_stop_from_the_start_tells_nothing() {
     let book = book_of(&[(&at, led(b"a", "doc-a"))]);
 
     let told = bases(home.path(), |bases| {
-        status(folder.path(), &book, &approved(), None, bases, &|| true)
+        status(
+            folder.path(),
+            &book,
+            &asked(&approved(), None),
+            bases,
+            &|| true,
+        )
     });
 
     assert_eq!(told, Ok(Vec::new()));
@@ -510,4 +530,33 @@ fn a_home_spelled_in_another_case_since_is_not_a_link() {
 
     assert_eq!(all.len(), 1);
     assert_eq!(all[0].said, Said::Synced);
+}
+
+#[test]
+fn a_plugin_disowned_loses_its_book_and_leaves_the_copies() {
+    let private = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let mine = folder(private.path(), "disowned");
+    let other = folder(private.path(), "other");
+    let at = put(home.path(), ".claude/skills/a.md", b"now");
+    linked::keep(&mine, &at, b"before").unwrap();
+    for one in [&mine, &other] {
+        book_of(&[(&at, led(b"now", "doc-1"))]).save(one).unwrap();
+    }
+
+    disown(private.path(), "disowned");
+
+    assert!(!mine.join(BOOK).exists());
+    assert!(!Book::open(&mine, HERE).wrote(&at));
+    assert_eq!(linked::kept(&mine, &at).len(), 1);
+    assert!(Book::open(&other, HERE).wrote(&at));
+}
+
+#[test]
+fn disowning_a_plugin_that_wrote_nothing_is_harmless() {
+    let private = tempfile::tempdir().unwrap();
+
+    disown(private.path(), "never-wrote");
+
+    assert!(!private.path().exists() || !private.path().join("addon-linked").exists());
 }

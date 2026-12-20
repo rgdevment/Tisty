@@ -1253,12 +1253,23 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   file as `{home}/…`, never your user's folder, and Tisty refuses a file
   that goes through a link, is larger than a document or holds a secret. With
   `linked.status` it learns only where the files it wrote stand: still as
-  written, changed, gone, behind a link or unreadable, and which copies Tisty
+  written, changed, behind its document, gone, behind a link or unreadable, and
+  which copies Tisty
   kept of each, by number, size and date. It never learns their words nor
   whether a file it did not write exists. What a plugin wrote is noted in
   `private/addon-linked/` on this computer, never synced. An update keeps only
-  the names its new manifest still gives, and nothing writes those files
-  through a plugin yet.
+  the names its new manifest still gives.
+- **Writing files outside Tisty.** With `linked.write`, a plugin may propose
+  that one of those files take the words of a document it already reads, or
+  that a file it wrote be deleted. It never hands Tisty the bytes: Tisty works
+  them out, and a dialog of its own shows where the file is and what would
+  change, line by line, with hidden characters spelled out. Nothing is written
+  until you say yes there, no permission or seal skips it, and the plugin
+  learns only how it ended. If the file or the document moves while you look,
+  nothing is touched. Tisty keeps a copy of what it replaces in
+  `private/addon-linked/`, at most twenty of each file, and refuses a document
+  with a secret inside. Taking the plugin away leaves the files and their
+  copies.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for

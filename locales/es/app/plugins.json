@@ -121,5 +121,18 @@
   "pluginTargetsHere": "Vale solo en este equipo. Las credenciales y los archivos que deciden qué se ejecuta quedan siempre fuera.",
   "pluginTargetsNo": "Ahora no",
   "pluginTargetsAll": "Marcar todo ({{name}})",
-  "pluginTargetsYes": "Permitir lo marcado ({{name}})"
+  "pluginTargetsYes": "Permitir lo marcado ({{name}})",
+  "pluginWriteMakesTitle": "{{name}} quiere crear un archivo fuera de Tisty",
+  "pluginWriteChangesTitle": "{{name}} quiere cambiar un archivo fuera de Tisty",
+  "pluginWriteRemovesTitle": "{{name}} quiere eliminar un archivo fuera de Tisty",
+  "pluginWriteFrom": "Con el texto de «{{name}}».",
+  "pluginWriteNow": "Lo que hay",
+  "pluginWriteAfter": "Lo que quedaría",
+  "pluginWriteEndings": "Solo cambian los finales de línea.",
+  "pluginWriteKept": "Si ya hay un archivo, Tisty guarda una copia antes.",
+  "pluginWriteNo": "No cambiar nada",
+  "pluginWriteYes": "Escribir el archivo",
+  "pluginWriteYesRemoves": "Eliminar el archivo",
+  "pluginNoChanged": "El archivo o el documento cambió mientras lo mirabas, así que no se tocó nada. El complemento puede pedirlo de nuevo.",
+  "pluginNoNotWritten": "Tisty no pudo escribir el archivo."
 }

@@ -11,6 +11,8 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "unapproved",
   "missing",
   "too-big",
+  "unfit",
+  "changed",
 ];
 const STOPPED_IN_RUST = "cancelled";
 

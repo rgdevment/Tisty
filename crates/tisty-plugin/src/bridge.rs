@@ -18,6 +18,7 @@ pub enum Method {
     LinkedRead,
     LinkedStatus,
     LinkedAsk,
+    LinkedPropose,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -36,6 +37,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
     ("linked.ask", Method::LinkedAsk),
+    ("linked.propose", Method::LinkedPropose),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -86,6 +88,7 @@ impl Method {
             Self::LinkedList | Self::LinkedRead => "linked.read",
             // The least of them: any linked permission opens it, as `holds_linked` judges.
             Self::LinkedStatus | Self::LinkedAsk => "linked.status",
+            Self::LinkedPropose => "linked.write",
         }
     }
 }

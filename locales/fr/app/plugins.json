@@ -121,5 +121,18 @@
   "pluginTargetsHere": "Cela vaut sur cet ordinateur seulement. Les identifiants et les fichiers qui décident de ce qui s'exécute restent toujours en dehors.",
   "pluginTargetsNo": "Pas maintenant",
   "pluginTargetsAll": "Tout cocher ({{name}})",
-  "pluginTargetsYes": "Autoriser ce qui est coché ({{name}})"
+  "pluginTargetsYes": "Autoriser ce qui est coché ({{name}})",
+  "pluginWriteMakesTitle": "{{name}} veut créer un fichier hors de Tisty",
+  "pluginWriteChangesTitle": "{{name}} veut modifier un fichier hors de Tisty",
+  "pluginWriteRemovesTitle": "{{name}} veut supprimer un fichier hors de Tisty",
+  "pluginWriteFrom": "Avec le texte de « {{name}} ».",
+  "pluginWriteNow": "Ce qui est là",
+  "pluginWriteAfter": "Ce qui resterait",
+  "pluginWriteEndings": "Seules les fins de ligne changent.",
+  "pluginWriteKept": "S'il y a déjà un fichier, Tisty en garde d'abord une copie.",
+  "pluginWriteNo": "Ne rien changer",
+  "pluginWriteYes": "Écrire le fichier",
+  "pluginWriteYesRemoves": "Supprimer le fichier",
+  "pluginNoChanged": "Le fichier ou le document a changé pendant que vous regardiez, donc rien n'a été touché. L'extension peut le redemander.",
+  "pluginNoNotWritten": "Tisty n'a pas pu écrire le fichier."
 }

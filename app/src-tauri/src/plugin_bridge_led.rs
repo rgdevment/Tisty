@@ -31,6 +31,8 @@ pub struct Book {
 pub enum Said {
     Unwritten,
     Synced,
+    Pending,
+    Both,
     Outside { mine: bool, gone: bool },
     Linked,
     Unreadable { why: &'static str },
@@ -57,6 +59,11 @@ pub fn folder(private: &Path, plugin: &str) -> PathBuf {
     private.join(FOLDER).join(plugin)
 }
 
+/// A plugin taken away leaves its files and the copies of what they replaced, but is no longer their author.
+pub fn disown(private: &Path, plugin: &str) {
+    let _ = std::fs::remove_file(folder(private, plugin).join(BOOK));
+}
+
 impl Book {
     // The configuration may be copied to another computer, where nothing in this book was written.
     pub fn open(folder: &Path, here: &str) -> Self {
@@ -77,31 +84,81 @@ impl Book {
             .find(|(one, _)| linked::same_file(one, at))
             .map(|(one, led)| (one.as_path(), led))
     }
+
+    pub fn wrote(&self, at: &Path) -> bool {
+        self.led(at).is_some()
+    }
+
+    pub fn doc(&self, at: &Path) -> Option<&str> {
+        self.led(at).map(|(_, led)| led.doc.as_str())
+    }
+
+    pub fn note(&mut self, at: &Path, bytes: &[u8], doc: &str) {
+        self.drop(at);
+        let led = Led {
+            print: linked::printed(bytes),
+            doc: doc.to_owned(),
+        };
+        self.files.insert(at.to_path_buf(), led);
+    }
+
+    pub fn drop(&mut self, at: &Path) {
+        self.files.retain(|one, _| !linked::same_file(one, at));
+    }
+
+    pub fn save(&self, folder: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(folder)?;
+        let _ = tisty_core::paths::ours_alone(folder);
+        let bytes = serde_json::to_vec_pretty(self)?;
+        tisty_core::store::write_atomic(&folder.join(BOOK), &bytes)
+            .map_err(|why| std::io::Error::other(why.to_string()))
+    }
+}
+
+impl linked::Book for Book {
+    fn written(&self, at: &Path) -> Option<&str> {
+        self.led(at).map(|(_, led)| led.print.as_str())
+    }
+
+    fn settle(&mut self, at: &Path, bytes: &[u8]) {
+        let doc = self.doc(at).unwrap_or_default().to_owned();
+        self.note(at, bytes, &doc);
+    }
+
+    fn forget(&mut self, at: &Path) {
+        self.drop(at);
+    }
+}
+
+pub struct Asked<'a> {
+    pub approved: &'a [String],
+    pub said: Option<&'a str>,
+    /// What its document would be written as there now, when that can be told.
+    pub want: &'a dyn Fn(&str, &Path) -> Option<Vec<u8>>,
 }
 
 /// Where the files a plugin wrote stand, or the one it names: never a word, a size or a print of what the disk holds.
 pub fn status(
     folder: &Path,
     book: &Book,
-    approved: &[String],
-    said: Option<&str>,
+    asked: &Asked<'_>,
     bases: &Bases<'_>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Vec<Status>, Refused> {
-    let asked = match said {
+    let files = match asked.said {
         Some(said) => {
             let (_, at) = targets::unspelled(said, bases).ok_or(Refused::Invalid)?;
-            if !targets::allows(approved, &at, bases) {
+            if !targets::allows(asked.approved, &at, bases) {
                 return Err(Refused::Unapproved);
             }
             vec![at]
         }
         None => book.files.keys().cloned().collect(),
     };
-    let mut told: Vec<Status> = asked
+    let mut told: Vec<Status> = files
         .iter()
         .take_while(|_| !stopped())
-        .filter_map(|at| one(folder, book, approved, at, bases))
+        .filter_map(|at| one(folder, book, asked, at, bases))
         .collect();
     told.sort_by(|one, other| one.path.cmp(&other.path));
     Ok(told)
@@ -111,11 +168,11 @@ pub fn status(
 fn one(
     folder: &Path,
     book: &Book,
-    approved: &[String],
+    asked: &Asked<'_>,
     at: &Path,
     bases: &Bases<'_>,
 ) -> Option<Status> {
-    let path = targets::spelled(approved, at, bases)?;
+    let path = targets::spelled(asked.approved, at, bases)?;
     let led = book.led(at);
     let kept = match led {
         Some((written, _)) => linked::kept(folder, written)
@@ -125,7 +182,9 @@ fn one(
         None => Vec::new(),
     };
     Some(Status {
-        said: led.map_or(Said::Unwritten, |(_, led)| weighed(led, &path, bases)),
+        said: led.map_or(Said::Unwritten, |(_, led)| {
+            weighed(led, &path, asked, bases)
+        }),
         doc: led.map(|(_, led)| led.doc.clone()),
         path,
         kept,
@@ -133,7 +192,7 @@ fn one(
 }
 
 // Read from the base as it is spelled today: one spelled with another case in the book is no link.
-fn weighed(led: &Led, path: &str, bases: &Bases<'_>) -> Said {
+fn weighed(led: &Led, path: &str, asked: &Asked<'_>, bases: &Bases<'_>) -> Said {
     let Some((root, at)) = targets::unspelled(path, bases) else {
         return Said::Unreadable { why: "unreadable" };
     };
@@ -145,13 +204,18 @@ fn weighed(led: &Led, path: &str, bases: &Bases<'_>) -> Said {
         Err(Fault::TooBig) => return Said::Unreadable { why: "too-big" },
         Err(_) => return Said::Unreadable { why: "unreadable" },
     };
-    match linked::weigh(Some(&led.print), &led.print, now) {
-        Stand::UpToDate | Stand::Agreed | Stand::Write => Said::Synced,
+    let here = (asked.want)(&led.doc, &at)
+        .map_or_else(|| led.print.clone(), |wanted| linked::printed(&wanted));
+    match linked::weigh(Some(&led.print), &here, now) {
+        Stand::UpToDate => Said::Synced,
+        Stand::Write => Said::Pending,
+        // Told as a file that moved on both sides: that both now say the same is for the person to see, not the plugin.
+        Stand::Agreed | Stand::Both { .. } => Said::Both,
         Stand::Gone => Said::Outside {
             mine: false,
             gone: true,
         },
-        Stand::Outside { .. } | Stand::Both { .. } => Said::Outside {
+        Stand::Outside { .. } => Said::Outside {
             mine: true,
             gone: false,
         },

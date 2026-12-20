@@ -167,7 +167,10 @@ report will never be dismissed for being inconvenient.
   opened yet. Of the files outside Tisty a manifest names behind `linked`, a
   plugin reads only those you approved on this computer, judged again in Rust
   when read, never through a link, never past a document's size and never
-  with a secret inside; nothing writes them yet. No name may cover a whole
+  with a secret inside. It writes none by itself: it names a document, Rust
+  works out the bytes, and only your yes in Tisty's own dialog, over the change
+  you were shown, writes them, judged again at that moment. No name may cover a
+  whole
   home or an app's whole folder, nor a file that says what runs, a
   credential, a private key or a folder like `.ssh`. Each read is weighed in
   Rust against what Tisty loaded, never against what the call claims, and only

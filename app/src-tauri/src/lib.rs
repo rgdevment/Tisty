@@ -37,8 +37,6 @@ mod plugged;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
 #[cfg(tisty_flag = "plugins")]
-mod plugin_bridge_platform;
-#[cfg(tisty_flag = "plugins")]
 mod plugin_bundled;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
@@ -977,6 +975,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::plugins::plugin_grant,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_linked_approve,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::plugin_linked_yes,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]

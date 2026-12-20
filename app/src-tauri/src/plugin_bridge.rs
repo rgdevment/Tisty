@@ -22,6 +22,16 @@ mod asked;
 mod led;
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
+#[path = "plugin_bridge_platform.rs"]
+mod platform;
+#[path = "plugin_bridge_proposed.rs"]
+pub mod proposed;
+#[path = "plugin_bridge_words.rs"]
+mod words;
+
+pub use led::disown;
+
+use words::Words;
 
 const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
@@ -96,6 +106,8 @@ pub enum Refused {
     Unapproved,
     Missing,
     TooBig,
+    Unfit,
+    Changed,
     Full,
     Failed,
 }
@@ -111,6 +123,8 @@ impl Refused {
             Self::Unapproved => "unapproved",
             Self::Missing => "missing",
             Self::TooBig => "too-big",
+            Self::Unfit => "unfit",
+            Self::Changed => "changed",
             Self::Full => "full",
             Self::Failed => "failed",
         }
@@ -398,6 +412,7 @@ pub enum Planned {
     LinkedRead(Vec<String>, String),
     LinkedStatus(String, Vec<String>, Option<String>),
     LinkedAsk(Box<Installed>, Option<Vec<String>>),
+    LinkedPropose(proposed::Asked),
 }
 
 #[cfg(test)]
@@ -520,7 +535,7 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList | Method::LinkedRead | Method::LinkedStatus
+        Method::LinkedList | Method::LinkedRead | Method::LinkedStatus | Method::LinkedPropose
             if !holds(record, method.permission()) =>
         {
             Err(Refused::Denied)
@@ -538,6 +553,7 @@ fn planned(
                 path,
             ))
         }
+        Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
         Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
@@ -556,18 +572,19 @@ fn planned(
 
 #[cfg(test)]
 pub fn finish(planned: Planned, paths: &Paths) -> Result<Value, Refused> {
-    finished(planned, &paths.docs(), Some(paths), &|| false)
+    finished(planned, &paths.docs(), Some(paths), None, &|| false)
 }
 
 pub fn finish_until(
     planned: Planned,
     paths: &Paths,
+    words: Option<&Words<'_>>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
     if stopped() {
         return Err(Refused::Cancelled);
     }
-    let value = finished(planned, &paths.docs(), Some(paths), stopped)?;
+    let value = finished(planned, &paths.docs(), Some(paths), words, stopped)?;
     if stopped() {
         return Err(Refused::Cancelled);
     }
@@ -593,6 +610,7 @@ fn finished(
     planned: Planned,
     docs: &Path,
     brain: Option<&Paths>,
+    words: Option<&Words<'_>>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
     match planned {
@@ -618,7 +636,7 @@ fn finished(
             let paths = brain.ok_or(Refused::Failed)?;
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
-        Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
+        Planned::Distros => json(&platform::distros()),
         Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
             linked::listed(&approved, bases, stopped)
         })),
@@ -634,13 +652,23 @@ fn finished(
                 asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)
             })?)
         }
+        // The window alone gets this too: the plugin learns how it ended, never what the file held.
+        Planned::LinkedPropose(asked) => {
+            json(&proposed::look(words.ok_or(Refused::Failed)?, asked)?)
+        }
         Planned::LinkedStatus(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);
             let here = tisty_core::machine::here().unwrap_or_default();
             let book = led::Book::open(&folder, &here);
+            let want = |doc: &str, at: &Path| words?.wanted(doc, at).ok();
+            let asked = led::Asked {
+                approved: &approved,
+                said: path.as_deref(),
+                want: &want,
+            };
             json(&linked::with_bases_here(|bases| {
-                led::status(&folder, &book, &approved, path.as_deref(), bases, stopped)
+                led::status(&folder, &book, &asked, bases, stopped)
             })?)
         }
     }
@@ -654,7 +682,13 @@ pub fn answer(
     method: Method,
     args: &Value,
 ) -> Result<Value, Refused> {
-    finished(plan(state, record, method, args)?, docs, None, &|| false)
+    finished(
+        plan(state, record, method, args)?,
+        docs,
+        None,
+        None,
+        &|| false,
+    )
 }
 
 #[cfg(test)]
@@ -692,7 +726,7 @@ pub fn call_until(
     };
     let planned = plan_until(&state, record, method, args, stopped);
     drop(state);
-    finish_until(planned?, &paths, stopped)
+    finish_until(planned?, &paths, Some(&Words::of(session, record)), stopped)
 }
 
 #[tauri::command]
@@ -723,6 +757,31 @@ pub async fn plugin_call(
 #[tauri::command]
 pub fn plugin_cancel(calls: tauri::State<'_, Calls>, id: String, call: String) {
     calls.cancel(&id, &call);
+}
+
+/// The person said yes to the proposal that ticket showed them.
+#[tauri::command]
+pub async fn plugin_linked_yes(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<()> {
+    use tauri::Manager;
+    let record = approved
+        .record(&id)
+        .ok_or_else(|| crate::Refusal::of("gone"))?;
+    crate::elsewhere(move || {
+        let session = app.state::<Mutex<Session>>();
+        proposed::write(&Words::of(&session, &record), &ticket)
+    })
+    .await?
+    .map_err(|why| {
+        crate::Refusal::of(match why {
+            Refused::Changed | Refused::Missing => "changed",
+            _ => "notWritten",
+        })
+    })
 }
 
 #[cfg(test)]

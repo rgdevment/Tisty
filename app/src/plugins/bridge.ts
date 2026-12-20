@@ -16,7 +16,9 @@ export type Refusal =
   | "stopped"
   | "unapproved"
   | "missing"
-  | "too-big";
+  | "too-big"
+  | "unfit"
+  | "changed";
 
 // What a plugin fails at, as Rust's health counts it: never what Tisty refused it.
 export type Fault = "silent" | "unreadable" | "flooded" | "navigated";

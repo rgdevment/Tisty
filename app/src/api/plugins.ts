@@ -25,6 +25,10 @@ export const pluginCancel = (id: string, call: string): Promise<void> =>
 export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Promise<void> =>
   invoke("plugin_linked_approve", { id, patterns });
 
+// The yes to the proposal that ticket showed: Rust judges it all again and writes nothing else.
+export const pluginLinkedYes = (id: string, ticket: string): Promise<void> =>
+  invoke("plugin_linked_yes", { id, ticket });
+
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);

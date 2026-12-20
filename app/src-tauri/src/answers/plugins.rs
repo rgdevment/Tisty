@@ -619,11 +619,14 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
 
 #[tauri::command]
 pub fn plugin_remove(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
-    let cache = held(&session).paths.cache().to_path_buf();
-    let record = record_of(&cache, &id)?;
+    let paths = held(&session).paths.clone();
+    let cache = paths.cache();
+    let record = record_of(cache, &id)?;
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
-    std::fs::remove_file(records_at(&cache).join(format!("{}.json", record.id)))
-        .map_err(|_| Refusal::of("unwritable"))
+    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
+        .map_err(|_| Refusal::of("unwritable"))?;
+    crate::plugin_bridge::disown(&paths.private(), &record.id);
+    Ok(())
 }
 
 #[tauri::command]

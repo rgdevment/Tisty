@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { Line } from "tisty-api";
 import { BridgeRefusal } from "./bridge";
 
 // One file or folder outside Tisty a plugin asks for: the name its manifest gives it, and where that is on this computer.
@@ -14,7 +15,18 @@ export interface TargetsAsked {
   readonly targets: readonly Target[];
 }
 
-export type Asked = TargetsAsked;
+// A file as it stands and as it would be left, for the person to see before it changes.
+export interface WriteAsked {
+  readonly kind: "write";
+  readonly plugin: string;
+  readonly does: "makes" | "changes" | "removes";
+  readonly at: string;
+  readonly title: string | null;
+  readonly lines: readonly Line[];
+  readonly onlyEndings: boolean;
+}
+
+export type Asked = TargetsAsked | WriteAsked;
 
 // What the person left marked; null when they said no or the plugin went away first.
 export type Answer = readonly string[] | null;
@@ -81,6 +93,19 @@ export function askPerson(
     signal?.addEventListener("abort", gone, { once: true });
     put(mine);
   });
+}
+
+// One question of a plugin at a time, whichever of its frames asks, until what the person said is done.
+const busy = new Set<string>();
+
+export async function oneAtATime<T>(plugin: string, run: () => Promise<T>): Promise<T> {
+  if (busy.has(plugin)) throw new BridgeRefusal("busy");
+  busy.add(plugin);
+  try {
+    return await run();
+  } finally {
+    busy.delete(plugin);
+  }
 }
 
 const now = () => question;
