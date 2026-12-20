@@ -152,5 +152,10 @@
   "pluginPausedTitle": "Lo que ahora pide {{name}}",
   "pluginPausedStays": "Sigue cerrado hasta que lo permitas. Tus datos y lo que ya elegiste quedan como están.",
   "pluginPausedAllow": "Permitir y actualizar",
-  "pluginPausedDone": "{{name}} está al día y volvió a abrirse."
+  "pluginPausedDone": "{{name}} está al día y volvió a abrirse.",
+  "pluginApproved": "Archivos fuera de Tisty que le permitiste",
+  "pluginApprovedTake": "Retirar",
+  "pluginApprovedTaken": "{{name}} ya no tiene ese permiso.",
+  "pluginApprovedInside": "Retirar solo este no cambia nada: está dentro de {{name}}, que también permitiste.",
+  "pluginApprovedNowhere": "Ese lugar ya no existe en este equipo."
 }

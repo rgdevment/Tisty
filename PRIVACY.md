@@ -1260,7 +1260,9 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   computer, the first time it needs them and never at install. Tisty asks in a
   dialog of its own that shows where each one is here; the plugin learns only
   which names you allowed, never the place, and a no stands until Tisty opens
-  again. It sees each
+  again. Settings › Plugins lists the names you allowed each plugin and takes
+  any of them back, from its next call on; a file inside a folder you also
+  allowed stays within reach until you take the folder back. It sees each
   file as `{home}/…`, never your user's folder, and Tisty refuses a file
   that goes through a link, is larger than a document or holds a secret. With
   `linked.status` it learns only where the files it wrote stand: still as
