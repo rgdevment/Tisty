@@ -49,3 +49,32 @@ fn a_note_an_agent_leaves_on_a_document_is_not_counted_as_something_it_wrote() {
         "{all:?}"
     );
 }
+
+#[test]
+fn what_a_plugin_wrote_through_the_agent_is_not_counted_as_a_client() {
+    let mut by_a_plugin = by_the_agent(
+        2,
+        Op::TaskAdd {
+            id: ulid::Ulid::generate(),
+            d: tisty_core::event::TaskAdd::new("from the board", "a1"),
+        },
+    );
+    by_a_plugin.via = Some(tisty_core::api::mcp::agent::through_plugin("kanban-board"));
+    let events = [
+        by_the_agent(
+            1,
+            Op::TaskAdd {
+                id: ulid::Ulid::generate(),
+                d: tisty_core::event::TaskAdd::new("ordenar la bodega", "a0"),
+            },
+        ),
+        by_a_plugin,
+    ];
+    let assistants = [DeviceId("dev_agent".into())].into();
+
+    let all = hands(&events, &assistants, &[]);
+
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(all[0].via.as_deref(), Some("claude-code"));
+    assert_eq!(all[0].wrote, 1, "{all:?}");
+}

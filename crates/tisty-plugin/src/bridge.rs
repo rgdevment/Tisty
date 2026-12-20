@@ -14,6 +14,10 @@ pub enum Method {
     StoreDelete,
     StoreKeys,
     WslList,
+    TasksCreate,
+    TasksUpdate,
+    TasksSteps,
+    TasksNote,
     LinkedList,
     LinkedRead,
     LinkedStatus,
@@ -32,6 +36,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.delete", Method::StoreDelete),
     ("store.keys", Method::StoreKeys),
     ("platform.wsl.list", Method::WslList),
+    ("tasks.create", Method::TasksCreate),
+    ("tasks.update", Method::TasksUpdate),
+    ("tasks.steps", Method::TasksSteps),
+    ("tasks.note", Method::TasksNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
@@ -55,7 +63,6 @@ pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.block
 pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide"];
 
 pub const NOT_YET: &[&str] = &[
-    "tasks.write",
     "docs.write",
     "settings.own",
     "sync.status",
@@ -83,6 +90,9 @@ impl Method {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+                "tasks.write"
+            }
             Self::LinkedList | Self::LinkedRead => "linked.read",
             // The least of them: any linked permission opens it, as `holds_linked` judges.
             Self::LinkedStatus | Self::LinkedAsk => "linked.status",
