@@ -112,6 +112,11 @@ impl Launches {
         self.restored.clear();
     }
 
+    /// Left on purpose before it finished opening: the next start counts nothing against it.
+    pub fn left(&mut self) {
+        self.open = None;
+    }
+
     pub fn without(&self) -> &[String] {
         &self.without
     }

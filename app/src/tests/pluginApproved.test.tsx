@@ -61,7 +61,7 @@ const row = (): Row => ({
   off: [],
 });
 
-const listing = (): Listed => ({ community: true, plugins: [row()] });
+const listing = (): Listed => ({ community: true, safe: null, plugins: [row()] });
 
 const called = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 

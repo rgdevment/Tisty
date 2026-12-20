@@ -68,7 +68,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   ...over,
 });
 
-const listing = (plugins: Row[], community = true): Listed => ({ community, plugins });
+const listing = (plugins: Row[], community = true): Listed => ({ community, safe: null, plugins });
 
 const called = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 
@@ -194,6 +194,42 @@ describe("Settings > Plugins", () => {
       expect(plugin(id).queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
       expect(plugin(id).queryByText(t("pluginStopped"))).toBeNull();
     }
+  });
+
+  it("says why community plugins were left out, names the suspect and loads them again", async () => {
+    const listed = listing([row({ standing: "safe", failed: true })]);
+    const { tell } = await mount({ ...listed, safe: { suspect: "Tidy Helper" } });
+
+    expect(screen.getByText(t("pluginsSafe"))).toBeTruthy();
+    expect(screen.getByText(fill("pluginsSafeSuspect", "Tidy Helper"))).toBeTruthy();
+    expect(plugin("acme.tidy").getByText(t("pluginStandingSafe"))).toBeTruthy();
+    expect(plugin("acme.tidy").queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsResume") }));
+
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({ card: "plugins", text: t("pluginsResumed") }),
+    );
+    expect(called("plugins_resume")).toHaveLength(1);
+    expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0);
+  });
+
+  it("shows no notice after a start that opened", async () => {
+    await mount(listing([row()]));
+
+    expect(screen.queryByText(t("pluginsSafe"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("pluginsResume") })).toBeNull();
+  });
+
+  it("offers back an official that a failed start left out", async () => {
+    await mount(
+      listing([row({ id: "cerebro", official: true, provenance: "reviewed", failed: true })]),
+    );
+
+    await userEvent.click(plugin("cerebro").getByRole("button", { name: t("pluginTurnOn") }));
+
+    await waitFor(() => expect(called("plugins_resume")).toHaveLength(1));
+    expect(called("plugin_turn_on")).toEqual([]);
   });
 
   it("says a stopped plugin is stopped because community plugins are off", async () => {

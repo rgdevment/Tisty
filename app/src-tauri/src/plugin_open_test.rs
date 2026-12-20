@@ -511,12 +511,12 @@ fn with_community_off_only_the_official_plugins_are_let_open() {
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     let all = listed(tmp.path());
     assert_eq!(all.len(), 3);
-    let off: Vec<String> = let_open(listed(tmp.path()), false, &[])
+    let off: Vec<String> = let_open(listed(tmp.path()), false, &Spared::default(), &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
     assert_eq!(off, vec!["agentes".to_owned()]);
-    let on: Vec<String> = let_open(all, true, &[])
+    let on: Vec<String> = let_open(all, true, &Spared::default(), &[])
         .into_iter()
         .map(|(record, _)| record.id)
         .collect();
@@ -562,7 +562,37 @@ fn a_paused_official_is_left_out_and_the_rest_open() {
     install_as(tmp.path(), "cerebro", Provenance::Reviewed);
     install(tmp.path(), "kanban-board");
 
-    let kept = let_open(listed(tmp.path()), true, &["cerebro"]);
+    let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["cerebro"]);
+
+    assert_eq!(ids_of(kept), ["kanban-board"]);
+}
+
+#[test]
+fn after_a_safe_start_only_officials_open_though_community_is_on() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "cerebro", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+    let spared = Spared {
+        safe: true,
+        without: Vec::new(),
+    };
+
+    let kept = let_open(listed(tmp.path()), true, &spared, &[]);
+
+    assert_eq!(ids_of(kept), ["cerebro"]);
+}
+
+#[test]
+fn an_official_left_out_stays_out_and_the_rest_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_as(tmp.path(), "cerebro", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+    let spared = Spared {
+        safe: false,
+        without: vec!["cerebro".to_owned()],
+    };
+
+    let kept = let_open(listed(tmp.path()), true, &spared, &[]);
 
     assert_eq!(ids_of(kept), ["kanban-board"]);
 }

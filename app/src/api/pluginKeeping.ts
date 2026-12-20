@@ -62,7 +62,7 @@ export interface Refused {
 
 export type Looked = Card | Refused;
 
-export type Standing = "ready" | "off" | "disabled";
+export type Standing = "ready" | "off" | "safe" | "disabled";
 
 export interface Row {
   id: string;
@@ -80,6 +80,8 @@ export interface Row {
 
 export interface Listed {
   community: boolean;
+  // Two starts in a row failed and community plugins wait, with the name of the one then loading when it is known.
+  safe: { suspect: string | null } | null;
   plugins: Row[];
 }
 

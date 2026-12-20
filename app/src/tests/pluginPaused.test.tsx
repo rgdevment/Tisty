@@ -71,7 +71,7 @@ const update = (asks: Asked[]): PausedUpdate => ({
 const called = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 
 const mount = async (rows: Row[], asks: Asked[]) => {
-  const listed: Listed = { community: true, plugins: rows };
+  const listed: Listed = { community: true, safe: null, plugins: rows };
   ipc.listed = listed;
   ipc.paused = [update(asks)];
   render(<Plugins tell={vi.fn()} fail={vi.fn()} />);

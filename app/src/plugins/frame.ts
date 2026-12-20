@@ -13,6 +13,8 @@ const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 export interface PluginFrame {
   readonly frame: HTMLIFrameElement;
   readonly bridge: Bridge;
+  // Whether its page finished loading.
+  readonly loaded: boolean;
   stop(): void;
 }
 
@@ -83,6 +85,13 @@ export function mountPlugin(
 
   frame.src = address;
   into.append(frame);
-  mounted = { frame, bridge, stop: () => bridge.stop() };
+  mounted = {
+    frame,
+    bridge,
+    get loaded() {
+      return loads > 0;
+    },
+    stop: () => bridge.stop(),
+  };
   return mounted;
 }

@@ -9,7 +9,6 @@ use tisty_plugin::manifest::{Permission, Reach};
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::{Class, Narrowing, rule_of};
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS};
-use tisty_plugin::safe::{LAUNCHES, Launches};
 use tisty_plugin::trust::{Provenance, Roots};
 use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
@@ -121,10 +120,17 @@ pub struct Row {
     off: Vec<Asked>,
 }
 
+/// Two starts in a row failed, so community plugins wait; the one being loaded then goes by its name.
+#[derive(Serialize)]
+pub struct SafeStart {
+    suspect: Option<String>,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Listed {
     community: bool,
+    safe: Option<SafeStart>,
     plugins: Vec<Row>,
 }
 
@@ -341,6 +347,14 @@ fn installed(cache: &Path) -> Vec<Installed> {
 
 pub(crate) fn community_on(session: &Session) -> bool {
     session.config.plugins_community.unwrap_or(false)
+}
+
+/// Whether this start opens a plugin Tisty did not make: only then can one be the reason it fails.
+pub(crate) fn community_waits(session: &Session) -> bool {
+    community_on(session)
+        && installed(&session.paths.plugins())
+            .iter()
+            .any(|record| !record.is_official())
 }
 
 fn looked_at(folder: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
@@ -729,12 +743,19 @@ fn chosen_record(
     Ok(record)
 }
 
-fn standing(record: &Installed, community: bool) -> (&'static str, Option<&'static str>) {
+fn standing(
+    record: &Installed,
+    community: bool,
+    safe: bool,
+) -> (&'static str, Option<&'static str>) {
     if let tisty_plugin::record::Standing::Disabled(why) = record.standing(SERVED) {
         return ("disabled", Some(code(&why).0));
     }
     if !record.is_official() && !community {
         return ("off", Some("communityOff"));
+    }
+    if safe && !record.is_official() {
+        return ("safe", Some("safeStart"));
     }
     ("ready", None)
 }
@@ -743,14 +764,13 @@ fn standing(record: &Installed, community: bool) -> (&'static str, Option<&'stat
 pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Listed> {
     let now = held(&session);
     let community = community_on(&now);
-    let launches = std::fs::read(now.paths.plugins().join(LAUNCHES))
-        .map(|bytes| Launches::read(&bytes))
-        .unwrap_or_default();
+    let launches = crate::plugin_launch::read(&now.paths.plugins());
+    let safe = launches.safe();
     let health = crate::plugin_health::marks(&now.paths.plugins());
     let mut plugins: Vec<Row> = installed(&now.paths.plugins())
         .iter()
         .map(|record| {
-            let (standing, why) = standing(record, community);
+            let (standing, why) = standing(record, community, safe.is_some());
             Row {
                 id: record.id.clone(),
                 name: record.name.clone(),
@@ -767,7 +787,18 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
         })
         .collect();
     plugins.sort_by(|a, b| b.official.cmp(&a.official).then(a.name.cmp(&b.name)));
-    Ok(Listed { community, plugins })
+    let safe = safe.map(|safe| SafeStart {
+        suspect: safe
+            .suspect
+            .as_ref()
+            .and_then(|id| plugins.iter().find(|row| row.id == *id))
+            .map(|row| row.name.clone()),
+    });
+    Ok(Listed {
+        community,
+        safe,
+        plugins,
+    })
 }
 
 fn record_of(cache: &Path, id: &str) -> Answer<Installed> {

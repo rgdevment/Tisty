@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,7 +27,7 @@ vi.mock("../plugins/frame", async (original) => {
         into.append(frame);
         const call = vi.fn().mockResolvedValue("done");
         const stop = vi.fn();
-        const bridge = { call, stop, stopped: false };
+        const bridge = { call, stop, stopped: false, heard: true };
         made.push({ id: plugin.id, grants: wiring.grants, stop, call, bridge });
         return { frame, bridge, stop };
       },
@@ -36,7 +36,7 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { runCommand, setOpen } from "../plugins/host";
-import PluginHost from "../plugins/PluginHost";
+import PluginHost, { inTheBack } from "../plugins/PluginHost";
 
 const plugin = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
   id: "with-commands",
@@ -49,6 +49,8 @@ const plugin = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
 const mounted = (id = "with-commands") => made.filter((one) => one.id === id);
 const mountedNow = async (list: readonly OpenPlugin[]) => {
   render(<PluginHost load={() => Promise.resolve(list)} />);
+  // They start one at a time, so the last one comes a moment after the first.
+  await waitFor(() => expect(made).toHaveLength(list.filter(inTheBack).length));
   await act(async () => {});
 };
 
@@ -154,8 +156,7 @@ describe("PluginHost frames follow the open list", () => {
     const { unmount } = render(
       <PluginHost load={() => Promise.resolve([plugin(), plugin({ id: "other" })])} />,
     );
-    await act(async () => {});
-    expect(made).toHaveLength(2);
+    await waitFor(() => expect(made).toHaveLength(2));
 
     unmount();
 

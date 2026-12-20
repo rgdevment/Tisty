@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OpenAsked, OpenPlugin } from "tisty-api";
+import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
@@ -12,6 +13,7 @@ import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
 import PluginWrote from "./PluginWrote";
+import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
 
 interface Props {
@@ -25,6 +27,9 @@ export function inTheBack(plugin: OpenPlugin): boolean {
   const { commands, views } = offered(plugin);
   return commands.length > 0 || (kindsOf(plugin.hears).size > 0 && views.length === 0);
 }
+
+// A start that could not be written down goes on all the same: what is lost is a hint for the next one.
+const noted = (work: Promise<void>): Promise<void> => work.catch(() => undefined);
 
 interface Kept {
   readonly frame: PluginFrame;
@@ -52,6 +57,8 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
 
   const frames = useRef(new Map<string, Kept>());
   const running = useRef(new Map<string, number>());
+  // While Tisty opens, the plugins whose turn came; null once it opened, when any may run.
+  const [turns, setTurns] = useState<ReadonlySet<string> | null>(() => new Set());
 
   useEffect(() => {
     const kept = frames.current;
@@ -87,12 +94,33 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
 
   useEffect(() => {
     let live = true;
+    // One at a time, each named on disk before it runs: if Tisty goes down, the next start knows with which.
+    const inTurn = async (open: readonly OpenPlugin[]) => {
+      if (!live) return;
+      setOpen(open);
+      for (const { id } of open.filter(inTheBack)) {
+        await noted(pluginLoading(id));
+        if (!live) return;
+        setTurns((was) => new Set(was).add(id));
+        await started(() => frames.current.get(id)?.frame);
+        if (!live) return;
+        await noted(pluginLoaded());
+      }
+    };
+    setTurns(new Set());
     void load()
-      .catch(() => [])
-      .then((open) => live && setOpen(open));
+      .catch((): readonly OpenPlugin[] => [])
+      .then(inTurn)
+      .finally(() => {
+        if (!live) return;
+        setTurns(null);
+        void noted(pluginsOpened());
+      });
     return () => {
       live = false;
       setOpen(null);
+      // A window taken away before it opened is not a start that failed.
+      void noted(pluginsOpened());
     };
   }, [load]);
 
@@ -106,6 +134,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
       frames.current.delete(id);
     }
     for (const plugin of wantedNow.values()) {
+      if (turns && !turns.has(plugin.id)) continue;
       const made = JSON.stringify([plugin.print, plugin.granted, plugin.hears ?? []]);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;
@@ -128,7 +157,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
       );
       frames.current.set(plugin.id, { frame, made });
     }
-  }, [plugins]);
+  }, [plugins, turns]);
 
   return (
     <>

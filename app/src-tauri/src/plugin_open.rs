@@ -15,6 +15,7 @@ use tisty_plugin::theme::{Mode, Theme};
 
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
+use crate::plugin_launch::{Launch, Spared};
 use crate::{Session, held};
 
 const HEAR: &str = "events.hear";
@@ -149,14 +150,17 @@ fn as_written(cache: &Path, kept: &Installed) -> Option<Installed> {
     )
 }
 
-// With community plugins off only Tisty's own open, whatever was installed before.
+// With community plugins off, or after two starts that failed, only Tisty's own open, whatever was installed before;
+// an official whose installer copy failed too stays out until the person asks for it.
 fn let_open(
     all: Vec<(Installed, Opened)>,
     community: bool,
+    spared: &Spared,
     paused: &[&str],
 ) -> Vec<(Installed, Opened)> {
     all.into_iter()
-        .filter(|(record, _)| community || record.is_official())
+        .filter(|(record, _)| (community && !spared.safe) || record.is_official())
+        .filter(|(record, _)| !spared.without.contains(&record.id))
         .filter(|(record, _)| !paused.contains(&record.id.as_str()))
         .collect()
 }
@@ -175,6 +179,7 @@ pub fn plugins_open(
     app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, Approved>,
+    launch: tauri::State<'_, Launch>,
 ) -> Vec<Opened> {
     use tauri::Manager;
     // Where no frame is held apart from the window, none is served, so no plugin opens.
@@ -192,7 +197,8 @@ pub fn plugins_open(
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let now = held(&session);
-    let all = let_open(all, crate::answers::plugins::community_on(&now), &paused);
+    let community = crate::answers::plugins::community_on(&now);
+    let all = let_open(all, community, &launch.spared(), &paused);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     live.keep(

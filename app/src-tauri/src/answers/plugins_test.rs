@@ -694,44 +694,50 @@ fn a_package_written_again_replaces_the_one_before() {
 fn a_record_with_an_api_this_tisty_no_longer_serves_is_disabled() {
     let kept = record(ID, "2.0.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, true), ("disabled", Some("apiOther")));
-    assert_eq!(standing(&kept, false), ("disabled", Some("apiOther")));
+    assert_eq!(standing(&kept, true, false), ("disabled", Some("apiOther")));
+    assert_eq!(
+        standing(&kept, false, false),
+        ("disabled", Some("apiOther"))
+    );
 }
 
 #[test]
 fn a_record_with_an_api_newer_than_this_tisty_knows_is_disabled() {
     let kept = record(ID, "1.9.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, true), ("disabled", Some("apiAhead")));
+    assert_eq!(standing(&kept, true, false), ("disabled", Some("apiAhead")));
 }
 
 #[test]
 fn a_record_with_an_unreadable_api_is_disabled_as_malformed() {
     let kept = record(ID, "latest", Provenance::Loose);
 
-    assert_eq!(standing(&kept, true), ("disabled", Some("malformed")));
+    assert_eq!(
+        standing(&kept, true, false),
+        ("disabled", Some("malformed"))
+    );
 }
 
 #[test]
 fn a_community_record_is_off_while_community_is_off() {
     let kept = record(ID, "1.0.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, false), ("off", Some("communityOff")));
-    assert_eq!(standing(&kept, true), ("ready", None));
+    assert_eq!(standing(&kept, false, false), ("off", Some("communityOff")));
+    assert_eq!(standing(&kept, true, false), ("ready", None));
 }
 
 #[test]
 fn an_official_record_stays_ready_with_community_off() {
     let kept = record("agentes", "1.0.0", Provenance::Reviewed);
 
-    assert_eq!(standing(&kept, false), ("ready", None));
+    assert_eq!(standing(&kept, false, false), ("ready", None));
 }
 
 #[test]
 fn a_reserved_id_that_is_not_reviewed_is_not_official() {
     let kept = record("agentes", "1.0.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, false), ("off", Some("communityOff")));
+    assert_eq!(standing(&kept, false, false), ("off", Some("communityOff")));
 }
 
 #[test]
@@ -1079,6 +1085,19 @@ fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
     )
     .unwrap_err();
     assert_eq!(refusal.code, "gone");
+}
+
+#[test]
+fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
+    let theirs = record(ID, "1.0.0", Provenance::Loose);
+    let ours = record("cerebro", "1.0.0", Provenance::Reviewed);
+
+    assert_eq!(standing(&theirs, true, true), ("safe", Some("safeStart")));
+    assert_eq!(
+        standing(&theirs, false, true),
+        ("off", Some("communityOff"))
+    );
+    assert_eq!(standing(&ours, true, true), ("ready", None));
 }
 
 fn opened_both() -> (
