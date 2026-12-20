@@ -5,14 +5,13 @@ use tisty_core::State;
 use tisty_core::api::documents::docs;
 use tisty_core::api::documents::history::Writer;
 use tisty_core::api::mcp::agent::through_plugin;
-use tisty_core::api::syncing::agents;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
-use tisty_plugin::bridge::{Seen, holds};
+use tisty_plugin::bridge::holds;
 use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
-use crate::plugin_bridge::{Approved, kind_of};
+use crate::plugin_bridge::{Approved, kept_from_plugins};
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views};
@@ -95,8 +94,7 @@ pub(crate) fn open_to_plugins(state: &State, file: &str) -> Answer<()> {
         .values()
         .find(|one| one.file == file)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    let kind = kind_of(state, kept);
-    if kind.diary || kind.seen != Seen::Visible || agents::holding(state)(kept) {
+    if kept_from_plugins(state, kept) {
         return Err(Refusal::of("blockKept"));
     }
     Ok(())

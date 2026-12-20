@@ -364,6 +364,15 @@ pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     Kind { diary, seen }
 }
 
+// What no plugin may take, whatever it was granted: the diary, what AGENTS holds, and what the person's policy keeps
+// from plugins. Writing a block in it and sharing it through one are both handing it over.
+pub(crate) fn kept_from_plugins(state: &State, kept: &Kept) -> bool {
+    let kind = kind_of(state, kept);
+    kind.diary
+        || kind.seen != Seen::Visible
+        || tisty_core::api::syncing::agents::holding(state)(kept)
+}
+
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
     let folders = folders_up(state, kept.folder);
     reaches(

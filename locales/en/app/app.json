@@ -1115,6 +1115,7 @@
   "folioChanged": "The document changed while you chose, so it was looked over again.",
   "shareWayElsewhere": "You chose to share this document another way, so Folio sent nothing.",
   "shareWayUnavailable": "The way you chose to share is not available now, so nothing was sent.",
+  "shareWayKeptFromPlugins": "You keep documents like this one from plugins, so none can share it. Folio still can.",
   "shareWayGarbled": "What the plugin answered is not a link to a server you approved, so Tisty kept nothing of it.",
   "shareWayTooLong": "This document is too long to go through a plugin, so nothing was sent.",
   "shareWayUnwritten": "The link could not be kept on this computer.",

@@ -208,13 +208,13 @@ fn the_window_is_told_the_plugins_offered_the_usual_one_and_who_holds_the_docume
     chosen.sent("a.md", sent_by("sender-plugin"));
     let ways = offering("sender-plugin");
 
-    let told = standing(&ways, &chosen, "a.md", false);
+    let told = standing(&ways, &chosen, "a.md", false, false);
     assert_eq!(told.plugins, ["sender-plugin"]);
     assert_eq!(told.usual.as_deref(), Some("gone-plugin"));
     assert_eq!(told.held, Some(back("https://a.example.com/s1")));
 
-    assert_eq!(standing(&ways, &chosen, "b.md", false).held, None);
-    let with_folio = standing(&ways, &chosen, "a.md", true);
+    assert_eq!(standing(&ways, &chosen, "b.md", false, false).held, None);
+    let with_folio = standing(&ways, &chosen, "a.md", true, false);
     assert!(with_folio.with_folio);
     assert_eq!(with_folio.held, Some(back("https://a.example.com/s1")));
 }
@@ -303,4 +303,112 @@ fn a_text_goes_only_while_its_message_fits_the_bridge() {
     assert!(fits(&"a".repeat(LONGEST_TEXT - 2)));
     assert!(!fits(&"a".repeat(LONGEST_TEXT - 1)));
     assert!(!fits(&"\n".repeat(LONGEST_TEXT / 2)));
+}
+
+fn a_doc(state: &mut State, diary: bool, brainstorm: bool) -> String {
+    use tisty_core::Op;
+    use tisty_core::event::{DeviceId, DocAdd, Event, Said};
+    let id = ulid::Ulid::generate();
+    let d = DocAdd {
+        step_of: None,
+        wrote: None,
+        guest: false,
+        sown: false,
+        made: None,
+        by: None,
+        said: diary.then(|| Said {
+            diary: true,
+            ..Default::default()
+        }),
+        file: format!("dev_a-{id}"),
+        order: "a0".into(),
+        folder: None,
+        page_of: None,
+        task_of: None,
+        edited: None,
+    };
+    let at = jiff::Timestamp::from_millisecond(1).unwrap();
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        at,
+        Op::DocAdd { id, d },
+    ));
+    let kept = state.docs.get_mut(&id).unwrap();
+    kept.brainstorm = brainstorm;
+    kept.file.clone()
+}
+
+// The stricter of the two words closes: sharing it is handing it over, and the plugin may not take it.
+#[test]
+fn a_plugin_is_handed_a_document_only_when_its_class_may_be_shared_and_plugins_may_see_it() {
+    use tisty_core::api::documents::policy::{Plugins, Policy, Share};
+    let root = tempfile::tempdir().unwrap();
+    for (class, diary, brainstorm) in [
+        (policy::DOC, false, false),
+        (policy::IDEAS, false, true),
+        (policy::DIARY, true, false),
+    ] {
+        for share in [Share::Never, Share::Yes] {
+            for plugins in [Plugins::Hidden, Plugins::Own, Plugins::Visible] {
+                let mut state = State::default();
+                let file = a_doc(&mut state, diary, brainstorm);
+                let word = Policy {
+                    share: Some(share),
+                    plugins: Some(plugins),
+                    ..Policy::default()
+                };
+                state.policies.kinds.insert(class.to_owned(), word);
+                let said = handed_over(root.path(), &state, &file)
+                    .err()
+                    .map(|one| one.code);
+                let expected = match (share, plugins) {
+                    (Share::Never, _) => Some("documentsStayHere"),
+                    // The diary is never a plugin's to take, as no block is written in it.
+                    _ if diary => Some(KEPT_FROM_PLUGINS),
+                    (Share::Yes, Plugins::Visible) => None,
+                    (Share::Yes, _) => Some(KEPT_FROM_PLUGINS),
+                };
+                assert_eq!(said, expected, "{class} {share:?} {plugins:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn what_agents_holds_is_never_handed_to_a_plugin() {
+    use tisty_core::Op;
+    use tisty_core::event::{DeviceId, Event, FolderAdd};
+    let root = tempfile::tempdir().unwrap();
+    let mut state = State::default();
+    let file = a_doc(&mut state, false, false);
+    assert!(handed_over(root.path(), &state, &file).is_ok());
+    let folder = ulid::Ulid::generate();
+    let d = FolderAdd {
+        name: "AGENTS".into(),
+        order: "a0".into(),
+        parent: None,
+        icon: Some("robot".into()),
+        color: None,
+        computer: None,
+    };
+    let at = jiff::Timestamp::from_millisecond(1).unwrap();
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        at,
+        Op::FolderAdd { id: folder, d },
+    ));
+    let kept = state
+        .docs
+        .values_mut()
+        .find(|one| one.file == file)
+        .unwrap();
+    kept.folder = Some(folder);
+    assert_eq!(
+        code_of(handed_over(root.path(), &state, &file)),
+        KEPT_FROM_PLUGINS
+    );
+    assert_eq!(
+        code_of(handed_over(root.path(), &state, "nobody.md")),
+        "noSuchDoc"
+    );
 }

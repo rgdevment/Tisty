@@ -10,6 +10,8 @@ export interface ShareWays {
   plugins: string[];
   usual: string | null;
   withFolio: boolean;
+  // No plugin may be handed this document, so only Folio is offered for it.
+  keptFromPlugins: boolean;
   held: HeldByPlugin | null;
 }
 

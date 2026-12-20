@@ -2,6 +2,8 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
+use tisty_core::State;
+use tisty_core::api::documents::policy;
 use tisty_core::api::sharing::share_ways::{Chosen, Offered, Route, Sent, Way, Ways};
 use tisty_sharing::{Desk, StaysHere, words_alone};
 
@@ -11,6 +13,7 @@ use crate::{Answer, Refusal, Session, held};
 
 pub(super) const ELSEWHERE: &str = "shareWayElsewhere";
 pub(super) const UNAVAILABLE: &str = "shareWayUnavailable";
+const KEPT_FROM_PLUGINS: &str = "shareWayKeptFromPlugins";
 const GARBLED: &str = "shareWayGarbled";
 const TOO_LONG: &str = "shareWayTooLong";
 
@@ -72,6 +75,22 @@ fn through_plugin<'a>(
     }
 }
 
+// Handing a document to a plugin to share is handing it over: what Folio may not take, or a plugin may not read, stays.
+fn handed_over(root: &Path, state: &State, file: &str) -> Answer<()> {
+    let kept = state
+        .docs
+        .values()
+        .find(|one| one.file == file)
+        .ok_or_else(|| Refusal::of("noSuchDoc"))?;
+    if !policy::shared(state, policy::class_held(root, state, kept)) {
+        return Err(Refusal::of("documentsStayHere"));
+    }
+    if crate::plugin_bridge::kept_from_plugins(state, kept) {
+        return Err(Refusal::of(KEPT_FROM_PLUGINS));
+    }
+    Ok(())
+}
+
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Standing {
@@ -80,6 +99,8 @@ pub struct Standing {
     // The plugin new shares go through, or nothing for Folio; it may no longer be among the ones above.
     usual: Option<String>,
     with_folio: bool,
+    // No plugin may be handed this document, so only Folio is offered for it.
+    kept_from_plugins: bool,
     // Told even when Folio holds the document too, which it may as another's citation or language: it can still be stopped.
     held: Option<HeldBy>,
 }
@@ -99,7 +120,13 @@ fn plugin_of(way: Way) -> Option<String> {
     }
 }
 
-fn standing(ways: &Ways, chosen: &Chosen, file: &str, with_folio: bool) -> Standing {
+fn standing(
+    ways: &Ways,
+    chosen: &Chosen,
+    file: &str,
+    with_folio: bool,
+    kept_from_plugins: bool,
+) -> Standing {
     let held = chosen.held(file).and_then(|sent| {
         Some(HeldBy {
             plugin: plugin_of(sent.way.clone())?,
@@ -111,6 +138,7 @@ fn standing(ways: &Ways, chosen: &Chosen, file: &str, with_folio: bool) -> Stand
         plugins: ways.listed().into_iter().filter_map(plugin_of).collect(),
         usual: plugin_of(chosen.usual()),
         with_folio,
+        kept_from_plugins,
         held,
     }
 }
@@ -214,7 +242,8 @@ pub fn doc_share_ways(
     let session = held(&session);
     let (file, with_folio) = place(&session, &id)?;
     let chosen = Chosen::read(&session.paths.private());
-    Ok(standing(&ways, &chosen, &file, with_folio))
+    let kept = handed_over(&session.paths.docs(), &session.state, &file).is_err();
+    Ok(standing(&ways, &chosen, &file, with_folio, kept))
 }
 
 #[tauri::command(async)]
@@ -250,6 +279,7 @@ pub async fn doc_share_parcel(
     apart(move || {
         let chosen = Chosen::read(&paths.private());
         let offered = through_plugin(&ways, &chosen, &file, with_folio)?;
+        handed_over(&paths.docs(), &state, &file)?;
         let desk = Desk {
             paths: &paths,
             state: &state,

@@ -1115,6 +1115,7 @@
   "folioChanged": "El documento cambió mientras elegías, así que se revisó de nuevo.",
   "shareWayElsewhere": "Elegiste compartir este documento de otra forma, así que Folio no envió nada.",
   "shareWayUnavailable": "La forma de compartir que elegiste no está disponible ahora, así que no se envió nada.",
+  "shareWayKeptFromPlugins": "Este tipo de documento se lo ocultas a los complementos, así que ninguno puede compartirlo. Folio sí puede.",
   "shareWayGarbled": "Lo que respondió el complemento no es un enlace a un servidor que aprobaste, así que Tisty no guardó nada.",
   "shareWayTooLong": "Este documento es demasiado largo para enviarlo con un complemento, así que no se envió nada.",
   "shareWayUnwritten": "No se pudo guardar el enlace en este equipo.",

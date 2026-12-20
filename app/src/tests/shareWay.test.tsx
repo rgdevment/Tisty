@@ -32,7 +32,7 @@ const SENDER: OpenPlugin = {
 };
 const LINK = "https://a.example.com/s1";
 const HELD = { plugin: "sender-plugin", share: "s1", link: LINK };
-const NONE = { plugins: [], usual: null, withFolio: false, held: null };
+const NONE = { plugins: [], usual: null, withFolio: false, keptFromPlugins: false, held: null };
 const ONE = { ...NONE, plugins: ["sender-plugin"] };
 const PARCEL = {
   plugin: "sender-plugin",
@@ -105,6 +105,21 @@ describe("choosing what to share with", () => {
     shown();
     expect(await screen.findByText(t("shareClosedTitle"))).toBeTruthy();
     expect(asked("doc_share_ways")).toHaveLength(0);
+  });
+
+  it("leaves with Folio what plugins may not take, whatever was chosen", async () => {
+    answering({ doc_share_ways: { ...ONE, usual: "sender-plugin", keptFromPlugins: true } });
+    shown();
+    expect(await screen.findByText(t("shareClosedTitle"))).toBeTruthy();
+    expect(asked("doc_share_parcel")).toHaveLength(0);
+  });
+
+  it("can stop what a plugin holds once plugins may not take it, but never send it again", async () => {
+    plugged({});
+    answering({ doc_share_ways: { ...ONE, keptFromPlugins: true, held: HELD } });
+    shown();
+    await found(t("shareStop"));
+    expect(screen.queryByRole("button", { name: t("shareWayAgain") })).toBeNull();
   });
 
   it("leaves with Folio what Folio holds, whatever was chosen", async () => {

@@ -258,7 +258,8 @@ type Step =
       at: "held";
       held: HeldByPlugin;
       here: boolean;
-      withFolio: boolean;
+      // Folio holds it too, or plugins may no longer take it: it can be stopped, never sent again.
+      done: boolean;
       fresh: boolean;
       trouble: string | null;
     };
@@ -299,12 +300,14 @@ function ShareAnyWay(props: Props) {
     live.current = true;
     void shareWays(doc)
       .then((ways) => {
-        const { held, usual, plugins, withFolio } = ways;
+        const { held, usual, plugins, withFolio, keptFromPlugins } = ways;
         if (held) {
           const here = canAnswer(ways, held.plugin);
-          return goTo({ at: "held", held, here, withFolio, fresh: false, trouble: null });
+          const done = withFolio || keptFromPlugins;
+          return goTo({ at: "held", held, here, done, fresh: false, trouble: null });
         }
-        if (withFolio || (usual === null && plugins.length === 0)) return goTo({ at: "folio" });
+        if (withFolio || keptFromPlugins || (usual === null && plugins.length === 0))
+          return goTo({ at: "folio" });
         return goTo({ at: "picking", ways });
       })
       .catch(failed);
@@ -349,7 +352,7 @@ function ShareAnyWay(props: Props) {
       // A plugin that gave it another name still holds the one before, which nothing here would name any more.
       if (was !== null && was !== sent.share) void stopThrough(provider, was).catch(() => {});
       if (live.current) void copied(link).catch(() => {});
-      goTo({ at: "held", held, here: true, withFolio: false, fresh: true, trouble: null });
+      goTo({ at: "held", held, here: true, done: false, fresh: true, trouble: null });
     } catch (problem) {
       // A link this computer could not keep could never be stopped from here, so it is taken back at once.
       if (was === null) await stopThrough(provider, sent.share).catch(() => {});
@@ -403,7 +406,7 @@ function ShareAnyWay(props: Props) {
         <Holding
           held={step.held}
           here={step.here}
-          again={step.here && !step.withFolio}
+          again={step.here && !step.done}
           fresh={step.fresh}
           trouble={step.trouble}
           onAgain={() => {

@@ -296,6 +296,7 @@ const KNOWN = [
   "folioChanged",
   "shareWayElsewhere",
   "shareWayUnavailable",
+  "shareWayKeptFromPlugins",
   "shareWayGarbled",
   "shareWayTooLong",
   "shareWayUnwritten",

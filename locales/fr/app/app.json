@@ -1115,6 +1115,7 @@
   "folioChanged": "Le document a changé pendant que tu choisissais, il a donc été réexaminé.",
   "shareWayElsewhere": "Tu as choisi de partager ce document autrement, donc Folio n'a rien envoyé.",
   "shareWayUnavailable": "Le moyen de partage que tu as choisi n'est pas disponible pour l'instant, donc rien n'a été envoyé.",
+  "shareWayKeptFromPlugins": "Tu caches ce type de document aux extensions, donc aucune ne peut le partager. Folio le peut toujours.",
   "shareWayGarbled": "Ce que l'extension a répondu n'est pas un lien vers un serveur que tu as approuvé, donc Tisty n'en a rien gardé.",
   "shareWayTooLong": "Ce document est trop long pour passer par une extension, donc rien n'a été envoyé.",
   "shareWayUnwritten": "Le lien n'a pas pu être gardé sur cet ordinateur.",
