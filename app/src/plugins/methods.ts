@@ -2,7 +2,16 @@ import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 
 // Rust's own words: a busy or stopped call is not a failure of the plugin.
-const SAID_BY_TISTY: readonly Refusal[] = ["unknown", "denied", "invalid", "busy", "full"];
+const SAID_BY_TISTY: readonly Refusal[] = [
+  "unknown",
+  "denied",
+  "invalid",
+  "busy",
+  "full",
+  "unapproved",
+  "missing",
+  "too-big",
+];
 const STOPPED_IN_RUST = "cancelled";
 
 export const READS = {
@@ -13,6 +22,8 @@ export const READS = {
   "links.network": "links.read",
   "links.card": "links.read",
   "platform.wsl.list": "platform.wsl",
+  "linked.list": "linked.read",
+  "linked.read": "linked.read",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.

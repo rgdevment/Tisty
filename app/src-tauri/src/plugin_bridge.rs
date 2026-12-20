@@ -16,6 +16,9 @@ use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
 
+#[path = "plugin_bridge_linked.rs"]
+mod linked;
+
 const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
@@ -52,6 +55,17 @@ impl Approved {
         true
     }
 
+    // Only a plugin already open takes the new record: approving never opens one.
+    pub fn renew(&self, record: Installed) {
+        if record.standing(SERVED) != Standing::Ready {
+            return;
+        }
+        let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(kept) = open.get_mut(&record.id) {
+            *kept = record;
+        }
+    }
+
     pub fn close(&self, id: &str) {
         self.open
             .write()
@@ -75,6 +89,9 @@ pub enum Refused {
     Invalid,
     Busy,
     Cancelled,
+    Unapproved,
+    Missing,
+    TooBig,
     Full,
     Failed,
 }
@@ -87,6 +104,9 @@ impl Refused {
             Self::Invalid => "invalid",
             Self::Busy => "busy",
             Self::Cancelled => "cancelled",
+            Self::Unapproved => "unapproved",
+            Self::Missing => "missing",
+            Self::TooBig => "too-big",
             Self::Full => "full",
             Self::Failed => "failed",
         }
@@ -370,6 +390,8 @@ pub enum Planned {
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
     Distros,
+    LinkedList(Vec<String>),
+    LinkedRead(Vec<String>, String),
 }
 
 #[cfg(test)]
@@ -492,6 +514,14 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
+        Method::LinkedList | Method::LinkedRead if !holds(record, method.permission()) => {
+            Err(Refused::Denied)
+        }
+        Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
+        Method::LinkedRead => {
+            let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
+            Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
+        }
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
             let asked = crate::plugin_own::asked(record, method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
@@ -568,6 +598,12 @@ fn finished(
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
+        Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
+            linked::listed(&approved, bases, stopped)
+        })),
+        Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
+            linked::read(&approved, &path, bases)
+        })?),
     }
 }
 

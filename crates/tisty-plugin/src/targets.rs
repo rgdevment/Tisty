@@ -213,6 +213,94 @@ pub fn allows(patterns: &[String], at: &Path, bases: &Bases<'_>) -> bool {
     })
 }
 
+// Where a walk for each pattern starts, beside its root: the names it fixes before any wildcard.
+pub fn starts(patterns: &[String], bases: &Bases<'_>) -> Vec<(PathBuf, PathBuf)> {
+    patterns
+        .iter()
+        .filter_map(|one| parse(one))
+        .flat_map(|pattern| {
+            let fixed: PathBuf = pattern
+                .steps
+                .iter()
+                .map_while(|one| match one {
+                    Step::Name(name) => Some(name.as_str()),
+                    Step::One | Step::Below => None,
+                })
+                .collect();
+            roots(&pattern.base, bases)
+                .into_iter()
+                .map(move |root| (root.clone(), root.join(&fixed)))
+        })
+        .collect()
+}
+
+// Whether some pattern could still reach a file below this folder, so a walk never enters one it cannot use.
+pub fn may_hold(patterns: &[String], dir: &Path, bases: &Bases<'_>) -> bool {
+    patterns.iter().filter_map(|one| parse(one)).any(|pattern| {
+        roots(&pattern.base, bases).iter().any(|root| {
+            below(root, dir, bases.case).is_some_and(|rest| {
+                !rest.iter().any(|one| folder_denied(one, Case::Folded))
+                    && leads(&pattern.steps, &rest, bases.case)
+            })
+        })
+    })
+}
+
+fn leads(steps: &[Step], rest: &[String], case: Case) -> bool {
+    match (steps.split_first(), rest.split_first()) {
+        (Some((Step::Below, _)), _) => true,
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => false,
+        (Some((Step::One, steps)), Some((_, rest))) => leads(steps, rest, case),
+        (Some((Step::Name(name), steps)), Some((one, rest))) => {
+            same(name, one, case) && leads(steps, rest, case)
+        }
+    }
+}
+
+// A file as a plugin names it: from the base of the first pattern that reaches it, never by its whole path.
+pub fn spelled(patterns: &[String], at: &Path, bases: &Bases<'_>) -> Option<String> {
+    if !allows(patterns, at, bases) {
+        return None;
+    }
+    patterns
+        .iter()
+        .filter_map(|one| parse(one))
+        .find_map(|pattern| {
+            roots(&pattern.base, bases).iter().find_map(|root| {
+                fits(&pattern.steps, root, at, bases.case)
+                    .then(|| below(root, at, bases.case))
+                    .flatten()
+                    .map(|rest| format!("{}/{}", spelled_base(&pattern.base), rest.join("/")))
+            })
+        })
+}
+
+fn spelled_base(base: &Base) -> String {
+    match base {
+        Base::Home => "{home}".to_owned(),
+        Base::Wsl => "{wsl}".to_owned(),
+        Base::Env(name) => format!("{{env:{name}}}"),
+    }
+}
+
+// What a plugin named, back to one file on this computer beside its root: names only, never a wildcard.
+pub fn unspelled(said: &str, bases: &Bases<'_>) -> Option<(PathBuf, PathBuf)> {
+    let pattern = parse(said)?;
+    let names = pattern
+        .steps
+        .iter()
+        .map(|one| match one {
+            Step::Name(name) => Some(name.as_str()),
+            Step::One | Step::Below => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let [root] = roots(&pattern.base, bases).try_into().ok()?;
+    let at = names.iter().fold(root.clone(), |at, name| at.join(name));
+    Some((root, at))
+}
+
 fn roots(base: &Base, bases: &Bases<'_>) -> Vec<PathBuf> {
     let found = match base {
         Base::Home => bases.home.map(Path::to_path_buf).into_iter().collect(),

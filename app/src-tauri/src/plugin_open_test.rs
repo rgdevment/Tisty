@@ -376,3 +376,27 @@ fn a_plugin_without_a_theme_has_none_and_sends_no_field() {
     assert_eq!(open.theme, None);
     assert!(serde_json::to_value(&open).unwrap().get("theme").is_none());
 }
+
+#[test]
+fn the_approved_manifest_is_that_of_an_intact_package() {
+    let tmp = tempfile::tempdir().unwrap();
+    let record = install(tmp.path(), "kanban-board");
+    let manifest = approved_manifest(tmp.path(), &record).unwrap();
+    assert_eq!(manifest.id, "kanban-board");
+}
+
+#[test]
+fn the_approved_manifest_is_none_when_the_print_differs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    record.print = "other".to_owned();
+    assert!(approved_manifest(tmp.path(), &record).is_none());
+}
+
+#[test]
+fn the_approved_manifest_is_none_when_the_package_is_missing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let files = files_of("kanban-board");
+    let record = record_for("kanban-board", &files);
+    assert!(approved_manifest(tmp.path(), &record).is_none());
+}

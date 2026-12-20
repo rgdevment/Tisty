@@ -14,6 +14,8 @@ pub enum Method {
     StoreDelete,
     StoreKeys,
     WslList,
+    LinkedList,
+    LinkedRead,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -28,6 +30,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.delete", Method::StoreDelete),
     ("store.keys", Method::StoreKeys),
     ("platform.wsl.list", Method::WslList),
+    ("linked.list", Method::LinkedList),
+    ("linked.read", Method::LinkedRead),
 ];
 
 pub const LOCKED: &str = "docs.locked";
@@ -68,6 +72,7 @@ impl Method {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
+            Self::LinkedList | Self::LinkedRead => "linked.read",
         }
     }
 }
