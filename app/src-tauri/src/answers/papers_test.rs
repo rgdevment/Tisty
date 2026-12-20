@@ -1123,3 +1123,21 @@ fn a_save_whose_since_is_stale_is_told_the_document_moved_and_keeps_the_disk() {
         "# Page\n\nan agent came by\n"
     );
 }
+
+#[test]
+fn a_document_with_no_marks_read_is_owed_them_only_when_a_choice_stands() {
+    let (_tmp, mut session) = session();
+    filed(&mut session, "# Sin leer\n");
+    assert!(marks_owing(&session.state).is_empty(), "no choice, no debt");
+
+    std::sync::Arc::make_mut(&mut session.state)
+        .policies
+        .kinds
+        .insert(
+            "acme/ticket".to_owned(),
+            tisty_core::policy::Policy::default(),
+        );
+    let owing = marks_owing(&session.state);
+    assert_eq!(owing.len(), 1);
+    assert!(session.state.docs.values().all(|one| one.kinds.is_none()));
+}

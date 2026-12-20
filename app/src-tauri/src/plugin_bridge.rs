@@ -366,7 +366,7 @@ pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
         (false, true) => policy::IDEAS,
         (false, false) => policy::DOC,
     };
-    let seen = match policy::of(state, class).plugins {
+    let seen = match policy::marked::held_unread(state, kept, class).plugins {
         Plugins::Visible => Seen::Visible,
         Plugins::Own => Seen::Own,
         Plugins::Hidden => Seen::Hidden,
@@ -374,11 +374,30 @@ pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     Kind { diary, seen }
 }
 
+// Its own types are the only ones a plugin reaches when they are kept to whoever declares them.
+pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
+    match kind_of(state, kept) {
+        Kind {
+            diary: false,
+            seen: Seen::Own,
+        } if policy::marked::kept_to(state, kept, plugin) => Kind {
+            diary: false,
+            seen: Seen::Visible,
+        },
+        kind => kind,
+    }
+}
+
 // What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
-// read counts as one), and what the person's policy keeps from plugins. Writing a block in it and sharing it through one
+// read counts as one), and what the person's policy keeps from plugins, a type kept to whoever declares it included. Writing a block in it and sharing it through one
 // are both handing it over.
-pub(crate) fn kept_from_plugins(root: &std::path::Path, state: &State, kept: &Kept) -> bool {
-    let kind = kind_of(state, kept);
+pub(crate) fn kept_from_plugins(
+    root: &std::path::Path,
+    state: &State,
+    plugin: &str,
+    kept: &Kept,
+) -> bool {
+    let kind = kind_for(state, plugin, kept);
     kind.diary
         || kind.seen != Seen::Visible
         || tisty_core::api::syncing::agents::owns(root, state, kept)
@@ -392,7 +411,7 @@ fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
-            kind: kind_of(state, kept),
+            kind: kind_for(state, &record.id, kept),
         },
     )
 }

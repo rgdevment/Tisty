@@ -10,7 +10,7 @@ use super::jsonrpc::told;
 use super::mistaken::{named_document, no_document_called};
 use super::{Refused, hitch, opened};
 use tisty_core::api::documents::docs;
-use tisty_core::api::documents::policy;
+use tisty_core::api::documents::policy::marked;
 
 pub(super) const A_GIST_IN_A_LINE: usize = 120;
 
@@ -57,7 +57,7 @@ pub(super) fn sum_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             super::doc_named(&state, &which)
         )));
     }
-    if !policy::keeps_notes(&state, policy::class_held(&paths.docs(), &state, kept)) {
+    if !marked::held(&paths.docs(), &state, kept).notes {
         return Err(Refused::Tool(format!(
             "The person lets no agent keep a note on {}. Nothing was written.",
             super::doc_named(&state, &which)
@@ -143,7 +143,7 @@ pub(super) fn gist_of(
     print: &str,
 ) -> Option<Value> {
     // A note an earlier build let an agent keep on the diary stays in the log, but no reader gets it.
-    if !policy::keeps_notes(state, policy::class_held(&paths.docs(), state, kept)) {
+    if !marked::held(&paths.docs(), state, kept).notes {
         return None;
     }
     let held = match state.agent_notes.get(&kept.id) {

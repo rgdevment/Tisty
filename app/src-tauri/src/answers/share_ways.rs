@@ -77,18 +77,20 @@ fn through_plugin<'a>(
 }
 
 // Handing a document to a plugin to share is handing it over: what Folio may not take, or a plugin may not read, stays.
-fn handed_over(root: &Path, state: &State, file: &str) -> Answer<()> {
+fn handed_over(root: &Path, state: &State, file: &str, plugin: &str) -> Answer<()> {
+    #[cfg(not(tisty_flag = "plugins"))]
+    let _ = plugin;
     let kept = state
         .docs
         .values()
         .find(|one| one.file == file)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    if !policy::shared(state, policy::class_held(root, state, kept)) {
+    if !policy::marked::held(root, state, kept).shared() {
         return Err(Refusal::of("documentsStayHere"));
     }
     // Without plugins there is none to hand it to, and their bridge is not built.
     #[cfg(tisty_flag = "plugins")]
-    if crate::plugin_bridge::kept_from_plugins(root, state, kept) {
+    if crate::plugin_bridge::kept_from_plugins(root, state, plugin, kept) {
         return Err(Refusal::of(KEPT_FROM_PLUGINS));
     }
     Ok(())
@@ -245,7 +247,8 @@ pub fn doc_share_ways(
     let session = held(&session);
     let (file, with_folio) = place(&session, &id)?;
     let chosen = Chosen::read(&session.paths.private());
-    let kept = handed_over(&session.paths.docs(), &session.state, &file).is_err();
+    // No plugin is named yet: a type kept to whoever declares it counts as kept from every one.
+    let kept = handed_over(&session.paths.docs(), &session.state, &file, "").is_err();
     Ok(standing(&ways, &chosen, &file, with_folio, kept))
 }
 
@@ -282,7 +285,7 @@ pub async fn doc_share_parcel(
     apart(move || {
         let chosen = Chosen::read(&paths.private());
         let offered = through_plugin(&ways, &chosen, &file, with_folio)?;
-        handed_over(&paths.docs(), &state, &file)?;
+        handed_over(&paths.docs(), &state, &file, &offered.id)?;
         let desk = Desk {
             paths: &paths,
             state: &state,

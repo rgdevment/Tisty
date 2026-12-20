@@ -360,7 +360,7 @@ fn a_plugin_is_handed_a_document_only_when_its_class_may_be_shared_and_plugins_m
                     ..Policy::default()
                 };
                 state.policies.kinds.insert(class.to_owned(), word);
-                let said = handed_over(root.path(), &state, &file)
+                let said = handed_over(root.path(), &state, &file, "sender-plugin")
                     .err()
                     .map(|one| one.code);
                 let expected = match (share, plugins) {
@@ -384,7 +384,7 @@ fn an_agents_own_file_is_never_handed_to_a_plugin_and_a_common_one_in_agents_is(
     let root = tempfile::tempdir().unwrap();
     let mut state = State::default();
     let file = a_doc(&mut state, false, false);
-    assert!(handed_over(root.path(), &state, &file).is_ok());
+    assert!(handed_over(root.path(), &state, &file, "sender-plugin").is_ok());
     let folder = ulid::Ulid::generate();
     let d = FolderAdd {
         name: "AGENTS".into(),
@@ -409,7 +409,7 @@ fn an_agents_own_file_is_never_handed_to_a_plugin_and_a_common_one_in_agents_is(
     kept.file = "dev_a-7".into();
     // Words that cannot be read count as an agent's own.
     assert_eq!(
-        code_of(handed_over(root.path(), &state, "dev_a-7")),
+        code_of(handed_over(root.path(), &state, "dev_a-7", "sender-plugin")),
         KEPT_FROM_PLUGINS
     );
     std::fs::write(
@@ -418,13 +418,58 @@ fn an_agents_own_file_is_never_handed_to_a_plugin_and_a_common_one_in_agents_is(
     )
     .unwrap();
     assert_eq!(
-        code_of(handed_over(root.path(), &state, "dev_a-7")),
+        code_of(handed_over(root.path(), &state, "dev_a-7", "sender-plugin")),
         KEPT_FROM_PLUGINS
     );
     std::fs::write(root.path().join("dev_a-7.md"), "# Notes\n\nMine.\n").unwrap();
-    assert!(handed_over(root.path(), &state, "dev_a-7").is_ok());
+    assert!(handed_over(root.path(), &state, "dev_a-7", "sender-plugin").is_ok());
     assert_eq!(
-        code_of(handed_over(root.path(), &state, "nobody.md")),
+        code_of(handed_over(
+            root.path(),
+            &state,
+            "nobody.md",
+            "sender-plugin"
+        )),
         "noSuchDoc"
     );
+}
+
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn a_type_the_person_keeps_from_plugins_goes_to_none_and_one_kept_to_its_own_only_to_it() {
+    use tisty_core::api::documents::policy::{Plugins, Policy};
+    let root = tempfile::tempdir().unwrap();
+    let mut state = State::default();
+    let file = a_doc(&mut state, false, false);
+    let kept = state
+        .docs
+        .values_mut()
+        .find(|one| one.file == file)
+        .unwrap();
+    kept.kinds = Some(vec!["kanban/board".to_owned()]);
+    let kept_as = |state: &mut State, plugins| {
+        state.policies.kinds.insert(
+            "kanban/board".to_owned(),
+            Policy {
+                plugins: Some(plugins),
+                ..Policy::default()
+            },
+        );
+    };
+    kept_as(&mut state, Plugins::Hidden);
+    for plugin in ["kanban", "sender-plugin", ""] {
+        assert_eq!(
+            code_of(handed_over(root.path(), &state, &file, plugin)),
+            KEPT_FROM_PLUGINS,
+            "{plugin}"
+        );
+    }
+    kept_as(&mut state, Plugins::Own);
+    assert!(handed_over(root.path(), &state, &file, "kanban").is_ok());
+    assert_eq!(
+        code_of(handed_over(root.path(), &state, &file, "sender-plugin")),
+        KEPT_FROM_PLUGINS
+    );
+    kept_as(&mut state, Plugins::Visible);
+    assert!(handed_over(root.path(), &state, &file, "sender-plugin").is_ok());
 }

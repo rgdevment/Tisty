@@ -133,7 +133,7 @@ fn apply(state: &mut State, op: Op) {
 fn refused(state: &State, id: Ulid) -> Option<String> {
     let file = state.docs[&id].file.clone();
     let root = tempfile::tempdir().unwrap();
-    open_to_plugins(root.path(), state, &file)
+    open_to_plugins(root.path(), state, &file, "kanban")
         .err()
         .map(|one| one.code.to_string())
 }
@@ -191,7 +191,7 @@ fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one() {
 #[test]
 fn a_document_nobody_knows_takes_nothing_from_a_plugin() {
     let root = tempfile::tempdir().unwrap();
-    assert!(open_to_plugins(root.path(), &State::default(), "dev_a-1").is_err());
+    assert!(open_to_plugins(root.path(), &State::default(), "dev_a-1", "kanban").is_err());
 }
 
 #[test]
@@ -209,12 +209,31 @@ fn a_common_document_in_agents_takes_a_plugins_words_and_an_agents_own_file_does
         "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
     )
     .unwrap();
-    assert!(open_to_plugins(docs.path(), &state, "dev_a-7").is_ok());
+    assert!(open_to_plugins(docs.path(), &state, "dev_a-7", "kanban").is_ok());
     assert_eq!(
-        open_to_plugins(docs.path(), &state, "dev_a-8")
+        open_to_plugins(docs.path(), &state, "dev_a-8", "kanban")
             .err()
             .map(|one| one.code.to_string())
             .as_deref(),
         Some("blockKept")
     );
+}
+
+#[test]
+fn a_type_kept_to_its_own_plugin_takes_words_from_that_plugin_and_from_no_other() {
+    let mut state = State::default();
+    let doc = doc_under(&mut state, None, None, false);
+    state.docs.get_mut(&doc).unwrap().kinds = Some(vec!["kanban/board".to_owned()]);
+    state.policies.kinds.insert(
+        "kanban/board".to_owned(),
+        Policy {
+            plugins: Some(Plugins::Own),
+            ..Policy::default()
+        },
+    );
+    let file = state.docs[&doc].file.clone();
+    let root = tempfile::tempdir().unwrap();
+    assert!(open_to_plugins(root.path(), &state, &file, "kanban").is_ok());
+    let other = open_to_plugins(root.path(), &state, &file, "other").unwrap_err();
+    assert_eq!(other.code.to_string(), "blockKept");
 }

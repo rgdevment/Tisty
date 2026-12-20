@@ -44,6 +44,7 @@ fn a_document_with_no_folder_is_unfiled_rather_than_absent() {
         ideas_flagged: Vec::new(),
         brainstorm: false,
         diary: false,
+        kinds: None,
         compacted: None,
         folder_was: None,
         lifted_from: None,

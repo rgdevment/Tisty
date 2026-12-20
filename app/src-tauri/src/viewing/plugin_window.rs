@@ -87,14 +87,19 @@ pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
 
 // The diary and an agent's own files hold only what the person and Tisty's own doors write in them, whatever a plugin
 // was granted, and what the person's policy keeps from plugins is not theirs to write either.
-pub(crate) fn open_to_plugins(root: &std::path::Path, state: &State, file: &str) -> Answer<()> {
+pub(crate) fn open_to_plugins(
+    root: &std::path::Path,
+    state: &State,
+    file: &str,
+    plugin: &str,
+) -> Answer<()> {
     writable(state, file)?;
     let kept = state
         .docs
         .values()
         .find(|one| one.file == file)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    if kept_from_plugins(root, state, kept) {
+    if kept_from_plugins(root, state, plugin, kept) {
         return Err(Refusal::of("blockKept"));
     }
     Ok(())
@@ -179,7 +184,12 @@ pub fn plugin_block(
 fn open(app: &AppHandle, session: &Mutex<Session>, views: &Views, asked: Fenced) -> Answer<()> {
     {
         let session = held(session);
-        open_to_plugins(&session.paths.docs(), &session.state, &asked.paper.file)?;
+        open_to_plugins(
+            &session.paths.docs(),
+            &session.state,
+            &asked.paper.file,
+            &asked.plugin,
+        )?;
     }
     let body = viewing::doc_body(app, &asked.paper.file)?;
     let seek = Seek::Fence(&asked.language);
@@ -223,7 +233,7 @@ fn write(
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
         let (mut session, alone) = crate::answers::papers::held_alone(session)?;
-        open_to_plugins(&session.paths.docs(), &session.state, &file)?;
+        open_to_plugins(&session.paths.docs(), &session.state, &file, &fenced.plugin)?;
         let mut written = Err(Unwritten::Moved);
         let mut before = String::new();
         let by = Writer::now(session.paths.data(), Some(via.clone()));

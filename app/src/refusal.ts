@@ -339,6 +339,7 @@ const KNOWN = [
   "diaryBehind",
   "policyNotYet",
   "policyBehind",
+  "typeGone",
   "askGone",
   "diaryDayChanged",
   "diaryPageGone",

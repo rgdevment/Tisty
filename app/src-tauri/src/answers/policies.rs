@@ -68,15 +68,36 @@ fn asks_of(session: &Session) -> Vec<AskCard> {
         .collect()
 }
 
+pub(super) fn behind(session: &Session) -> Vec<String> {
+    let state = &session.state;
+    policy::held_by(state, &session.config.device_id)
+        .iter()
+        .map(|device| state.called(device))
+        .collect()
+}
+
+// A word on a policy dated before its cut decides nothing, now or later, so none is written.
+pub(super) fn may_choose(session: &Session, now: Timestamp) -> Answer<()> {
+    if now < policy::POLICY_FROM {
+        return Err(Refusal::about(
+            "policyNotYet",
+            policy::POLICY_FROM.strftime("%Y-%m-%d").to_string(),
+        ));
+    }
+    let behind = behind(session);
+    if !behind.is_empty() {
+        let named: Vec<String> = behind.iter().map(|one| format!("«{one}»")).collect();
+        return Err(Refusal::about("policyBehind", named.join(", ")));
+    }
+    Ok(())
+}
+
 pub(crate) fn read(session: &Session, now: Timestamp) -> DiaryPolicy {
     let state = &session.state;
     DiaryPolicy {
         agents: said(policy::of(state, policy::DIARY).agents),
         asks_from: (now < policy::POLICY_FROM).then(|| policy::POLICY_FROM.to_string()),
-        behind: policy::held_by(state, &session.config.device_id)
-            .iter()
-            .map(|device| state.called(device))
-            .collect(),
+        behind: behind(session),
         asks: asks_of(session),
     }
 }
@@ -98,18 +119,7 @@ pub(crate) fn set(session: &mut Session, agents: &str, now: Timestamp) -> Answer
         })?;
         return Ok(());
     }
-    // A word on a policy dated before its cut decides nothing, now or later, so none is written.
-    if now < policy::POLICY_FROM {
-        return Err(Refusal::about(
-            "policyNotYet",
-            policy::POLICY_FROM.strftime("%Y-%m-%d").to_string(),
-        ));
-    }
-    let behind = read(session, now).behind;
-    if !behind.is_empty() {
-        let named: Vec<String> = behind.iter().map(|one| format!("«{one}»")).collect();
-        return Err(Refusal::about("policyBehind", named.join(", ")));
-    }
+    may_choose(session, now)?;
     let mut ops = Vec::new();
     if session.state.diary_open {
         ops.push(Op::DiaryAgents { open: false });
