@@ -240,6 +240,9 @@ const markdownIn = (dir) =>
         .map((one) => join(dir, one))
     : [];
 
+// The pages as they stand: the versions each one had before are kept beside them, in `history/`, with the same words.
+export const livePages = (home) => markdownIn(join(kept(home), "docs"));
+
 const readable = (file) => {
   try {
     return readFileSync(file, "utf8");
@@ -261,7 +264,7 @@ export const savedMarkdown = async (home, marker, { still = 2500, timeout = SLOW
   let since = 0;
   let seenLast = null;
   while (Date.now() < until) {
-    const found = markdownIn(root)
+    const found = livePages(home)
       .map((file) => ({ file, text: readable(file) }))
       .filter((one) => one.text?.includes(marker));
     if (found.length > 1) throw new Error(`more than one saved file holds "${marker}": ${found.map((one) => relative(root, one.file)).join(", ")}`);
