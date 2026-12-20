@@ -12,6 +12,7 @@ import {
   diaryUnstick,
   type Today,
 } from "../diary";
+import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { sure } from "../sure";
 import DiaryComposer from "./DiaryComposer";
@@ -124,7 +125,7 @@ export default function DiaryView(props: Readonly<Props>) {
     if (!kept) return;
     const open = !kept.open;
     diaryAgents(open)
-      .then(() => setKept({ ...kept, open }))
+      .then(() => setKept({ ...kept, open, asks: false }))
       .catch(onError);
   };
 
@@ -204,6 +205,7 @@ export default function DiaryView(props: Readonly<Props>) {
           over={paged ? `${title} ${year}`.trim() : ""}
           big={thisMonth && kept ? kept.day : title}
           open={kept ? kept.open : null}
+          asks={PLUGINS && kept?.asks}
           onTurn={turn}
         />
         <DiaryComposer onBefore={props.onBefore} onWritten={props.onWritten} onError={onError} />
