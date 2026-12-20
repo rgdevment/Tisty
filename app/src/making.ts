@@ -1,6 +1,6 @@
-import { fenced, type Start, startOf } from "tisty-diagrams/read";
 import { docNewDiagram } from "./api/documents";
 import { docNew, docs, docWrite, type Folded, folderAdd } from "./core";
+import { fenced, type Start, startOf } from "./diagrams";
 import { trail } from "./folders";
 import { locale, t } from "./locales";
 import { docCard } from "./markdown";

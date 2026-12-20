@@ -1,4 +1,4 @@
-import { fenced } from "tisty-diagrams/read";
+import { fenced } from "../diagrams";
 
 const MEASURED = new Set(["number", "money", "percent", "duration", "rating"]);
 
