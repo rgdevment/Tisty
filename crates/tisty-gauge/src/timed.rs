@@ -1,5 +1,9 @@
 use std::time::{Duration, Instant};
 
+/// What the disk under the run does on its own. Told beside the rest and never held: it says how
+/// the machine was, not what the code costs.
+pub const DISK: &str = "the runner's disk";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Unit {
@@ -29,6 +33,15 @@ impl Measured {
             p95: None,
             least: None,
             rounds: 1,
+        }
+    }
+
+    pub fn flushes(name: impl Into<String>, each: &[u64]) -> Self {
+        let mut sorted: Vec<f64> = each.iter().map(|one| *one as f64).collect();
+        sorted.sort_by(f64::total_cmp);
+        Self {
+            rounds: each.len(),
+            ..Self::once(name, Unit::Count, middle(&sorted))
         }
     }
 
@@ -68,6 +81,13 @@ pub fn timed<T>(work: impl FnOnce() -> T) -> (Duration, T) {
     let began = Instant::now();
     let out = work();
     (began.elapsed(), out)
+}
+
+/// Also what the work waited on the disk for, in flushes and not in time.
+pub fn flushing<T>(work: impl FnOnce() -> T) -> (Duration, u64, T) {
+    let _ = tisty_core::counting::flushes_from_now();
+    let (took, out) = timed(work);
+    (took, tisty_core::counting::flushes_from_now(), out)
 }
 
 pub fn ratio(name: impl Into<String>, over: &Measured, under: &Measured) -> Measured {
