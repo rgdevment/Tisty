@@ -311,7 +311,7 @@ fn installed(cache: &Path) -> Vec<Installed> {
         .collect()
 }
 
-fn community_on(session: &Session) -> bool {
+pub(crate) fn community_on(session: &Session) -> bool {
     session.config.plugins_community.unwrap_or(false)
 }
 
@@ -833,8 +833,37 @@ pub fn plugin_places(session: tauri::State<'_, Mutex<Session>>) -> Answer<Places
 }
 
 #[tauri::command]
-pub fn plugins_community(on: bool, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
-    held(&session).keep(|config| config.plugins_community = Some(on))
+pub fn plugins_community(
+    on: bool,
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, crate::plugin_bridge::Approved>,
+) -> Answer<Vec<String>> {
+    use tauri::Manager;
+    let live = app.try_state::<crate::plugin_frame::Live>();
+    community_turned(on, &session, &approved, live.as_deref())
+}
+
+// Turned off, they stop now and not at the next start: what comes back names the ones whose frames the window drops.
+fn community_turned(
+    on: bool,
+    session: &Mutex<Session>,
+    approved: &crate::plugin_bridge::Approved,
+    live: Option<&crate::plugin_frame::Live>,
+) -> Answer<Vec<String>> {
+    // Held throughout, so a list being opened meanwhile never brings one back.
+    let mut now = held(session);
+    now.keep(|config| config.plugins_community = Some(on))?;
+    if on {
+        return Ok(Vec::new());
+    }
+    let closed = approved.close_community();
+    if let Some(live) = live {
+        for id in &closed {
+            live.close(id);
+        }
+    }
+    Ok(closed)
 }
 
 #[cfg(test)]

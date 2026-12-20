@@ -1905,3 +1905,40 @@ fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
     );
     assert!(sight(&state, &everything()).shows(&seen_file(&state, sheet)));
 }
+
+fn named(id: &str, provenance: Provenance) -> Installed {
+    let mut one = everything();
+    one.id = id.to_owned();
+    one.provenance = provenance;
+    one
+}
+
+#[test]
+fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted() {
+    let approved = Approved::default();
+    for one in [
+        named("zeta-board", Provenance::Loose),
+        named("agentes", Provenance::Reviewed),
+        named("alpha-board", Provenance::Listed),
+    ] {
+        assert!(approved.open(one));
+    }
+    assert_eq!(
+        approved.close_community(),
+        vec!["alpha-board".to_owned(), "zeta-board".to_owned()]
+    );
+    assert!(approved.record("zeta-board").is_none());
+    assert!(approved.record("alpha-board").is_none());
+    assert!(approved.record("agentes").is_some());
+    assert!(approved.close_community().is_empty());
+}
+
+#[test]
+fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
+    let approved = Approved::default();
+    assert!(approved.open(named("agentes", Provenance::Loose)));
+    assert!(approved.open(named("cerebro", Provenance::Reviewed)));
+    assert_eq!(approved.close_community(), vec!["agentes".to_owned()]);
+    assert!(approved.record("agentes").is_none());
+    assert!(approved.record("cerebro").is_some());
+}
