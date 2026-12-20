@@ -1,3 +1,4 @@
+import type { Hello } from "tisty-api";
 import { platform } from "tisty-platform";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
@@ -27,7 +28,7 @@ let frames = 0;
 
 export function mountPlugin(
   into: HTMLElement,
-  plugin: { id: string; entry?: string; hears?: readonly string[] },
+  plugin: { id: string; entry?: string; hears?: readonly string[]; near?: string },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
 ): PluginFrame {
@@ -77,7 +78,12 @@ export function mountPlugin(
       return mounted?.stop();
     }
     // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
-    const hello = { tisty: BRIDGE_VERSION, kind: "hello", look: lookNow(lookFrom) };
+    const hello: Hello = {
+      tisty: BRIDGE_VERSION,
+      kind: "hello",
+      look: lookNow(lookFrom),
+      ...(plugin.near === undefined ? {} : { near: plugin.near }),
+    };
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 

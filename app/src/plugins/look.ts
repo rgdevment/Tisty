@@ -1,4 +1,4 @@
-import type { Look, ThemeToken } from "tisty-api";
+import type { HueToken, Look, ThemeToken } from "tisty-api";
 import { locale, onTongue } from "../locales";
 
 export const THEME_TOKENS: readonly ThemeToken[] = [
@@ -18,16 +18,37 @@ export const THEME_TOKENS: readonly ThemeToken[] = [
   "accent-soft",
 ];
 
+export const HUE_TOKENS: readonly HueToken[] = [
+  "red",
+  "orange",
+  "amber",
+  "green",
+  "teal",
+  "blue",
+  "indigo",
+  "purple",
+  "pink",
+  "brown",
+  "gray",
+  "coral",
+];
+
 export const LOOK_METHOD = "look";
 export const LOOK_TIMEOUT_MS = 2_000;
 
 export function lookNow(root: HTMLElement = document.documentElement): Look {
   const style = (root.ownerDocument.defaultView ?? window).getComputedStyle(root);
-  const theme = Object.fromEntries(
-    THEME_TOKENS.map((token) => [token, style.getPropertyValue(`--tisty-${token}`).trim()]),
-  ) as Record<ThemeToken, string>;
+  const read = (name: string) => style.getPropertyValue(`--tisty-${name}`).trim();
+  const theme = Object.fromEntries(THEME_TOKENS.map((token) => [token, read(token)])) as Record<
+    ThemeToken,
+    string
+  >;
+  const hues = Object.fromEntries(HUE_TOKENS.map((hue) => [hue, read(`hue-${hue}`)])) as Record<
+    HueToken,
+    string
+  >;
   const dark = root.dataset.theme === "dark" || root.classList.contains("dark");
-  return { theme, dark, language: locale() };
+  return { theme, hues, urgent: read("urgent"), lift: read("lift"), dark, language: locale() };
 }
 
 // A theme reaches the window as an attribute on the root or a style in the head, so both are watched.
