@@ -235,3 +235,65 @@ fn a_yes_for_once_on_a_spent_ask_is_refused() {
         "askGone"
     );
 }
+
+// What an agent of that computer is left with, as its door reads the log.
+fn agent_finds(session: &Session, doc: ulid::Ulid) -> bool {
+    let mut state = replayed(session);
+    policy::out_of_sight_for(
+        &session.paths.docs(),
+        &mut state,
+        Some(&DeviceId(AGENT.into())),
+        &std::collections::BTreeSet::new(),
+    );
+    state.docs.contains_key(&doc)
+}
+
+#[test]
+fn closing_an_asking_diary_takes_back_a_standing_yes_and_opening_it_needs_none() {
+    for wanted in ["closed", "open"] {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = paths(&tmp);
+        let me = mine(&paths);
+        written(&paths, &me, cut_passed(), Op::DiaryAgents { open: false });
+        let body = "---\ndiary: on\n---\n# Diario 2027\n";
+        let made = tisty_core::docs::create(&paths.docs(), &DeviceId(me.clone()), body).unwrap();
+        let book = ulid::Ulid::generate();
+        written(
+            &paths,
+            &me,
+            cut_passed() + jiff::SignedDuration::from_secs(1),
+            Op::DocAdd {
+                id: book,
+                d: tisty_core::event::DocAdd {
+                    file: made.id,
+                    order: "a0".into(),
+                    said: Some(tisty_core::event::Said::of(body)),
+                    ..Default::default()
+                },
+            },
+        );
+        let id = asked_by_an_agent(&paths, book);
+        let mut session = session_at(paths);
+
+        set(&mut session, "ask", cut_passed()).unwrap();
+        assert!(!agent_finds(&session, book), "asked and not answered");
+        answer(&mut session, &id.to_string(), "always").unwrap();
+        assert!(agent_finds(&session, book), "let in for good");
+
+        set(&mut session, wanted, cut_passed()).unwrap();
+        assert_eq!(read(&session, cut_passed()).agents, wanted);
+        assert_eq!(
+            policy::of(&replayed(&session), policy::DIARY).agents,
+            if wanted == "open" {
+                Agents::Open
+            } else {
+                Agents::Closed
+            }
+        );
+        assert_eq!(agent_finds(&session, book), wanted == "open");
+        if wanted == "open" {
+            answer(&mut session, &id.to_string(), "no").unwrap();
+            assert!(agent_finds(&session, book), "open asks nobody");
+        }
+    }
+}
