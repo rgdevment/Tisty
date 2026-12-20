@@ -2107,6 +2107,61 @@ fn linked_ask_fails_when_the_package_on_disk_no_longer_matches_the_record() {
 #[path = "plugin_cancel_test.rs"]
 mod cancelling;
 
+#[test]
+fn a_write_sees_what_was_written_beside_it_and_the_session_holds_it_after() {
+    use tisty_core::event::{DeviceKind, TaskAdd};
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let agent = tisty_core::DeviceId("dev_agent".into());
+    let paths = {
+        let mut now = session.lock().unwrap();
+        now.config.agent_id = Some(agent.clone());
+        now.paths.clone()
+    };
+    let task = Ulid::generate();
+    let mut beside = tisty_core::Store::open(paths.store(), agent.clone()).unwrap();
+    beside
+        .append(Op::DeviceJoin {
+            d: agent.clone(),
+            k: Some(DeviceKind::Agent),
+            p: None,
+        })
+        .unwrap();
+    beside
+        .append(Op::TaskAdd {
+            id: task,
+            d: TaskAdd::new("filed a moment ago", "a0"),
+        })
+        .unwrap();
+    let mut record = everything();
+    let mut grant = record.granted[0].clone();
+    grant.id = "tasks.write".into();
+    grant.reach = Reach::Everything;
+    grant.within = None;
+    record.declared.push(grant.clone());
+    record.granted.push(grant);
+    let free = std::cell::Cell::new(false);
+
+    let said = call_until(
+        &session,
+        &record,
+        Method::TasksNote,
+        &json!({"id": task.to_string(), "body": "from the board"}),
+        &|| {
+            free.set(session.try_lock().is_ok());
+            false
+        },
+    );
+
+    assert_eq!(said, Ok(json!({"id": task.to_string()})));
+    assert!(free.get(), "the session is free while a plugin writes");
+    let now = session.lock().unwrap();
+    assert_eq!(
+        now.state.tasks[&task].log.last().unwrap().body,
+        "from the board"
+    );
+}
+
 fn told_after_the_cut(state: &mut State, kind: &str, word: Value) {
     state.apply(&Event::new(
         DeviceId("dev_a".into()),
