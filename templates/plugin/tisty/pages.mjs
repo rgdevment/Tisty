@@ -37,6 +37,7 @@ export const ANSWERS = {
   "linked.ask": { approved: [] },
   "linked.propose": { answer: "written" },
   "linked.resolve": { answer: "done" },
+  "processes.run": { answer: "declined" },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,

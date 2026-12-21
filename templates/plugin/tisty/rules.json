@@ -244,6 +244,9 @@
     "platform.wsl.list": [
       "platform.wsl"
     ],
+    "processes.run": [
+      "processes.run"
+    ],
     "settings.get": [
       "settings.own"
     ],
