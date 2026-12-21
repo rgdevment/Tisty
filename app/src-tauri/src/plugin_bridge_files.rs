@@ -7,7 +7,7 @@ use serde_json::Value;
 use tisty_core::api::links::brainsty;
 use tisty_core::api::syncing::holes;
 use tisty_envelope::pictures;
-use tisty_plugin::bridge::Method;
+use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
 use super::{Refused, json, sight, text_arg};
@@ -29,6 +29,10 @@ pub fn call(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    // These calls come here before planned() looks at the permission, so they look at it here.
+    if !holds(record, method.permission()) {
+        return Err(Refused::Denied);
+    }
     let id = text_arg(args, "id")?.ok_or(Refused::Invalid)?.to_owned();
     let (state, paths, shared) = {
         let session = held(session);
