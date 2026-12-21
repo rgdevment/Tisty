@@ -79,6 +79,7 @@ export const inPlaceOn = (
   let pressedOn: { block: Element; held: InPlace; nth: number } | null = null;
   let walking: (() => void) | null = null;
   let live = true;
+  let opens: Promise<void> | null = null;
 
   const dark = () => page.documentElement.classList.contains("dark");
 
@@ -314,7 +315,23 @@ export const inPlaceOn = (
     const one = chosen?.matches(HELD) ? chosen : inside.length === 1 ? inside[0] : null;
     if (event.key !== "Enter" || !plain || !one) return false;
     event.preventDefault();
-    void opening(one);
+    const now = opening(one).finally(() => {
+      if (opens === now) opens = null;
+    });
+    opens = now;
+    return true;
+  };
+
+  /** Writes in the open field a key that came before it opened, and says whether there was one. */
+  const typedIn = (kind: string, data: string | null) => {
+    const area = open?.area;
+    if (!area) return false;
+    const back = kind.startsWith("delete") && area.selectionStart === area.selectionEnd ? 1 : 0;
+    const from = Math.max(0, area.selectionStart - (kind.endsWith("Backward") ? back : 0));
+    const to = area.selectionEnd + (kind.endsWith("Forward") ? back : 0);
+    const said = kind.startsWith("delete") ? "" : (data ?? "\n");
+    area.setRangeText(said, from, Math.min(to, area.value.length), "end");
+    written();
     return true;
   };
 
@@ -395,5 +412,16 @@ export const inPlaceOn = (
     if (one.ready && fresh(one, one.ready)) rewrite(one.ready.next);
   };
 
-  return { pressed, clicked, entered, walked, relaid, stop, typedInto };
+  return {
+    pressed,
+    clicked,
+    entered,
+    walked,
+    relaid,
+    stop,
+    typedInto,
+    typedIn,
+    opens: () => opens,
+    isOpen: () => open !== null,
+  };
 };

@@ -249,8 +249,9 @@ export const layingOn = (
     openedWith(laid);
     rested(now);
     // Keys typed meanwhile are drawn after, but the next one must still reach the page.
-    if (hands.text() === now) drawnLaid(laid);
-    else caret.writable();
+    if (hands.text() === now) return drawnLaid(laid);
+    if (caret.offWords()) caret.caretLaid();
+    caret.writable();
   };
 
   // The page already shows what the browser wrote: a block the core draws alike only takes its places.

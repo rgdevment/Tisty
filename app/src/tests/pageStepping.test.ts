@@ -333,4 +333,20 @@ describe("an arrow to the line below pressed before the drawing of the last key 
       writing?.stop();
     }
   });
+
+  it("lets whoever hears a key on the page take it, once its turn comes", async () => {
+    const { text } = behindOne();
+    const taken = vi.fn((event: Event) => {
+      if ((event as KeyboardEvent).key === "1") event.preventDefault();
+    });
+    for (const key of ["1", "2"]) pressed(key);
+    document.querySelector(".page")?.addEventListener("keydown", taken);
+    await redrawn(linesOf("abcd"));
+    expect(taken.mock.calls.map(([event]) => (event as KeyboardEvent).key)).toEqual([
+      "ArrowDown",
+      "1",
+      "2",
+    ]);
+    expect(text()).toBe("# T\n\nabcd\n\n2xyz\n");
+  });
 });

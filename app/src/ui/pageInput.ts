@@ -31,7 +31,7 @@ import type { Native } from "./pageNative";
 import { atGhost, elementOf, inCode, onSheet, unwritable, WHOLE } from "./pageNodes";
 import { pastingOn } from "./pagePasting";
 import { placeOf } from "./pagePlaces";
-import type { KeyBehind, Stepping } from "./pageStepping";
+import type { Stepping } from "./pageStepping";
 import { typingOn } from "./pageTyping";
 import { mendOf, wholeReach } from "./pageWholes";
 import { composingKey, type Kept, type Writer } from "./pageWriter";
@@ -121,8 +121,15 @@ export const inputOn = (
     inputTaken(kind, named, null, null, standing),
   );
 
+  // Right after chosen blocks are deleted the page has no caret until it is drawn, and the words still say where it is.
+  const nowhere = ({ lagging }: Standing): AbstractRange | null => {
+    if (!lagging) return null;
+    const [startContainer, endContainer] = [page.body, page.body];
+    return new StaticRange({ startContainer, startOffset: 0, endContainer, endOffset: 0 });
+  };
+
   const aimed = (kind: string, named: StaticRange | undefined, standing: Standing): Aim => {
-    const picked = standing.range ?? caret.chosen();
+    const picked = standing.range ?? caret.chosen() ?? nowhere(standing);
     const shown = named && !standing.lagging ? named : undefined;
     const target =
       shown && !(shown.collapsed && picked?.collapsed) ? cutAtEdge(shown, picked, kind) : undefined;
@@ -383,7 +390,7 @@ export const inputOn = (
     if (!onSheet(page, event) || event.isComposing || COMPOSED.has(event.inputType)) return;
     const { inputType, data } = event;
     // Words that come with no key, as dictated ones, wait behind a step as the typed ones do.
-    if (inputType === "insertText" && data && stepping.held(inputType, data))
+    if (inputType === "insertText" && data && stepping.held({ kind: inputType, data, key: null }))
       return event.preventDefault();
     stepping.letGo();
     // Plain words in plain spans the browser writes itself; the page reads them back once it has.
@@ -403,13 +410,8 @@ export const inputOn = (
     keyTaken(lineKind(event.inputType), named, event.data, carried);
   };
 
-  // A key that waited behind a step, taken now as it would have been.
-  const keyBehind = ({ kind, data }: KeyBehind) => {
-    if (!kind.startsWith("delete")) return keyTaken(lineKind(kind), undefined, data, null);
-    const standing = caret.standing();
-    if (deleting.unplaced(kind, standing)) return behind.hold(kind, true);
-    if (!deleting.keyedDelete(kind, standing)) inputTaken(kind, undefined, null, null, standing);
-  };
+  const written = (kind: string, data: string | null) =>
+    keyTaken(lineKind(kind), undefined, data, null);
 
   const markHeld = (event: KeyboardEvent) => {
     const back = event.key === "Backspace";
@@ -468,7 +470,7 @@ export const inputOn = (
     clipboardHeld: pasting.clipboardHeld,
     plainAsked: pasting.plainAsked,
     plainNext: pasting.plainNext,
-    keyBehind,
+    written,
     markHeld,
     printedHeld,
     lineBroken,

@@ -558,6 +558,11 @@ export const caretOn = (writer: Writer) => {
     return !said || said.getAttribute("contenteditable") === "false";
   };
 
+  // A caret left beside the blocks, as when its line went with the drawing, may stand where the browser writes nothing.
+  const offWords = () =>
+    keptUnlaid(writer.kept) &&
+    !elementOf(page.getSelection()?.anchorNode)?.closest(`.page [data-at], ${GHOST}`);
+
   // Only a focus fallen to the body comes back: a field the page opened keeps its own.
   const writable = () => {
     const holder = page.activeElement;
@@ -630,6 +635,7 @@ export const caretOn = (writer: Writer) => {
     blockStart,
     outOfSolid,
     astray,
+    offWords,
     writable,
     solidsLeft,
     inSight,

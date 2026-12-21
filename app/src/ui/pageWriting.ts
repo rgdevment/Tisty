@@ -191,7 +191,8 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     stepping,
   );
   stepping.actsBy({
-    key: input.keyBehind,
+    write: input.written,
+    field: inPlace,
     // The browser tells of the caret it moved once it rests, and the keys behind the step may not wait for it.
     stepped: () => {
       keys.edgeLaid();

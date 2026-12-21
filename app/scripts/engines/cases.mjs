@@ -3846,6 +3846,51 @@ export const CASES = [
     want: "# T\n\nunoZ\n",
   },
   {
+    // The drawing of the delete lands with a letter already written, and has no line for the caret to stand in.
+    name: "wordsTypedOverAFormulaAfterItsLineIsEmptiedAreAllWritten",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld, oneDrawingLet }) => {
+      await clickAt("Antes");
+      await press("Shift+ArrowUp");
+      await drawingsHeld(async () => {
+        await press("Backspace");
+        await typed("Z");
+        await oneDrawingLet();
+        await typed("Y");
+      });
+    },
+    want: `ZY\n\n${SHUT_BLOCKS.Formula}\n`,
+  },
+  {
+    name: "formulaDeletedBehindALateDrawingLosesNoLetterTypedAfter",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("Backspace");
+        await typed("ZY");
+      });
+    },
+    want: "Antesx\n\nZYluego\n",
+  },
+  {
+    name: "wordsTypedWhileAFormulaOpensGoInItsField",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("Enter");
+        await typed("+d");
+      });
+      await press("Escape");
+    },
+    want: "Antesx\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
+  },
+  {
     name: "downOnTheNameOfAShutFoldAtTheEndLeavesIt",
     doc: LAST_FOLD,
     run: async ({ clickAt, press, typed, frame }) => {

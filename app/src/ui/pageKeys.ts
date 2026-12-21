@@ -109,11 +109,15 @@ const LINE_END = "lineboundary";
 
 const STILL = new Set([...HELD_ALONE, "AltGraph", "CapsLock", "Fn"]);
 
-const KEY_KINDS: Record<string, string> = {
+// The keys that wait behind a step, by the input each asks for; the last ones ask for none and act by themselves.
+const KEY_KINDS: Record<string, string | null> = {
   Enter: "insertParagraph",
   "shift Enter": "insertLineBreak",
   Backspace: "deleteContentBackward",
   Delete: "deleteContentForward",
+  Escape: null,
+  Tab: null,
+  "shift Tab": null,
 };
 
 const FOCUS_KEPT =
@@ -865,15 +869,19 @@ export const keysOn = (
   const heldBehind = (event: KeyboardEvent) => {
     // A sheet written anew loses the focus to the body, and what is typed meanwhile waits all the same.
     const loose = event.target === page.body || event.target === page.documentElement;
-    if (!stepping.waiting() || STILL.has(event.key) || !(loose || onSheet(page, event))) return;
+    if (!stepping.waits() || STILL.has(event.key) || !(loose || onSheet(page, event))) return;
     if (stepOf(event)) return;
     const altered = event.ctrlKey || event.metaKey || event.altKey;
     const written = [...event.key].length === 1 && (!altered || event.getModifierState("AltGraph"));
     const kind = altered ? undefined : KEY_KINDS[`${event.shiftKey ? "shift " : ""}${event.key}`];
-    const held =
-      !composingKey(event) &&
-      (written ? stepping.held("insertText", event.key) : kind && stepping.held(kind, null));
-    if (!held) return stepping.letGo();
+    const { key, code, shiftKey } = event;
+    const asked = written ? "insertText" : kind;
+    const one = asked !== undefined && {
+      kind: asked,
+      data: written ? key : null,
+      key: { key, code, shiftKey },
+    };
+    if (composingKey(event) || !one || !stepping.held(one)) return stepping.letGo();
     event.preventDefault();
     event.stopImmediatePropagation();
   };
