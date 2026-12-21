@@ -135,6 +135,9 @@ pub fn reserve_names(root: &Path, device: &DeviceId, count: u64) -> Result<Vec<S
         .collect())
 }
 
+/// Under the data, where the guide is written before it is brought in among the documents.
+pub const SOWN_APART: &str = ".sowing";
+
 /// Written where it waits to be brought in, as it will read once there.
 pub fn write_apart(apart: &Path, id: &str, body: &str) -> Result<()> {
     written(apart, id, body)

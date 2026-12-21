@@ -158,6 +158,7 @@ struct Carrying {
     keeper: Option<String>,
     kept_by: Option<String>,
     asked: bool,
+    greets: bool,
     last: Option<String>,
     heard: Option<String>,
     open: usize,
