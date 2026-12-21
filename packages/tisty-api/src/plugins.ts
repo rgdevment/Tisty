@@ -55,6 +55,12 @@ export interface DocRead extends DocCard {
   readonly body: Body;
 }
 
+// Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
+export interface Listed<Card> {
+  readonly items: readonly Card[];
+  readonly next: string | null;
+}
+
 // Tisty's own search, over what the plugin may read and nothing else, under the permission that reads it: tasks.read
 // or docs.read. A task is found by what tasks.get gives (title, description, steps and page), open or done; a document by
 // its title and words, a locked or archived one only with docs.locked. The query is up to 200 characters, and every word
@@ -95,9 +101,9 @@ export interface BlocksFound {
 }
 
 export interface ReadMethods {
-  "tasks.list": { args: { list?: string }; value: TaskCard[] };
+  "tasks.list": { args: { list?: string; after?: string }; value: Listed<TaskCard> };
   "tasks.get": { args: { id: string }; value: TaskRead };
-  "docs.list": { args: { folder?: string }; value: DocCard[] };
+  "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": { args: { id: string }; value: DocRead };
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };

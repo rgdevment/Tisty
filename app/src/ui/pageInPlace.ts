@@ -11,10 +11,12 @@ import { DOUBLE_MS } from "./dressing";
 import { modKey } from "./macKeys";
 import type { Caret } from "./pageCaret";
 import type { Choosing } from "./pageChoosing";
+import { charAfter, charBefore, lineEnd, lineStart } from "./pageEdits";
 import { topsOf } from "./pageMoving";
 import { onSheet, WRITABLE } from "./pageNodes";
 import { placeOf } from "./pagePlaces";
 import { endIn, startIn } from "./pageSpots";
+import type { Step } from "./pageStepping";
 import { composingKey, type Writer } from "./pageWriter";
 
 const SELECTOR: Record<InPlace, string> = {
@@ -79,6 +81,7 @@ export const inPlaceOn = (
   let pressedOn: { block: Element; held: InPlace; nth: number } | null = null;
   let walking: (() => void) | null = null;
   let live = true;
+  let opens: Promise<void> | null = null;
 
   const dark = () => page.documentElement.classList.contains("dark");
 
@@ -314,7 +317,67 @@ export const inPlaceOn = (
     const one = chosen?.matches(HELD) ? chosen : inside.length === 1 ? inside[0] : null;
     if (event.key !== "Enter" || !plain || !one) return false;
     event.preventDefault();
-    void opening(one);
+    const now = opening(one).finally(() => {
+      if (opens === now) opens = null;
+    });
+    opens = now;
+    return true;
+  };
+
+  /** Writes in the open field a key that came before it opened, and says whether there was one. */
+  const typedIn = (kind: string, data: string | null) => {
+    const area = open?.area;
+    if (!area) return false;
+    let { selectionStart: from, selectionEnd: to } = area;
+    const deletes = kind.startsWith("delete");
+    if (deletes && from === to) {
+      if (kind.endsWith("Backward")) from = charBefore(area.value, from);
+      else to = charAfter(area.value, to);
+    }
+    area.setRangeText(deletes ? "" : (data ?? "\n"), from, to, "end");
+    written();
+    return true;
+  };
+
+  const startOfLine = (words: string, at: number) => (at > 0 ? lineStart(words, at) : 0);
+
+  // The lines of a field, where a key up on the first one goes to its start and one down on the last to its end.
+  const lineBeside = (words: string, at: number, back: boolean) => {
+    const start = startOfLine(words, at);
+    const end = lineEnd(words, at);
+    if (back ? start === 0 : end === words.length) return back ? 0 : words.length;
+    const other = back ? startOfLine(words, start - 1) : end + 1;
+    const over = lineEnd(words, other);
+    const under = other + at - start;
+    // The same column may fall inside a letter of that line, as an emoji, and the place is then before it.
+    return under < over ? charBefore(words, under + 1) : over;
+  };
+
+  /** Moves the caret of the open field, as an engine takes no such step in a field it has just been given words in. */
+  const steppedIn = ({ way, by, reaching }: Omit<Step, "key">) => {
+    const area = open?.area;
+    if (!area) return false;
+    const { value, selectionStart: from, selectionEnd: to } = area;
+    const back = way === "left" || way === "backward";
+    const turned = area.selectionDirection === "backward";
+    const collapses = !reaching && from !== to;
+    const at = collapses ? (back ? from : to) : turned ? from : to;
+    const beside = back ? charBefore : charAfter;
+    const edge = back ? startOfLine : lineEnd;
+    const next =
+      by === "line"
+        ? lineBeside(value, at, back)
+        : by === "lineboundary"
+          ? edge(value, at)
+          : collapses
+            ? at
+            : beside(value, at);
+    const anchor = reaching ? (turned ? to : from) : next;
+    area.setSelectionRange(
+      Math.min(anchor, next),
+      Math.max(anchor, next),
+      next < anchor ? "backward" : "forward",
+    );
     return true;
   };
 
@@ -395,5 +458,18 @@ export const inPlaceOn = (
     if (one.ready && fresh(one, one.ready)) rewrite(one.ready.next);
   };
 
-  return { pressed, clicked, entered, walked, relaid, stop, typedInto };
+  return {
+    pressed,
+    clicked,
+    entered,
+    walked,
+    relaid,
+    stop,
+    typedInto,
+    typedIn,
+    steppedIn,
+    caughtUp,
+    opens: () => opens,
+    isOpen: () => open !== null,
+  };
 };

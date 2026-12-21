@@ -5,7 +5,7 @@ use serde_json::json;
 use tisty_core::{Paths, State};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::own::{LARGEST_VALUE, MOST_KEYS};
-use tisty_plugin::record::Grant;
+use tisty_plugin::record::{Grant, Installed};
 use tisty_plugin::trust::Provenance;
 
 use super::*;
@@ -32,6 +32,7 @@ fn holding(id: &str, permissions: &[&str]) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -314,34 +315,20 @@ fn a_store_grant_held_only_beyond_the_ceiling_is_denied() {
 
 #[test]
 fn a_method_that_is_not_a_store_call_is_unknown_to_the_store() {
-    let record = keeper();
-
-    assert_eq!(
-        asked(&record, Method::DocsList, &json!({})),
-        Err(Refused::Unknown)
-    );
+    assert_eq!(asked(Method::DocsList, &json!({})), Err(Refused::Unknown));
 }
 
 #[test]
 fn a_call_is_read_into_what_it_asks() {
-    let record = keeper();
-
     assert_eq!(
-        asked(
-            &record,
-            Method::StoreSet,
-            &json!({"key": "k", "value": null})
-        ),
+        asked(Method::StoreSet, &json!({"key": "k", "value": null})),
         Ok(Asked::Set("k".to_owned(), Value::Null))
     );
     assert_eq!(
-        asked(&record, Method::StoreGet, &json!({"key": "k", "extra": 1})),
+        asked(Method::StoreGet, &json!({"key": "k", "extra": 1})),
         Ok(Asked::Get("k".to_owned()))
     );
-    assert_eq!(
-        asked(&record, Method::StoreKeys, &json!(null)),
-        Ok(Asked::Keys)
-    );
+    assert_eq!(asked(Method::StoreKeys, &json!(null)), Ok(Asked::Keys));
 }
 
 #[test]

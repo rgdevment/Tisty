@@ -232,6 +232,7 @@ fn kept(linked: &[&str]) -> Installed {
         granted: Vec::new(),
         guides: std::collections::BTreeMap::new(),
         linked: said(linked),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 

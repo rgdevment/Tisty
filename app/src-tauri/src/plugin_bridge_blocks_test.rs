@@ -87,6 +87,7 @@ fn holding(who: &str, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 

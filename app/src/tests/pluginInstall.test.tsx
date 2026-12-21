@@ -26,6 +26,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
     reach: "everything",
     chosen: null,
     within: null,
+    why: null,
     ...over,
   };
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
@@ -179,6 +180,47 @@ describe("the install dialog", () => {
     expect(screen.getByText("Does <b>bold</b> things")).toBeTruthy();
     expect(container.querySelector("b")).toBeNull();
     expect(document.querySelector("b")).toBeNull();
+  });
+
+  it("shows the why of each permission as its author's words, after the line that says so", () => {
+    mount(
+      card({
+        required: [asking("tasks.read", { why: "To show your board." })],
+        optional: [asking("docs.write", { required: false, why: "To save notes." })],
+        withheld: [],
+        warnedAll: null,
+      }),
+    );
+
+    const whys = [...document.querySelectorAll("[data-why]")];
+    expect(whys.map((one) => one.textContent)).toEqual([
+      `${t("pluginWhySaid")} To show your board.`,
+      `${t("pluginWhySaid")} To save notes.`,
+    ]);
+    expect(whys.every((one) => one.querySelector("q"))).toBe(true);
+  });
+
+  it("shows markup in a why as plain text and makes no element from it", () => {
+    mount(
+      card({
+        required: [asking("tasks.read", { why: "<b>x</b> **x** {{name}}" })],
+        optional: [],
+        withheld: [],
+        warnedAll: null,
+      }),
+    );
+
+    expect(document.querySelector("q")?.textContent).toBe("<b>x</b> **x** {{name}}");
+    expect(document.querySelector("q b")).toBeNull();
+    expect(document.querySelector("b")).toBeNull();
+    expect(document.querySelector("q strong")).toBeNull();
+  });
+
+  it("draws no why when the permission has none", () => {
+    mount(card());
+
+    expect(document.querySelector("[data-why]")).toBeNull();
+    expect(screen.queryByText(t("pluginWhySaid"))).toBeNull();
   });
 
   it("says when it needs no permissions and offers no way to choose", () => {

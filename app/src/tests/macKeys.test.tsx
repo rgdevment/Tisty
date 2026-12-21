@@ -678,16 +678,17 @@ describe("a key to a line's edge on a Mac, after the system has moved the caret"
 
   it("lays Cmd+Right's line end before the next key, a click or a composition reads the caret", async () => {
     on(MAC);
-    const { pressedNow, held, lineEnd } = await unsettledPastTag();
     const next = [
       new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }),
       new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
       new CompositionEvent("compositionstart", { bubbles: true }),
     ];
     for (const one of next) {
+      const { pressedNow, held, lineEnd } = await unsettledPastTag();
       pressedNow();
       sheet().dispatchEvent(one);
       expect(held(), one.type).toEqual(lineEnd);
+      writing?.stop();
     }
   });
 

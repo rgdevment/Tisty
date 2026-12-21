@@ -17,6 +17,7 @@ pub mod own;
 pub mod package;
 pub mod permission;
 pub mod record;
+pub mod runs;
 pub mod safe;
 pub mod settings;
 pub mod share;
@@ -34,6 +35,7 @@ use tisty_share_proto::identity::Revocation;
 use crate::manifest::{Manifest, Permission};
 use crate::package::Package;
 use crate::permission::Class;
+use crate::runs::{Here, Stated};
 use crate::trust::{Provenance, Roots, SealFault};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
@@ -90,6 +92,10 @@ pub enum Refusal {
     ApiMajor(Version),
     #[error("the api {0} is newer than this Tisty")]
     ApiAhead(Version),
+    #[error("the plugin runs on Tisty {0}, and this one is not in it")]
+    OtherTisty(String),
+    #[error("the plugin runs on {0}, not on this system")]
+    OtherSystem(String),
     #[error("Tisty has no permission called {0:?}")]
     UnknownPermission(String),
     #[error("{id} is declared {declared:?}, but Tisty holds it {}", class.name())]
@@ -240,11 +246,22 @@ pub fn admit(
     roots: Roots<'_>,
     revoked: &[Revocation],
 ) -> Result<Admission, Refusal> {
+    admit_on(package, roots, revoked, &Here::now())
+}
+
+/// As `admit`, for a Tisty and a system other than these: a plugin is checked on one it may not run on.
+pub fn admit_on(
+    package: &Package,
+    roots: Roots<'_>,
+    revoked: &[Revocation],
+    here: &Here,
+) -> Result<Admission, Refusal> {
     let manifest = manifest::read(package.manifest())?;
     let provenance = trust::vouched(&manifest, package, roots, revoked)?;
     if RESERVED_IDS.contains(&manifest.id.as_str()) && provenance < Provenance::Reviewed {
         return Err(Refusal::ReservedId(manifest.id));
     }
+    Stated::of(&manifest).fits(here)?;
     let guides = guides(&manifest, package)?;
     let locales = locale::read(&manifest, package)?;
     if let Some(missing) = manifest

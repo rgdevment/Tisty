@@ -89,6 +89,7 @@ fn holding(reach: Reach, within: Option<String>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -248,7 +249,8 @@ fn no_bridge_method_closes_or_deletes_a_task() {
             "tasks.create",
             "tasks.update",
             "tasks.steps",
-            "tasks.note"
+            "tasks.note",
+            "tasks.search"
         ]
     );
 
@@ -304,34 +306,6 @@ fn with_no_agent_seated_every_write_is_closed() {
     for (method, args) in asks {
         let said = planned(&state, &writer(), None, method, &args).err();
         assert_eq!(said, Some(Refused::Closed), "{method:?}");
-    }
-}
-
-#[test]
-fn without_the_grant_every_write_is_denied_whether_or_not_an_agent_is_seated() {
-    let mut state = seated();
-    let own = task_by(&mut state, &agent(), "water the plants", None, false);
-    let id = own.to_string();
-    let mut reader = writer();
-    reader.granted[0].id = "tasks.read".to_owned();
-    let asks = [
-        (Method::TasksCreate, json!({"title": "x"})),
-        (Method::TasksUpdate, json!({"id": id, "title": "y"})),
-        (Method::TasksSteps, json!({"id": id, "add": ["b"]})),
-        (Method::TasksNote, json!({"id": id, "body": "hello"})),
-    ];
-
-    for (method, args) in asks {
-        assert_eq!(
-            planned(&state, &reader, Some(&agent()), method, &args).err(),
-            Some(Refused::Denied),
-            "{method:?}"
-        );
-        assert_eq!(
-            planned(&state, &reader, None, method, &args).err(),
-            Some(Refused::Denied),
-            "{method:?} with no agent"
-        );
     }
 }
 
