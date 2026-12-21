@@ -122,6 +122,12 @@ function answered(schema, contract, before = "") {
 
 const LANGUAGES = { en: "English", es: "Español", fr: "Français" };
 
+export function indexOf(contract) {
+  const methods = contract.methods.map((one) => [`[\`${one.name}\`](${one.name}.md)`, one.summary]);
+  const parts = [`# ${contract.info.title}`, wrapped(contract.info.description, LONGEST_PROSE).join("\n"), table(["Method", "What it does"], methods)];
+  return `${parts.join("\n\n")}\n`;
+}
+
 export function pageOf(method, contract, words) {
   const capital = (said) => said[0].toUpperCase() + said.slice(1);
   const permissions = method["x-tisty-permissions"].of.flatMap(({ id, risk }) =>

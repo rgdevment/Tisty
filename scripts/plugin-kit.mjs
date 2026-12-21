@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pageOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, pageOf, typesOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
@@ -57,6 +57,7 @@ function writePages(folder) {
     ["en", "es", "fr"].map((tongue) => [tongue, JSON.parse(readFileSync(join(ROOT, "locales", tongue, "app/plugins.json"), "utf8"))]),
   );
   mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "index.md"), indexOf(contract));
   for (const one of contract.methods) writeFileSync(join(folder, `${one.name}.md`), pageOf(one, contract, words));
   console.log(`ok ${contract.methods.length} pages of the plugin API written in ${folder}`);
 }

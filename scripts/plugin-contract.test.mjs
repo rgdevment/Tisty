@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const json = (path) => JSON.parse(readFileSync(at(path), "utf8"));
@@ -89,6 +89,13 @@ test("a page says the permission in the three languages, the errors and an examp
 
 test("every method has a page", () => {
   for (const one of contract.methods) assert.ok(pageOf(one, contract, words).startsWith(`# ${one.name}\n`), one.name);
+});
+
+test("the reference opens with where the API lives and lists every method", () => {
+  const index = indexOf(contract);
+  const flat = index.replaceAll("\n", " ");
+  assert.ok(flat.startsWith(`# ${contract.info.title}  This API lives in Tisty`), index);
+  for (const one of contract.methods) assert.ok(index.includes(`(${one.name}.md)`), one.name);
 });
 
 test("a permission with no words in a language stops the page", () => {

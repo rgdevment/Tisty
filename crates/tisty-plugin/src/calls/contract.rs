@@ -14,6 +14,7 @@ use crate::permission::{Narrowing, Rule, rule_of};
 
 const OPENRPC: &str = "1.3.2";
 const SCHEMAS: &str = "/components/schemas";
+const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Who {
@@ -358,6 +359,7 @@ impl Made {
             "openrpc": OPENRPC,
             "info": {
                 "title": "Tisty plugin API",
+                "description": WHERE_IT_LIVES,
                 "version": format!("{major}.{minor}.0"),
                 "license": { "name": "AGPL-3.0-only" },
             },

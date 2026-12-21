@@ -243,6 +243,7 @@
     }
   },
   "info": {
+    "description": "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run.",
     "license": {
       "name": "AGPL-3.0-only"
     },
