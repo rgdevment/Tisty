@@ -66,6 +66,8 @@ pub struct Write {
     pub signed: bool,
     pub rewrite: Rewrite,
     pub attach: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub persons: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -195,6 +197,9 @@ fn unfit(said: &SaidDocument, plugin: &str) -> Option<&'static str> {
     }
     if write.signed {
         return Some("Tisty signs only what is added to its own types");
+    }
+    if write.persons {
+        return Some("only in Tisty's own types is an entry the person's word");
     }
     if write.mode == Mode::None && (write.rewrite != Rewrite::No || write.attach) {
         return Some("a type nothing is written in is neither rewritten nor given files");

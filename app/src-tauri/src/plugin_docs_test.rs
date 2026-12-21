@@ -1204,7 +1204,7 @@ fn a_document_made_by_a_plugin_carries_neither_the_persons_name_nor_their_approv
 }
 
 #[test]
-fn only_an_official_writing_in_the_class_it_was_made_for_is_not_told() {
+fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
     // (plugin id, official, reach, writes into, told)
     let diary = diary_only();
     let ideas_for = |id: &str| official(id, Reach::Everything);
@@ -1226,9 +1226,9 @@ fn only_an_official_writing_in_the_class_it_was_made_for_is_not_told() {
                 ..diary.clone()
             },
             "diary",
-            true,
+            false,
         ),
-        (ideas_for("diario"), "ideas", true),
+        (ideas_for("diario"), "ideas", false),
         (ideas_for("diario"), "plain", true),
         (diary, "diary", true),
         (scribe(), "ideas", true),
@@ -1287,4 +1287,28 @@ fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
     assert!(book.is_string());
     assert_eq!(one_of(&book)["pageOf"], Value::Null);
     assert_eq!(ask(Method::DocsRead, json!({ "id": page }))["pageOf"], book);
+}
+
+#[test]
+fn an_append_by_a_kind_that_is_not_one_tisty_declares_is_invalid() {
+    let room = room();
+    let who = official("diario", Reach::Everything);
+
+    for kind in ["doc", "calendar", "scribe/note", ""] {
+        let args = json!({"kind": kind, "title": "T", "text": "x"});
+
+        let refused = room.run(&who, Method::DocsAppend, args).unwrap_err();
+
+        assert_eq!(refused, Refused::Invalid, "{kind:?}");
+    }
+    assert_eq!(room.count(), 0);
+}
+
+#[test]
+fn a_plugin_that_is_not_official_is_announced_even_in_the_diary() {
+    let room = room();
+
+    let written = room.diary(&diary_only(), "a thought").unwrap();
+
+    assert!(written.told);
 }

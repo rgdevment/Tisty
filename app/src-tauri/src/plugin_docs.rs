@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use serde_json::{Value, json};
 use tisty_core::State;
 use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
+use tisty_core::api::documents::kinds::{self, Mode};
 use tisty_core::api::documents::places::Making;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainstorm;
@@ -14,8 +15,8 @@ use tisty_plugin::record::Installed;
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
 use crate::plugin_bridge::{
-    Refused, caught_up, class_kept, doc_judged, doc_writable, folders_up, linked_to, own_kinds,
-    text_arg,
+    Refused, caught_up, class_kept, class_of, doc_judged, doc_writable, folders_up, linked_to,
+    own_kinds, text_arg,
 };
 use crate::to_window::ToWindow;
 use crate::viewing::Stirred;
@@ -153,12 +154,15 @@ impl Asked<'_> {
         if will.len() as u64 > BODY_AT_MOST {
             return Err(Refused::TooBig);
         }
-        let holds_ideas = class == policy::DIARY || class == policy::IDEAS;
-        if agents::claimed(&was) || agents::claimed(&will) || !class_kept(&was, &will, holds_ideas)
+        let declared = kinds::declared(class);
+        if agents::claimed(&was)
+            || agents::claimed(&will)
+            || !class_kept(&was, &will, declared.is_some())
         {
             return Err(Refused::Unfit);
         }
-        if class == policy::IDEAS && longer(&was, &will) {
+        let most = declared.and_then(|one| Some(one.entries.as_ref()?.at_most));
+        if most.is_some_and(|most| longer(&was, &will, most)) {
             return Err(Refused::Invalid);
         }
         // Taken back or stopped while it waited for its turn, nothing is written.
@@ -210,22 +214,26 @@ impl Asked<'_> {
         Ok(written(id, &file, &whole, &whole, !self.keeps(class)))
     }
 
-    /// An entry of a kind of Tisty's, added as its own window does it: at the end of today in the diary, or one more idea on
-    /// the sheet, made if there is none. It is the person's word, so Rust signs it as theirs by the kind alone; whatever else
-    /// a plugin writes is signed by it.
+    /// One more entry of a type, the way its declaration says it is written and signed: under today, or after the last one.
     fn added(&self) -> Result<Written, Refused> {
-        let class = match self.text("kind")? {
-            policy::DIARY => policy::DIARY,
-            policy::IDEAS => policy::IDEAS,
-            _ => return Err(Refused::Invalid),
+        let declared = kinds::declared(self.text("kind")?).ok_or(Refused::Invalid)?;
+        let class = declared.kind.as_str();
+        let dated = match declared.write.mode {
+            Mode::AppendDated => true,
+            Mode::AppendEntries => false,
+            Mode::Free | Mode::None => return Err(Refused::Unfit),
         };
         let words = self.body()?;
         let note = match text_arg(self.args, "as")? {
             None => false,
-            Some("note") if class == policy::DIARY => true,
+            Some("note") if dated => true,
             Some(_) => return Err(Refused::Invalid),
         };
-        if (note || class == policy::IDEAS) && too_long(words) {
+        let most = match &declared.entries {
+            Some(entries) => Some(entries.at_most),
+            None => note.then_some(brainstorm::IDEA_AT_MOST),
+        };
+        if most.is_some_and(|most| too_long(words, most)) {
             return Err(Refused::Invalid);
         }
         let title = match text_arg(self.args, "title")? {
@@ -238,7 +246,7 @@ impl Asked<'_> {
             }
             Some(title) => title.trim(),
             // Asked for even when the sheet is there, so no plugin finds out by leaving it out.
-            None if class == policy::IDEAS => return Err(Refused::Invalid),
+            None if !dated => return Err(Refused::Invalid),
             None => "",
         };
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
@@ -250,9 +258,8 @@ impl Asked<'_> {
         }
         let root = now.paths.docs();
         let (at, roll) = (jiff::ZonedDateTime::now().datetime(), brainstorm::roll());
-        let now = &mut *now;
-        let (file, was) = match class {
-            policy::DIARY => {
+        let make = |now: &mut Session| match dated {
+            true => {
                 let day = at.date();
                 let page = crate::answers::diary::opening(now, &alone, day)
                     .map_err(refused)?
@@ -264,9 +271,9 @@ impl Asked<'_> {
                     false => crate::answers::diary::writing(now, alone, words, day),
                 }
                 .map_err(refused)?;
-                (page, was)
+                Ok((page, was))
             }
-            _ => {
+            false => {
                 let known = now.brainstorm.clone();
                 let sheet = brainstorm::find(&root, &now.state, known.as_deref(), true)
                     .map(|(kept, body)| (kept.file.clone(), body));
@@ -280,9 +287,13 @@ impl Asked<'_> {
                 let made =
                     crate::answers::brainstorming::jotting(now, alone, words, title, at, roll)
                         .map_err(refused)?;
-                (made.file, was)
+                Ok((made.file, was))
             }
         };
+        let (file, was) = match declared.write.persons {
+            true => make(&mut now),
+            false => now.as_plugin(&self.record.id, make),
+        }?;
         let id = id_of(&now.state, &file)?;
         let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         Ok(written(id, &file, &was, &whole, !self.keeps(class)))
@@ -323,15 +334,9 @@ impl Asked<'_> {
         Ok(written(id, &made.id, "", &docs::settled(seed), true))
     }
 
-    // An official writing in the kind of document it was made for does what the person just asked of it: nobody is told
-    // a plugin changed their diary each time they write in it. Any other write is said.
+    // An official writes in one of Tisty's types what the person just asked of it, so only its other writes are said.
     fn keeps(&self, class: &str) -> bool {
-        let maker = match class {
-            policy::DIARY => "diario",
-            policy::IDEAS => "ideas",
-            _ => return false,
-        };
-        self.record.is_official() && self.record.id == maker
+        self.record.is_official() && kinds::declared(class).is_some()
     }
 }
 
@@ -358,16 +363,16 @@ fn kept_inside(now: &Session, file: &str) -> Result<(), Refused> {
     }
 }
 
-fn too_long(idea: &str) -> bool {
-    idea.trim().chars().count() > brainstorm::IDEA_AT_MOST
+fn too_long(entry: &str, most: usize) -> bool {
+    entry.trim().chars().count() > most
 }
 
 // An idea already there past the most stays as it is: only what the plugin writes is held to it.
-fn longer(was: &str, will: &str) -> bool {
+fn longer(was: &str, will: &str, most: usize) -> bool {
     let had = brainstorm::ideas_on(was);
     brainstorm::ideas_on(will)
         .iter()
-        .any(|one| too_long(&one.text) && !had.iter().any(|old| old.text == one.text))
+        .any(|one| too_long(&one.text, most) && !had.iter().any(|old| old.text == one.text))
 }
 
 // What a terminal would obey: no document of the person's holds it.
@@ -377,13 +382,10 @@ fn plain(said: &str) -> bool {
         .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
 }
 
-// Where the diary or the sheet already is, each must be within reach there; before the first, the person's policy says.
+// Where one of the type already is, each must be within reach there; before the first, the person's policy says.
 // A locked one is no secret to who was let into its class: the write itself says so.
 fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
-    let of_class = |kept: &&Kept| match class {
-        policy::DIARY => kept.diary && kept.page_of.is_none(),
-        _ => kept.brainstorm,
-    };
+    let of_class = |kept: &&Kept| kept.page_of.is_none() && class_of(state, kept) == class;
     let mut there = state.papers().filter(of_class).peekable();
     if there.peek().is_some() {
         return there.all(|kept| doc_judged(state, record, kept, PERMISSION, false));
