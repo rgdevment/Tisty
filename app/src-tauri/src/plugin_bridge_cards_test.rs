@@ -447,6 +447,12 @@ fn the_closed_tasks_are_paged_with_next_and_after() {
     assert_eq!(both, sorted(&every));
 }
 
+fn whole(said: Result<Value, Refused>) -> Value {
+    let said = said.unwrap();
+    assert_eq!(said["next"], Value::Null);
+    said["items"].clone()
+}
+
 #[test]
 fn lists_come_ordered_and_only_those_within_reach_and_a_name_outside_it_is_never_said() {
     let tmp = room();
@@ -461,7 +467,13 @@ fn lists_come_ordered_and_only_those_within_reach_and_a_name_outside_it_is_never
         vec![grant("tasks.read", Reach::List(early.to_string()))],
     );
     let lists = |record: &Installed| {
-        ask(&state, tmp.path(), record, Method::TasksLists, json!({})).unwrap()
+        whole(ask(
+            &state,
+            tmp.path(),
+            record,
+            Method::TasksListLists,
+            json!({}),
+        ))
     };
 
     let all = lists(&reader("lists-all"));
@@ -495,7 +507,13 @@ fn folders_come_ordered_with_a_parent_only_in_reach_and_an_archived_one_only_whe
     let old = folder(&mut state, "Old", "d0", None);
     apply(&mut state, Op::FolderArchive { id: old });
     let folders = |record: &Installed| {
-        ask(&state, tmp.path(), record, Method::DocsFolders, json!({})).unwrap()
+        whole(ask(
+            &state,
+            tmp.path(),
+            record,
+            Method::DocsListFolders,
+            json!({}),
+        ))
     };
 
     let seen = folders(&reader("folders-all"));
@@ -548,7 +566,13 @@ fn a_plugin_kept_to_the_agents_folder_is_told_that_one_and_those_below_it() {
         vec![grant("docs.read", Reach::Root(Root::Agents))],
     );
 
-    let seen = ask(&state, tmp.path(), &record, Method::DocsFolders, json!({})).unwrap();
+    let seen = whole(ask(
+        &state,
+        tmp.path(),
+        &record,
+        Method::DocsListFolders,
+        json!({}),
+    ));
 
     assert_eq!(ids_in(&seen), sorted(&[agents, below]));
     assert_eq!(seen[1]["parent"], agents.to_string());
@@ -653,7 +677,13 @@ fn no_card_of_a_document_carries_a_device_id() {
 
     let one = read(&state, tmp.path(), &record, &id.to_string()).unwrap();
     let listed = ask(&state, tmp.path(), &record, Method::DocsList, json!({})).unwrap();
-    let folders = ask(&state, tmp.path(), &record, Method::DocsFolders, json!({})).unwrap();
+    let folders = whole(ask(
+        &state,
+        tmp.path(),
+        &record,
+        Method::DocsListFolders,
+        json!({}),
+    ));
     for said in [one, listed, folders] {
         assert!(!said.to_string().contains("dev_"), "{said}");
     }

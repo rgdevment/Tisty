@@ -315,6 +315,12 @@ pub struct Listed<T> {
     next: Option<String>,
 }
 
+impl<T> Listed<T> {
+    fn whole(items: Vec<T>) -> Self {
+        Self { items, next: None }
+    }
+}
+
 fn listed<T, C>(
     mut found: impl Iterator<Item = T>,
     id: impl Fn(&T) -> String,
@@ -785,8 +791,8 @@ fn planned(
                 dates: brainsty::dates(state),
             }))
         }
-        Method::TasksLists => json(&cards::lists(state, record)).map(Planned::Ready),
-        Method::DocsFolders => json(&cards::folders(state, record)).map(Planned::Ready),
+        Method::TasksListLists => json(&cards::lists(state, record)).map(Planned::Ready),
+        Method::DocsListFolders => json(&cards::folders(state, record)).map(Planned::Ready),
         Method::LinksCard => {
             let id = text_arg(args, "id")?.ok_or(Refused::Invalid)?.to_owned();
             if let Some(tag) = id.strip_prefix('#')

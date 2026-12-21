@@ -71,26 +71,35 @@ describe("withNames", () => {
       { id: "f1", name: "Work", color: "coral" },
       { id: "f2", name: "Home" },
     ]);
-    expect(withNames([{ id: "f1", name: "x" }, { id: "f2" }])).toEqual([
-      { id: "f1", name: "Work", color: "coral" },
-      { id: "f2", name: "Home", color: null },
-    ]);
+    const items = [{ id: "f1", name: "x" }, { id: "f2" }];
+    expect(withNames({ items, next: null })).toEqual({
+      items: [
+        { id: "f1", name: "Work", color: "coral" },
+        { id: "f2", name: "Home", color: null },
+      ],
+      next: null,
+    });
   });
 
   it("leaves what the window does not know, and values that are no list, as they are", () => {
     setGroups(() => [{ id: "f1", name: "Work" }]);
     const unknown = { id: "zz", name: "Kept" };
-    const odd = [unknown, null, "x", { id: 3 }];
+    const odd = { items: [unknown, null, "x", { id: 3 }], next: null };
     expect(withNames(odd)).toEqual(odd);
     const record = { id: "f1" };
     expect(withNames(record)).toBe(record);
+    const list = [{ id: "f1" }];
+    expect(withNames(list)).toBe(list);
     expect(withNames(null)).toBeNull();
   });
 
-  it("is what tasks.lists and docs.folders go through", () => {
+  it("is what tasks.listLists and docs.listFolders go through", () => {
     setGroups(() => [{ id: "f1", name: "Work" }]);
-    for (const method of ["tasks.lists", "docs.folders"]) {
-      expect(seen(method, [{ id: "f1" }])).toEqual([{ id: "f1", name: "Work", color: null }]);
+    for (const method of ["tasks.listLists", "docs.listFolders"]) {
+      expect(seen(method, { items: [{ id: "f1" }], next: null })).toEqual({
+        items: [{ id: "f1", name: "Work", color: null }],
+        next: null,
+      });
     }
   });
 });

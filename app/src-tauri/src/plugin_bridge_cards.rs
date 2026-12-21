@@ -8,7 +8,9 @@ use tisty_plugin::bridge::{Kind, Seen, Target, reaches, reaches_root};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
-use super::{Refused, doc_judged, doc_reached, folders_up, in_diary, task_reached, text_arg};
+use super::{
+    Listed, Refused, doc_judged, doc_reached, folders_up, in_diary, task_reached, text_arg,
+};
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -149,7 +151,7 @@ pub struct ListCard {
     archived: bool,
 }
 
-pub fn lists(state: &State, record: &Installed) -> Vec<ListCard> {
+pub fn lists(state: &State, record: &Installed) -> Listed<ListCard> {
     let reached = |id: &ListId| {
         let list = id.to_string();
         reaches(record, "tasks.read", Target::Task { list: Some(&list) })
@@ -160,15 +162,13 @@ pub fn lists(state: &State, record: &Installed) -> Vec<ListCard> {
         .filter(|one| reached(&one.id))
         .collect();
     lists.sort_by(|one, other| (&one.order, one.id).cmp(&(&other.order, other.id)));
-    lists
-        .into_iter()
-        .map(|one| ListCard {
-            id: one.id.to_string(),
-            name: one.name.clone(),
-            color: one.color.clone(),
-            archived: one.archived,
-        })
-        .collect()
+    let cards = lists.into_iter().map(|one| ListCard {
+        id: one.id.to_string(),
+        name: one.name.clone(),
+        color: one.color.clone(),
+        archived: one.archived,
+    });
+    Listed::whole(cards.collect())
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -181,26 +181,24 @@ pub struct FolderCard {
     color: Option<String>,
 }
 
-pub fn folders(state: &State, record: &Installed) -> Vec<FolderCard> {
+pub fn folders(state: &State, record: &Installed) -> Listed<FolderCard> {
     let mut folders: Vec<&Folder> = state
         .folders
         .values()
         .filter(|one| folder_reached(state, record, one.id))
         .collect();
     folders.sort_by(|one, other| (&one.order, one.id).cmp(&(&other.order, other.id)));
-    folders
-        .into_iter()
-        .map(|one| FolderCard {
-            id: one.id.to_string(),
-            name: one.name.clone(),
-            parent: one
-                .parent
-                .filter(|up| folder_reached(state, record, *up))
-                .map(|up| up.to_string()),
-            icon: one.icon.clone(),
-            color: one.color.clone(),
-        })
-        .collect()
+    let cards = folders.into_iter().map(|one| FolderCard {
+        id: one.id.to_string(),
+        name: one.name.clone(),
+        parent: one
+            .parent
+            .filter(|up| folder_reached(state, record, *up))
+            .map(|up| up.to_string()),
+        icon: one.icon.clone(),
+        color: one.color.clone(),
+    });
+    Listed::whole(cards.collect())
 }
 
 fn folder_reached(state: &State, record: &Installed, id: FolderId) -> bool {

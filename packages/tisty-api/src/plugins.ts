@@ -136,11 +136,11 @@ export interface BlocksFound {
 
 export interface ReadMethods {
   "tasks.list": { args: TasksAsked; value: Listed<TaskCard> };
-  "tasks.lists": { args: Record<string, never>; value: readonly ListCard[] };
+  "tasks.listLists": { args: Record<string, never>; value: Listed<ListCard> };
   "tasks.get": { args: { id: string }; value: TaskRead };
   "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": { args: { id: string; from?: number }; value: DocRead };
-  "docs.folders": { args: Record<string, never>; value: readonly FolderCard[] };
+  "docs.listFolders": { args: Record<string, never>; value: Listed<FolderCard> };
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
   "docs.blocks": { args: { language?: string }; value: BlocksFound };

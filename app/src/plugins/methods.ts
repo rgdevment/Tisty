@@ -22,9 +22,9 @@ const STOPPED_IN_RUST = "cancelled";
 export const READS = {
   "tasks.list": "tasks.read",
   "tasks.get": "tasks.read",
-  "tasks.lists": "tasks.read",
+  "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
-  "docs.folders": "docs.read",
+  "docs.listFolders": "docs.read",
   "docs.read": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
