@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, afterEach, before, describe, it } from "node:test";
 import { agentOn, envOf } from "./agent.mjs";
 import { formulaWindow } from "./pieces.mjs";
-import { driving, gone, inSheet, kept, keyed, pressed, savedMarkdown, seen, SLOW, welcomed, written } from "./session.mjs";
+import { driving, gone, inSheet, kept, keyed, newPage, pressed, savedMarkdown, seen, SLOW, welcomed, written } from "./session.mjs";
 
 const run = driving("focus-after-closing");
 const TITLE = "Foco que vuelve";
@@ -19,9 +19,7 @@ const toggled = async () => {
 
 // A page with a title, a formula and a last paragraph, the caret at the end of that paragraph.
 const page = async (name) => {
-  await run.browser.keys(["Control", "n"]);
-  await (await run.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
-  await run.browser.pause(2000);
+  await newPage(run.browser, run.home);
   await toggled();
   await run.browser.execute((words) => navigator.clipboard.writeText(words), `# ${TITLE} ${name}\n\n${FORMULA}\n\nDonde escribia ${name}`);
   await run.browser.keys(["Control", "v"]);

@@ -1,7 +1,7 @@
 // The Markdown view is the file as written: leaving it tidies nothing, and an edit on another line changes only that line.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { driving, inSheet, keyed, pressed, SLOW, savedMarkdown, seen, typed, welcomed, written } from "./session.mjs";
+import { driving, inSheet, keyed, newPage, pressed, savedMarkdown, seen, SLOW, typed, welcomed, written } from "./session.mjs";
 
 const run = driving("markdown-view-literal");
 const TITLE = "# Vista literal";
@@ -62,9 +62,7 @@ describe("leaving the Markdown view tidies nothing", { concurrency: false }, () 
 
   it("pastes a document with empty steps in the Markdown view and leaves it", async () => {
     await welcomed(run.browser);
-    await run.browser.keys(["Control", "n"]);
-    await (await run.browser.$("iframe")).waitForDisplayed();
-    await run.browser.pause(2000);
+    await newPage(run.browser, run.home);
     await pastedInView();
     await written(run.browser, LAST);
     first = eol((await savedMarkdown(run.home, LAST)).text);
