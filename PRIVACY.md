@@ -1312,6 +1312,14 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+- **How Agents stands.** With `agents.read`, a plugin sees whether Agents is on
+  in this computer and which assistants it found, the name and kind of each
+  rule, skill, memory and hook in AGENTS that it may also read as a document,
+  which assistants read those skills, how often those hooks and skills ran in
+  the last month, and which files of yours could still come in. It never sees
+  what a file outside Tisty says, nor a WSL distribution without
+  `platform.wsl`. Places on the disk are told from `~`, so your user's folder is
+  not named; one you moved out of it is told whole.
 - **Running a script.** With `processes.run`, a plugin may ask to run one script
   on this computer. A dialog of Tisty's own shows it whole, with hidden
   characters spelled out, and what would run it; nothing runs until you say yes

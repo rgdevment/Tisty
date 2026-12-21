@@ -37,6 +37,12 @@ export const ANSWERS = {
   "linked.propose": { answer: "written" },
   "linked.resolve": { answer: "done" },
   "processes.run": { answer: "declined" },
+  "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
+  "agents.rows": [],
+  "agents.waiting": { files: null, memories: [] },
+  "agents.readers": { readers: [], short: [] },
+  "agents.plan": [],
+  "agents.meters": { hooks: [], skills: [], countsSkills: false },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,
@@ -44,6 +50,7 @@ export const ANSWERS = {
   "block.size": null,
   "block.open": null,
   "block.propose": null,
+  "block.hold": null,
   "block.write": null,
 };
 export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];

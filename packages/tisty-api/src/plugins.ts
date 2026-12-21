@@ -198,6 +198,7 @@ export interface BlockWindowMethods {
   "block.read": { args: null; value: BlockSource };
   "block.write": { args: { source: string }; value: null };
   "block.propose": { args: { source: string }; value: null };
+  "block.hold": { args: { source: string | null }; value: null };
 }
 
 // Tisty calls the block's window with it: `source` is what the fence says from then on.
