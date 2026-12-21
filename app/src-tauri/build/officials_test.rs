@@ -1,0 +1,216 @@
+use std::path::Path;
+use std::time::{Duration, SystemTime};
+
+use super::*;
+
+fn put(at: &Path, bytes: &[u8]) {
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(at, bytes).unwrap();
+}
+
+fn plugin(plugins: &Path, id: &str, review: bool) {
+    put(
+        &plugins.join(id).join("package/manifest.json"),
+        id.as_bytes(),
+    );
+    put(&plugins.join(id).join("package/deep/view.js"), b"let a;");
+    if review {
+        put(&plugins.join(id).join("review.json"), b"{}");
+    }
+}
+
+fn names(folder: &Path) -> Vec<String> {
+    let mut found: Vec<String> = files(folder)
+        .unwrap()
+        .iter()
+        .map(|one| {
+            one.strip_prefix(folder)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/")
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+fn two() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+    let room = tempfile::tempdir().unwrap();
+    let (plugins, into) = (
+        room.path().join("core-plugins"),
+        room.path().join("officials"),
+    );
+    std::fs::create_dir_all(&plugins).unwrap();
+    (room, plugins, into)
+}
+
+#[test]
+fn on_lays_each_package_and_its_review_and_returns_the_sorted_ids() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "zeta", true);
+    plugin(&plugins, "alfa", true);
+
+    let ids = staged(&plugins, &into, true).unwrap();
+
+    assert_eq!(ids, ["alfa", "zeta"]);
+    assert_eq!(
+        names(&into),
+        [
+            "alfa/deep/view.js",
+            "alfa/manifest.json",
+            "alfa/review.json",
+            "zeta/deep/view.js",
+            "zeta/manifest.json",
+            "zeta/review.json",
+        ]
+    );
+    assert_eq!(
+        std::fs::read(into.join("alfa/manifest.json")).unwrap(),
+        b"alfa"
+    );
+}
+
+#[test]
+fn a_folder_without_package_or_without_review_is_left_out() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "whole", true);
+    plugin(&plugins, "unreviewed", false);
+    put(&plugins.join("bare/review.json"), b"{}");
+    put(&plugins.join("loose-file"), b"x");
+
+    let ids = staged(&plugins, &into, true).unwrap();
+
+    assert_eq!(ids, ["whole"]);
+    assert!(names(&into).iter().all(|one| one.starts_with("whole/")));
+}
+
+#[test]
+fn off_leaves_an_existing_empty_folder() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "cerebro", true);
+    std::fs::create_dir_all(&into).unwrap();
+
+    let ids = staged(&plugins, &into, false).unwrap();
+
+    assert!(ids.is_empty());
+    assert!(into.is_dir());
+    assert!(names(&into).is_empty());
+}
+
+#[test]
+fn off_creates_the_folder_when_there_was_none() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "cerebro", true);
+
+    assert!(staged(&plugins, &into, false).unwrap().is_empty());
+
+    assert!(into.is_dir());
+}
+
+#[test]
+fn off_removes_what_an_earlier_build_laid_down_nested_files_included() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "cerebro", true);
+    staged(&plugins, &into, true).unwrap();
+    assert_eq!(names(&into).len(), 3);
+
+    let ids = staged(&plugins, &into, false).unwrap();
+
+    assert!(ids.is_empty());
+    assert!(names(&into).is_empty());
+}
+
+#[test]
+fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "cerebro", true);
+    staged(&plugins, &into, true).unwrap();
+    std::fs::remove_file(plugins.join("cerebro/package/deep/view.js")).unwrap();
+    put(&plugins.join("cerebro/package/manifest.json"), b"changed");
+    put(&plugins.join("cerebro/package/new.css"), b"b{}");
+
+    staged(&plugins, &into, true).unwrap();
+
+    assert_eq!(
+        names(&into),
+        [
+            "cerebro/manifest.json",
+            "cerebro/new.css",
+            "cerebro/review.json"
+        ]
+    );
+    assert_eq!(
+        std::fs::read(into.join("cerebro/manifest.json")).unwrap(),
+        b"changed"
+    );
+}
+
+#[test]
+fn a_second_run_rewrites_nothing() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "cerebro", true);
+    staged(&plugins, &into, true).unwrap();
+    let past = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+    for file in files(&into).unwrap() {
+        std::fs::File::options()
+            .write(true)
+            .open(file)
+            .unwrap()
+            .set_modified(past)
+            .unwrap();
+    }
+
+    let ids = staged(&plugins, &into, true).unwrap();
+
+    assert_eq!(ids, ["cerebro"]);
+    for file in files(&into).unwrap() {
+        let at = std::fs::metadata(&file).unwrap().modified().unwrap();
+        assert_eq!(at, past, "{} was written again", file.display());
+    }
+}
+
+#[test]
+fn the_repository_carries_cerebro_with_its_flag_and_nothing_without_it() {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let carried = manifest.join("officials");
+
+    if !cfg!(tisty_flag = "plugins") {
+        assert!(names(&carried).is_empty(), "{:?}", names(&carried));
+        return;
+    }
+    let cerebro = manifest.join("../../core-plugins/cerebro");
+    let mut wanted: Vec<(String, std::path::PathBuf)> = names(&cerebro.join("package"))
+        .into_iter()
+        .map(|one| (one.clone(), cerebro.join("package").join(one)))
+        .collect();
+    wanted.push(("review.json".to_owned(), cerebro.join("review.json")));
+    wanted.sort();
+    let found = names(&carried);
+    assert_eq!(
+        found,
+        wanted
+            .iter()
+            .map(|(one, _)| format!("cerebro/{one}"))
+            .collect::<Vec<_>>()
+    );
+    for (one, from) in wanted {
+        assert_eq!(
+            std::fs::read(carried.join("cerebro").join(&one)).unwrap(),
+            std::fs::read(from).unwrap(),
+            "{one}"
+        );
+    }
+}
+
+#[test]
+fn the_bundle_names_the_officials_folder_and_no_core_plugins_path() {
+    let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+    let resources = conf["bundle"]["resources"].as_object().unwrap();
+
+    assert_eq!(resources["officials"], "plugins");
+    assert!(
+        resources.keys().all(|key| !key.contains("core-plugins")),
+        "{:?}",
+        resources.keys().collect::<Vec<_>>()
+    );
+}

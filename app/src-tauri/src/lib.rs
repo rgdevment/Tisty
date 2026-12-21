@@ -44,6 +44,9 @@ mod plugin_bundled;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
 use tisty_plugin as _;
+#[cfg(test)]
+#[path = "../build/officials.rs"]
+mod officials;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_events;
 mod plugin_frame;

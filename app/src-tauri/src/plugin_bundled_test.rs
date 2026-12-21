@@ -131,18 +131,29 @@ fn nothing_carried_leaves_the_cache_as_it_was() {
 fn the_installer_carries_the_package_and_its_review_where_the_app_reads_them() {
     let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
     let resources = &conf["bundle"]["resources"];
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let laid = manifest.join("officials");
 
+    assert_eq!(resources["officials"], CARRIED);
+    assert_eq!(resources["resources/guide"], "resources/guide");
+    let mut ids: Vec<String> = std::fs::read_dir(&laid)
+        .unwrap()
+        .map(|one| one.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    ids.sort();
+    assert_eq!(ids, OFFICIALS);
     for id in OFFICIALS {
-        assert_eq!(
-            resources[format!("../../core-plugins/{id}/package")],
-            format!("{CARRIED}/{id}")
-        );
-        assert_eq!(
-            resources[format!("../../core-plugins/{id}/review.json")],
-            format!("{CARRIED}/{id}/review.json")
+        assert!(laid.join(id).join("manifest.json").is_file(), "{id}");
+        assert!(laid.join(id).join("review.json").is_file(), "{id}");
+    }
+    let cache = tempfile::tempdir().unwrap();
+    for id in OFFICIALS {
+        let settled = settle_one(&laid, cache.path(), id, &makers()).unwrap();
+        assert!(
+            matches!(settled, Settled::Installed(_)),
+            "{id}: {settled:?}"
         );
     }
-    assert_eq!(resources["resources/guide"], "resources/guide");
 }
 
 #[test]
