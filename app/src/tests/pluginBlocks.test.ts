@@ -10,6 +10,7 @@ const mounts: {
   look: unknown;
   frame: HTMLIFrameElement;
   stop: ReturnType<typeof vi.fn>;
+  bridge: { stopped: boolean };
 }[] = [];
 
 vi.mock("../plugins/frame", async (original) => {
@@ -21,8 +22,9 @@ vi.mock("../plugins/frame", async (original) => {
         const frame = into.ownerDocument.createElement("iframe");
         into.append(frame);
         const stop = vi.fn();
-        mounts.push({ into, plugin, wiring, look, frame, stop });
-        return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
+        const bridge = { call: vi.fn(), stop, stopped: false };
+        mounts.push({ into, plugin, wiring, look, frame, stop, bridge });
+        return { frame, bridge, stop };
       },
     ),
   };
@@ -261,6 +263,18 @@ describe("pluginBlocksAgain", () => {
     expect(doc.querySelector("figure.plugin-block")).toBe(drawn);
     expect(mounts).toHaveLength(1);
     expect(mounts[0].stop).not.toHaveBeenCalled();
+  });
+
+  it("draws a block anew when its frame was stopped and the same plugin is put back", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    mounts[0].bridge.stopped = true;
+
+    expect(pluginBlocksAgain(doc, [good])).toHaveLength(1);
+
+    expect(mounts).toHaveLength(2);
+    expect(doc.querySelectorAll("figure.plugin-block")).toHaveLength(1);
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(0);
   });
 
   it("reads as code again when its plugin is gone, with the frame stopped", () => {

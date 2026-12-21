@@ -150,25 +150,27 @@ pub fn may_draw_mermaid(cache: &Path, id: &str) -> bool {
     })
 }
 
-/// Leaves the mermaid fences to one plugin at most, and says which.
+/// Leaves the mermaid fences to one plugin at most. The first to draw them is told to `keep`, so one installed or
+/// turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
 fn drawn_by_one(
     cache: &Path,
     all: &mut [(Installed, Opened)],
     chosen: Option<&str>,
-) -> Option<String> {
+    keep: impl FnOnce(&str) -> bool,
+) {
     let claimants: Vec<&str> = all
         .iter()
         .filter(|(_, one)| one.draws_mermaid)
         .map(|(record, _)| record.id.as_str())
         .collect();
-    let drawer =
-        fences::drawer(&claimants, chosen, |id| may_draw_mermaid(cache, id)).map(str::to_owned);
+    let drawer = fences::drawer(&claimants, chosen, |id| may_draw_mermaid(cache, id))
+        .filter(|one| chosen == Some(*one) || keep(one))
+        .map(str::to_owned);
     for (_, one) in all {
         if drawer.as_deref() != Some(one.id.as_str()) {
             fences::withheld(&mut one.contributes);
         }
     }
-    drawer
 }
 
 fn heard(record: &Installed) -> Vec<String> {
@@ -255,11 +257,11 @@ pub fn plugins_open(
     let mut now = held(&session);
     let community = crate::answers::plugins::community_on(&now);
     let mut all = let_open(all, community, &launch.spared(), &paused);
-    let drawer = drawn_by_one(&cache, &mut all, now.config.plugins_mermaid.as_deref());
-    // The first to draw them is kept as if chosen, so one installed or turned on later never takes its place.
-    if drawer.is_some() && drawer != now.config.plugins_mermaid {
-        let _ = now.keep(|config| config.plugins_mermaid = drawer);
-    }
+    let chosen = now.config.plugins_mermaid.clone();
+    drawn_by_one(&cache, &mut all, chosen.as_deref(), |first| {
+        now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
+            .is_ok()
+    });
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     live.keep(all.iter().map(|(record, one)| {

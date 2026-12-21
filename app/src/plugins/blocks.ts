@@ -29,7 +29,11 @@ type Written = { readonly language: string; readonly source: string };
 
 const written = new WeakMap<Element, Written>();
 
-type Lent = { readonly by: string; readonly undrawn: () => void };
+type Lent = {
+  readonly by: string;
+  readonly stopped: () => boolean;
+  readonly undrawn: () => void;
+};
 
 const lentTo = new WeakMap<Element, Lent>();
 
@@ -138,6 +142,7 @@ export function pluginBlocks(
     };
     lentTo.set(drawn, {
       by: drawerOf(shown),
+      stopped: () => mounted.bridge.stopped,
       undrawn: () => {
         drop();
         placeTakenBack(figure, drawn);
@@ -149,7 +154,8 @@ export function pluginBlocks(
 }
 
 // The plugins open changed under a page already drawn: a block whose plugin is gone, or is another now, reads as
-// its code again, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands.
+// its code again, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands,
+// unless its frame stopped, as when a plugin that failed is put back.
 export function pluginBlocksAgain(
   page: Document,
   plugins = openPlugins(),
@@ -159,7 +165,7 @@ export function pluginBlocksAgain(
   for (const drawn of page.querySelectorAll("figure.plugin-block")) {
     const lent = lentTo.get(drawn);
     const now = known.get(written.get(drawn)?.language ?? "");
-    if (lent && (!now || drawerOf(now) !== lent.by)) lent.undrawn();
+    if (lent && (!now || drawerOf(now) !== lent.by || lent.stopped())) lent.undrawn();
   }
   return pluginBlocks(page, plugins, onOpen);
 }
