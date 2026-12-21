@@ -3612,6 +3612,21 @@ export const CASES = [
     want: `Antes\n\n\`\`\`\`\n${FENCED_INSIDE}\n\`\`\`\`\n`,
   },
   {
+    // A slow machine draws the fence as code after the paste that lands in it: the words, not the drawing, say it is fenced.
+    name: "codeWithAFencePastedInAFenceNotYetDrawnStaysInItsBlock",
+    doc: "Antes\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes");
+      await hands.press("Enter");
+      await hands.coreSlowed(SLOW_CORE_MS, async () => {
+        await hands.typed("```");
+        await hands.press("Enter");
+        await taken(hands, ["paste", { plain: FENCED_INSIDE }]);
+      });
+    },
+    want: `Antes\n\n\`\`\`\`\n${FENCED_INSIDE}\n\`\`\`\`\n`,
+  },
+  {
     name: "unknownTagLineCopiedCarriesItWithoutBackslashOrEntities",
     doc: "Antes\n\n<hola mundo>\n\nDespués\n",
     run: async ({ clickAt, command, copied, frame }) => {
