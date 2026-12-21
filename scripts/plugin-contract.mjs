@@ -26,11 +26,11 @@ const PLAIN = { string: "string", integer: "number", number: "number", boolean: 
 
 export function typeOf(schema, at) {
   if (schema.$ref) return refName(schema.$ref);
-  if (schema.allOf?.length === 1) return typeOf(schema.allOf[0], at);
+  if (schema.allOf) return schema.allOf.map((one) => typeOf(one, at)).join(" & ");
   if (schema.enum) return schema.enum.map((one) => JSON.stringify(one)).join(" | ");
   if (schema.const !== undefined) return JSON.stringify(schema.const);
   const union = schema.anyOf ?? schema.oneOf;
-  if (union) return union.map((one) => typeOf(one, at)).join(" | ");
+  if (union) return union.map((one) => (one.allOf?.length > 1 ? `(${typeOf(one, at)})` : typeOf(one, at))).join(" | ");
   const kinds = [schema.type].flat();
   return kinds
     .map((kind) => {

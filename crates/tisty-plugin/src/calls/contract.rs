@@ -7,7 +7,7 @@ use super::docs::{
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData};
+use super::fault::{ChangedData, InvalidData, SaidData};
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
@@ -241,6 +241,17 @@ impl Made {
         self.data.insert(why.word().to_owned(), said);
     }
 
+    fn worded(&mut self) {
+        let said = self.given.subschema_for::<SaidData>().to_value();
+        for why in Refused::ALL {
+            let data = match self.data.remove(why.word()) {
+                Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
+                None => said.clone(),
+            };
+            self.data.insert(why.word().to_owned(), data);
+        }
+    }
+
     fn method<C: Described>(&mut self) -> Result<(), String>
     where
         C::Value: JsonSchema,
@@ -376,6 +387,7 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
+    made.worded();
     made.method::<DocsList>()?;
     made.method::<DocsGet>()?;
     made.method::<DocsListFolders>()?;

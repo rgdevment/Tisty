@@ -123,6 +123,12 @@ test("data a refusal carries is typed under its word", () => {
   assert.ok(types.includes("export interface RefusalData {\n  readonly denied: Extra;\n}\n"), types);
 });
 
+test("data that adds to other data is typed as both, and data that may come without it as either", () => {
+  const [own, said] = ["Extra", "Said"].map((name) => ({ $ref: `#/components/schemas/${name}` }));
+  const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { denied: { anyOf: [{ allOf: [own, said] }, said] } })));
+  assert.ok(types.includes("export interface RefusalData {\n  readonly denied: (Extra & Said) | Said;\n}\n"), types);
+});
+
 test("data carried by a word with a dash is typed under it in quotes", () => {
   const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { "too-big": { $ref: "#/components/schemas/Extra" } })));
   assert.ok(types.includes('export interface RefusalData {\n  readonly "too-big": Extra;\n}\n'), types);

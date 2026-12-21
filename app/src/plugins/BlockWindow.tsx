@@ -13,6 +13,7 @@ import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
+import { nameless } from "./saying";
 
 export const BLOCK_WRITE = "block.write";
 export const BLOCK_PROPOSE = "block.propose";
@@ -103,7 +104,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
             written(now);
           } catch (e) {
             setNote(saidPlainly(e));
-            throw new BridgeRefusal("failed");
+            throw new BridgeRefusal("failed", { reason: nameless(e) });
           } finally {
             writing.current = false;
           }
