@@ -118,7 +118,6 @@ impl Room {
         crate::held(&self.session).commit(Op::Signed { d }).unwrap();
     }
 
-    // Dated past the cut, as the person's word on a class only counts from there.
     fn policy(&self, kind: &str, word: Value) {
         let mut now = crate::held(&self.session);
         let device = now.config.device_id.clone();
@@ -228,6 +227,7 @@ fn plugin(id: &str, provenance: Provenance, writes: Reach, extra: &[&str]) -> In
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -284,7 +284,6 @@ fn last_noted(dir: &Path) -> Option<PathBuf> {
     None
 }
 
-// Who the history says wrote the body that stands now.
 fn noted_via(room: &Room) -> Option<String> {
     let at = last_noted(&room.paths().data().join(history::FOLDER))?;
     let said: Value = serde_json::from_slice(&std::fs::read(at).ok()?).ok()?;
@@ -1205,7 +1204,6 @@ fn a_document_made_by_a_plugin_carries_neither_the_persons_name_nor_their_approv
 
 #[test]
 fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
-    // (plugin id, official, reach, writes into, told)
     let diary = diary_only();
     let ideas_for = |id: &str| official(id, Reach::Everything);
     let cases: [(Installed, &str, bool); 7] = [
@@ -1406,4 +1404,32 @@ fn a_write_that_only_changes_the_line_endings_answers_with_the_print_the_disk_ha
     let said = room.rewrite(&who, &doc, &lines).unwrap().said;
 
     assert_eq!(said["print"], json!(room.print(&who, &doc)));
+}
+
+#[test]
+fn a_reach_over_agents_makes_and_writes_there_and_nowhere_else() {
+    let room = room();
+    let agents = room.folder("AGENTS", Some("robot"));
+    let other = room.folder("Work", None);
+    let who = plugin(
+        WRITER,
+        Provenance::Listed,
+        Reach::Root(tisty_plugin::manifest::Root::Agents),
+        &[],
+    );
+
+    let made = room.create(&who, "# Plan", Some(agents)).unwrap().said;
+    let more = json!({"id": made["id"], "text": "and more"});
+    assert!(room.run(&who, Method::DocsAppend, more).is_ok());
+
+    for folder in [Some(other), None] {
+        let refused = room.create(&who, "# Plan", folder).unwrap_err();
+        assert_eq!(refused, Refused::Denied);
+    }
+    let loose = room.doc(OLD);
+    let more = json!({"id": loose.id.to_string(), "text": "and more"});
+    assert_eq!(
+        room.run(&who, Method::DocsAppend, more).unwrap_err(),
+        Refused::Denied
+    );
 }

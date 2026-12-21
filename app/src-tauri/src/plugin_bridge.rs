@@ -468,7 +468,6 @@ pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
     }
 }
 
-/// Whether a file outside Tisty is written from this document: what changes it reaches past where it can be undone.
 pub(crate) fn linked_to(paths: &Paths, doc: DocId) -> bool {
     let here = tisty_core::machine::here().unwrap_or_default();
     led::names(&paths.private(), &here, &doc.to_string())
@@ -529,7 +528,6 @@ fn own_root(state: &State, kept: &Kept) -> Option<Root> {
     tisty_core::api::syncing::agents::holds(state, kept).then_some(Root::Agents)
 }
 
-// A page names the document it hangs from only where the plugin reads that one too.
 fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
     let above = kept.page_of.and_then(|up| state.docs.get(&up));
     DocCard {
@@ -748,11 +746,11 @@ fn planned(
                             .any(|one| one == asked)
                     })
                 });
-            let cards = listed(found, |kept| kept.id.to_string(), doc_card);
-                })
-                .take(MOST_ITEMS)
-                .map(|kept| doc_card(state, record, kept))
-                .collect();
+            let cards = listed(
+                found,
+                |kept| kept.id.to_string(),
+                |kept| doc_card(state, record, kept),
+            );
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
@@ -837,7 +835,6 @@ fn planned(
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
-        // Written by `plugin_docs`, whose every write the window is told of.
         Method::DocsWrite | Method::DocsAppend | Method::DocsCreate | Method::DocsUnflag => {
             Err(Refused::Unknown)
         }
@@ -898,9 +895,7 @@ fn finished(
                 tisty_session::reading::doc(docs, &file, || false).map_err(|_| Refused::Denied)?;
             let print = print_of_text(&whole);
             let body = cut(whole);
-            // A part of it stands for no whole: written back, it would take the rest away.
             let print = (!body.cut).then_some(print);
-            // A mark on an idea that is gone or was written anew marks nothing.
             let on = match marks.is_empty() {
                 true => Vec::new(),
                 false => brainstorm::ideas_on(&body.text),

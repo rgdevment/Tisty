@@ -65,7 +65,6 @@ pub struct Write {
     pub signed: bool,
     pub rewrite: Rewrite,
     pub attach: bool,
-    /// An entry a plugin hands over is the person's own word, and signed as theirs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub persons: bool,
 }
