@@ -74,7 +74,6 @@ fn grant(id: &str, reach: Reach) -> Grant {
     }
 }
 
-// Each test names its own plugin: what a search keeps between calls is shared by every test.
 fn holding(who: &str, granted: Vec<Grant>) -> Installed {
     Installed {
         id: who.to_owned(),
@@ -125,7 +124,6 @@ fn gather(state: &State, docs: &Path, record: &Installed, languages: &[&str]) ->
     serde_json::to_value(&all).unwrap()
 }
 
-// What `found` tells, from the approved package on disk of a plugin that draws these languages.
 fn install(paths: &Paths, id: &str, languages: &[&str]) -> Installed {
     let blocks: Vec<Value> = languages
         .iter()
@@ -493,7 +491,6 @@ fn the_limit_of_characters_gives_more_and_exactly_the_limit_does_not() {
             .chars()
             .count()
     };
-    // However the fence's own newline is counted, find the size whose source weighs 200 000.
     let size = 200_000 - (told(10) - 10);
     assert_eq!(told(size), 200_000);
     doc(

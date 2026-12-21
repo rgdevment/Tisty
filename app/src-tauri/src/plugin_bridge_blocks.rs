@@ -11,7 +11,6 @@ use crate::diagramming::section_over;
 
 const DRAWS: &str = "ui.blocks";
 const MOST_FOUND: usize = 200;
-// Every source told together, in characters: well under what one answer to a frame may weigh once written as JSON.
 const MOST_TEXT: usize = 400_000;
 
 #[derive(Debug)]
@@ -26,7 +25,6 @@ pub struct Block {
     doc: DocCard,
     language: String,
     section: Option<String>,
-    // Among the document's blocks of that language, from 0, as the page counts them.
     nth: usize,
     #[serde(flatten)]
     source: Source,
@@ -54,7 +52,6 @@ pub fn asked(
         return Err(Refused::Denied);
     }
     let language = text_arg(args, "language")?.map(str::to_owned);
-    // What the person put away stays out even with docs.locked, as it does from Tisty's own list of diagrams.
     let within = state
         .papers()
         .take_while(|_| !stopped())
@@ -74,7 +71,6 @@ pub fn found(
     drawer: Option<&str>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
-    // The languages come from the package the person approved, never from what the call says.
     let mut languages = crate::plugin_open::languages_of(&paths.plugins(), &asked.record, drawer)
         .ok_or(Refused::Failed)?;
     if let Some(wanted) = &asked.language {
@@ -114,7 +110,6 @@ fn gathered(
 
 fn blocks_in(card: &DocCard, body: &str, languages: &[String]) -> Vec<Block> {
     let mut found: Vec<(usize, Block)> = Vec::new();
-    // Most documents hold none, and reading one whole for its headings costs more than looking for the word.
     for language in languages.iter().filter(|one| body.contains(one.as_str())) {
         let fences = sought_in(body, Seek::Fence(language));
         for (nth, one) in fences.into_iter().enumerate() {

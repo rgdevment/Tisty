@@ -26,7 +26,6 @@ const A_WHILE: Duration = Duration::from_secs(10);
 // The words of the last plugin that searched, so one searching as someone types reads each file once.
 const ROOM: usize = 16 * 1024 * 1024;
 
-/// The calls that read every document or task in reach, each held to its own pace.
 pub const fn paced(method: Method) -> bool {
     matches!(
         method,

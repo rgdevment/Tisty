@@ -683,7 +683,6 @@ fn a_block_without_a_starter_has_none_and_does_not_write_one() {
 fn a_block_starter_of_two_thousand_characters_is_fine_and_one_more_is_refused() {
     assert!(starter_of(&"a".repeat(2_000)).is_ok());
     bad_one(read_all(&block_with_starter(&"a".repeat(2_001))), "blocks");
-    // Characters, not bytes.
     assert!(starter_of(&"ñ".repeat(2_000)).is_ok());
 }
 
@@ -709,7 +708,6 @@ fn a_block_starter_with_a_line_that_opens_or_closes_a_fence_is_refused() {
     ] {
         bad_one(read_all(&block_with_starter(starter)), "blocks");
     }
-    // A fence in the middle of a line closes nothing.
     assert!(starter_of("a ``` b").is_ok());
 }
 

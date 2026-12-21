@@ -196,15 +196,12 @@ const rowOf = (entry: Entry, asked: InsertAsked): Choice | null => {
   };
 };
 
-// `mermaid` by its short name: whoever draws the one draws the other, so a row of its own would say the same twice.
 const SHORT_NAME = "mmd";
 
-// A plugin's block says whose it is, so none passes for one of Tisty's own.
 const pluginRows = (asked: InsertAsked): Choice[] => {
   const offered = blocksOf(openPlugins()).filter(({ item }) => item.language !== SHORT_NAME);
   return offered.map(({ plugin, item }) => {
     const block = `\`\`\`${item.language}\n${item.starter ?? ""}\n\`\`\``;
-    // Drawn, its fence holds no words to type in, so the page begins a line under it, as under a break.
     const one: Slashed = {
       key: "rule",
       label: "codeBlock",

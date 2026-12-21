@@ -150,8 +150,6 @@ pub fn may_draw_mermaid(cache: &Path, id: &str) -> bool {
     })
 }
 
-/// The languages whose blocks are that plugin's, from the package approved: the mermaid ones only while it is the one
-/// that draws them.
 pub fn languages_of(cache: &Path, record: &Installed, drawer: Option<&str>) -> Option<Vec<String>> {
     let mut manifest = approved_manifest(cache, record)?;
     match drawer == Some(record.id.as_str()) && claims_mermaid(record, &manifest) {

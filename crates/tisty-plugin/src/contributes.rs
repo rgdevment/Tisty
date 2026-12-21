@@ -65,7 +65,6 @@ pub struct Block {
     // A page that is never shown: asked for the block as an SVG where no page runs, on paper and in Word.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<String>,
-    // What the Insert menu writes inside a new fence of this language; without it, the fence starts empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starter: Option<String>,
 }
@@ -348,7 +347,6 @@ pub(crate) fn key_well_formed(key: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-// It is written between two rows of backticks, so no line of it may close that fence or look like opening another.
 fn starter(said: String, language: &str) -> Result<String, Refusal> {
     let fences = |line: &str| {
         let line = line.trim_start();
