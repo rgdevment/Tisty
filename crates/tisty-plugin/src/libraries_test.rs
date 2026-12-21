@@ -27,7 +27,7 @@ fn made(extra: Value, permissions: Vec<Value>) -> Value {
         "description": "A board.",
         "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"], "permissions": permissions, "contributes": {},
+        "platforms": ["windows", "macos", "linux"], "permissions": permissions, "contributes": {},
     });
     for (key, value) in extra.as_object().unwrap() {
         manifest[key] = value.clone();

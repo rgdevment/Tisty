@@ -24,6 +24,7 @@ fn record(id: &str, api: &str, provenance: Provenance) -> Installed {
         granted: vec![grant("docs.read", false, Reach::Folder("A".to_owned()))],
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
     }
 }
 
@@ -243,4 +244,56 @@ fn a_pattern_taken_back_is_gone_and_one_never_approved_is_refused() {
     let refused = one.withdraw_linked("a/**");
     assert_eq!(refused, Err(Refusal::NotOffered("a/**".to_owned())));
     assert_eq!(one.linked, texts(&["b/**"]));
+}
+
+fn elsewhere() -> crate::runs::Platform {
+    use crate::runs::Platform;
+    [Platform::Windows, Platform::Macos, Platform::Linux]
+        .into_iter()
+        .find(|one| Some(*one) != crate::runs::Here::now().system)
+        .unwrap()
+}
+
+fn for_another_system(provenance: Provenance) -> Installed {
+    let mut one = guiding("agentes", provenance);
+    one.stated.platforms = vec![elsewhere()];
+    one
+}
+
+#[test]
+fn a_record_for_another_system_is_disabled_with_that_reason() {
+    let one = for_another_system(Provenance::Reviewed);
+
+    assert!(matches!(
+        one.standing(&[(1, 0)]),
+        Standing::Disabled(Refusal::OtherSystem(_))
+    ));
+}
+
+#[test]
+fn a_record_for_another_system_is_not_let_in_and_offers_no_guide() {
+    let one = for_another_system(Provenance::Reviewed);
+
+    assert!(!one.is_let_in(&[(1, 0)], true));
+    assert!(!one.offers_guide(&[(1, 0)], true));
+}
+
+#[test]
+fn a_record_for_this_system_is_ready() {
+    let mut one = guiding("agentes", Provenance::Reviewed);
+    one.stated.platforms = vec![elsewhere(), crate::runs::Here::now().system.unwrap()];
+
+    assert_eq!(one.standing(&[(1, 0)]), Standing::Ready);
+    assert!(one.offers_guide(&[(1, 0)], false));
+}
+
+#[test]
+fn an_api_that_is_not_served_is_said_before_the_system() {
+    let mut one = for_another_system(Provenance::Loose);
+    one.api = "2.0.0".to_owned();
+
+    assert_eq!(
+        one.standing(&[(1, 0)]),
+        Standing::Disabled(Refusal::ApiMajor(Version::new(2, 0, 0)))
+    );
 }

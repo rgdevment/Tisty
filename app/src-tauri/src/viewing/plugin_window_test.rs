@@ -65,6 +65,7 @@ fn record(granted: &[&str]) -> Installed {
         granted,
         guides: Default::default(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 

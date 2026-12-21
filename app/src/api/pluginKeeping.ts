@@ -21,6 +21,8 @@ export interface Asked {
   reach: Reach;
   chosen: "list" | "folder" | null;
   within: string | null;
+  /** Why it asks, in its author's own words; none on what the person already gave it. */
+  why: string | null;
 }
 
 export interface Warning {
@@ -72,6 +74,7 @@ export interface Row {
   official: boolean;
   standing: Standing;
   why: string | null;
+  about: string | null;
   failed: boolean;
   stopped: boolean;
   granted: Asked[];

@@ -130,7 +130,7 @@ impl Served {
             "description": "A board.",
             "author": {"name": "Ana", "url": "https://example.com"},
             "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-            "platforms": ["windows"], "permissions": [], "contributes": {},
+            "platforms": ["windows", "macos", "linux"], "permissions": [], "contributes": {},
             "documents": documents,
         });
         let files = BTreeMap::from([(
@@ -148,6 +148,7 @@ impl Served {
             granted: Vec::new(),
             guides: BTreeMap::new(),
             linked: Vec::new(),
+            stated: tisty_plugin::runs::Stated::default(),
         };
         std::fs::create_dir_all(self.package_dir()).unwrap();
         std::fs::write(

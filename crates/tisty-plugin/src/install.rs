@@ -1,6 +1,7 @@
 use crate::manifest::Permission;
 use crate::permission::Class;
 use crate::record::{Grant, Installed};
+use crate::runs::Stated;
 use crate::{Admission, Refusal};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +61,7 @@ pub fn choose(
         granted,
         guides: admission.guides().clone(),
         linked: Vec::new(),
+        stated: Stated::of(manifest),
     }))
 }
 

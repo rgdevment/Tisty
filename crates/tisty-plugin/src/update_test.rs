@@ -23,7 +23,7 @@ fn contents_with(
     extra: &str,
 ) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}{extra}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}{extra}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
@@ -505,4 +505,32 @@ fn a_grant_whose_reach_changed_does_not_inherit_the_old_choice() {
     assert_eq!(ids(&paused.asks), ["docs.read"]);
     assert_eq!(paused.asks[0].within, None);
     assert!(paused.record.granted.is_empty());
+}
+
+#[test]
+fn an_update_keeps_what_the_new_manifest_states_and_drops_the_old_whys() {
+    let was_says = r#"{"id":"store.own","why":"Old reason.","required":true}"#;
+    let now_says = r#"{"id":"store.own","why":"New reason.","required":true}"#;
+    let was = installed(&loose("1.0.0", &[was_says]), Path::All);
+    assert_eq!(was.stated.whys[0].why, "Old reason.");
+
+    let record = ready(update(&was, &loose("1.1.0", &[now_says])));
+
+    assert_eq!(record.stated.whys.len(), 1);
+    assert_eq!(record.stated.whys[0].why, "New reason.");
+    assert_eq!(record.stated.why(&record.granted[0]), Some("New reason."));
+}
+
+#[test]
+fn a_paused_update_carries_the_whys_of_the_new_version() {
+    let a = perm("store.own", true);
+    let asked = r#"{"id":"tasks.write","why":"To add your tasks.","required":true}"#;
+    let was = installed(&loose("1.0.0", &[&a]), Path::All);
+
+    let paused = paused(update(&was, &loose("1.1.0", &[&a, asked])));
+
+    assert_eq!(
+        paused.record.stated.why(&paused.asks[0]),
+        Some("To add your tasks.")
+    );
 }

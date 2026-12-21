@@ -7,6 +7,7 @@ import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { held } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
+import { refusedAs } from "../plugins/keeping";
 import { asksSure } from "../sure";
 import Plugins from "../ui/Plugins";
 
@@ -48,6 +49,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
     reach: "everything",
     chosen: null,
     within: null,
+    why: null,
     ...over,
   };
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
@@ -61,6 +63,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   official: false,
   standing: "ready",
   why: null,
+  about: null,
   failed: false,
   stopped: false,
   granted: [],
@@ -238,10 +241,47 @@ describe("Settings > Plugins", () => {
     expect(plugin("acme.tidy").getByText(t("pluginStandingOff"))).toBeTruthy();
   });
 
-  it("says a plugin that does not fit this version is disabled", async () => {
-    await mount(listing([row({ standing: "disabled" })]));
+  it("says a plugin that does not fit this version is paused, and why", async () => {
+    const disabled = row({ standing: "disabled", why: "tistyOther", about: ">=1.70.0" });
+    await mount(listing([disabled]));
 
-    expect(plugin("acme.tidy").getByText(t("pluginStandingDisabled"))).toBeTruthy();
+    const status = plugin("acme.tidy").getByRole("status");
+    expect(status.textContent).toBe(
+      `${t("pluginPaused")} · ${refusedAs("tistyOther", ">=1.70.0")}`,
+    );
+  });
+
+  it("says a plugin made for another system is paused and names the systems", async () => {
+    const disabled = row({ standing: "disabled", why: "systemOther", about: "Windows, macOS" });
+    await mount(listing([disabled]));
+
+    const status = plugin("acme.tidy").getByRole("status");
+    expect(status.textContent).toBe(
+      `${t("pluginPaused")} · ${refusedAs("systemOther", "Windows, macOS")}`,
+    );
+  });
+
+  it("shows the why of a permission the plugin left off, as its author's words", async () => {
+    const off = asking("docs.read", { class: "medium", why: "To read <b>notes</b>." });
+    await mount(listing([row({ off: [off], granted: [asking("tasks.read")] })]));
+
+    const whys = document.querySelectorAll("[data-why]");
+    expect(whys).toHaveLength(1);
+    expect(whys[0].textContent).toBe(`${t("pluginWhySaid")} To read <b>notes</b>.`);
+    expect(document.querySelector("[data-why] b")).toBeNull();
+  });
+
+  it("shows the why of the permission in the dialog that allows it", async () => {
+    const off = asking("processes.run", { class: "critical", why: "To run your build." });
+    await mount(listing([row({ off: [off] })]));
+
+    await userEvent.click(
+      plugin("acme.tidy").getByRole("switch", { name: "Run programs on this computer" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("To run your build.").tagName).toBe("Q");
+    expect(within(dialog).getByText(t("pluginWhySaid"), { exact: false })).toBeTruthy();
   });
 
   it("turns community plugins on from the switch", async () => {
