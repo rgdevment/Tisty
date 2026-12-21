@@ -48,6 +48,7 @@ type Acts = {
     readonly opens: () => Promise<void> | null;
     readonly isOpen: () => boolean;
     readonly typedIn: (kind: string, data: string | null) => boolean;
+    readonly steppedIn: (step: Omit<Step, "key">) => boolean;
   };
 };
 
@@ -126,16 +127,19 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
 
   const waiting = () => !taking && owed.length > 0;
 
-  /** Whether the key waits behind a step, or for the field a key just asked for, and so is not to be written yet. */
-  const held = (one: KeyBehind): boolean => {
-    const opens = !taking && !owed.length ? acts?.field.opens() : null;
+  /** Whether a key just asked for a field that is not open yet: whatever is pressed meanwhile is for it. */
+  const opening = () => !taking && Boolean(acts?.field.opens());
+
+  /** Whether the key waits behind a step, or for the field a key just asked for, and so is not to be taken yet. */
+  const held = (one: Owed): boolean => {
+    const opens = opening() && !owed.length ? acts?.field.opens() : null;
     if (!waiting() && !opens) return false;
     owed.push(one);
     if (opens) {
       owedOn = hands.text();
-      void opens.then(takenInOrder);
+      void opens.then(() => takenInOrder());
     }
-    patience ??= setTimeout(letGo, OWED_PATIENCE_MS);
+    patience ??= setTimeout(givenUp, OWED_PATIENCE_MS);
     return true;
   };
 
@@ -147,8 +151,8 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     owedOn = null;
   };
 
-  /** The caret goes elsewhere, or no drawing came: the steps are dropped and what was typed is written where it stands. */
-  const letGo = () => {
+  /** Nothing is waited for any longer: the steps are dropped and what was typed is written where the caret stands. */
+  const givenUp = () => {
     if (!waiting()) return;
     const words: KeyBehind[] = [];
     for (const one of owed) {
@@ -160,7 +164,21 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     const same = hands.ours?.() !== false && hands.text() === owedOn;
     emptied();
     if (words.length && !same) return hands.lost?.(t("keyNoPlace"));
-    for (const { kind, data } of words) if (kind) acts?.write(kind, data);
+    taking = true;
+    try {
+      for (const { kind, data, key } of words) {
+        // Beside a block chosen whole there is no caret, and the page begins a line for the letter it hears.
+        const heard = writer.kept === null && kind === "insertText" && key;
+        if (kind && (!heard || leftToBrowser(heard))) acts?.write(kind, data);
+      }
+    } finally {
+      taking = false;
+    }
+  };
+
+  /** The caret goes elsewhere. A field on its way takes the focus all the same, so its keys go on waiting for it. */
+  const letGo = () => {
+    if (!opening()) givenUp();
   };
 
   // The page hears the key again, so whoever would have taken it takes it now, and only then is it the browser's.
@@ -171,7 +189,9 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
   };
 
   const stepTaken = ({ key, way, by, reaching }: Step) => {
-    if (leftToBrowser(key)) page.getSelection()?.modify?.(reaching ? "extend" : "move", way, by);
+    const left = leftToBrowser(key);
+    if (acts?.field.isOpen()) return void (left && acts.field.steppedIn({ way, by, reaching }));
+    if (left) page.getSelection()?.modify?.(reaching ? "extend" : "move", way, by);
     acts?.stepped();
   };
 
@@ -180,7 +200,8 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     acts?.write(kind, data);
   };
 
-  const takenInOrder = () => {
+  /** The keys that waited go in the order they came, a step only once the page is drawn, unless `asShown` says not to wait. */
+  const takenInOrder = (asShown = false) => {
     if (!waiting()) return;
     const moved = writer.kept === null || hands.text() !== owedOn;
     if (moved && !acts?.field.isOpen()) return letGo();
@@ -188,14 +209,14 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     try {
       for (let one = owed[0]; one; one = owed[0]) {
         // A step reads the page, so one behind a key just written waits for that key's drawing too.
-        if (isStep(one) && behind()) break;
+        if (isStep(one) && behind() && !asShown && !acts?.field.isOpen()) break;
         owed = owed.slice(1);
-        if (!isStep(one)) keyTaken(one);
-        else if (!acts?.field.isOpen()) stepTaken(one);
+        if (isStep(one)) stepTaken(one);
+        else keyTaken(one);
         owedOn = hands.text();
         const opens = owed.length ? acts?.field.opens() : null;
         if (!opens) continue;
-        void opens.then(takenInOrder);
+        void opens.then(() => takenInOrder());
         break;
       }
     } finally {
@@ -203,7 +224,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
       if (!owed.length) emptied();
       else if (patience !== undefined) {
         clearTimeout(patience);
-        patience = setTimeout(letGo, OWED_PATIENCE_MS);
+        patience = setTimeout(givenUp, OWED_PATIENCE_MS);
       }
     }
   };
@@ -212,16 +233,19 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
   const drawn = () => {
     if (!waiting()) return;
     clearTimeout(soon);
-    const unpainted = setTimeout(takenInOrder, PAINT_PATIENCE_MS);
+    const unpainted = setTimeout(() => takenInOrder(), PAINT_PATIENCE_MS);
     soon = unpainted;
     page.defaultView?.requestAnimationFrame(() => {
       if (soon !== unpainted) return;
       clearTimeout(unpainted);
-      soon = setTimeout(takenInOrder);
+      soon = setTimeout(() => takenInOrder());
     });
   };
 
-  const waits = () => waiting() || (!taking && Boolean(acts?.field.opens()));
+  /** A key that cannot wait, as a shortcut or an accent, acts at once, so what waits goes first on the page as it is shown. */
+  const hurried = () => {
+    if (!opening()) takenInOrder(true);
+  };
 
-  return { actsBy, due, taken, held, waits, waiting, letGo, drawn };
+  return { actsBy, due, taken, held, opening, waiting, letGo, hurried, stop: givenUp, drawn };
 };

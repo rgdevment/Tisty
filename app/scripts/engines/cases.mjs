@@ -3891,6 +3891,42 @@ export const CASES = [
     want: "Antesx\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
   },
   {
+    name: "arrowsPressedWhileAFormulaOpensMoveInItsField",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("Enter");
+        await typed("+d");
+        await press("ArrowLeft");
+        await typed("e");
+        await press("Home");
+        await typed("z");
+      });
+      await press("Escape");
+    },
+    want: "Antesx\n\n```math\nza^2 + b^2 = c^2+ed\n```\n\nluego\n",
+  },
+  {
+    // A shortcut cannot wait for the drawing, so the arrow before it goes on the page as it is shown.
+    name: "arrowBeforeAShortcutIsNotDropped",
+    doc: "uno\n\ndos\n",
+    run: async ({ clickAt, press, typed, drawingsHeld, page }) => {
+      const bold = (await macIn(page)) ? "Meta+b" : "Control+b";
+      await clickAt("uno");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("End");
+        await press(bold);
+        await typed("y");
+      });
+    },
+    want: "unox\n\ndos**y**\n",
+  },
+  {
     name: "downOnTheNameOfAShutFoldAtTheEndLeavesIt",
     doc: LAST_FOLD,
     run: async ({ clickAt, press, typed, frame }) => {

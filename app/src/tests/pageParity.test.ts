@@ -214,7 +214,7 @@ const standing = async (agent: string) => {
     {} as never,
     {
       due: () => false,
-      waits: () => false,
+      opening: () => false,
       waiting: () => false,
       taken: () => false,
       letGo: () => {},

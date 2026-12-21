@@ -45,6 +45,7 @@ import {
   scrolledAround,
   shownWords,
   unseenLetter,
+  unwritable,
   WHOLE,
   WRITABLE,
 } from "./pageNodes";
@@ -789,7 +790,8 @@ export const keysOn = (
     const range = caret.chosen();
     const sheet = page.querySelector(".page");
     const late = writer.kept === null && (writer.whole || writer.laidFrom !== null);
-    const at = late && range?.collapsed ? caret.caretSpan()?.from : undefined;
+    const inWords = range?.collapsed && !unwritable(range.startContainer);
+    const at = late && inWords ? caret.caretSpan()?.from : undefined;
     writer.stood = at === undefined ? null : { at, text: hands.text() };
     if (range && !range.collapsed && sheet?.contains(range.startContainer)) {
       writer.lastChosen = caret.spanOfRange(range);
@@ -869,19 +871,22 @@ export const keysOn = (
   const heldBehind = (event: KeyboardEvent) => {
     // A sheet written anew loses the focus to the body, and what is typed meanwhile waits all the same.
     const loose = event.target === page.body || event.target === page.documentElement;
-    if (!stepping.waits() || STILL.has(event.key) || !(loose || onSheet(page, event))) return;
-    if (stepOf(event)) return;
+    const waits = stepping.waiting() || stepping.opening();
+    if (!waits || STILL.has(event.key) || !(loose || onSheet(page, event))) return;
+    const step = stepOf(event);
+    if (step && !stepping.opening()) return;
     const altered = event.ctrlKey || event.metaKey || event.altKey;
     const written = [...event.key].length === 1 && (!altered || event.getModifierState("AltGraph"));
     const kind = altered ? undefined : KEY_KINDS[`${event.shiftKey ? "shift " : ""}${event.key}`];
     const { key, code, shiftKey } = event;
     const asked = written ? "insertText" : kind;
-    const one = asked !== undefined && {
+    const typed = asked !== undefined && {
       kind: asked,
       data: written ? key : null,
       key: { key, code, shiftKey },
     };
-    if (composingKey(event) || !one || !stepping.held(one)) return stepping.letGo();
+    const one = step ?? typed;
+    if (composingKey(event) || !one || !stepping.held(one)) return stepping.hurried();
     event.preventDefault();
     event.stopImmediatePropagation();
   };

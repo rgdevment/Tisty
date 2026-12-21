@@ -349,4 +349,20 @@ describe("an arrow to the line below pressed before the drawing of the last key 
     ]);
     expect(text()).toBe("# T\n\nabcd\n\n2xyz\n");
   });
+
+  it("goes first, on the page as shown, when a key that cannot wait comes behind it", () => {
+    for (const [key, held] of [
+      ["v", { ctrlKey: true }],
+      ["Dead", {}],
+      ["Process", { keyCode: 229 }],
+    ] as const) {
+      const { step, text } = behindOne();
+      pressed("1");
+      expect(step, key).not.toHaveBeenCalled();
+      pressed(key, held);
+      expect(step, key).toHaveBeenCalledExactlyOnceWith("move", "forward", "line");
+      expect(text(), key).toBe("# T\n\nabcd\n\n1xyz\n");
+      writing?.stop();
+    }
+  });
 });

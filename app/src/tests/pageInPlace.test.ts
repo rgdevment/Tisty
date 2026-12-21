@@ -321,6 +321,71 @@ describe("writing a formula in its place on the page", () => {
     expect(area()?.value).toBe("x^2");
   });
 
+  // The formula chosen and asked for with Enter, its words still on their way.
+  const askedFor = async (body: string) => {
+    const own = open(body);
+    await opened();
+    key(area(), "Escape");
+    await flush();
+    key(sheet(), "Enter");
+    expect(area()).toBeNull();
+    return own;
+  };
+
+  it("keeps what is typed while it opens for its field, whatever happens meanwhile", async () => {
+    for (const meanwhile of [
+      () => window.dispatchEvent(new Event("blur")),
+      () => press(document.querySelector("h1"), 1, "mousedown"),
+      () => key(sheet(), "Dead"),
+      () => key(sheet(), "s", { ctrlKey: true }),
+    ]) {
+      await askedFor(FORMULA);
+      for (const letter of "+1") key(sheet(), letter);
+      meanwhile();
+      await flush();
+      expect(area()?.value).toBe("x^2+1");
+      expect(text).toBe(FORMULA);
+    }
+  });
+
+  it("writes what is typed while it opens beside it when the page closes first", async () => {
+    const own = await askedFor(FORMULA);
+    for (const letter of "ab") key(sheet(), letter);
+    own.stop();
+    expect(text).toContain("ab");
+  });
+
+  it("takes an arrow pressed while it opens in its field, in its turn", async () => {
+    for (const [keys, words] of [
+      [["+", "1", "ArrowLeft", "2"], "ab\nx^2+21"],
+      [["Home", "2"], "ab\n2x^2"],
+      [["ArrowUp", "2"], "ab2\nx^2"],
+      [["ArrowUp", "ArrowUp", "2"], "2ab\nx^2"],
+      [["ArrowUp", "ArrowDown", "2"], "ab\nx^22"],
+      [["ArrowUp", "ArrowLeft", "End", "ArrowRight", "2"], "ab\n2x^2"],
+    ] as const) {
+      await askedFor("# T\n\n```math\nab\nx^2\n```\n\nFin\n");
+      for (const one of keys) key(sheet(), one);
+      await flush();
+      expect(area()?.value, keys.join(" ")).toBe(words);
+    }
+  });
+
+  it("types over the words an arrow pressed with Shift chose while it opens", async () => {
+    await askedFor(FORMULA);
+    for (let n = 0; n < 2; n++) key(sheet(), "ArrowLeft", { shiftKey: true });
+    key(sheet(), "y");
+    await flush();
+    expect(area()?.value).toBe("xy");
+  });
+
+  it("takes back a whole letter with a Backspace pressed while it opens", async () => {
+    await askedFor("# T\n\n```math\nx😀\n```\n\nFin\n");
+    key(sheet(), "Backspace");
+    await flush();
+    expect(area()?.value).toBe("x");
+  });
+
   it("does not open on Shift+Enter or Ctrl+Enter with the formula chosen", async () => {
     open(FORMULA);
     await opened();

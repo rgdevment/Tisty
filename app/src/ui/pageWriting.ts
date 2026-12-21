@@ -389,7 +389,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       };
     }),
     stop: () => {
-      stepping.letGo();
+      stepping.stop();
       input.behindDropped();
       clearTimeout(settling);
       inPlace.stop();

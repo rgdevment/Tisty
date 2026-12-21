@@ -15,7 +15,7 @@ import { joinedApart } from "./pageLists";
 import { literalOf } from "./pageLiterals";
 import { lockedOut } from "./pageLocked";
 import { marksKept } from "./pageMarksKept";
-import { opened, sectioned } from "./pageNodes";
+import { opened, sectioned, unwritable } from "./pageNodes";
 import { matched, patched } from "./pagePatching";
 import { placesSettled } from "./pagePlaces";
 import { type Plain, recorded, type Writer, wordsLeft } from "./pageWriter";
@@ -192,7 +192,8 @@ export const layingOn = (
     const held = page.getSelection();
     const node = held?.isCollapsed ? held.anchorNode : null;
     const at = node && page.querySelector(".page")?.contains(node) ? caret.caretSpan()?.from : null;
-    if (!node || at === null || at === undefined) return null;
+    // In a table or a drawing there are no words to go with, and the caret is whoever writes there's to place.
+    if (!node || unwritable(node) || at === null || at === undefined) return null;
     const { lead, tail } = writer.kept ?? {};
     const offset = held?.anchorOffset;
     return () => {
