@@ -97,6 +97,8 @@ RUST_ISOLATED_CRATES = (
 TEMPLATE_PREFIXES = (
     "templates/",
     "scripts/check-plugin",
+    "scripts/plugin-kit.mjs",
+    "scripts/plugin-away.mjs",
     "crates/tisty-plugin/",
     "crates/tisty-check-plugin/",
     "packages/tisty-api/",
@@ -171,9 +173,12 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
     if path.startswith("templates/"):
         if path.endswith(".md"):
             _mark(scope, "markdown")
+        # What an author checks a plugin with is what the window's own check on core-plugins/ uses.
+        if path.startswith("templates/plugin/tisty/"):
+            _mark(scope, "window")
         return True
 
-    if path.startswith("scripts/check-plugin"):
+    if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs")):
         _mark(scope, "workflows")
         return True
 

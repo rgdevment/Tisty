@@ -3,8 +3,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { atOdds, misplaced, named, rebuilt, unmatched } from "./check-plugin.mjs";
-import { opened } from "./check-plugin-frames.mjs";
+import { fileURLToPath } from "node:url";
+import { atOdds, ended, judgedBy, misplaced, named, read, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
+import { opened } from "../templates/plugin/tisty/pages.mjs";
+import { RULES } from "../templates/plugin/tisty/rules.mjs";
+import { typesIn } from "./plugin-kit.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const scratch = mkdtempSync(join(tmpdir(), "check-plugin-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -202,10 +207,8 @@ test("an old package never stands for what the build leaves", () => {
   assert.ok(!existsSync(join(folder, "package.before")));
 });
 
-// Each page is opened in a headless Chromium under the policy Rust writes, so these run together.
-const POLICY = readFileSync(new URL("../crates/tisty-plugin/src/frame.rs", import.meta.url), "utf8").match(
-  /"(default-src[^"]*)"/,
-)[1];
+// Each page is opened in a headless Chromium under the policy Tisty writes, so these run together.
+const POLICY = RULES.headers["Content-Security-Policy"];
 
 const ANSWERS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
@@ -316,4 +319,94 @@ for (const [name, text] of [
 
 test("a command nobody answers fails with a line naming the page and the command", async () => {
   assert.deepEqual(await results["a command nobody answers"], ["index.html: did not answer the command add in 5 s"]);
+});
+
+const why = "It needs it.";
+const asks = (...ids) => ids.map((id) => ({ id, required: true, why }));
+const MANIFEST = {
+  id: "demo-plugin",
+  name: "Demo",
+  version: "1.2.3",
+  api: RULES.api,
+  description: "Shows what a plugin may add.",
+  author: { name: "Ana", url: "https://example.com" },
+  repository: "https://example.com/demo",
+  license: "MIT",
+  tisty: ">=1.0.0",
+  platforms: ["windows", "macos"],
+  permissions: asks("tasks.read", "ui.views"),
+  contributes: { views: [{ id: "open", title: "Open", icon: "list", entry: "view.html" }] },
+};
+const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", window: "board.html", picture: "paper.html" };
+const HEARS = { id: "events.hear", required: true, why, on: "tasks" };
+const COMMAND = { id: "add", title: "Add" };
+const PACKAGES = {
+  "a view": {},
+  "a command and every kind of file": {
+    manifest: { permissions: asks("ui.commands"), contributes: { commands: [COMMAND] } },
+    files: { "a/b.JS": "1", "c.svg": "<svg/>", "d.unknown": "x", LICENSE: "MIT", "e.woff2": "f", ".hidden": "x", "with space.js": "x" },
+  },
+  "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
+  "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
+  "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
+};
+const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html"];
+const packageOf = (name, { manifest = {}, files = {}, without = [] } = {}) => {
+  const all = { ...Object.fromEntries(PAGES.map((one) => [one, "<!doctype html>"])), ...files, "manifest.json": JSON.stringify({ ...MANIFEST, ...manifest }) };
+  for (const one of without) delete all[one];
+  return write(join(scratch, "packages", name), all);
+};
+const binary = judgedBy("cargo", ["run", "-q", "-p", "tisty-check-plugin", "--"], ROOT);
+
+// The plugin's author has the first and Tisty the second: what one tells and the other does not would be found out late.
+for (const [name, one] of Object.entries(PACKAGES)) {
+  test(`${name} is told the same with Tisty's rules as with its program`, async () => {
+    const built = packageOf(name, one);
+    const [ours, theirs] = [read(built), await binary(built)];
+    assert.equal(theirs.refused, undefined);
+    assert.ok(Math.abs(ours.told.weight - theirs.told.weight) < 200, `${ours.told.weight} and ${theirs.told.weight}`);
+    assert.deepEqual({ ...ours.told, weight: 0 }, { ...theirs.told, weight: 0 });
+  });
+}
+
+for (const [name, one, text] of [
+  ["a page that is not there", { without: ["view.html"] }, /has no view\.html, which Tisty opens/],
+  ["a permission Tisty does not have", { manifest: { permissions: asks("ui.views", "tasks.burn") } }, /tasks\.burn/],
+  ["an id of Tisty's", { manifest: { id: RULES.reserved[0] } }, /belongs to a plugin of Tisty/],
+  ["a seal of its own", { files: { [RULES.seals[0]]: "{}" } }, /which only Tisty adds/],
+]) {
+  test(`${name} is refused with and without Tisty's program`, async () => {
+    const built = packageOf(`refused ${name}`, one);
+    assert.match(read(built).refused.join("\n"), text);
+    assert.ok((await binary(built)).refused);
+  });
+}
+
+test("a package over what it may weigh is refused", () => {
+  const files = { "big.js": Buffer.from(Array.from({ length: RULES.limits.packed_bytes + 9 }, () => Math.floor(Math.random() * 256))) };
+  assert.match(read(packageOf("heavy", { files })).refused[0], /zipped, over the/);
+});
+
+test("a manifest is held to its type: a field missing, one unknown and a value that is none of its own", () => {
+  assert.deepEqual(untyped(ROOT, MANIFEST), []);
+  const { license: _, ...missing } = MANIFEST;
+  assert.match(untyped(ROOT, missing).join("\n"), /license/);
+  assert.match(untyped(ROOT, { ...MANIFEST, licence: "MIT" }).join("\n"), /licence/);
+  assert.match(untyped(ROOT, { ...MANIFEST, platforms: ["amiga"] }).join("\n"), /amiga/);
+});
+
+test("what was not checked is never told as ready", () => {
+  assert.deepEqual(ended({ failed: [], unchecked: [] }), { said: "ok the plugin is ready", code: 0 });
+  const partly = ended({ failed: [], unchecked: ["its locales"] });
+  assert.match(partly.said, /Not checked, and Tisty may still refuse it.*\n.*its locales/);
+  assert.doesNotMatch(partly.said, /ready/);
+  assert.equal(ended({ failed: ["x"], unchecked: ["y"] }).code, 1);
+});
+
+test("the API becomes one file of types under its own licence, and nothing it takes from outside goes unsaid", () => {
+  const files = { "index.ts": `export type * from "./a";`, "b.ts": `import type {\n  A,\n} from "./a";\n// B.\nexport type B = A;\n`, "a.ts": "export type A = 1;\n" };
+  const types = typesIn(files, "MIT");
+  assert.match(types, /SPDX-License-Identifier: MIT/);
+  assert.ok(types.endsWith("export type A = 1;\n\n// B.\nexport type B = A;\n"));
+  assert.throws(() => typesIn({ "a.ts": `import type { X } from "elsewhere";\nexport type A = X;` }, "MIT"), /does not carry/);
 });

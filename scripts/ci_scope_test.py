@@ -391,6 +391,8 @@ class ClassifyTest(unittest.TestCase):
         for path in (
             "templates/plugin/manifest.json",
             "scripts/check-plugin.mjs",
+            "scripts/plugin-kit.mjs",
+            "scripts/plugin-away.mjs",
             "crates/tisty-plugin/src/bridge.rs",
             "packages/tisty-api/types.d.ts",
             "app/scripts/plugin-deps.mjs",
@@ -406,6 +408,12 @@ class ClassifyTest(unittest.TestCase):
             [flag for flag in ci_scope.FLAGS if scope[flag]],
             ["template"],
         )
+
+    def test_what_the_template_checks_with_runs_the_window_too(self) -> None:
+        scope, unclassified = ci_scope.classify(["templates/plugin/tisty/deps.mjs"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["template"])
+        self.assertTrue(scope["window"])
 
     def test_an_unrelated_path_does_not_run_the_template_check(self) -> None:
         scope, _ = ci_scope.classify(["app/src/marking.tsx"], "pull_request")

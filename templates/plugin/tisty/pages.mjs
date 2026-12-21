@@ -3,12 +3,11 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
 
 // How long a page has to answer Tisty once it said hello, and how long it is then watched for errors.
 const ANSWER_MS = 5_000;
 const WATCHED_MS = 1_000;
-const SEAL = fileURLToPath(new URL("../app/src-tauri/src/plugin_seal.js", import.meta.url));
+const SEAL = fileURLToPath(new URL("./seal.js", import.meta.url));
 
 const TASK = { id: "01K00000000000000000000000" };
 // What Tisty would answer someone with nothing written yet. A read by an id or a path is refused: there is none to name.
@@ -116,6 +115,20 @@ function hosted({ address, look, answers, opens, language, commands, answerMs, w
   });
 }
 
+// Playwright's own Chromium when it is there; if not, the Edge or Chrome of the computer, which open a page the same.
+async function launched() {
+  const { chromium } = await import("playwright-core");
+  const missing = [];
+  for (const channel of [undefined, "msedge", "chrome"]) {
+    try {
+      return await chromium.launch({ channel });
+    } catch (error) {
+      missing.push(error.message.split("\n")[0]);
+    }
+  }
+  throw new Error(`no Chromium, Edge or Chrome opens here: run npx playwright-core install chromium\n${missing.join("\n")}`);
+}
+
 /** Opens each page the manifest names as Tisty would, and tells what went wrong in any of them. */
 export async function opened(built, told) {
   if (told.entries.length === 0) return [];
@@ -138,7 +151,7 @@ export async function opened(built, told) {
   const opens = Object.fromEntries(Object.entries(told.methods).map(([name, by]) => [name, by.some((one) => granted.has(one))]));
   let browser;
   try {
-    browser = await chromium.launch();
+    browser = await launched();
     const wrong = [];
     for (const entry of told.entries) {
       const page = await browser.newPage();

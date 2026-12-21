@@ -1092,8 +1092,31 @@ jobs:
         working-directory: app
       - run: npx biome check .
         working-directory: templates
+      - name: The types and the rules it carries are Tisty's of today
+        run: node scripts/plugin-kit.mjs --check
       - run: node --test scripts/check-plugin.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
+
+  # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for.
+  plugin-template-away:
+    name: the plugin template on its own / ${{ matrix.os }}
+    needs: changes
+    if: needs.changes.outputs.template == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node scripts/plugin-away.mjs
 
   prose:
     name: markdown
@@ -1334,7 +1357,7 @@ jobs:
   gate:
     name: CI / gate
     if: always()
-    needs: [changes, tests, lint, window, window-without-plugins, engines-summed, engines-edge, pace, guide, plugin-template, prose, audit]
+    needs: [changes, tests, lint, window, window-without-plugins, engines-summed, engines-edge, pace, guide, plugin-template, plugin-template-away, prose, audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -1350,6 +1373,7 @@ jobs:
           PACE: ${{ needs.pace.result }}
           GUIDE: ${{ needs.guide.result }}
           TEMPLATE: ${{ needs.plugin-template.result }}
+          TEMPLATE_AWAY: ${{ needs.plugin-template-away.result }}
           PROSE: ${{ needs.prose.result }}
           AUDIT: ${{ needs.audit.result }}
           NEED_FMT: ${{ needs.changes.outputs.rust_fmt }}
@@ -1405,6 +1429,7 @@ jobs:
           check_when "pace" "$NEED_PACE" "$PACE"
           check_when "guide" "$need_guide" "$GUIDE"
           check_when "the plugin template" "$NEED_TEMPLATE" "$TEMPLATE"
+          check_when "the plugin template on its own" "$NEED_TEMPLATE" "$TEMPLATE_AWAY"
           check_when "markdown" "$NEED_MARKDOWN" "$PROSE"
           check_when "advisories + licences" "$NEED_DEPS_RUST" "$AUDIT"
           echo "all enabled CI domains succeeded"
