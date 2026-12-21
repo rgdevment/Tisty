@@ -3,6 +3,7 @@ pub mod approved;
 pub mod archive;
 pub mod bridge;
 pub mod bundled;
+pub mod calls;
 pub mod capture;
 pub mod contributes;
 pub mod directory;

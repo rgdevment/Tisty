@@ -17,6 +17,8 @@ export const steps = ({ quick, bash }) => [
   ["the Agents parity list names every agents suite in the window", "node", ["scripts/agents-parity.mjs", "--check"], "app"],
   ["the light viewer stays light, with no React, and the app has no Solid", "node", ["scripts/light-viewer.mjs"], "app"],
   ["the plugin template is linted", "npx", ["biome", "check", "."], "templates"],
+  ["the writers of the plugin contract do what their tests say", "node", ["--test", "scripts/plugin-contract.test.mjs", "scripts/contract-apart.test.mjs"]],
+  ["no program of Tisty carries what writes the contract", "node", ["scripts/contract-apart.mjs"]],
   ["what the plugin template carries of Tisty is up to date", "node", ["scripts/plugin-kit.mjs", "--check"]],
   ["the check a plugin's author runs does what its tests say", "node", ["--test", "scripts/check-plugin.test.mjs"]],
   ["the plugin template passes the check its author runs", "node", ["scripts/check-plugin.mjs", "templates/plugin"]],
