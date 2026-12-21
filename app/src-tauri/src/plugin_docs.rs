@@ -12,6 +12,7 @@ use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
+use tisty_plugin::sheets::may_show;
 
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
@@ -374,7 +375,9 @@ impl Asked<'_> {
     }
 
     fn persons(&self, class: &str) -> bool {
-        self.record.is_official() && kinds::declared(class).is_some_and(|one| one.write.persons)
+        self.record.is_official()
+            && may_show(self.record, class)
+            && kinds::declared(class).is_some_and(|one| one.write.persons)
     }
 }
 

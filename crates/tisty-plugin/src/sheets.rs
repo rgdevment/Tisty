@@ -39,7 +39,6 @@ pub(crate) struct SaidSheet {
     menu: Vec<String>,
 }
 
-/// The plugin a kind belongs to by its name; none for one of Tisty's.
 pub fn owner_of(kind: &str) -> Option<&str> {
     kind.split_once('/').map(|(owner, _)| owner)
 }
@@ -58,7 +57,6 @@ pub(crate) fn kind_fits(kind: &str) -> bool {
     }
 }
 
-// A permission with no sheet behind it would let an update bring one without the person hearing of it.
 fn asked_for_nothing(
     plugin: &str,
     said: &[SaidSheet],

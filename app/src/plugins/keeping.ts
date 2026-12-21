@@ -78,7 +78,6 @@ export const reachSaid = (asked: Asked): string | undefined => {
 export const mustPick = (asked: Asked): boolean =>
   asked.chosen !== null && asked.reach !== "everything";
 
-// What the person writes in such a sheet passes through the plugin, and one that reaches the network may send it on.
 export const mayLeave = (asked: readonly Asked[]): boolean =>
   asked.some((one) => one.id === "ui.sheets.others") && asked.some((one) => one.id === "network");
 

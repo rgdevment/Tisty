@@ -15,7 +15,6 @@ import { busy, leftUnsaved, settled } from "../saving";
 const FILE = "ideas.md";
 const DOC = "doc-1";
 
-// A document as Rust keeps it: written only over the print it has now.
 const disk = { text: "", print: "", writes: [] as string[], refuse: "" };
 const says = (text: string) => {
   disk.text = text;

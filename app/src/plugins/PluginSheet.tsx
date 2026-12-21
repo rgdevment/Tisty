@@ -26,7 +26,6 @@ interface BorderProps {
   readonly onTurn: (plain: boolean) => void;
 }
 
-// Drawn by Tisty on every sheet of a plugin's: who shows it, and the way out to the words themselves.
 export function SheetBorder({ plugin, plain, onTurn }: BorderProps) {
   const name = useOwner(plugin)?.name ?? plugin;
   return (
@@ -57,14 +56,12 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
   const into = useRef<HTMLDivElement>(null);
   const owner = useOwner(mounted.plugin);
   const { kind, entry, layout, sheet } = mounted;
-  // Above the days, the page stays from one month to the next, with what is being written in it.
   const page = layout === "own" ? sheet.doc : null;
   const told = useRef(sheet);
   told.current = sheet;
   const gone = useRef(onFailed);
   gone.current = onFailed;
   const bridge = useRef<Bridge | null>(null);
-  // The list of plugins is made anew when any of them changes; only what this frame runs on mounts it again.
   const runs = owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.hears]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another document is another page, though a ref tells it
@@ -111,7 +108,6 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
 
   const first = useRef(true);
   const said = JSON.stringify(sheet);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: run when what is told, or what the document says, moves
   useEffect(() => {
     if (first.current) {
       first.current = false;

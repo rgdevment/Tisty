@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::capture::{self, Capture, SaidCapture};
-use crate::fences;
 use crate::documents::DocumentType;
+use crate::fences;
 use crate::manifest::{Permission, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
 use crate::sheets::{self, SaidSheet, Sheet};

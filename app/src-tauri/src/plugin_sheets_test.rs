@@ -159,6 +159,7 @@ fn record(id: &str, provenance: Provenance, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -221,6 +222,7 @@ fn opened(id: &str, sheets: Vec<Sheet>) -> Opened {
             captures: vec![],
             sheets,
         },
+        draws_mermaid: false,
         granted: vec![],
         locales: BTreeMap::new(),
         hears: vec![],

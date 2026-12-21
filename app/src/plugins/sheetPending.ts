@@ -27,8 +27,6 @@ const told = (args: unknown): string | null => {
   return text;
 };
 
-// What a sheet has typed and not written yet is held here too, so a page that goes takes no words with it: they are
-// written as the plugin's own docs.write, judged by Rust like any other, and set aside for the person if that is refused.
 export function pendingOn(shown: Shown, methods: Record<string, Method>): Pending {
   const { plugin, doc, file, writable } = shown;
   let text: string | null = null;
@@ -53,7 +51,6 @@ export function pendingOn(shown: Shown, methods: Record<string, Method>): Pendin
     run: (args, ...rest) => {
       const asked = args as { id?: unknown; print?: unknown; text?: unknown } | null;
       if (asked?.id !== doc) return write.run(args, ...rest);
-      // Tisty wrote over the words this one was typed on: the page has yet to hear of the new print.
       const behind = over !== undefined && asked.print === over;
       if (behind && asked.text === landed) return Promise.resolve({ id: doc, print });
       sent += 1;

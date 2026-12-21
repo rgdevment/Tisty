@@ -44,7 +44,6 @@ export async function seeWays(plugins: readonly OpenPlugin[]): Promise<void> {
   if (!bringSheets(plugins)) return put(NONE);
   const next = await pluginSheetWays();
   put(next);
-  // Written down even with nobody to tell of, so the one that opens a kind keeps it when another comes.
   for (const { kind, fresh } of next) if (fresh.length === 0) await pluginSheetTold(kind);
 }
 
@@ -73,7 +72,6 @@ export function useSheetHere(file: string | undefined, stamp: string): Here {
   const any = PLUGINS && file !== undefined && bringSheets(plugins);
   const [held, setHeld] = useState<{ file: string; mounted: Mounted | null } | null>(null);
   const [plainly, setPlainly] = useState<ReadonlySet<string>>(() => new Set());
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the stamp, the plugins and the choice each change the answer
   useEffect(() => {
     if (!any || file === undefined) return;
     let live = true;

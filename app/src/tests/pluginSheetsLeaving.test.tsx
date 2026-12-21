@@ -37,6 +37,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
     reach: "everything",
     chosen: null,
     within: null,
+    why: null,
     ...over,
   };
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
@@ -140,6 +141,7 @@ describe("the dialog of a paused update and what a sheet may send out", () => {
     official: true,
     standing: "ready",
     why: null,
+    about: null,
     failed: false,
     stopped: false,
     granted,
@@ -191,6 +193,7 @@ describe("the dialog that allows a permission left off and what a sheet may send
     official: false,
     standing: "ready",
     why: null,
+    about: null,
     failed: false,
     stopped: false,
     granted,

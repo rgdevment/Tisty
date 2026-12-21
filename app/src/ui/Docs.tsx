@@ -506,7 +506,6 @@ export default function Docs({
     open?.file,
     JSON.stringify([fresh, called, bolted, own?.diary, own?.pageOf, own?.folder]),
   );
-  // From one month to the next the page above the days stays, so what is being written there is not lost.
   const stays = own?.diary && sheetHere.before?.layout === "days" ? sheetHere.before : null;
   const shows = sheetHere.plain ? null : (sheetHere.mounted ?? stays);
   const ownSheet = shows?.layout === "own";

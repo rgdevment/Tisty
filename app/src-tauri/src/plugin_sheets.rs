@@ -57,7 +57,6 @@ impl Chosen {
     }
 }
 
-// Whoever had it keeps it, and with it gone only its maker or an official steps in: nobody takes a type unasked.
 fn holder<'a>(kind: &str, chosen: &Chosen, offered: &'a [Offer]) -> Option<&'a Offer> {
     let official = || {
         let maker = |one: &&Offer| Some(one.plugin.as_str()) == owner_of(kind);
@@ -143,7 +142,6 @@ impl Sheets {
             .collect()
     }
 
-    // Its own type needs no choice while nobody else shows it.
     fn contested(&self) -> BTreeSet<String> {
         let open = self.open.lock().unwrap_or_else(PoisonError::into_inner);
         open.iter()
@@ -206,7 +204,6 @@ impl Sheets {
         let shut = state.shut(kept.id) || state.held_away(kept);
         let held_back = shut && sheet.layout != Layout::Days;
         let reached = |permission| doc_judged(state, &record, kept, permission, held_back);
-        // By days, what is written goes to today, whatever page is on the screen.
         let (writes, writable) = match sheet.layout {
             Layout::Own => (reached(WRITES), doc_writable(state, &record, kept)),
             Layout::Days => {
@@ -217,7 +214,6 @@ impl Sheets {
         if !reached(READS) || (others && !writes) {
             return None;
         }
-        // Shut to it, the page still takes today's words, and is told nothing of the one Tisty draws under it.
         let seen = doc_judged(state, &record, kept, READS, shut);
         let above = kept.page_of.and_then(|up| state.docs.get(&up));
         let book = above.filter(|up| seen && doc_reached(state, &record, up));
@@ -259,7 +255,6 @@ fn kinds_of(state: &State, kept: &Kept) -> Vec<String> {
     }
 }
 
-// Tisty draws the days only of a type its declaration says is written by them.
 fn drawable(sheet: &Sheet) -> bool {
     sheet.layout != Layout::Days
         || kinds::declared(&sheet.kind).is_some_and(|one| one.write.mode == Mode::AppendDated)
