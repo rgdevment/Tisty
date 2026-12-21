@@ -1,4 +1,3 @@
-// What this plugin's own pages say. What Tisty says of it, such as its name and titles, is in locales/.
 const WORDS = {
   en: {
     open: (tasks: number) => `Open tasks: ${tasks}`,
