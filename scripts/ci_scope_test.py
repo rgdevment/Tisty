@@ -374,6 +374,12 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["rust"])
         self.assertFalse(scope["window"])
 
+    def test_outside_sonar_workflow_only_sets_workflows(self) -> None:
+        scope, unclassified = ci_scope.classify([".github/workflows/outside-sonar.yml"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["workflows"])
+        self.assertFalse(scope["rust"])
+
     def test_android_workflow_only_sets_workflows(self) -> None:
         scope, unclassified = ci_scope.classify([".github/workflows/android.yml"], "pull_request")
         self.assertEqual(unclassified, [])
