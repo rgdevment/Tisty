@@ -1,0 +1,278 @@
+import { once } from "node:events";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { read } from "./reading.mjs";
+
+// How long a page has to load and to answer Tisty once it said hello.
+export const ANSWER_MS = 5_000;
+const SEAL = fileURLToPath(new URL("./seal.js", import.meta.url));
+
+const TASK = { id: "01K00000000000000000000000" };
+/** What Tisty answers someone with nothing written yet. */
+export const ANSWERS = {
+  "tasks.list": [],
+  "docs.list": [],
+  "links.network": { nodes: [], edges: [] },
+  "links.card": null,
+  "files.thumb": null,
+  "store.get": null,
+  "store.set": null,
+  "store.delete": false,
+  "store.keys": [],
+  "settings.get": {},
+  "platform.wsl.list": [],
+  "sync.status": { mode: "off", last: null },
+  "sync.round": { carried: "off" },
+  "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
+  "tasks.create": TASK,
+  "tasks.update": TASK,
+  "tasks.steps": TASK,
+  "tasks.note": TASK,
+  "linked.list": { files: [], crowded: false },
+  "linked.status": [],
+  "linked.ask": { approved: [] },
+  "linked.propose": { answer: "written" },
+  "linked.resolve": { answer: "done" },
+  "ui.open": null,
+  "ui.copy": null,
+  "ui.leave": null,
+  "block.read": (_, { language }) => ({ language, source: "" }),
+  "block.size": null,
+  "block.open": null,
+  "block.propose": null,
+  "block.write": null,
+};
+/** What reads one thing by its id or its path finds nothing there, unless a test gives the answer. */
+export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
+
+const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
+const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+const lookIn = (language) => ({
+  theme: Object.fromEntries(TOKENS.map((one) => [one, "#808080"])),
+  hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
+  urgent: "#808080",
+  lift: "none",
+  dark: false,
+  language,
+});
+
+class Refused extends Error {}
+/** An answer that refuses the call with one of Tisty's own reasons, such as "full" or "missing". */
+export const refuses = (why) => () => {
+  throw new Refused(why);
+};
+
+// Runs in the page that stands for Tisty's window: one frame, held as Tisty holds it, with the only port it ever gets.
+function held({ address, look }) {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.setAttribute("allow", "");
+  frame.referrerPolicy = "no-referrer";
+  const { port1, port2 } = new MessageChannel();
+  const [answers, asked] = [new Map(), []];
+  let [hungry, loads] = [null, 0];
+  port1.onmessage = ({ data }) => {
+    if (data?.kind === "reply") return answers.get(data.id)?.(data.ok === true);
+    if (data?.kind !== "call") return;
+    const call = { id: data.id, method: String(data.method), args: data.args };
+    if (!hungry) return asked.push(call);
+    hungry(call);
+    hungry = null;
+  };
+  window.tisty = {
+    loads: () => loads,
+    next: () => asked.shift() ?? new Promise((done) => (hungry = done)),
+    reply: (id, said) => port1.postMessage({ kind: "reply", id, ...said }),
+    ask: (method, args) =>
+      new Promise((done) => {
+        const id = answers.size + 1;
+        answers.set(id, done);
+        port1.postMessage({ kind: "call", id, method, args: JSON.stringify(args) });
+      }),
+    loaded: new Promise((done) => {
+      frame.addEventListener("load", () => {
+        loads += 1;
+        if (loads > 1) return;
+        frame.contentWindow.postMessage({ tisty: 1, kind: "hello", look }, "*", [port2]);
+        done(true);
+      });
+    }),
+  };
+  frame.src = address;
+  document.body.append(frame);
+}
+
+// Chromium measures only the frames in the page's own process, so the frame's is shared, and only to measure.
+const MEASURED = ["--disable-features=IsolateSandboxedIframes", "--disable-site-isolation-trials"];
+
+// Playwright's own Chromium when it is there; if not, the Edge or Chrome of the computer, which open a page the same.
+async function launched(args) {
+  const { chromium } = await import("playwright-core");
+  const missing = [];
+  for (const channel of [undefined, "msedge", "chrome"]) {
+    try {
+      return await chromium.launch({ channel, args });
+    } catch (error) {
+      missing.push(error.message.split("\n")[0]);
+    }
+  }
+  throw new Error(`no Chromium, Edge or Chrome opens here: run npx playwright-core install chromium\n${missing.join("\n")}`);
+}
+
+async function served(built, told) {
+  let own = "";
+  const server = createServer((request, response) => {
+    const { pathname } = new URL(request.url, "http://127.0.0.1");
+    const path = pathname.startsWith(`/${told.id}/`) ? pathname.slice(told.id.length + 2) : null;
+    if (pathname === "/") return response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Tisty</title>");
+    if (path === null || !Object.hasOwn(told.headers, path)) {
+      return response.writeHead(pathname === "/favicon.ico" ? 204 : 404).end();
+    }
+    const headers = Object.entries(told.headers[path]).map(([name, value]) => [name, value.replaceAll("{own}", own)]);
+    response.writeHead(200, Object.fromEntries(headers)).end(readFileSync(join(built, path)));
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  own = `${origin}/${told.id}/`;
+  const close = () => {
+    server.closeAllConnections();
+    server.close();
+  };
+  return { origin, own, close };
+}
+
+const within = (ms, doing) => {
+  let late;
+  const over = new Promise((done) => (late = setTimeout(done, ms, undefined)));
+  return Promise.race([doing, over]).finally(() => clearTimeout(late));
+};
+
+/** A Tisty that holds a built package as the real one does: its isolation, its permissions and its refusals. */
+export async function simulated({ built, told, without = [], answers = {}, language = "en", measured = false }) {
+  const granted = new Set(told.permissions.map((one) => one.id).filter((id) => !without.includes(id)));
+  const [calls, scripts, broken, pages] = [[], [], [], []];
+  const server = await served(built, told);
+  let browser;
+  try {
+    browser = await launched(measured ? MEASURED : []);
+  } catch (error) {
+    server.close();
+    throw error;
+  }
+
+  const answered = async (entry, method, args) => {
+    if (!Object.hasOwn(told.methods, method)) return { ok: false, error: "unknown" };
+    if (!told.methods[method].some((one) => granted.has(one))) return { ok: false, error: "denied" };
+    const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
+    const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
+    if (answer === undefined) return { ok: false, error: "failed" };
+    try {
+      const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "" }) : answer;
+      return { ok: true, value: JSON.stringify(value ?? null) };
+    } catch (error) {
+      if (!(error instanceof Refused)) broken.push(error);
+      return { ok: false, error: error instanceof Refused ? error.message : "failed" };
+    }
+  };
+
+  const hearing = async (page, entry) => {
+    for (;;) {
+      const { id, method, args } = await page.evaluate(() => window.tisty.next());
+      const asked = typeof args === "string" ? JSON.parse(args) : null;
+      const said = await answered(entry, method, asked);
+      calls.push({ method, args: asked, refused: said.ok ? null : said.error });
+      await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, said]);
+    }
+  };
+
+  /** Opens a page of the package. `said` holds each error it wrote, and `ask` calls it and tells whether it did it. */
+  const open = async (entry) => {
+    const page = await browser.newPage();
+    pages.push(page);
+    await page.addInitScript({ path: SEAL });
+    if (measured) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    const said = new Set();
+    page.on("console", (one) => one.type() === "error" && said.add(one.text()));
+    page.on("pageerror", (one) => said.add(String(one)));
+    await page.goto(`${server.origin}/`);
+    await page.evaluate(held, { address: server.own + entry, look: lookIn(language) });
+    // It ends with the page, when there is nobody left to hear.
+    hearing(page, entry).catch(() => {});
+    const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
+    return {
+      page,
+      said,
+      loaded,
+      frame: page.frames().find((one) => one.parentFrame()),
+      ask: (method, args) => within(ANSWER_MS, page.evaluate(([what, by]) => window.tisty.ask(what, by), [method, args])),
+      wentAway: async () => (await page.evaluate(() => window.tisty.loads())) > 1,
+    };
+  };
+
+  const close = async () => {
+    if (measured) {
+      for (const page of pages) {
+        for (const { url, functions } of await page.coverage.stopJSCoverage()) {
+          if (url.startsWith(server.own)) scripts.push({ path: decodeURI(url.slice(server.own.length)), functions });
+        }
+      }
+    }
+    await browser.close();
+    server.close();
+    if (broken.length > 0) throw broken[0];
+  };
+  return { open, close, calls, scripts };
+}
+
+let told = 0;
+
+/**
+ * For a test of yours: Tisty with the package your build left. `without` takes permissions away, as a person may;
+ * `answers` gives what each call answers, a value or a function of its arguments. It closes when the test ends.
+ */
+export async function tisty(t, { without = [], answers = {}, language = "en" } = {}) {
+  const built = join(process.cwd(), "package");
+  const reading = read(built);
+  if (reading.refused) throw new Error(`Tisty would refuse the package: ${reading.refused.join("; ")}`);
+  const asks = reading.told.permissions.map((one) => one.id);
+  for (const id of without) if (!asks.includes(id)) throw new Error(`manifest.json does not ask for ${id}, so nobody can take it away`);
+  for (const name of Object.keys(answers)) if (!Object.hasOwn(reading.told.methods, name)) throw new Error(`Tisty has no call named ${name}`);
+  const seen = process.env.TISTY_SEEN;
+  const mine = await simulated({ built, told: reading.told, without, answers, language, measured: Boolean(seen) });
+  const opened = [];
+  t.after(async () => {
+    try {
+      await mine.close();
+    } finally {
+      if (seen) {
+        mkdirSync(seen, { recursive: true });
+        const test = relative(process.cwd(), process.argv[1]).replaceAll("\\", "/");
+        const calls = mine.calls.map(({ method, refused }) => ({ method, refused }));
+        told += 1;
+        writeFileSync(join(seen, `${process.pid}-${told}.json`), JSON.stringify({ test, opened, calls, scripts: mine.scripts }));
+      }
+    }
+  });
+  const open = async (entry) => {
+    if (!Object.hasOwn(reading.told.headers, entry)) throw new Error(`the package has no ${entry}`);
+    const one = await mine.open(entry);
+    if (!one.loaded || !(await one.ask("ping", null))) throw new Error(`${entry} did not answer Tisty: ${[...one.said].join("; ") || "it said nothing"}`);
+    opened.push(entry);
+    return one;
+  };
+  let behind;
+  return {
+    /** Each call the plugin made, in order: its method, its arguments, and why it was refused or null. */
+    calls: mine.calls,
+    /** Opens one of its pages and gives its frame, which Playwright reads and clicks. */
+    open: async (entry) => (await open(entry)).frame,
+    /** Runs one of its commands, and tells whether the plugin did it. */
+    command: async (command) => {
+      behind ??= open("index.html");
+      return (await (await behind).ask("command", { command })) === true;
+    },
+  };
+}

@@ -66,7 +66,7 @@ export function amissIn(name, manifest, lock, sources, uses = []) {
   for (const [at, one] of inBundle(lock)) {
     if (one.hasInstallScript) said(`${at} runs an install script`);
     if (!LICENCES.has(one.license)) {
-      said(`${at} is under ${one.license ?? "no licence"}, which a plugin cannot bundle`);
+      said(`${at} is under ${one.license ?? "no licence"}, which is not among the licences Tisty knows to fit the AGPL: if it does, ask Tisty to add it`);
     }
   }
   const shared = uses.map((one) => one.slice(0, one.lastIndexOf("@")));

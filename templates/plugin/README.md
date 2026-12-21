@@ -39,12 +39,42 @@ for a risky or a critical one as required installs once Tisty has reviewed it;
 - `src/view.ts`: the view. Each `src/*.html` is a page.
 - `src/bridge.ts`: how a page talks to Tisty. You should not need to change it.
 - `locales/`: the name and titles Tisty shows. English is what it falls back to.
-- `tests/`: what `npm test` runs.
-- `tisty/`: the types and the check, which come from Tisty. Do not edit it.
+- `tests/`: the three kinds of test every plugin has.
+- `tisty/`: the types, the check and the simulated Tisty your tests open the plugin
+  in. They come from Tisty: do not edit them.
 - `package/`: what the build leaves and Tisty installs. It is not committed.
 
 A plugin that explains itself to assistants adds a `guide.md` and asks for
 `mcp.guide`. One without the other is refused.
+
+## Test it
+
+Every plugin has the three kinds, written for Node's own test runner:
+
+- `tests/unit/`: your functions alone, with no page.
+- `tests/integration/`: each call to Tisty, once answered and once denied, because
+  a person may take any permission away.
+- `tests/e2e/`: what a person does from beginning to end, on a Tisty that
+  remembers.
+
+The last two open the package your build left, in a real browser, under Tisty's
+isolation and with your permissions. `tisty/simulated.mjs` is that Tisty. It is
+not the app: what only Tisty can show, look at in Tisty.
+
+```ts
+const mine = await tisty(t, { without: ["tasks.write"], answers: { "tasks.list": TASKS } });
+const view = await mine.open("view.html"); // a frame of Playwright's
+await mine.command("add-review"); // whether the plugin did it
+mine.calls; // what it asked Tisty, and what was refused
+```
+
+Run `npm run build` and then `npm test` while you write them.
+
+They have to run 80 % of your code: of the lines of `src/` that go in the package,
+those that ran in any of the three. Libraries do not count, and code that runs in
+a worker counts only when a unit test runs it. The check runs the tests itself,
+says which lines never ran, and builds with `TISTY_MAPS` set to have the source
+maps it measures with. If you change `build.mjs`, keep that.
 
 ## Check it
 
@@ -52,9 +82,10 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 npm run check
 ```
 
-It installs without install scripts, builds, runs your tests, holds the manifest
-to its type and the package to its size, compares the permissions you ask for
-with the ones you use, and opens each page under Tisty's own isolation. It uses
+It installs without install scripts, builds, holds the manifest to its type and
+the package to its size, compares the permissions you ask for with the ones you
+use, runs and measures your tests, and opens each page under Tisty's own
+isolation. It uses
 the Edge or Chrome you have; with neither, run
 `npx playwright-core install chromium` once.
 
@@ -104,7 +135,11 @@ Tisty builds the plugin from your code, not from what you upload.
 ## License
 
 The template is MIT so you can start from it; the license of your plugin is
-yours to choose. It has to be MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0,
-MPL-2.0, LGPL-3.0, GPL-3.0 or AGPL-3.0, and the same in `manifest.json`,
-`package.json` and `LICENSE`. The `tisty/` folder is AGPL-3.0-only: it helps you
-write the plugin, and nothing of it is in your package.
+yours to choose, among those that fit the AGPL-3.0, as the ones of the libraries
+you bring. The ones Tisty knows are in `licenses`, in `tisty/rules.json`; if
+yours fits and is not there, ask for it in
+[Tisty's issues](https://github.com/rgdevment/Tisty/issues). It has to be the
+same in `manifest.json`, `package.json` and `LICENSE`.
+
+The `tisty/` folder is AGPL-3.0-only: it helps you write the plugin, and nothing
+of it is in your package.

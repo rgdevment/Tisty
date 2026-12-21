@@ -22,6 +22,8 @@ await build({
     modulePreload: false,
     // Tisty serves a plugin its own files and nothing inline, so everything stays a file.
     assetsInlineLimit: 0,
+    // The check measures the tests with them and takes them out: the code is the same with and without.
+    sourcemap: process.env.TISTY_MAPS ? "hidden" : false,
     rolldownOptions: {
       input: pages.map((name) => join(here, "src", name)),
       output: {

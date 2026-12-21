@@ -14,6 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Only this check, so the whole job can become a call to the workflow Tisty will publish, which signs what it ran.
+  # `npm run check` does the same on your computer.
   plugin:
     name: check / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

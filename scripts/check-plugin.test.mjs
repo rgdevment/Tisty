@@ -3,10 +3,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { atOdds, ended, judgedBy, misplaced, named, read, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { atOdds, ended, judgedBy, misplaced, named, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
+import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/tisty/coverage.mjs";
 import { opened } from "../templates/plugin/tisty/pages.mjs";
+import { read } from "../templates/plugin/tisty/reading.mjs";
 import { RULES } from "../templates/plugin/tisty/rules.mjs";
+import { ANSWERS as ANSWERED, BY_NAME, simulated } from "../templates/plugin/tisty/simulated.mjs";
+import { idle, oneWay, thin } from "../templates/plugin/tisty/testing.mjs";
 import { typesIn } from "./plugin-kit.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -31,7 +35,9 @@ const repository = (name, without = []) => {
     LICENSE: "",
     "README.md": "",
     "locales/en.json": "{}",
-    "tests/open.test.ts": "",
+    "tests/unit/open.test.ts": "",
+    "tests/integration/calls.test.ts": "",
+    "tests/e2e/whole.test.ts": "",
   };
   for (const one of without) delete files[one];
   return write(join(scratch, name), files);
@@ -42,7 +48,7 @@ test("a repository with the whole structure has nothing misplaced", () => {
 });
 
 test("each file and folder that is missing is named", () => {
-  const wrong = misplaced(repository("bare", ["LICENSE", "src/index.ts", "locales/en.json", "tests/open.test.ts"]));
+  const wrong = misplaced(repository("bare", ["LICENSE", "src/index.ts", "locales/en.json", "tests/unit/open.test.ts"]));
   assert.ok(wrong.includes("LICENSE is missing"));
   assert.ok(wrong.includes("src/index.ts is missing"));
   assert.ok(wrong.some((one) => one.startsWith("locales/")));
@@ -51,11 +57,13 @@ test("each file and folder that is missing is named", () => {
 
 test("a folder that holds no test or no english locale is named", () => {
   const folder = repository("hollow");
-  write(folder, { "tests/helper.ts": "", "locales/es.json": "{}" });
-  rmSync(join(folder, "tests/open.test.ts"));
+  write(folder, { "tests/unit/helper.ts": "", "tests/open.test.ts": "", "locales/es.json": "{}" });
+  rmSync(join(folder, "tests/unit/open.test.ts"));
+  rmSync(join(folder, "tests/e2e"), { recursive: true });
   rmSync(join(folder, "locales/en.json"));
   assert.deepEqual(misplaced(folder), [
-    "tests/ has no *.test.ts",
+    "tests/unit/ has no *.test.ts",
+    "tests/e2e/ has no *.test.ts",
     "locales/ has no en.json, the language Tisty falls back to",
   ]);
 });
@@ -412,4 +420,122 @@ test("the API becomes one file of types under its own licence, and nothing it ta
   assert.match(types, /SPDX-License-Identifier: MIT/);
   assert.ok(types.endsWith("export type A = 1;\n\n// B.\nexport type B = A;\n"));
   assert.throws(() => typesIn({ "a.ts": `import type { X } from "elsewhere";\nexport type A = X;` }, "MIT"), /does not carry/);
+});
+
+test("the simulated Tisty answers every call a plugin may make", () => {
+  const left = Object.keys(RULES.methods).filter((one) => !Object.hasOwn(ANSWERED, one) && !BY_NAME.includes(one));
+  assert.deepEqual(left, [], "give each an answer in ANSWERS of tisty/simulated.mjs, or name it in BY_NAME when it reads one thing by its id");
+  assert.deepEqual([...Object.keys(ANSWERED), ...BY_NAME].filter((one) => !Object.hasOwn(RULES.methods, one)), []);
+});
+
+const ASKS = `window.addEventListener("message", (event) => {
+  const port = event.ports[0];
+  if (!port) return;
+  port.onmessage = ({ data }) => {
+    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: data.method === "ping", value: "null" });
+    else document.body.append(\`\${data.ok ? data.value : data.error} \`);
+  };
+  for (const [at, method] of ["tasks.list", "tasks.create", "docs.read", "tasks.burn"].entries()) {
+    port.postMessage({ kind: "call", id: at + 1, method, args: "null" });
+  }
+});`;
+
+test("a permission taken away denies its calls, and each other refusal says its own reason", async () => {
+  const { built, told } = packed("page-asks", { "view.html": page(), "view.js": ASKS });
+  const permissions = ["tasks.read", "tasks.write", "docs.read"].map((id) => ({ id }));
+  const methods = { "tasks.list": ["tasks.read"], "tasks.create": ["tasks.write"], "docs.read": ["docs.read"] };
+  const mine = await simulated({ built, told: { ...told, permissions, methods }, without: ["tasks.write"], answers: { "tasks.list": () => [1] } });
+  const { frame, ask } = await mine.open("view.html");
+  await frame.getByText("[1] denied missing unknown").waitFor({ timeout: 5000 });
+  assert.equal(await ask("ping", null), true);
+  assert.equal(await ask("command", {}), false);
+  assert.deepEqual(
+    mine.calls.map(({ method, refused }) => [method, refused]),
+    [["tasks.list", null], ["tasks.create", "denied"], ["docs.read", "missing"], ["tasks.burn", "unknown"]],
+  );
+  await mine.close();
+});
+
+test("a source map is read to the place each piece came from", () => {
+  assert.deepEqual(tied("AAAA,IACE;;AADF,A"), [
+    { builtLine: 0, builtColumn: 0, source: 0, line: 0, column: 0 },
+    { builtLine: 0, builtColumn: 4, source: 0, line: 1, column: 2 },
+    { builtLine: 2, builtColumn: 0, source: 0, line: 0, column: 0 },
+  ]);
+});
+
+const range = (startOffset, endOffset, count) => ({ startOffset, endOffset, count });
+
+test("the inner range says whether a piece ran, in whatever order they come", () => {
+  const functions = [{ ranges: [range(2, 6, 0), range(4, 5, 3)] }, { ranges: [range(0, 8, 1)] }];
+  assert.deepEqual([...ran(8, functions)], [1, 1, 0, 0, 1, 0, 1, 1]);
+});
+
+// One line of the plugin's own that never runs in the browser, one that does, and a library beside them.
+const measured = (name, { shipped = false } = {}) => {
+  const code = `own();left();library();${shipped ? "\n//# sourceMappingURL=view.js.map" : ""}`;
+  const folder = write(join(scratch, name), {
+    "src/view.ts": "own();\nleft();\n",
+    "package/view.js": code,
+    "package/view.js.map": JSON.stringify({ sources: ["../src/view.ts", "../node_modules/x/library.js"], mappings: "AAAA,MACA,OCDA" }),
+  });
+  const built = join(folder, "package");
+  return { folder, built, maps: mapsOf(built), scripts: [{ path: "view.js", functions: [{ ranges: [range(0, code.length, 1), range(6, 13, 0), range(13, 23, 0)] }] }] };
+};
+
+test("only the plugin's own lines count, and one that ran in Node is not left", () => {
+  const { folder, built, maps, scripts } = measured("measured");
+  assert.deepEqual(covered(folder, built, maps, scripts, new Map()), [{ name: "src/view.ts", lines: 2, left: [2] }]);
+  const node = new Map([["src/view.ts", [[{ ranges: [range(0, 15, 0), range(7, 14, 1)] }]]]]);
+  assert.deepEqual(covered(folder, built, maps, scripts, node), [{ name: "src/view.ts", lines: 2, left: [] }]);
+});
+
+test("a map left to measure leaves the package, and one the package ships stays", () => {
+  assert.ok(!existsSync(join(measured("hidden").built, "view.js.map")));
+  assert.ok(existsSync(join(measured("ships", { shipped: true }).built, "view.js.map")));
+});
+
+test("half the lines are too few, and what could not be measured is never told as enough", () => {
+  const { folder, built, maps, scripts } = measured("thin");
+  const node = new Map([["unit", new Map()]]);
+  const said = thin(folder, built, maps, { node, seen: [{ scripts }] });
+  assert.match(said.wrong[0], /under 80 %/);
+  assert.deepEqual(said.told, ["50 % of the 2 lines of src/ that go in the package", "src/view.ts never runs 2"]);
+  assert.match(thin(folder, built, new Map(), { node, seen: [{ scripts }] }).wrong[0], /leaves no source map/);
+  assert.match(thin(folder, built, maps, { node, seen: [] }).wrong[0], /no page of the plugin could be measured/);
+  const elsewhere = new Map([["view.js", { sources: ["../lib/a.ts"], mappings: "AAAA" }]]);
+  assert.match(thin(folder, built, elsewhere, { node, seen: [{ scripts }] }).wrong[0], /name nothing of src/);
+});
+
+test("what Node ran is told only of src/", () => {
+  const folder = write(join(scratch, "in-node"), { "src/a.ts": "", "tests/a.test.ts": "" });
+  const functions = [{ ranges: [range(0, 1, 1)] }];
+  const url = (name) => pathToFileURL(join(folder, name)).href;
+  const result = [url("src/a.ts"), url("tests/a.test.ts"), url("src/gone.ts"), "node:fs"].map((one) => ({ url: one, functions }));
+  write(folder, { "seen/one.json": JSON.stringify({ result }) });
+  assert.deepEqual([...ranInNode(folder, join(folder, "seen"))], [["src/a.ts", [functions]]]);
+  assert.deepEqual([...ranInNode(folder, join(folder, "nowhere"))], []);
+});
+
+test("lines one after another are told as one", () => {
+  assert.equal(together([3, 4, 5, 9]), "3-5, 9");
+  assert.equal(together([]), "");
+});
+
+test("a kind of test that touches nothing of the plugin is told", () => {
+  const seen = [{ test: "tests/integration/a.test.ts", opened: ["view.html"], calls: [] }];
+  assert.deepEqual(idle({ node: new Map([["unit", new Map([["src/a.ts", []]])]]), seen }), [
+    "tests/e2e/ opens no page of the plugin in the simulated Tisty",
+  ]);
+  assert.match(idle({ node: new Map([["unit", new Map()]]), seen })[0], /tests\/unit\/ runs nothing of src\//);
+});
+
+test("each call has to be seen answered and denied, and by the integration tests", () => {
+  const by = (kind, ...calls) => ({ test: `tests/${kind}/a.test.ts`, calls: calls.map(([method, refused]) => ({ method, refused })) });
+  const both = by("integration", ["tasks.list", null], ["tasks.list", "denied"]);
+  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [both]), []);
+  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [by("e2e", ["tasks.list", null], ["tasks.list", "denied"])]).length, 2);
+  assert.deepEqual(oneWay(calling("linked.ask"), METHODS, [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
+    "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read and linked.write and linked.resolve",
+  ]);
 });
