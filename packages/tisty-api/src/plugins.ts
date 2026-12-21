@@ -74,6 +74,26 @@ export interface Found<Card> {
   readonly more: boolean;
 }
 
+// One block of the plugin's own in a document it may read.
+export interface BlockFound {
+  readonly doc: DocCard;
+  readonly language: string;
+  // The heading it sits under, or null when there is none but the document's own title.
+  readonly section: string | null;
+  // Its place among the document's blocks of that language, from 0.
+  readonly nth: number;
+  readonly source: string;
+  readonly cut: boolean;
+}
+
+// The blocks of the languages the plugin's manifest declares, or of the one named, under docs.read and ui.blocks; a
+// language that is not its own is refused "denied". Never from an archived document, and from a locked one only with
+// docs.locked. Up to 200 blocks or 400,000 characters in all, at the pace of the searches.
+export interface BlocksFound {
+  readonly found: readonly BlockFound[];
+  readonly more: boolean;
+}
+
 export interface ReadMethods {
   "tasks.list": { args: { list?: string }; value: TaskCard[] };
   "tasks.get": { args: { id: string }; value: TaskRead };
@@ -81,6 +101,7 @@ export interface ReadMethods {
   "docs.read": { args: { id: string }; value: DocRead };
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
+  "docs.blocks": { args: { language?: string }; value: BlocksFound };
   "sync.status": { args: Record<string, never>; value: SyncStatus };
 }
 

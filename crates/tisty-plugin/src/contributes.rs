@@ -16,6 +16,7 @@ const MOST_BLOCKS: usize = 10;
 const LONGEST_KEY: usize = 40;
 const LONGEST_TITLE: usize = 60;
 const LONGEST_ENTRY: usize = 200;
+const LONGEST_STARTER: usize = 2_000;
 
 pub const ICONS: &[&str] = &[
     "puzzle", "grid", "list", "chart", "calendar", "star", "bolt", "book", "layout", "code",
@@ -63,6 +64,9 @@ pub struct Block {
     // A page that is never shown: asked for the block as an SVG where no page runs, on paper and in Word.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<String>,
+    // What the Insert menu writes inside a new fence of this language; without it, the fence starts empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starter: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -150,6 +154,8 @@ struct SaidBlock {
     window: Option<String>,
     #[serde(default)]
     picture: Option<String>,
+    #[serde(default)]
+    starter: Option<String>,
 }
 
 pub(crate) fn read(
@@ -227,6 +233,10 @@ pub(crate) fn read(
             .map(|page| entry(page, "blocks", &one.language))
             .transpose()?;
         let entry = entry(one.entry, "blocks", &one.language)?;
+        let starter = one
+            .starter
+            .map(|text| starter(text, &one.language))
+            .transpose()?;
         Ok((
             one.language.clone(),
             Block {
@@ -235,6 +245,7 @@ pub(crate) fn read(
                 entry,
                 window,
                 picture,
+                starter,
             },
         ))
     })?;
@@ -334,6 +345,27 @@ pub(crate) fn key_well_formed(key: &str) -> bool {
         && key
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+// It is written between two rows of backticks, so no line of it may close that fence or look like opening another.
+fn starter(said: String, language: &str) -> Result<String, Refusal> {
+    let fences = |line: &str| {
+        let line = line.trim_start();
+        line.starts_with("```") || line.starts_with("~~~")
+    };
+    let odd = |c: char| (c.is_control() && c != '\n' && c != '\t') || hidden_or_reordering(c);
+    let fine = !said.trim().is_empty()
+        && said.chars().count() <= LONGEST_STARTER
+        && !said.chars().any(odd)
+        && !said.lines().any(fences);
+    match fine {
+        true => Ok(said.trim_end_matches('\n').to_owned()),
+        false => Err(bad(
+            "blocks",
+            language,
+            "its starter is empty, too long, or carries a fence or control characters",
+        )),
+    }
 }
 
 // Named after the plugin, a block never takes over a language Tisty or another plugin draws.

@@ -1262,7 +1262,8 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   reach. The same reads let it search, with Tisty's own search and among those
   alone: a task is found by its title, description, steps and page, never by its
   notes or tags, which the plugin does not read. It is never told that anything
-  else matched.
+  else matched. With `ui.blocks` too, it may list the blocks of its own languages
+  in those documents, never in an archived one.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole

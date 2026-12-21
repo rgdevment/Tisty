@@ -19,6 +19,8 @@ use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
 mod asked;
+#[path = "plugin_bridge_blocks.rs"]
+mod blocks;
 #[path = "plugin_bridge_files.rs"]
 mod files;
 #[path = "plugin_bridge_led.rs"]
@@ -523,6 +525,7 @@ pub enum Planned {
     Task(TaskRead, Option<String>),
     Doc(DocCard, String),
     Search(Box<search::Asked>),
+    Blocks(Box<blocks::Asked>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -644,6 +647,10 @@ fn planned(
         Method::TasksSearch | Method::DocsSearch => {
             let asked = search::asked(state, record, method, args, stopped)?;
             Ok(Planned::Search(Box::new(asked)))
+        }
+        Method::DocsBlocks => {
+            let asked = blocks::asked(state, record, args, stopped)?;
+            Ok(Planned::Blocks(Box::new(asked)))
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
@@ -772,6 +779,7 @@ fn finished(
             json(&DocRead { card, body })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
+        Planned::Blocks(asked) => blocks::found(*asked, brain.ok_or(Refused::Failed)?, stopped),
         Planned::Network(asked) => drawn(asked, brain, stopped),
         Planned::Card(sight, id) => {
             let today = jiff::ZonedDateTime::now().date();
@@ -918,7 +926,7 @@ pub fn call_until(
         return files::call(session, record, method, args, stopped);
     }
     // Held until the answer is made, whichever way this ends.
-    let _turn = match search::answers(method) {
+    let _turn = match search::paced(method) {
         true => Some(search::turn(&record.id, method, std::time::Instant::now())?),
         false => None,
     };

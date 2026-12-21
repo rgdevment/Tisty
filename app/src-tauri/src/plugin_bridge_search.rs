@@ -26,8 +26,19 @@ const A_WHILE: Duration = Duration::from_secs(10);
 // The words of the last plugin that searched, so one searching as someone types reads each file once.
 const ROOM: usize = 16 * 1024 * 1024;
 
-pub const fn answers(method: Method) -> bool {
-    matches!(method, Method::TasksSearch | Method::DocsSearch)
+/// The calls that read every document or task in reach, each held to its own pace.
+pub const fn paced(method: Method) -> bool {
+    matches!(
+        method,
+        Method::TasksSearch | Method::DocsSearch | Method::DocsBlocks
+    )
+}
+
+const fn kind(method: Method) -> &'static str {
+    match method {
+        Method::DocsBlocks => "docs.blocks",
+        _ => method.permission(),
+    }
 }
 
 #[derive(Debug)]
@@ -241,12 +252,12 @@ type Paces = BTreeMap<(String, &'static str), Pace>;
 
 static PACES: Mutex<Paces> = Mutex::new(BTreeMap::new());
 
-/// A plugin's place to search, one at a time for its tasks and one for its documents, given back however it ends.
+/// A plugin's place to search, one at a time for each kind of search, given back however it ends.
 #[derive(Debug)]
 pub struct Turn((String, &'static str));
 
 pub fn turn(plugin: &str, method: Method, now: Instant) -> Result<Turn, Refused> {
-    let key = (plugin.to_owned(), method.permission());
+    let key = (plugin.to_owned(), kind(method));
     let mut paces = PACES.lock().unwrap_or_else(PoisonError::into_inner);
     let pace = paces.entry(key.clone()).or_default();
     pace.begun

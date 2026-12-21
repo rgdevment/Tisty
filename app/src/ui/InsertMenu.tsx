@@ -1,5 +1,6 @@
 import { type Asked, pressed, SLASHED, type Slashed } from "tisty-editor/edit";
 import { saidInEach, soughtBy, t, type Word } from "../locales";
+import { blocksOf, openPlugins } from "../plugins/host";
 import type { Choice } from "./Menu";
 
 /** What the page asking for the menu holds and allows, which decides the rows it is offered. */
@@ -195,11 +196,39 @@ const rowOf = (entry: Entry, asked: InsertAsked): Choice | null => {
   };
 };
 
+// A plugin's block says whose it is, so none passes for one of Tisty's own.
+const pluginRows = (asked: InsertAsked): Choice[] =>
+  blocksOf(openPlugins()).map(({ plugin, item }) => {
+    const head = `\`\`\`${item.language}\n`;
+    const one: Slashed = {
+      key: `plugin ${item.language}`,
+      label: "codeBlock",
+      hint: "",
+      icon: "layout",
+      put: { block: `${head}${item.starter ?? ""}\n\`\`\``, at: head.length },
+    };
+    return {
+      key: one.key,
+      group: t(GROUPS.insert),
+      label: item.title,
+      glyph: one.icon,
+      mark: plugin.name,
+      hint: plugin.name,
+      words: `${plugin.name} ${item.language}`,
+      onPick: () => asked.pick(one),
+    };
+  });
+
 /** The rows of the Insert menu and its shortcuts, as the page asking for it allows them. */
 export const insertChoices = (asked: InsertAsked): { choices: Choice[]; row: Choice[] } => {
-  const choices = ENTRIES.map((entry) => rowOf(entry, asked)).filter(
-    (one): one is Choice => one !== null,
-  );
+  const rows = (entries: readonly Entry[]) =>
+    entries.map((entry) => rowOf(entry, asked)).filter((one): one is Choice => one !== null);
+  const links = ENTRIES.findIndex((entry) => entry.group === "link");
+  const choices = [
+    ...rows(ENTRIES.slice(0, links)),
+    ...pluginRows(asked),
+    ...rows(ENTRIES.slice(links)),
+  ];
   const row = TILES.flatMap((tile) => {
     const one = blockOf(tile.key);
     if (!one || !offeredHere(one, asked)) return [];

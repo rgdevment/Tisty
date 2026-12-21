@@ -29,6 +29,9 @@ export interface PluginBlock {
   readonly window?: string;
   // A page never shown, asked with `block.picture` for the block as an SVG where no page runs: on paper and in Word.
   readonly picture?: string;
+  // What the Insert menu writes inside a new fence of this language: up to 2000 characters and no fence of its own.
+  // Without it the fence starts empty. The person inserts it, so it needs no permission past ui.blocks.
+  readonly starter?: string;
 }
 
 export interface PluginChoice {
