@@ -199,7 +199,8 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
 
   /** The keys that waited go in the order they came, a step only once the page is drawn, unless `asShown` says not to wait. */
   const takenInOrder = (asShown = false) => {
-    if (!waiting()) return;
+    // What waits for a field is not the page's to take, whatever is drawn before it opens.
+    if (!waiting() || opening()) return;
     const moved = writer.kept === null || hands.text() !== owedOn;
     if (moved && !acts?.field.isOpen()) return givenUp();
     taking = true;
@@ -245,9 +246,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
    * What comes next cannot wait, as a click, a shortcut or an accent, so what waits goes first on the page as it is shown.
    * A field on its way takes the focus all the same, so its keys go on waiting for it.
    */
-  const letGo = () => {
-    if (!opening()) takenInOrder(true);
-  };
+  const letGo = () => takenInOrder(true);
 
   const overdue = () => (opening() ? givenUp() : takenInOrder(true));
 
