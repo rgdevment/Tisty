@@ -79,7 +79,8 @@ export interface DocWritten {
 // "docs.create" makes a document, in a folder or loose. "docs.unflag" lifts the mark an assistant left on an idea.
 // A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
 // that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
-// accepts; one an assistant compacted, until the person keeps that or undoes it; and a text that turns a document into a
+// accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
+// as a month of the diary, which "docs.append" writes; and a text that turns a document into a
 // diary, a sheet of ideas, an assistant's or another plugin's type, or back.
 export interface DocWriteMethods {
   "docs.write": { args: { id: string; print: string; text: string }; value: DocWritten };

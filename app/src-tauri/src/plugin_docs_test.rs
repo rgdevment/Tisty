@@ -1312,3 +1312,84 @@ fn a_plugin_that_is_not_official_is_announced_even_in_the_diary() {
 
     assert!(written.told);
 }
+
+fn ideas_sheet(room: &Room, who: &Installed) -> Doc {
+    let said = room.jot(who, "Ideas", "An idea").unwrap().said;
+    Doc {
+        id: said["id"].as_str().unwrap().parse().unwrap(),
+        file: room.file_of(&said["id"]),
+    }
+}
+
+fn typed_on(room: &Room, who: &Installed, doc: &Doc) -> usize {
+    let data = room.paths().data().to_path_buf();
+    let before = history::versions(&data, &doc.file).len();
+    for word in [
+        "An i",
+        "An id",
+        "An ide",
+        "An idea t",
+        "An idea to",
+        "An idea to keep",
+    ] {
+        let body = room.body(doc);
+        let was = brainstorm::ideas_on(&body)[0].text.clone();
+        let told = room.rewrite(who, doc, &body.replace(&was, word)).unwrap();
+        assert_eq!(told.told, !who.is_official());
+    }
+    history::versions(&data, &doc.file).len() - before
+}
+
+#[test]
+fn what_an_official_writes_on_the_sheet_of_ideas_is_the_persons_own_and_kept_as_one_sitting() {
+    let room = room();
+    room.sign_as("Ana");
+    let who = official("ideas", Reach::Everything);
+    let doc = ideas_sheet(&room, &who);
+    let before = room.log().len();
+
+    let versions = typed_on(&room, &who, &doc);
+
+    assert_eq!(versions, 0);
+    assert!(room.log()[before..].iter().all(|one| one.via.is_none()));
+    assert_eq!(noted_via(&room), None);
+    let now = crate::held(&room.session);
+    assert_eq!(now.state.docs[&doc.id].edited_by.as_deref(), Some("Ana"));
+}
+
+#[test]
+fn what_a_community_plugin_writes_there_is_its_own_and_keeps_only_the_persons_words_and_one_step_back()
+ {
+    let room = room();
+    let who = scribe();
+    let doc = ideas_sheet(&room, &who);
+    let before = room.log().len();
+
+    let versions = typed_on(&room, &who, &doc);
+
+    assert_eq!(versions, 2);
+    let via = Some(through_plugin(WRITER));
+    assert!(room.log()[before..].iter().all(|one| one.via == via));
+}
+
+#[test]
+fn a_month_of_the_diary_only_takes_entries_even_from_the_official() {
+    let room = room();
+    let who = {
+        let mut one = official("diario", Reach::Diary);
+        one.granted.push(grant("docs.read", Reach::Diary));
+        one
+    };
+    let said = room.diary(&who, "words").unwrap().said;
+    let page = Doc {
+        id: said["id"].as_str().unwrap().parse().unwrap(),
+        file: room.file_of(&said["id"]),
+    };
+    let was = room.body(&page);
+
+    let whole = room.rewrite(&who, &page, "# December").unwrap_err();
+    let more = room.append(&who, &page, "loose words").unwrap_err();
+
+    assert_eq!((whole, more), (Refused::Unfit, Refused::Unfit));
+    assert_eq!(room.body(&page), was);
+}
