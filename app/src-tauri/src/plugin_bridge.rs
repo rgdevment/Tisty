@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::Paths;
+use tisty_core::api::documents::docs::print_of_text;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainsty;
 use tisty_core::api::tasks::task_docs;
@@ -44,6 +45,7 @@ mod search;
 mod words;
 
 use words::Words;
+pub use words::{class_kept, own_kinds};
 
 pub use asked::Approval;
 
@@ -184,6 +186,8 @@ pub enum Refused {
     Full,
     Failed,
     Closed,
+    Locked,
+    Behind,
 }
 
 impl Refused {
@@ -202,6 +206,8 @@ impl Refused {
             Self::Full => "full",
             Self::Failed => "failed",
             Self::Closed => "closed",
+            Self::Locked => "locked",
+            Self::Behind => "behind",
         }
         .to_owned()
     }
@@ -374,6 +380,8 @@ pub struct DocRead {
     #[serde(flatten)]
     card: DocCard,
     body: Body,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    print: Option<String>,
 }
 
 fn task_card(task: &Task) -> TaskCard {
@@ -401,7 +409,7 @@ fn task_reached(record: &Installed, task: &Task) -> bool {
         )
 }
 
-fn folders_up(state: &State, from: Option<FolderId>) -> Vec<String> {
+pub(crate) fn folders_up(state: &State, from: Option<FolderId>) -> Vec<String> {
     let mut out = Vec::new();
     let mut at = from;
     while let Some(id) = at {
@@ -452,6 +460,12 @@ pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
     }
 }
 
+/// Whether a file outside Tisty is written from this document: what changes it reaches past where it can be undone.
+pub(crate) fn linked_to(paths: &Paths, doc: DocId) -> bool {
+    let here = tisty_core::machine::here().unwrap_or_default();
+    led::names(&paths.private(), &here, &doc.to_string())
+}
+
 // What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
 // read counts as one), and what the person's policy keeps from plugins, a type kept to whoever declares it included. Writing a block in it and sharing it through one
 // are both handing it over.
@@ -471,11 +485,22 @@ fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
     doc_within(state, record, kept, "docs.read")
 }
 
-fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
+pub(crate) fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
     doc_within(state, record, kept, "docs.write")
 }
 
 fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) -> bool {
+    let held_back = state.shut(kept.id) || state.held_away(kept);
+    doc_judged(state, record, kept, permission, held_back)
+}
+
+pub(crate) fn doc_judged(
+    state: &State,
+    record: &Installed,
+    kept: &Kept,
+    permission: &str,
+    held_back: bool,
+) -> bool {
     let folders = folders_up(state, kept.folder);
     reaches(
         record,
@@ -485,7 +510,7 @@ fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) 
             root: reaches_root(record, permission)
                 .then(|| own_root(state, kept))
                 .flatten(),
-            held_back: state.shut(kept.id) || state.held_away(kept),
+            held_back,
             kind: kind_for(state, &record.id, kept),
         },
     )
@@ -520,7 +545,7 @@ fn read_body(docs: &Path, file: &str) -> Option<Body> {
         .map(cut)
 }
 
-fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
+pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
     match &args[key] {
         Value::Null => Ok(None),
         Value::String(said) => Ok(Some(said)),
@@ -790,6 +815,8 @@ fn planned(
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
+        // Written by `plugin_docs`, whose every write the window is told of.
+        Method::DocsWrite | Method::DocsAppend | Method::DocsCreate => Err(Refused::Unknown),
     }
 }
 
@@ -843,8 +870,13 @@ fn finished(
             json(&read)
         }
         Planned::Doc(card, file) => {
-            let body = read_body(docs, &file).ok_or(Refused::Denied)?;
-            json(&DocRead { card, body })
+            let whole =
+                tisty_session::reading::doc(docs, &file, || false).map_err(|_| Refused::Denied)?;
+            let print = print_of_text(&whole);
+            let body = cut(whole);
+            // A part of it stands for no whole: written back, it would take the rest away.
+            let print = (!body.cut).then_some(print);
+            json(&DocRead { card, body, print })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
         Planned::Blocks(asked) => {
@@ -974,7 +1006,7 @@ pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, 
 }
 
 // Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
-fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
+pub(crate) fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
     let (stale, paths, writes) = {
         let session = held(session);
         (session.stale(), session.paths.clone(), session.writes())
@@ -1053,6 +1085,10 @@ pub async fn plugin_call(
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
+        if crate::plugin_docs::answers(method) {
+            let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)?;
+            return Ok(crate::plugin_docs::said(&app, &record, written));
+        }
         call_until(&session, &record, method, &args, &stopped)
     })
     .await
