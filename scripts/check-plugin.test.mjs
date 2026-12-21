@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
-import { atOdds, misplaced, named, unmatched } from "./check-plugin.mjs";
+import { atOdds, misplaced, named, rebuilt, unmatched } from "./check-plugin.mjs";
 import { opened } from "./check-plugin-frames.mjs";
 
 const scratch = mkdtempSync(join(tmpdir(), "check-plugin-"));
@@ -190,6 +190,18 @@ test("a call and a spare permission are both told", () => {
   assert.equal(wrong.length, 2);
 });
 
+test("an old package never stands for what the build leaves", () => {
+  const folder = write(join(scratch, "stale"), { "package/manifest.json": "old", "package/gone.js": "old" });
+  assert.deepEqual(rebuilt(folder, () => true), { done: true, left: false });
+  assert.equal(readFileSync(join(folder, "package/manifest.json"), "utf8"), "old", "what was there is not lost");
+
+  const fresh = () => Boolean(write(folder, { "package/manifest.json": "new" }));
+  assert.deepEqual(rebuilt(folder, fresh), { done: true, left: true });
+  assert.equal(readFileSync(join(folder, "package/manifest.json"), "utf8"), "new");
+  assert.ok(!existsSync(join(folder, "package/gone.js")));
+  assert.ok(!existsSync(join(folder, "package.before")));
+});
+
 // Each page is opened in a headless Chromium under the policy Rust writes, so these run together.
 const POLICY = readFileSync(new URL("../crates/tisty-plugin/src/frame.rs", import.meta.url), "utf8").match(
   /"(default-src[^"]*)"/,
@@ -258,6 +270,28 @@ results["a command nobody answers"] = asked(
   ["index.html"],
   [{ id: "add" }],
 );
+
+const WRITES = `let kept;
+window.addEventListener("message", (event) => {
+  const port = event.ports[0];
+  if (!port) return;
+  port.onmessage = ({ data }) => {
+    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: true, value: "null" });
+    else if (!data.ok) console.error("refused " + data.error);
+  };
+  port.postMessage({ kind: "call", id: 1, method: "tasks.create", args: JSON.stringify({ title: "x" }) });
+});`;
+const writing = (name, permissions) => {
+  const { built, told } = packed(name, { "view.html": page(), "view.js": WRITES });
+  return opened(built, { ...told, permissions, methods: { "tasks.create": ["tasks.write"] } });
+};
+results["a write it asked for"] = writing("page-writes", [{ id: "tasks.write" }]);
+results["a write it did not ask for"] = writing("page-denied", []);
+
+test("a write the plugin asked for is done, and any other is denied", async () => {
+  assert.deepEqual(await results["a write it asked for"], []);
+  assert.deepEqual(await results["a write it did not ask for"], ["view.html: refused denied"]);
+});
 
 test("a good page passes", async () => {
   assert.deepEqual(await results.good, []);

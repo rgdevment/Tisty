@@ -6,10 +6,12 @@ use jiff::Timestamp;
 use serde::Serialize;
 use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::bridge::{LINKED, METHODS, NOT_YET, WINDOW_METHODS};
-use tisty_plugin::contributes::Contributes;
+use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
+use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::{LISTING, Package, REVIEW};
 use tisty_plugin::permission::Class;
 use tisty_plugin::runs::Here;
+use tisty_plugin::share::PROVIDER;
 use tisty_plugin::trust::{Level, Roots, reviewed};
 use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, manifest};
 use tisty_share_proto::identity::{Root, ShareKey};
@@ -122,6 +124,19 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
     bridged.chain(shown).collect()
 }
 
+// The pages Tisty opens: those the manifest adds, and the one behind the window, which also shares and hears.
+fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<String>, String> {
+    let asks = |id: &str| said.permissions.iter().any(|one| one.rule.id == id);
+    let mut entries = said.contributes.entries();
+    if asks(PROVIDER) || (asks("events.hear") && said.contributes.views.is_empty()) {
+        entries.insert(MAIN_ENTRY);
+    }
+    match entries.iter().find(|one| !contents.contains_key(**one)) {
+        Some(missing) => Err(format!("the package has no {missing}, which Tisty opens")),
+        None => Ok(entries.into_iter().map(str::to_owned).collect()),
+    }
+}
+
 fn told(built: &Path) -> Result<Told, String> {
     let mut contents = BTreeMap::new();
     gather(built, built, &mut contents)?;
@@ -145,12 +160,7 @@ fn told(built: &Path) -> Result<Told, String> {
                 not_yet: NOT_YET.contains(&one.rule.id),
             })
             .collect(),
-        entries: said
-            .contributes
-            .entries()
-            .into_iter()
-            .map(str::to_owned)
-            .collect(),
+        entries: entries(said, &contents)?,
         contributes: said.contributes.clone(),
         headers: contents
             .keys()

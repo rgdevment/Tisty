@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { amissIn, sourcesOf, unsaid } from "../app/scripts/plugin-deps.mjs";
@@ -83,6 +83,21 @@ const run = (cwd, command, args) => {
   return said.status === 0;
 };
 
+/** Builds with package/ out of the way, so an old one never stands for what this build leaves; it comes back if none is left. */
+export function rebuilt(folder, build) {
+  const [built, before] = [join(folder, "package"), join(folder, "package.before")];
+  rmSync(before, { recursive: true, force: true });
+  if (existsSync(built)) renameSync(built, before);
+  const done = build();
+  const left = existsSync(join(built, "manifest.json"));
+  if (!left && existsSync(before)) {
+    rmSync(built, { recursive: true, force: true });
+    renameSync(before, built);
+  }
+  rmSync(before, { recursive: true, force: true });
+  return { done, left };
+}
+
 // Tisty's own rules, from the crate the app installs a plugin with: none of them is written again here.
 const judged = (built) =>
   new Promise((done, failed) => {
@@ -117,18 +132,15 @@ async function checked(folder) {
     ...amissIn(id, npm, lock, sourcesOf(folder, id), manifest.uses),
   ]);
 
-  const steps = [
-    ["it installs, with no install script run", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]],
-    ...(npm.scripts?.check ? [["its own check passes", ["run", "check"]]] : []),
-    ["it builds", ["run", "build"]],
-    ["its tests pass", ["test"]],
-  ];
-  for (const [name, args] of steps) {
-    if (!step(name, run(folder, "npm", args) ? [] : [`npm ${args.join(" ")} failed`])) return failed;
-  }
+  const passes = (name, args) => step(name, run(folder, "npm", args) ? [] : [`npm ${args.join(" ")} failed`]);
+  if (!passes("it installs, with no install script run", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"])) return failed;
+  if (npm.scripts?.check && !passes("its own check passes", ["run", "check"])) return failed;
+  const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"]));
+  if (!done) return failed;
+  if (!step("its build leaves package/", left ? [] : ["package/manifest.json is missing"])) return failed;
+  if (!passes("its tests pass", ["test"])) return failed;
 
   const built = join(folder, "package");
-  if (!step("its build leaves package/", existsSync(join(built, "manifest.json")) ? [] : ["package/manifest.json is missing"])) return failed;
   const stale = ["manifest.json", "LICENSE"].filter(
     (name) => !existsSync(join(built, name)) || !readFileSync(join(built, name)).equals(readFileSync(join(folder, name))),
   );

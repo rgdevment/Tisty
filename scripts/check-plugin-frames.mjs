@@ -10,17 +10,39 @@ const ANSWER_MS = 5_000;
 const WATCHED_MS = 1_000;
 const SEAL = fileURLToPath(new URL("../app/src-tauri/src/plugin_seal.js", import.meta.url));
 
-// What Tisty would answer someone with nothing written yet; any other call is refused, as a person may refuse it.
-const EMPTY = {
+const TASK = { id: "01K00000000000000000000000" };
+// What Tisty would answer someone with nothing written yet. A read by an id or a path is refused: there is none to name.
+export const ANSWERS = {
   "tasks.list": [],
   "docs.list": [],
   "links.network": { nodes: [], edges: [] },
+  "links.card": null,
+  "files.thumb": null,
   "store.get": null,
   "store.set": null,
   "store.delete": false,
   "store.keys": [],
   "settings.get": {},
+  "platform.wsl.list": [],
+  "sync.status": { mode: "off", last: null },
+  "sync.round": { carried: "off" },
+  "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
+  "tasks.create": TASK,
+  "tasks.update": TASK,
+  "tasks.steps": TASK,
+  "tasks.note": TASK,
+  "linked.list": { files: [], crowded: false },
+  "linked.status": [],
+  "linked.ask": { approved: [] },
+  "linked.propose": { answer: "written" },
+  "linked.resolve": { answer: "done" },
+  "ui.open": null,
+  "ui.copy": null,
+  "ui.leave": null,
   "block.size": null,
+  "block.open": null,
+  "block.propose": null,
+  "block.write": null,
 };
 // Chromium says this of Tisty's own policy, which names a directive it does not know yet: nothing the plugin did.
 const OURS = "Unrecognized Content-Security-Policy directive 'webrtc'.";
@@ -36,7 +58,7 @@ const LOOK = {
 };
 
 // Runs in the page that stands for Tisty's window: one frame, held as Tisty holds it, and the calls it must answer.
-function hosted({ address, look, empty, opens, language, commands, answerMs, watchedMs }) {
+function hosted({ address, look, answers, opens, language, commands, answerMs, watchedMs }) {
   return new Promise((done) => {
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts");
@@ -66,8 +88,8 @@ function hosted({ address, look, empty, opens, language, commands, answerMs, wat
       if (data.method === "block.read") return reply({ ok: true, value: JSON.stringify({ language, source: "" }) });
       if (!Object.hasOwn(opens, data.method)) return reply({ ok: false, error: "unknown" });
       if (!opens[data.method]) return reply({ ok: false, error: "denied" });
-      if (!Object.hasOwn(empty, data.method)) return reply({ ok: false, error: "failed" });
-      reply({ ok: true, value: JSON.stringify(empty[data.method]) });
+      if (!Object.hasOwn(answers, data.method)) return reply({ ok: false, error: "denied" });
+      reply({ ok: true, value: JSON.stringify(answers[data.method]) });
     };
     const loaded = new Promise((settled) => {
       const late = setTimeout(() => {
@@ -131,7 +153,7 @@ export async function opened(built, told) {
       const amiss = await page.evaluate(hosted, {
         address: own + entry,
         look: LOOK,
-        empty: EMPTY,
+        answers: ANSWERS,
         opens,
         language: block?.language ?? "",
         commands: entry === "index.html" ? told.contributes.commands.map((one) => one.id) : [],
