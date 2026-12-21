@@ -4,7 +4,10 @@
 
 ## Why
 
-<!-- Closes #123, or the reason it matters. -->
+Refs #
+
+<!-- The number of the open issue this starts from goes after the #, and below
+it anything about the reason that the issue does not say. -->
 
 ## How it was tested
 
