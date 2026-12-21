@@ -193,10 +193,14 @@
     "block.write": [
       "blocks.write"
     ],
-    "docs.blocks": [
-      "docs.read"
+    "docs.addEntry": [
+      "docs.write"
+    ],
     "docs.append": [
       "docs.write"
+    ],
+    "docs.blocks": [
+      "docs.read"
     ],
     "docs.create": [
       "docs.write"
@@ -213,7 +217,7 @@
     "docs.unflag": [
       "docs.write"
     ],
-    "docs.write": [
+    "docs.update": [
       "docs.write"
     ],
     "files.facts": [

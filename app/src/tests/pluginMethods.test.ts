@@ -218,19 +218,29 @@ describe("reads", () => {
 
   it("asks for docs.write on every write of a document", () => {
     const methods = reads("notebook");
-    for (const name of ["docs.write", "docs.append", "docs.create", "docs.unflag"]) {
+    for (const name of [
+      "docs.update",
+      "docs.append",
+      "docs.addEntry",
+      "docs.create",
+      "docs.unflag",
+    ]) {
       expect(methods[name].permission).toBe("docs.write");
     }
+  });
+
+  it("offers no method under the name of the docs.write permission", () => {
+    expect(reads("notebook")["docs.write"]).toBeUndefined();
   });
 
   it("leaves telling the person of a document to Rust, so the window shows nothing itself", async () => {
     call.mockResolvedValue({ id: "D1", print: "p1" });
     await expect(
-      reads("notebook")["docs.write"].run({ id: "D1", print: "p0", text: "x" }),
+      reads("notebook")["docs.update"].run({ id: "D1", print: "p0", text: "x" }),
     ).resolves.toEqual({ id: "D1", print: "p1" });
     expect(call).toHaveBeenCalledWith(
       "notebook",
-      "docs.write",
+      "docs.update",
       { id: "D1", print: "p0", text: "x" },
       expect.any(String),
     );
@@ -242,7 +252,7 @@ describe("reads", () => {
     async (code) => {
       call.mockRejectedValue(code);
       const error = await reads("p")
-        ["docs.append"].run({ kind: "diary", text: "x" })
+        ["docs.addEntry"].run({ type: "diary", text: "x" })
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(BridgeRefusal);
       expect((error as BridgeRefusal).code).toBe(code);

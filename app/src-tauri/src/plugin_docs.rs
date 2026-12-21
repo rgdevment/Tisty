@@ -49,6 +49,9 @@ pub fn call(
     if !holds(record, PERMISSION) {
         return Err(Refused::Denied);
     }
+    if !only_known(method, args) {
+        return Err(Refused::Invalid);
+    }
     caught_up(session)?;
     let said = Asked {
         session,
@@ -57,15 +60,31 @@ pub fn call(
         stopped,
     };
     let written = match method {
-        Method::DocsWrite => said.rewritten(),
-        Method::DocsAppend if !args["kind"].is_null() => said.added(),
+        Method::DocsUpdate => said.rewritten(),
         Method::DocsAppend => said.appended(),
+        Method::DocsAddEntry => said.added().map_err(|why| match why {
+            Refused::TooBig => Refused::Unfit,
+            why => why,
+        }),
         Method::DocsCreate => said.created(),
         Method::DocsUnflag => said.unflagged(),
         _ => Err(Refused::Unknown),
     }?;
     let _ = caught_up(session);
     Ok(written)
+}
+
+fn only_known(method: Method, args: &Value) -> bool {
+    let known: &[&str] = match method {
+        Method::DocsUpdate => &["id", "print", "text"],
+        Method::DocsAppend => &["id", "text"],
+        Method::DocsAddEntry => &["type", "text", "title", "note"],
+        Method::DocsCreate => &["text", "folder"],
+        Method::DocsUnflag => &["id", "heading", "text"],
+        _ => return false,
+    };
+    args.as_object()
+        .is_some_and(|all| all.keys().all(|key| known.contains(&key.as_str())))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -144,7 +163,7 @@ impl Asked<'_> {
         writable(&now.state, &kept.file).map_err(refused)?;
         let class = policy::class_held(&root, &now.state, kept);
         let file = kept.file.clone();
-        let was = docs::read(&root, &file).map_err(|_| Refused::Missing)?;
+        let was = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         let will = docs::settled(&make(&was)?);
         if will.len() as u64 > BODY_AT_MOST {
             return Err(Refused::TooBig);
@@ -209,10 +228,14 @@ impl Asked<'_> {
             .find(|kept| kept.id == id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
             .ok_or(Refused::Denied)?;
+        writable(&now.state, &kept.file).map_err(refused)?;
+        if !kept.ideas_flagged.iter().any(|one| one.idea == idea) {
+            return Err(Refused::Missing);
+        }
         let root = now.paths.docs();
         let class = policy::class_held(&root, &now.state, kept);
         let file = kept.file.clone();
-        let whole = docs::read(&root, &file).map_err(|_| Refused::Missing)?;
+        let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         if (self.stopped)() {
             return Err(Refused::Cancelled);
         }
@@ -227,18 +250,21 @@ impl Asked<'_> {
     }
 
     fn added(&self) -> Result<Written, Refused> {
-        let declared = kinds::declared(self.text("kind")?).ok_or(Refused::Invalid)?;
+        let declared = kinds::declared(self.text("type")?).ok_or(Refused::Invalid)?;
         let class = declared.kind.as_str();
         let dated = match declared.write.mode {
             Mode::AppendDated => true,
             Mode::AppendEntries => false,
             Mode::Free | Mode::None => return Err(Refused::Unfit),
         };
-        let words = self.body()?;
-        let note = match text_arg(self.args, "as")? {
-            None => false,
-            Some("note") if dated => true,
-            Some(_) => return Err(Refused::Invalid),
+        let words = match self.body() {
+            Err(Refused::TooBig) => return Err(Refused::Invalid),
+            words => words?,
+        };
+        let note = match &self.args["note"] {
+            Value::Null => false,
+            Value::Bool(asked) if dated || !asked => *asked,
+            _ => return Err(Refused::Invalid),
         };
         let most = match &declared.entries {
             Some(entries) => Some(entries.at_most),

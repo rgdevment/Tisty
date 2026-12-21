@@ -837,9 +837,11 @@ fn planned(
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
-        Method::DocsWrite | Method::DocsAppend | Method::DocsCreate | Method::DocsUnflag => {
-            Err(Refused::Unknown)
-        }
+        Method::DocsUpdate
+        | Method::DocsAddEntry
+        | Method::DocsAppend
+        | Method::DocsCreate
+        | Method::DocsUnflag => Err(Refused::Unknown),
     }
 }
 

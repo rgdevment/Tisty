@@ -63,8 +63,9 @@ export const WRITES = {
 } as const;
 
 export const DRAFTS = {
-  "docs.write": "docs.write",
+  "docs.update": "docs.write",
   "docs.append": "docs.write",
+  "docs.addEntry": "docs.write",
   "docs.create": "docs.write",
   "docs.unflag": "docs.write",
 } as const;

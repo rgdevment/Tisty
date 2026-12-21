@@ -13,6 +13,9 @@ use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
+#[path = "plugin_docs_fields_test.rs"]
+mod fields;
+
 const WRITER: &str = "scribe";
 const OLD: &str = "# Notes\n\nold\n";
 
@@ -154,7 +157,7 @@ impl Room {
 
     fn rewrite(&self, who: &Installed, doc: &Doc, text: &str) -> Result<Written, Refused> {
         let args = json!({"id": doc.id.to_string(), "print": self.print(who, doc), "text": text});
-        self.run(who, Method::DocsWrite, args)
+        self.run(who, Method::DocsUpdate, args)
     }
 
     fn append(&self, who: &Installed, doc: &Doc, text: &str) -> Result<Written, Refused> {
@@ -176,15 +179,15 @@ impl Room {
     }
 
     fn jot(&self, who: &Installed, title: &str, text: &str) -> Result<Written, Refused> {
-        let args = json!({"kind": "ideas", "title": title, "text": text});
-        self.run(who, Method::DocsAppend, args)
+        let args = json!({"type": "ideas", "title": title, "text": text});
+        self.run(who, Method::DocsAddEntry, args)
     }
 
     fn diary(&self, who: &Installed, text: &str) -> Result<Written, Refused> {
         self.run(
             who,
-            Method::DocsAppend,
-            json!({"kind": "diary", "text": text}),
+            Method::DocsAddEntry,
+            json!({"type": "diary", "text": text}),
         )
     }
 
@@ -312,7 +315,7 @@ fn a_write_with_an_old_print_is_changed_and_leaves_the_body_alone() {
     room.person_writes(&doc, "# Notes\n\nthe person came first");
     let args = json!({"id": doc.id.to_string(), "print": stale, "text": "# Notes\n\nlate"});
 
-    let refused = room.run(&who, Method::DocsWrite, args).unwrap_err();
+    let refused = room.run(&who, Method::DocsUpdate, args).unwrap_err();
 
     assert_eq!(refused, Refused::Changed);
     assert_eq!(room.body(&doc), "# Notes\n\nthe person came first\n");
@@ -327,7 +330,13 @@ fn a_write_without_the_permission_is_denied() {
     who.granted.retain(|one| one.id != "docs.write");
     let args = json!({"id": doc.id.to_string(), "print": print, "text": "x"});
 
-    for method in [Method::DocsWrite, Method::DocsAppend, Method::DocsCreate] {
+    for method in [
+        Method::DocsUpdate,
+        Method::DocsAppend,
+        Method::DocsAddEntry,
+        Method::DocsCreate,
+        Method::DocsUnflag,
+    ] {
         let refused = room.run(&who, method, args.clone()).unwrap_err();
         assert_eq!(refused, Refused::Denied, "{method:?}");
     }
@@ -374,12 +383,12 @@ fn a_locked_document_is_not_written_and_one_let_into_locked_ones_is_told_so() {
     );
 
     assert_eq!(
-        room.run(&scribe(), Method::DocsWrite, args.clone())
+        room.run(&scribe(), Method::DocsUpdate, args.clone())
             .unwrap_err(),
         Refused::Denied
     );
     assert_eq!(
-        room.run(&unlocking, Method::DocsWrite, args).unwrap_err(),
+        room.run(&unlocking, Method::DocsUpdate, args).unwrap_err(),
         Refused::Locked
     );
     assert_eq!(
@@ -542,9 +551,19 @@ fn an_empty_text_or_one_with_a_control_character_is_invalid() {
     let who = scribe();
     let print = room.print(&who, &doc);
     for text in ["", "  \n\t ", "bell\u{7}", "esc\u{1b}[31m"] {
-        let args = json!({"id": doc.id.to_string(), "print": print, "text": text});
-        for method in [Method::DocsWrite, Method::DocsAppend, Method::DocsCreate] {
-            let refused = room.run(&who, method, args.clone()).unwrap_err();
+        let calls = [
+            (
+                Method::DocsUpdate,
+                json!({"id": doc.id.to_string(), "print": print, "text": text}),
+            ),
+            (
+                Method::DocsAppend,
+                json!({"id": doc.id.to_string(), "text": text}),
+            ),
+            (Method::DocsCreate, json!({"text": text})),
+        ];
+        for (method, args) in calls {
+            let refused = room.run(&who, method, args).unwrap_err();
             assert_eq!(refused, Refused::Invalid, "{method:?} {text:?}");
         }
     }
@@ -601,23 +620,23 @@ fn a_call_taken_back_writes_nothing() {
     let print = room.print(&who, &doc);
     let calls = [
         (
-            Method::DocsWrite,
+            Method::DocsUpdate,
             json!({"id": doc.id.to_string(), "print": print, "text": "x"}),
         ),
         (
             Method::DocsAppend,
             json!({"id": doc.id.to_string(), "text": "x"}),
         ),
-        (Method::DocsAppend, json!({"kind": "diary", "text": "x"})),
+        (Method::DocsAddEntry, json!({"type": "diary", "text": "x"})),
         (
-            Method::DocsAppend,
-            json!({"kind": "ideas", "title": "Ideas", "text": "x"}),
+            Method::DocsAddEntry,
+            json!({"type": "ideas", "title": "Ideas", "text": "x"}),
         ),
         (Method::DocsCreate, json!({"text": "x"})),
     ];
 
     for (method, args) in calls {
-        let who = if args["kind"] == "diary" {
+        let who = if args["type"] == "diary" {
             diary_only()
         } else {
             who.clone()
@@ -749,8 +768,8 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     let room = room();
     let who = official("diary", Reach::Diary);
     let stick = |text: &str| {
-        let args = json!({"kind": "diary", "as": "note", "text": text});
-        room.run(&who, Method::DocsAppend, args)
+        let args = json!({"type": "diary", "note": true, "text": text});
+        room.run(&who, Method::DocsAddEntry, args)
     };
 
     let page = stick("Call the plumber").unwrap().said;
@@ -760,10 +779,10 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     assert!(body.contains("Call the plumber"));
     let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
     assert_eq!(stick(&long).unwrap_err(), Refused::Invalid);
-    let on_ideas = json!({"kind": "ideas", "as": "note", "title": "Ideas", "text": "x"});
+    let on_ideas = json!({"type": "ideas", "note": true, "title": "Ideas", "text": "x"});
     let refused = room.run(
         &official("ideas", Reach::Everything),
-        Method::DocsAppend,
+        Method::DocsAddEntry,
         on_ideas,
     );
     assert_eq!(refused.unwrap_err(), Refused::Invalid);
@@ -925,7 +944,7 @@ fn append_by_id_adds_to_the_end_of_the_document() {
 }
 
 #[test]
-fn append_to_the_diary_makes_the_book_and_the_page_and_adds_to_the_day() {
+fn an_entry_of_the_diary_makes_the_book_and_the_page_and_adds_to_the_day() {
     let room = room();
     let who = official("diary", Reach::Everything);
     let who = Installed {
@@ -954,7 +973,7 @@ fn append_to_the_diary_makes_the_book_and_the_page_and_adds_to_the_day() {
 }
 
 #[test]
-fn append_to_ideas_makes_the_sheet_with_the_title_and_adds_another_idea_to_it() {
+fn an_entry_of_ideas_makes_the_sheet_with_the_title_and_adds_another_idea_to_it() {
     let room = room();
     let who = scribe();
 
@@ -975,13 +994,13 @@ fn append_to_ideas_makes_the_sheet_with_the_title_and_adds_another_idea_to_it() 
 }
 
 #[test]
-fn append_to_ideas_without_a_title_is_invalid() {
+fn an_entry_of_ideas_without_a_title_is_invalid() {
     let room = room();
 
     let refused = room.run(
         &scribe(),
-        Method::DocsAppend,
-        json!({"kind": "ideas", "text": "an idea"}),
+        Method::DocsAddEntry,
+        json!({"type": "ideas", "text": "an idea"}),
     );
 
     assert_eq!(refused.unwrap_err(), Refused::Invalid);
@@ -989,20 +1008,20 @@ fn append_to_ideas_without_a_title_is_invalid() {
 }
 
 #[test]
-fn append_to_a_kind_that_is_neither_the_diary_nor_ideas_is_invalid() {
+fn an_entry_of_a_type_that_is_neither_the_diary_nor_ideas_is_invalid() {
     let room = room();
 
     let refused = room.run(
         &scribe(),
-        Method::DocsAppend,
-        json!({"kind": "tasks", "text": "x"}),
+        Method::DocsAddEntry,
+        json!({"type": "tasks", "text": "x"}),
     );
 
     assert_eq!(refused.unwrap_err(), Refused::Invalid);
 }
 
 #[test]
-fn append_to_a_kind_with_a_permission_limited_to_a_folder_is_denied() {
+fn an_entry_with_a_permission_limited_to_a_folder_is_denied() {
     let room = room();
     let folder = room.folder("Mine", None);
     let who = within(folder);
@@ -1288,14 +1307,14 @@ fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
 }
 
 #[test]
-fn an_append_by_a_kind_that_is_not_one_tisty_declares_is_invalid() {
+fn an_entry_of_a_type_tisty_does_not_declare_is_invalid() {
     let room = room();
     let who = official("diary", Reach::Everything);
 
     for kind in ["doc", "calendar", "scribe/note", ""] {
-        let args = json!({"kind": kind, "title": "T", "text": "x"});
+        let args = json!({"type": kind, "title": "T", "text": "x"});
 
-        let refused = room.run(&who, Method::DocsAppend, args).unwrap_err();
+        let refused = room.run(&who, Method::DocsAddEntry, args).unwrap_err();
 
         assert_eq!(refused, Refused::Invalid, "{kind:?}");
     }
@@ -1398,7 +1417,7 @@ fn a_write_that_only_changes_the_line_endings_answers_with_the_print_the_disk_ha
     let who = official("ideas", Reach::Everything);
     let doc = ideas_sheet(&room, &who);
     let lines = room.body(&doc);
-    let at = room.paths().docs().join(&doc.file);
+    let at = room.paths().docs().join(format!("{}.md", doc.file));
     std::fs::write(&at, lines.replace('\n', "\r\n")).unwrap();
 
     let said = room.rewrite(&who, &doc, &lines).unwrap().said;

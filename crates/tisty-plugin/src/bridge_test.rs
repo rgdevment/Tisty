@@ -589,7 +589,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksSearch,
         Method::DocsSearch,
         Method::DocsBlocks,
-        Method::DocsWrite,
+        Method::DocsUpdate,
+        Method::DocsAddEntry,
         Method::DocsAppend,
         Method::DocsCreate,
         Method::DocsUnflag,
@@ -857,9 +858,16 @@ fn no_window_method_repeats_a_name_of_tisty() {
 
 #[test]
 fn the_writes_on_documents_are_served_under_one_permission_and_wait_no_longer() {
-    for name in ["docs.write", "docs.append", "docs.create", "docs.unflag"] {
+    for name in [
+        "docs.update",
+        "docs.append",
+        "docs.addEntry",
+        "docs.create",
+        "docs.unflag",
+    ] {
         assert_eq!(Method::named(name).unwrap().permission(), "docs.write");
     }
     assert!(!NOT_YET.contains(&"docs.write"));
+    assert_eq!(Method::named("docs.write"), None);
     assert!(NOT_YET.contains(&"mcp.tools"));
 }
