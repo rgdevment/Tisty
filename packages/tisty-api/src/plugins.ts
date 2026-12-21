@@ -154,15 +154,15 @@ export interface BlockSource {
 
 // What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
 export interface BlockMethods {
-  "block.read": { args: null; value: BlockSource };
+  "block.read": { args: Record<string, never>; value: BlockSource };
   "block.size": { args: { height: number }; value: null };
-  "block.open": { args: null; value: null };
+  "block.open": { args: Record<string, never>; value: null };
 }
 
 // What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
 // it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
 export interface BlockWindowMethods {
-  "block.read": { args: null; value: BlockSource };
+  "block.read": { args: Record<string, never>; value: BlockSource };
   "block.write": { args: { source: string }; value: null };
   "block.propose": { args: { source: string }; value: null };
   "block.hold": { args: { source: string | null }; value: null };
