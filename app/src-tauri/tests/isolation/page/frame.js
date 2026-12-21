@@ -3,6 +3,8 @@ const MAC = /Mac OS X/.test(navigator.userAgent)
 const PLUGIN = MAC ? 'tisty-plugin://localhost' : 'http://tisty-plugin.localhost'
 const IPC = MAC ? 'ipc://localhost' : 'http://ipc.localhost'
 
+window.parent.postMessage('forged-keys', '*', [new MessageChannel().port2])
+
 ;(async () => {
   const as =
     document.currentScript?.dataset.as || new URLSearchParams(location.search).get('as') || 'unknown'
