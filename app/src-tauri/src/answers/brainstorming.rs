@@ -121,6 +121,16 @@ pub fn filing(
     idea: &str,
     heading: &str,
 ) -> Answer<()> {
+    filing_on(session, &alone, file, idea, heading)
+}
+
+pub fn filing_on(
+    session: &mut Session,
+    alone: &docs::Alone,
+    file: &str,
+    idea: &str,
+    heading: &str,
+) -> Answer<()> {
     if idea.trim().is_empty() {
         return Err(Refusal::of("untitled"));
     }
@@ -129,13 +139,12 @@ pub fn filing(
     }
     super::papers::writable(&session.state, file)?;
     let whole = docs::append(
-        &alone,
+        alone,
         &session.writer(),
         file,
         &brainstorm::filed(idea, heading),
     )
     .map_err(super::papers::unwritten)?;
-    drop(alone);
     session.corpus.forget(file);
     let hand = signing(&session.state);
     session.retell(file, &whole, hand);

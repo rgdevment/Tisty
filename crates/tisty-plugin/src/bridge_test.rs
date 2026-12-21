@@ -594,6 +594,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsAppend,
         Method::DocsCreate,
         Method::DocsUnflag,
+        Method::DocsMoveEntry,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -864,6 +865,7 @@ fn the_writes_on_documents_are_served_under_one_permission_and_wait_no_longer() 
         "docs.addEntry",
         "docs.create",
         "docs.unflag",
+        "docs.moveEntry",
     ] {
         assert_eq!(Method::named(name).unwrap().permission(), "docs.write");
     }

@@ -38,6 +38,7 @@ pub enum Method {
     DocsAddEntry,
     DocsCreate,
     DocsUnflag,
+    DocsMoveEntry,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -76,6 +77,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.addEntry", Method::DocsAddEntry),
     ("docs.create", Method::DocsCreate),
     ("docs.unflag", Method::DocsUnflag),
+    ("docs.moveEntry", Method::DocsMoveEntry),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -169,7 +171,8 @@ impl Method {
             | Self::DocsAddEntry
             | Self::DocsAppend
             | Self::DocsCreate
-            | Self::DocsUnflag => "docs.write",
+            | Self::DocsUnflag
+            | Self::DocsMoveEntry => "docs.write",
         }
     }
 }

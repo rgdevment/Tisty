@@ -1457,3 +1457,6 @@ fn a_reach_over_agents_makes_and_writes_there_and_nowhere_else() {
         Refused::Denied
     );
 }
+
+#[path = "plugin_docs_move_test.rs"]
+mod moving;

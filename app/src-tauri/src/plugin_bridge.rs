@@ -782,7 +782,8 @@ fn planned(
         | Method::DocsAddEntry
         | Method::DocsAppend
         | Method::DocsCreate
-        | Method::DocsUnflag => Err(Refused::Unknown),
+        | Method::DocsUnflag
+        | Method::DocsMoveEntry => Err(Refused::Unknown),
     }
 }
 

@@ -61,7 +61,7 @@ fn ids(args: &Value, key: &str) -> Result<Vec<Ulid>, Refused> {
         .collect()
 }
 
-fn reached(record: &Installed, list: Option<ListId>) -> bool {
+pub(crate) fn reached(record: &Installed, list: Option<ListId>) -> bool {
     let list = list.map(|one| one.to_string());
     reaches(
         record,
@@ -81,12 +81,13 @@ fn list_named(
     record: &Installed,
     said: Option<&str>,
 ) -> Result<Option<ListId>, Refused> {
-    let Some(said) = said else {
-        return Ok(None);
-    };
+    said.map(|said| list_at(state, record, said)).transpose()
+}
+
+pub(crate) fn list_at(state: &State, record: &Installed, said: &str) -> Result<ListId, Refused> {
     let id: ListId = said.parse().map_err(|_| Refused::Invalid)?;
     match state.lists.get(&id) {
-        Some(list) if !list.archived && reached(record, Some(id)) => Ok(Some(id)),
+        Some(list) if !list.archived && reached(record, Some(id)) => Ok(id),
         Some(_) => Err(Refused::Denied),
         None => Err(Refused::Invalid),
     }
