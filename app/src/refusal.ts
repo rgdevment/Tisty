@@ -26,6 +26,7 @@ const KNOWN = [
   "captureTooLong",
   "captureFailed",
   "captureSlow",
+  "captureSaid",
   "noSuchList",
   "ambiguousList",
   "badTag",
