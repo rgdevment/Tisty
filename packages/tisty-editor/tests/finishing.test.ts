@@ -158,6 +158,33 @@ describe("a document finished to travel", () => {
     expect(notDrawn).toBe(1);
   });
 
+  it("takes the diagram language off a fence left as code, and keeps its words", async () => {
+    for (const tongue of ["mermaid", "mmd"]) {
+      const { html, notDrawn } = await finished(
+        `<figure class="code"><pre><code class="language-${tongue}">graph TD; A--&gt;B</code></pre></figure>`,
+        drawnBy(DRAWING),
+      );
+      expect(html, tongue).toBe(
+        '<figure class="code"><pre><code>graph TD; A--&gt;B</code></pre></figure>',
+      );
+      expect(notDrawn, tongue).toBe(0);
+      expect(checkHtml(html), tongue).toEqual([]);
+    }
+  });
+
+  it("does not count a fence left as code among the diagrams not drawn", async () => {
+    const left = '<figure class="code"><pre><code class="language-mermaid">a</code></pre></figure>';
+    const { notDrawn } = await finished(left + mermaid("graph"), drawnBy(() => null));
+    expect(notDrawn).toBe(1);
+  });
+
+  it("leaves the code of any other language with its class", async () => {
+    const { html } = await finished(
+      '<figure class="code"><pre><code class="language-nope">x</code></pre></figure>',
+    );
+    expect(html).toContain('class="language-nope"');
+  });
+
   it("leaves nothing behind in the window", async () => {
     await finished(mermaid("graph"), drawnBy(DRAWING));
     expect(document.body.children).toHaveLength(0);

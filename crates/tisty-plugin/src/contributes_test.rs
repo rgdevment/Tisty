@@ -392,14 +392,21 @@ fn a_bar_where_other_than_doc_or_tasks_does_not_parse() {
 
 #[test]
 fn a_block_language_is_the_plugin_id_or_its_id_a_colon_and_a_name() {
-    for language in ["kanban-board", "kanban-board:chart", "kanban-board:a-1"] {
+    for language in [
+        "kanban-board",
+        "kanban-board:chart",
+        "kanban-board:a-1",
+        "mermaid",
+    ] {
         assert!(read_all(&block(language)).is_ok(), "{language}");
     }
     for language in [
         "other-plugin",
         "other-plugin:chart",
         "python",
-        "mermaid",
+        "mmd",
+        "widget",
+        "math",
         "mermaid:chart",
         "kanban-board:",
         "kanban-board:Bad",
@@ -641,4 +648,11 @@ fn a_block_without_a_window_still_reads_and_writes_back_without_one() {
     let with = read_all(&block_with_window("w.html")).unwrap();
     let written = serde_json::to_string(&with).unwrap();
     assert_eq!(serde_json::from_str::<Contributes>(&written).unwrap(), with);
+}
+
+#[test]
+fn a_block_named_mmd_widget_or_math_is_refused_for_every_plugin() {
+    for language in ["mmd", "widget", "math"] {
+        bad_one(read_all(&block(language)), "blocks");
+    }
 }

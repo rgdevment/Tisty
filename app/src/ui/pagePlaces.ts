@@ -44,6 +44,14 @@ export const placesSettled = (page: Document) => {
     if (block.hasAttribute("data-at")) shifted(block, one.by);
 };
 
+/** Puts a block that waited off the page where the one drawn in its place stands now, words inside and all. */
+export const placeTakenBack = (block: Element, from: Element) => {
+  placesSettled(from.ownerDocument);
+  const was = spanned(block.getAttribute("data-at"));
+  const now = spanned(from.getAttribute("data-at"));
+  if (was && now) shifted(block, now[0] - was[0]);
+};
+
 const topIn = (sheet: Element, one: Element) => {
   let top = one;
   while (top.parentElement && top.parentElement !== sheet) top = top.parentElement;

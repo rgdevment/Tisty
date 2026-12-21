@@ -799,6 +799,10 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
         ("reserved", Some("agentes".to_owned()))
     );
     assert_eq!(
+        code(&Refused::ReviewedFence("mermaid")),
+        ("reviewedFence", Some("mermaid".to_owned()))
+    );
+    assert_eq!(
         code(&Refused::WarningUnread("network".to_owned())),
         ("warningUnread", Some("network".to_owned()))
     );
@@ -1445,3 +1449,6 @@ fn the_new_refusals_have_their_own_words() {
         assert_eq!(code(&refusal), ("malformed", None), "{refusal:?}");
     }
 }
+
+#[path = "plugins_mermaid_test.rs"]
+mod mermaid;

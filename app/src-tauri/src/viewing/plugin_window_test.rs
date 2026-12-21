@@ -3,7 +3,8 @@ use tisty_core::api::documents::policy::{self, Plugins, Policy};
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, Said};
 use tisty_plugin::contributes::{Block, Contributes};
 use tisty_plugin::manifest::Reach;
-use tisty_plugin::record::Grant;
+use tisty_plugin::package::Package;
+use tisty_plugin::record::{Grant, PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
@@ -26,6 +27,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
         },
         granted: granted.iter().map(|one| (*one).to_owned()).collect(),
         locales: Default::default(),
+        draws_mermaid: false,
         hears: Vec::new(),
         theme: None,
         uses: Vec::new(),
@@ -237,4 +239,95 @@ fn a_type_kept_to_its_own_plugin_takes_words_from_that_plugin_and_from_no_other(
     assert!(open_to_plugins(root.path(), &state, &file, "kanban").is_ok());
     let other = open_to_plugins(root.path(), &state, &file, "other").unwrap_err();
     assert_eq!(other.code.to_string(), "blockKept");
+}
+
+fn drawing_manifest(id: &str) -> String {
+    format!(
+        r#"{{"id":"{id}","name":"Diagrams","version":"1.0.0","api":"1.0.0","description":"Draws.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/d","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+        "permissions":[{{"id":"ui.blocks","why":"It needs it.","required":true}}],
+        "contributes":{{"blocks":[{{"language":"mermaid","title":"Diagram","entry":"board.html"}},{{"language":"{id}","title":"Own","entry":"board.html"}}]}}}}"#
+    )
+}
+
+fn installed_drawing(home: &std::path::Path, id: &str) {
+    let files = std::collections::BTreeMap::from([
+        (
+            "manifest.json".to_owned(),
+            drawing_manifest(id).into_bytes(),
+        ),
+        ("board.html".to_owned(), b"<p>board</p>".to_vec()),
+    ]);
+    let folder = home.join(PACKAGES).join(id);
+    std::fs::create_dir_all(&folder).unwrap();
+    for (name, bytes) in &files {
+        std::fs::write(folder.join(name), bytes).unwrap();
+    }
+    let mut one = record(&["ui.blocks"]);
+    one.id = id.to_owned();
+    one.print = Package::from_contents(files).unwrap().print();
+    one.provenance = Provenance::Reviewed;
+    std::fs::create_dir_all(home.join(RECORDS)).unwrap();
+    std::fs::write(
+        home.join(RECORDS).join(format!("{id}.json")),
+        serde_json::to_vec(&one).unwrap(),
+    )
+    .unwrap();
+}
+
+fn languages(open: &Opened) -> Vec<&str> {
+    open.contributes
+        .blocks
+        .iter()
+        .map(|one| one.language.as_str())
+        .collect()
+}
+
+fn room_with(ids: &[&str], drawer: Option<&str>) -> (tempfile::TempDir, Mutex<Session>) {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let session = Mutex::new(Session::at(paths).unwrap());
+    for id in ids {
+        installed_drawing(&held(&session).paths.plugins(), id);
+    }
+    held(&session)
+        .keep(|config| config.plugins_mermaid = drawer.map(str::to_owned))
+        .unwrap();
+    (room, session)
+}
+
+#[test]
+fn the_plugin_that_draws_the_fence_opens_its_window_with_the_fence() {
+    let (_room, session) = room_with(&["diagrams-a", "diagrams-b"], Some("diagrams-a"));
+
+    let open = open_one(&session, "diagrams-a").unwrap();
+
+    assert_eq!(languages(&open), ["mermaid", "diagrams-a", "mmd"]);
+}
+
+#[test]
+fn a_plugin_that_is_not_the_drawer_opens_without_the_fence_and_keeps_its_own_blocks() {
+    let (_room, session) = room_with(&["diagrams-a", "diagrams-b"], Some("diagrams-a"));
+
+    let open = open_one(&session, "diagrams-b").unwrap();
+
+    assert_eq!(languages(&open), ["diagrams-b"]);
+}
+
+#[test]
+fn with_nobody_drawing_no_plugin_opens_with_the_fence() {
+    let (_room, session) = room_with(&["diagrams-a"], None);
+
+    let open = open_one(&session, "diagrams-a").unwrap();
+
+    assert_eq!(languages(&open), ["diagrams-a"]);
+}
+
+#[test]
+fn a_plugin_that_is_not_installed_does_not_open() {
+    let (_room, session) = room_with(&["diagrams-a"], Some("diagrams-a"));
+
+    assert_eq!(
+        open_one(&session, "absent").unwrap_err().code.to_string(),
+        "notAllowed"
+    );
 }

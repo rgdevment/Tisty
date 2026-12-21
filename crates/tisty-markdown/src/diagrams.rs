@@ -10,6 +10,15 @@ pub struct Diagram {
     inside: Option<Range<usize>>,
 }
 
+/// Turned on together with the official diagrams plugin going in the installer: until then the window goes on
+/// drawing diagrams itself, even in a build with plugins.
+pub const HANDED_TO_PLUGINS: bool = false;
+
+/// Whether the page leaves a diagram's fence as its code, for a plugin to draw.
+pub const fn handed_over() -> bool {
+    HANDED_TO_PLUGINS && cfg!(tisty_flag = "plugins")
+}
+
 /// A piece a window of its own opens and writes back in its place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]

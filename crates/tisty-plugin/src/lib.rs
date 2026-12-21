@@ -6,6 +6,7 @@ pub mod bundled;
 pub mod contributes;
 pub mod directory;
 pub mod documents;
+pub mod fences;
 pub mod guide;
 pub mod health;
 pub mod install;
@@ -100,6 +101,8 @@ pub enum Refusal {
     },
     #[error("the id {0:?} belongs to a plugin of Tisty and needs its review to install")]
     ReservedId(String),
+    #[error("the fence {0} is drawn only by a plugin Tisty reviewed")]
+    ReviewedFence(&'static str),
     #[error("{0} can only be asked for as optional")]
     MustBeOptional(String),
     #[error("{id} does not take or is missing {field}")]
@@ -244,6 +247,9 @@ pub fn admit(
     let provenance = trust::vouched(&manifest, package, roots, revoked)?;
     if RESERVED_IDS.contains(&manifest.id.as_str()) && provenance < Provenance::Reviewed {
         return Err(Refusal::ReservedId(manifest.id));
+    }
+    if fences::claims(&manifest.contributes) && !fences::may_claim(provenance) {
+        return Err(Refusal::ReviewedFence(fences::MERMAID));
     }
     let guides = guides(&manifest, package)?;
     let locales = locale::read(&manifest, package)?;
