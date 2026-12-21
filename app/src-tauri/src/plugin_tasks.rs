@@ -13,6 +13,7 @@ use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
 use crate::plugin_bridge::cards::when;
+use crate::plugin_bridge::why::failed;
 use crate::plugin_bridge::{Refused, admitted, caught_up, lacks};
 use crate::plugin_docs::Made;
 use crate::to_window::ToWindow;
@@ -393,7 +394,7 @@ pub fn written(
     agent: &DeviceId,
     record: &Installed,
     planned: Planned,
-) -> Result<Written, Refused> {
+) -> Result<Written, Fault> {
     let said = serde_json::to_value(TaskWritten {
         id: planned.named.to_string(),
     })
@@ -403,14 +404,12 @@ pub fn written(
     }
     let key = tisty_core::signing::mine(paths, agent);
     let mut store = Store::open(paths.store(), agent.clone())
-        .map_err(|_| Refused::Failed)?
+        .map_err(failed)?
         .signing_with(key)
         .speaking_through(Some(tisty_core::api::mcp::agent::through_plugin(
             &record.id,
         )));
-    store
-        .write_batch(planned.ops)
-        .map_err(|_| Refused::Failed)?;
+    store.write_batch(planned.ops).map_err(failed)?;
     tisty_core::api::syncing::stirring::stir(paths);
     Ok(Written {
         said,
