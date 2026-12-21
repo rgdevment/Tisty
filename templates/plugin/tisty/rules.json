@@ -214,22 +214,22 @@
       "linked.write",
       "linked.resolve"
     ],
+    "linked.check": [
+      "linked.status",
+      "linked.read",
+      "linked.write",
+      "linked.resolve"
+    ],
+    "linked.get": [
+      "linked.read"
+    ],
     "linked.list": [
       "linked.read"
     ],
     "linked.propose": [
       "linked.write"
     ],
-    "linked.read": [
-      "linked.read"
-    ],
     "linked.resolve": [
-      "linked.resolve"
-    ],
-    "linked.status": [
-      "linked.status",
-      "linked.read",
-      "linked.write",
       "linked.resolve"
     ],
     "links.card": [

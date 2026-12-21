@@ -63,17 +63,20 @@ describe("reads", () => {
     expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");
   });
 
-  it("asks linked.read for the list and the read of the files outside Tisty", () => {
+  it("asks linked.read for the list and the get of the files outside Tisty", () => {
     expect(READS["linked.list"]).toBe("linked.read");
-    expect(READS["linked.read"]).toBe("linked.read");
+    expect(READS["linked.get"]).toBe("linked.read");
     const methods = reads("kanban-board");
     expect(methods["linked.list"].permission).toBe("linked.read");
-    expect(methods["linked.read"].permission).toBe("linked.read");
+    expect(methods["linked.get"].permission).toBe("linked.read");
   });
 
-  it("asks linked.status for where the files a plugin wrote stand", () => {
-    expect(READS["linked.status"]).toBe("linked.status");
-    expect(reads("kanban-board")["linked.status"].permission).toBe("linked.status");
+  it.each(["linked.read", "linked.status"])("no longer has a method named %s", (name) => {
+    expect(Object.keys(reads("kanban-board"))).not.toContain(name);
+  });
+
+  it("leaves linked.check to the frames that ask for files, not to the plain reads", () => {
+    expect(Object.keys(reads("kanban-board"))).not.toContain("linked.check");
   });
 
   it.each(["unapproved", "missing", "too-big"])(
@@ -81,7 +84,7 @@ describe("reads", () => {
     async (code) => {
       call.mockRejectedValue(code);
       const error = await reads("p")
-        ["linked.read"].run({ path: "x" })
+        ["linked.get"].run({ path: "x" })
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(BridgeRefusal);
       expect((error as BridgeRefusal).code).toBe(code);

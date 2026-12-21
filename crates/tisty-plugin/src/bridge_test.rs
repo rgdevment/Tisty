@@ -578,8 +578,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksSteps,
         Method::TasksNote,
         Method::LinkedList,
-        Method::LinkedRead,
-        Method::LinkedStatus,
+        Method::LinkedGet,
+        Method::LinkedCheck,
         Method::LinkedAsk,
         Method::LinkedPropose,
         Method::LinkedResolve,
@@ -641,19 +641,27 @@ fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
 #[test]
 fn the_linked_methods_are_named_served_and_ask_for_linked_read() {
     assert_eq!(Method::named("linked.list"), Some(Method::LinkedList));
-    assert_eq!(Method::named("linked.read"), Some(Method::LinkedRead));
+    assert_eq!(Method::named("linked.get"), Some(Method::LinkedGet));
     assert!(METHODS.iter().any(|(name, _)| *name == "linked.list"));
-    assert!(METHODS.iter().any(|(name, _)| *name == "linked.read"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.get"));
     assert_eq!(Method::LinkedList.permission(), "linked.read");
-    assert_eq!(Method::LinkedRead.permission(), "linked.read");
+    assert_eq!(Method::LinkedGet.permission(), "linked.read");
 }
 
 #[test]
-fn linked_status_is_named_served_asks_for_its_own_permission_and_is_no_longer_waiting() {
-    assert_eq!(Method::named("linked.status"), Some(Method::LinkedStatus));
-    assert!(METHODS.iter().any(|(name, _)| *name == "linked.status"));
-    assert_eq!(Method::LinkedStatus.permission(), "linked.status");
+fn linked_check_is_named_served_asks_for_linked_status_and_is_no_longer_waiting() {
+    assert_eq!(Method::named("linked.check"), Some(Method::LinkedCheck));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.check"));
+    assert_eq!(Method::LinkedCheck.permission(), "linked.status");
     assert!(!NOT_YET.contains(&"linked.status"));
+}
+
+#[test]
+fn the_old_names_of_the_linked_methods_are_unknown() {
+    for name in ["linked.read", "linked.status"] {
+        assert_eq!(Method::named(name), None, "{name}");
+        assert!(METHODS.iter().all(|(one, _)| *one != name), "{name}");
+    }
 }
 
 #[test]

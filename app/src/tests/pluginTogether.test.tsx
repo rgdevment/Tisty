@@ -42,8 +42,11 @@ const among = (n: number, over: Record<string, unknown> = {}) => ({
 const settled = (n: number) => ({ path: path(n), kind: "settled" });
 const refused = (n: number, why: string) => ({ path: path(n), kind: "refused", why });
 const together = (...files: unknown[]) => ({ kind: "together", files });
-const wishes = (...ns: number[]) => ({ changes: ns.map((n) => ({ path: path(n), doc: "doc-1" })) });
+const wishes = (...ns: number[]) => ({
+  changes: ns.map((n) => ({ path: path(n), do: "write", doc: "doc-1" })),
+});
 const ended = (n: number, answer: string) => ({ path: path(n), answer });
+const alone = (n: number, answer: string) => ({ answer, items: [ended(n, answer)] });
 
 const plugin = (): OpenPlugin =>
   ({
@@ -115,8 +118,8 @@ describe("a plugin proposes several files in one question", () => {
     await answer(yesButton(3));
 
     await expect(answered).resolves.toStrictEqual({
-      answer: "written",
-      files: [ended(1, "written"), ended(2, "written"), ended(3, "written")],
+      answer: "done",
+      items: [ended(1, "done"), ended(2, "done"), ended(3, "done")],
     });
     expect(yes.mock.calls).toEqual([
       ["acme", "ticket-1"],
@@ -137,8 +140,8 @@ describe("a plugin proposes several files in one question", () => {
     await userEvent.click(yesOf(2));
 
     await expect(answered).resolves.toStrictEqual({
-      answer: "written",
-      files: [ended(1, "written"), ended(2, "declined"), ended(3, "written")],
+      answer: "done",
+      items: [ended(1, "done"), ended(2, "declined"), ended(3, "done")],
     });
     expect(yes.mock.calls).toEqual([
       ["acme", "ticket-1"],
@@ -148,7 +151,7 @@ describe("a plugin proposes several files in one question", () => {
     call.mockResolvedValue(together(among(2, { ticket: "ticket-22" })));
     await expect(propose(wishes(2))).resolves.toStrictEqual({
       answer: "declined",
-      files: [ended(2, "declined")],
+      items: [ended(2, "declined")],
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(call).toHaveBeenCalledTimes(2);
@@ -169,7 +172,7 @@ describe("a plugin proposes several files in one question", () => {
 
     await settle();
     await userEvent.click(yesOf(2));
-    await expect(answered).resolves.toMatchObject({ answer: "written" });
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
   });
 
   it("disables the yes when no file is marked", async () => {
@@ -197,7 +200,7 @@ describe("a plugin proposes several files in one question", () => {
 
     await expect(answered).resolves.toStrictEqual({
       answer: "declined",
-      files: [ended(1, "declined"), ended(2, "declined"), ended(3, "declined")],
+      items: [ended(1, "declined"), ended(2, "declined"), ended(3, "declined")],
     });
     expect(yes).not.toHaveBeenCalled();
 
@@ -221,25 +224,23 @@ describe("a plugin proposes several files in one question", () => {
     await first;
     for (let n = 11; n < 11 + NOES_IN_A_ROW - 1; n++) {
       call.mockResolvedValue(single(n));
-      const next = propose({ path: path(n), doc: "doc-1" });
+      const next = propose(wishes(n));
       await answer(noButton());
-      await expect(next).resolves.toStrictEqual({ answer: "declined" });
+      await expect(next).resolves.toStrictEqual(alone(n, "declined"));
     }
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
 
     call.mockResolvedValue(together(among(30), among(31)));
     await expect(propose(wishes(30, 31))).resolves.toStrictEqual({
       answer: "declined",
-      files: [ended(30, "declined"), ended(31, "declined")],
+      items: [ended(30, "declined"), ended(31, "declined")],
     });
     await expect(
       proposes(plugin(), () => true)[RESOLVE_METHOD].run({
-        changes: [{ path: path(32), do: "loose" }],
+        changes: [{ path: path(32), keep: "neither" }],
       }),
-    ).resolves.toStrictEqual({ answer: "declined", files: [ended(32, "declined")] });
-    await expect(propose({ path: path(33), doc: "doc-1" })).resolves.toStrictEqual({
-      answer: "declined",
-    });
+    ).resolves.toStrictEqual({ answer: "declined", items: [ended(32, "declined")] });
+    await expect(propose(wishes(33))).resolves.toStrictEqual(alone(33, "declined"));
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -269,16 +270,16 @@ describe("a plugin proposes several files in one question", () => {
     await answer(yesButton(2));
 
     await expect(answered).resolves.toStrictEqual({
-      answer: "written",
-      files: [
-        ended(1, "written"),
+      answer: "done",
+      items: [
+        ended(1, "done"),
         ended(2, "unfit"),
-        ended(3, "written"),
+        ended(3, "done"),
         ended(4, "too-big"),
         ended(5, "missing"),
         ended(6, "denied"),
         ended(7, "failed"),
-        ended(8, "written"),
+        ended(8, "done"),
       ],
     });
     expect(yes).toHaveBeenCalledTimes(2);
@@ -288,15 +289,15 @@ describe("a plugin proposes several files in one question", () => {
     render(<PluginAsking />);
     call.mockResolvedValue(together(settled(1), settled(2)));
     await expect(propose(wishes(1, 2))).resolves.toStrictEqual({
-      answer: "written",
-      files: [ended(1, "written"), ended(2, "written")],
+      answer: "done",
+      items: [ended(1, "done"), ended(2, "done")],
     });
 
     for (let n = 0; n < NOES_IN_A_ROW + 1; n++) {
       call.mockResolvedValue(together(refused(1, "unfit"), refused(2, "too-big")));
       await expect(propose(wishes(1, 2))).resolves.toStrictEqual({
         answer: "declined",
-        files: [ended(1, "unfit"), ended(2, "too-big")],
+        items: [ended(1, "unfit"), ended(2, "too-big")],
       });
     }
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -329,8 +330,8 @@ describe("a plugin proposes several files in one question", () => {
     await userEvent.click(button("pluginTogetherClose"));
 
     await expect(answered).resolves.toStrictEqual({
-      answer: "written",
-      files: [ended(1, "written"), ended(2, "changed"), ended(3, "failed")],
+      answer: "done",
+      items: [ended(1, "done"), ended(2, "changed"), ended(3, "failed")],
     });
     expect(screen.queryByRole("dialog")).toBeNull();
 
@@ -352,7 +353,7 @@ describe("a plugin proposes several files in one question", () => {
 
     await expect(answered).resolves.toStrictEqual({
       answer: "declined",
-      files: [ended(1, "changed"), ended(2, "changed")],
+      items: [ended(1, "changed"), ended(2, "changed")],
     });
 
     for (let n = 0; n < NOES_IN_A_ROW; n++) {
@@ -371,8 +372,8 @@ describe("a plugin proposes several files in one question", () => {
     call.mockResolvedValue(together(among(1, { does: "takes" }), settled(2)));
     const args = {
       changes: [
-        { path: path(1), do: "take" },
-        { path: path(2), do: "loose" },
+        { path: path(1), keep: "file" },
+        { path: path(2), keep: "neither" },
       ],
     };
     const answered = proposes(plugin(), () => true)[RESOLVE_METHOD].run(args);
@@ -384,7 +385,7 @@ describe("a plugin proposes several files in one question", () => {
 
     await expect(answered).resolves.toStrictEqual({
       answer: "done",
-      files: [ended(1, "done"), ended(2, "done")],
+      items: [ended(1, "done"), ended(2, "done")],
     });
     expect(call).toHaveBeenCalledExactlyOnceWith("acme", RESOLVE_METHOD, args, "token");
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1");
@@ -401,7 +402,7 @@ describe("a plugin proposes several files in one question", () => {
 
     await expect(gone).resolves.toStrictEqual({
       answer: "declined",
-      files: [ended(1, "declined"), ended(2, "declined")],
+      items: [ended(1, "declined"), ended(2, "declined")],
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(yes).not.toHaveBeenCalled();
@@ -416,7 +417,7 @@ describe("a plugin proposes several files in one question", () => {
     const again = propose(wishes(1, 2));
     expect(await screen.findByRole("dialog")).toBeTruthy();
     await answer(yesButton(2));
-    await expect(again).resolves.toMatchObject({ answer: "written" });
+    await expect(again).resolves.toMatchObject({ answer: "done" });
   });
 
   it("opens the changes from the start while their lines add up to 1,500, and one that does not fit stays closed", async () => {
@@ -482,29 +483,28 @@ describe("a plugin proposes several files in one question", () => {
     await answer(yesButton(1));
 
     await expect(answered).resolves.toStrictEqual({
-      answer: "written",
-      files: [ended(1, "written"), ended(2, "unfit"), ended(3, "written")],
+      answer: "done",
+      items: [ended(1, "done"), ended(2, "unfit"), ended(3, "done")],
     });
   });
 
-  it("answers one file asked for alone exactly as before, without files", async () => {
+  it("answers one change with one item, asked the way a lone file is", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(single(1));
-    const args = { path: path(1), doc: "doc-1" };
-    const answered = propose(args);
+    const answered = propose(wishes(1));
 
     await answer(t("pluginWriteYes"));
 
-    const reply = await answered;
-    expect(reply).toStrictEqual({ answer: "written" });
-    expect(reply).not.toHaveProperty("files");
-    expect(call).toHaveBeenCalledExactlyOnceWith("acme", PROPOSE_METHOD, args, "token");
+    await expect(answered).resolves.toStrictEqual(alone(1, "done"));
+    expect(call).toHaveBeenCalledExactlyOnceWith("acme", PROPOSE_METHOD, wishes(1), "token");
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1");
 
     call.mockResolvedValue({ kind: "settled" });
-    await expect(propose(args)).resolves.toStrictEqual({ answer: "written" });
+    await expect(propose(wishes(1))).resolves.toStrictEqual(alone(1, "done"));
     await expect(
-      proposes(plugin(), () => true)[RESOLVE_METHOD].run({ path: path(1), do: "loose" }),
-    ).resolves.toStrictEqual({ answer: "done" });
+      proposes(plugin(), () => true)[RESOLVE_METHOD].run({
+        changes: [{ path: path(1), keep: "neither" }],
+      }),
+    ).resolves.toStrictEqual(alone(1, "done"));
   });
 });

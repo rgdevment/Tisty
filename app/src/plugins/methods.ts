@@ -1,3 +1,4 @@
+import type { OpenPlugin } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
@@ -34,8 +35,7 @@ export const READS = {
   "sync.status": "sync.status",
   "settings.get": "settings.own",
   "linked.list": "linked.read",
-  "linked.read": "linked.read",
-  "linked.status": "linked.status",
+  "linked.get": "linked.read",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
@@ -58,6 +58,11 @@ export const WRITES = {
   "tasks.steps": "tasks.write",
   "tasks.note": "tasks.write",
 } as const;
+
+const LINKED = ["linked.status", "linked.read", "linked.write", "linked.resolve"] as const;
+
+export const linkedOf = ({ granted }: Pick<OpenPlugin, "granted">) =>
+  LINKED.find((one) => granted.includes(one)) ?? LINKED[0];
 
 export function refused(error: unknown): never {
   if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
@@ -90,3 +95,12 @@ export function reads(plugin: string): Methods {
   }
   return methods;
 }
+
+export const CHECK_METHOD = "linked.check";
+
+export const checks = (plugin: Pick<OpenPlugin, "id" | "granted">): Methods => ({
+  [CHECK_METHOD]: {
+    permission: linkedOf(plugin),
+    run: (args, signal) => called(plugin.id, CHECK_METHOD, args, signal),
+  },
+});

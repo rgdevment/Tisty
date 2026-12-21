@@ -4,7 +4,7 @@ import type { Lending } from "../ui/widgeting";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
-import { reads } from "./methods";
+import { checks, reads } from "./methods";
 import { opens } from "./opening";
 
 export const BLOCK_READ = "block.read";
@@ -111,6 +111,7 @@ export function pluginBlocks(
     let here = true;
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
+      ...checks(plugin),
       ...opens(plugin.id, () => here),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
     };

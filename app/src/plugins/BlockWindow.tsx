@@ -12,7 +12,7 @@ import WindowChrome from "../ui/WindowChrome";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { grantsOf, spokenAs } from "./host";
-import { reads } from "./methods";
+import { checks, reads } from "./methods";
 
 export const BLOCK_WRITE = "block.write";
 export const BLOCK_PROPOSE = "block.propose";
@@ -85,6 +85,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
+      ...checks(plugin),
       "block.read": {
         permission: BLOCKS,
         run: async () => ({ language: shown.language, source: source.current }),

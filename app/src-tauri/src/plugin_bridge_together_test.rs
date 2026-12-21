@@ -17,15 +17,15 @@ fn changes(list: Vec<Value>) -> Value {
 }
 
 fn takes(path: &str) -> Value {
-    json!({"path": path, "do": "take"})
+    json!({"path": path, "keep": "file"})
 }
 
 fn restores(path: &str, n: u64) -> Value {
-    json!({"path": path, "do": "restore", "n": n})
+    json!({"path": path, "keep": "copy", "copy": n})
 }
 
 fn loose(path: &str) -> Value {
-    json!({"path": path, "do": "loose"})
+    json!({"path": path, "keep": "neither"})
 }
 
 fn look_all(
@@ -35,7 +35,7 @@ fn look_all(
     one: fn(&Value) -> Result<Asked, Refused>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Vec<Among>, Refused> {
-    let all = together(args, one)?.expect("a call with several files");
+    let all = super::changes(args, one)?;
     let words = Words::of(&room.session, who);
     let env = |_: &str| None;
     let bases = room.bases(&env);
@@ -102,55 +102,88 @@ fn wrote(room: &Room, who: &Installed, doc: &Doc, path: &str) {
     room.write(who, &ticket(looked)).unwrap();
 }
 
+fn write_of(path: &str) -> Value {
+    json!({"path": path, "do": "write", "doc": "d1"})
+}
+
+fn many(count: usize) -> Vec<Value> {
+    (0..count)
+        .map(|n| write_of(&in_skills(&format!("f{n}.md"))))
+        .collect()
+}
+
 #[test]
-fn a_call_without_changes_is_not_a_call_with_several_files() {
-    let one = json!({"path": A, "doc": "d1"});
-    assert_eq!(together(&one, asked), Ok(None));
-    assert_eq!(
-        together(&json!({"path": A, "do": "take"}), resolving),
-        Ok(None)
-    );
+fn a_call_without_changes_is_invalid() {
+    assert_eq!(super::changes(&write_of(A), asked), Err(Refused::Invalid));
+    assert_eq!(super::changes(&takes(A), resolving), Err(Refused::Invalid));
 }
 
 #[test]
 fn changes_that_are_not_one_list_of_distinct_well_formed_files_are_invalid() {
-    let one = json!({"path": A, "doc": "d1"});
-    let other = json!({"path": B, "doc": "d1"});
-    let fifty_one: Vec<Value> = (0..51)
-        .map(|n| json!({"path": in_skills(&format!("f{n}.md")), "doc": "d1"}))
-        .collect();
+    let one = write_of(A);
+    let other = write_of(B);
     for args in [
+        json!(null),
+        json!({}),
         json!({"changes": []}),
-        changes(fifty_one),
+        changes(many(51)),
         json!({"changes": "a.md"}),
-        json!({"changes": {"path": A, "doc": "d1"}}),
+        json!({"changes": write_of(A)}),
         json!({"changes": null}),
         json!({"changes": [one.clone()], "path": A}),
         json!({"changes": [one.clone()], "doc": "d1"}),
+        json!({"changes": [one.clone()], "extra": null}),
         changes(vec![one.clone(), one.clone()]),
         changes(vec![
             one.clone(),
             other.clone(),
-            json!({"path": A, "remove": true}),
+            json!({"path": A, "do": "delete"}),
         ]),
         changes(vec![one.clone(), json!({"path": B})]),
         changes(vec![
             one.clone(),
-            json!({"path": B, "doc": "d1", "remove": true}),
+            json!({"path": B, "do": "delete", "doc": "d1"}),
+        ]),
+        changes(vec![
+            one.clone(),
+            json!({"path": B, "do": "delete", "extra": 1}),
         ]),
         changes(vec![one.clone(), json!("b.md")]),
     ] {
-        assert_eq!(together(&args, asked), Err(Refused::Invalid), "{args}");
+        assert_eq!(
+            super::changes(&args, asked),
+            Err(Refused::Invalid),
+            "{args}"
+        );
+    }
+}
+
+#[test]
+fn resolutions_that_are_not_one_list_of_distinct_well_formed_files_are_invalid() {
+    let fifty_one = (0..51)
+        .map(|n| takes(&in_skills(&format!("f{n}.md"))))
+        .collect();
+    for args in [
+        changes(Vec::new()),
+        changes(fifty_one),
+        json!({"changes": [takes(A)], "keep": "file"}),
+        changes(vec![takes(A), loose(A)]),
+        changes(vec![
+            takes(A),
+            json!({"path": B, "keep": "neither", "extra": 1}),
+        ]),
+    ] {
+        assert_eq!(
+            super::changes(&args, resolving),
+            Err(Refused::Invalid),
+            "{args}"
+        );
     }
 }
 
 #[test]
 fn fifty_files_pass_and_each_is_read_as_it_would_be_alone() {
-    let list: Vec<Value> = (0..50)
-        .map(|n| json!({"path": in_skills(&format!("f{n}.md")), "doc": "d1"}))
-        .collect();
-
-    let all = together(&changes(list), asked).unwrap().unwrap();
+    let all = super::changes(&changes(many(50)), asked).unwrap();
 
     assert_eq!(all.len(), 50);
     assert_eq!(all[7].path, in_skills("f7.md"));
@@ -161,7 +194,7 @@ fn fifty_files_pass_and_each_is_read_as_it_would_be_alone() {
 fn several_resolutions_are_read_as_each_would_be_alone() {
     let args = changes(vec![takes(A), restores(B, 2), loose(C)]);
 
-    let all = together(&args, resolving).unwrap().unwrap();
+    let all = super::changes(&args, resolving).unwrap();
 
     let wishes: Vec<Wish> = all.into_iter().map(|one| one.wish).collect();
     assert_eq!(
@@ -169,12 +202,95 @@ fn several_resolutions_are_read_as_each_would_be_alone() {
         vec![Wish::Take, Wish::Restore { n: 2 }, Wish::Loose]
     );
     assert_eq!(
-        together(
-            &changes(vec![takes(A), json!({"path": B, "do": "write"})]),
+        super::changes(
+            &changes(vec![takes(A), json!({"path": B, "keep": "write"})]),
             resolving
         ),
         Err(Refused::Invalid)
     );
+}
+
+#[test]
+fn one_change_is_planned_the_way_of_a_lone_file_and_two_as_a_group() {
+    use super::super::{Method, Planned, State, plan};
+    let state = State::default();
+    let who = resolver("t-planned");
+    for (method, first, second) in [
+        (Method::LinkedPropose, write_of(A), write_of(B)),
+        (Method::LinkedResolve, takes(A), loose(B)),
+    ] {
+        assert!(matches!(
+            plan(&state, &who, method, &changes(vec![first.clone()])),
+            Ok(Planned::LinkedPropose(one)) if one.path == A
+        ));
+        assert!(matches!(
+            plan(&state, &who, method, &changes(vec![first.clone(), second])),
+            Ok(Planned::LinkedTogether(all)) if all.len() == 2
+        ));
+        assert!(matches!(
+            plan(&state, &who, method, &first),
+            Err(Refused::Invalid)
+        ));
+    }
+}
+
+#[test]
+fn a_file_past_256_kb_asked_alone_is_not_held_to_the_limit_of_a_group() {
+    let room = room();
+    let who = plugin("t-alone-big");
+    room.put("a.md", lines_of("y", 1_400).as_bytes());
+    let doc = room.doc("# Big\n\nnew");
+
+    let looked = room.look(&who, &writes(&doc, A));
+
+    assert!(matches!(looked, Ok(Looked::Ask { .. })), "{looked:?}");
+}
+
+#[test]
+fn the_check_opens_to_each_linked_permission_alone_and_to_no_other() {
+    use super::super::{Method, Planned, State, plan};
+    let state = State::default();
+    let mut who = plugin("t-check");
+    for id in [
+        "linked.status",
+        "linked.read",
+        "linked.write",
+        "linked.resolve",
+    ] {
+        who.granted = vec![grant(id)];
+        assert!(
+            matches!(
+                plan(&state, &who, Method::LinkedCheck, &json!({})),
+                Ok(Planned::LinkedCheck(..))
+            ),
+            "{id}"
+        );
+    }
+    for granted in [Vec::new(), vec![grant("docs.read")]] {
+        who.granted = granted;
+        assert!(matches!(
+            plan(&state, &who, Method::LinkedCheck, &json!({})),
+            Err(Refused::Denied)
+        ));
+    }
+}
+
+#[test]
+fn the_check_answers_its_items_with_no_next_page() {
+    let room = room();
+    let who = plugin("t-check-empty");
+    let paths = crate::held(&room.session).paths.clone();
+    let words = Words::of(&room.session, &who);
+
+    let said = super::super::finish_until(
+        super::super::Planned::LinkedCheck(who.id.clone(), who.linked.clone(), None),
+        &paths,
+        Some(&words),
+        &|| false,
+    )
+    .unwrap();
+
+    assert_eq!(said, json!({"items": [], "next": null}));
 }
 
 #[test]
@@ -251,7 +367,10 @@ fn a_document_that_is_not_there_is_refused_and_the_others_are_still_asked() {
     let room = room();
     let who = plugin("t-no-doc");
     let made = room.doc("# Made\n\nnew");
-    let args = changes(vec![writes(&made, A), json!({"path": B, "doc": "no-such"})]);
+    let args = changes(vec![
+        writes(&made, A),
+        json!({"path": B, "do": "write", "doc": "no-such"}),
+    ]);
 
     let told = propose(&room, &who, &args).unwrap();
 
@@ -464,7 +583,7 @@ fn the_answer_of_a_call_for_several_files_is_a_together_with_its_files() {
     let who = plugin("t-finished");
     let made = room.doc("# Made\n\nnew");
     let args = changes(vec![writes(&made, A), removes(B)]);
-    let all = together(&args, asked).unwrap().unwrap();
+    let all = super::changes(&args, asked).unwrap();
     let paths = crate::held(&room.session).paths.clone();
     let words = Words::of(&room.session, &who);
 
@@ -670,4 +789,36 @@ fn two_takes_into_the_same_document_leave_the_second_changed() {
         std::fs::read(room.at("b.md")).unwrap(),
         b"# Voice\n\nfrom b\n"
     );
+}
+
+#[test]
+fn withdrawing_any_linked_grant_ends_a_check_under_way_and_withdrawing_another_does_not() {
+    use super::super::{Approved, Method};
+    let linked = [
+        "linked.status",
+        "linked.read",
+        "linked.write",
+        "linked.resolve",
+    ];
+    let mut record = plugin("t-stands");
+    record.granted = linked.iter().map(|id| grant(id)).collect();
+    record.granted.push(grant("docs.read"));
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let without = |gone: &str| {
+        let mut now = record.clone();
+        now.granted.retain(|one| one.id != gone);
+        now
+    };
+
+    for method in [Method::LinkedCheck, Method::LinkedAsk] {
+        for id in linked {
+            approved.renew(record.clone());
+            assert!(approved.stands(&record, method), "{id}");
+            approved.renew(without(id));
+            assert!(!approved.stands(&record, method), "{id}");
+        }
+        approved.renew(without("docs.read"));
+        assert!(approved.stands(&record, method));
+    }
 }

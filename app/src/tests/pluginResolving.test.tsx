@@ -22,7 +22,10 @@ const call = vi.mocked(pluginCall);
 const yes = vi.mocked(pluginLinkedYes);
 
 const AT = "C:/Users/me/.claude/skills/a.md";
-const ARGS = { path: "{home}/.claude/skills/a.md", do: "take" };
+const PATH = "{home}/.claude/skills/a.md";
+const ARGS = { changes: [{ path: PATH, keep: "file" }] };
+const NEITHER = { changes: [{ path: PATH, keep: "neither" }] };
+const ended = (answer: "done" | "declined") => ({ answer, items: [{ path: PATH, answer }] });
 
 const looked = (over: Record<string, unknown> = {}) => ({
   kind: "ask",
@@ -74,20 +77,10 @@ describe("a plugin resolves a file that moved", () => {
     render(<PluginAsking />);
     call.mockResolvedValue({ kind: "settled" });
 
-    await expect(resolve({ path: ARGS.path, do: "loose" })).resolves.toStrictEqual({
-      answer: "done",
-    });
+    await expect(resolve(NEITHER)).resolves.toStrictEqual(ended("done"));
 
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(call).toHaveBeenCalledExactlyOnceWith(
-      "acme",
-      RESOLVE_METHOD,
-      {
-        path: ARGS.path,
-        do: "loose",
-      },
-      "token",
-    );
+    expect(call).toHaveBeenCalledExactlyOnceWith("acme", RESOLVE_METHOD, NEITHER, "token");
     expect(yes).not.toHaveBeenCalled();
   });
 
@@ -108,7 +101,7 @@ describe("a plugin resolves a file that moved", () => {
     await settle();
     await userEvent.click(button("pluginWriteYesTakes"));
 
-    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+    await expect(answered).resolves.toStrictEqual(ended("done"));
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1");
   });
 
@@ -127,7 +120,7 @@ describe("a plugin resolves a file that moved", () => {
   it("words a copy put back with its own title and button", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked({ does: "restores", title: null }));
-    const answered = resolve({ path: ARGS.path, do: "restore", n: 1 });
+    const answered = resolve({ changes: [{ path: PATH, keep: "copy", copy: 1 }] });
 
     const dialog = await screen.findByRole("dialog", {
       name: fill("pluginWriteRestoresTitle", "Acme"),
@@ -138,7 +131,7 @@ describe("a plugin resolves a file that moved", () => {
     await settle();
     await userEvent.click(button("pluginWriteYesRestores"));
 
-    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+    await expect(answered).resolves.toStrictEqual(ended("done"));
   });
 
   it("answers declined to a no, and changes nothing", async () => {
@@ -148,7 +141,7 @@ describe("a plugin resolves a file that moved", () => {
 
     await answer("pluginWriteNo");
 
-    await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+    await expect(answered).resolves.toStrictEqual(ended("declined"));
     expect(yes).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -161,7 +154,7 @@ describe("a plugin resolves a file that moved", () => {
     await first;
 
     call.mockResolvedValue(looked({ ticket: "ticket-2" }));
-    await expect(resolve()).resolves.toStrictEqual({ answer: "declined" });
+    await expect(resolve()).resolves.toStrictEqual(ended("declined"));
 
     expect(screen.queryByRole("dialog")).toBeNull();
   });

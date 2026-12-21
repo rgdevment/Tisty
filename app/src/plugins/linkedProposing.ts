@@ -1,4 +1,4 @@
-import type { LinkedEnded, OpenPlugin } from "tisty-api";
+import type { LinkedAnswer, OpenPlugin } from "tisty-api";
 import { pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
@@ -13,22 +13,18 @@ type Looked = { kind: "settled" } | Ask;
 type Among = { path: string } & (Looked | { kind: "refused"; why: string });
 type Together = { kind: "together"; files: readonly Among[] };
 
-type Ended = LinkedEnded<"yes">["answer"];
-interface Said {
-  readonly yes: boolean;
-  readonly files?: readonly { path: string; answer: Ended }[];
-}
+type Said = readonly { path: string; answer: LinkedAnswer }[];
 
-const WHY: readonly Ended[] = ["unfit", "too-big", "missing", "denied"];
-const whyOf = (code: string): Ended => WHY.find((one) => one === code) ?? "failed";
-const triedAs = (problem: unknown): Ended =>
+const WHY: readonly LinkedAnswer[] = ["unfit", "too-big", "missing", "denied"];
+const whyOf = (code: string): LinkedAnswer => WHY.find((one) => one === code) ?? "failed";
+const triedAs = (problem: unknown): LinkedAnswer =>
   (problem as { code?: unknown } | undefined)?.code === "changed" ? "changed" : "failed";
 
-function allDeclined(args: unknown): Said["files"] {
+function endedAll(args: unknown, answer: LinkedAnswer): Said {
   const changes = (args as { changes?: unknown } | null)?.changes;
-  if (!Array.isArray(changes)) return undefined;
+  if (!Array.isArray(changes)) throw new BridgeRefusal("invalid");
   return changes.flatMap((one: { path?: unknown } | null) =>
-    typeof one?.path === "string" ? [{ path: one.path, answer: "declined" as const }] : [],
+    typeof one?.path === "string" ? [{ path: one.path, answer }] : [],
   );
 }
 
@@ -42,14 +38,14 @@ async function changed(
   waiting: Waiting = (asked) => asked,
 ): Promise<Said> {
   if (!allowed()) throw new BridgeRefusal("denied");
-  if (saidEnough(plugin.id)) return { yes: false, files: allDeclined(args) };
+  if (saidEnough(plugin.id)) return endedAll(args, "declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked | Together;
-  if (looked.kind === "settled") return { yes: true };
+  if (looked.kind === "settled") return endedAll(args, "done");
   if (looked.kind === "together") return several(plugin, allowed, looked.files, signal, waiting);
   const { ticket, print, ...shown } = looked;
   // A command may have ended while Rust looked.
   if (!allowed()) throw new BridgeRefusal("denied");
-  if (saidNoTo(plugin.id, print)) return { yes: false };
+  if (saidNoTo(plugin.id, print)) return endedAll(args, "declined");
   let failed = false;
   const yes = await waiting(
     askPerson(
@@ -64,7 +60,7 @@ async function changed(
   );
   if (yes) saidYes(plugin.id);
   else if (!signal?.aborted) saidNo(plugin.id, print, failed);
-  return { yes: yes !== null };
+  return endedAll(args, yes === null ? "declined" : "done");
 }
 
 async function several(
@@ -78,11 +74,11 @@ async function several(
   const asks = files.filter(
     (one): one is { path: string } & Ask => one.kind === "ask" && !saidNoTo(plugin.id, one.print),
   );
-  const tried = new Map<string, Ended>();
+  const tried = new Map<string, LinkedAnswer>();
   const write = async (ticket: string) => {
     try {
       await pluginLinkedYes(plugin.id, ticket);
-      tried.set(ticket, "yes");
+      tried.set(ticket, "done");
     } catch (problem) {
       tried.set(ticket, triedAs(problem));
     }
@@ -97,7 +93,7 @@ async function several(
         },
         async (marked) => {
           for (const ticket of marked) await write(ticket);
-          const left = marked.filter((ticket) => tried.get(ticket) !== "yes");
+          const left = marked.filter((ticket) => tried.get(ticket) !== "done");
           if (left.length > 0) throw new LeftOut(left);
         },
         signal,
@@ -112,34 +108,30 @@ async function several(
         asks.map((one) => one.print),
       );
   }
-  const ended = files.map((one) => ({ path: one.path, answer: endedAs(one, tried) }));
-  return { yes: ended.some((one) => one.answer === "yes"), files: ended };
+  return files.map((one) => ({ path: one.path, answer: endedAs(one, tried) }));
 }
 
-function endedAs(one: Among, tried: ReadonlyMap<string, Ended>): Ended {
-  if (one.kind === "settled") return "yes";
+function endedAs(one: Among, tried: ReadonlyMap<string, LinkedAnswer>): LinkedAnswer {
+  if (one.kind === "settled") return "done";
   if (one.kind === "refused") return whyOf(one.why);
   return tried.get(one.ticket) ?? "declined";
 }
 
 export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
-  const asks = (method: string, permission: string, done: string): Methods => ({
+  const asks = (method: string, permission: string): Methods => ({
     [method]: {
       permission,
       patient: true,
       run: (args, signal, waiting) =>
         oneAtATime(plugin.id, async () => {
-          const said = await changed(plugin, allowed, method, args, signal, waiting);
-          const files = said.files?.map((one) => ({
-            ...one,
-            answer: one.answer === "yes" ? done : one.answer,
-          }));
-          return { answer: said.yes ? done : "declined", ...(files && { files }) };
+          const items = await changed(plugin, allowed, method, args, signal, waiting);
+          const done = items.some((one) => one.answer === "done");
+          return { answer: done ? "done" : "declined", items };
         }),
     },
   });
   return {
-    ...asks(PROPOSE_METHOD, "linked.write", "written"),
-    ...asks(RESOLVE_METHOD, "linked.resolve", "done"),
+    ...asks(PROPOSE_METHOD, "linked.write"),
+    ...asks(RESOLVE_METHOD, "linked.resolve"),
   };
 }

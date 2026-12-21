@@ -142,53 +142,53 @@ pub const TOGETHER_AT_MOST: usize = 50;
 const OWN_AT_MOST: usize = 4 * 1024 * 1024;
 const THERE_AT_MOST: usize = 256 * 1024;
 
-pub fn together(
+pub fn changes(
     args: &Value,
     one: fn(&Value) -> Result<Asked, Refused>,
-) -> Result<Option<Vec<Asked>>, Refused> {
-    let Some(said) = args.get("changes") else {
-        return Ok(None);
-    };
-    let alone = args.as_object().is_some_and(|all| all.len() == 1);
-    let all = said.as_array().ok_or(Refused::Invalid)?;
-    if !alone || all.is_empty() || all.len() > TOGETHER_AT_MOST {
+) -> Result<Vec<Asked>, Refused> {
+    only(args, &["changes"])?;
+    let all = args["changes"].as_array().ok_or(Refused::Invalid)?;
+    if all.is_empty() || all.len() > TOGETHER_AT_MOST {
         return Err(Refused::Invalid);
     }
     let all: Vec<Asked> = all.iter().map(one).collect::<Result<_, _>>()?;
     let paths: BTreeSet<&str> = all.iter().map(|one| one.path.as_str()).collect();
     match paths.len() == all.len() {
-        true => Ok(Some(all)),
+        true => Ok(all),
+        false => Err(Refused::Invalid),
+    }
+}
+
+fn only(args: &Value, known: &[&str]) -> Result<(), Refused> {
+    let all = args.as_object().ok_or(Refused::Invalid)?;
+    match all.keys().all(|key| known.contains(&key.as_str())) {
+        true => Ok(()),
         false => Err(Refused::Invalid),
     }
 }
 
 pub fn asked(args: &Value) -> Result<Asked, Refused> {
+    only(args, &["path", "do", "doc"])?;
     let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?.to_owned();
-    let remove = match &args["remove"] {
-        Value::Null | Value::Bool(false) => false,
-        Value::Bool(true) => true,
-        _ => return Err(Refused::Invalid),
-    };
-    let wish = match (text_arg(args, "doc")?, remove) {
-        (Some(doc), false) => Wish::Write {
+    let wish = match (text_arg(args, "do")?, text_arg(args, "doc")?) {
+        (Some("write"), Some(doc)) => Wish::Write {
             doc: doc.to_owned(),
         },
-        (None, true) => Wish::Remove,
+        (Some("delete"), None) => Wish::Remove,
         _ => return Err(Refused::Invalid),
     };
     Ok(Asked { path, wish })
 }
 
-/// The other side of a file that moved: what it says taken in, an earlier copy put back, or the file let go. Writing
-/// Tisty's words over it again is a proposal like any other.
 pub fn resolving(args: &Value) -> Result<Asked, Refused> {
+    only(args, &["path", "keep", "copy"])?;
     let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?.to_owned();
-    let n = &args["n"];
-    let wish = match text_arg(args, "do")? {
-        Some("take") if n.is_null() => Wish::Take,
-        Some("loose") if n.is_null() => Wish::Loose,
-        Some("restore") => Wish::Restore {
-            n: n.as_u64().ok_or(Refused::Invalid)?,
+    let copy = &args["copy"];
+    let wish = match text_arg(args, "keep")? {
+        Some("file") if copy.is_null() => Wish::Take,
+        Some("neither") if copy.is_null() => Wish::Loose,
+        Some("copy") => Wish::Restore {
+            n: copy.as_u64().ok_or(Refused::Invalid)?,
         },
         _ => return Err(Refused::Invalid),
     };

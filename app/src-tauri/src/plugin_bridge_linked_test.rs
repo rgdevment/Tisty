@@ -28,7 +28,7 @@ fn list(home: &Path) -> LinkedList {
 }
 
 fn paths(list: &LinkedList) -> Vec<&str> {
-    list.files.iter().map(|one| one.path.as_str()).collect()
+    list.items.iter().map(|one| one.path.as_str()).collect()
 }
 
 fn read_one(home: &Path, said: &str) -> Result<LinkedText, Refused> {
@@ -71,9 +71,9 @@ fn the_list_finds_approved_files_sorted_with_their_size() {
             "{home}/.claude/skills/b/SKILL.md"
         ]
     );
-    assert_eq!(found.files[0].size, 3);
-    assert_eq!(found.files[1].size, 5);
-    assert!(!found.crowded);
+    assert_eq!(found.items[0].bytes, 3);
+    assert_eq!(found.items[1].bytes, 5);
+    assert!(!found.more);
 }
 
 #[test]
@@ -102,8 +102,8 @@ fn the_list_is_empty_when_the_folder_does_not_exist() {
 
     let found = list(home.path());
 
-    assert!(found.files.is_empty());
-    assert!(!found.crowded);
+    assert!(found.items.is_empty());
+    assert!(!found.more);
 }
 
 #[test]
@@ -116,7 +116,7 @@ fn the_list_is_empty_without_a_home() {
         case: Case::Kept,
     };
 
-    assert!(listed(&approved(), &none, &|| false).files.is_empty());
+    assert!(listed(&approved(), &none, &|| false).items.is_empty());
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn the_list_stops_when_told_to() {
 
     let found = bases(home.path(), |bases| listed(&approved(), bases, &|| true));
 
-    assert!(found.files.is_empty());
+    assert!(found.items.is_empty());
 }
 
 #[test]
@@ -164,11 +164,11 @@ fn the_list_never_starts_from_a_linked_folder() {
         return;
     }
 
-    assert!(list(home.path()).files.is_empty());
+    assert!(list(home.path()).items.is_empty());
 }
 
 #[test]
-fn the_list_stops_at_two_thousand_files_and_says_it_is_crowded() {
+fn the_list_stops_at_two_thousand_files_and_says_there_are_more() {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join(".claude/skills");
     std::fs::create_dir_all(&dir).unwrap();
@@ -178,12 +178,12 @@ fn the_list_stops_at_two_thousand_files_and_says_it_is_crowded() {
 
     let found = list(home.path());
 
-    assert_eq!(found.files.len(), MOST_FILES);
-    assert!(found.crowded);
+    assert_eq!(found.items.len(), MOST_FILES);
+    assert!(found.more);
 }
 
 #[test]
-fn the_list_with_exactly_two_thousand_files_is_not_crowded() {
+fn the_list_with_exactly_two_thousand_files_says_there_are_no_more() {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join(".claude/skills");
     std::fs::create_dir_all(&dir).unwrap();
@@ -193,8 +193,8 @@ fn the_list_with_exactly_two_thousand_files_is_not_crowded() {
 
     let found = list(home.path());
 
-    assert_eq!(found.files.len(), MOST_FILES);
-    assert!(!found.crowded);
+    assert_eq!(found.items.len(), MOST_FILES);
+    assert!(!found.more);
 }
 
 #[test]
@@ -213,7 +213,7 @@ fn the_list_counts_only_the_files_the_patterns_allow() {
     let found = bases(home.path(), |bases| listed(&only_memory, bases, &|| false));
 
     assert_eq!(paths(&found), ["{home}/.claude/projects/p1/memory/m.md"]);
-    assert!(!found.crowded);
+    assert!(!found.more);
 }
 
 #[test]
@@ -239,8 +239,8 @@ fn the_list_lists_a_file_reached_by_two_overlapping_patterns_once() {
         &|| false,
     );
 
-    assert_eq!(found.files.len(), 2);
-    assert!(!found.crowded);
+    assert_eq!(found.items.len(), 2);
+    assert!(!found.more);
 }
 
 #[test]
@@ -278,7 +278,29 @@ fn a_file_is_read_with_the_path_it_is_spelled_by() {
     let text = read_one(home.path(), "{home}/.claude/skills/a.md").unwrap();
 
     assert_eq!(text.path, "{home}/.claude/skills/a.md");
-    assert_eq!(text.text, "hola ñ");
+    assert_eq!(text.body.text, "hola ñ");
+    assert!(!text.body.cut);
+}
+
+#[test]
+fn the_list_and_a_read_are_told_under_the_names_of_the_api() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"123");
+
+    assert_eq!(
+        serde_json::to_value(list(home.path())).unwrap(),
+        serde_json::json!({
+            "items": [{"path": "{home}/.claude/skills/a.md", "bytes": 3}],
+            "more": false
+        })
+    );
+    assert_eq!(
+        serde_json::to_value(read_one(home.path(), "{home}/.claude/skills/a.md").unwrap()).unwrap(),
+        serde_json::json!({
+            "path": "{home}/.claude/skills/a.md",
+            "body": {"text": "123", "cut": false}
+        })
+    );
 }
 
 #[test]
@@ -460,7 +482,7 @@ fn a_moved_app_folder_that_is_itself_a_link_gives_nothing() {
     }
 
     moved(home.path(), &folder, |approved, bases| {
-        assert!(listed(approved, bases, &|| false).files.is_empty());
+        assert!(listed(approved, bases, &|| false).items.is_empty());
         assert_eq!(
             read(approved, "{env:CLAUDE_CONFIG_DIR}/skills/a.md", bases),
             Err(Refused::Denied)

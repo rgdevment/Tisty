@@ -67,7 +67,7 @@ const run = (
 
 const propose = () =>
   proposes(plugin(), () => true)[PROPOSE_METHOD].run(
-    { path: "{home}/.claude/skills/a.md", doc: "doc-1" },
+    { changes: [{ path: "{home}/.claude/skills/a.md", do: "write", doc: "doc-1" }] },
     undefined,
   );
 
@@ -210,18 +210,21 @@ describe("a plugin asks to run a script", () => {
       return method === RUN_METHOD ? looked({ print: `print-${n}` }) : written(n);
     });
     const asks = [run, propose, run];
+    const items = [{ path: "{home}/.claude/skills/a.md", answer: "declined" }];
     expect(asks).toHaveLength(NOES_IN_A_ROW);
     for (const ask of asks) {
       const answered = ask();
       await answer(ask === propose ? "pluginWriteNo" : "pluginRunNo");
-      await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+      await expect(answered).resolves.toStrictEqual(
+        ask === propose ? { answer: "declined", items } : { answer: "declined" },
+      );
     }
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
 
     await expect(run({ ...ARGS, script: "other\n" })).resolves.toStrictEqual({
       answer: "declined",
     });
-    await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
+    await expect(propose()).resolves.toStrictEqual({ answer: "declined", items });
 
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
     expect(screen.queryByRole("dialog")).toBeNull();

@@ -13,7 +13,7 @@ use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
-    Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
+    Kind, LINKED, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
 };
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
@@ -101,7 +101,10 @@ impl Approved {
     // Whether a call let in with `record` still may go on: its plugin open, and what `method` needs granted as it was.
     pub fn stands(&self, record: &Installed, method: Method) -> bool {
         let of = |one: &Installed| {
-            let its = one.granted.iter().filter(|it| it.id == method.permission());
+            let its = one.granted.iter().filter(|it| match method {
+                Method::LinkedAsk | Method::LinkedCheck => LINKED.contains(&it.id.as_str()),
+                _ => it.id == method.permission(),
+            });
             its.cloned().collect::<Vec<_>>()
         };
         // A file approved meanwhile ends nothing; one taken back does.
@@ -362,8 +365,8 @@ pub struct DocCard {
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Body {
-    text: String,
-    cut: bool,
+    pub text: String,
+    pub cut: bool,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -596,8 +599,8 @@ pub enum Planned {
     Distros,
     Fetch(net::Asked),
     LinkedList(Vec<String>),
-    LinkedRead(Vec<String>, String),
-    LinkedStatus(String, Vec<String>, Option<String>),
+    LinkedGet(Vec<String>, String),
+    LinkedCheck(String, Vec<String>, Option<String>),
     LinkedAsk(Box<Installed>, Option<Vec<String>>),
     LinkedPropose(proposed::Asked),
     Process(process::Asked),
@@ -618,7 +621,7 @@ pub fn plan(
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
 fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
     let let_in = match method {
-        Method::LinkedAsk => holds_linked(record),
+        Method::LinkedAsk | Method::LinkedCheck => holds_linked(record),
         _ => holds(record, method.permission()),
     };
     match let_in {
@@ -646,9 +649,10 @@ fn linked_change(
     args: &Value,
     one: fn(&Value) -> Result<proposed::Asked, Refused>,
 ) -> Result<Planned, Refused> {
-    match proposed::together(args, one)? {
-        Some(all) => Ok(Planned::LinkedTogether(all)),
-        None => one(args).map(Planned::LinkedPropose),
+    let mut all = proposed::changes(args, one)?;
+    match all.len() {
+        1 => Ok(Planned::LinkedPropose(all.remove(0))),
+        _ => Ok(Planned::LinkedTogether(all)),
     }
 }
 
@@ -757,13 +761,13 @@ fn planned(
             Ok(Planned::Card(sight, id))
         }
         Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
-        Method::LinkedRead => {
+        Method::LinkedGet => {
             let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
-            Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
+            Ok(Planned::LinkedGet(record.linked.clone(), path.to_owned()))
         }
-        Method::LinkedStatus => {
+        Method::LinkedCheck => {
             let path = text_arg(args, "path")?.map(str::to_owned);
-            Ok(Planned::LinkedStatus(
+            Ok(Planned::LinkedCheck(
                 record.id.clone(),
                 record.linked.clone(),
                 path,
@@ -880,7 +884,7 @@ fn finished(
         Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
             linked::listed(&approved, bases, stopped)
         })),
-        Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
+        Planned::LinkedGet(approved, path) => json(&linked::with_bases_here(|bases| {
             linked::read(&approved, &path, bases)
         })?),
         // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
@@ -905,7 +909,7 @@ fn finished(
             let files = proposed::look_together(words, all, stopped)?;
             json(&serde_json::json!({ "kind": "together", "files": files }))
         }
-        Planned::LinkedStatus(id, approved, path) => {
+        Planned::LinkedCheck(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);
             let here = tisty_core::machine::here().unwrap_or_default();
@@ -916,9 +920,10 @@ fn finished(
                 said: path.as_deref(),
                 want: &want,
             };
-            json(&linked::with_bases_here(|bases| {
+            let items = linked::with_bases_here(|bases| {
                 led::status(&folder, &book, &asked, bases, stopped)
-            })?)
+            })?;
+            json(&serde_json::json!({ "items": items, "next": null }))
         }
     }
 }

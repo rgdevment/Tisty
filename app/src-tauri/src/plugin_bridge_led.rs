@@ -44,7 +44,7 @@ pub struct Backup {
     pub n: u64,
     pub bytes: u64,
     pub pinned: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "savedAt")]
     pub when: Option<String>,
 }
 

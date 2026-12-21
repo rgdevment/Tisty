@@ -23,8 +23,8 @@ pub enum Method {
     TasksSteps,
     TasksNote,
     LinkedList,
-    LinkedRead,
-    LinkedStatus,
+    LinkedGet,
+    LinkedCheck,
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
@@ -55,8 +55,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.steps", Method::TasksSteps),
     ("tasks.note", Method::TasksNote),
     ("linked.list", Method::LinkedList),
-    ("linked.read", Method::LinkedRead),
-    ("linked.status", Method::LinkedStatus),
+    ("linked.get", Method::LinkedGet),
+    ("linked.check", Method::LinkedCheck),
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
@@ -141,9 +141,9 @@ impl Method {
             Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
                 "tasks.write"
             }
-            Self::LinkedList | Self::LinkedRead => "linked.read",
+            Self::LinkedList | Self::LinkedGet => "linked.read",
             // The least of them: any linked permission opens it, as `holds_linked` judges.
-            Self::LinkedStatus | Self::LinkedAsk => "linked.status",
+            Self::LinkedCheck | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",

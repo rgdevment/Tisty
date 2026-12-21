@@ -175,11 +175,11 @@ impl Room {
 }
 
 pub(super) fn writes(doc: &Doc, path: &str) -> Value {
-    json!({"path": path, "doc": doc.id})
+    json!({"path": path, "do": "write", "doc": doc.id})
 }
 
 pub(super) fn removes(path: &str) -> Value {
-    json!({"path": path, "remove": true})
+    json!({"path": path, "do": "delete"})
 }
 
 pub(super) fn ticket(looked: Result<Looked, Refused>) -> String {
@@ -203,10 +203,9 @@ pub(super) fn asking(looked: Result<Looked, Refused>) -> (Vec<Line>, &'static st
 }
 
 #[test]
-fn a_proposal_names_a_path_and_either_a_document_or_remove() {
-    let doc = json!({"path": A, "doc": "d1"});
-    let gone = json!({"path": A, "remove": true});
-    let no_remove = json!({"path": A, "doc": "d1", "remove": false});
+fn a_proposal_names_a_path_and_says_to_write_a_document_or_to_delete() {
+    let doc = json!({"path": A, "do": "write", "doc": "d1"});
+    let gone = json!({"path": A, "do": "delete"});
 
     assert_eq!(
         asked(&doc),
@@ -215,23 +214,32 @@ fn a_proposal_names_a_path_and_either_a_document_or_remove() {
             wish: Wish::Write { doc: "d1".into() }
         })
     );
-    assert_eq!(asked(&no_remove), asked(&doc));
     assert_eq!(asked(&gone).unwrap().wish, Wish::Remove);
 }
 
 #[test]
-fn a_proposal_with_neither_both_or_the_wrong_types_is_invalid() {
+fn a_proposal_with_a_missing_an_extra_or_a_mistyped_field_is_invalid() {
     for args in [
         json!({}),
-        json!({"doc": "d1"}),
+        json!(null),
+        json!("a.md"),
+        json!({"do": "write", "doc": "d1"}),
+        json!({"do": "delete"}),
         json!({"path": A}),
-        json!({"path": A, "remove": false}),
-        json!({"path": A, "doc": "d1", "remove": true}),
-        json!({"path": 3, "doc": "d1"}),
-        json!({"path": A, "doc": 3}),
-        json!({"path": A, "doc": ["d1"]}),
-        json!({"path": A, "remove": "yes"}),
-        json!({"path": A, "remove": 1}),
+        json!({"path": A, "doc": "d1"}),
+        json!({"path": A, "do": "write"}),
+        json!({"path": A, "do": "write", "doc": null}),
+        json!({"path": A, "do": "delete", "doc": "d1"}),
+        json!({"path": A, "do": "remove"}),
+        json!({"path": A, "do": 3}),
+        json!({"path": 3, "do": "write", "doc": "d1"}),
+        json!({"path": A, "do": "write", "doc": 3}),
+        json!({"path": A, "do": "write", "doc": ["d1"]}),
+        json!({"path": A, "remove": true}),
+        json!({"path": A, "do": "delete", "remove": true}),
+        json!({"path": A, "do": "delete", "copy": 1}),
+        json!({"path": A, "do": "write", "doc": "d1", "keep": "file"}),
+        json!({"path": A, "do": "write", "doc": "d1", "extra": null}),
     ] {
         assert_eq!(asked(&args), Err(Refused::Invalid), "{args}");
     }
@@ -338,10 +346,10 @@ fn a_document_that_does_not_exist_is_denied() {
     let room = room();
     let who = plugin("p-no-such-doc");
 
-    let args = json!({"path": A, "doc": Ulid::generate().to_string()});
+    let args = json!({"path": A, "do": "write", "doc": Ulid::generate().to_string()});
 
     assert_eq!(room.look(&who, &args), Err(Refused::Denied));
-    let args = json!({"path": A, "doc": "not-a-doc"});
+    let args = json!({"path": A, "do": "write", "doc": "not-a-doc"});
     assert_eq!(room.look(&who, &args), Err(Refused::Invalid));
 }
 

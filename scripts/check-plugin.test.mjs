@@ -90,9 +90,9 @@ const METHODS = {
   "tasks.list": ["tasks.read"],
   "docs.list": ["docs.read"],
   "links.network": ["links.read"],
-  "linked.status": ["linked.status", "linked.read", "linked.write", "linked.resolve"],
+  "linked.check": ["linked.status", "linked.read", "linked.write", "linked.resolve"],
   "linked.ask": ["linked.status", "linked.read", "linked.write", "linked.resolve"],
-  "linked.read": ["linked.read"],
+  "linked.get": ["linked.read"],
   "settings.get": ["settings.own"],
   "ui.open": ["ui.open"],
   "ui.leave": ["ui.views"],
@@ -141,7 +141,7 @@ test("a permission that nothing calls is spare", () => {
 });
 
 test("linked.ask is opened by linked.read alone", () => {
-  assert.deepEqual(unmatched(told(["linked.read"]), calling("linked.ask", "linked.read")), []);
+  assert.deepEqual(unmatched(told(["linked.read"]), calling("linked.ask", "linked.get")), []);
   assert.deepEqual(unmatched(told(["linked.status"]), calling("linked.ask")), []);
 });
 

@@ -1,12 +1,19 @@
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+vi.mock("../api/plugins", () => ({
+  pluginCall: vi.fn().mockResolvedValue({}),
+  pluginCancel: vi.fn(async () => undefined),
+  callToken: () => "token",
+}));
 
 const mounts: {
   into: HTMLElement;
   plugin: { id: string; entry?: string };
-  wiring: { methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }> };
+  wiring: {
+    methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
+    grants: Grants;
+  };
   look: unknown;
   frame: HTMLIFrameElement;
   stop: ReturnType<typeof vi.fn>;
@@ -37,7 +44,7 @@ import {
   pluginBlocks,
   pluginBlocksAgain,
 } from "../plugins/blocks";
-import { BridgeRefusal } from "../plugins/bridge";
+import { BridgeRefusal, type Grants, type Methods, openBridge } from "../plugins/bridge";
 import { setOpener } from "../plugins/opening";
 
 const plugin = (id: string, granted: string[], language = "chart"): OpenPlugin => ({
@@ -134,6 +141,30 @@ describe("pluginBlocks", () => {
     expect(m.permission).toBe("ui.blocks");
     expect(await m.run(undefined)).toEqual({ language: "chart", source: "a < b" });
   });
+
+  it.each(["linked.status", "linked.read", "linked.write", "linked.resolve"])(
+    "lets a block's page call linked.check with %s alone",
+    async (permission) => {
+      const { pluginCall } = await import("../api/plugins");
+      vi.mocked(pluginCall).mockClear();
+      pluginBlocks(pageDoc(FENCE("chart")), [plugin("charts", ["ui.blocks", permission])]);
+      const channel = new MessageChannel();
+      openBridge(channel.port1, {
+        methods: mounts[0].wiring.methods as Methods,
+        grants: mounts[0].wiring.grants,
+        onStopped: () => undefined,
+      });
+      const reply = new Promise((done) => {
+        channel.port2.onmessage = (event) => done(event.data);
+      });
+      channel.port2.postMessage({ kind: "call", id: 1, method: "linked.check" });
+
+      await expect(reply).resolves.toMatchObject({ ok: true });
+      expect(pluginCall).toHaveBeenCalledExactlyOnceWith("charts", "linked.check", null, "token");
+      channel.port1.close();
+      channel.port2.close();
+    },
+  );
 
   // Decided: a block gets the text of its own fence, written for its plugin, with no docs.read and nothing else of the document.
   it("block.read gives its own fence's text alone, without docs.read, and nothing of the rest of the document", async () => {
