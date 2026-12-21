@@ -2050,15 +2050,10 @@ fn linked_read_without_a_path_is_invalid() {
 fn linked_list_with_nothing_approved_brings_no_files() {
     let state = State::default();
     let record = linked_holder(Provenance::Reviewed, &[]);
+    let tmp = room();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     assert_eq!(
-        ask(
-            &state,
-            Path::new("."),
-            &record,
-            Method::LinkedList,
-            json!({})
-        )
-        .unwrap(),
+        answer_in(&state, &paths, &record, Method::LinkedList, &json!({})).unwrap(),
         json!({"files": [], "crowded": false})
     );
 }

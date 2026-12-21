@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::bridge::{METHODS, PLUGIN_METHODS};
+use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
 
 const UNDECLARED: &[&str] = &[
     "agents.meters",
@@ -40,6 +40,7 @@ const UNDECLARED: &[&str] = &[
     "links.network",
     "look",
     "network.fetch",
+    "permissions.check",
     "ping",
     "platform.wsl.list",
     "processes.run",
@@ -168,6 +169,7 @@ fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
         .map(|(name, _)| *name)
         .chain(WINDOW_METHODS.iter().map(|(name, _)| *name))
         .chain(PLUGIN_METHODS.iter().map(|(name, _)| *name))
+        .chain(FREE.iter().copied())
         .collect();
     let missing: BTreeSet<&str> = served.difference(&declared).copied().collect();
     let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
@@ -194,7 +196,8 @@ fn every_declared_method_is_known_to_the_bridge() {
     for name in names {
         let known = Method::named(name).is_some()
             || WINDOW_METHODS.iter().any(|(one, _)| *one == name)
-            || PLUGIN_METHODS.iter().any(|(one, _)| *one == name);
+            || PLUGIN_METHODS.iter().any(|(one, _)| *one == name)
+            || FREE.contains(&name);
         assert!(known, "{name}");
     }
 }
@@ -369,6 +372,20 @@ fn the_standard_refusals_keep_their_json_rpc_numbers() {
     assert_eq!(Refused::Unknown.number(), -32601);
     assert_eq!(Refused::Invalid.number(), -32602);
     assert_eq!(Refused::Failed.number(), -32603);
+}
+
+#[test]
+fn a_permission_the_person_did_not_give_is_told_as_denied() {
+    let lacks = Lacks {
+        by: By::Person,
+        permission: "tasks.read",
+        ask: Ask::Settings,
+    };
+    let why = Refused::Lacks(lacks);
+    assert_eq!(
+        (why.word(), why.number()),
+        ("denied", Refused::Denied.number())
+    );
 }
 
 #[test]

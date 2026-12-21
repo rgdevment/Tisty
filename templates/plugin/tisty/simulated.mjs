@@ -33,6 +33,7 @@ export const ANSWERS = {
   "tasks.update": TASK,
   "tasks.steps": TASK,
   "tasks.note": TASK,
+  "permissions.check": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },
@@ -184,7 +185,11 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   if (!Object.hasOwn(told.methods, method)) return no("unknown");
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
-  if (!told.methods[method].some((one) => granted.has(one))) return no("denied");
+  const opens = told.methods[method];
+  if (opens.length > 0 && !opens.some((one) => granted.has(one))) {
+    const ask = told.permissions.some((one) => one.id === opens[0]) ? "settings" : "never";
+    return { ...no("denied"), data: { lacks: { by: "person", permission: opens[0], ask } } };
+  }
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
@@ -197,7 +202,8 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   }
 };
 
-export const wired = ({ ok, value, error }) => (ok ? { result: value } : { error: { code: RULES.refusals[error], message: error } });
+export const wired = ({ ok, value, error, data }) =>
+  ok ? { result: value } : { error: { code: RULES.refusals[error], message: error, ...(data && { data }) } };
 
 const within = (ms, doing) => {
   let late;

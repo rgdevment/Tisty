@@ -1,4 +1,5 @@
 use super::*;
+use crate::plugin_bridge::lacks::testing::Shut;
 use serde_json::json;
 use tisty_core::event::DocAdd;
 use tisty_core::{Op, Paths};
@@ -443,6 +444,23 @@ fn the_same_bytes_not_in_the_book_are_asked_for_and_only_noted() {
     assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\nhello\n");
     assert!(files::kept(&room.folder(&who), &at).is_empty());
     assert_eq!(room.look(&who, &writes(&doc, A)), Ok(Looked::Settled));
+}
+
+#[test]
+fn a_folder_the_system_keeps_from_tisty_is_told_and_a_file_it_keeps_is_not() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let who = plugin("p-barred");
+    let alone = room.put("a.md", b"x");
+    let inside = room.put("shut/b.md", b"x");
+    let _shut = [Shut::at(&alone), Shut::at(inside.parent().unwrap())];
+
+    assert_eq!(
+        room.look(&who, &writes(&doc, "{home}/.claude/skills/a.md")),
+        Err(Refused::Unfit)
+    );
+    let barred = room.look(&who, &writes(&doc, "{home}/.claude/skills/shut/b.md"));
+    assert!(matches!(barred, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
 }
 
 #[test]

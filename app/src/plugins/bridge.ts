@@ -1,4 +1,4 @@
-import type { Refusal, RefusalData } from "tisty-api";
+import type { Lacks, Refusal, RefusalData } from "tisty-api";
 import { NUMBERS } from "./api";
 
 export const BRIDGE_VERSION = 1;
@@ -46,6 +46,7 @@ export type Waiting = <T>(asked: Promise<T>) => Promise<T>;
 
 export interface Method {
   permission: string;
+  free?: true;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
@@ -59,6 +60,7 @@ export type Methods = Readonly<Record<string, Method>>;
 export interface Wiring {
   methods: Methods;
   grants: Grants;
+  off?: readonly string[];
   timeoutMs?: number;
   mostPending?: number;
   mostPerSecond?: number;
@@ -137,12 +139,17 @@ function theirsOf(error: unknown): Theirs | undefined {
 const usable = (id: unknown): id is number =>
   typeof id === "number" && Number.isSafeInteger(id) && id >= 0;
 
-function allowed(method: Method, grant: Grant | undefined, args: unknown) {
-  if (!grant) return false;
+function allowed(method: Method, grant: Grant, args: unknown) {
   if (!grant.within) return true;
   const reached = method.reach?.(args);
   return reached !== undefined && grant.within.includes(reached);
 }
+
+export const ungranted = (permission: string, off: readonly string[] = []): Lacks => ({
+  by: "person",
+  permission,
+  ask: off.includes(permission) ? "settings" : "never",
+});
 
 function cutOff<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -230,7 +237,11 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
         : undefined;
     if (!method) return no("unknown");
     if (!isRecord(params)) return no("invalid");
-    if (!allowed(method, wiring.grants.get(method.permission), params)) return no("denied");
+    if (!method.free) {
+      const grant = wiring.grants.get(method.permission);
+      if (!grant) return no("denied", { lacks: ungranted(method.permission, wiring.off) });
+      if (!allowed(method, grant, params)) return no("denied");
+    }
     running += 1;
     const halt = new AbortController();
     halting.add(halt);

@@ -98,6 +98,8 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.write", "blocks.write"),
 ];
 
+pub const FREE: &[&str] = &["permissions.check"];
+
 pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("ping", None),
     ("look", None),

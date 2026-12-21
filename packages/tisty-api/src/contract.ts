@@ -1,4 +1,13 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/** Whether it can still be given. */
+export type Ask =
+  /** Tisty can still ask for it. */
+  | "now"
+  /** It was said no to, and changes only in Tisty's settings or in the system's own. */
+  | "settings"
+  /** Nothing the person is asked would give it. */
+  | "never";
+
 /** What became of a task, by how it stood and how it stands. */
 export type Became =
   /** A task the plugin may read is there now. */
@@ -19,6 +28,15 @@ export interface Body {
   /** The words, up to 200,000 characters. */
   readonly text: string;
 }
+
+/** Whose yes is missing. */
+export type By =
+  /** The person did not give the plugin this permission. */
+  | "person"
+  /** The system does not let Tisty through. */
+  | "system"
+  /** This system has no such thing. */
+  | "nowhere";
 
 /** A document with its words. */
 export interface DocRead {
@@ -84,6 +102,25 @@ export interface EventsChangedArgs {
 export interface InvalidData {
   /** The argument that is missing, unknown, or not what the method takes. */
   readonly field: string;
+}
+
+/** What a refused call lacks. Tisty asks for it, never the plugin. */
+export interface Lacks {
+  /** Whether it can still be given. */
+  readonly ask: Ask;
+  /** Whose yes is missing. */
+  readonly by: By;
+  /**
+   * The permission as the manifest names it or, by the system, folders: the files outside Tisty it
+   * keeps to the person.
+   */
+  readonly permission: string;
+}
+
+/** What comes with a call refused for something it lacks. */
+export interface LacksData {
+  /** What it lacks. */
+  readonly lacks: Lacks;
 }
 
 /** Why a call was refused. None of them counts against the plugin. */
@@ -192,6 +229,9 @@ export type UiOpenArgs =
     };
 
 export interface RefusalData {
+  readonly absent: LacksData;
+  readonly barred: LacksData;
+  readonly denied: LacksData;
   readonly invalid: InvalidData;
 }
 

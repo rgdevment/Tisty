@@ -83,6 +83,26 @@
       }
     },
     "schemas": {
+      "Ask": {
+        "description": "Whether it can still be given.",
+        "oneOf": [
+          {
+            "const": "now",
+            "description": "Tisty can still ask for it.",
+            "type": "string"
+          },
+          {
+            "const": "settings",
+            "description": "It was said no to, and changes only in Tisty's settings or in the system's own.",
+            "type": "string"
+          },
+          {
+            "const": "never",
+            "description": "Nothing the person is asked would give it.",
+            "type": "string"
+          }
+        ]
+      },
       "Became": {
         "description": "What became of a task, by how it stood and how it stands.",
         "oneOf": [
@@ -131,6 +151,26 @@
           "cut"
         ],
         "type": "object"
+      },
+      "By": {
+        "description": "Whose yes is missing.",
+        "oneOf": [
+          {
+            "const": "person",
+            "description": "The person did not give the plugin this permission.",
+            "type": "string"
+          },
+          {
+            "const": "system",
+            "description": "The system does not let Tisty through.",
+            "type": "string"
+          },
+          {
+            "const": "nowhere",
+            "description": "This system has no such thing.",
+            "type": "string"
+          }
+        ]
       },
       "DocRead": {
         "description": "A document with its words.",
@@ -311,6 +351,54 @@
         },
         "required": [
           "field"
+        ],
+        "type": "object"
+      },
+      "Lacks": {
+        "description": "What a refused call lacks. Tisty asks for it, never the plugin.",
+        "properties": {
+          "ask": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Ask"
+              }
+            ],
+            "description": "Whether it can still be given."
+          },
+          "by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/By"
+              }
+            ],
+            "description": "Whose yes is missing."
+          },
+          "permission": {
+            "description": "The permission as the manifest names it or, by the system, folders: the files outside Tisty it keeps to the person.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "permission",
+          "ask"
+        ],
+        "type": "object"
+      },
+      "LacksData": {
+        "description": "What comes with a call refused for something it lacks.",
+        "properties": {
+          "lacks": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Lacks"
+              }
+            ],
+            "description": "What it lacks."
+          }
+        },
+        "required": [
+          "lacks"
         ],
         "type": "object"
       },
@@ -1046,6 +1134,15 @@
   ],
   "openrpc": "1.3.2",
   "x-tisty-error-data": {
+    "absent": {
+      "$ref": "#/components/schemas/LacksData"
+    },
+    "barred": {
+      "$ref": "#/components/schemas/LacksData"
+    },
+    "denied": {
+      "$ref": "#/components/schemas/LacksData"
+    },
     "invalid": {
       "$ref": "#/components/schemas/InvalidData"
     }

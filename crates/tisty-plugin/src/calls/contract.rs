@@ -4,11 +4,12 @@ use serde_json::{Map, Value, json};
 
 use super::docs::DocsRead;
 use super::events::EventsChanged;
+use super::fault::InvalidData;
 use super::tasks::TasksCreate;
 use super::ui::UiOpen;
-use super::{Call, LONGEST_WAIT_MS, MOST_RUNNING_EACH, Refused, read};
+use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
-use crate::bridge::{Method, PLUGIN_METHODS, WINDOW_METHODS};
+use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
 use crate::permission::{Narrowing, Rule, rule_of};
 
 const OPENRPC: &str = "1.3.2";
@@ -60,9 +61,15 @@ const ANY_CALL: &[Refused] = &[
 ];
 
 type Schema = fn(&mut SchemaGenerator) -> schemars::Schema;
-const DATA: &[(Refused, Schema)] = &[(Refused::Invalid, |made| {
-    made.subschema_for::<super::fault::InvalidData>()
-})];
+const DATA: &[(Refused, Schema)] = &[
+    (
+        Refused::Invalid,
+        SchemaGenerator::subschema_for::<InvalidData>,
+    ),
+    (Refused::Denied, SchemaGenerator::subschema_for::<LacksData>),
+    (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
+    (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
+];
 
 fn permission(name: &str) -> Result<Option<&'static Rule>, String> {
     let id = match Method::named(name) {
@@ -71,6 +78,7 @@ fn permission(name: &str) -> Result<Option<&'static Rule>, String> {
             .iter()
             .map(|(one, permission)| (*one, Some(*permission)))
             .chain(PLUGIN_METHODS.iter().copied())
+            .chain(FREE.iter().map(|one| (*one, None)))
             .find(|(one, _)| *one == name)
             .map(|(_, permission)| permission)
             .ok_or_else(|| format!("{name} is not a method of Tisty"))?,

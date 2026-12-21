@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::*;
+use crate::plugin_bridge::lacks::testing::{letting, missing, open};
 use serde_json::json;
 use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
@@ -36,6 +37,7 @@ fn told(
             env: &env,
             case: Case::Kept,
         },
+        &open(),
     )
 }
 
@@ -278,4 +280,28 @@ fn an_approved_name_with_no_place_here_has_no_place_and_keeps_its_inside() {
 
     assert_eq!(got[1].at, None);
     assert_eq!(got[1].inside, said(&["{wsl}/.codex/skills/**"]));
+}
+
+#[test]
+fn an_approved_name_the_system_was_never_asked_for_is_asked_again() {
+    let room = tempfile::tempdir().unwrap();
+    let env = |_: &str| None;
+    let bases = Bases {
+        home: Some(room.path()),
+        wsl: &[],
+        env: &env,
+        case: Case::Kept,
+    };
+    let notes = vec!["{home}/Documents/notes/**".to_owned()];
+    let approved =
+        |doors: &Doors| targets(&notes, &notes, None, &bases, doors).unwrap()[0].approved;
+
+    assert!(!approved(&letting(room.path())));
+    assert!(
+        approved(&missing(room.path())),
+        "with its folder away there is nothing to ask"
+    );
+
+    letting(room.path()).knock(Some(room.path()), [room.path().join("Documents/notes")]);
+    assert!(approved(&letting(room.path())));
 }

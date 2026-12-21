@@ -72,6 +72,15 @@ export interface AgentsMethods {
 }
 
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/** Whether it can still be given. */
+export type Ask =
+  /** Tisty can still ask for it. */
+  | "now"
+  /** It was said no to, and changes only in Tisty's settings or in the system's own. */
+  | "settings"
+  /** Nothing the person is asked would give it. */
+  | "never";
+
 /** What became of a task, by how it stood and how it stands. */
 export type Became =
   /** A task the plugin may read is there now. */
@@ -92,6 +101,15 @@ export interface Body {
   /** The words, up to 200,000 characters. */
   readonly text: string;
 }
+
+/** Whose yes is missing. */
+export type By =
+  /** The person did not give the plugin this permission. */
+  | "person"
+  /** The system does not let Tisty through. */
+  | "system"
+  /** This system has no such thing. */
+  | "nowhere";
 
 /** A document with its words. */
 export interface DocRead {
@@ -157,6 +175,25 @@ export interface EventsChangedArgs {
 export interface InvalidData {
   /** The argument that is missing, unknown, or not what the method takes. */
   readonly field: string;
+}
+
+/** What a refused call lacks. Tisty asks for it, never the plugin. */
+export interface Lacks {
+  /** Whether it can still be given. */
+  readonly ask: Ask;
+  /** Whose yes is missing. */
+  readonly by: By;
+  /**
+   * The permission as the manifest names it or, by the system, folders: the files outside Tisty it
+   * keeps to the person.
+   */
+  readonly permission: string;
+}
+
+/** What comes with a call refused for something it lacks. */
+export interface LacksData {
+  /** What it lacks. */
+  readonly lacks: Lacks;
 }
 
 /** Why a call was refused. None of them counts against the plugin. */
@@ -265,6 +302,9 @@ export type UiOpenArgs =
     };
 
 export interface RefusalData {
+  readonly absent: LacksData;
+  readonly barred: LacksData;
+  readonly denied: LacksData;
   readonly invalid: InvalidData;
 }
 
@@ -411,6 +451,8 @@ export interface OpenPlugin {
   readonly name: string;
   readonly contributes: Contributes;
   readonly granted: readonly string[];
+  // What it asks for that the person left off and can turn on in Settings.
+  readonly off?: readonly string[];
   // By language; the window falls back to "en", then to `name` and the manifest's titles.
   readonly locales?: Readonly<Record<string, PluginLocale>>;
   // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
@@ -523,6 +565,9 @@ export interface LinkedFile {
 export interface LinkedList {
   readonly files: LinkedFile[];
   readonly crowded: boolean;
+  // The approved names the system keeps from Tisty, whole or in part: what they hold is missing from `files`. With
+  // nothing left to list, the call is refused as "barred" instead.
+  readonly barred?: readonly string[];
 }
 
 export interface LinkedText {
@@ -531,7 +576,7 @@ export interface LinkedText {
 }
 
 // Where a file stands against what Tisty last wrote there for the plugin. A file it never wrote is
-// "unwritten", whether or not there is one on disk.
+// "unwritten", whether or not there is one on disk. One the system keeps from Tisty is "unreadable" with "barred" for why.
 export type LinkedSaid =
   | { state: "unwritten" }
   | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
@@ -1275,6 +1320,16 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+export interface PermissionMethods {
+  // `lacks` is what a call of that method would lack, null when nothing, so an option can be left out or explained before it is
+  // offered. It needs no permission and brings up no question. `path` is a file as the "linked." methods name it; without
+  // one, it is null while any approved place is within reach. "unknown" for a method Tisty does not have.
+  "permissions.check": {
+    args: { method: string; path?: string };
+    value: { lacks: Lacks | null };
+  };
+}
+
 // What a plugin may know of the system Tisty runs on: only what it asked for, and never by starting anything.
 export interface WslDistro {
   readonly id: string;
@@ -1283,6 +1338,7 @@ export interface WslDistro {
 }
 
 export interface PlatformMethods {
+  // Refused as "absent" where there is no WSL to speak of, never told as an empty list.
   "platform.wsl.list": { args: Record<string, never>; value: WslDistro[] };
 }
 
