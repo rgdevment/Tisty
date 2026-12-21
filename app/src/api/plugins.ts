@@ -56,6 +56,8 @@ export const pluginLinkedApproved = (id: string): Promise<readonly LinkedApprova
 export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void> =>
   invoke("plugin_linked_withdraw", { id, pattern });
 
+export const pluginsInForce = (): Promise<OpenPlugin[]> => invoke("plugins_in_force");
+
 // The yes to the script that ticket showed, which runs now; `call` names the run, so the window can stop it.
 export const pluginProcessYes = (
   id: string,
