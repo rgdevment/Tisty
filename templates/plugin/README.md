@@ -65,6 +65,7 @@ not the app: what only Tisty can show, look at in Tisty.
 const mine = await tisty(t, { without: ["tasks.write"], answers: { "tasks.list": TASKS } });
 const view = await mine.open("view.html"); // a frame of Playwright's
 await mine.command("add-review"); // whether the plugin did it
+await mine.ask(view, "event", { kind: "tasks" }); // any other call Tisty makes to a page
 mine.calls; // what it asked Tisty, and what was refused
 ```
 

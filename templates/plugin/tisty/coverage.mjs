@@ -74,8 +74,9 @@ export function covered(folder, built, maps, scripts, node) {
     const starts = startsOf(code);
     const runs = (inBrowser.get(path) ?? []).map((one) => ran(code.length, one));
     const names = map.sources.map((one) => {
-      const at = relative(folder, resolve(built, dirname(path), map.sourceRoot ?? "", one)).replaceAll("\\", "/");
-      return at.startsWith("src/") && !at.includes("node_modules/") ? at : null;
+      // What a build makes up under src/ is no code of the plugin's, and one asked for with a ?query is the file itself.
+      const at = relative(folder, resolve(built, dirname(path), map.sourceRoot ?? "", one.replace(/\?.*$/s, ""))).replaceAll("\\", "/");
+      return at.startsWith("src/") && !at.includes("node_modules/") && existsSync(join(folder, at)) ? at : null;
     });
     for (const { builtLine, builtColumn, source, line, column } of tied(map.mappings)) {
       const name = names[source];

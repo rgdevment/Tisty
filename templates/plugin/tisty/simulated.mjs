@@ -74,7 +74,7 @@ function held({ address, look }) {
   const [answers, asked] = [new Map(), []];
   let [hungry, loads] = [null, 0];
   port1.onmessage = ({ data }) => {
-    if (data?.kind === "reply") return answers.get(data.id)?.(data.ok === true);
+    if (data?.kind === "reply") return answers.get(data.id)?.({ ok: data.ok === true, value: data.value });
     if (data?.kind !== "call") return;
     const call = { id: data.id, method: String(data.method), args: data.args };
     if (!hungry) return asked.push(call);
@@ -178,17 +178,26 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     }
   };
 
-  const hearing = async (page, entry) => {
-    for (;;) {
-      const { id, method, args } = await page.evaluate(() => window.tisty.next());
-      const asked = typeof args === "string" ? JSON.parse(args) : null;
-      const said = await answered(entry, method, asked);
-      calls.push({ method, args: asked, refused: said.ok ? null : said.error });
-      await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, said]);
+  const taken = async (page, entry, { id, method, args }) => {
+    const call = { method, args: null, refused: null };
+    calls.push(call);
+    let said;
+    try {
+      call.args = typeof args === "string" ? JSON.parse(args) : null;
+      said = await answered(entry, method, call.args);
+    } catch {
+      said = { ok: false, error: "invalid" };
     }
+    if (!said.ok) call.refused = said.error;
+    await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, said]);
   };
 
-  /** Opens a page of the package. `said` holds each error it wrote, and `ask` calls it and tells whether it did it. */
+  // Each call is answered on its own, as Tisty does: one that takes long holds back no other.
+  const hearing = async (page, entry) => {
+    for (;;) taken(page, entry, await page.evaluate(() => window.tisty.next())).catch(() => {});
+  };
+
+  /** Opens a page of the package. `said` holds each error it wrote, and `ask` calls it and gives its reply, or nothing if there is none. */
   const open = async (entry) => {
     const page = await browser.newPage();
     pages.push(page);
@@ -212,16 +221,20 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     };
   };
 
-  const close = async () => {
-    if (measured) {
-      for (const page of pages) {
-        for (const { url, functions } of await page.coverage.stopJSCoverage()) {
-          if (url.startsWith(server.own)) scripts.push({ path: decodeURI(url.slice(server.own.length)), functions });
-        }
-      }
+  const measure = async (page) => {
+    if (!measured || page.isClosed()) return;
+    for (const { url, functions } of await page.coverage.stopJSCoverage()) {
+      if (url.startsWith(server.own)) scripts.push({ path: decodeURI(url.slice(server.own.length)), functions });
     }
-    await browser.close();
-    server.close();
+  };
+
+  const close = async () => {
+    try {
+      for (const page of pages) await measure(page);
+    } finally {
+      await browser.close();
+      server.close();
+    }
     if (broken.length > 0) throw broken[0];
   };
   return { open, close, calls, scripts };
@@ -263,16 +276,28 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
     opened.push(entry);
     return one;
   };
+  const views = new Map();
   let behind;
+  const reply = async (one, method, args) => {
+    const said = await one.ask(method, args);
+    if (!said) throw new Error(`the plugin did not answer ${method} in ${ANSWER_MS / 1000} s`);
+    return { ok: said.ok, value: said.ok && typeof said.value === "string" ? JSON.parse(said.value) : null };
+  };
   return {
     /** Each call the plugin made, in order: its method, its arguments, and why it was refused or null. */
     calls: mine.calls,
     /** Opens one of its pages and gives its frame, which Playwright reads and clicks. */
-    open: async (entry) => (await open(entry)).frame,
+    open: async (entry) => {
+      const one = await open(entry);
+      views.set(one.frame, one);
+      return one.frame;
+    },
+    /** Calls a page it opened as Tisty does, with `event`, `block.picture` or any other, and gives whether it did it and its value. */
+    ask: (view, method, args = null) => reply(views.get(view), method, args),
     /** Runs one of its commands, and tells whether the plugin did it. */
     command: async (command) => {
       behind ??= open("index.html");
-      return (await (await behind).ask("command", { command })) === true;
+      return (await reply(await behind, "command", { command })).ok;
     },
   };
 }

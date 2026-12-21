@@ -432,7 +432,7 @@ const ASKS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: data.method === "ping", value: "null" });
+    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: data.method === "block.picture", value: data.args });
     else document.body.append(\`\${data.ok ? data.value : data.error} \`);
   };
   for (const [at, method] of ["tasks.list", "tasks.create", "docs.read", "tasks.burn"].entries()) {
@@ -447,13 +447,39 @@ test("a permission taken away denies its calls, and each other refusal says its 
   const mine = await simulated({ built, told: { ...told, permissions, methods }, without: ["tasks.write"], answers: { "tasks.list": () => [1] } });
   const { frame, ask } = await mine.open("view.html");
   await frame.getByText("[1] denied missing unknown").waitFor({ timeout: 5000 });
-  assert.equal(await ask("ping", null), true);
-  assert.equal(await ask("command", {}), false);
+  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: '{"width":9}' });
+  assert.equal((await ask("command", {})).ok, false);
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),
     [["tasks.list", null], ["tasks.create", "denied"], ["docs.read", "missing"], ["tasks.burn", "unknown"]],
   );
   await mine.close();
+});
+
+const BESIDE = `window.addEventListener("message", (event) => {
+  const port = event.ports[0];
+  if (!port) return;
+  port.onmessage = ({ data }) => data.kind === "reply" && document.body.append(\`\${data.id}:\${data.ok ? data.value : data.error} \`);
+  const call = (id, method, args) => port.postMessage({ kind: "call", id, method, args });
+  call(1, "tasks.list", "null");
+  call(2, "store.get", "{");
+  call(3, "store.get", "null");
+});`;
+
+test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async () => {
+  const { built, told } = packed("page-beside", { "view.html": page(), "view.js": BESIDE });
+  let answer;
+  const slow = new Promise((done) => (answer = done));
+  const methods = { "tasks.list": ["tasks.read"], "store.get": ["tasks.read"] };
+  const world = { ...told, permissions: [{ id: "tasks.read" }], methods };
+  const mine = await simulated({ built, told: world, answers: { "tasks.list": () => slow }, measured: true });
+  const { frame, page: opened } = await mine.open("view.html");
+  await frame.getByText("2:invalid 3:null").waitFor({ timeout: 5000 });
+  answer([]);
+  await frame.getByText("2:invalid 3:null 1:[]").waitFor({ timeout: 5000 });
+  await opened.close();
+  await mine.close();
+  assert.deepEqual(mine.scripts, []);
 });
 
 test("a source map is read to the place each piece came from", () => {
@@ -488,6 +514,12 @@ test("only the plugin's own lines count, and one that ran in Node is not left", 
   assert.deepEqual(covered(folder, built, maps, scripts, new Map()), [{ name: "src/view.ts", lines: 2, left: [2] }]);
   const node = new Map([["src/view.ts", [[{ ranges: [range(0, 15, 0), range(7, 14, 1)] }]]]]);
   assert.deepEqual(covered(folder, built, maps, scripts, node), [{ name: "src/view.ts", lines: 2, left: [] }]);
+});
+
+test("a name the build made up is not the plugin's code, and one with a query is its file", () => {
+  const { folder, built, scripts } = measured("made-up");
+  const maps = new Map([["view.js", { sources: ["../src/view.ts?worker", "../src/none.vue?script"], mappings: "AAAA,MCAA" }]]);
+  assert.deepEqual(covered(folder, built, maps, scripts, new Map()), [{ name: "src/view.ts", lines: 1, left: [] }]);
 });
 
 test("a map left to measure leaves the package, and one the package ships stays", () => {
