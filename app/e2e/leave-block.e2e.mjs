@@ -1,7 +1,7 @@
 // T19-10: at the end of a document no key left a code block, a quote or a callout; only a click did.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { driving, keyed, savedMarkdown, welcomed, written } from "./session.mjs";
+import { driving, keyed, newPage, savedMarkdown, welcomed, written } from "./session.mjs";
 
 const run = driving("leave-block");
 const TITLE = "Salida de bloques";
@@ -29,9 +29,7 @@ describe("keys that leave a block at the end of a document", { concurrency: fals
 
   it("writes a document that ends in a code block", async () => {
     await welcomed(run.browser);
-    await run.browser.keys(["Control", "n"]);
-    await (await run.browser.$("iframe")).waitForDisplayed();
-    await run.browser.pause(2000);
+    await newPage(run.browser, run.home);
     await keyed(run.browser, TITLE);
     await keyed(run.browser, ["Enter"]);
     await keyed(run.browser, "```");

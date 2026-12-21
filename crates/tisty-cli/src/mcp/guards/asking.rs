@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 use tisty_core::api::documents::policy::asks::{self, Asking, Reach, Step};
-use tisty_core::api::documents::policy::{self, Classes, Sight};
+use tisty_core::api::documents::policy::{self, Classes, Sight, marked};
 use tisty_core::model::{DocId, Kept};
 use tisty_core::{DeviceId, Op, Paths, Pen, State, Store};
 
@@ -39,7 +39,7 @@ pub(in crate::mcp) fn out_of_sight(paths: &Paths, state: &mut State, agent: Opti
 }
 
 pub(super) fn seen_here(paths: &Paths, state: &State, kept: &Kept, class: &str) -> bool {
-    match policy::agents_see(state, class) {
+    match marked::held_as(&paths.docs(), state, kept, class).sight() {
         Sight::Shown => true,
         Sight::Hidden => false,
         Sight::Asks => {
@@ -51,12 +51,6 @@ pub(super) fn seen_here(paths: &Paths, state: &State, kept: &Kept, class: &str) 
                 })
         }
     }
-}
-
-fn asks_about(state: &State) -> bool {
-    [policy::DOC, policy::IDEAS, policy::DIARY]
-        .iter()
-        .any(|class| policy::agents_see(state, class) == Sight::Asks)
 }
 
 // A title many documents share names none of them for sure, so it files no ask.
@@ -109,7 +103,7 @@ fn steps_written(paths: &Paths, name: &str, args: &Value) -> Result<(), Refused>
         return Ok(());
     };
     let state = tisty_core::cache::summarised(&paths.store(), paths.cache()).map_err(hitch)?;
-    if !asks_about(&state) || !state.agents.contains(&agent) {
+    if !marked::asks_about_any(&state) || !state.agents.contains(&agent) {
         return Ok(());
     }
     let classes = Classes::read(&paths.docs(), &state);
@@ -119,8 +113,9 @@ fn steps_written(paths: &Paths, name: &str, args: &Value) -> Result<(), Refused>
             continue;
         };
         let class = classes.of(kept);
-        if policy::agents_see(&state, class) != Sight::Asks
+        if classes.policy(&state, kept).sight() != Sight::Asks
             || super::kinds::refused_rewrite(name, args, class)
+            || super::plugin_kinds::refuses(paths, kept, name, args)
         {
             continue;
         }

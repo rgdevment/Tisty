@@ -222,5 +222,9 @@ describe("what a plugin answers as its drawing", () => {
     ).join("");
     expect(pictured({ svg: svg(`<g id="l0"><path d="M0 0"/></g>${grown}`) })).toBeNull();
     expect(pictured({ svg: svg('<g id="me"><use href="#me"/></g>') })).toBeNull();
+    expect(pictured({ svg: svg('<use id="u" href="#u"/>') })).toBeNull();
+    expect(
+      pictured({ svg: svg('<g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g>') }),
+    ).toBeNull();
   });
 });

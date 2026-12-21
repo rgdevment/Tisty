@@ -290,12 +290,11 @@ fn each_permission_has_one_place_only() {
 }
 
 #[test]
-fn events_and_guides_wait_no_longer() {
-    for id in ["events.hear", "mcp.guide"] {
+fn events_guides_and_sharing_wait_no_longer() {
+    for id in ["events.hear", "mcp.guide", "share.provider"] {
         assert!(ELSEWHERE.contains(&id), "{id}");
         assert!(!NOT_YET.contains(&id), "{id}");
     }
-    assert!(NOT_YET.contains(&"share.provider"));
 }
 
 #[test]
@@ -455,6 +454,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsRead,
         Method::LinksNetwork,
         Method::LinksCard,
+        Method::FilesFacts,
+        Method::FilesThumb,
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,
@@ -473,6 +474,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedPropose,
         Method::LinkedResolve,
         Method::ProcessesRun,
+        Method::SettingsGet,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -584,7 +586,7 @@ fn sync_status_and_the_network_are_served_and_wait_no_longer() {
         assert_eq!(Method::named(name).unwrap().permission(), permission);
         assert!(!NOT_YET.contains(&permission), "{permission}");
     }
-    assert!(NOT_YET.contains(&"sync.round"));
+    assert!(NOT_YET.contains(&"share.folio"));
 }
 
 fn reviewed(id: &str) -> Installed {
@@ -694,4 +696,23 @@ fn a_diary_the_person_shows_to_plugins_is_reached_by_a_broad_grant() {
     };
     assert!(reaches(&broad, "docs.read", doc_of(shown)));
     assert!(reaches(&broad, "docs.read", doc_of(Kind::DOC)));
+}
+
+#[test]
+fn the_settings_are_read_under_settings_own_and_it_is_no_longer_waiting() {
+    assert_eq!(
+        Method::named("settings.get").unwrap().permission(),
+        "settings.own"
+    );
+    assert!(!NOT_YET.contains(&"settings.own"));
+}
+
+#[test]
+fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
+    assert!(IN_WINDOW.contains(&"sync.round"));
+    assert!(!NOT_YET.contains(&"sync.round"));
+    assert!(
+        Method::named("sync.round").is_none(),
+        "no bridge method sets a round out"
+    );
 }

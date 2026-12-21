@@ -319,6 +319,75 @@ fn a_document_of_agents_cannot_be_taken_into() {
     assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Unfit));
 }
 
+// Each line that says what a document is: put by the file, or taken away by it.
+#[test]
+fn a_take_that_would_change_what_the_document_is_is_unfit_and_nothing_changes() {
+    let marks = [
+        "---\ndiary: on\n---\n",
+        "---\nbrainstorm: on\n---\n",
+        "---\nkind: notes-sample/recipe\n---\n",
+        "---\nKIND: other/type\n---\n",
+    ];
+    for (n, mark) in marks.iter().enumerate() {
+        let room = room();
+        let who = resolver(&format!("r-class-{n}"));
+        let (doc, at) = written(&room, &who);
+        let before = body_of(&room, &doc);
+        std::fs::write(&at, format!("{mark}# Voice\n\nfile words\n")).unwrap();
+        assert_eq!(
+            room.resolve(&who, &takes(A)),
+            Err(Refused::Unfit),
+            "puts {mark}"
+        );
+        assert_eq!(body_of(&room, &doc), before);
+
+        room.rewrite(&doc, &format!("{mark}# Voice\n\nwords"));
+        let marked = body_of(&room, &doc);
+        std::fs::write(&at, b"# Voice\n\nfile words\n").unwrap();
+        // A document the diary holds is out of a wider reach altogether, before any mark is weighed.
+        let refused = room.resolve(&who, &takes(A));
+        let why = match n {
+            0 => Refused::Denied,
+            _ => Refused::Unfit,
+        };
+        assert_eq!(refused, Err(why), "takes away {mark}");
+        assert_eq!(body_of(&room, &doc), marked);
+    }
+}
+
+#[test]
+fn a_take_that_would_bring_ideas_or_take_them_away_is_unfit() {
+    let room = room();
+    let who = resolver("r-ideas");
+    let (doc, at) = written(&room, &who);
+    std::fs::write(&at, b"# Voice\n\n> [!idea] A thought\n").unwrap();
+    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Unfit));
+
+    room.rewrite(&doc, "# Voice\n\n> [!idea] Mine\n");
+    std::fs::write(&at, b"# Voice\n\nfile words\n").unwrap();
+    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Unfit));
+}
+
+#[test]
+fn a_take_that_keeps_the_same_marks_writes() {
+    let room = room();
+    let who = resolver("r-same-marks");
+    let (doc, at) = written(&room, &who);
+    room.rewrite(
+        &doc,
+        "---\nkind: notes-sample/recipe\n---\n# Voice\n\nwords",
+    );
+    std::fs::write(
+        &at,
+        b"---\nkind: Notes-Sample/Recipe\n---\n# Voice\n\nfile words\n",
+    )
+    .unwrap();
+    let looked = room.resolve(&who, &takes(A));
+    assert!(matches!(looked, Ok(Looked::Ask { .. })), "{looked:?}");
+    assert_eq!(room.write(&who, &ticket(looked)), Ok(true));
+    assert!(body_of(&room, &doc).ends_with("file words\n"));
+}
+
 #[test]
 fn a_locked_document_cannot_be_taken_into() {
     let room = room();

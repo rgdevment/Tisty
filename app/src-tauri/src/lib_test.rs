@@ -1223,6 +1223,7 @@ fn a_refusal_the_window_showed_says_what_it_was_about() {
     use crate::answers::tasks::note_trouble;
 
     let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let _log = crate::LOG_ALONE.lock().unwrap_or_else(|e| e.into_inner());
 
     let kept = tempfile::tempdir().unwrap();
     let paths = tisty_core::paths::Paths::new(kept.path().join("data"), kept.path().join("config"));
@@ -1257,6 +1258,7 @@ fn a_refusal_the_window_showed_says_what_it_was_about() {
 #[test]
 fn work_that_breaks_on_its_own_thread_is_refused_and_its_panic_stays_out_of_the_log() {
     let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let _log = crate::LOG_ALONE.lock().unwrap_or_else(|e| e.into_inner());
 
     let kept = tempfile::tempdir().unwrap();
     let paths = tisty_core::paths::Paths::new(kept.path().join("data"), kept.path().join("config"));
@@ -1283,6 +1285,7 @@ fn a_save_the_window_stopped_waiting_for_is_written_down() {
     use crate::answers::tasks::note_trouble;
 
     let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let _log = crate::LOG_ALONE.lock().unwrap_or_else(|e| e.into_inner());
 
     let kept = tempfile::tempdir().unwrap();
     let paths = tisty_core::paths::Paths::new(kept.path().join("data"), kept.path().join("config"));

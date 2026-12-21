@@ -249,15 +249,145 @@ pub fn families() -> Vec<(&'static str, usize)> {
     all
 }
 
+/// Off the main thread, with the guide written while the session stays free: the welcome lets the person in before
+/// the guide is there, and the window keeps answering while it is written. Asked to tell, the window hears
+/// `guideReady` once a guide it did not have is in.
 #[tauri::command]
-pub fn guide(
+pub async fn guide(
     app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
+    alone: tauri::State<'_, crate::OneAtATime>,
     own: Option<bool>,
+    tell: Option<bool>,
 ) -> Answer<docs::Doc> {
-    let mut session = held(&session);
+    let (doc, sown) = sow_guide(&app, &session, alone.inner(), own).await?;
+    if sown && tell == Some(true) {
+        told_ready(&app, &doc);
+    }
+    Ok(doc)
+}
+
+fn told_ready(app: &tauri::AppHandle, doc: &docs::Doc) {
+    let _ = crate::to_window::ToWindow::GuideReady(doc.id.clone()).to(app, "main");
+}
+
+/// A guide still on its way when the app closed is finished in the background at the next start, and told.
+pub(crate) fn owed(app: &tauri::AppHandle) {
+    if held(&app.state::<Mutex<Session>>())
+        .config
+        .guide_sowing
+        .is_none()
+    {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let (session, alone) = (
+            app.state::<Mutex<Session>>(),
+            app.state::<crate::OneAtATime>(),
+        );
+        match sow_guide(&app, &session, alone.inner(), None).await {
+            Ok((doc, true)) => told_ready(&app, &doc),
+            Ok(_) => {}
+            Err(why) => witness::warn(
+                channel::CONFIG,
+                "the guide left half written was not finished",
+                &[("why", Fact::Why(why.code.to_string()))],
+            ),
+        }
+    });
+}
+
+/// The guide found, or written; true when it was written here.
+async fn sow_guide(
+    app: &tauri::AppHandle,
+    session: &Mutex<Session>,
+    alone: &crate::OneAtATime,
+    own: Option<bool>,
+) -> Answer<(docs::Doc, bool)> {
+    let reach = reach(app);
+    {
+        let mut session = held(session);
+        if session.config.guide_sowing.is_none() {
+            if let Decided::Found(found) = decided(&mut session, own, &reach)? {
+                return Ok((found, false));
+            }
+            // Owed from here on: a turn never given, or a closing before it, still has the next start write it.
+            session.keep(|c| c.guide_sowing = Some(Vec::new()))?;
+        }
+    }
+    // One at a time with a round, which would carry pages not yet told, and with a second asking, which would sow twice.
+    let _turn = alone.waited(crate::ROUND_WAITED_OUT).await?;
+    let sowing = match prepared(&mut held(session), own, &reach)? {
+        Prepared::Found(found) => return Ok((found, false)),
+        Prepared::Sow(sowing) => sowing,
+    };
+    let (sowing, wrote) = tauri::async_runtime::spawn_blocking(move || {
+        super::guiding::written(&sowing).map(|wrote| (sowing, wrote))
+    })
+    .await
+    .map_err(|e| Refusal::about("cannotWrite", e.to_string()))??;
+    super::guiding::landed(&mut held(session), sowing, wrote).map(|doc| (doc, true))
+}
+
+/// Under the session, with the turn taken: what a guide cut short left goes first, then the guide is found or
+/// readied to be written.
+pub(crate) fn prepared(
+    session: &mut Session,
+    own: Option<bool>,
+    reach: &impl Fn(&str) -> Option<std::path::PathBuf>,
+) -> Answer<Prepared> {
+    super::guiding::left_behind(session)?;
     let tongue = crate::native::lang(session.locale.as_deref());
-    let called = tisty_core::i18n::t(tongue, "core.guideFolder");
+    let (by, place) = match decided(session, own, reach)? {
+        Decided::Found(found) => {
+            if session.config.guide_sowing.is_some() {
+                session.keep(|c| c.guide_sowing = None)?;
+            }
+            return Ok(Prepared::Found(found));
+        }
+        Decided::Sow(author) => {
+            if author.is_some() {
+                super::guiding::unsigned_away(session)?;
+            }
+            let called = tisty_core::i18n::t(tongue, "core.guideFolder");
+            (author, super::guiding::Place::Fresh(called.to_string()))
+        }
+        Decided::Beside(id) => (None, super::guiding::beside(session, id)?),
+    };
+    let by = by.as_deref().unwrap_or(WRITTEN_BY);
+    super::guiding::sowing(session, tongue, by, reach, place).map(Prepared::Sow)
+}
+
+pub(crate) enum Prepared {
+    Found(docs::Doc),
+    Sow(super::guiding::Sowing),
+}
+
+fn reach(app: &tauri::AppHandle) -> impl Fn(&str) -> Option<std::path::PathBuf> + '_ {
+    |one: &str| {
+        app.path()
+            .resolve(
+                format!("resources/guide/{one}"),
+                tauri::path::BaseDirectory::Resource,
+            )
+            .ok()
+    }
+}
+
+enum Decided {
+    Found(docs::Doc),
+    Sow(Option<String>),
+    /// One more language beside the guide already here.
+    Beside(tisty_core::model::DocId),
+}
+
+fn decided(
+    session: &mut Session,
+    own: Option<bool>,
+    reach: &impl Fn(&str) -> Option<std::path::PathBuf>,
+) -> Answer<Decided> {
+    let tongue = crate::native::lang(session.locale.as_deref());
     let told = super::guiding::spoken_in(tongue).told;
 
     let standing = session
@@ -272,49 +402,33 @@ pub fn guide(
                 one.title.clone().unwrap_or_default(),
             )
         });
-    let reach = |one: &str| {
-        app.path()
-            .resolve(
-                format!("resources/guide/{one}"),
-                tauri::path::BaseDirectory::Resource,
-            )
-            .ok()
-    };
-    if let Some(found) = super::guiding::signed_guide_here(&mut session, tongue)? {
-        return Ok(found);
+    if let Some(found) = super::guiding::signed_guide_here(session, tongue)? {
+        return Ok(Decided::Found(found));
     }
-    if let Some(author) = super::guiding::signed_author(&reach) {
-        return super::guiding::signed_guide(&mut session, tongue, called, &author, reach);
+    if let Some(author) = super::guiding::signed_author(reach) {
+        return Ok(Decided::Sow(Some(author)));
     }
     let found = match (standing, own) {
         (Some((id, file, title)), Some(true)) => {
-            let here = guide_here_as(&session, &docs::titled(told))
-                .or_else(|| in_their_tongue(&session, &file, tongue));
+            let here = guide_here_as(session, &docs::titled(told))
+                .or_else(|| in_their_tongue(session, &file, tongue));
             match here {
                 Some(found) => Some(found),
                 // An older guide in another language gets this one beside it, as asking for it always did.
-                None if title != docs::titled(told) => {
-                    return super::guiding::sown_beside(
-                        &mut session,
-                        tongue,
-                        id,
-                        WRITTEN_BY,
-                        reach,
-                    );
-                }
+                None if title != docs::titled(told) => return Ok(Decided::Beside(id)),
                 None => Some((file, title)),
             }
         }
         (Some((_, file, title)), _) => Some((file, title)),
-        (None, Some(true)) => guide_here_as(&session, &docs::titled(told)),
-        (None, _) => guide_already_here(&session),
+        (None, Some(true)) => guide_here_as(session, &docs::titled(told)),
+        (None, _) => guide_already_here(session),
     };
     if let Some((file, title)) = found {
         let taken = file.clone();
         session.keep(|config| config.guide = Some(taken))?;
-        return Ok(docs::Doc { id: file, title });
+        return Ok(Decided::Found(docs::Doc { id: file, title }));
     }
-    super::guiding::sown(&mut session, tongue, called, WRITTEN_BY, reach)
+    Ok(Decided::Sow(None))
 }
 
 // The same guide in the person's language, when the one kept is another of its languages.

@@ -68,7 +68,8 @@ export type Which =
   | "ownSource"
   | "plugins"
   | "pluginsCommunity"
-  | "diaryReach";
+  | "diaryReach"
+  | "docTypes";
 /** `busy` marks a round turned away by another, whatever its words say. */
 export type Word = { card: Which; text: string; busy?: boolean; again?: () => void };
 
@@ -146,6 +147,7 @@ export const NAMED: Record<Which, Parameters<typeof t>[0]> = {
   plugins: "pluginsInstalled",
   pluginsCommunity: "pluginsCommunity",
   diaryReach: "agentsDiary",
+  docTypes: "docTypes",
 };
 
 const TAKING_LONG = 60;

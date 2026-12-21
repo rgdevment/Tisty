@@ -19,6 +19,8 @@ use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
 mod asked;
+#[path = "plugin_bridge_files.rs"]
+mod files;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
@@ -143,6 +145,15 @@ impl Approved {
     pub fn is_open(&self, id: &str) -> bool {
         let open = self.open.read().unwrap_or_else(PoisonError::into_inner);
         open.contains_key(id)
+    }
+
+    pub fn records(&self) -> Vec<Installed> {
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect()
     }
 
     pub fn record(&self, id: &str) -> Option<Installed> {
@@ -383,12 +394,41 @@ pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
         (false, true) => policy::IDEAS,
         (false, false) => policy::DOC,
     };
-    let seen = match policy::of(state, class).plugins {
+    let seen = match policy::marked::held_unread(state, kept, class).plugins {
         Plugins::Visible => Seen::Visible,
         Plugins::Own => Seen::Own,
         Plugins::Hidden => Seen::Hidden,
     };
     Kind { diary, seen }
+}
+
+// Its own types are the only ones a plugin reaches when they are kept to whoever declares them.
+pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
+    match kind_of(state, kept) {
+        Kind {
+            diary: false,
+            seen: Seen::Own,
+        } if policy::marked::kept_to(state, kept, plugin) => Kind {
+            diary: false,
+            seen: Seen::Visible,
+        },
+        kind => kind,
+    }
+}
+
+// What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
+// read counts as one), and what the person's policy keeps from plugins, a type kept to whoever declares it included. Writing a block in it and sharing it through one
+// are both handing it over.
+pub(crate) fn kept_from_plugins(
+    root: &std::path::Path,
+    state: &State,
+    plugin: &str,
+    kept: &Kept,
+) -> bool {
+    let kind = kind_for(state, plugin, kept);
+    kind.diary
+        || kind.seen != Seen::Visible
+        || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
@@ -407,7 +447,7 @@ fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) 
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
-            kind: kind_of(state, kept),
+            kind: kind_for(state, &record.id, kept),
         },
     )
 }
@@ -509,6 +549,7 @@ pub enum Planned {
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
+    Settings(Box<Installed>, Vec<String>),
     Distros,
     Fetch(net::Asked),
     LinkedList(Vec<String>),
@@ -626,9 +667,13 @@ fn planned(
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
+            let sight = sight(state, record);
+            // As the person's own view does, it starts beside what was touched last, among what the plugin sees.
+            let unseen: HashSet<String> = sight.known.difference(&sight.shown).cloned().collect();
+            let touched = brainsty::touched_last(state, &unseen);
             Ok(Planned::Network(Drawn {
-                sight: sight(state, record),
-                near: near.into_iter().collect(),
+                sight,
+                near: near.into_iter().chain(touched).collect(),
                 dates: brainsty::dates(state),
             }))
         }
@@ -675,13 +720,20 @@ fn planned(
             let asked = crate::plugin_own::asked(record, method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
+        Method::SettingsGet => {
+            crate::plugin_settings::asked(record)?;
+            Ok(Planned::Settings(
+                Box::new(record.clone()),
+                crate::plugin_settings::folders_of(state),
+            ))
+        }
         Method::WslList => match holds(record, method.permission()) {
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
         },
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
-        // Told from the session's settings, which a plan on the state does not hold.
-        Method::SyncStatus => Err(Refused::Unknown),
+        // Told from the session's settings and places, which a plan on the state does not hold.
+        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -754,6 +806,17 @@ fn finished(
             let paths = brain.ok_or(Refused::Failed)?;
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
+        Planned::Settings(record, folders) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
+                .ok_or(Refused::Failed)?;
+            json(&crate::plugin_settings::held_for(
+                &paths.private(),
+                &record.id,
+                &manifest.contributes.settings,
+                &folders,
+            ))
+        }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
         Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),
         Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
@@ -765,7 +828,7 @@ fn finished(
         // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
         Planned::LinkedAsk(record, patterns) => {
             let paths = brain.ok_or(Refused::Failed)?;
-            let manifest = crate::plugin_open::approved_manifest(paths.cache(), &record)
+            let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
                 .ok_or(Refused::Failed)?;
             json(&linked::with_bases_here(|bases| {
                 asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)
@@ -875,6 +938,9 @@ pub fn call_until(
     if method == Method::SyncStatus {
         let said = sync_status(&held(session), record)?;
         return json(&said);
+    }
+    if files::answers(method) {
+        return files::call(session, record, method, args, stopped);
     }
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {

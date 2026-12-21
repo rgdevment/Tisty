@@ -31,11 +31,44 @@ export interface PluginBlock {
   readonly picture?: string;
 }
 
+export interface PluginChoice {
+  readonly id: string;
+  readonly title: string;
+}
+
+// The person's choices, drawn by Tisty in Settings, Plugins under settings.own; a folder is one of Tisty's, by its id.
+export type PluginSetting = {
+  readonly id: string;
+  readonly title: string;
+  readonly hint?: string;
+} & (
+  | { readonly type: "toggle"; readonly default: boolean }
+  | { readonly type: "choice"; readonly options: readonly PluginChoice[]; readonly default: string }
+  | { readonly type: "text"; readonly default: string }
+  | {
+      readonly type: "number";
+      readonly min: number;
+      readonly max: number;
+      readonly step: number;
+      readonly default: number;
+    }
+  | { readonly type: "folder" }
+);
+
+export type SettingValue = boolean | string | number | null;
+
 export interface Contributes {
   readonly commands: readonly PluginCommand[];
   readonly views: readonly PluginView[];
   readonly bars: readonly PluginBarItem[];
   readonly blocks: readonly PluginBlock[];
+  readonly settings?: readonly PluginSetting[];
+}
+
+export interface PluginSettingWords {
+  readonly title?: string;
+  readonly hint?: string;
+  readonly options?: Readonly<Record<string, string>>;
 }
 
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
@@ -47,6 +80,9 @@ export interface PluginLocale {
   readonly bars?: Readonly<Record<string, string>>;
   // Keyed by the block's language, which is how a block is named.
   readonly blocks?: Readonly<Record<string, string>>;
+  readonly settings?: Readonly<Record<string, PluginSettingWords>>;
+  // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
+  readonly documents?: Readonly<Record<string, string>>;
 }
 
 export interface OpenPlugin {

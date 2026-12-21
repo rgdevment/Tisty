@@ -119,6 +119,45 @@ pub fn create(root: &Path, device: &DeviceId, body: &str) -> Result<Doc> {
     }
 }
 
+/// Names for documents written apart and brought in together: their numbers are spent at once, so a document begun
+/// meanwhile takes none of them.
+pub fn reserve_names(root: &Path, device: &DeviceId, count: u64) -> Result<Vec<String>> {
+    crate::crossing::may_write_documents(root)?;
+    std::fs::create_dir_all(root)?;
+    let first = next(root, device);
+    let last = first + count.saturating_sub(1);
+    if last > MOST_DIGITS {
+        return Err(Error::OutsideTheStore(format!("{}-{last}", stem(device))));
+    }
+    write_atomic(&spent(root, device), last.to_string().as_bytes())?;
+    Ok((first..=last)
+        .map(|number| format!("{}-{number:0width$}", stem(device), width = DIGITS))
+        .collect())
+}
+
+/// Under the data, where the guide is written before it is brought in among the documents.
+pub const SOWN_APART: &str = ".sowing";
+
+/// Written where it waits to be brought in, as it will read once there.
+pub fn write_apart(apart: &Path, id: &str, body: &str) -> Result<()> {
+    written(apart, id, body)
+}
+
+/// Brought into the documents, never over one already there.
+pub fn bring_in(apart: &Path, root: &Path, id: &str) -> Result<()> {
+    let to = resolve(root, id)?;
+    if to.exists() {
+        return Err(Error::Io(std::io::Error::from(
+            std::io::ErrorKind::AlreadyExists,
+        )));
+    }
+    let from = resolve(apart, id)?;
+    Ok(crate::store::again(
+        || std::fs::rename(&from, &to),
+        crate::store::for_a_moment,
+    )?)
+}
+
 /// A document somebody begins, so its first change is weighed against who began it and when.
 pub fn create_by(root: &Path, by: &Writer, device: &DeviceId, body: &str) -> Result<Doc> {
     let made = create(root, device, body)?;

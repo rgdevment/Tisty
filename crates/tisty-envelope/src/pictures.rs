@@ -121,7 +121,15 @@ pub fn made(given: &[u8]) -> Result<Made, Unmade> {
     let Some(format) = read.format() else {
         return Err(Unmade::NotAPicture);
     };
-    written(given, format == ImageFormat::Jpeg)
+    written(given, format == ImageFormat::Jpeg, LONGEST)
+}
+
+/// The same, no longer than `longest` on either side and as a photo unless it lets the page show through.
+pub fn shrunk(given: &[u8], longest: u32) -> Result<Made, Unmade> {
+    if is_of_the_heif_family(given) {
+        return Err(Unmade::NotAPicture);
+    }
+    written(given, true, longest.clamp(1, LONGEST))
 }
 
 // A PNM is told only by «P1» to «P7» and a space, which plain text can start with as well.
@@ -171,10 +179,10 @@ pub fn made_or_turned(
         return made(given);
     }
     let bytes = turned().ok_or(Unmade::NotAPicture)?;
-    written(&bytes, true)
+    written(&bytes, true, LONGEST)
 }
 
-fn written(given: &[u8], photo: bool) -> Result<Made, Unmade> {
+fn written(given: &[u8], photo: bool, longest: u32) -> Result<Made, Unmade> {
     if is_cut_short(given) {
         return Err(Unmade::NotAPicture);
     }
@@ -191,8 +199,8 @@ fn written(given: &[u8], photo: bool) -> Result<Made, Unmade> {
         .and_then(|one| colour_only(&one));
     let mut pixels = DynamicImage::from_decoder(decoder).map_err(unread)?;
     pixels.apply_orientation(turn);
-    if pixels.width().max(pixels.height()) > LONGEST {
-        pixels = pixels.resize(LONGEST, LONGEST, FilterType::Lanczos3);
+    if pixels.width().max(pixels.height()) > longest {
+        pixels = pixels.resize(longest, longest, FilterType::Lanczos3);
     }
     let (width, height) = (pixels.width(), pixels.height());
     let rgba = pixels.to_rgba8();

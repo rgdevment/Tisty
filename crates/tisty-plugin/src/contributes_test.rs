@@ -1,12 +1,13 @@
 use super::*;
 use crate::manifest;
 
-const ALL: &str = r#"{"id":"ui.commands","required":true},{"id":"ui.views","required":true},
-    {"id":"ui.bars","required":true},{"id":"ui.blocks","required":true}"#;
+const ALL: &str = r#"{"id":"ui.commands","why":"It needs it.","required":true},{"id":"ui.views","why":"It needs it.","required":true},
+    {"id":"ui.bars","why":"It needs it.","required":true},{"id":"ui.blocks","why":"It needs it.","required":true}"#;
 
 fn manifest_with(permissions: &str, contributes: &str) -> Result<manifest::Manifest, Refusal> {
     let bytes = format!(
         r#"{{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
+        "description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
         "permissions":[{permissions}],"contributes":{contributes}}}"#
     );
     manifest::read(bytes.as_bytes())
@@ -91,15 +92,16 @@ fn a_valid_contributes_with_all_four_kinds_parses_and_keeps_order() {
 }
 
 #[test]
-fn a_manifest_without_contributes_has_an_empty_one() {
-    let bytes =
-        br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[]}"#;
+fn a_manifest_without_contributes_is_refused() {
+    let bytes = br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
+        "description":"A board.","author":{"name":"Ana","url":"https://example.com"},
+        "repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0",
+        "platforms":["windows"],"permissions":[]}"#;
 
-    let manifest = manifest::read(bytes).unwrap();
-
-    assert!(manifest.contributes.is_empty());
-    assert_eq!(manifest.contributes, Contributes::default());
-    assert!(manifest.contributes.entries().is_empty());
+    assert_eq!(
+        manifest::read(bytes),
+        Err(Refusal::MissingField("contributes".to_owned()))
+    );
 }
 
 #[test]
@@ -133,8 +135,11 @@ fn each_kind_without_its_permission_is_refused() {
 #[test]
 fn another_ui_permission_does_not_stand_in_for_the_one_asked() {
     assert_eq!(
-        manifest_with(r#"{"id":"ui.views","required":true}"#, &command("go"))
-            .map(|one| one.contributes),
+        manifest_with(
+            r#"{"id":"ui.views","why":"It needs it.","required":true}"#,
+            &command("go")
+        )
+        .map(|one| one.contributes),
         Err(Refusal::ContributionUnasked {
             kind: "commands",
             permission: "ui.commands"
@@ -144,7 +149,11 @@ fn another_ui_permission_does_not_stand_in_for_the_one_asked() {
 
 #[test]
 fn an_optional_permission_counts_as_asked() {
-    let got = manifest_with(r#"{"id":"ui.commands","required":false}"#, &command("go")).unwrap();
+    let got = manifest_with(
+        r#"{"id":"ui.commands","why":"It needs it.","required":false}"#,
+        &command("go"),
+    )
+    .unwrap();
 
     assert_eq!(got.contributes.commands.len(), 1);
 }
@@ -486,6 +495,17 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             command: "count".to_owned(),
         }],
         blocks: vec![],
+        settings: vec![crate::settings::Setting {
+            id: "days".to_owned(),
+            title: "Days".to_owned(),
+            hint: None,
+            kind: crate::settings::Kind::Number {
+                min: 1,
+                max: 30,
+                step: 1,
+                default: 7,
+            },
+        }],
     };
     let written = serde_json::to_string(&contributes).unwrap();
 

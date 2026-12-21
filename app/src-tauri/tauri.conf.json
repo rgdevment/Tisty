@@ -113,8 +113,7 @@
     "resources": {
       "resources/guide": "resources/guide",
       "resources/brain": "resources/brain",
-      "../../plugins/cerebro/package": "plugins/cerebro",
-      "../../plugins/cerebro/review.json": "plugins/cerebro/review.json"
+      "officials": "plugins"
     }
   }
 }

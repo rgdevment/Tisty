@@ -1,22 +1,9 @@
 import assert from "node:assert/strict";
-import { inSheet, keyed, livePages, pressed, SLOW, savedMarkdown, seen, typed, written } from "../session.mjs";
+import { inSheet, keyed, newPage, pressed, SLOW, savedMarkdown, seen, typed, written } from "../session.mjs";
 
 export const eol = (text) => text.replaceAll("\r\n", "\n");
 
-// A page with no title and no words yet, as Ctrl+N opens it: what it says while empty is drawn, never written.
-const blank = () => document.querySelector(".page")?.innerText.trim() === "";
-
-// Ctrl+N writes the document to the disk before the window turns to it, and until then the page on screen still takes the
-// keys: a case goes on once the disk holds one more page and the window shows it, blank.
-export const newDocument = async (run) => {
-  const before = livePages(run.home).length;
-  await run.browser.keys(["Control", "n"]);
-  await run.browser.waitUntil(
-    async () => livePages(run.home).length > before && (await inSheet(run.browser, () => run.browser.execute(blank)).catch(() => false)),
-    { timeout: SLOW, timeoutMsg: "Ctrl+N never showed a new blank page" },
-  );
-  await run.browser.pause(2000);
-};
+export const newDocument = (run) => newPage(run.browser, run.home);
 
 export const toggled = async (run) => {
   await run.browser.keys(["Control", "e"]);

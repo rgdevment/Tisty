@@ -173,3 +173,34 @@ fn a_sha256_is_lowercase_hex() {
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     );
 }
+
+#[test]
+fn a_file_under_the_segment_of_shared_libraries_is_refused_whatever_its_case() {
+    for path in [
+        "@uses/mermaid@11/mermaid.js",
+        "@USES/x.js",
+        "@Uses/a/b.js",
+        "@uses/x",
+    ] {
+        assert_eq!(
+            Package::from_contents(contents(&[(path, b"x")])),
+            Err(Refusal::BadPath(path.to_owned())),
+            "{path}"
+        );
+        assert_eq!(
+            from_parts(parts(&[(path, &sha256(b"x"))])),
+            Err(Refusal::BadPath(path.to_owned())),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn a_file_that_only_looks_like_the_segment_of_shared_libraries_is_kept() {
+    for path in ["uses/x.js", "a/@uses/x.js", "@used/x.js", "@uses.js"] {
+        assert!(
+            Package::from_contents(contents(&[(path, b"x")])).is_ok(),
+            "{path}"
+        );
+    }
+}

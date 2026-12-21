@@ -6,7 +6,7 @@ use crate::RESERVED_IDS;
 
 // Three in a row stop a plugin: one slow answer is a bad moment, three are a plugin that stopped working.
 pub const FAILURES_BEFORE_STOP: u8 = 3;
-// Beside the records in the cache: what stopped and why, until the person turns it on again.
+// Beside the records: what stopped and why, until the person turns it on again.
 pub const HEALTH: &str = "addon-health.json";
 
 // What a plugin fails at is what it stops doing; anything Tisty refuses it is not its failure.

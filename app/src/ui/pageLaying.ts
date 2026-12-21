@@ -22,7 +22,7 @@ import { type Plain, recorded, type Writer, wordsLeft } from "./pageWriter";
 
 // What the rest of the window reads of the page catches up once the keys rest, not on each one.
 const RESTED_MS = 250;
-const NEAR_PATIENCE_MS = 3000;
+export const NEAR_PATIENCE_MS = 3000;
 const COMPOSING_PATIENCE_MS = 10_000;
 // An input method ends a syllable and opens the next one at once, so a drawing waits this long after an end.
 const CHAINED_MS = 20;

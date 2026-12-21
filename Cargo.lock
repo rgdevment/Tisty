@@ -5744,6 +5744,7 @@ dependencies = [
  "jiff 1.1.0",
  "serde",
  "serde_json",
+ "static_vcruntime",
  "tempfile",
  "tisty-carrier",
  "tisty-core",
@@ -5772,6 +5773,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "block2",
+ "image",
  "jiff 1.1.0",
  "log",
  "objc2",
@@ -5959,6 +5961,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tisty-core",
  "tisty-share-proto",
+ "url",
  "zip",
 ]
 

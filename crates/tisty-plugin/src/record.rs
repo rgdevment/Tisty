@@ -8,7 +8,7 @@ use crate::permission::rule_of;
 use crate::trust::Provenance;
 use crate::{RESERVED_IDS, Refusal, api};
 
-// Under the cache: each package in `addons/<id>/`, and what the person approved apart, in `addon-records/<id>.json`,
+// In this computer's plugins folder: each package in `addons/<id>/`, and what the person approved apart, in `addon-records/<id>.json`,
 // so a package never brings its own approval.
 pub const PACKAGES: &str = "addons";
 pub const RECORDS: &str = "addon-records";

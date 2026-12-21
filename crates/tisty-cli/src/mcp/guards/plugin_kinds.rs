@@ -3,11 +3,13 @@
 
 use serde_json::Value;
 use tisty_core::Paths;
-use tisty_core::api::documents::{docs, policy};
+use tisty_core::api::documents::docs;
+use tisty_core::api::documents::policy::{self, marked};
+use tisty_core::model::Kept;
+use tisty_markdown::front::kinds;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
 use tisty_plugin::documents::{DocumentType, FIELD, Maker, Mode, Rewrite};
-use tisty_plugin::health::{HEALTH, Marks};
 
 use crate::mcp::asked::text;
 use crate::mcp::{Refused, doc_named, hitch};
@@ -26,33 +28,14 @@ impl Declared {
     }
 }
 
-// Only a document that carries a plugin's mark has that plugin looked up, so any other costs nothing.
-fn marks(body: &str) -> Vec<String> {
-    if !cfg!(tisty_flag = "plugins") {
-        return Vec::new();
-    }
-    let mut kinds: Vec<String> = tisty_markdown::front::fields(body)
-        .into_iter()
-        .filter(|one| one.key.eq_ignore_ascii_case(FIELD))
-        .filter_map(|one| one.values.into_iter().next())
-        .map(|kind| kind.to_ascii_lowercase())
-        .collect();
-    kinds.sort();
-    kinds.dedup();
-    kinds
-}
-
 // A plugin off, removed, stopped or changed on disk declares nothing, and its documents are plain ones.
 fn declared(paths: &Paths, kind: &str) -> Option<Declared> {
-    let (id, _) = kind.split_once('/')?;
-    let cache = paths.cache();
-    let record = approved::record(cache, id)?;
-    let stopped = std::fs::read(cache.join(HEALTH))
-        .is_ok_and(|bytes| Marks::read(&bytes).stopped(id).is_some());
-    if stopped || !record.is_let_in(SERVED, crate::mcp::plugin_guides::community_on(paths)) {
+    if !cfg!(tisty_flag = "plugins") {
         return None;
     }
-    let (manifest, _) = approved::package(cache, &record)?;
+    let (id, _) = kind.split_once('/')?;
+    let community = crate::mcp::plugin_guides::community_on(paths);
+    let (record, manifest, _) = approved::let_in(paths.cache(), id, SERVED, community)?;
     let is = manifest
         .documents
         .into_iter()
@@ -63,8 +46,9 @@ fn declared(paths: &Paths, kind: &str) -> Option<Declared> {
     })
 }
 
+// Only a document that carries a plugin's mark has that plugin looked up, so any other costs nothing.
 fn declared_in(paths: &Paths, body: &str) -> Vec<Declared> {
-    marks(body)
+    kinds(body)
         .iter()
         .filter_map(|kind| declared(paths, kind))
         .collect()
@@ -108,6 +92,18 @@ fn refusal(declared: &Declared, how: Writing, named: &str) -> Option<String> {
     }
 }
 
+/// Whether its type refuses this write anyway, so nobody is asked about a call that would not go through.
+pub(super) fn refuses(paths: &Paths, kept: &Kept, name: &str, args: &Value) -> bool {
+    let Some(how) = writing(name, args) else {
+        return false;
+    };
+    docs::read(&paths.docs(), &kept.file).is_ok_and(|body| {
+        declared_in(paths, &body)
+            .iter()
+            .any(|one| refusal(one, how, "").is_some())
+    })
+}
+
 /// Keeps a document to what its type lets agents write. Tisty's own types are ruled before, and win.
 pub(super) fn kept_to_its_type(
     paths: &Paths,
@@ -142,9 +138,34 @@ pub(super) fn kept_to_its_type(
     }
 }
 
-/// Refuses a body that puts or takes away the mark of a type agents do not make.
+// Told by the log alone, so it holds with the plugin that declares the type gone.
+fn choice_kept(paths: &Paths, was: &[String], is: &[String]) -> Result<(), Refused> {
+    let state = tisty_core::cache::summarised(&paths.store(), paths.cache()).map_err(hitch)?;
+    let taken = was
+        .iter()
+        .find(|mark| !is.contains(mark) && marked::chosen(&state).any(|one| one == mark.as_str()));
+    let opened = marked::of_marks(&state, is).looser_than(marked::of_marks(&state, was));
+    let kind = match (taken, opened) {
+        (Some(mark), _) => mark,
+        (None, true) => match is.iter().find(|mark| !was.contains(mark)) {
+            Some(mark) => mark,
+            None => return Ok(()),
+        },
+        (None, false) => return Ok(()),
+    };
+    Err(Refused::Tool(format!(
+        "`{FIELD}: {kind}` marks a type of document the person decided about, and only they may \
+         put that line here or take it away. Leave it as it was. Nothing was written."
+    )))
+}
+
+/// Refuses a body that puts or takes away the mark of a type agents do not make, or one the person's choice rests on.
 pub(in crate::mcp) fn marker_kept(paths: &Paths, before: &str, after: &str) -> Result<(), Refused> {
-    let (was, is) = (marks(before), marks(after));
+    let (was, is) = (kinds(before), kinds(after));
+    if was == is {
+        return Ok(());
+    }
+    choice_kept(paths, &was, &is)?;
     let changed = was
         .iter()
         .filter(|one| !is.contains(one))

@@ -6,8 +6,8 @@ import type { Shelf } from "../settingsRows";
 import type { Tab } from "../views";
 import Agents from "./Agents";
 import type { Run, Which, Word } from "./Card";
+import { PluginsPage } from "./DocumentTypes";
 import Notices from "./Notices";
-import Plugins from "./Plugins";
 import Security from "./Security";
 import type { Signs } from "./Signing";
 import Storage from "./Storage";
@@ -168,7 +168,9 @@ export default function KeepingPage(all: Shared) {
         />
       );
     case "plugins":
-      return PLUGINS ? <Plugins tell={tell} fail={fail} /> : null;
+      return PLUGINS ? (
+        <PluginsPage tell={tell} fail={fail} busy={busy} quietly={all.quietly} />
+      ) : null;
     case "health":
       return (
         <Upkeep

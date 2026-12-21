@@ -13,8 +13,9 @@
     "!crates/tisty-core/src/agents/fixtures",
     "!crates/tisty-core/src/agents/skills",
     "!docs/help",
-    "!plugins/*/guide*.md",
-    "!plugins/*/package"
+    "!core-plugins/*/guide*.md",
+    "!core-plugins/*/package",
+    "!app/src-tauri/officials"
   ],
   "config": {
     "default": true,

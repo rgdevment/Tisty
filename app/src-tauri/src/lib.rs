@@ -44,15 +44,22 @@ mod plugin_bundled;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
 use tisty_plugin as _;
+#[cfg(test)]
+#[path = "../build/officials.rs"]
+mod officials;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_events;
 mod plugin_frame;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_launch;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_open;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_own;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_settings;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
 mod queued;
@@ -86,6 +93,11 @@ use tisty_core::api::tasks::task_docs;
 
 #[cfg(test)]
 use asked::Resolving;
+
+// A process keeps one log, so a test that points it at its own file holds this for as long as it reads it:
+// a lock of each test file's own let the others write into it.
+#[cfg(test)]
+pub(crate) static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
 use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tether, Tray};
 pub(crate) use refusing::{Refusal, blamed, or_behind, refusal_code};
@@ -149,6 +161,7 @@ struct Carrying {
     keeper: Option<String>,
     kept_by: Option<String>,
     asked: bool,
+    greets: bool,
     last: Option<String>,
     heard: Option<String>,
     open: usize,
@@ -758,6 +771,13 @@ pub(crate) fn opened(
         .store(came_back, std::sync::atomic::Ordering::SeqCst);
     answers::settings::appearance(app, session.config.theme);
     app.manage(answers::drafting::Drafts::of(&session.paths));
+    #[cfg(tisty_flag = "plugins")]
+    {
+        let home = session.paths.plugins();
+        plugin_bundled::moved_home(session.paths.cache(), &home);
+        let community = answers::plugins::community_waits(&session);
+        app.state::<plugin_launch::Launch>().begin(&home, community);
+    }
     app.manage(Mutex::new(session));
     app.manage(herald::Speaking::new(
         app,
@@ -770,6 +790,8 @@ pub(crate) fn opened(
     hearing::listen(app.clone());
     leaving::keep_telling(app.clone());
     answers::papers::tags_once(app.clone());
+    answers::papers::marks_once(app.clone());
+    answers::settings::owed(app);
 
     app.manage(answers::freeing::Stopping::default());
     Current.follow_bar(app.clone());
@@ -917,6 +939,8 @@ pub fn run() {
             if matches!(event, tauri::RunEvent::Exit) {
                 runs::ended();
                 Current.let_go_of_all();
+                #[cfg(tisty_flag = "plugins")]
+                app.state::<plugin_launch::Launch>().left();
             }
             Current.ran(app, &event)
         });

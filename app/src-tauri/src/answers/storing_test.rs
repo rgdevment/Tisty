@@ -1350,4 +1350,49 @@ fn a_carry_is_slow_only_past_its_own_threshold() {
     assert!(slow.contains("ms=60000"), "{slow}");
 }
 
-static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+use crate::LOG_ALONE;
+
+fn after_a_restore(way: Option<Sync>) -> Carrying {
+    let kept = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(kept.path().join("data"), kept.path().join("config"));
+    std::fs::create_dir_all(paths.docs()).unwrap();
+    let mut session = Session::at(paths.clone()).unwrap();
+    session.keep(|c| c.sync = way).unwrap();
+    drop(session);
+    let zip = kept.path().join("tisty.zip");
+    tisty_core::backup::write(paths.data(), &zip, kept.path(), None).unwrap();
+    tisty_core::backup::read(&paths, &zip).unwrap();
+
+    carrying_now(&Mutex::new(Session::at(paths).unwrap())).unwrap()
+}
+
+#[test]
+fn a_new_computer_is_greeted_and_has_not_asked_for_a_way() {
+    let kept = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(kept.path().join("data"), kept.path().join("config"));
+    let session = Mutex::new(Session::at(paths).unwrap());
+
+    let now = carrying_now(&session).unwrap();
+
+    assert!(now.greets, "a computer nobody welcomed would go without it");
+    assert!(!now.asked, "no way of syncing was chosen");
+}
+
+#[test]
+fn a_restore_after_sharing_a_folder_leaves_no_way_chosen_and_no_welcome() {
+    let now = after_a_restore(folder("G:/shared"));
+
+    assert!(!now.greets, "the welcome would come back after a restore");
+    assert!(!now.asked, "sharing stopped with the restore");
+}
+
+#[test]
+fn a_restore_after_staying_alone_keeps_that_choice_and_no_welcome() {
+    let now = after_a_restore(Some(Sync::alone()));
+
+    assert!(!now.greets, "the welcome would come back after a restore");
+    assert!(
+        now.asked,
+        "staying alone was a choice and the restore keeps it"
+    );
+}

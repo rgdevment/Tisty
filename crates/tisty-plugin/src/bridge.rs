@@ -9,6 +9,8 @@ pub enum Method {
     DocsRead,
     LinksNetwork,
     LinksCard,
+    FilesFacts,
+    FilesThumb,
     StoreGet,
     StoreSet,
     StoreDelete,
@@ -27,6 +29,7 @@ pub enum Method {
     LinkedPropose,
     LinkedResolve,
     ProcessesRun,
+    SettingsGet,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -36,6 +39,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.read", Method::DocsRead),
     ("links.network", Method::LinksNetwork),
     ("links.card", Method::LinksCard),
+    ("files.facts", Method::FilesFacts),
+    ("files.thumb", Method::FilesThumb),
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
@@ -54,6 +59,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
     ("processes.run", Method::ProcessesRun),
+    ("settings.get", Method::SettingsGet),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -67,20 +73,29 @@ pub const LINKED: &[&str] = &[
 pub const LOCKED: &str = "docs.locked";
 
 // Served by the window itself, never as bridge methods.
-pub const IN_WINDOW: &[&str] = &["ui.commands", "ui.views", "ui.bars", "ui.blocks", "ui.open"];
-
-// Served outside the bridge too: the window tells a plugin the saves it may hear, the MCP reads its guide to agents,
-// and a block's own window writes its fence back through a command that judges the grant itself.
-pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide", "blocks.write"];
-
-pub const NOT_YET: &[&str] = &[
-    "docs.write",
-    "settings.own",
+// A round a plugin asks for is set out by the window, so it is told and settled as any other.
+pub const IN_WINDOW: &[&str] = &[
+    "ui.commands",
+    "ui.views",
+    "ui.bars",
+    "ui.blocks",
+    "ui.open",
     "sync.round",
-    "share.folio",
-    "share.provider",
-    "mcp.tools",
 ];
+
+// Served outside the bridge too: the window tells a plugin the saves it may hear and asks it to share what the person
+// sends through it, the MCP reads its guide to agents, and a block's own window writes its fence back through a command
+// that judges the grant itself.
+pub const ELSEWHERE: &[&str] = &[
+    "events.hear",
+    "mcp.guide",
+    "blocks.write",
+    "share.provider",
+    // Opens no call: it only tells the person what the package brings.
+    "libraries.bundled",
+];
+
+pub const NOT_YET: &[&str] = &["docs.write", "share.folio", "mcp.tools"];
 
 impl Method {
     pub fn named(said: &str) -> Option<Self> {
@@ -94,7 +109,10 @@ impl Method {
         match self {
             Self::TasksList | Self::TasksGet => "tasks.read",
             Self::DocsList | Self::DocsRead => "docs.read",
-            Self::LinksNetwork | Self::LinksCard => "links.read",
+            // A file is seen only beside a task or a document the network shows.
+            Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
+                "links.read"
+            }
             Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
                 crate::own::PERMISSION
             }
@@ -110,6 +128,7 @@ impl Method {
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
+            Self::SettingsGet => crate::settings::PERMISSION,
         }
     }
 }

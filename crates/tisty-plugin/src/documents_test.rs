@@ -27,7 +27,11 @@ fn with(edits: &[(&str, Value)]) -> Value {
 fn read_in(id: &str, documents: &[Value]) -> Result<manifest::Manifest, Refusal> {
     let bytes = json!({
         "id": id, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
-        "permissions": [], "documents": documents,
+        "description": "A board.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows"], "permissions": [], "contributes": {},
+        "documents": documents,
     });
     manifest::read(bytes.to_string().as_bytes())
 }
@@ -60,9 +64,20 @@ fn a_valid_declaration_is_read_and_its_place_defaults_to_open() {
 
 #[test]
 fn a_manifest_without_documents_declares_none() {
-    let bytes = br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0"}"#;
+    let bytes = json!({
+        "id": "kanban-board", "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
+        "description": "A board.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows"], "permissions": [], "contributes": {},
+    });
 
-    assert!(manifest::read(bytes).unwrap().documents.is_empty());
+    assert!(
+        manifest::read(bytes.to_string().as_bytes())
+            .unwrap()
+            .documents
+            .is_empty()
+    );
 }
 
 #[test]
@@ -235,5 +250,41 @@ fn an_unknown_field_in_any_object_is_unreadable() {
             ),
             "{one} was not unreadable"
         );
+    }
+}
+
+#[test]
+fn a_valid_title_is_kept_and_no_title_stays_none() {
+    let titled = read_all(&[with(&[("/title", json!("Minutes"))])]).unwrap();
+
+    assert_eq!(titled[0].title.as_deref(), Some("Minutes"));
+    assert_eq!(read_all(&[valid()]).unwrap()[0].title, None);
+}
+
+#[test]
+fn a_title_that_is_empty_multiline_long_or_hides_text_is_refused() {
+    let long = "x".repeat(61);
+    for said in [
+        String::new(),
+        "Min\nutes".to_owned(),
+        long,
+        "Min\u{202e}utes".to_owned(),
+        "Min\u{200b}utes".to_owned(),
+    ] {
+        let one = with(&[("/title", json!(said))]);
+        assert!(
+            matches!(read_all(&[one]), Err(Refusal::BadContribution { .. })),
+            "{said:?} was accepted"
+        );
+    }
+}
+
+#[test]
+fn a_title_posing_as_tisty_or_another_type_is_text_and_the_kind_stays_the_manifests() {
+    for said in ["Diario", "Tisty \u{b7} Ideas", "kanban-board/board"] {
+        let got = read_all(&[with(&[("/title", json!(said))])]).unwrap();
+
+        assert_eq!(got[0].title.as_deref(), Some(said));
+        assert_eq!(got[0].kind, "kanban-board/minutes");
     }
 }

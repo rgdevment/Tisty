@@ -271,6 +271,8 @@ export function carrying(
 
   return {
     now: () => go(undefined, "person"),
+    // Asked by a plugin, counted as Tisty's own: it never waits on the person.
+    round: () => go(undefined),
     changed() {
       clearTimeout(soon);
       soon = setTimeout(() => go("push"), AFTER_A_CHANGE);

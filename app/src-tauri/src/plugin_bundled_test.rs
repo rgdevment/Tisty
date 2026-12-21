@@ -11,10 +11,15 @@ fn carried() -> PathBuf {
     let room = tempfile::tempdir().unwrap().keep();
     let into = room.join("cerebro");
     let mut contents = BTreeMap::new();
-    read(&repo.join("plugins/cerebro/package"), "", &mut contents).unwrap();
+    read(
+        &repo.join("core-plugins/cerebro/package"),
+        "",
+        &mut contents,
+    )
+    .unwrap();
     contents.insert(
         "review.json".to_owned(),
-        std::fs::read(repo.join("plugins/cerebro/review.json")).unwrap(),
+        std::fs::read(repo.join("core-plugins/cerebro/review.json")).unwrap(),
     );
     for (name, bytes) in &contents {
         let file = into.join(name);
@@ -126,18 +131,29 @@ fn nothing_carried_leaves_the_cache_as_it_was() {
 fn the_installer_carries_the_package_and_its_review_where_the_app_reads_them() {
     let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
     let resources = &conf["bundle"]["resources"];
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let laid = manifest.join("officials");
 
+    assert_eq!(resources["officials"], CARRIED);
+    assert_eq!(resources["resources/guide"], "resources/guide");
+    let mut ids: Vec<String> = std::fs::read_dir(&laid)
+        .unwrap()
+        .map(|one| one.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    ids.sort();
+    assert_eq!(ids, OFFICIALS);
     for id in OFFICIALS {
-        assert_eq!(
-            resources[format!("../../plugins/{id}/package")],
-            format!("{CARRIED}/{id}")
-        );
-        assert_eq!(
-            resources[format!("../../plugins/{id}/review.json")],
-            format!("{CARRIED}/{id}/review.json")
+        assert!(laid.join(id).join("manifest.json").is_file(), "{id}");
+        assert!(laid.join(id).join("review.json").is_file(), "{id}");
+    }
+    let cache = tempfile::tempdir().unwrap();
+    for id in OFFICIALS {
+        let settled = settle_one(&laid, cache.path(), id, &makers()).unwrap();
+        assert!(
+            matches!(settled, Settled::Installed(_)),
+            "{id}: {settled:?}"
         );
     }
-    assert_eq!(resources["resources/guide"], "resources/guide");
 }
 
 #[test]
@@ -237,6 +253,173 @@ fn two_starts_at_once_leave_one_whole_copy() {
     }
 
     assert_eq!(listed(cache.path()).len(), 1);
+}
+
+const GRANTS: &[u8] = b"{\"id\":\"cerebro\",\"granted\":[{\"id\":\"docs.read\"}]}";
+
+fn kept_once_in_the_cache(cache: &Path) {
+    let package = cache.join(PACKAGES).join("cerebro");
+    std::fs::create_dir_all(package.join("deep")).unwrap();
+    std::fs::write(package.join("index.html"), b"<html>").unwrap();
+    std::fs::write(package.join("deep").join("a.js"), b"let a;").unwrap();
+    std::fs::create_dir_all(cache.join(REMOVED)).unwrap();
+    std::fs::write(cache.join(REMOVED).join("other"), b"").unwrap();
+    std::fs::write(cache.join(HEALTH), b"{\"cerebro\":1}").unwrap();
+    std::fs::write(cache.join(LAUNCHES), b"[1,2]").unwrap();
+    std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
+    std::fs::write(cache.join(RECORDS).join("cerebro.json"), GRANTS).unwrap();
+}
+
+fn names_in_cache(cache: &Path) -> Vec<&'static str> {
+    [PACKAGES, REMOVED, HEALTH, LAUNCHES, RECORDS]
+        .into_iter()
+        .filter(|one| cache.join(one).exists())
+        .collect()
+}
+
+#[test]
+fn what_the_cache_held_of_the_plugins_moves_home_and_leaves_the_cache_without_it() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+
+    moved_home(&cache, &home);
+
+    assert!(
+        names_in_cache(&cache).is_empty(),
+        "{:?}",
+        names_in_cache(&cache)
+    );
+    assert_eq!(
+        std::fs::read(
+            home.join(PACKAGES)
+                .join("cerebro")
+                .join("deep")
+                .join("a.js")
+        )
+        .unwrap(),
+        b"let a;"
+    );
+    assert_eq!(
+        std::fs::read(home.join(PACKAGES).join("cerebro").join("index.html")).unwrap(),
+        b"<html>"
+    );
+    assert!(home.join(REMOVED).join("other").exists());
+    assert_eq!(
+        std::fs::read(home.join(HEALTH)).unwrap(),
+        b"{\"cerebro\":1}"
+    );
+    assert_eq!(std::fs::read(home.join(LAUNCHES)).unwrap(), b"[1,2]");
+}
+
+#[test]
+fn the_records_arrive_with_their_grants_byte_for_byte() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        GRANTS
+    );
+}
+
+#[test]
+fn what_is_already_at_home_wins_over_the_cache_copy() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+    std::fs::create_dir_all(home.join(RECORDS)).unwrap();
+    std::fs::write(home.join(RECORDS).join("cerebro.json"), b"newer").unwrap();
+    std::fs::write(home.join(HEALTH), b"home health").unwrap();
+
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        b"newer"
+    );
+    assert_eq!(std::fs::read(home.join(HEALTH)).unwrap(), b"home health");
+    assert!(names_in_cache(&cache).is_empty());
+}
+
+#[test]
+fn moving_twice_changes_nothing() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    kept_once_in_the_cache(&cache);
+
+    moved_home(&cache, &home);
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        GRANTS
+    );
+    assert!(
+        home.join(PACKAGES)
+            .join("cerebro")
+            .join("index.html")
+            .exists()
+    );
+    assert!(names_in_cache(&cache).is_empty());
+}
+
+#[test]
+fn a_move_cut_short_is_finished_on_the_next_start() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    std::fs::create_dir_all(home.join(PACKAGES).join("cerebro")).unwrap();
+    std::fs::write(
+        home.join(PACKAGES).join("cerebro").join("index.html"),
+        b"<html>",
+    )
+    .unwrap();
+    std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
+    std::fs::write(cache.join(RECORDS).join("cerebro.json"), GRANTS).unwrap();
+    std::fs::create_dir_all(cache.join(PACKAGES).join("cerebro")).unwrap();
+    std::fs::write(
+        cache.join(PACKAGES).join("cerebro").join("index.html"),
+        b"stale",
+    )
+    .unwrap();
+
+    moved_home(&cache, &home);
+
+    assert_eq!(
+        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        GRANTS
+    );
+    assert_eq!(
+        std::fs::read(home.join(PACKAGES).join("cerebro").join("index.html")).unwrap(),
+        b"<html>"
+    );
+    assert!(names_in_cache(&cache).is_empty());
+}
+
+#[test]
+fn nothing_in_the_cache_creates_no_home_folder() {
+    let room = tempfile::tempdir().unwrap();
+    let (cache, home) = (room.path().join("cache"), room.path().join("home"));
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(cache.join("index.json"), b"something else").unwrap();
+
+    moved_home(&cache, &home);
+
+    assert!(!home.exists());
+    assert!(cache.join("index.json").exists());
+}
+
+#[test]
+fn a_cache_that_does_not_exist_creates_no_home_folder() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path().join("home");
+
+    moved_home(&room.path().join("missing"), &home);
+
+    assert!(!home.exists());
 }
 
 fn resources_with(carried: PathBuf) -> PathBuf {
@@ -394,9 +577,9 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     assert!(said["locales"]["fr"]["commands"].is_null());
 }
 
-const ASKED: &str = "events.hear";
+const ASKED: &str = "ui.open";
 
-// An older version of cerebro installed, from before it asked for `events.hear`.
+// An older version of cerebro installed, from before it asked for `ui.open`.
 fn kept_back(carried: &Path, cache: &Path) -> Installed {
     let Settled::Installed(mut record) = settle_one(carried, cache, "cerebro", &makers()).unwrap()
     else {

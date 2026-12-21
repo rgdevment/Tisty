@@ -18,7 +18,7 @@ fn share() -> ShareKey {
 
 fn contents(id: &str, version: &str, permissions: &str) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","permissions":[{permissions}]}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
@@ -73,7 +73,7 @@ fn admitted(id: &str, version: &str, permissions: &[&str], seal: Seal) -> Admiss
 }
 
 fn perm(id: &str, required: bool) -> String {
-    format!(r#"{{"id":"{id}","required":{required}}}"#)
+    format!(r#"{{"id":"{id}","why":"It needs it.","required":{required}}}"#)
 }
 
 fn ids(grants: &[Grant]) -> Vec<&str> {

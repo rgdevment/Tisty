@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
 import { formulaWindow } from "./pieces.mjs";
-import { driving, keyed, SLOW, savedMarkdown, shown, welcomed, written } from "./session.mjs";
+import { driving, keyed, newPage, savedMarkdown, shown, SLOW, welcomed, written } from "./session.mjs";
 
 const run = driving("own-formula-no-notice");
 const TITLE = "Formula propia";
@@ -22,9 +22,7 @@ describe("a formula edited in its own window", { concurrency: false }, () => {
 
   it("opens a document with a formula", async () => {
     await welcomed(run.browser);
-    await run.browser.keys(["Control", "n"]);
-    await (await run.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
-    await run.browser.pause(2000);
+    await newPage(run.browser, run.home);
     await toggled();
     await run.browser.execute((words) => navigator.clipboard.writeText(words), `# ${TITLE}\n\n$$\nx^2 + y^2\n$$\n\nDespues de la formula`);
     await run.browser.keys(["Control", "v"]);

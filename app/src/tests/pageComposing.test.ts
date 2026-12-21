@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type PlacedNear, summed } from "../placing";
+import { NEAR_PATIENCE_MS } from "../ui/pageLaying";
 import { placeOf } from "../ui/pagePlaces";
 import { type Hands, type PageWriting, writtenOn } from "../ui/pageWriting";
 
@@ -259,15 +260,16 @@ describe("compositions chained one right after the other", () => {
   });
 });
 
+const syllable = (said: string) => {
+  const node = words();
+  composing("compositionstart", "");
+  asked("insertCompositionText", said, true);
+  node.appendData(said);
+  document.getSelection()?.collapse(node, node.length);
+  composing("compositionend", said);
+};
+
 describe("a drawing older than the syllables an input method wrote since", () => {
-  const syllable = (said: string) => {
-    const node = words();
-    composing("compositionstart", "");
-    asked("insertCompositionText", said, true);
-    node.appendData(said);
-    document.getSelection()?.collapse(node, node.length);
-    composing("compositionend", said);
-  };
   const drawn = (said: string, end: number): PlacedNear => ({
     count: 2,
     sum: summed([0, 6]),
@@ -349,6 +351,29 @@ describe("a drawing older than the syllables an input method wrote since", () =>
         [22, 25],
       ]);
       expect(redraw).not.toHaveBeenCalled();
+    } finally {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    }
+  });
+});
+
+describe("a drawing that does not come while two syllables are written", () => {
+  it("is given up for one whole drawing, asked once and with both", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      const near = vi.fn(() => new Promise<PlacedNear>(() => {}));
+      const redraw = vi.fn();
+      const text = opened(near as unknown as Hands["near"], { redraw });
+      caretAfter("tal");
+      syllable("가");
+      await vi.waitFor(() => expect(near).toHaveBeenCalledTimes(1));
+      syllable("나");
+      await vi.advanceTimersByTimeAsync(NEAR_PATIENCE_MS - 200);
+      expect(redraw).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(400);
+      expect(redraw.mock.calls).toEqual([["# Hola\n\nQu tal가나\n"]]);
+      expect(text()).toBe("# Hola\n\nQu tal가나\n");
+      expect(near).toHaveBeenCalledTimes(1);
     } finally {
       vi.useFakeTimers({ shouldAdvanceTime: true });
     }

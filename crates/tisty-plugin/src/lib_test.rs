@@ -17,13 +17,13 @@ fn share() -> ShareKey {
 
 fn manifest_bytes(id: &str, permissions: &str) -> Vec<u8> {
     format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{permissions}]}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}}}"#
     )
     .into_bytes()
 }
 
 fn one(id: &str, required: bool) -> String {
-    format!(r#"{{"id":"{id}","required":{required}}}"#)
+    format!(r#"{{"id":"{id}","why":"It needs it.","required":{required}}}"#)
 }
 
 fn contents(id: &str, permissions: &str) -> BTreeMap<String, Vec<u8>> {
@@ -499,7 +499,8 @@ fn a_package_built_from_parts_cannot_carry_a_guide() {
 }
 
 const OPENING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"ui.commands","required":true},{"id":"ui.views","required":true}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"ui.commands","why":"It needs it.","required":true},{"id":"ui.views","why":"It needs it.","required":true}],
     "contributes":{"commands":[{"id":"go","title":"Go"}],
     "views":[{"id":"board","title":"Board","icon":"kanban","entry":"ui/board.html"}]}}"#;
 

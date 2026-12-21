@@ -1283,7 +1283,7 @@ pub fn tags_once(app: tauri::AppHandle) {
             (held.paths.docs(), owing)
         };
         for some in owing.chunks(CATCHING_UP_AT_ONCE) {
-            if !tags_read_in(&session, &root, some) {
+            if !tags_read_in(&session, &root, some, false) {
                 return;
             }
         }
@@ -1292,11 +1292,65 @@ pub fn tags_once(app: tauri::AppHandle) {
     });
 }
 
+// How many plugins' types had a choice when their marks were last caught up, so news from another computer reads them again.
+static MARKS_CAUGHT_FOR: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Reads the marks again when a computer chose for a type no catch-up here knew of.
+pub fn marks_if_chosen_more(app: &tauri::AppHandle) {
+    use std::sync::atomic::Ordering;
+    use tauri::Manager;
+    use tisty_core::api::documents::policy::marked;
+    let session = app.state::<Mutex<Session>>();
+    let chosen = marked::chosen(&held(&session).state).count();
+    if chosen > MARKS_CAUGHT_FOR.load(Ordering::Relaxed) {
+        marks_once(app.clone());
+    }
+}
+
+/// Once the person has decided about a plugin's type, the marks no build had read yet are read and noted, off the window's way.
+/// Any build does it, flag or none, so judging a document never has to open its file again.
+pub fn marks_once(app: tauri::AppHandle) {
+    use tauri::Manager;
+    use tisty_core::api::documents::policy::marked;
+    std::thread::spawn(move || {
+        let session = app.state::<Mutex<Session>>();
+        let (root, owing) = {
+            let held = held(&session);
+            let chosen = marked::chosen(&held.state).count();
+            MARKS_CAUGHT_FOR.fetch_max(chosen, std::sync::atomic::Ordering::Relaxed);
+            (held.paths.docs(), marks_owing(&held.state))
+        };
+        if owing.is_empty() {
+            return;
+        }
+        for some in owing.chunks(CATCHING_UP_AT_ONCE) {
+            if !tags_read_in(&session, &root, some, true) {
+                return;
+            }
+        }
+        let _ = ToWindow::Stirred(None).everywhere(&app);
+    });
+}
+
+fn marks_owing(state: &tisty_core::State) -> Vec<(tisty_core::model::DocId, String, Seen)> {
+    use tisty_core::api::documents::policy::marked;
+    if marked::chosen(state).next().is_none() {
+        return Vec::new();
+    }
+    state
+        .docs
+        .values()
+        .filter(|one| one.kinds.is_none())
+        .map(|one| (one.id, one.file.clone(), seen(one)))
+        .collect()
+}
+
 // A file the folder has not brought down is left for when it is opened, never pulled down here.
 fn tags_read_in(
     session: &tauri::State<'_, Mutex<Session>>,
     root: &std::path::Path,
     some: &[(tisty_core::model::DocId, String, Seen)],
+    marks: bool,
 ) -> bool {
     let read: Vec<_> = some
         .iter()
@@ -1306,7 +1360,11 @@ fn tags_read_in(
                 return None;
             }
             let body = tisty_core::api::documents::docs::read(root, file).ok()?;
-            Some((*id, was, tisty_core::event::Said::of(&body).by(None)))
+            let mut said = tisty_core::event::Said::of(&body).by(None);
+            if marks {
+                said.kinds = Some(tisty_markdown::front::kinds(&body));
+            }
+            Some((*id, was, said))
         })
         .collect();
     let mut held = held(session);

@@ -51,20 +51,26 @@ const namedBy = (use: Element): string => {
 // lines would hang the window that draws them.
 const costOf = (root: Element): number => {
   const known = new Map<string, number>();
+  // Met again while it is being measured, it copies itself: it never ends.
+  const measuring = new Set<string>();
+  const worth = (to: string): number => {
+    const held = known.get(to);
+    if (held !== undefined) return held;
+    if (measuring.has(to)) return Number.POSITIVE_INFINITY;
+    const target = named.get(to);
+    if (!target) return 0;
+    measuring.add(to);
+    const cost = of(target);
+    measuring.delete(to);
+    known.set(to, cost);
+    return cost;
+  };
   const of = (one: Element): number => {
     let cost = 1 + one.getElementsByTagName("*").length;
     const inside: Element[] = Array.from(one.getElementsByTagNameNS(SVG, "use"));
     if (one.localName === "use") inside.push(one);
     for (const use of inside) {
-      const to = namedBy(use);
-      const held = known.get(to);
-      const target = held === undefined ? named.get(to) : undefined;
-      if (target) {
-        // Met again before it is known, it copies itself.
-        known.set(to, Number.POSITIVE_INFINITY);
-        known.set(to, of(target));
-      }
-      cost += known.get(to) ?? 0;
+      cost += worth(namedBy(use));
       if (cost > COSTLIEST) return cost;
     }
     return cost;

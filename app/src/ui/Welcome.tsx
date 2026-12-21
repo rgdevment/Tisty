@@ -147,6 +147,7 @@ export default function Welcome({ onDone }: Props) {
   };
 
   // Starter lists and the guide are only for a place that held nothing; one not known yet is sown once it is.
+  // The guide is written once the person is in, and the window says when it is ready.
   const finish = useCallback(() => {
     if (went.current) return Promise.resolve();
     went.current = true;
@@ -156,12 +157,12 @@ export default function Welcome({ onDone }: Props) {
     return settling
       .then(() => sowLists())
       .catch(() => undefined)
-      .then(() =>
-        guide()
-          .then((paper) => paper.id as string | undefined)
-          .catch(() => undefined),
-      )
-      .then(onDone);
+      .then(() => {
+        void Promise.resolve()
+          .then(() => guide(undefined, true))
+          .catch(() => undefined);
+        onDone(undefined);
+      });
   }, [onDone]);
 
   const next = useCallback(

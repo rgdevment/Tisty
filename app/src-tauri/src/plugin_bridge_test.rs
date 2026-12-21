@@ -935,6 +935,22 @@ fn a_real_network_never_shows_a_node_outside_the_reach_and_keeps_the_tag_of_one_
     assert!(!named.contains(&plans.as_str()));
 }
 
+#[test]
+fn a_real_network_starts_beside_what_was_touched_last_among_what_the_plugin_sees() {
+    let tmp = room();
+    let (paths, state, reached, _, _, home) = lived_in(tmp.path());
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("tasks.read", Reach::List(home.to_string())),
+    ]);
+
+    let got = answer_in(&state, &paths, &record, Method::LinksNetwork, &json!({})).unwrap();
+
+    let near =
+        usize::try_from(got["near"].as_u64().expect("a network starts near a node")).unwrap();
+    assert_eq!(got["nodes"][near]["id"], reached.to_string());
+}
+
 struct Walled {
     paths: Paths,
     state: State,
@@ -1160,6 +1176,7 @@ fn diary_book(state: &mut State, docs: &Path, folder: Option<Ulid>) -> Ulid {
         by: None,
         said: Some(tisty_core::event::Said {
             diary: true,
+            kinds: None,
             ..Default::default()
         }),
         file,
@@ -1996,11 +2013,13 @@ fn linked_ask_with_patterns_that_are_not_strings_is_invalid() {
 }
 
 const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"linked.status","required":false}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"linked.status","why":"It needs it.","required":false}],
+    "contributes":{},
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;
 
 fn installed_asking(paths: &Paths, approved: &[&str]) -> Installed {
-    let folder = paths.cache().join("addons").join("kanban-board");
+    let folder = paths.plugins().join("addons").join("kanban-board");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("manifest.json"), ASKING).unwrap();
     std::fs::write(folder.join("app.js"), b"x").unwrap();
@@ -2083,7 +2102,7 @@ fn linked_ask_fails_when_the_package_on_disk_no_longer_matches_the_record() {
     let tmp = room();
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     let record = installed_asking(&paths, &[]);
-    let folder = paths.cache().join("addons").join("kanban-board");
+    let folder = paths.plugins().join("addons").join("kanban-board");
     std::fs::write(folder.join("app.js"), b"tampered").unwrap();
 
     let got = answer_in(
@@ -2400,4 +2419,193 @@ fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
     assert_eq!(approved.close_community(), vec!["agentes".to_owned()]);
     assert!(approved.record("agentes").is_none());
     assert!(approved.record("cerebro").is_some());
+}
+
+fn marked_doc(state: &mut State, docs: &Path, kinds: Option<&[&str]>) -> Ulid {
+    let id = doc(state, docs, "# Marcado\n", None);
+    let marks = kinds.map(|one| one.iter().map(|kind| (*kind).to_owned()).collect());
+    state.docs.get_mut(&id).unwrap().kinds = marks;
+    id
+}
+
+fn listed_ids(state: &State, docs: &Path, record: &Installed) -> Vec<String> {
+    ids(&ask(state, docs, record, Method::DocsList, json!({})).unwrap())
+}
+
+fn read_by(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<Value, Refused> {
+    ask(
+        state,
+        docs,
+        record,
+        Method::DocsRead,
+        json!({"id": id.to_string()}),
+    )
+}
+
+fn card_of(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<Value, Refused> {
+    ask(
+        state,
+        docs,
+        &holding(
+            [
+                record.granted.clone(),
+                vec![grant("links.read", Reach::Everything)],
+            ]
+            .concat(),
+        ),
+        Method::LinksCard,
+        json!({"id": seen_file(state, id)}),
+    )
+}
+
+// What the plugin may reach of a document, by each of the four ways it can ask.
+fn reaches(state: &State, docs: &Path, record: &Installed, id: Ulid) -> [bool; 4] {
+    let card = card_of(state, docs, record, id);
+    [
+        listed_ids(state, docs, record).contains(&id.to_string()),
+        read_by(state, docs, record, id).is_ok(),
+        !matches!(card, Err(Refused::Denied)),
+        sight(state, record).shows(&seen_file(state, id)),
+    ]
+}
+
+#[test]
+fn a_type_hidden_from_plugins_leaves_every_listing_read_link_and_sight() {
+    let tmp = room();
+    let mut state = State::default();
+    let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
+    let ticket = marked_doc(&mut state, tmp.path(), Some(&["acme/ticket"]));
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "plugins": "hidden" }));
+
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), ticket),
+        [false; 4]
+    );
+    assert_eq!(reaches(&state, tmp.path(), &everything(), plain), [true; 4]);
+    assert_eq!(
+        listed_ids(&state, tmp.path(), &everything()),
+        vec![plain.to_string()]
+    );
+}
+
+#[test]
+fn a_type_that_names_nothing_of_plugins_is_left_to_what_rules_any_document() {
+    let tmp = room();
+    let mut state = State::default();
+    let ticket = marked_doc(&mut state, tmp.path(), Some(&["acme/ticket"]));
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "agents": "closed" }));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), ticket),
+        [true; 4]
+    );
+
+    told_after_the_cut(&mut state, "doc", json!({ "plugins": "hidden" }));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), ticket),
+        [false; 4]
+    );
+}
+
+#[test]
+fn a_type_kept_to_its_own_plugin_is_reached_by_that_plugin_alone() {
+    let tmp = room();
+    let mut state = State::default();
+    let theirs = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/ticket"]));
+    let another = marked_doc(&mut state, tmp.path(), Some(&["other-plugin/ticket"]));
+    let both = marked_doc(
+        &mut state,
+        tmp.path(),
+        Some(&["kanban-board/ticket", "other-plugin/ticket"]),
+    );
+    for kind in ["kanban-board/ticket", "other-plugin/ticket"] {
+        told_after_the_cut(&mut state, kind, json!({ "plugins": "own" }));
+    }
+
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), theirs),
+        [true; 4]
+    );
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), another),
+        [false; 4]
+    );
+    assert_eq!(reaches(&state, tmp.path(), &everything(), both), [false; 4]);
+}
+
+#[test]
+fn a_document_nobody_read_the_marks_of_is_hidden_when_a_choice_is_more_closed_on_that_axis() {
+    let tmp = room();
+    let mut state = State::default();
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    let none = marked_doc(&mut state, tmp.path(), Some(&[]));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), unread),
+        [true; 4]
+    );
+
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "plugins": "hidden" }));
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), unread),
+        [false; 4]
+    );
+    assert_eq!(reaches(&state, tmp.path(), &everything(), none), [true; 4]);
+}
+
+#[test]
+fn a_document_nobody_read_is_hidden_from_another_plugin_when_a_type_is_kept_to_one() {
+    let tmp = room();
+    let mut state = State::default();
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    told_after_the_cut(
+        &mut state,
+        "other-plugin/ticket",
+        json!({ "plugins": "own" }),
+    );
+
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), unread),
+        [false; 4]
+    );
+}
+
+#[test]
+fn a_page_under_a_hidden_type_s_document_is_hidden_with_it_and_a_visible_one_opens_nothing() {
+    let tmp = room();
+    let mut state = State::default();
+    let ticket = marked_doc(&mut state, tmp.path(), Some(&["acme/ticket"]));
+    let page = doc_with(&mut state, tmp.path(), "# Hoja\n", None, Some(ticket), None);
+    state.docs.get_mut(&page).unwrap().kinds = Some(Vec::new());
+    told_after_the_cut(&mut state, "acme/ticket", json!({ "plugins": "hidden" }));
+    told_after_the_cut(&mut state, "acme/open", json!({ "plugins": "visible" }));
+    told_after_the_cut(&mut state, "doc", json!({ "plugins": "hidden" }));
+    let open = marked_doc(&mut state, tmp.path(), Some(&["acme/open"]));
+    let under_open = doc_with(&mut state, tmp.path(), "# Otra\n", None, Some(open), None);
+    state.docs.get_mut(&under_open).unwrap().kinds = Some(Vec::new());
+
+    assert_eq!(reaches(&state, tmp.path(), &everything(), page), [false; 4]);
+    assert_eq!(reaches(&state, tmp.path(), &everything(), open), [true; 4]);
+    assert_eq!(
+        reaches(&state, tmp.path(), &everything(), under_open),
+        [false; 4],
+        "an open parent does not open a common page"
+    );
+}
+
+#[test]
+fn the_settings_are_read_only_with_settings_own_and_only_with_folders_tisty_knows() {
+    let mut state = State::default();
+    let home = folder(&mut state, None);
+    let without = holding(vec![grant("store.own", Reach::Everything)]);
+    assert!(matches!(
+        plan(&state, &without, Method::SettingsGet, &json!({})),
+        Err(Refused::Denied)
+    ));
+    let with = holding(vec![grant("settings.own", Reach::Everything)]);
+    match plan(&state, &with, Method::SettingsGet, &json!({})) {
+        Ok(Planned::Settings(record, folders)) => {
+            assert_eq!(record.id, with.id);
+            assert_eq!(folders, vec![home.to_string()]);
+        }
+        other => panic!("{other:?}"),
+    }
 }

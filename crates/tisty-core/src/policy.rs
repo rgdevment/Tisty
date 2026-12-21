@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -9,6 +9,7 @@ use crate::event::{DeviceId, Event};
 use crate::model::{DocId, Kept};
 
 pub mod asks;
+pub mod marked;
 
 /// A `doc.policy` dated before this decides nothing, so a log replayed by any build lands the same way.
 pub const POLICY_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_801_440_000, 0);
@@ -29,14 +30,14 @@ pub enum Agents {
     Open,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Share {
     Never,
     Yes,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Plugins {
     Hidden,
@@ -53,6 +54,19 @@ pub struct Indices {
 }
 
 impl Indices {
+    /// The names a word on a policy gives them by, in one order.
+    pub fn named(self) -> Vec<&'static str> {
+        [
+            (self.brain, "brain"),
+            (self.alike, "alike"),
+            (self.review, "review"),
+            (self.forgotten, "forgotten"),
+        ]
+        .into_iter()
+        .filter_map(|(on, name)| on.then_some(name))
+        .collect()
+    }
+
     pub const ALL: Self = Self {
         brain: true,
         alike: true,
@@ -136,9 +150,32 @@ fn indices_said(said: &Value) -> Indices {
     counted
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(from = "Value")]
 pub struct Word(pub Policy);
+
+// Written as it is read back: indices by name, so a word replayed anywhere lands the same.
+impl Serialize for Word {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        let said = self.0;
+        let mut out = serde_json::Map::new();
+        let mut put = |key: &str, value: Option<Value>| {
+            if let Some(value) = value {
+                out.insert(key.to_owned(), value);
+            }
+        };
+        put("agents", said.agents.map(|one| json_of(&one)));
+        put("share", said.share.map(|one| json_of(&one)));
+        put("plugins", said.plugins.map(|one| json_of(&one)));
+        put("indices", said.indices.map(|one| Value::from(one.named())));
+        put("notes", said.notes.map(Value::Bool));
+        Value::Object(out).serialize(to)
+    }
+}
+
+fn json_of(one: &impl Serialize) -> Value {
+    serde_json::to_value(one).unwrap_or(Value::Null)
+}
 
 impl From<Value> for Word {
     fn from(said: Value) -> Self {
@@ -199,19 +236,13 @@ pub fn floor(kind: &str) -> Effective {
     }
 }
 
+/// What a word leaves unsaid falls to the floor of its class, and for a plugin's type to what rules any document.
 pub fn of(state: &State, kind: &str) -> Effective {
-    let under = floor(kind);
+    let under = marked::under(state, kind);
     if kind == TISTY {
         return under;
     }
-    let said = state.policies.kinds.get(kind).copied().unwrap_or_default();
-    Effective {
-        agents: said.agents.unwrap_or(under.agents),
-        share: said.share.unwrap_or(under.share),
-        plugins: said.plugins.unwrap_or(under.plugins),
-        indices: said.indices.unwrap_or(under.indices),
-        notes: said.notes.unwrap_or(under.notes),
-    }
+    under.said_over(state.policies.kinds.get(kind).copied().unwrap_or_default())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,6 +262,7 @@ pub enum Index {
 
 /// Which class each document is, read once: the diary by its books on disk, as its readers always did.
 pub struct Classes {
+    root: PathBuf,
     books: BTreeSet<DocId>,
     tistys: BTreeSet<DocId>,
 }
@@ -250,6 +282,7 @@ impl Classes {
     pub fn read(root: &Path, state: &State) -> Self {
         let own = tistys_own(root, state);
         Self {
+            root: root.to_path_buf(),
             books: crate::diary::books(root, state),
             tistys: state
                 .docs
@@ -271,6 +304,11 @@ impl Classes {
             DOC
         }
     }
+
+    /// What rules this document: its class, and for a plain one what was chosen for the types it is marked with.
+    pub fn policy(&self, state: &State, kept: &Kept) -> Effective {
+        marked::held_as(&self.root, state, kept, self.of(kept))
+    }
 }
 
 pub fn class_held(root: &Path, state: &State, kept: &Kept) -> &'static str {
@@ -286,29 +324,7 @@ pub fn class_held(root: &Path, state: &State, kept: &Kept) -> &'static str {
 }
 
 pub fn agents_see(state: &State, class: &str) -> Sight {
-    match of(state, class).agents {
-        Agents::Open => Sight::Shown,
-        Agents::Ask => Sight::Asks,
-        Agents::Closed => Sight::Hidden,
-    }
-}
-
-pub fn counted(state: &State, class: &str, index: Index) -> bool {
-    let indices = of(state, class).indices;
-    match index {
-        Index::Brain => indices.brain,
-        Index::Alike => indices.alike,
-        Index::Review => indices.review,
-        Index::Forgotten => indices.forgotten,
-    }
-}
-
-pub fn shared(state: &State, class: &str) -> bool {
-    of(state, class).share == Share::Yes
-}
-
-pub fn keeps_notes(state: &State, class: &str) -> bool {
-    of(state, class).notes
+    of(state, class).sight()
 }
 
 /// An agent's view of the store: every document its class keeps from agents, until they ask and are let in, leaves.
@@ -323,10 +339,7 @@ pub fn out_of_sight_for(
     agent: Option<&DeviceId>,
     spent_now: &BTreeSet<DocId>,
 ) {
-    if [DOC, IDEAS, DIARY]
-        .iter()
-        .all(|class| agents_see(state, class) == Sight::Shown)
-    {
+    if marked::all_shown(state) {
         return;
     }
     let classes = Classes::read(root, state);
@@ -341,7 +354,7 @@ pub fn out_of_sight_for(
     let hidden: Vec<DocId> = state
         .docs
         .values()
-        .filter(|one| match agents_see(state, classes.of(one)) {
+        .filter(|one| match classes.policy(state, one).sight() {
             Sight::Shown => false,
             Sight::Asks => !let_in(one),
             Sight::Hidden => true,

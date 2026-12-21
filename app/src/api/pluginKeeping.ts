@@ -34,7 +34,7 @@ export interface Card {
   id: string;
   name: string;
   version: string;
-  description: string | null;
+  description: string;
   provenance: Provenance;
   official: boolean;
   required: Asked[];
@@ -62,7 +62,7 @@ export interface Refused {
 
 export type Looked = Card | Refused;
 
-export type Standing = "ready" | "off" | "disabled";
+export type Standing = "ready" | "off" | "safe" | "disabled";
 
 export interface Row {
   id: string;
@@ -73,12 +73,15 @@ export interface Row {
   standing: Standing;
   why: string | null;
   failed: boolean;
+  stopped: boolean;
   granted: Asked[];
   off: Asked[];
 }
 
 export interface Listed {
   community: boolean;
+  // Two starts in a row failed and community plugins wait, with the name of the one then loading when it is known.
+  safe: { suspect: string | null } | null;
   plugins: Row[];
 }
 
@@ -123,6 +126,8 @@ export const pluginUpdateApprove = (
   within: Record<string, string>,
 ): Promise<void> => invoke("plugin_update_approve", { id, print, within });
 
+export const pluginTurnOn = (id: string): Promise<void> => invoke("plugin_turn_on", { id });
+
 export const pluginGrant = (
   id: string,
   permission: string,
@@ -139,6 +144,33 @@ export const pluginsCommunity = (on: boolean): Promise<readonly string[]> =>
 export const pluginPlaces = (): Promise<Places> => invoke("plugin_places");
 
 export const pluginForget = (): Promise<void> => invoke("plugin_forget");
+
+export interface Shelved {
+  id: string;
+  name: string;
+  version: string;
+  description: string | null;
+  tags: string[];
+  permissions: { id: string; required: boolean; class: Class }[];
+  installed: string | null;
+  official: boolean;
+}
+
+export type ShelfStanding = "ready" | "empty" | "noDirectory";
+
+export interface Shelf {
+  standing: ShelfStanding;
+  community: boolean;
+  issued: number | null;
+  entries: Shelved[];
+}
+
+export const directoryOpen = (): Promise<Shelf> => invoke("directory_open");
+
+export const directoryRefresh = (): Promise<Shelf> => invoke("directory_refresh");
+
+export const directoryInstall = (id: string): Promise<Looked> =>
+  invoke("directory_install", { id });
 
 export interface Away {
   id: string;

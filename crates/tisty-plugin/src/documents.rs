@@ -4,7 +4,7 @@ use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
-use crate::contributes::{bad, key_well_formed, keyed};
+use crate::contributes::{bad, key_well_formed, keyed, title};
 
 // The only line a plugin marks a document with, always under its own id: `kind: <id>/<name>`.
 pub const FIELD: &str = "kind";
@@ -16,6 +16,9 @@ const MOST: usize = 10;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DocumentType {
     pub kind: String,
+    /// What Settings calls it; it never travels in the log, so without the plugin the kind is shown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     pub marker: Marker,
     pub made_by: Maker,
     pub write: Write,
@@ -131,6 +134,8 @@ pub struct Proposal {
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidDocument {
     kind: String,
+    #[serde(default)]
+    title: Option<String>,
     marker: Marker,
     made_by: Maker,
     write: Write,
@@ -151,9 +156,14 @@ pub(crate) fn read(said: Vec<SaidDocument>, plugin: &str) -> Result<Vec<Document
         if let Some(why) = unfit(&one, plugin) {
             return Err(bad(KIND, &one.kind, why));
         }
+        let titled = one
+            .title
+            .map(|said| title(said, KIND, &one.kind))
+            .transpose()?;
         Ok((
             one.kind.clone(),
             DocumentType {
+                title: titled,
                 kind: one.kind,
                 marker: one.marker,
                 made_by: one.made_by,
@@ -203,7 +213,8 @@ fn unfit(said: &SaidDocument, plugin: &str) -> Option<&'static str> {
     None
 }
 
-fn misnamed(indices: &[String]) -> Option<&'static str> {
+/// Why a list of indices is not one the log would read by name.
+pub fn misnamed(indices: &[String]) -> Option<&'static str> {
     if indices.iter().any(|one| !INDICES.contains(&one.as_str())) {
         return Some("its policy names an index that is not brain, alike, review or forgotten");
     }
