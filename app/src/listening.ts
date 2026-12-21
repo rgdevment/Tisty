@@ -147,7 +147,7 @@ export function useListening({
 
   useEffect(() => {
     syncState()
-      .then((state) => setGreet(!state.asked))
+      .then((state) => setGreet(Boolean(state.greets)))
       .catch(() => {});
   }, [setGreet]);
 

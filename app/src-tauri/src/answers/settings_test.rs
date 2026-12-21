@@ -183,3 +183,59 @@ fn a_guide_owed_before_its_turn_came_is_written_at_the_next_start() {
     let session = finished(&paths);
     one_guide(&session, &paths);
 }
+
+#[test]
+fn a_restore_cancels_the_guide_on_its_way_and_leaves_the_welcome_answered() {
+    let (_kept, paths) = place();
+    let mut session = Session::at(paths.clone()).unwrap();
+    session
+        .keep(|c| {
+            c.sync = Some(tisty_core::config::Sync::alone());
+            c.sown = Some(true);
+        })
+        .unwrap();
+    let mine = super::super::papers::doc_made(&mut session, None, None, false).unwrap();
+    drop(session);
+    let copy = tempfile::tempdir().unwrap();
+    let zip = copy.path().join("tisty.zip");
+    tisty_core::backup::write(paths.data(), &zip, copy.path(), None).unwrap();
+    let (session, sowing) = sowing_in(&paths);
+    super::super::guiding::written(&sowing).unwrap();
+    assert!(paths.data().join(docs::SOWN_APART).exists());
+    drop((session, sowing));
+
+    tisty_core::backup::read(&paths, &zip).unwrap();
+
+    let mut session = Session::at(paths.clone()).unwrap();
+    assert!(
+        session.config.welcomed(),
+        "the welcome would come back at the next start"
+    );
+    assert_eq!(
+        session.config.sync,
+        Some(tisty_core::config::Sync::alone()),
+        "staying alone was the choice and nothing shared needed stopping"
+    );
+    assert_eq!(
+        session.config.guide_sowing, None,
+        "the guide would be finished over the restored documents"
+    );
+    assert!(
+        !session.state.docs.values().any(|one| one.sown),
+        "a guide was sown over the restored documents"
+    );
+    assert!(!paths.data().join(docs::SOWN_APART).exists());
+    assert!(
+        session
+            .state
+            .docs
+            .values()
+            .any(|one| one.file == mine.id && !one.sown),
+        "the person's document is gone"
+    );
+    session.sow_if_due();
+    assert!(
+        session.state.lists.is_empty() && session.state.folders.is_empty(),
+        "the example lists came back over what was restored"
+    );
+}

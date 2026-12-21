@@ -372,8 +372,12 @@ pub async fn settle_in(
 
 #[tauri::command(async)]
 pub fn sync_state(session: tauri::State<'_, Mutex<Session>>) -> Answer<Carrying> {
+    carrying_now(&session)
+}
+
+fn carrying_now(session: &Mutex<Session>) -> Answer<Carrying> {
     let (config, paths, open, archived, lists, let_go, keeping) = {
-        let session = held(&session);
+        let session = held(session);
         (
             session.config.clone(),
             session.paths.clone(),
@@ -401,6 +405,7 @@ pub fn sync_state(session: tauri::State<'_, Mutex<Session>>) -> Answer<Carrying>
         keeper: said.as_ref().map(|one| one.keeper.clone()),
         kept_by: said.and_then(|one| one.named),
         asked: config.sync.is_some(),
+        greets: !config.welcomed(),
         last: config.synced_at.map(|at| at.to_string()),
         heard: config.heard_at.map(|at| at.to_string()),
         open,
