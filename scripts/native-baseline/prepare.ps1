@@ -1,5 +1,9 @@
 # Once per VM, as the person: installs the app, makes the workspace, opens it once and keeps the state every run goes back to.
+$ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\guest.ps1"
+Assert-BaselineStore $store
+New-Item -ItemType Directory -Force $store | Out-Null
+New-Item -ItemType File -Force (Join-Path $store $BaselineMark) | Out-Null
 $setup = Get-ChildItem $PSScriptRoot -Filter '*-setup.exe' | Select-Object -First 1
 Start-Process $setup.FullName -ArgumentList '/S' -Wait
 New-Item -ItemType Directory -Force "$room\made", "$room\kept" | Out-Null

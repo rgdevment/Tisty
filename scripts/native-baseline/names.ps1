@@ -1,5 +1,6 @@
 # What the window calls each thing now, for views.json: names.ps1 [-Press name,name] writes names.csv and a picture.
 param([string[]]$Press = @(), [string]$Shot = 'names')
+$ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\guest.ps1"
 Restore-State
 Start-Tisty | Out-Null

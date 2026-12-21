@@ -64,10 +64,11 @@ profile, and never a debug build.
 For the plugin pass that build has to change in two ways:
 
 - `TISTY_FLAGS=plugins`, as `features.toml` ships the flag off.
-- Each official plugin reviewed with the maker's key. A release build accepts no
-  other: the test key is only in builds with `debug_assertions`
-  (`crates/tisty-plugin/src/bundled.rs`), and today `plugins/cerebro/review.json`
-  is signed with it, so a release build refuses it.
+- Each official plugin signed with the maker's key, which this pass requires. A
+  release build accepts no other: the test key is only in builds with
+  `debug_assertions` (`crates/tisty-plugin/src/bundled.rs`), so it refuses an
+  official whose `review.json`, such as `core-plugins/cerebro/review.json`, is
+  signed with that one.
 
 To tell what the flag costs from what the plugins cost, run the pass once more
 with the flag on and no official installed.
@@ -82,8 +83,13 @@ the same day on the screen, whenever the pass runs.
 
 ## Run it
 
-Only in a VM: the scripts end every `tisty-gui.exe` and replace the person's
-`.tisty`.
+Only in a VM: the scripts end every `tisty-gui.exe`, replace the person's
+`.tisty` and move the clock. Each one refuses before doing anything unless the
+computer is a virtual machine and the script runs from `C:\baseline\in`, and
+nothing turns that off. `prepare.ps1` also refuses a `.tisty` that these scripts
+did not make, which they know by the `.native-baseline` file they leave in it.
+`only-in-a-vm.ps1` holds those checks and does nothing when loaded alone.
+
 Put in one folder this one, the installer and `target/release/tisty-gauge.exe`,
 and copy it into the VM as `C:\baseline\in`. There, in this order:
 

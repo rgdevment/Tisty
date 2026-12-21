@@ -1,5 +1,7 @@
 # What every script inside the VM shares: where things are, how the app starts and stops, and how its state goes back.
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\only-in-a-vm.ps1"
+Assert-BaselineMachine $PSScriptRoot
 Add-Type -Path "$PSScriptRoot\Probe.cs"
 [Probe]::SetProcessDPIAware() | Out-Null
 $app = "$env:LOCALAPPDATA\Programs\Tisty"
@@ -27,7 +29,7 @@ function Copy-Whole($from, $to) {
 }
 
 function Save-State { Copy-Whole $store "$room\kept\store"; Copy-Whole $web "$room\kept\web" }
-function Restore-State { Stop-Tisty; Copy-Whole "$room\kept\store" $store; Copy-Whole "$room\kept\web" $web }
+function Restore-State { Assert-BaselineStore $store; Stop-Tisty; Copy-Whole "$room\kept\store" $store; Copy-Whole "$room\kept\web" $web }
 
 # purge.ps1, which runs elevated, empties the file cache each time this asks: the launch then reads the disk, as after a boot.
 function Clear-FileCache {

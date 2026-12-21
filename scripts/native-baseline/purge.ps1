@@ -1,5 +1,7 @@
 # Runs elevated beside the measures: empties Windows' file cache each time C:\baseline\purge.ask appears.
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\only-in-a-vm.ps1"
+Assert-BaselineMachine $PSScriptRoot
 Add-Type @'
 using System; using System.ComponentModel; using System.Runtime.InteropServices;
 public static class Cache {

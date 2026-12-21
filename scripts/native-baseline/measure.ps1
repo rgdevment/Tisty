@@ -5,6 +5,7 @@ param(
   # Only one view, to look into it: a baseline takes all of them.
   [string]$Only
 )
+$ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\guest.ps1"
 
 function Get-Weight($id) {
