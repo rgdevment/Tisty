@@ -33,10 +33,11 @@ test("only a virtual machine and only the baseline's folder will do", { skip: !s
 });
 
 test("a .tisty nobody marked is never replaced", { skip: !shell }, () => {
-  const mine = asked(`Assert-BaselineStore ${quoted(here)}; 'went on'`);
-  assert.match(mine.said, /was not made by these scripts/);
-  assert.doesNotMatch(mine.said, /went on/);
-  assert.match(asked(`Assert-BaselineStore ${quoted(join(tmpdir(), "no-such-tisty"))}; 'went on'`).said, /went on/);
+  // The message itself: the console wraps an error at its own width, in the middle of a sentence.
+  const kept = (store) => asked(`try { Assert-BaselineStore ${quoted(store)}; 'went on' } catch { $_.Exception.Message }`).said;
+  assert.match(kept(here), /was not made by these scripts/);
+  assert.doesNotMatch(kept(here), /went on/);
+  assert.equal(kept(join(tmpdir(), "no-such-tisty")), "went on");
 });
 
 test("every script asks before it does anything", () => {
