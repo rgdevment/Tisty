@@ -13,6 +13,7 @@ export const ANSWERS = {
   "docs.list": { items: [], next: null },
   "tasks.search": { found: [], more: false },
   "docs.search": { found: [], more: false },
+  "docs.blocks": { found: [], more: false },
   "links.network": { nodes: [], edges: [] },
   "links.card": null,
   "files.thumb": null,
