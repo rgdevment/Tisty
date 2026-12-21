@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { amiss, amissIn, importsIn, LICENCES, unsaid } from "./plugin-deps.mjs";
+import { amiss, amissIn, importsIn, LICENCES, sourcesOf, unsaid } from "./plugin-deps.mjs";
 
 const manifest = (extra = {}) => ({
   name: "tisty-plugin-demo",
@@ -222,6 +222,24 @@ test("a folder with only a manifest.json is checked for what it says of its pack
       "plain: has a guide and does not ask for mcp.guide",
       "plain: declares x 1.0.0 (MIT), which it does not bundle",
     ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the sources of a plugin are named under its own name, with forward slashes", () => {
+  const root = mkdtempSync(join(tmpdir(), "plugin-deps-"));
+  try {
+    mkdirSync(join(root, "src", "deep"), { recursive: true });
+    writeFileSync(join(root, "src", "index.ts"), "a");
+    writeFileSync(join(root, "src", "deep", "more.tsx"), "b");
+    writeFileSync(join(root, "src", "view.css"), "c");
+    const found = sourcesOf(root, "demo").sort(([one], [other]) => one.localeCompare(other));
+    assert.deepEqual(found, [
+      ["demo/src/deep/more.tsx", "b"],
+      ["demo/src/index.ts", "a"],
+    ]);
+    assert.deepEqual(sourcesOf(join(root, "nothing"), "demo"), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

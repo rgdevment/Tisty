@@ -1,0 +1,6 @@
+{
+  "name": "Tareas abiertas",
+  "description": "Muestra tus tareas abiertas y agrega una tarea para revisarlas.",
+  "commands": { "add-review": "Agregar una tarea para revisar las abiertas" },
+  "views": { "open": "Tareas abiertas" }
+}

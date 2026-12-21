@@ -40,6 +40,7 @@ jobs:
       markdown: ${{ steps.look.outputs.markdown }}
       deps_rust: ${{ steps.look.outputs.deps_rust }}
       deps_npm: ${{ steps.look.outputs.deps_npm }}
+      template: ${{ steps.look.outputs.template }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1064,6 +1065,36 @@ jobs:
           grep -q '<lastmod>' target/guide/sitemap.xml
           ! grep -q '</loc><xhtml:link' target/guide/sitemap.xml
 
+  # What someone writing a plugin starts from, held to the same command they check theirs with.
+  plugin-template:
+    name: the plugin template
+    needs: changes
+    if: needs.changes.outputs.template == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: crates-on-linux
+          save-if: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npx biome check .
+        working-directory: templates
+      - run: node --test scripts/check-plugin.test.mjs
+      - run: node scripts/check-plugin.mjs templates/plugin
+
   prose:
     name: markdown
     needs: changes
@@ -1303,7 +1334,7 @@ jobs:
   gate:
     name: CI / gate
     if: always()
-    needs: [changes, tests, lint, window, window-without-plugins, engines-summed, engines-edge, pace, guide, prose, audit]
+    needs: [changes, tests, lint, window, window-without-plugins, engines-summed, engines-edge, pace, guide, plugin-template, prose, audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -1318,6 +1349,7 @@ jobs:
           EDGE: ${{ needs.engines-edge.result }}
           PACE: ${{ needs.pace.result }}
           GUIDE: ${{ needs.guide.result }}
+          TEMPLATE: ${{ needs.plugin-template.result }}
           PROSE: ${{ needs.prose.result }}
           AUDIT: ${{ needs.audit.result }}
           NEED_FMT: ${{ needs.changes.outputs.rust_fmt }}
@@ -1328,6 +1360,7 @@ jobs:
           NEED_PACE: ${{ needs.changes.outputs.pace }}
           NEED_GUIDE_STATIC: ${{ needs.changes.outputs.guide_static }}
           NEED_GUIDE_JOURNEY: ${{ needs.changes.outputs.guide_journey }}
+          NEED_TEMPLATE: ${{ needs.changes.outputs.template }}
           NEED_MARKDOWN: ${{ needs.changes.outputs.markdown }}
           NEED_DEPS_RUST: ${{ needs.changes.outputs.deps_rust }}
         run: |
@@ -1371,6 +1404,7 @@ jobs:
           check_when "engines-edge" "$NEED_NATIVE" "$EDGE"
           check_when "pace" "$NEED_PACE" "$PACE"
           check_when "guide" "$need_guide" "$GUIDE"
+          check_when "the plugin template" "$NEED_TEMPLATE" "$TEMPLATE"
           check_when "markdown" "$NEED_MARKDOWN" "$PROSE"
           check_when "advisories + licences" "$NEED_DEPS_RUST" "$AUDIT"
           echo "all enabled CI domains succeeded"

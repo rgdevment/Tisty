@@ -93,6 +93,10 @@ export function amissIn(name, manifest, lock, sources, uses = []) {
   return wrong;
 }
 
+/** Each code file of a plugin's src/, by its path under the plugin's own name. */
+export const sourcesOf = (folder, name) =>
+  filesOf(join(folder, "src")).map((at) => [`${name}/${relative(folder, at).split(sep).join("/")}`, readFileSync(at, "utf8")]);
+
 const jsonAt = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null);
 
 export function amiss(root) {
@@ -104,13 +108,9 @@ export function amiss(root) {
       const plugin = jsonAt(join(own, "manifest.json"));
       const manifest = jsonAt(join(own, "package.json"));
       const lock = jsonAt(join(own, "package-lock.json"));
-      const sources = filesOf(join(own, "src")).map((at) => [
-        relative(root, at).split(sep).join("/"),
-        readFileSync(at, "utf8"),
-      ]);
       return [
         ...(plugin ? unsaid(name, plugin, readdirSync(own), lock) : []),
-        ...(manifest ? amissIn(name, manifest, lock, sources, plugin?.uses) : []),
+        ...(manifest ? amissIn(name, manifest, lock, sourcesOf(own, name), plugin?.uses) : []),
       ];
     });
 }

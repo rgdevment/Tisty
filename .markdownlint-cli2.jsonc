@@ -14,7 +14,8 @@
     "!crates/tisty-core/src/agents/skills",
     "!docs/help",
     "!core-plugins/*/guide*.md",
-    "!core-plugins/*/package"
+    "!core-plugins/*/package",
+    "!templates/*/package"
   ],
   "config": {
     "default": true,

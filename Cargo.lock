@@ -5630,6 +5630,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tisty-check-plugin"
+version = "0.1.0"
+dependencies = [
+ "jiff 1.1.0",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tisty-plugin",
+ "tisty-share-proto",
+]
+
+[[package]]
 name = "tisty-cli"
 version = "0.1.0"
 dependencies = [

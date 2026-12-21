@@ -27,6 +27,7 @@ FLAGS = (
     "deps_npm",
     "workflows",
     "notices",
+    "template",
 )
 
 NON_CI_WORKFLOWS = re.compile(
@@ -89,6 +90,18 @@ RUST_ISOLATED_CRATES = (
     "crates/tisty-locales/",
     "crates/tisty-plugin/",
     "crates/tisty-sign-plugin/",
+    "crates/tisty-check-plugin/",
+)
+
+# What the plugin template is made of, and what checks it as an author would.
+TEMPLATE_PREFIXES = (
+    "templates/",
+    "scripts/check-plugin",
+    "crates/tisty-plugin/",
+    "crates/tisty-check-plugin/",
+    "packages/tisty-api/",
+    "app/scripts/plugin-deps.mjs",
+    "app/src-tauri/src/plugin_seal.js",
 )
 
 PACE_CRATES = ("crates/tisty-gauge/",)
@@ -150,6 +163,18 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
     """Return True if path matched a known rule; False triggers conservative escalation."""
     if path in CI_CORE_FILES or path.startswith(CI_CORE_ACTION_PREFIXES):
         _enable_all(scope)
+        return True
+
+    if path.startswith(TEMPLATE_PREFIXES):
+        _mark(scope, "template")
+
+    if path.startswith("templates/"):
+        if path.endswith(".md"):
+            _mark(scope, "markdown")
+        return True
+
+    if path.startswith("scripts/check-plugin"):
+        _mark(scope, "workflows")
         return True
 
     if path.startswith((".github/actions/tested/", ".github/scripts/")):
