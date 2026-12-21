@@ -1353,10 +1353,11 @@ the ones that will come, and for Tisty's own, Agents and Brain.
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
   `workspace_help` for plugins, `tisty mcp` reads what you approved for each
   plugin, in `addon-records/` in Tisty's private settings folder on this
-  computer, and the guide files of the ones you allowed to offer a guide, in
-  `addons/<id>/` beside it. It serves
-  a guide only while its file still matches the print you approved, framed so
-  the assistant knows who wrote it. For now only Tisty's own plugins offer one.
+  computer, and the files of the ones you allowed to offer a guide, in
+  `addons/<id>/` beside it. It serves a guide only while every file of its
+  plugin still matches the print you approved and, for one of Tisty's own, the
+  signature it came with, framed so the assistant knows who wrote it. For now
+  only Tisty's own plugins offer one.
   Nothing is fetched, and whatever the assistant reads goes wherever that
   assistant goes, as with anything else it reads.
 

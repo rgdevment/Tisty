@@ -7,8 +7,6 @@ use tisty_core::api::documents::docs;
 use tisty_core::api::documents::policy::{self, marked};
 use tisty_core::model::Kept;
 use tisty_markdown::front::kinds;
-use tisty_plugin::api::SERVED;
-use tisty_plugin::approved;
 use tisty_plugin::documents::{DocumentType, FIELD, Maker, Mode, Rewrite};
 
 use crate::mcp::asked::text;
@@ -34,14 +32,13 @@ fn declared(paths: &Paths, kind: &str) -> Option<Declared> {
         return None;
     }
     let (id, _) = kind.split_once('/')?;
-    let community = crate::mcp::plugin_guides::community_on(paths);
-    let (record, manifest, _) = approved::let_in(&paths.plugins(), id, SERVED, community)?;
+    let (_, manifest, _) = crate::mcp::plugin_guides::speaking(paths, id)?;
     let is = manifest
         .documents
         .into_iter()
         .find(|one| one.kind == kind)?;
     Some(Declared {
-        plugin: record.name,
+        plugin: manifest.name,
         is,
     })
 }

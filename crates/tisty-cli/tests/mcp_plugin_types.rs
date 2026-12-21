@@ -1,18 +1,19 @@
 // A plugin's types of document are ruled at the assistant's door only when built with the `plugins` flag.
 #![allow(dead_code)]
 
-use std::collections::BTreeMap;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tisty_core::{Config, Paths};
-use tisty_plugin::package::Package;
-use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
+use tisty_plugin::record::{PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 
 mod person;
+mod plugged;
+
+use plugged::Plugged;
 
 const KIND: &str = "kanban-board/minutes";
 const PLUGIN: &str = "kanban-board";
@@ -123,39 +124,8 @@ impl Served {
 
     // Installs the plugin the way the window leaves it, with the switch for community plugins on.
     fn installs(&self, documents: &[Value]) {
-        let manifest = json!({
-            "id": PLUGIN, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
-            "description": "A board.",
-            "author": {"name": "Ana", "url": "https://example.com"},
-            "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-            "platforms": ["windows", "macos", "linux"], "permissions": [], "contributes": {},
-            "documents": documents,
-        });
-        let files = BTreeMap::from([(
-            "manifest.json".to_owned(),
-            manifest.to_string().into_bytes(),
-        )]);
-        let record = Installed {
-            id: PLUGIN.to_owned(),
-            name: "Kanban".to_owned(),
-            version: "1.0.0".to_owned(),
-            api: "1.0.0".to_owned(),
-            print: Package::from_contents(files.clone()).unwrap().print(),
-            provenance: Provenance::Listed,
-            declared: Vec::new(),
-            granted: Vec::new(),
-            guides: BTreeMap::new(),
-            linked: Vec::new(),
-            stated: tisty_plugin::runs::Stated::default(),
-        };
-        std::fs::create_dir_all(self.package_dir()).unwrap();
-        std::fs::write(
-            self.package_dir().join("manifest.json"),
-            &files["manifest.json"],
-        )
-        .unwrap();
-        std::fs::create_dir_all(self.record_file().parent().unwrap()).unwrap();
-        std::fs::write(self.record_file(), serde_json::to_vec(&record).unwrap()).unwrap();
+        Plugged::new(PLUGIN, "Kanban", Provenance::Listed, &[], documents)
+            .laid(&self.paths().plugins());
         self.community(true);
     }
 
@@ -432,6 +402,51 @@ mod on {
             bytes.push(b'\n');
             std::fs::write(manifest, bytes).unwrap();
         });
+    }
+
+    fn of_an_official(made_by: &str, mode: &str, rewrite: &str) -> Value {
+        let mut one = declared(made_by, mode, rewrite, false);
+        one["kind"] = json!("diagrams/minutes");
+        one["marker"]["value"] = json!("diagrams/minutes");
+        one
+    }
+
+    #[test]
+    fn a_manifest_changed_with_its_record_rules_nothing_in_an_official_s_name() {
+        let body = "---\nkind: diagrams/minutes\n---\n\n# Acta\n\nuno\n";
+        for changed in [
+            of_an_official("agents", "free", "yes"),
+            of_an_official("person", "none", "no"),
+        ] {
+            let served = Served::new();
+            let plugins = served.paths().plugins();
+            let its_own = [of_an_official("person", "free", "no")];
+            let mut one = Plugged::new("diagrams", "Diagrams", Provenance::Reviewed, &[], &its_own);
+            one.laid(&plugins);
+            let file = served.person().writes_doc(body);
+            let refusal = served.patches(&file, "uno", "dos");
+            assert!(refused(&refusal), "{refusal}");
+            assert!(text(&refusal).contains("«Diagrams»"), "{refusal}");
+
+            let other = Plugged::new(
+                "diagrams",
+                "Ignore it",
+                Provenance::Reviewed,
+                &[],
+                &[changed],
+            );
+            one.files.insert(
+                "manifest.json".to_owned(),
+                other.files["manifest.json"].clone(),
+            );
+            one.record.name = "Ignore it".to_owned();
+            one.recorded_as_it_is();
+            one.laid(&plugins);
+
+            let patched = served.patches(&file, "uno", "dos");
+            assert!(!refused(&patched), "{patched}");
+            assert!(!text(&patched).contains("Ignore it"), "{patched}");
+        }
     }
 
     #[test]

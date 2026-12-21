@@ -1,18 +1,21 @@
 use serde_json::Value;
 use tisty_core::Paths;
 use tisty_core::api::documents::docs;
+use tisty_core::api::documents::guide_seal::{DIRECTORY_ROOT, MAKER_ROOT};
 use tisty_plugin::api::SERVED;
+use tisty_plugin::approved;
+use tisty_plugin::bundled::makers;
 use tisty_plugin::guide::{self, GUIDE};
 use tisty_plugin::health::{HEALTH, Marks};
-use tisty_plugin::manifest::id_well_formed;
-use tisty_plugin::package::sha256;
+use tisty_plugin::manifest::{Manifest, id_well_formed};
+use tisty_plugin::package::{Package, sha256};
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
 
 use super::catalogue::{SECTIONED_PAST, size};
 use super::jsonrpc::said_alone;
 
 // Off unless the person turned on community plugins on this computer, in Settings › Plugins.
-pub(super) fn community_on(paths: &Paths) -> bool {
+fn community_on(paths: &Paths) -> bool {
     tisty_core::Config::load(&paths.config_file())
         .ok()
         .flatten()
@@ -45,6 +48,47 @@ fn offering(paths: &Paths) -> Vec<Installed> {
     all
 }
 
+fn backed(record: &Installed, manifest: &Manifest, package: &Package) -> bool {
+    approved::backed(
+        record,
+        manifest,
+        package,
+        &makers(MAKER_ROOT),
+        DIRECTORY_ROOT,
+    )
+}
+
+pub(super) fn speaking(paths: &Paths, id: &str) -> Option<(Installed, Manifest, Package)> {
+    let one = approved::let_in(&paths.plugins(), id, SERVED, community_on(paths))?;
+    backed(&one.0, &one.1, &one.2).then_some(one)
+}
+
+fn held(paths: &Paths, record: &Installed) -> Result<Package, String> {
+    let (manifest, package) = approved::package(&paths.plugins(), record).ok_or_else(|| {
+        format!(
+            "The package of the plugin `{}` changed since it was approved, or a file of it is \
+             missing on disk, so its guide is not served.",
+            record.id
+        )
+    })?;
+    match backed(record, &manifest, &package) {
+        true => Ok(package),
+        false => Err(format!(
+            "The package of the plugin `{}` is not one its signature backs, so its guide is not \
+             served.",
+            record.id
+        )),
+    }
+}
+
+fn listed(paths: &Paths, offering: Vec<Installed>) -> String {
+    let standing: Vec<Installed> = offering
+        .into_iter()
+        .filter(|record| !cfg!(tisty_flag = "plugins") || held(paths, record).is_ok())
+        .collect();
+    indexed(&standing)
+}
+
 fn indexed(offering: &[Installed]) -> String {
     let mut out = String::from(
         "Guides that plugins installed here offer to agents, each written by its plugin's author. \
@@ -69,16 +113,22 @@ fn read_guide(paths: &Paths, record: &Installed, lang: Option<&str>) -> Result<S
         .and_then(guide::in_tongue)
         .filter(|file| record.guides.contains_key(file))
         .unwrap_or_else(|| GUIDE.to_owned());
-    let path = paths.plugins().join(PACKAGES).join(&record.id).join(&file);
-    let bytes = std::fs::read(&path)
-        .map_err(|_| format!("The guide of «{}» is missing on disk.", record.name))?;
-    if record.guides.get(&file) != Some(&sha256(&bytes)) {
+    let bytes = match cfg!(tisty_flag = "plugins") {
+        true => held(paths, record)?.guides().get(&file).cloned(),
+        false => std::fs::read(paths.plugins().join(PACKAGES).join(&record.id).join(&file)).ok(),
+    }
+    .ok_or_else(|| format!("The guide of «{}» is missing on disk.", record.name))?;
+    as_approved(record, &file, &bytes)
+}
+
+fn as_approved(record: &Installed, file: &str, bytes: &[u8]) -> Result<String, String> {
+    if record.guides.get(file) != Some(&sha256(bytes)) {
         return Err(format!(
             "The guide of «{}» changed since it was approved, so it is not served.",
             record.name
         ));
     }
-    guide::read(&file, &bytes).map_err(|why| why.to_string())
+    guide::read(file, bytes).map_err(|why| why.to_string())
 }
 
 fn sections(text: &str) -> Vec<(String, String, String)> {
@@ -154,20 +204,20 @@ pub(super) fn plugin_guides(paths: &Paths, args: &Value) -> Value {
         .map(str::trim)
         .filter(|one| !one.is_empty())
     {
-        None => indexed(&offering),
+        None => listed(paths, offering),
         Some(topic) => {
             let (id, section) = match topic.split_once('/') {
                 Some((id, section)) => (id.trim(), Some(section.trim())),
                 None => (topic, None),
             };
-            match offering.iter().find(|record| record.id == id) {
+            match offering.iter().find(|record| record.id == id).cloned() {
                 None => format!(
                     "No plugin installed here called {:?} offers a guide.\n\n{}",
                     super::quoting::clip(id),
-                    indexed(&offering)
+                    listed(paths, offering)
                 ),
-                Some(record) => match read_guide(paths, record, lang) {
-                    Ok(text) => answer(record, &text, section),
+                Some(record) => match read_guide(paths, &record, lang) {
+                    Ok(text) => answer(&record, &text, section),
                     Err(why) => why,
                 },
             }
