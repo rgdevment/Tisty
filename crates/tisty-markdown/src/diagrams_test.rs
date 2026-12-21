@@ -1,4 +1,4 @@
-use super::{Place, as_read, at_place, diagrams, order_of, redrawn, still};
+use super::{Place, as_read, at_place, diagrams, handed_over, order_of, redrawn, still};
 
 // One case per line: body | the diagram sitting where the page put it (`-` when none does) | which one it was counting from the top | was | now | body after (`-` when refused).
 // `⏎` is a line break and `␍` a carriage return, so a whole document fits on its line.
@@ -149,7 +149,8 @@ fn the_page_names_each_diagram_where_the_window_finds_it() {
         assert!(!found.is_empty(), "{case}");
         for one in found {
             let named = format!("data-at=\"{}-{}\"", one.at.start, one.at.end);
-            let figure = page.contains(&format!("<figure class=\"diagram\" {named}"));
+            let kind = if handed_over() { "code" } else { "diagram" };
+            let figure = page.contains(&format!("<figure class=\"{kind}\" {named}"));
             assert!(figure, "{case}: no figure {named} in {page}");
         }
     }

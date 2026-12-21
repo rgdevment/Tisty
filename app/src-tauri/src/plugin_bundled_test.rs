@@ -733,3 +733,11 @@ fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
     assert_eq!(disk_of(cache.path()), before);
     assert!(paused_one(&carried, cache.path(), "cerebro", &makers()).is_some());
 }
+
+#[test]
+fn the_diagrams_plugin_goes_in_the_installer_together_with_the_page_leaving_its_fences_as_code() {
+    assert_eq!(
+        OFFICIALS.contains(&"diagramas"),
+        tisty_markdown::diagrams::HANDED_TO_PLUGINS
+    );
+}

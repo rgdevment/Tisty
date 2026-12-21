@@ -7,6 +7,7 @@ use tisty_core::api::documents::history::Writer;
 use tisty_core::api::mcp::agent::through_plugin;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
 use tisty_plugin::bridge::holds;
+use tisty_plugin::fences;
 use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
@@ -58,12 +59,19 @@ pub struct BlockWritten {
 }
 
 fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
-    let home = held(session).paths.plugins();
-    listed(&home)
+    let (home, drawer) = {
+        let now = held(session);
+        (now.paths.plugins(), now.config.plugins_mermaid.clone())
+    };
+    let mut open = listed(&home)
         .into_iter()
         .map(|(_, one)| one)
         .find(|one| one.id == id)
-        .ok_or_else(|| Refusal::of("notAllowed"))
+        .ok_or_else(|| Refusal::of("notAllowed"))?;
+    if drawer.as_deref() != Some(id) {
+        fences::withheld(&mut open.contributes);
+    }
+    Ok(open)
 }
 
 // Read from disk at each write, so a grant taken back or a plugin removed stops a window already open;

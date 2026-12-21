@@ -114,6 +114,8 @@ export interface OpenPlugin {
   readonly granted: readonly string[];
   // By language; the window falls back to "en", then to `name` and the manifest's titles.
   readonly locales?: Readonly<Record<string, PluginLocale>>;
+  // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
+  readonly drawsMermaid?: boolean;
   // The kinds of event the person let it hear; its frames are told of each, with no answer expected.
   readonly hears?: readonly string[];
   // Its colours, checked by Tisty: by mode, each token to its #hex. A mode it leaves out stays Tisty's.
