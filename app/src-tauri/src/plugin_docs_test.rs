@@ -1278,7 +1278,7 @@ fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
 
     let all = ask(Method::DocsList, json!({}));
     let one_of = |id: &Value| {
-        let mut all = all.as_array().unwrap().iter();
+        let mut all = all["items"].as_array().unwrap().iter();
         all.find(|one| one["id"] == *id).unwrap()
     };
     let book = one_of(&page)["pageOf"].clone();

@@ -14,7 +14,7 @@ use tisty_plugin::bridge::{Method, holds, unlocks};
 use tisty_plugin::record::Installed;
 
 use super::{
-    DocCard, Refused, TaskCard, doc_card, doc_reached, json, task_card, task_reached, text_arg,
+    DocCard, Refused, TaskCard, card_under, doc_reached, json, task_card, task_reached, text_arg,
 };
 
 const LONGEST_QUERY: usize = 200;
@@ -193,7 +193,10 @@ pub fn found(asked: &Asked, docs: &Path, stopped: &dyn Fn() -> bool) -> Result<V
         let by_file: BTreeMap<&str, DocCard> = readable
             .docs
             .values()
-            .map(|kept| (kept.file.as_str(), doc_card(kept)))
+            .map(|kept| {
+                let above = kept.page_of.filter(|up| readable.docs.contains_key(up));
+                (kept.file.as_str(), card_under(kept, above))
+            })
             .collect();
         json(&first(*most, sought.papers.into_iter(), |one| Hit {
             card: by_file[one.id.as_str()].clone(),
