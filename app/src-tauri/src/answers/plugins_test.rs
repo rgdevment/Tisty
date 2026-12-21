@@ -963,17 +963,23 @@ fn a_removed_plugin_takes_its_store_with_it_and_leaves_the_others_alone() {
 }
 
 #[test]
-fn a_removal_that_cannot_take_the_record_leaves_the_package_it_speaks_for() {
+fn a_removal_that_cannot_take_the_record_leaves_the_package_and_the_mark_that_stopped_it() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
     let kept = laid(&paths, ID);
     let record = records_at(&paths.plugins()).join(format!("{ID}.json"));
     std::fs::remove_file(&record).unwrap();
     std::fs::create_dir_all(record.join("held")).unwrap();
+    stopped_for_failing(&paths, &[ID]);
 
     assert!(removed(&paths, &kept).is_err());
 
     assert!(paths.plugins().join(PACKAGES).join(ID).exists());
+    assert!(
+        crate::plugin_health::marks(&paths.plugins())
+            .stopped(ID)
+            .is_some()
+    );
 }
 
 #[test]

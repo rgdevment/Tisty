@@ -207,6 +207,31 @@ fn a_damaged_cache_copy_is_laid_down_again_and_keeps_its_grants() {
 }
 
 #[test]
+fn a_cache_copy_without_its_review_or_with_another_gets_the_carried_one_and_keeps_its_grants() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
+    let review = cache.path().join(PACKAGES).join("brain/review.json");
+    let record = cache.path().join(RECORDS).join("brain.json");
+    let (signed, granted) = (
+        std::fs::read(&review).unwrap(),
+        std::fs::read(&record).unwrap(),
+    );
+
+    for damage in [None, Some(&b"{}"[..])] {
+        match damage {
+            None => std::fs::remove_file(&review).unwrap(),
+            Some(bytes) => std::fs::write(&review, bytes).unwrap(),
+        }
+
+        let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
+
+        assert_eq!(settled, Settled::Current);
+        assert_eq!(std::fs::read(&review).unwrap(), signed);
+        assert_eq!(std::fs::read(&record).unwrap(), granted);
+    }
+}
+
+#[test]
 fn two_starts_at_once_leave_one_whole_copy() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let resources = tempfile::tempdir().unwrap().keep();

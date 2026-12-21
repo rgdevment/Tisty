@@ -81,10 +81,9 @@ fn place(
     std::fs::rename(written, records.join(format!("{}.json", record.id)))
 }
 
-fn intact(cache: &Path, record: &Installed) -> bool {
+fn intact(cache: &Path, id: &str, carried: &BTreeMap<String, Vec<u8>>) -> bool {
     let mut cached = BTreeMap::new();
-    read(&cache.join(PACKAGES).join(&record.id), "", &mut cached).is_some()
-        && Package::from_contents(cached).is_ok_and(|one| one.print() == record.print)
+    read(&cache.join(PACKAGES).join(id), "", &mut cached).is_some() && cached == *carried
 }
 
 struct Weighed {
@@ -128,7 +127,7 @@ pub fn settle_one(
         }
         // The record matches, but the copy in the cache may not: a damaged one is laid down again, grants kept.
         (Settled::Current, Some(record))
-            if record.print == package.print() && !intact(cache, record) =>
+            if record.print == package.print() && !intact(cache, id, &contents) =>
         {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
         }
