@@ -34,8 +34,13 @@ pub fn all_cut(text: &str) -> Cut {
     let mut out = String::with_capacity(text.len());
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let mut in_a_key = false;
+    let mut of_an_open_key = 0;
     for (at, line) in lines.iter().enumerate() {
         let (body, end) = ended(line);
+        if of_an_open_key > 0 {
+            of_an_open_key -= 1;
+            continue;
+        }
         if in_a_key {
             in_a_key = !body.contains("-----END");
             continue;
@@ -48,6 +53,16 @@ pub fn all_cut(text: &str) -> Cut {
             in_a_key = !body.contains("-----END");
             continue;
         }
+        if opens_a_private_key(body) && !closed {
+            let after = key_lines(&lines[at + 1..]);
+            if after > 0 || key_beside(body) {
+                note(&mut dropped, "a private key".into());
+                out.push_str(KEY_REMOVED);
+                out.push_str(end);
+                of_an_open_key = after;
+                continue;
+            }
+        }
         let body = match credentials.contains(&(at + 1)) {
             true => credential_cut(body, &mut dropped),
             false => body.to_string(),
@@ -57,6 +72,49 @@ pub fn all_cut(text: &str) -> Cut {
         out.push_str(end);
     }
     Cut { text: out, dropped }
+}
+
+// Shorter than any line a key is written in, and longer than a word a person would leave alone on a line.
+const SHORTEST_KEY_LINE: usize = 16;
+
+fn of_a_key(one: char) -> bool {
+    one.is_ascii_alphanumeric() || matches!(one, '+' | '/' | '=')
+}
+
+// A key pasted short has no last line to say where it ends: only what reads as one goes, and the words after it stay.
+fn key_lines(after: &[&str]) -> usize {
+    let bare = |line: &str| {
+        line.trim_matches([' ', '\t', '\r', '\n', '>', '|'])
+            .to_string()
+    };
+    let headers = after
+        .iter()
+        .take_while(|line| {
+            let line = bare(line);
+            line.is_empty() || line.starts_with("Proc-Type:") || line.starts_with("DEK-Info:")
+        })
+        .count();
+    let written = after[headers..]
+        .iter()
+        .map(|line| bare(line))
+        .take_while(|line| !line.is_empty() && line.chars().all(of_a_key))
+        .collect::<Vec<_>>();
+    match written
+        .first()
+        .is_some_and(|line| line.len() >= SHORTEST_KEY_LINE)
+    {
+        true => headers + written.len(),
+        false => 0,
+    }
+}
+
+// One written in a single line, its line ends spelled out.
+fn key_beside(line: &str) -> bool {
+    line.rsplit("PRIVATE KEY-----")
+        .next()
+        .unwrap_or_default()
+        .split("\\n")
+        .any(|one| one.trim().len() >= SHORTEST_KEY_LINE && one.trim().chars().all(of_a_key))
 }
 
 fn ended(line: &str) -> (&str, &str) {

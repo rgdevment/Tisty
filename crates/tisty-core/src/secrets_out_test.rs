@@ -108,3 +108,157 @@ fn a_whole_private_key_goes_and_the_lines_after_it_stay() {
     assert_eq!(cut.text, "Key:\n[private key removed]\nAfter\n");
     assert_eq!(cut.dropped, vec!["a private key"]);
 }
+
+fn begin() -> String {
+    format!("{}BEGIN PRIVATE KEY{}", "-".repeat(5), "-".repeat(5))
+}
+
+fn end() -> String {
+    format!("{}END PRIVATE KEY{}", "-".repeat(5), "-".repeat(5))
+}
+
+fn row(word: &str) -> String {
+    format!("{}{}", word.repeat(8), "Qz09+/=a")
+}
+
+#[test]
+fn a_private_key_clipped_at_the_end_of_the_text_goes_and_is_named() {
+    let said = format!(
+        "Key:\n{}\n{}\n{}",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(cut.text, "Key:\n[private key removed]\n");
+    assert_eq!(cut.dropped, vec!["a private key"]);
+}
+
+#[test]
+fn a_clipped_private_key_goes_and_the_prose_after_it_stays() {
+    let said = format!(
+        "Key:\n{}\n{}\n{}\nThen restart the service\nStep 3\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(
+        cut.text,
+        "Key:\n[private key removed]\nThen restart the service\nStep 3\n"
+    );
+    assert_eq!(cut.dropped, vec!["a private key"]);
+}
+
+#[test]
+fn a_clipped_encrypted_key_goes_with_its_header_lines_and_its_blank_line() {
+    let said = format!(
+        "{}\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0123456789ABCDEF\n\n{}\n{}\nAfter it\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(cut.text, "[private key removed]\nAfter it\n");
+    assert_eq!(cut.dropped, vec!["a private key"]);
+}
+
+#[test]
+fn a_clipped_key_quoted_or_indented_goes_and_the_quoted_prose_stays() {
+    let quoted = format!(
+        "> {}\n> {}\n> {}\n> and then this\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+    let indented = format!(
+        "    {}\n    {}\n    {}\n  and then this\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    assert_eq!(
+        all_cut(&quoted).text,
+        "[private key removed]\n> and then this\n"
+    );
+    assert_eq!(
+        all_cut(&indented).text,
+        "[private key removed]\n  and then this\n"
+    );
+    assert_eq!(all_cut(&quoted).dropped, vec!["a private key"]);
+}
+
+#[test]
+fn what_stays_around_a_clipped_key_keeps_its_crlf() {
+    let said = format!(
+        "Key:\r\n{}\r\n{}\r\n{}\r\nAfter it\r\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(cut.text, "Key:\r\n[private key removed]\r\nAfter it\r\n");
+}
+
+#[test]
+fn a_clipped_key_written_in_one_line_with_its_line_ends_spelled_out_goes() {
+    let said = format!(
+        "{}\\n{}\\n{}\nNext line\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(cut.text, "[private key removed]\nNext line\n");
+    assert_eq!(cut.dropped, vec!["a private key"]);
+}
+
+#[test]
+fn a_closed_key_followed_by_a_clipped_one_both_go_and_a_private_key_is_named_once() {
+    let said = format!(
+        "One:\n{}\n{}\n{}\nBetween them\n{}\n{}\n{}\n",
+        begin(),
+        row("MIIEvQIB"),
+        end(),
+        begin(),
+        row("ADANBgkq"),
+        row("MIIEvQIB")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(
+        cut.text,
+        "One:\n[private key removed]\nBetween them\n[private key removed]\n"
+    );
+    assert_eq!(cut.dropped, vec!["a private key"]);
+}
+
+#[test]
+fn a_header_that_nothing_reads_as_a_key_after_is_left_as_it_is_and_not_named() {
+    let long_odd = format!("{}_-.", "abcdefgh".repeat(4));
+    for said in [
+        format!("{}\n", begin()),
+        begin(),
+        format!("Start {}\nshort\nwords\n", begin()),
+        format!("{}\nabc123\nnext\n", begin()),
+        format!("{}\n\nSome prose here that goes on a little\n", begin()),
+        format!("{}\n{long_odd}\nnext\n", begin()),
+    ] {
+        let cut = all_cut(&said);
+
+        assert_eq!(cut.text, said);
+        assert!(cut.dropped.is_empty(), "{said:?}");
+    }
+}
