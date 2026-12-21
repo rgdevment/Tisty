@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { t } from "../src/locales";
+import { saidPlainly } from "../src/refusal";
 
 const LOOK = {
   theme: { bg: "#fff", ink: "#111" },
@@ -68,6 +70,22 @@ describe("the line to Tisty", () => {
     answered(heard[0].id, true, { nodes: [], edges: [] });
     await expect(card).rejects.toThrow("refused");
     await expect(network).resolves.toEqual({ nodes: [], edges: [] });
+  });
+
+  it("says a refusal in the words Tisty gave, and in its own when it gave none", async () => {
+    await met();
+    const asked = [bridge.call("links.card", { id: "a" }), bridge.call("links.card", { id: "b" })];
+    const caught = Promise.all(asked.map((one) => one.catch((e: unknown) => e)));
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    const said = "Your computers do not run the same version of Tisty.";
+    host.postMessage({ kind: "reply", id: heard[0].id, ok: false, error: "behind", said });
+    host.postMessage({ kind: "reply", id: heard[1].id, ok: false, error: "failed" });
+
+    const [told, untold] = await caught;
+    expect(told).toMatchObject({ code: "behind", said });
+    expect(saidPlainly(told)).toBe(said);
+    for (const one of [untold, new Error("timeout"), null, "failed"])
+      expect(saidPlainly(one)).toBe(t("brainstyFailed"));
   });
 
   it("answers that it lives, and hands on each new look until told to stop", async () => {

@@ -1,11 +1,29 @@
-import type { CopyAsked, Hello, LinkMethods, Look, StoreMethods } from "tisty-api";
+import type { CopyAsked, Hello, LinkMethods, Look, Refusal, StoreMethods } from "tisty-api";
 
 const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
 
 type Methods = LinkMethods & StoreMethods;
-type Reply = { kind: "reply"; id: number; ok: boolean; value?: string };
+type Reply = {
+  kind: "reply";
+  id: number;
+  ok: boolean;
+  value?: string;
+  error?: Refusal;
+  said?: string;
+};
 type Heard = (look: Look) => void;
+
+export class Refused extends Error {
+  readonly code?: Refusal;
+  readonly said?: string;
+
+  constructor({ error, said }: Pick<Reply, "error" | "said">) {
+    super("refused");
+    this.code = error;
+    if (typeof said === "string" && said) this.said = said;
+  }
+}
 
 let asked = 0;
 const waiting = new Map<number, { done: (value: unknown) => void; refuse: (why: Error) => void }>();
@@ -45,7 +63,7 @@ function heard(event: MessageEvent) {
     const pending = waiting.get(reply.id);
     if (!pending) return;
     waiting.delete(reply.id);
-    if (!reply.ok || typeof reply.value !== "string") return pending.refuse(new Error("refused"));
+    if (!reply.ok || typeof reply.value !== "string") return pending.refuse(new Refused(reply));
     try {
       pending.done(JSON.parse(reply.value));
     } catch {
