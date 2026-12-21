@@ -1839,7 +1839,7 @@
   "betaTake": "Take release candidates",
   "betaWarns": "Candidates come out before a release is finished, so they are less tested and some break. Turning this off leaves any candidate already installed where it is: the next stable release replaces it.",
   "lookAlone": "Check for updates automatically",
-  "lookAloneWhy": "Tisty asks whether a newer version exists when it opens and every six hours, saying only which version it runs. Turned off, it asks only when you press Check for updates.",
+  "lookAloneWhy": "Tisty asks whether a newer version exists when it opens and once a day while it stays open, saying only which version it runs. Turned off, it asks only when you press Check for updates.",
   "ownSource": "Your own update source",
   "ownSourceWhy": "Advanced. An https address Tisty asks before its own. Whatever it serves has to carry the project's signature, so a wrong address can only fail.",
   "ownSourceSave": "Save",

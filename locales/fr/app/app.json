@@ -1839,7 +1839,7 @@
   "betaTake": "Recevoir les versions candidates",
   "betaWarns": "Les versions candidates sortent avant qu'une version soit finie, elles sont donc moins testées et certaines cassent. Désactiver ceci laisse en place une version candidate déjà installée : la prochaine version stable la remplace.",
   "lookAlone": "Rechercher les mises à jour automatiquement",
-  "lookAloneWhy": "Tisty demande s'il existe une version plus récente à l'ouverture et toutes les six heures, en ne disant que la version qu'il utilise. Désactivé, il ne demande que quand tu appuies sur Rechercher des mises à jour.",
+  "lookAloneWhy": "Tisty demande s'il existe une version plus récente à l'ouverture et une fois par jour tant qu'il reste ouvert, en ne disant que la version qu'il utilise. Désactivé, il ne demande que quand tu appuies sur Rechercher des mises à jour.",
   "ownSource": "Ta propre source de mises à jour",
   "ownSourceWhy": "Avancé. Une adresse https que Tisty consulte avant les siennes. Ce qu'elle sert doit porter la signature du projet, donc une mauvaise adresse ne peut qu'échouer.",
   "ownSourceSave": "Enregistrer",
