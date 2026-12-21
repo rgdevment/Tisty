@@ -1393,3 +1393,17 @@ fn a_month_of_the_diary_only_takes_entries_even_from_the_official() {
     assert_eq!((whole, more), (Refused::Unfit, Refused::Unfit));
     assert_eq!(room.body(&page), was);
 }
+
+#[test]
+fn a_write_that_only_changes_the_line_endings_answers_with_the_print_the_disk_has() {
+    let room = room();
+    let who = official("ideas", Reach::Everything);
+    let doc = ideas_sheet(&room, &who);
+    let lines = room.body(&doc);
+    let at = room.paths().docs().join(&doc.file);
+    std::fs::write(&at, lines.replace('\n', "\r\n")).unwrap();
+
+    let said = room.rewrite(&who, &doc, &lines).unwrap().said;
+
+    assert_eq!(said["print"], json!(room.print(&who, &doc)));
+}
