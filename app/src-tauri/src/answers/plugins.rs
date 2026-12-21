@@ -25,10 +25,25 @@ const MOST_BYTES: u64 = 64 * 1024 * 1024;
 #[derive(Default)]
 pub struct Looking(Mutex<Option<Judged>>);
 
+impl Looking {
+    pub fn hold(&self, judged: Option<Judged>) {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = judged;
+    }
+}
+
 pub struct Judged {
     admission: Admission,
     package: Package,
-    folder: PathBuf,
+    source: Source,
+}
+
+// Where the judged files are taken from when installing: read again from the folder, or kept from the download.
+pub enum Source {
+    Folder(PathBuf),
+    Held(BTreeMap<String, Vec<u8>>),
 }
 
 #[derive(Serialize)]
@@ -367,6 +382,13 @@ fn installed(cache: &Path) -> Vec<Installed> {
         .collect()
 }
 
+pub fn installed_versions(cache: &Path) -> BTreeMap<String, String> {
+    installed(cache)
+        .into_iter()
+        .map(|one| (one.id, one.version))
+        .collect()
+}
+
 pub(crate) fn community_on(session: &Session) -> bool {
     session.config.plugins_community.unwrap_or(false)
 }
@@ -385,8 +407,10 @@ fn looked_at(folder: &Path, community: bool, cache: &Path) -> (Looked, Option<Ju
     (looked, judged)
 }
 
+// A directory's attestation counts only on the explorer's road, against the index in force: here it is left
+// out, so a package withdrawn from the directory installs as a loose one, under the medium ceiling.
 fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
-    let contents = match read_folder(folder) {
+    let mut contents = match read_folder(folder) {
         Ok(Some(contents)) => contents,
         Ok(None) => return spoken("tooMuch"),
         Err(_) => return spoken("unreadable"),
@@ -394,23 +418,56 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
     if let Err(why) = weighed(&contents, LIMITS) {
         return refused(&why);
     }
-    let package = match Package::from_contents(contents) {
-        Ok(package) => package,
-        Err(why) => return refused(&why),
-    };
+    contents.remove(tisty_plugin::package::LISTING);
     let roots = Roots {
         maker: tisty_core::api::documents::guide_seal::MAKER_ROOT,
         directory: "",
     };
-    let admission = match admit(&package, roots, &[]) {
+    let looking = LookingAt {
+        roots,
+        expected: None,
+        community,
+        cache,
+    };
+    judged_from(contents, Some(folder), &looking, judged)
+}
+
+pub struct LookingAt<'a> {
+    pub roots: Roots<'a>,
+    pub expected: Option<(&'a str, &'a str)>,
+    pub community: bool,
+    pub cache: &'a Path,
+}
+
+pub fn judged_from(
+    contents: BTreeMap<String, Vec<u8>>,
+    folder: Option<&Path>,
+    at: &LookingAt<'_>,
+    judged: &mut Option<Judged>,
+) -> Looked {
+    let source = folder.map_or_else(
+        || Source::Held(contents.clone()),
+        |folder| Source::Folder(folder.to_path_buf()),
+    );
+    let package = match Package::from_contents(contents) {
+        Ok(package) => package,
+        Err(why) => return refused(&why),
+    };
+    let admission = match admit(&package, at.roots, &[]) {
         Ok(admission) => admission,
         Err(why) => return refused(&why),
     };
     let manifest = admission.manifest();
-    if installed(cache).iter().any(|one| one.id == manifest.id) {
+    if let Some((id, version)) = at.expected
+        && (manifest.id != id
+            || semver::Version::parse(version).ok().as_ref() != Some(&manifest.version))
+    {
+        return spoken("notThatOne");
+    }
+    if installed(at.cache).iter().any(|one| one.id == manifest.id) {
         return refused(&Refused::AlreadyInstalled(manifest.id.clone()));
     }
-    if !admission.is_official() && !community {
+    if !admission.is_official() && !at.community {
         return spoken("communityOff");
     }
     let official = admission.is_official();
@@ -433,7 +490,7 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
     *judged = Some(Judged {
         admission,
         package,
-        folder: folder.to_path_buf(),
+        source,
     });
     card
 }
@@ -513,13 +570,16 @@ fn changed() -> std::io::Error {
 // Each file is read again and held to the hash the dialog judged, so a folder changed since installs nothing.
 fn copied(part: &Path, judged: &Judged) -> std::io::Result<()> {
     for (file, hash) in judged.package.files() {
-        let bytes = std::fs::read(judged.folder.join(file)).map_err(|why| {
-            if why.kind() == std::io::ErrorKind::NotFound {
-                changed()
-            } else {
-                why
-            }
-        })?;
+        let bytes = match &judged.source {
+            Source::Folder(folder) => std::fs::read(folder.join(file)).map_err(|why| {
+                if why.kind() == std::io::ErrorKind::NotFound {
+                    changed()
+                } else {
+                    why
+                }
+            })?,
+            Source::Held(contents) => contents.get(file).cloned().ok_or_else(changed)?,
+        };
         if tisty_plugin::package::sha256(&bytes) != *hash {
             return Err(changed());
         }
