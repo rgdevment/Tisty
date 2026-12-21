@@ -344,7 +344,8 @@ fn a_block_is_titled_by_the_language_its_fences_are_written_in() {
 fn a_setting_is_worded_only_as_its_manifest_declares_it() {
     let manifest = manifest::read(
         br#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
-        "permissions":[{"id":"settings.own","required":true}],
+        "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+        "permissions":[{"id":"settings.own","why":"It needs it.","required":true}],
         "contributes":{"settings":[{"id":"columns","type":"choice","title":"Columns",
         "options":[{"id":"three","title":"Three"}]},{"id":"compact","type":"toggle","title":"Compact"}]}}"#,
     )

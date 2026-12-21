@@ -2,6 +2,7 @@ import type {
   PluginBarItem,
   PluginBlock,
   PluginCommand,
+  PluginSetting,
   PluginTheme,
   PluginView,
 } from "./contributes";
@@ -59,6 +60,7 @@ export interface PluginManifest {
     readonly views?: readonly PluginView[];
     readonly bars?: readonly PluginBarItem[];
     readonly blocks?: readonly PluginBlock[];
+    readonly settings?: readonly PluginSetting[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
