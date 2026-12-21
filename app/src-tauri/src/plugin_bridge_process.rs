@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use serde_json::Value;
-use tisty_core::api::documents::docs::BODY_AT_MOST;
+use tisty_core::api::documents::attach::reserved;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{hook_name, hook_run};
 use tisty_core::api::syncing::linked::printed;
@@ -18,6 +18,8 @@ use super::{Approved, Calls, Refused, admitted, text_arg};
 use crate::platform::{Current, Tether};
 use crate::{Session, held};
 
+// What a person can be asked to read before a yes. Raising it later breaks no plugin; lowering it would.
+const SCRIPT_AT_MOST: usize = 64 * 1024;
 const SECONDS_AT_MOST: u64 = 600;
 const SECONDS: u64 = 60;
 const NAME_VAR: &str = "TISTY_PLUGIN";
@@ -67,12 +69,19 @@ pub fn asked(args: &Value) -> Result<Asked, Refused> {
         Value::Null => SECONDS,
         said => said.as_u64().ok_or(Refused::Invalid)?,
     };
-    // The name is a file's and nothing else: no separator, no drive, and an ending this knows how to run.
-    if !hook_name(name) || script.trim().is_empty() || !(1..=SECONDS_AT_MOST).contains(&seconds) {
+    // The name is a file's and nothing else: no separator, no drive, no device, and an ending this knows how to run.
+    if !hook_name(name)
+        || reserved(name)
+        || script.trim().is_empty()
+        || !(1..=SECONDS_AT_MOST).contains(&seconds)
+    {
         return Err(Refused::Invalid);
     }
-    if script.len() as u64 > BODY_AT_MOST {
+    if script.len() > SCRIPT_AT_MOST {
         return Err(Refused::TooBig);
+    }
+    if breaks_unseen(script) || secret_in(script.as_bytes()).is_some() {
+        return Err(Refused::Unfit);
     }
     Ok(Asked {
         name: name.to_owned(),
@@ -81,11 +90,15 @@ pub fn asked(args: &Value) -> Result<Asked, Refused> {
     })
 }
 
+// Some programs end a line at these and the dialog does not: what follows would run while it reads as a comment.
+fn breaks_unseen(script: &str) -> bool {
+    let bare = |(at, _): (usize, &str)| !script[at + 1..].starts_with('\n');
+    script.match_indices('\r').any(bare)
+        || script.contains(['\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}'])
+}
+
 /// What the window shows the person before it runs. Nothing is remembered: each run is asked for.
 pub fn look(record: &Installed, asked: Asked) -> Result<Looked, Refused> {
-    if secret_in(asked.script.as_bytes()).is_some() {
-        return Err(Refused::Denied);
-    }
     let (with, _) = interpreter(&asked.name)?;
     let looked = Looked {
         ticket: ulid::Ulid::generate().to_string(),
@@ -163,11 +176,16 @@ pub fn run(
 }
 
 // Windows PowerShell reads a script with no mark in the system's own code page, where a dash or an accent can close a
-// string: the mark makes it read the very text the person was shown.
+// string, and Python in whichever one a comment of the script names, where a comment can hold code. With the mark both
+// read the very text the person was shown, or refuse to.
 fn spelled(asked: &Asked) -> Vec<u8> {
-    let marked = asked.script.starts_with('\u{feff}') || asked.script.is_ascii();
-    let powershell = tisty_core::api::syncing::agents::extension(&asked.name) == Some("ps1");
-    match powershell && !marked {
+    let marked = asked.script.starts_with('\u{feff}');
+    let misread = match tisty_core::api::syncing::agents::extension(&asked.name) {
+        Some("ps1") => !asked.script.is_ascii(),
+        Some("py") => true,
+        _ => false,
+    };
+    match misread && !marked {
         true => ["\u{feff}", &*asked.script].concat().into_bytes(),
         false => asked.script.clone().into_bytes(),
     }

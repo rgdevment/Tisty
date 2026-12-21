@@ -36,13 +36,19 @@ fn script(name: &str, script: &str) -> Value {
 // What this computer can run, as the neighbours' hook tests do: PowerShell and a POSIX shell, wherever found.
 fn shells<'a>(posix: &'a str, windows: &'a str) -> Vec<(&'static str, &'a str)> {
     let mut all = Vec::new();
-    if interpreter("sh").is_ok() {
+    if interpreter("t.sh").is_ok() {
         all.push(("t.sh", posix));
     }
-    if interpreter("ps1").is_ok() {
+    if interpreter("t.ps1").is_ok() {
         all.push(("t.ps1", windows));
     }
     all
+}
+
+// Without this, a lookup asked the wrong way would skip every run and still pass.
+#[test]
+fn this_computer_runs_at_least_one_kind_of_script() {
+    assert!(ending().is_some());
 }
 
 fn ending() -> Option<&'static str> {
@@ -143,12 +149,43 @@ fn seconds_outside_one_to_six_hundred_are_invalid() {
 }
 
 #[test]
-fn a_script_over_the_most_a_body_holds_is_too_big() {
-    let most = "x".repeat(BODY_AT_MOST as usize);
+fn a_script_over_the_most_a_person_can_read_is_too_big() {
+    let most = "x".repeat(SCRIPT_AT_MOST);
     assert!(asked(&script("a.sh", &most)).is_ok());
 
-    let over = "x".repeat(BODY_AT_MOST as usize + 1);
+    let over = "x".repeat(SCRIPT_AT_MOST + 1);
     assert_eq!(asked(&script("a.sh", &over)), Err(Refused::TooBig));
+}
+
+#[test]
+fn a_device_name_of_windows_is_invalid_but_one_that_only_starts_like_it_is_fine() {
+    for name in ["nul.py", "com1.sh", "con.js"] {
+        assert_eq!(asked(&script(name, "x")), Err(Refused::Invalid), "{name}");
+    }
+    assert!(asked(&script("console.py", "x")).is_ok());
+}
+
+#[test]
+fn a_line_end_the_dialog_does_not_show_is_unfit_and_the_usual_ones_are_not() {
+    for body in [
+        "a\rb\n",
+        "a\r",
+        "a\r\r\nb",
+        "a\u{b}b",
+        "a\u{c}b",
+        "a\u{85}b",
+        "a\u{2028}b",
+        "a\u{2029}b",
+    ] {
+        assert_eq!(
+            asked(&script("a.sh", body)),
+            Err(Refused::Unfit),
+            "{body:?}"
+        );
+    }
+    for body in ["a\nb\n", "a\r\nb\r\n", "a\tb\n", "caf\u{e9} \u{f1}\n"] {
+        assert!(asked(&script("a.sh", body)).is_ok(), "{body:?}");
+    }
 }
 
 #[test]
@@ -167,15 +204,8 @@ fn without_the_permission_to_run_it_is_denied() {
 }
 
 #[test]
-fn a_script_with_a_secret_is_denied() {
-    let who = plugin("p-run-secret");
-    let args = asked(&script("a.sh", SECRET)).unwrap();
-
-    assert_eq!(look(&who, args), Err(Refused::Denied));
-    assert_eq!(
-        run(&who, "any", Path::new("nowhere"), &|| false),
-        Err(Refused::Missing)
-    );
+fn a_script_with_a_secret_is_unfit_before_it_is_ever_shown() {
+    assert_eq!(asked(&script("a.sh", SECRET)), Err(Refused::Unfit));
 }
 
 #[test]
@@ -213,7 +243,7 @@ fn hidden_characters_come_out_spelled_in_the_look() {
 
 #[test]
 fn what_runs_is_the_true_text_and_not_the_one_spelled_for_the_person() {
-    if interpreter("sh").is_err() {
+    if interpreter("t.sh").is_err() {
         return;
     }
     let who = plugin("p-run-true-text");
@@ -336,25 +366,22 @@ fn the_ticket_of_another_plugin_is_missing_and_does_not_undo_the_one_waiting() {
 }
 
 #[test]
-fn a_newer_script_of_the_same_plugin_replaces_the_older() {
+fn a_newer_script_replaces_the_older_and_a_yes_to_the_older_leaves_none_waiting() {
     let Some(end) = ending() else { return };
     let who = plugin("p-run-newer");
     let scratch = tempfile::tempdir().unwrap();
     let args = script(&format!("a.{end}"), "exit 0\n");
-    let older = look(&who, asked(&args).unwrap()).unwrap().ticket;
-    let newer = look(&who, asked(&args).unwrap()).unwrap().ticket;
+    let wait = || look(&who, asked(&args).unwrap()).unwrap().ticket;
+    let yes = |ticket: &str| run(&who, ticket, scratch.path(), &|| false);
 
-    assert_eq!(
-        run(&who, &older, scratch.path(), &|| false),
-        Err(Refused::Missing)
-    );
-    let newer_again = look(&who, asked(&args).unwrap()).unwrap().ticket;
-    assert_ne!(newer, newer_again);
-    assert_eq!(
-        run(&who, &newer, scratch.path(), &|| false),
-        Err(Refused::Missing)
-    );
-    assert!(run(&who, &newer_again, scratch.path(), &|| false).is_ok());
+    let older = wait();
+    let newer = wait();
+    assert_ne!(older, newer);
+    assert_eq!(yes(&older), Err(Refused::Missing));
+    assert_eq!(yes(&newer), Err(Refused::Missing));
+
+    wait();
+    assert!(yes(&wait()).is_ok());
 }
 
 #[test]
@@ -526,14 +553,50 @@ fn what_a_dash_or_an_accent_says_is_what_runs() {
 }
 
 #[test]
-fn only_a_powershell_script_with_more_than_ascii_is_marked() {
+fn python_is_always_marked_powershell_only_with_more_than_ascii_and_the_rest_never() {
     let spelled_as = |name: &str, body: &str| spelled(&asked(&script(name, body)).unwrap());
 
-    assert_eq!(spelled_as("a.ps1", "é"), "\u{feff}é".as_bytes());
-    assert_eq!(spelled_as("a.ps1", "\u{feff}é"), "\u{feff}é".as_bytes());
-    assert_eq!(spelled_as("a.ps1", "e"), b"e");
-    assert_eq!(spelled_as("a.sh", "é"), "é".as_bytes());
-    assert_eq!(spelled_as("a.py", "é"), "é".as_bytes());
+    for (name, body, marked) in [
+        ("a.ps1", "é", true),
+        ("a.ps1", "e", false),
+        ("a.py", "é", true),
+        ("a.py", "e", true),
+        ("a.sh", "é", false),
+        ("a.js", "é", false),
+    ] {
+        let want = if marked {
+            format!("\u{feff}{body}")
+        } else {
+            body.to_owned()
+        };
+        assert_eq!(spelled_as(name, body), want.as_bytes(), "{name} {body}");
+    }
+    for name in ["a.ps1", "a.py"] {
+        assert_eq!(
+            spelled_as(name, "\u{feff}é"),
+            "\u{feff}é".as_bytes(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn python_reads_the_text_the_person_was_shown_and_not_a_codec_a_comment_names() {
+    if interpreter("t.py").is_err() {
+        return;
+    }
+    let who = plugin("p-run-python");
+    let scratch = tempfile::tempdir().unwrap();
+    let run_py = |body: &str| quick(&who, "t.py", body, scratch.path()).unwrap();
+
+    // Read as UTF-7 the comment would hold a line that exits with 7.
+    let sneaky = "# coding: utf_7\nx = 1  # note +AAo-raise SystemExit(7)\n";
+    assert_ne!(run_py(sneaky).code, Some(7));
+
+    assert_eq!(
+        run_py("x = 'caf\u{e9}'\nraise SystemExit(3)\n").code,
+        Some(3)
+    );
 }
 
 #[test]

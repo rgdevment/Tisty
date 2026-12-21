@@ -177,7 +177,7 @@
   "pluginWriteCount": "Lines that change: {{name}}.",
   "pluginWriteEndingsToo": "The line endings of the whole file change too.",
   "pluginRunTitle": "{{name}} wants to run a program on this computer",
-  "pluginRunPowers": "It runs once, with your own permissions: it can read and change whatever you can. Read it whole before you accept.",
+  "pluginRunPowers": "It runs once, with your own permissions: it can read and change whatever you can. The plugin gets what it writes as errors. Read it whole before you accept.",
   "pluginRunName": "File",
   "pluginRunWith": "Runs with",
   "pluginRunLines": "Lines",

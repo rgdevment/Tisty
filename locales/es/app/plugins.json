@@ -177,7 +177,7 @@
   "pluginWriteCount": "Líneas que cambian: {{name}}.",
   "pluginWriteEndingsToo": "También cambian los finales de línea de todo el archivo.",
   "pluginRunTitle": "{{name}} quiere ejecutar un programa en este equipo",
-  "pluginRunPowers": "Se ejecuta una vez, con tus mismos permisos: puede leer y cambiar lo mismo que tú. Léelo completo antes de aceptar.",
+  "pluginRunPowers": "Se ejecuta una vez, con tus mismos permisos: puede leer y cambiar lo mismo que tú. El complemento recibe lo que escriba como error. Léelo completo antes de aceptar.",
   "pluginRunName": "Archivo",
   "pluginRunWith": "Se ejecuta con",
   "pluginRunLines": "Líneas",
