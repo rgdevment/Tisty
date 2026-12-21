@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -75,6 +75,15 @@ impl Change {
         }
     }
 
+    fn weight(&self) -> (usize, usize) {
+        let long = |bytes: &Option<Vec<u8>>| bytes.as_ref().map_or(0, Vec::len);
+        let there = long(&self.disk).max(long(&self.was));
+        match self.asked.wish {
+            Wish::Write { .. } => (long(&self.will), there),
+            _ => (0, there.max(long(&self.will))),
+        }
+    }
+
     // The same for the same change, so the window knows one the person already said no to.
     fn print(&self) -> String {
         let at = self.spot.at.to_string_lossy();
@@ -106,16 +115,52 @@ pub enum Looked {
     },
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Among {
+    path: String,
+    #[serde(flatten)]
+    looked: Told,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+pub enum Told {
+    Looked(Looked),
+    Refused { kind: &'static str, why: String },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Spot {
     root: PathBuf,
     at: PathBuf,
 }
 
-// One proposal of each plugin waits at most, and a newer one of its own takes its place: another plugin asking
-// never undoes the one the person is reading.
-static WAITING: Mutex<BTreeMap<String, (String, Change)>> = Mutex::new(BTreeMap::new());
+static WAITING: Mutex<BTreeMap<String, Vec<(String, Change)>>> = Mutex::new(BTreeMap::new());
 static WRITING: Mutex<()> = Mutex::new(());
+
+pub const TOGETHER_AT_MOST: usize = 50;
+const OWN_AT_MOST: usize = 4 * 1024 * 1024;
+const THERE_AT_MOST: usize = 256 * 1024;
+
+pub fn together(
+    args: &Value,
+    one: fn(&Value) -> Result<Asked, Refused>,
+) -> Result<Option<Vec<Asked>>, Refused> {
+    let Some(said) = args.get("changes") else {
+        return Ok(None);
+    };
+    let alone = args.as_object().is_some_and(|all| all.len() == 1);
+    let all = said.as_array().ok_or(Refused::Invalid)?;
+    if !alone || all.is_empty() || all.len() > TOGETHER_AT_MOST {
+        return Err(Refused::Invalid);
+    }
+    let all: Vec<Asked> = all.iter().map(one).collect::<Result<_, _>>()?;
+    let paths: BTreeSet<&str> = all.iter().map(|one| one.path.as_str()).collect();
+    match paths.len() == all.len() {
+        true => Ok(Some(all)),
+        false => Err(Refused::Invalid),
+    }
+}
 
 pub fn asked(args: &Value) -> Result<Asked, Refused> {
     let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?.to_owned();
@@ -156,15 +201,88 @@ pub fn look(words: &Words<'_>, asked: Asked) -> Result<Looked, Refused> {
 }
 
 fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked, Refused> {
+    let (looked, waits) = looked_at(words, asked, bases)?;
+    if let Some(change) = waits {
+        wait(words, vec![change]);
+    }
+    Ok(looked)
+}
+
+pub fn look_together(
+    words: &Words<'_>,
+    all: Vec<Asked>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Vec<Among>, Refused> {
+    with_bases_here(|bases| look_together_in(words, all, bases, stopped))
+}
+
+fn look_together_in(
+    words: &Words<'_>,
+    all: Vec<Asked>,
+    bases: &Bases<'_>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Vec<Among>, Refused> {
+    for one in &all {
+        placed(words.record(), one, bases)?;
+    }
+    let mut waits = Vec::new();
+    let mut own = 0;
+    let mut told = Vec::with_capacity(all.len());
+    for one in all {
+        if stopped() {
+            return Err(Refused::Cancelled);
+        }
+        let path = one.path.clone();
+        let looked = looked_at(words, one, bases).and_then(|(looked, change)| {
+            if let Some(change) = change {
+                let (brought, there) = change.1.weight();
+                if there > THERE_AT_MOST {
+                    return Err(Refused::Unfit);
+                }
+                if own + brought > OWN_AT_MOST {
+                    return Err(Refused::TooBig);
+                }
+                own += brought;
+                waits.push(change);
+            }
+            Ok(looked)
+        });
+        told.push(Among {
+            path,
+            looked: match looked {
+                Ok(looked) => Told::Looked(looked),
+                Err(why) => Told::Refused {
+                    kind: "refused",
+                    why: why.code(),
+                },
+            },
+        });
+    }
+    wait(words, waits);
+    Ok(told)
+}
+
+fn wait(words: &Words<'_>, changes: Vec<(String, Change)>) {
+    WAITING
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(words.record().id.clone(), changes);
+}
+
+fn looked_at(
+    words: &Words<'_>,
+    asked: Asked,
+    bases: &Bases<'_>,
+) -> Result<(Looked, Option<(String, Change)>), Refused> {
     if asked.wish == Wish::Loose {
         let_go(words, &asked, bases)?;
-        return Ok(Looked::Settled);
+        return Ok((Looked::Settled, None));
     }
     let change = worked_out(words, asked, bases, true)?;
     // One that already says so and is not the plugin's is asked for too: to answer at once would tell it what is there.
     if change.was == change.will && change.led {
         settled(words, &change)?;
-        return Ok(Looked::Settled);
+        return Ok((Looked::Settled, None));
     }
     let side = |bytes: &Option<Vec<u8>>| bytes.clone().unwrap_or_default();
     let (was, will) = (side(&change.was), side(&change.will));
@@ -196,11 +314,7 @@ fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked,
             .is_some_and(|(was, will)| was != will),
         lines,
     };
-    WAITING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(words.record().id.clone(), (ticket, change));
-    Ok(looked)
+    Ok((looked, Some((ticket, change))))
 }
 
 /// The person said yes to what that ticket showed. Everything is judged again, and anything that moved refuses.
@@ -210,13 +324,13 @@ pub fn write(words: &Words<'_>, ticket: &str) -> Result<bool, Refused> {
 }
 
 fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<bool, Refused> {
-    // Before the ticket is taken, so one that `disown` took away meanwhile is missing here.
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let id = &words.record().id;
     let waiting = || WAITING.lock().unwrap_or_else(PoisonError::into_inner);
-    let (_, shown) = waiting()
-        .remove(id)
-        .filter(|(one, _)| one == ticket)
+    let shown = waiting()
+        .get(id)
+        .and_then(|all| all.iter().find(|(one, _)| one == ticket))
+        .map(|(_, change)| change.clone())
         .ok_or(Refused::Missing)?;
     let takes = shown.asked.wish == Wish::Take;
     let done = match worked_out(words, shown.asked.clone(), bases, false) {
@@ -225,10 +339,10 @@ fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<bool, 
         Err(why) => Err(why),
     };
     // A file held for a moment by another program: the same yes may be given again.
-    if done == Err(Refused::Failed) {
-        waiting()
-            .entry(id.clone())
-            .or_insert_with(|| (ticket.to_owned(), shown));
+    if done != Err(Refused::Failed)
+        && let Some(all) = waiting().get_mut(id)
+    {
+        all.retain(|(one, _)| one != ticket);
     }
     done.map(|()| takes)
 }
@@ -481,3 +595,7 @@ mod tests;
 #[cfg(test)]
 #[path = "plugin_bridge_resolved_test.rs"]
 mod resolving;
+
+#[cfg(test)]
+#[path = "plugin_bridge_together_test.rs"]
+mod several;

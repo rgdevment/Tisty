@@ -1303,6 +1303,9 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+  A plugin may ask for up to fifty files in one dialog: you see what changes in
+  each, leave out the ones you want, and each is checked again before it is
+  written.
 - **Running a script.** With `processes.run`, a plugin may ask to run one script
   on this computer. A dialog of Tisty's own shows it whole, with hidden
   characters spelled out, and what would run it; nothing runs until you say yes

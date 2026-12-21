@@ -255,12 +255,45 @@ export interface LinkedApproved {
 }
 
 // "written" also when a file the plugin wrote already says so; "declined" when the person said no.
+// Of several files, "written" when at least one was, and `files` says how each ended.
 export interface LinkedProposed {
   readonly answer: "written" | "declined";
+  readonly files?: readonly LinkedEnded<"written">[];
 }
 
 export interface LinkedResolved {
   readonly answer: "done" | "declined";
+  readonly files?: readonly LinkedEnded<"done">[];
+}
+
+// "changed" when the file or its document moved while the person looked, "failed" when it could not be written. The
+// others are why the person was never asked for that one, as a call for it alone would be refused.
+export interface LinkedEnded<Done> {
+  readonly path: string;
+  readonly answer:
+    | Done
+    | "declined"
+    | "changed"
+    | "failed"
+    | "unfit"
+    | "too-big"
+    | "missing"
+    | "denied";
+}
+
+export type LinkedWrite =
+  | { readonly path: string; readonly doc: string }
+  | { readonly path: string; readonly remove: true };
+
+export type LinkedMove =
+  | { readonly path: string; readonly do: "take" | "loose" }
+  | { readonly path: string; readonly do: "restore"; readonly n: number };
+
+// Up to 50 files, each named once, in one question: the person may leave out any of them, and one that cannot be
+// written stops no other. A no to the question counts as one. Past 4 MB of documents in all the rest are "too-big", and
+// a file of more than 256 KB is "unfit" here: each of those may still be asked for alone.
+export interface Together<One> {
+  readonly changes: readonly One[];
 }
 
 export interface LinkedMethods {
@@ -273,14 +306,14 @@ export interface LinkedMethods {
   // the document may not go there or something is wrong with the file there, without saying what. It asks under
   // the same conditions as "linked.ask", and after three noes in a row it stops until Tisty opens again.
   "linked.propose": {
-    args: { path: string; doc: string } | { path: string; remove: true };
+    args: LinkedWrite | Together<LinkedWrite>;
     value: LinkedProposed;
   };
   // For a file the plugin wrote that moved outside, asked as "linked.propose" is. "take" brings what it says now into
   // its document, which "docs.write" must reach; "restore" puts back the copy numbered `n` in "linked.status"; "loose" leaves the file as it is
   // and forgets the plugin wrote it, with nothing to ask. To write the document over it again, propose it.
   "linked.resolve": {
-    args: { path: string; do: "take" | "loose" } | { path: string; do: "restore"; n: number };
+    args: LinkedMove | Together<LinkedMove>;
     value: LinkedResolved;
   };
   "linked.list": { args: Record<string, never>; value: LinkedList };

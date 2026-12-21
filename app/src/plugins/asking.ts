@@ -45,7 +45,19 @@ export interface ProcessAsked {
   readonly seconds: number;
 }
 
-export type Asked = TargetsAsked | WriteAsked | ProcessAsked;
+export interface TogetherAsked {
+  readonly kind: "together";
+  readonly plugin: string;
+  readonly files: readonly ({ readonly ticket: string } & Omit<WriteAsked, "kind" | "plugin">)[];
+}
+
+export class LeftOut extends Error {
+  constructor(readonly tickets: readonly string[]) {
+    super("some files were not written");
+  }
+}
+
+export type Asked = TargetsAsked | WriteAsked | ProcessAsked | TogetherAsked;
 
 // What the person left marked; null when they said no or the plugin went away first.
 export type Answer = readonly string[] | null;

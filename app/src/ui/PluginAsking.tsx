@@ -3,10 +3,12 @@ import { createPortal } from "react-dom";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
 import {
+  LeftOut,
   type ProcessAsked,
   type Question,
   reached,
   type TargetsAsked,
+  type TogetherAsked,
   useQuestion,
   type WriteAsked,
 } from "../plugins/asking";
@@ -27,15 +29,18 @@ function useAnswer(question: Question) {
   const settled = useSettled();
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
+  const [left, setLeft] = useState<readonly string[]>();
   const yes = (marked: readonly string[]) => {
     setBusy(true);
     setTrouble(undefined);
     question
       .yes(marked)
-      .catch((problem) => setTrouble(troubleOf(problem)))
+      .catch((problem) =>
+        problem instanceof LeftOut ? setLeft(problem.tickets) : setTrouble(troubleOf(problem)),
+      )
       .finally(() => setBusy(false));
   };
-  return { ready: settled && !busy, busy, trouble, no: () => settled && question.no(), yes };
+  return { ready: settled && !busy, busy, trouble, left, no: () => settled && question.no(), yes };
 }
 
 function Trouble({ said }: { said?: string }) {
@@ -64,23 +69,26 @@ const WRITE_YES = {
   adopts: "pluginWriteYesAdopts",
 } as const;
 
-function Changes({ asked }: { asked: WriteAsked }) {
+type Change = Omit<WriteAsked, "kind" | "plugin">;
+
+const movedIn = (asked: Change) => asked.lines.filter((line) => line.side !== "same").length;
+
+function Changes({ asked, tall }: { asked: Change; tall?: boolean }) {
   if (asked.does === "adopts")
     return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteAdopts")}</p>;
   if (asked.onlyEndings)
     return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
-  const moved = asked.lines.filter((line) => line.side !== "same").length;
   return (
     <>
       <p className="mt-3 text-[12.5px] text-soft">
-        {fill("pluginWriteCount", String(moved))}
+        {fill("pluginWriteCount", String(movedIn(asked)))}
         {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
       </p>
       <ComparedLines
         lines={asked.lines}
         gone={t("pluginWriteNow")}
         came={t("pluginWriteAfter")}
-        tall
+        tall={tall}
         jumps
       />
       <p className="mt-2 text-[11.5px] text-faint">
@@ -109,7 +117,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
           {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title || t("untitledDoc"))}
         </p>
       )}
-      <Changes asked={asked} />
+      <Changes asked={asked} tall />
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
         <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
@@ -153,6 +161,147 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
         </button>
         <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
           {t("pluginRunYes")}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+const WRITE_DOES = {
+  makes: "pluginTogetherMakes",
+  changes: "pluginTogetherChanges",
+  removes: "pluginTogetherRemoves",
+  takes: "pluginTogetherTakes",
+  restores: "pluginTogetherRestores",
+  adopts: "pluginTogetherAdopts",
+} as const;
+
+const LINES_AT_ONCE = 1_500;
+
+function shownAtOnce(files: TogetherAsked["files"]): ReadonlySet<string> {
+  let lines = 0;
+  const shown = files.filter((one) => {
+    if (lines + one.lines.length > LINES_AT_ONCE) return false;
+    lines += one.lines.length;
+    return true;
+  });
+  return new Set(shown.map((one) => one.ticket));
+}
+
+type OfSeveral = TogetherAsked["files"][number];
+
+function OneOfSeveral({
+  one,
+  open,
+  marked,
+  busy,
+  onTurn,
+}: {
+  one: OfSeveral;
+  open: boolean;
+  marked: boolean;
+  busy: boolean;
+  onTurn: () => void;
+}) {
+  const [shown, setShown] = useState(open);
+  return (
+    <li className="px-3 py-2">
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={marked}
+          disabled={busy}
+          onChange={onTurn}
+          className="mt-0.5"
+        />
+        <span className="min-w-0 text-[12.5px] leading-relaxed text-ink">
+          <PathSaid at={one.at} />
+          <span className="block text-soft">
+            {fill(WRITE_DOES[one.does], one.title || t("untitledDoc"))}
+          </span>
+        </span>
+      </label>
+      <button
+        type="button"
+        aria-expanded={shown}
+        className="mt-1 ml-6 text-[12px] text-soft underline"
+        onClick={() => setShown(!shown)}
+      >
+        {shown ? t("pluginTogetherHide") : fill("pluginTogetherShow", String(movedIn(one)))}
+      </button>
+      {shown && <Changes asked={one} />}
+    </li>
+  );
+}
+
+function Together({ asked, question }: Asking<TogetherAsked>) {
+  const first = useRef<HTMLButtonElement>(null);
+  const { ready, busy, left, no, yes } = useAnswer(question);
+  const [out, setOut] = useState<ReadonlySet<string>>(() => new Set());
+  const [opened] = useState(() => shownAtOnce(asked.files));
+  const marked = asked.files.filter((one) => !out.has(one.ticket));
+  const turn = (ticket: string) =>
+    setOut((was) => {
+      const next = new Set(was);
+      if (!next.delete(ticket)) next.add(ticket);
+      return next;
+    });
+  if (left)
+    return (
+      <Modal title={t("pluginTogetherLeft")} wide first={first} onClose={no}>
+        <p role="alert" className="text-[12.5px] text-soft">
+          {t("pluginTogetherLeftWhy")}
+        </p>
+        <ul className="mt-3 max-h-64 overflow-auto rounded-[10px] border border-hair px-3 py-1">
+          {asked.files
+            .filter((one) => left.includes(one.ticket))
+            .map((one) => (
+              <li key={one.ticket} className="py-1 text-[12.5px] text-ink">
+                <PathSaid at={one.at} />
+              </li>
+            ))}
+        </ul>
+        <div className="mt-5 flex justify-end">
+          <button ref={first} type="button" className={strong} onClick={no}>
+            {t("pluginTogetherClose")}
+          </button>
+        </div>
+      </Modal>
+    );
+  return (
+    <Modal
+      title={
+        asked.files.length === 1
+          ? fill(WRITE_TITLE[asked.files[0].does], asked.plugin)
+          : fill("pluginTogetherTitle", asked.plugin, String(asked.files.length))
+      }
+      wide="page"
+      first={first}
+      onClose={no}
+    >
+      <ul className="max-h-[60vh] divide-y divide-hair overflow-auto rounded-[10px] border border-hair">
+        {asked.files.map((one) => (
+          <OneOfSeveral
+            key={one.ticket}
+            one={one}
+            open={opened.has(one.ticket)}
+            marked={!out.has(one.ticket)}
+            busy={busy}
+            onTurn={() => turn(one.ticket)}
+          />
+        ))}
+      </ul>
+      <div className="mt-5 flex justify-end gap-2">
+        <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
+          {t("pluginWriteNo")}
+        </button>
+        <button
+          type="button"
+          className={strong}
+          disabled={!ready || marked.length === 0}
+          onClick={() => yes(marked.map((one) => one.ticket))}
+        >
+          {fill("pluginTogetherYes", String(marked.length))}
         </button>
       </div>
     </Modal>
@@ -281,6 +430,8 @@ export default function PluginAsking() {
         <Write asked={question.asked} question={question} />
       ) : question.asked.kind === "process" ? (
         <Process asked={question.asked} question={question} />
+      ) : question.asked.kind === "together" ? (
+        <Together asked={question.asked} question={question} />
       ) : (
         <Targets asked={question.asked} question={question} />
       )}

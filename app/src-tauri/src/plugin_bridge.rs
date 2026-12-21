@@ -601,6 +601,7 @@ pub enum Planned {
     LinkedAsk(Box<Installed>, Option<Vec<String>>),
     LinkedPropose(proposed::Asked),
     Process(process::Asked),
+    LinkedTogether(Vec<proposed::Asked>),
 }
 
 #[cfg(test)]
@@ -639,6 +640,16 @@ pub fn plan_until(
         return Err(Refused::Cancelled);
     }
     Ok(planned)
+}
+
+fn linked_change(
+    args: &Value,
+    one: fn(&Value) -> Result<proposed::Asked, Refused>,
+) -> Result<Planned, Refused> {
+    match proposed::together(args, one)? {
+        Some(all) => Ok(Planned::LinkedTogether(all)),
+        None => one(args).map(Planned::LinkedPropose),
+    }
 }
 
 fn planned(
@@ -758,8 +769,8 @@ fn planned(
                 path,
             ))
         }
-        Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
-        Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
+        Method::LinkedPropose => linked_change(args, proposed::asked),
+        Method::LinkedResolve => linked_change(args, proposed::resolving),
         Method::ProcessesRun => process::asked(args).map(Planned::Process),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
@@ -889,6 +900,11 @@ fn finished(
             words.ok_or(Refused::Failed)?.record(),
             asked,
         )?),
+        Planned::LinkedTogether(all) => {
+            let words = words.ok_or(Refused::Failed)?;
+            let files = proposed::look_together(words, all, stopped)?;
+            json(&serde_json::json!({ "kind": "together", "files": files }))
+        }
         Planned::LinkedStatus(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);
