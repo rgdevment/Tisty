@@ -29,6 +29,7 @@ const asking = (over: Partial<Asked> = {}): Asked => {
     reach: "everything",
     chosen: null,
     within: null,
+    why: null,
     ...over,
   };
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
@@ -75,6 +76,20 @@ describe("the words a plugin permission is told in", () => {
     );
     expect(refusedAs("library", "mermaid@11")).toBe(
       "It needs a library this Tisty does not bring: mermaid@11.",
+    );
+  });
+
+  it("says in English and Spanish which systems and which Tisty a plugin runs on", () => {
+    expect(refusedAs("systemOther", "macOS")).toBe("It runs on macOS, not on this system.");
+    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
+      "It runs on Tisty >=1.70.0, and yours is not in that range.",
+    );
+
+    adopt("es");
+
+    expect(refusedAs("systemOther", "macOS")).toBe("Funciona en macOS, no en este sistema.");
+    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
+      "Funciona con Tisty >=1.70.0, y el tuyo no está en ese rango.",
     );
   });
 

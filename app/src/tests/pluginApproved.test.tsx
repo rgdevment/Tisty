@@ -55,6 +55,7 @@ const row = (): Row => ({
   official: false,
   standing: "ready",
   why: null,
+  about: null,
   failed: false,
   stopped: false,
   granted: [],

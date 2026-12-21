@@ -25,6 +25,7 @@ fn record(id: &str) -> Installed {
         granted: vec![grant],
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 

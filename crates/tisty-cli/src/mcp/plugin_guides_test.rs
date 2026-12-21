@@ -34,6 +34,7 @@ fn record(id: &str, provenance: Provenance, files: &[(&str, &str)]) -> Installed
             .map(|(file, text)| ((*file).to_owned(), sha256(text.as_bytes())))
             .collect(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -388,4 +389,22 @@ fn a_removed_plugin_offers_no_guide() {
     assert!(index.contains(NONE_OFFERS), "{index}");
     let read = said(&paths, json!({ "topic": "agentes" }));
     assert!(!read.contains("body"), "{read}");
+}
+
+#[test]
+fn a_plugin_for_another_system_offers_no_guide() {
+    use tisty_plugin::runs::{Here, Platform};
+    let (_room, paths) = home();
+    let mut one = record("agentes", Provenance::Reviewed, &[("guide.md", "# Hi")]);
+    one.stated.platforms = vec![
+        [Platform::Windows, Platform::Macos, Platform::Linux]
+            .into_iter()
+            .find(|each| Some(*each) != Here::now().system)
+            .unwrap(),
+    ];
+    put(&paths, &one, "agentes", &[("guide.md", "# Hi")]);
+
+    let index = said(&paths, json!({}));
+
+    assert!(index.contains(NONE_OFFERS), "{index}");
 }

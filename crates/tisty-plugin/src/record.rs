@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::manifest::{Permission, Reach};
 use crate::permission::rule_of;
+use crate::runs::{Here, Stated};
 use crate::trust::Provenance;
 use crate::{RESERVED_IDS, Refusal, api};
 
@@ -58,6 +59,8 @@ pub struct Installed {
     /// The files outside Tisty the person approved on this computer, each among those the manifest names.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub linked: Vec<String>,
+    #[serde(default)]
+    pub stated: Stated,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,7 +78,7 @@ impl Installed {
         let Ok(api) = Version::parse(&self.api) else {
             return Standing::Disabled(Refusal::ApiUnreadable(self.api.clone()));
         };
-        match api::serves(&api, served) {
+        match api::serves(&api, served).and_then(|()| self.stated.fits(&Here::now())) {
             Ok(()) => Standing::Ready,
             Err(why) => Standing::Disabled(why),
         }

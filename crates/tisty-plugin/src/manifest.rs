@@ -10,6 +10,7 @@ use crate::documents::{self, DocumentType, SaidDocument};
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
+use crate::runs::Platform;
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
 
@@ -17,6 +18,7 @@ const LONGEST_ID: usize = 40;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
 const LONGEST_WHY: usize = 200;
+const LONGEST_RANGE: usize = 60;
 const LONGEST_ADDRESS: usize = 300;
 const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
@@ -33,9 +35,8 @@ pub struct Manifest {
     pub author: Author,
     pub repository: String,
     pub license: String,
-    /// The versions of Tisty it says it runs on. Kept as said: nothing is held to it yet.
+    /// The versions of Tisty it runs on.
     pub tisty: VersionReq,
-    /// The systems it says it runs on. Kept as said, like `tisty`.
     pub platforms: Vec<Platform>,
     pub permissions: Vec<Permission>,
     /// The libraries it takes from Tisty's one copy, as `name@major`.
@@ -53,24 +54,6 @@ pub struct Manifest {
 pub struct Author {
     pub name: String,
     pub url: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Platform {
-    Windows,
-    Macos,
-    Linux,
-}
-
-impl Platform {
-    fn named(said: &str) -> Option<Self> {
-        match said {
-            "windows" => Some(Self::Windows),
-            "macos" => Some(Self::Macos),
-            "linux" => Some(Self::Linux),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,8 +152,7 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     let author = author(required(said.author, "author")?)?;
     let repository = address(required(said.repository, "repository")?, "repository")?;
     let license = license::read(required(said.license, "license")?)?;
-    let tisty = VersionReq::parse(&required(said.tisty, "tisty")?)
-        .map_err(|_| Refusal::BadField("tisty"))?;
+    let tisty = tisty(&required(said.tisty, "tisty")?)?;
     let platforms = platforms(&required(said.platforms, "platforms")?)?;
     let asked = required(said.permissions, "permissions")?;
     let contributes = required(said.contributes, "contributes")?;
@@ -244,6 +226,14 @@ fn address(said: String, field: &'static str) -> Result<String, Refusal> {
     } else {
         Err(Refusal::BadField(field))
     }
+}
+
+// Short, because the person reads it when this Tisty is not in it.
+fn tisty(said: &str) -> Result<VersionReq, Refusal> {
+    VersionReq::parse(said)
+        .ok()
+        .filter(|_| said.len() <= LONGEST_RANGE)
+        .ok_or(Refusal::BadField("tisty"))
 }
 
 fn platforms(said: &[String]) -> Result<Vec<Platform>, Refusal> {

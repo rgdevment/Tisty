@@ -68,7 +68,7 @@ fn installs_titled(
         "description": "A board.",
         "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"], "permissions": [], "contributes": {},
+        "platforms": ["windows", "macos", "linux"], "permissions": [], "contributes": {},
         "documents": [one],
     });
     let mut files = BTreeMap::from([(
@@ -89,6 +89,7 @@ fn installs_titled(
         granted: Vec::new(),
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     };
     let cache = session.paths.cache();
     let folder = cache.join(PACKAGES).join(ID);

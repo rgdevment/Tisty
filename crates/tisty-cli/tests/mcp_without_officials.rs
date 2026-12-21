@@ -194,6 +194,7 @@ fn installs(plugins: &Path, id: &str, provenance: Provenance, guide: &str) {
         granted,
         guides: [("guide.md".to_owned(), sha256(guide.as_bytes()))].into(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     };
     std::fs::create_dir_all(plugins.join(RECORDS)).unwrap();
     std::fs::write(
