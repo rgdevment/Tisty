@@ -30,9 +30,9 @@ const counted = (rows) => rows.filter((row) => row.round > 0);
 
 export const gathered = (folder) => {
   const out = [];
-  const add = (group, name, unit, values) => {
+  const add = (group, name, unit, values, moving) => {
     const good = values.filter((one) => Number.isFinite(one) && one >= 0);
-    out.push({ group, name, unit, runs: good.length, lost: values.length - good.length, median: middle(good), p95: p95(good), least: Math.min(...good), most: Math.max(...good) });
+    out.push({ group, name, unit, runs: good.length, lost: values.length - good.length, median: middle(good), p95: p95(good), least: Math.min(...good), most: Math.max(...good), moving });
   };
   const views = counted(lines(folder, "views.jsonl"));
   const warm = counted(lines(folder, "warm.jsonl"));
@@ -53,7 +53,7 @@ export const gathered = (folder) => {
   for (const id of [...new Set(views.map((row) => row.view))].sort()) {
     const mine = views.filter((row) => row.view === id);
     add(id, "open: first change", "ms", mine.map((row) => row.open.first));
-    add(id, "open: drawn", "ms", mine.map((row) => row.open.done));
+    add(id, "open: drawn", "ms", mine.map((row) => row.open.done), mine.filter((row) => !row.open.still).length / mine.length);
     add(id, "working set", "MB", mine.map((row) => row.opened.workingSet));
     add(id, "working set over rest", "MB", mine.map((row) => Math.max(0, row.opened.workingSet - row.rest.workingSet)));
     add(id, "private", "MB", mine.map((row) => row.opened.private));
@@ -90,7 +90,9 @@ export const table = (rows, before) => {
     const change = old && old.median ? `${(((row.median - old.median) / old.median) * 100).toFixed(1)} %` : "—";
     const unit = row.unit ? ` (${row.unit})` : "";
     const runs = row.lost ? `${row.runs} (${row.lost} lost)` : `${row.runs}`;
-    return [row.group, `${row.name}${unit}`, said(row.median), said(row.p95), `${said(row.least)}–${said(row.most)}`, runs, ...(before ? [old ? said(old.median) : "—", change] : [])];
+    // Probe.cs holds a view that stops to its pixels and one that keeps moving to its colours: two rules are not one measure.
+    const rules = old && Math.round(old.moving ?? 0) !== Math.round(row.moving ?? 0) ? " (one kept moving and the other stopped: not the same rule)" : "";
+    return [row.group, `${row.name}${unit}${row.moving >= 0.5 ? ", still moving" : ""}`, said(row.median), said(row.p95), `${said(row.least)}–${said(row.most)}`, runs, ...(before ? [old ? said(old.median) : "—", change + rules] : [])];
   });
   return [head, head.map(() => ":--"), ...body].map((cells) => `| ${cells.join(" | ")} |`).join("\n");
 };

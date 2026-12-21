@@ -16,7 +16,7 @@ public class Drawn {
   public double Step;     // median ms between frames: the resolution of the two above
   public int Frames;
   public bool Still;      // false when it was still moving at the end, as the turning graph is
-  public double[] Curve;  // for one that never stopped: ms and share of the change left, frame by frame
+  public double[] Curve;  // ms and share of the change left, frame by frame, so another rule can be tried on the same run
 }
 
 public static class Probe {
@@ -114,6 +114,21 @@ public static class Probe {
     return sum / a.Length;
   }
 
+  static double Left(bool still, Frame one, Frame last) {
+    return still ? Apart(one.Cells, last.Cells) : Apart(one.Hues, last.Hues);
+  }
+
+  // The same picture with nothing on it: every cell the colour most of them have.
+  static float[] Bare(Frame one) {
+    float[] bare = new float[one.Cells.Length], sorted = new float[one.Cells.Length / 3];
+    for (int c = 0; c < 3; c++) {
+      for (int i = 0; i < sorted.Length; i++) sorted[i] = one.Cells[i * 3 + c];
+      Array.Sort(sorted);
+      for (int i = 0; i < sorted.Length; i++) bare[i * 3 + c] = sorted[sorted.Length / 2];
+    }
+    return bare;
+  }
+
   const double Same = 0.05; // mean difference of a cell, out of 255: a caret or a tick of the clock stays under it
 
   // Looks until nothing moves for `quiet` ms or `most` ms went by. `acted` is when the click or the launch went out.
@@ -134,19 +149,19 @@ public static class Probe {
     told.Step = steps[steps.Count / 2];
     told.Still = last.At - moved >= quiet * 0.9;
     // A still view is held to its own pixels; one that keeps turning, to how much of each colour it shows, which its turning
-    // alone moves by less than a quarter.
-    double whole = told.Still ? Apart(before.Cells, last.Cells) : Apart(before.Hues, last.Hues);
+    // alone moves by less than a quarter. An empty page is close to a page with thin words on it, so the change is never
+    // taken as more than what the last picture has drawn over its own background.
+    double whole = told.Still
+      ? Math.Min(Apart(before.Cells, last.Cells), Apart(Bare(last), last.Cells))
+      : Apart(before.Hues, last.Hues);
     if (whole <= 0) return told;
-    if (!told.Still) {
-      told.Curve = new double[frames.Count * 2];
-      for (int i = 0; i < frames.Count; i++) {
-        told.Curve[i * 2] = Math.Round(frames[i].At - acted);
-        told.Curve[i * 2 + 1] = Math.Round(Apart(frames[i].Hues, last.Hues) / whole, 3);
-      }
+    told.Curve = new double[frames.Count * 2];
+    for (int i = 0; i < frames.Count; i++) {
+      told.Curve[i * 2] = Math.Round(frames[i].At - acted);
+      told.Curve[i * 2 + 1] = Math.Round(Left(told.Still, frames[i], last) / whole, 3);
     }
     for (int i = frames.Count - 1; i >= 0; i--) {
-      double left = told.Still ? Apart(frames[i].Cells, last.Cells) : Apart(frames[i].Hues, last.Hues);
-      if (left / whole > (told.Still ? 0.05 : 0.25)) break;
+      if (Left(told.Still, frames[i], last) / whole > (told.Still ? 0.05 : 0.25)) break;
       told.Done = frames[i].At - acted;
     }
     return told;
@@ -230,7 +245,7 @@ public static class Probe {
     told.Window = Now() - acted;
     told.At = Place(window);
     using (Eye eye = new Eye(told.At.Left, told.At.Top, told.At.Right - told.At.Left, told.At.Bottom - told.At.Top)) {
-      // Against black, as the window has no «before» of its own.
+      // Against black, as the window has no «before» of its own: what it draws over its background is what counts.
       Frame before = eye.Look();
       Array.Clear(before.Cells, 0, before.Cells.Length);
       told.Drawn = Told(before, Watch(eye, acted, quiet, most), acted, quiet);

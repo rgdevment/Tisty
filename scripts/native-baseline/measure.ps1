@@ -15,7 +15,9 @@ function Get-Drawn($one) { @{ first = $one.First; done = $one.Done; step = $one.
 
 # The names are looked up in a launch of their own: a window asked for its accessible tree keeps building it, and slower.
 function Get-Places {
-  $kept = "$room\places.json"
+  # Kept under the hash of views.json, so a name changed there is looked up again.
+  $print = (Get-FileHash "$PSScriptRoot\views.json").Hash.Substring(0, 12)
+  $kept = "$room\places-$print.json"
   if (Test-Path $kept) { return Get-Content $kept -Raw | ConvertFrom-Json }
   $all = @{}
   foreach ($view in $views.views) {

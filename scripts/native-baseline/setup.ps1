@@ -1,4 +1,4 @@
-# Elevated, once per VM: the clock, the installer and the workspace. The clock comes first, as the workspace is dated by it.
+# Elevated, once per VM and before prepare.ps1: the clock, which dates the workspace.
 param([string]$At = '2026-12-20T12:00:00')
 $ErrorActionPreference = 'Stop'
 Stop-Service vmictimesync -Force -ErrorAction SilentlyContinue

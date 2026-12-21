@@ -34,14 +34,18 @@ is the worst of them: read the p95 where there are 48 runs or more.
 - **Resolution.** The time between two looks at the screen, given in the report
   as «time between frames». A difference smaller than that is not one.
 - **Drawn.** The screen counts as drawn from the first look after which 95 % of
-  the change stays. The brain view keeps turning, so it is held to how much of
-  each colour it shows and not to where each pixel is, and to 75 %: its turning
-  alone moves the colours by less than a fifth. The whole curve stays in the raw
-  lines.
+  the change stays, measured against what the last picture has over its own
+  background, so an empty window is not a drawn one. The brain view keeps
+  turning, so it is held to how much of each colour it shows and not to where
+  each pixel is, and to 75 %: its turning alone moves the colours by less than a
+  fifth. Every curve stays in the raw lines, so another rule can be tried on the
+  same runs.
 - **Saving includes the page's own wait** of 700 ms after the last key
   (`SETTLES`, in `app/src/ui/useKeeping.ts`), the same in both passes.
 - **Memory adds up processes**, so what they share is counted in each. Private
   bytes do not have that problem.
+- **The MCP calls write.** Each round adds to the diary, jots ideas and proposes
+  rules, so those grow through the phase, the same in both passes.
 - **Order.** The four views take turns going first. Every launch starts from the
   same kept state of `.tisty` and of the WebView.
 - **The machine.** Before each run the same hashing work is timed as «pulse»: if

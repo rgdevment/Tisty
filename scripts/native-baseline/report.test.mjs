@@ -51,3 +51,13 @@ test("beside an earlier run the change is told on the median", () => {
   const row = table(now, before).split("\n").find((line) => line.includes("| ideas | open: drawn"));
   assert.match(row, /\| 100 \| 10\.0 % \|$/);
 });
+
+test("a view that kept moving is not compared in silence with one that stopped", () => {
+  const moving = view(1, "cerebro", 1800);
+  moving.open.still = false;
+  const now = inRoom({ "views.jsonl": [view(1, "cerebro", 900)] }, gathered);
+  const before = inRoom({ "views.jsonl": [moving] }, gathered);
+  assert.match(table(before), /open: drawn \(ms\), still moving/);
+  assert.match(table(now, before), /-50\.0 % \(one kept moving and the other stopped: not the same rule\)/);
+  assert.doesNotMatch(table(before, before), /not the same rule/);
+});
