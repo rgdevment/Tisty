@@ -132,6 +132,7 @@
   "pluginBlockNow": "Now",
   "pluginBlockProposed": "Proposed",
   "pluginBlockRefuse": "Leave it as it is",
+  "pluginBlockUnsaved": "Not saved yet",
   "pluginBlockAccept": "Accept the change",
   "pluginBlockWritten": "{{name}} changed a block of “{{other}}”. You have it in the document's history.",
   "pluginWrote_one": "{{name}} changed a task",
