@@ -5,7 +5,7 @@ import { BridgeRefusal, type Method } from "./bridge";
 import { called } from "./methods";
 
 const READ = "docs.read";
-const WRITE = "docs.write";
+const WRITE = "docs.update";
 const TEXT_AT_MOST = 500_000;
 
 interface Shown {
@@ -43,7 +43,7 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
     ...read,
     run: async (args, ...rest) => {
       const said = (await read.run(args, ...rest)) as DocRead;
-      if (said.id === doc) print = said.print;
+      if (said.id === doc) print = said.print ?? undefined;
       return said;
     },
   };

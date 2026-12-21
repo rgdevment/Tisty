@@ -227,7 +227,7 @@ export interface BlockMethods {
 }
 
 // What a sheet may ask. "sheet.resize", laid out by days: how tall it is. "sheet.hold", drawing the document itself: the
-// whole text as it would write it, said at each change and before its docs.write, or null if there is nothing left. If the
+// whole text as it would write it, said at each change and before its docs.update, or null if there is nothing left. If the
 // page goes before that write lands, Tisty makes it, under the same rules; refused, the words wait for the person.
 export interface SheetMethods {
   "sheet.resize": { args: { height: number }; value: null };

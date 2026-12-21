@@ -82,6 +82,16 @@
       "not_yet": false
     },
     {
+      "id": "ui.sheets",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.sheets.others",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
       "not_yet": false
@@ -211,6 +221,9 @@
     "docs.list": [
       "docs.read"
     ],
+    "docs.moveEntry": [
+      "docs.write"
+    ],
     "docs.read": [
       "docs.read"
     ],
@@ -270,6 +283,14 @@
     ],
     "settings.get": [
       "settings.own"
+    ],
+    "sheet.hold": [
+      "ui.sheets",
+      "ui.sheets.others"
+    ],
+    "sheet.resize": [
+      "ui.sheets",
+      "ui.sheets.others"
     ],
     "store.delete": [
       "store.own"

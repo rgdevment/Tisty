@@ -119,6 +119,7 @@ fn reach(rule: &Rule) -> Option<&'static str> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
+        Narrowing::RequiredKind => Some("kind"),
     }
 }
 

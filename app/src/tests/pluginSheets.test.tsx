@@ -547,7 +547,7 @@ describe("what a sheet leaves unwritten", () => {
   const { pluginCall } = vi.mocked(pluginsApi);
   const own = () => mounted({ layout: "own", kind: "ideas", entry: "ideas.html" });
 
-  it("is written as the plugin's docs.write when the sheet goes", async () => {
+  it("is written as the plugin's docs.update when the sheet goes", async () => {
     pluginCall.mockResolvedValue({ id: "doc-1", print: "p1" });
     const view = render(
       <PluginSheet file="ideas.md" mounted={own()} body="x" onFailed={() => {}} />,
@@ -561,7 +561,7 @@ describe("what a sheet leaves unwritten", () => {
     await waitFor(() =>
       expect(pluginCall).toHaveBeenCalledWith(
         "scribe",
-        "docs.write",
+        "docs.update",
         { id: "doc-1", print: "p1", text: "typed" },
         expect.anything(),
       ),

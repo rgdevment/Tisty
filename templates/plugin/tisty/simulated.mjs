@@ -36,6 +36,7 @@ export const ANSWERS = {
   "docs.addEntry": WRITTEN,
   "docs.create": WRITTEN,
   "docs.unflag": WRITTEN,
+  "docs.moveEntry": TASK,
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },
@@ -51,6 +52,8 @@ export const ANSWERS = {
   "block.propose": null,
   "block.hold": null,
   "block.write": null,
+  "sheet.hold": null,
+  "sheet.resize": null,
 };
 export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
 

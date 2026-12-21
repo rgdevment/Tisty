@@ -38,7 +38,7 @@ const opened = (writable = true) => {
   });
   const methods: Record<string, Method> = {
     "docs.read": relay("docs.read"),
-    "docs.write": relay("docs.write"),
+    "docs.update": relay("docs.update"),
   };
   const shown = { plugin: "ideas", doc: DOC, file: FILE, writable: () => writable };
   const pending = holdOn(shown, methods);
@@ -47,7 +47,7 @@ const opened = (writable = true) => {
     say: (text: unknown) => pending.say({ text }),
     read: () => methods["docs.read"].run({ id: DOC }) as Promise<{ print: string }>,
     write: (print: string, text: string) =>
-      methods["docs.write"].run({ id: DOC, print, text }) as Promise<{ print: string }>,
+      methods["docs.update"].run({ id: DOC, print, text }) as Promise<{ print: string }>,
   };
 };
 

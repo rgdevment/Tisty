@@ -93,9 +93,9 @@ impl Room {
 
     fn written(&self, kind: &str, args: serde_json::Value) -> Ulid {
         let who = writer(kind);
-        let method = Method::DocsAppend;
+        let method = Method::DocsAddEntry;
         let mut args = args;
-        args["kind"] = json!(kind);
+        args["type"] = json!(kind);
         let said = crate::plugin_docs::call(&self.session, &who, method, &args, &|| false)
             .unwrap()
             .said;
@@ -247,7 +247,7 @@ fn showing(
 fn official_diary() -> (Installed, Opened) {
     let granted = docs_grants("diary", true, true);
     showing(
-        "diario",
+        "diary",
         Provenance::Reviewed,
         "diary",
         Layout::Days,
@@ -285,7 +285,7 @@ fn the_official_one_opens_the_diary_by_default() {
     let ways = sheets.ways(&approved, &Chosen::default());
 
     let diary = the_way(&ways, "diary");
-    assert_eq!(diary.plugin.as_deref(), Some("diario"));
+    assert_eq!(diary.plugin.as_deref(), Some("diary"));
     assert!(!diary.plain);
     assert!(diary.others.is_empty() && diary.fresh.is_empty());
     assert_eq!(ways.len(), 1);
@@ -298,7 +298,7 @@ fn a_second_plugin_does_not_take_the_diary_and_is_told_to_the_person_as_new() {
     let ways = sheets.ways(&approved, &Chosen::default());
 
     let diary = the_way(&ways, "diary");
-    assert_eq!(diary.plugin.as_deref(), Some("diario"));
+    assert_eq!(diary.plugin.as_deref(), Some("diary"));
     assert_eq!(diary.others, text(&["scribe"]));
     assert_eq!(diary.fresh, text(&["scribe"]));
 }
@@ -315,7 +315,7 @@ fn once_settled_nobody_is_new_and_the_holder_is_written_down() {
         .fresh
         .len();
     assert_eq!(diary, 0);
-    assert_eq!(chosen.kinds["diary"], Some("diario".to_owned()));
+    assert_eq!(chosen.kinds["diary"], Some("diary".to_owned()));
     assert!(chosen.told["diary"].contains("scribe"));
 }
 
@@ -334,7 +334,7 @@ fn a_plugin_that_arrives_after_settling_is_the_only_new_one() {
     let ways = sheets.ways(&approved, &Chosen::read(&room.private()));
     let diary = the_way(&ways, "diary");
     assert_eq!(diary.fresh, text(&["later"]));
-    assert_eq!(diary.plugin.as_deref(), Some("diario"));
+    assert_eq!(diary.plugin.as_deref(), Some("diary"));
 }
 
 #[test]
@@ -363,7 +363,7 @@ fn choosing_another_plugin_hands_it_the_diary_and_keeps_the_official_among_the_o
 
     let diary = the_way(&ways, "diary");
     assert_eq!(diary.plugin.as_deref(), Some("scribe"));
-    assert_eq!(diary.others, text(&["diario"]));
+    assert_eq!(diary.others, text(&["diary"]));
     assert_eq!(
         Chosen::read(&room.private()).kinds["diary"],
         Some("scribe".to_owned())
@@ -402,7 +402,7 @@ fn a_kind_nobody_offers_or_a_plugin_that_does_not_offer_it_is_refused() {
             &sheets,
             &approved,
             "ideas",
-            Some("diario".to_owned()),
+            Some("diary".to_owned()),
         ),
     ];
 
@@ -426,7 +426,7 @@ fn with_the_holder_gone_the_official_steps_in() {
 
     let ways = sheets.ways(&approved, &chosen_for(Some("scribe")));
 
-    assert_eq!(the_way(&ways, "diary").plugin.as_deref(), Some("diario"));
+    assert_eq!(the_way(&ways, "diary").plugin.as_deref(), Some("diary"));
 }
 
 #[test]
@@ -464,7 +464,7 @@ fn the_diary_is_shown_by_the_official_with_what_the_page_is_told() {
 
     let got = room.mounted(&sheets, &approved, page).unwrap();
 
-    assert_eq!(got.plugin, "diario");
+    assert_eq!(got.plugin, "diary");
     assert_eq!(got.kind, "diary");
     assert_eq!(got.layout, Layout::Days);
     assert_eq!(got.entry, "sheet.html");
@@ -913,7 +913,7 @@ fn answering_the_question_of_one_kind_leaves_the_other_kind_fresh() {
     let room = room();
     let (sheets, approved) = kept_in(&[
         both_kinds("scribe", Provenance::Listed),
-        both_kinds("diario", Provenance::Reviewed),
+        both_kinds("diary", Provenance::Reviewed),
     ]);
     let before = sheets.ways(&approved, &Chosen::default());
     assert_eq!(the_way(&before, "diary").fresh, text(&["scribe"]));
