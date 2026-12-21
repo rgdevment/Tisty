@@ -18,7 +18,6 @@ use super::{Approved, Calls, Refused, admitted, text_arg};
 use crate::platform::{Current, Tether};
 use crate::{Session, held};
 
-pub const PERMISSION: &str = "processes.run";
 const SECONDS_AT_MOST: u64 = 600;
 const SECONDS: u64 = 60;
 const NAME_VAR: &str = "TISTY_PLUGIN";

@@ -9,7 +9,7 @@ const SECRET: &str = "echo ghp_1234567890abcdefghijklmnopqrstuvwx\n";
 // Each test names its own plugin: the waiting scripts are shared.
 fn plugin(id: &str) -> Installed {
     let granted = vec![Grant {
-        id: PERMISSION.to_owned(),
+        id: Method::ProcessesRun.permission().to_owned(),
         required: false,
         reach: Reach::Everything,
         within: None,
