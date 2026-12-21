@@ -1627,24 +1627,84 @@ fn a_feed_signed_only_with_slh_dsa_is_believed_by_a_trust_holding_only_the_pq_ke
     assert_eq!(heard(one).0, "said");
 }
 
-#[test]
-fn a_feed_signed_only_with_slh_dsa_is_believed_by_a_trust_holding_both_keys() {
-    let net = Net::default().pq_signed(MANIFEST_AT_A, "manifest_new.json", PQ_ONLY_MANIFEST);
-    let sources = vec![A.to_owned()];
+fn signed_twice() -> Net {
+    let mut net = Net::default().signed(MANIFEST_AT_A, "manifest_new.json");
+    net.files.insert(
+        format!("{MANIFEST_AT_A}.minisig2"),
+        fixture(PQ_ONLY_MANIFEST),
+    );
+    net
+}
 
-    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
+#[test]
+fn a_feed_with_both_signatures_is_believed() {
+    let one = manifests_with(&signed_twice(), &[A], &both_trust());
 
     assert_eq!(heard(one).0, "said");
 }
 
 #[test]
-fn a_feed_signed_only_with_ed25519_is_believed_through_the_fallback() {
-    let net = Net::default().signed(MANIFEST_AT_A, "manifest_new.json");
-    let sources = vec![A.to_owned()];
+fn one_signature_alone_is_not_believed_and_the_next_source_is_asked() {
+    for suffix in [".sig", ".minisig2"] {
+        let mut net = signed_twice();
+        net.files.remove(&format!("{MANIFEST_AT_A}{suffix}"));
 
-    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
+        assert_eq!(
+            heard(manifests_with(&net, &[A], &both_trust())).0,
+            "unsigned",
+            "without {suffix}"
+        );
+        for (url, bytes) in signed_twice().files {
+            net.files.insert(url.replace(A, B), bytes);
+        }
+        assert_eq!(
+            heard(manifests_with(&net, &[A, B], &both_trust())).0,
+            "said"
+        );
+    }
+}
 
-    assert_eq!(heard(one).0, "said");
+#[test]
+fn a_good_signature_never_makes_up_for_a_bad_one() {
+    for (suffix, bad) in [
+        (".minisig2", "pq_manifest_old.json.minisig2"),
+        (".minisig2", "pq_manifest_otherkey.json.minisig2"),
+        (".minisig2", "pq_manifest_misnamed.json.minisig2"),
+        (".minisig2", "manifest_new.json.sig"),
+        (".sig", "manifest_old.json.sig"),
+        (".sig", PQ_ONLY_MANIFEST),
+    ] {
+        let mut net = signed_twice();
+        net.files
+            .insert(format!("{MANIFEST_AT_A}{suffix}"), fixture(bad));
+
+        assert_eq!(
+            heard(manifests_with(&net, &[A], &both_trust())).0,
+            "unsigned",
+            "{suffix} is {bad}"
+        );
+    }
+}
+
+#[test]
+fn a_channel_needs_both_signatures_too() {
+    let mut net = Net::default().signed(LATEST_AT_A, "latest_stable.json");
+    let found = |net: &Net| channels(net, &[A], Some(&both_trust()), "1.59.0");
+    assert_eq!(found(&net), Channel::Unbelieved);
+
+    net.files.insert(
+        format!("{LATEST_AT_A}.minisig2"),
+        fixture("pq_latest_stable.json.minisig2"),
+    );
+
+    assert!(matches!(found(&net), Channel::Found(_)));
+}
+
+#[test]
+fn a_trust_with_no_key_believes_nothing() {
+    let one = manifests_with(&signed_twice(), &[A], &Trust::default());
+
+    assert_eq!(heard(one).0, "nothing");
 }
 
 #[test]
@@ -1656,70 +1716,6 @@ fn a_feed_signed_only_with_ed25519_is_not_believed_and_heard_as_nothing_by_a_tru
     let one = walk_manifest(&|url| net.get(url), &sources, &pq_trust(), None, false);
 
     assert_eq!(heard(one).0, "nothing");
-}
-
-#[test]
-fn a_pq_signature_over_other_bytes_falls_back_to_a_valid_ed25519_signature() {
-    let net = Net::default()
-        .signed(MANIFEST_AT_A, "manifest_new.json")
-        .pq_signed(
-            MANIFEST_AT_A,
-            "manifest_new.json",
-            "pq_manifest_old.json.minisig2",
-        );
-    let mut net = net;
-    net.files.insert(
-        format!("{MANIFEST_AT_A}.sig"),
-        fixture("manifest_new.json.sig"),
-    );
-    let sources = vec![A.to_owned()];
-
-    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
-
-    assert_eq!(heard(one).0, "said");
-}
-
-#[test]
-fn a_pq_signature_by_another_key_falls_back_to_a_valid_ed25519_signature() {
-    let mut net = Net::default().signed(MANIFEST_AT_A, "manifest_new.json");
-    net.files.insert(
-        format!("{MANIFEST_AT_A}.minisig2"),
-        fixture("pq_manifest_otherkey.json.minisig2"),
-    );
-    let sources = vec![A.to_owned()];
-
-    let one = walk_manifest(&|url| net.get(url), &sources, &both_trust(), None, false);
-
-    assert_eq!(heard(one).0, "said");
-}
-
-#[test]
-fn two_invalid_signatures_are_heard_as_unsigned_and_the_walk_moves_to_the_next_source() {
-    let mut net = Net::default()
-        .pq_signed(
-            MANIFEST_AT_A,
-            "manifest_new.json",
-            "pq_manifest_old.json.minisig2",
-        )
-        .signed_by(MANIFEST_AT_B, "manifest_old.json", "manifest_old.json");
-    net.files.insert(
-        format!("{MANIFEST_AT_A}.sig"),
-        fixture("manifest_old.json.sig"),
-    );
-
-    let one = manifests_with(&net, &[A], &both_trust());
-    assert_eq!(heard(one).0, "unsigned");
-
-    let one = manifests_with(&net, &[A, B], &both_trust());
-    let (kind, accepted) = heard(one);
-    assert_eq!(kind, "said");
-    assert!(accepted.unwrap().said.contains("1.5"));
-    assert!(
-        net.asked
-            .borrow()
-            .iter()
-            .any(|url| url.starts_with(MANIFEST_AT_B))
-    );
 }
 
 #[test]
