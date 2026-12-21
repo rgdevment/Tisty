@@ -584,7 +584,7 @@ jobs:
         run: node app/scripts/engines-tick.mjs
       - name: The budgets' own tests
         if: success() || failure()
-        run: node --test app/scripts/engines/gauged.test.mjs
+        run: node --test app/scripts/engines/gauged.test.mjs scripts/native-baseline/report.test.mjs scripts/native-baseline/only-in-a-vm.test.mjs
 
   # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
   # A macOS runner can keep a pull request waiting for hours, so macOS runs on main and by hand, and the release requires it.
