@@ -254,7 +254,7 @@
   "hookDoNarrow": "Deja sus herramientas en {{name}} con Cambiar.",
   "hookDoFaster": "Acelera el script: lo que pesa es la espera en cada llamada.",
   "hookDoDeadline": "Sube su plazo con Cambiar, o acelera el script.",
-  "hookDoVerify": "Pulsa Verificar: algún agente no lo corre como lo registraste.",
+  "hookDoVerify": "Presiona Verificar: algún agente no lo corre como lo registraste.",
   "hookDoReason": "Haz que escriba el motivo en stderr cuando detiene una llamada.",
   "hookDoLeave": "Si no cuida nada que necesites, sácalo de los agentes.",
   "hookMoreTools": "Dónde se le va el tiempo",
