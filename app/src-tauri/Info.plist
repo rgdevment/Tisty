@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
   <key>NSDesktopFolderUsageDescription</key>
-  <string>Tisty copies a file from your Desktop into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
+  <string>Tisty copies a file from your Desktop into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there. A plugin reads or changes files there only if you allow it.</string>
   <key>NSDocumentsFolderUsageDescription</key>
-  <string>Tisty copies a file from your Documents folder into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
+  <string>Tisty copies a file from your Documents folder into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there. A plugin reads or changes files there only if you allow it.</string>
   <key>NSDownloadsFolderUsageDescription</key>
-  <string>Tisty copies a file from your Downloads folder into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
+  <string>Tisty copies a file from your Downloads folder into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there. A plugin reads or changes files there only if you allow it.</string>
   <key>NSRemovableVolumesUsageDescription</key>
-  <string>Tisty copies a file from an external drive into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
+  <string>Tisty copies a file from an external drive into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there. A plugin reads or changes files there only if you allow it.</string>
   <key>NSNetworkVolumesUsageDescription</key>
-  <string>Tisty copies a file from a network drive into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
+  <string>Tisty copies a file from a network drive into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there. A plugin reads or changes files there only if you allow it.</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
