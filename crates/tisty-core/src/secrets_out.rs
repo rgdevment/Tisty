@@ -34,8 +34,13 @@ pub fn all_cut(text: &str) -> Cut {
     let mut out = String::with_capacity(text.len());
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let mut in_a_key = false;
+    let mut of_an_open_key = 0;
     for (at, line) in lines.iter().enumerate() {
         let (body, end) = ended(line);
+        if of_an_open_key > 0 {
+            of_an_open_key -= 1;
+            continue;
+        }
         if in_a_key {
             in_a_key = !body.contains("-----END");
             continue;
@@ -48,6 +53,16 @@ pub fn all_cut(text: &str) -> Cut {
             in_a_key = !body.contains("-----END");
             continue;
         }
+        if opens_a_private_key(body) && !closed {
+            let after = key_lines(&lines[at + 1..]);
+            if after > 0 || key_beside(body) {
+                note(&mut dropped, "a private key".into());
+                out.push_str(KEY_REMOVED);
+                out.push_str(end);
+                of_an_open_key = after;
+                continue;
+            }
+        }
         let body = match credentials.contains(&(at + 1)) {
             true => credential_cut(body, &mut dropped),
             false => body.to_string(),
@@ -57,6 +72,56 @@ pub fn all_cut(text: &str) -> Cut {
         out.push_str(end);
     }
     Cut { text: out, dropped }
+}
+
+// A key is written in lines of 64 or more; a word or a path a person leaves alone on a line is shorter than this.
+const SHORTEST_KEY_LINE: usize = 40;
+
+fn of_a_key(one: char) -> bool {
+    one.is_ascii_alphanumeric() || matches!(one, '+' | '/' | '=')
+}
+
+// What a quote, a table or a line of code puts around each line of a key.
+fn bare(line: &str) -> &str {
+    let around = |one: char| {
+        one.is_whitespace() || matches!(one, '>' | '|' | '"' | '\'' | '`' | ',' | ';' | '\\')
+    };
+    let line = line.trim();
+    // A plus sign belongs to a key too, so only one that joins two quoted pieces goes.
+    let joined = line.strip_suffix('+').map(str::trim_end);
+    let line = joined
+        .filter(|piece| piece.ends_with(['"', '\'']))
+        .unwrap_or(line);
+    let line = line.trim_matches(around);
+    line.strip_suffix("\\n").unwrap_or(line).trim_end()
+}
+
+// A key pasted short has no last line to say where it ends: only what reads as one goes, and the words after it stay.
+fn key_lines(after: &[&str]) -> usize {
+    let mut whole = 0;
+    for (at, line) in after.iter().enumerate() {
+        let line = bare(line);
+        let begun = whole > 0;
+        let key = !line.is_empty() && line.chars().all(of_a_key);
+        let header = line.starts_with("Proc-Type:") || line.starts_with("DEK-Info:");
+        // Its last line may be short, but only right under another of its own.
+        if key && (line.len() >= SHORTEST_KEY_LINE || (begun && whole == at)) {
+            whole = at + 1;
+        } else if !line.is_empty() && (begun || !header) {
+            break;
+        }
+    }
+    whole
+}
+
+// One written in a single line, with spaces or spelled out line ends where its own were.
+fn key_beside(line: &str) -> bool {
+    line.rsplit("PRIVATE KEY-----")
+        .next()
+        .unwrap_or_default()
+        .replace("\\n", " ")
+        .split(|one| !of_a_key(one))
+        .any(|run| run.len() >= SHORTEST_KEY_LINE)
 }
 
 fn ended(line: &str) -> (&str, &str) {

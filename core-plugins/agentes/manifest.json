@@ -1,25 +1,25 @@
 {
   "id": "agentes",
   "name": "Agents",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "api": "1.0.0",
   "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
   "repository": "https://github.com/rgdevment/Tisty",
   "license": "AGPL-3.0-only",
   "tisty": ">=1.60.0",
-  "platforms": ["windows", "macos", "linux"],
+  "platforms": ["windows", "macos"],
   "permissions": [
     {
       "id": "docs.read",
       "required": true,
-      "folder": "AGENTS",
+      "root": "agents",
       "why": "Read the rules, skills and hooks kept in the AGENTS folder."
     },
     {
       "id": "docs.write",
       "required": true,
-      "folder": "AGENTS",
+      "root": "agents",
       "why": "Bring into the AGENTS folder what an assistant's file says once you accept it."
     },
     {

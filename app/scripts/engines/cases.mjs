@@ -3790,6 +3790,172 @@ export const CASES = [
     },
     want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
   },
+  // The same keys with Enter's drawing late: after the arrow, after every letter, and whenever a slow core answers.
+  ...Object.entries({
+    AfterTheArrow: ({ drawingsHeld, oneDrawingLet, press, typed }) =>
+      drawingsHeld(async () => {
+        await press("Enter");
+        await press("ArrowDown");
+        await oneDrawingLet();
+        await typed("Fuera");
+      }),
+    AfterTheLetters: ({ drawingsHeld, press, typed }) =>
+      drawingsHeld(async () => {
+        await press("Enter");
+        await press("ArrowDown");
+        await typed("Fuera");
+      }),
+    FromASlowCore: ({ coreSlowed, press, typed }) =>
+      coreSlowed(SLOW_CORE_MS, async () => {
+        await press("Enter");
+        await press("ArrowDown");
+        await typed("Fuera");
+      }),
+  }).map(([when, keys]) => ({
+    name: `enterThenDownInAFoldAtTheEndLeavesItWithItsDrawing${when}`,
+    doc: LAST_FOLD,
+    run: async (hands) => {
+      await foldOpenedAt(hands.frame, hands.clickAt, "dentro");
+      await keys(hands);
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  })),
+  {
+    name: "enterTwiceInAFoldAtTheEndLeavesItWithALateDrawing",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame, drawingsHeld }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await drawingsHeld(async () => {
+        await press("Enter", 2);
+        await typed("Fuera");
+      });
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "wordsChosenBehindALateDrawingAreTheOnesTypedOver",
+    doc: "# T\n\nuno\n",
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("uno");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("Shift+ArrowLeft");
+        await typed("Z");
+      });
+    },
+    want: "# T\n\nunoZ\n",
+  },
+  {
+    // The drawing of the delete lands with a letter already written, and has no line for the caret to stand in.
+    name: "wordsTypedOverAFormulaAfterItsLineIsEmptiedAreAllWritten",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld, oneDrawingLet }) => {
+      await clickAt("Antes");
+      await press("Shift+ArrowUp");
+      await drawingsHeld(async () => {
+        await press("Backspace");
+        await typed("Z");
+        await oneDrawingLet();
+        await typed("Y");
+      });
+    },
+    want: `ZY\n\n${SHUT_BLOCKS.Formula}\n`,
+  },
+  {
+    name: "formulaDeletedBehindALateDrawingLosesNoLetterTypedAfter",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("Backspace");
+        await typed("ZY");
+      });
+    },
+    want: "Antesx\n\nZYluego\n",
+  },
+  {
+    name: "wordsTypedWhileAFormulaOpensGoInItsField",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("Enter");
+        await typed("+d");
+      });
+      await press("Escape");
+    },
+    want: "Antesx\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
+  },
+  {
+    name: "arrowsPressedWhileAFormulaOpensMoveInItsField",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("Enter");
+        await typed("+d");
+        await press("ArrowLeft");
+        await typed("e");
+        await press("Home");
+        await typed("z");
+      });
+      await press("Escape");
+    },
+    want: "Antesx\n\n```math\nza^2 + b^2 = c^2+ed\n```\n\nluego\n",
+  },
+  {
+    name: "wordsTypedBehindAnArrowStayOnItsLineWhenAClickComesFirst",
+    doc: "uno\n\ndos\n\ntres\n",
+    run: async ({ clickAt, press, typed, drawingsHeld, frame }) => {
+      await clickAt("uno");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("End");
+        await typed("ab");
+        await clickedNow(frame, "tres");
+      });
+      await typed("y");
+    },
+    want: "unox\n\ndosab\n\ntresy\n",
+  },
+  {
+    name: "aClickRightAfterAnArrowOverAFormulaKeepsTheCaretWhereItFell",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld, frame }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await clickedNow(frame, "luego");
+      });
+      await typed("y");
+    },
+    want: `Antesx\n\n${SHUT_BLOCKS.Formula}\n\nluegoy\n`,
+  },
+  {
+    // A shortcut cannot wait for the drawing, so the arrow before it goes on the page as it is shown.
+    name: "arrowBeforeAShortcutIsNotDropped",
+    doc: "uno\n\ndos\n",
+    run: async ({ clickAt, press, typed, drawingsHeld, page }) => {
+      const bold = (await macIn(page)) ? "Meta+b" : "Control+b";
+      await clickAt("uno");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("End");
+        await press(bold);
+        await typed("y");
+      });
+    },
+    want: "unox\n\ndos**y**\n",
+  },
   {
     name: "downOnTheNameOfAShutFoldAtTheEndLeavesIt",
     doc: LAST_FOLD,
@@ -3921,6 +4087,13 @@ const drawnWholeUnder = async (frame) => {
     for (const one of document.querySelectorAll(".page li > :is(.table, figure.diagram, .math)"))
       one.setAttribute("contenteditable", "false");
   });
+};
+
+// A click at the end of a line while a drawing is held, which the usual one would wait for.
+const clickedNow = async (frame, words) => {
+  const line = frame.getByText(words, { exact: true });
+  const { width, height } = await line.boundingBox();
+  await line.click({ position: { x: width - 1, y: height / 2 }, force: true });
 };
 
 const macIn = (frame) => frame.evaluate(() => navigator.userAgent.includes("Macintosh"));

@@ -374,9 +374,10 @@ function Plugin({
           {row.standing === "safe" && (
             <span className="block text-[11.5px] text-hue-amber">{t("pluginStandingSafe")}</span>
           )}
-          {row.standing === "disabled" && !paused && (
-            <span className="block text-[11.5px] text-hue-amber">
-              {t("pluginStandingDisabled")}
+          {row.standing === "disabled" && row.why && !paused && (
+            <span role="status" className="mt-1 block text-[11.5px] text-hue-amber">
+              <span className="font-semibold">{t("pluginPaused")}</span> ·{" "}
+              {refusedAs(row.why, row.about)}
             </span>
           )}
           {row.failed && (

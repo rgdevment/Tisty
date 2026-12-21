@@ -19,7 +19,7 @@ macro_rules! description {
 
 macro_rules! rest {
     () => {
-        r#""author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"#
+        r#""author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"#
     };
 }
 
@@ -452,6 +452,43 @@ fn the_folder_named_diary_on_docs_read_reads_as_the_diary_reach() {
 }
 
 #[test]
+fn the_root_agents_on_docs_read_and_docs_write_reads_as_the_agents_root_reach() {
+    for id in ["docs.read", "docs.write"] {
+        let said =
+            format!(r#"{{"id":"{id}","why":"It needs it.","required":true,"root":"agents"}}"#);
+        assert_eq!(reach_of(&said), Reach::Root(Root::Agents));
+    }
+}
+
+#[test]
+fn a_root_that_is_unknown_cased_or_empty_is_unfitting() {
+    for root in ["desk", "Agents", "AGENTS", ""] {
+        let said =
+            format!(r#"{{"id":"docs.read","why":"It needs it.","required":true,"root":"{root}"}}"#);
+        assert_eq!(perms(&said), Err(unfitting("docs.read", "root")));
+    }
+}
+
+#[test]
+fn a_root_beside_a_folder_is_unfitting() {
+    assert_eq!(
+        perms(
+            r#"{"id":"docs.read","why":"It needs it.","required":true,"root":"agents","folder":"AGENTS"}"#
+        ),
+        Err(unfitting("docs.read", "root"))
+    );
+}
+
+#[test]
+fn a_root_on_a_permission_that_takes_no_folder_is_unfitting() {
+    for id in ["tasks.read", "linked.read"] {
+        let said =
+            format!(r#"{{"id":"{id}","why":"It needs it.","required":true,"root":"agents"}}"#);
+        assert_eq!(perms(&said), Err(unfitting(id, "root")));
+    }
+}
+
+#[test]
 fn any_other_folder_on_docs_read_stays_a_folder_reach() {
     assert_eq!(
         reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"Diary"}"#),
@@ -756,6 +793,17 @@ fn a_tisty_range_that_is_not_one_is_refused() {
             "{range:?}"
         );
     }
+}
+
+#[test]
+fn a_tisty_range_over_sixty_characters_is_refused() {
+    let longest = format!(">=1.0.0{}, <33", ", <2.0.0".repeat(6));
+    assert_eq!(longest.len(), 60);
+    assert!(set("/tisty", json!(longest)).is_ok());
+
+    let over = format!("{longest}3");
+    assert_eq!(over.len(), 61);
+    assert_eq!(set("/tisty", json!(over)), Err(Refusal::BadField("tisty")));
 }
 
 #[test]

@@ -29,6 +29,7 @@ const asking = (over: Partial<Asked> = {}): Asked => {
     reach: "everything",
     chosen: null,
     within: null,
+    why: null,
     ...over,
   };
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
@@ -75,6 +76,20 @@ describe("the words a plugin permission is told in", () => {
     );
     expect(refusedAs("library", "mermaid@11")).toBe(
       "It needs a library this Tisty does not bring: mermaid@11.",
+    );
+  });
+
+  it("says in English and Spanish which systems and which Tisty a plugin runs on", () => {
+    expect(refusedAs("systemOther", "macOS")).toBe("It runs on macOS, not on this system.");
+    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
+      "It runs on Tisty >=1.70.0, and yours is not in that range.",
+    );
+
+    adopt("es");
+
+    expect(refusedAs("systemOther", "macOS")).toBe("Funciona en macOS, no en este sistema.");
+    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
+      "Funciona con Tisty >=1.70.0, y el tuyo no está en ese rango.",
     );
   });
 
@@ -180,6 +195,14 @@ describe("picking a place for a permission", () => {
     expect(reachSaid(diary)).toBe("Only your diary");
     expect(mustPick(diary)).toBe(false);
     expect(firstPick(diary, [{ id: "a", name: "diary" }])).toBeUndefined();
+  });
+
+  it("says the AGENTS root reach in words and asks no place for it", () => {
+    const agents = asking({ id: "docs.read", chosen: null, reach: { root: "agents" } });
+
+    expect(reachSaid(agents)).toBe(t("pluginReachAgents"));
+    expect(mustPick(agents)).toBe(false);
+    expect(firstPick(agents, [{ id: "a", name: "AGENTS" }])).toBeUndefined();
   });
 
   it("keeps a pick for each reach of one permission asked twice", () => {

@@ -10,7 +10,7 @@ const ID: &str = "kanban-board";
 
 fn manifest_text(id: &str, permissions: &str) -> String {
     format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}}}"#
     )
 }
 
@@ -112,6 +112,7 @@ fn record(id: &str, api: &str, provenance: Provenance) -> Installed {
         granted: Vec::new(),
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -200,7 +201,7 @@ fn a_folder_with_exactly_the_most_files_is_read() {
 fn a_card_lists_the_outside_files_the_manifest_names_in_its_order() {
     let folder = tempfile::tempdir().unwrap();
     let text = format!(
-        r#"{{"id":"{ID}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{}],"contributes":{{}},"linked":["{{home}}/.claude/skills/**","{{home}}/.claude/CLAUDE.md"]}}"#,
+        r#"{{"id":"{ID}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{}],"contributes":{{}},"linked":["{{home}}/.claude/skills/**","{{home}}/.claude/CLAUDE.md"]}}"#,
         perm("linked.read", false)
     );
     std::fs::write(folder.path().join("manifest.json"), text).unwrap();
@@ -242,7 +243,7 @@ fn the_card_tells_the_types_of_document_it_declares_and_what_agents_are_held_to(
         "description": "A board.",
         "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"], "permissions": [], "contributes": {},
+        "platforms": ["windows", "macos", "linux"], "permissions": [], "contributes": {},
         "documents": [
             one("minutes", "person", "free", "no", false),
             one("board", "plugin", "none", "no", false),
@@ -719,10 +720,13 @@ fn a_package_written_again_replaces_the_one_before() {
 fn a_record_with_an_api_this_tisty_no_longer_serves_is_disabled() {
     let kept = record(ID, "2.0.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, true, false), ("disabled", Some("apiOther")));
+    assert_eq!(
+        standing(&kept, true, false),
+        ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
+    );
     assert_eq!(
         standing(&kept, false, false),
-        ("disabled", Some("apiOther"))
+        ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
     );
 }
 
@@ -730,7 +734,10 @@ fn a_record_with_an_api_this_tisty_no_longer_serves_is_disabled() {
 fn a_record_with_an_api_newer_than_this_tisty_knows_is_disabled() {
     let kept = record(ID, "1.9.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, true, false), ("disabled", Some("apiAhead")));
+    assert_eq!(
+        standing(&kept, true, false),
+        ("disabled", Some("apiAhead"), Some("1.9.0".to_owned()))
+    );
 }
 
 #[test]
@@ -739,7 +746,7 @@ fn a_record_with_an_unreadable_api_is_disabled_as_malformed() {
 
     assert_eq!(
         standing(&kept, true, false),
-        ("disabled", Some("malformed"))
+        ("disabled", Some("malformed"), None)
     );
 }
 
@@ -747,22 +754,28 @@ fn a_record_with_an_unreadable_api_is_disabled_as_malformed() {
 fn a_community_record_is_off_while_community_is_off() {
     let kept = record(ID, "1.0.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, false, false), ("off", Some("communityOff")));
-    assert_eq!(standing(&kept, true, false), ("ready", None));
+    assert_eq!(
+        standing(&kept, false, false),
+        ("off", Some("communityOff"), None)
+    );
+    assert_eq!(standing(&kept, true, false), ("ready", None, None));
 }
 
 #[test]
 fn an_official_record_stays_ready_with_community_off() {
     let kept = record("agentes", "1.0.0", Provenance::Reviewed);
 
-    assert_eq!(standing(&kept, false, false), ("ready", None));
+    assert_eq!(standing(&kept, false, false), ("ready", None, None));
 }
 
 #[test]
 fn a_reserved_id_that_is_not_reviewed_is_not_official() {
     let kept = record("agentes", "1.0.0", Provenance::Loose);
 
-    assert_eq!(standing(&kept, false, false), ("off", Some("communityOff")));
+    assert_eq!(
+        standing(&kept, false, false),
+        ("off", Some("communityOff"), None)
+    );
 }
 
 #[test]
@@ -850,6 +863,14 @@ fn a_folder_is_named_by_its_path_so_two_alike_stay_apart() {
 
     assert_eq!(path_of(&state, outer), "Notes");
     assert_eq!(path_of(&state, inner), "Notes / Notes");
+}
+
+#[test]
+fn the_agents_root_reach_offers_no_place() {
+    let reach = Reach::Root(manifest::Root::Agents);
+
+    assert_eq!(chosen_as("docs.read", &reach), None);
+    assert_eq!(chosen_as("docs.write", &reach), None);
 }
 
 #[test]
@@ -1055,7 +1076,7 @@ fn a_plugin_installed_under_an_id_once_used_finds_an_empty_store() {
 }
 
 const LINKED_MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
     "permissions":[{"id":"linked.read","why":"It needs it.","required":false}],
     "contributes":{},
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md"]}"#;
@@ -1078,6 +1099,7 @@ fn linked_cache() -> (tempfile::TempDir, std::path::PathBuf) {
         granted: Vec::new(),
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     };
     let records = records_at(cache.path());
     std::fs::create_dir_all(&records).unwrap();
@@ -1156,12 +1178,15 @@ fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     let theirs = record(ID, "1.0.0", Provenance::Loose);
     let ours = record("cerebro", "1.0.0", Provenance::Reviewed);
 
-    assert_eq!(standing(&theirs, true, true), ("safe", Some("safeStart")));
+    assert_eq!(
+        standing(&theirs, true, true),
+        ("safe", Some("safeStart"), None)
+    );
     assert_eq!(
         standing(&theirs, false, true),
-        ("off", Some("communityOff"))
+        ("off", Some("communityOff"), None)
     );
-    assert_eq!(standing(&ours, true, true), ("ready", None));
+    assert_eq!(standing(&ours, true, true), ("ready", None, None));
 }
 
 fn opened_both() -> (
@@ -1444,4 +1469,141 @@ fn the_new_refusals_have_their_own_words() {
     ] {
         assert_eq!(code(&refusal), ("malformed", None), "{refusal:?}");
     }
+}
+
+fn another_system() -> tisty_plugin::runs::Platform {
+    use tisty_plugin::runs::{Here, Platform};
+    [Platform::Windows, Platform::Macos, Platform::Linux]
+        .into_iter()
+        .find(|one| Some(*one) != Here::now().system)
+        .unwrap()
+}
+
+fn other_system_json() -> (&'static str, &'static str) {
+    match another_system() {
+        tisty_plugin::runs::Platform::Windows => ("windows", "Windows"),
+        tisty_plugin::runs::Platform::Macos => ("macos", "macOS"),
+        tisty_plugin::runs::Platform::Linux => ("linux", "Linux"),
+    }
+}
+
+#[test]
+fn a_folder_for_another_system_is_refused_naming_the_systems() {
+    let (said_so, shown) = other_system_json();
+    let folder = tempfile::tempdir().unwrap();
+    let text = manifest_text(ID, "").replace(
+        r#""platforms":["windows","macos","linux"]"#,
+        &format!(r#""platforms":["{said_so}"]"#),
+    );
+    std::fs::write(folder.path().join("manifest.json"), text).unwrap();
+    std::fs::write(folder.path().join("app.js"), b"x").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    assert_eq!(said(&looked)["kind"], "refused");
+    assert_eq!(said(&looked)["code"], "systemOther");
+    assert_eq!(said(&looked)["about"], shown);
+    assert!(judged.is_none());
+}
+
+#[test]
+fn the_refusals_for_another_tisty_and_system_say_what_they_are_about() {
+    assert_eq!(
+        code(&Refused::OtherTisty(">=1.70.0".to_owned())),
+        ("tistyOther", Some(">=1.70.0".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::OtherSystem("Windows, macOS".to_owned())),
+        ("systemOther", Some("Windows, macOS".to_owned()))
+    );
+}
+
+#[test]
+fn the_card_gives_each_permission_with_the_why_of_its_author() {
+    let asks = [
+        r#"{"id":"store.own","why":"To keep your board.","required":true}"#.to_owned(),
+        r#"{"id":"tasks.write","why":"To add <b>cards</b>.","required":false}"#.to_owned(),
+    ];
+    let folder = loose(&asks);
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, _) = looked_at(folder.path(), true, cache.path());
+
+    let card = said(&looked);
+    assert_eq!(card["required"][0]["why"], "To keep your board.");
+    assert_eq!(card["optional"][0]["why"], "To add <b>cards</b>.");
+}
+
+#[test]
+fn a_row_for_another_system_is_disabled_with_why_and_about() {
+    let mut kept = record(ID, "1.0.0", Provenance::Loose);
+    kept.stated.platforms = vec![another_system()];
+    let (_, shown) = other_system_json();
+
+    assert_eq!(
+        standing(&kept, true, false),
+        ("disabled", Some("systemOther"), Some(shown.to_owned()))
+    );
+    assert_eq!(
+        standing(&kept, false, false),
+        ("disabled", Some("systemOther"), Some(shown.to_owned()))
+    );
+}
+
+#[test]
+fn what_a_row_has_off_carries_the_why_and_what_it_was_granted_does_not() {
+    let (one, other) = (
+        grant("store.own", Reach::Everything),
+        grant("tasks.write", Reach::Everything),
+    );
+    let mut kept = record(ID, "1.0.0", Provenance::Loose);
+    kept.declared = vec![one.clone(), other.clone()];
+    kept.granted = vec![one.clone()];
+    kept.stated = Stated::of(
+        &manifest::read(
+            manifest_text(
+                ID,
+                r#"{"id":"store.own","why":"To keep it.","required":false},{"id":"tasks.write","why":"To add cards.","required":false}"#,
+            )
+            .as_bytes(),
+        )
+        .unwrap(),
+    );
+
+    let off = kept.off();
+
+    assert_eq!(off.len(), 1);
+    assert_eq!(
+        serde_json::to_value(offered(off[0], &kept.stated)).unwrap()["why"],
+        "To add cards."
+    );
+    assert!(serde_json::to_value(granted(&one)).unwrap()["why"].is_null());
+}
+
+#[test]
+fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
+    let new = Grant {
+        required: true,
+        ..grant("tasks.write", Reach::Everything)
+    };
+    let mut record = record(ID, "1.0.0", Provenance::Loose);
+    record.stated = Stated::of(
+        &manifest::read(
+            manifest_text(
+                ID,
+                r#"{"id":"tasks.write","why":"To add cards, now.","required":true}"#,
+            )
+            .as_bytes(),
+        )
+        .unwrap(),
+    );
+    let paused = Paused {
+        record,
+        asks: vec![new],
+    };
+
+    let said = serde_json::to_value(paused_update(&paused)).unwrap();
+
+    assert_eq!(said["asks"][0]["why"], "To add cards, now.");
 }

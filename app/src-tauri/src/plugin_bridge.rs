@@ -12,8 +12,12 @@ use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, holds_linked, reaches, unlocks};
+use tisty_plugin::bridge::{
+    Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
+};
+use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
+use ulid::Ulid;
 
 use crate::{Session, held};
 
@@ -41,7 +45,8 @@ pub fn linked_approved(record: &Installed) -> Vec<Approval> {
     linked::with_bases_here(|bases| asked::approved(record, bases))
 }
 
-const MOST_ITEMS: usize = 500;
+// In one answer; what is left out is said with `next`, never dropped in silence.
+pub const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
 // Provisional until measured on a VM with the five officials loaded.
@@ -273,6 +278,38 @@ pub struct TaskCard {
     list: Option<String>,
 }
 
+// A list as it is told: `next` is the last id given when more wait, and sent back as `after` it goes on from there,
+// whatever was written, or deleted, in between.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Listed<T> {
+    items: Vec<T>,
+    next: Option<String>,
+}
+
+fn listed<T, C>(
+    mut found: impl Iterator<Item = T>,
+    id: impl Fn(&T) -> String,
+    card: impl Fn(T) -> C,
+) -> Listed<C> {
+    let mut last = None;
+    let items: Vec<C> = found
+        .by_ref()
+        .take(MOST_ITEMS)
+        .map(|one| {
+            last = Some(id(&one));
+            card(one)
+        })
+        .collect();
+    let next = last.filter(|_| found.next().is_some());
+    Listed { items, next }
+}
+
+fn after(args: &Value) -> Result<Option<Ulid>, Refused> {
+    text_arg(args, "after")?
+        .map(|said| said.parse().map_err(|_| Refused::Invalid))
+        .transpose()
+}
+
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StepCard {
@@ -329,7 +366,7 @@ fn list_of(task: &Task) -> Option<String> {
 
 fn task_reached(record: &Installed, task: &Task) -> bool {
     let list = list_of(task);
-    task.status != Status::Dropped
+    !task.folded()
         && reaches(
             record,
             "tasks.read",
@@ -420,10 +457,18 @@ fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) 
         permission,
         Target::Doc {
             folders: &folders,
+            root: reaches_root(record, permission)
+                .then(|| own_root(state, kept))
+                .flatten(),
             held_back: state.shut(kept.id) || state.held_away(kept),
             kind: kind_for(state, &record.id, kept),
         },
     )
+}
+
+// Asked each time of the folders as they stand: a folder someone names AGENTS is not one, and the ids are this computer's.
+fn own_root(state: &State, kept: &Kept) -> Option<Root> {
+    tisty_core::api::syncing::agents::holds(state, kept).then_some(Root::Agents)
 }
 
 fn doc_card(kept: &Kept) -> DocCard {
@@ -486,10 +531,10 @@ fn page_reached(state: &State, record: &Installed, kept: &Kept, task: TaskId) ->
 }
 
 pub fn sight(state: &State, record: &Installed) -> Sight {
-    let tasks = state.tasks.values().map(|task| {
-        let shown = !task.folded() && task_reached(record, task);
-        (task.id.to_string(), shown)
-    });
+    let tasks = state
+        .tasks
+        .values()
+        .map(|task| (task.id.to_string(), task_reached(record, task)));
     let docs = state.docs.values().map(|kept| {
         let shown = state.doc_in_sight(kept)
             && match state.of_a_task(kept) {
@@ -540,7 +585,20 @@ pub fn plan(
     method: Method,
     args: &Value,
 ) -> Result<Planned, Refused> {
+    admitted(record, method)?;
     plan_until(state, record, method, args, &|| false)
+}
+
+// The one place a call's permission is asked, before any of it is done, so no method answers for its own.
+fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
+    let let_in = match method {
+        Method::LinkedAsk => holds_linked(record),
+        _ => holds(record, method.permission()),
+    };
+    match let_in {
+        true => Ok(()),
+        false => Err(Refused::Denied),
+    }
 }
 
 // Decided on a snapshot of the state, never under the session lock; a stopped call gives up between items.
@@ -568,15 +626,15 @@ fn planned(
     match method {
         Method::TasksList => {
             let list = text_arg(args, "list")?;
-            let cards: Vec<TaskCard> = state
+            let after = after(args)?;
+            let found = state
                 .tasks
                 .values()
                 .take_while(|_| !stopped())
+                .filter(|task| after.is_none_or(|at| task.id > at))
                 .filter(|task| task.status == Status::Open && task_reached(record, task))
-                .filter(|task| list.is_none_or(|asked| list_of(task).as_deref() == Some(asked)))
-                .take(MOST_ITEMS)
-                .map(task_card)
-                .collect();
+                .filter(|task| list.is_none_or(|asked| list_of(task).as_deref() == Some(asked)));
+            let cards = listed(found, |task| task.id.to_string(), task_card);
             json(&cards).map(Planned::Ready)
         }
         Method::TasksGet => {
@@ -610,9 +668,11 @@ fn planned(
         }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;
-            let cards: Vec<DocCard> = state
+            let after = after(args)?;
+            let found = state
                 .papers()
                 .take_while(|_| !stopped())
+                .filter(|kept| after.is_none_or(|at| kept.id > at))
                 .filter(|kept| doc_reached(state, record, kept))
                 .filter(|kept| {
                     folder.is_none_or(|asked| {
@@ -620,10 +680,8 @@ fn planned(
                             .iter()
                             .any(|one| one == asked)
                     })
-                })
-                .take(MOST_ITEMS)
-                .map(doc_card)
-                .collect();
+                });
+            let cards = listed(found, |kept| kept.id.to_string(), doc_card);
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
@@ -658,15 +716,6 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList
-        | Method::LinkedRead
-        | Method::LinkedStatus
-        | Method::LinkedPropose
-        | Method::LinkedResolve
-            if !holds(record, method.permission()) =>
-        {
-            Err(Refused::Denied)
-        }
         Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
         Method::LinkedRead => {
             let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
@@ -682,13 +731,12 @@ fn planned(
         }
         Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
         Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
-        Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
             asked::patterns(args)?,
         )),
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
-            let asked = crate::plugin_own::asked(record, method, args)?;
+            let asked = crate::plugin_own::asked(method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
         Method::SettingsGet => {
@@ -698,10 +746,7 @@ fn planned(
                 crate::plugin_settings::folders_of(state),
             ))
         }
-        Method::WslList => match holds(record, method.permission()) {
-            true => Ok(Planned::Distros),
-            false => Err(Refused::Denied),
-        },
+        Method::WslList => Ok(Planned::Distros),
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
         // Told from the session's settings and places, which a plan on the state does not hold.
         Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
@@ -902,6 +947,7 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    admitted(record, method)?;
     if method == Method::SyncStatus {
         let said = sync_status(&held(session), record)?;
         return json(&said);

@@ -212,6 +212,13 @@ const standing = async (agent: string) => {
     { hide: vi.fn() },
     { choose, choosing: () => false } as never,
     {} as never,
+    {
+      due: () => false,
+      opening: () => false,
+      waiting: () => false,
+      taken: () => false,
+      letGo: () => {},
+    } as never,
   );
   return { writer, kept, caret, choose, keys, line };
 };
