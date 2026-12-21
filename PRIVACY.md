@@ -1270,6 +1270,12 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   when each was written, and whether by you, by an assistant or by a plugin,
   with its name. It never learns which computer wrote it. A password or key that
   Tisty recognizes is cut out first, and a task you hid is not shown.
+- **Who worked on your tasks.** With `agents.sessions`, always optional, a
+  plugin sees which assistants left notes or records on a task it may also read,
+  when the first and the last, and how many. On this computer it also sees when
+  the session that leads the task last wrote its state and whether it is still
+  open. It never gets anything that tells one session from another, nor which
+  computer it ran on.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole

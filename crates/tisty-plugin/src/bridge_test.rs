@@ -589,6 +589,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsSearch,
         Method::TasksListRecords,
         Method::TasksListNotes,
+        Method::AgentsListSessions,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -848,4 +849,21 @@ fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothi
     assert!(!NOT_YET.contains(&"tasks.journal"));
     assert!(!ELSEWHERE.contains(&"tasks.journal"));
     assert!(!IN_WINDOW.contains(&"tasks.journal"));
+}
+
+#[test]
+fn the_sessions_method_is_named_and_asks_for_agents_sessions_which_waits_for_nothing() {
+    assert_eq!(
+        Method::named("agents.listSessions"),
+        Some(Method::AgentsListSessions)
+    );
+    assert!(
+        METHODS
+            .iter()
+            .any(|(name, _)| *name == "agents.listSessions")
+    );
+    assert_eq!(Method::AgentsListSessions.permission(), "agents.sessions");
+    assert!(!NOT_YET.contains(&"agents.sessions"));
+    assert!(!ELSEWHERE.contains(&"agents.sessions"));
+    assert!(!IN_WINDOW.contains(&"agents.sessions"));
 }

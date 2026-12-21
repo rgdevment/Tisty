@@ -83,6 +83,7 @@
   "pluginCanLinkedRead": "Lire vos fichiers liés",
   "pluginCanLinkedWrite": "Modifier vos fichiers liés",
   "pluginCanLinkedResolve": "Reprendre dans vos documents ce qui a changé dans vos fichiers liés, ou restaurer une copie",
+  "pluginCanAgentsSessions": "Voir quels agents ont travaillé sur vos tâches",
   "pluginCanProcessesRun": "Lancer des programmes sur cet ordinateur",
   "pluginCanPlatformWsl": "Utiliser WSL sur cet ordinateur",
   "pluginCanEditorInside": "Travailler dans l'éditeur",

@@ -8,6 +8,7 @@ use serde_json::Value;
 use tisty_core::Paths;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainsty;
+use tisty_core::api::tasks::seats::standing_here;
 use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
@@ -598,6 +599,7 @@ pub enum Planned {
     Own(String, crate::plugin_own::Asked),
     Settings(Box<Installed>, Vec<String>),
     Distros,
+    Sessions(crate::plugin_sessions::Asked),
     Fetch(net::Asked),
     LinkedList(Vec<String>),
     LinkedRead(Vec<String>, String),
@@ -697,6 +699,9 @@ fn planned(
         }
         Method::TasksListRecords | Method::TasksListNotes => {
             crate::plugin_journal::answered(state, record, method, args).map(Planned::Ready)
+        }
+        Method::AgentsListSessions => {
+            crate::plugin_sessions::asked(state, record, args).map(Planned::Sessions)
         }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;
@@ -870,6 +875,12 @@ fn finished(
                 &manifest.contributes.settings,
                 &folders,
             ))
+        }
+        Planned::Sessions(asked) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let now = jiff::Timestamp::now();
+            let standing = standing_here(paths, &asked.task(), now);
+            json(&crate::plugin_sessions::told(asked, standing))
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
         Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),

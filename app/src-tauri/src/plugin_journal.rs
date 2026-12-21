@@ -17,7 +17,7 @@ const LONGEST_NOTE: usize = 10_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Author {
+pub enum Author {
     Person,
     Agent,
     Plugin,
@@ -86,7 +86,22 @@ pub fn answered(
 }
 
 fn task_of<'a>(state: &'a State, record: &Installed, args: &Value) -> Result<&'a Task, Refused> {
-    let id: TaskId = text_arg(args, "task")?
+    let task = task_read(state, record, args, "task")?;
+    let list = list_of(task);
+    let list = list.as_deref();
+    match reaches(record, PERMISSION, Target::Task { list }) {
+        true => Ok(task),
+        false => Err(Refused::Denied),
+    }
+}
+
+pub fn task_read<'a>(
+    state: &'a State,
+    record: &Installed,
+    args: &Value,
+    key: &str,
+) -> Result<&'a Task, Refused> {
+    let id: TaskId = text_arg(args, key)?
         .ok_or(Refused::Invalid)?
         .parse()
         .map_err(|_| Refused::Invalid)?;
@@ -94,11 +109,6 @@ fn task_of<'a>(state: &'a State, record: &Installed, args: &Value) -> Result<&'a
         .tasks
         .get(&id)
         .filter(|task| !task.folded() && task_reached(record, task))
-        .filter(|task| {
-            let list = list_of(task);
-            let list = list.as_deref();
-            reaches(record, PERMISSION, Target::Task { list })
-        })
         .ok_or(Refused::Denied)
 }
 
@@ -168,7 +178,7 @@ fn told(state: &State, text: &str) -> String {
     masked(state, &text).unwrap_or(text)
 }
 
-fn author(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Author {
+pub fn author(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Author {
     match by.is_some_and(|one| state.assistants.contains(one)) {
         false => Author::Person,
         true if via.is_some_and(from_a_plugin) => Author::Plugin,
@@ -176,7 +186,7 @@ fn author(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Author {
     }
 }
 
-fn client(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Option<String> {
+pub fn client(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Option<String> {
     let via = via?;
     match author(state, by, Some(via)) {
         Author::Person => None,

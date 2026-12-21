@@ -34,6 +34,7 @@ pub enum Method {
     DocsSearch,
     TasksListRecords,
     TasksListNotes,
+    AgentsListSessions,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -68,6 +69,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.search", Method::DocsSearch),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
+    ("agents.listSessions", Method::AgentsListSessions),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -140,6 +142,7 @@ impl Method {
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
+            Self::AgentsListSessions => "agents.sessions",
         }
     }
 }
