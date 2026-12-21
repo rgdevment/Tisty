@@ -30,6 +30,12 @@ pub enum Method {
     LinkedResolve,
     ProcessesRun,
     SettingsGet,
+    AgentsState,
+    AgentsRows,
+    AgentsWaiting,
+    AgentsReaders,
+    AgentsPlan,
+    AgentsMeters,
     TasksSearch,
     DocsSearch,
     DocsBlocks,
@@ -68,6 +74,12 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.resolve", Method::LinkedResolve),
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
+    ("agents.state", Method::AgentsState),
+    ("agents.rows", Method::AgentsRows),
+    ("agents.waiting", Method::AgentsWaiting),
+    ("agents.readers", Method::AgentsReaders),
+    ("agents.plan", Method::AgentsPlan),
+    ("agents.meters", Method::AgentsMeters),
     ("tasks.search", Method::TasksSearch),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
@@ -166,6 +178,12 @@ impl Method {
             | Self::DocsAppend
             | Self::DocsCreate
             | Self::DocsUnflag => "docs.write",
+            Self::AgentsState
+            | Self::AgentsRows
+            | Self::AgentsWaiting
+            | Self::AgentsReaders
+            | Self::AgentsPlan
+            | Self::AgentsMeters => "agents.read",
         }
     }
 }

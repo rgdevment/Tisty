@@ -418,7 +418,7 @@ pub(crate) fn kept_from_plugins(
         || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
-fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+pub(crate) fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
     doc_within(state, record, kept, "docs.read")
 }
 
@@ -511,7 +511,7 @@ pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>
     }
 }
 
-fn json<T: Serialize>(value: &T) -> Result<Value, Refused> {
+pub(crate) fn json<T: Serialize>(value: &T) -> Result<Value, Refused> {
     serde_json::to_value(value).map_err(|_| Refused::Invalid)
 }
 
@@ -775,6 +775,12 @@ fn planned(
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
         // Told from the session's settings and places, which a plan on the state does not hold.
         Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
+        Method::AgentsState
+        | Method::AgentsRows
+        | Method::AgentsWaiting
+        | Method::AgentsReaders
+        | Method::AgentsPlan
+        | Method::AgentsMeters => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -1012,6 +1018,9 @@ pub fn call_until(
     }
     if files::answers(method) {
         return files::call(session, record, method, args, stopped);
+    }
+    if crate::plugin_agents::answers(method) {
+        return crate::plugin_agents::call(session, record, method, args, stopped);
     }
     // Held until the answer is made, whichever way this ends.
     let _turn = match search::paced(method) {
