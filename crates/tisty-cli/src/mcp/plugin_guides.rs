@@ -3,7 +3,7 @@ use tisty_core::Paths;
 use tisty_core::api::documents::docs;
 use tisty_core::api::documents::guide_seal::{DIRECTORY_ROOT, MAKER_ROOT};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::approved;
+use tisty_plugin::approved::{self, Hold};
 use tisty_plugin::bundled::makers;
 use tisty_plugin::guide::{self, GUIDE};
 use tisty_plugin::health::{HEALTH, Marks};
@@ -58,37 +58,44 @@ fn backed(record: &Installed, manifest: &Manifest, package: &Package) -> bool {
     )
 }
 
-pub(super) struct Speaking {
-    pub(super) manifest: Manifest,
-    pub(super) guide: Option<String>,
+pub(super) enum Speaking {
+    Absent,
+    Backed {
+        manifest: Box<Manifest>,
+        guided: bool,
+    },
+    Shut,
 }
 
-pub(super) fn speaking(paths: &Paths, id: &str) -> Option<Speaking> {
+pub(super) fn speaking(paths: &Paths, id: &str) -> Speaking {
     let community = community_on(paths);
-    let (record, manifest, package) = approved::let_in(&paths.plugins(), id, SERVED, community)?;
-    if !backed(&record, &manifest, &package) {
-        return None;
-    }
-    let offered = record.offers_guide(SERVED, community)
+    let (record, manifest, package) =
+        match approved::held(&paths.plugins(), id, SERVED, community, backed) {
+            Hold::Absent => return Speaking::Absent,
+            Hold::Shut => return Speaking::Shut,
+            Hold::Backed(held) => *held,
+        };
+    let guided = record.offers_guide(SERVED, community)
         && package
             .guides()
             .get(GUIDE)
             .is_some_and(|bytes| as_approved(&record, GUIDE, bytes).is_ok());
-    let guide = offered.then(|| pointed(&manifest));
-    Some(Speaking { manifest, guide })
+    Speaking::Backed {
+        manifest: Box::new(manifest),
+        guided,
+    }
 }
 
-fn pointed(manifest: &Manifest) -> String {
-    let name: String = manifest
-        .name
-        .chars()
-        .filter(|one| !matches!(one, '«' | '»' | '`'))
-        .collect();
+pub(super) fn pointed(id: &str) -> String {
     format!(
-        "The plugin «{name}» declares this type of document and offers a guide for agents, \
-         written by its author: `workspace_help` (`kind: \"plugins\"`, `topic: \"{}\"`).",
-        manifest.id
+        "The plugin `{id}` declares this type of document and has a guide for agents, written by \
+         its author: {}.",
+        asked_at(id)
     )
+}
+
+pub(super) fn asked_at(id: &str) -> String {
+    format!("`workspace_help` (`kind: \"plugins\"`, `topic: \"{id}\"`)")
 }
 
 fn held(paths: &Paths, record: &Installed) -> Result<Package, String> {

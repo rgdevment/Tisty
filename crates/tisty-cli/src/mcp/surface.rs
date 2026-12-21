@@ -253,7 +253,6 @@ fn workspace_read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 ));
             };
             show_table(paths, &clean, &which)
-                .map(|said| super::guards::plugin_kinds::read_with_its_guide(paths, said))
         }
         "marks" => {
             if doc.is_none() {

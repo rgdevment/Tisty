@@ -1360,7 +1360,9 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   only Tisty's own plugins offer one.
   It reads the same files when an assistant opens or tries to change a document
   of a type a plugin declares, to hold it to that type and to say that the
-  plugin has a guide: its name and its id, and nothing else its author wrote.
+  plugin has a guide: its id, and nothing its author wrote. If those files are
+  not the ones you approved, no assistant writes in its documents until you
+  reinstall the plugin or remove it. You still do.
   Nothing is fetched, and whatever the assistant reads goes wherever that
   assistant goes, as with anything else it reads.
 

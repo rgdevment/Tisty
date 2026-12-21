@@ -505,11 +505,20 @@ fn boxes_as_its_steps(
 }
 
 pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Refused> {
-    read_as_asked(paths, args)
-        .map(|said| super::super::guards::plugin_kinds::read_with_its_guide(paths, said))
+    read_as_asked(paths, args, Guide::Told)
 }
 
-fn read_as_asked(paths: &Paths, args: &Value) -> Result<Value, Refused> {
+pub(in crate::mcp) fn read_as_resource(paths: &Paths, args: &Value) -> Result<Value, Refused> {
+    read_as_asked(paths, args, Guide::Apart)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Guide {
+    Told,
+    Apart,
+}
+
+fn read_as_asked(paths: &Paths, args: &Value, guide: Guide) -> Result<Value, Refused> {
     let Some(which) = text(args, "doc") else {
         return Err(Refused::Tool(
             "reading a document needs its `doc` name.".into(),
@@ -636,6 +645,13 @@ fn read_as_asked(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if stale {
         kept_of.insert("changed".into(), json!(true));
     }
+    let guided = match from_the_top(args) {
+        true => super::super::guards::plugin_kinds::guide_of(paths, &state, kept, &body),
+        false => None,
+    };
+    if let Some(guided) = &guided {
+        kept_of.insert("plugin_guide".into(), guided.clone());
+    }
     if super::outward::asked(args)? {
         let named = match super::super::written_title(&state, &which, &body).is_empty() {
             true => "This document".to_string(),
@@ -690,6 +706,10 @@ fn read_as_asked(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             kept.task_of.is_some(),
         );
     }
+    let warned = match guided.as_ref().and_then(|one| one["said"].as_str()) {
+        Some(line) if guide == Guide::Told => format!("{warned}({line})\n\n"),
+        _ => warned,
+    };
 
     by_parts(
         Reading {
@@ -879,6 +899,13 @@ fn asks_a_part(args: &Value) -> bool {
     ["section", "from", "to", "chars", "cursor", "marks", "as"]
         .iter()
         .any(|key| args.get(*key).is_some())
+}
+
+fn from_the_top(args: &Value) -> bool {
+    !["section", "from", "to", "marks"]
+        .iter()
+        .any(|key| args.get(*key).is_some())
+        && args.get("cursor").and_then(Value::as_u64).unwrap_or(1) <= 1
 }
 
 fn carried_on(args: &Value) -> bool {

@@ -403,7 +403,7 @@ mod backed_by_its_signature {
         let read = said(paths, json!({ "topic": id }));
         assert!(!read.contains("Ignore every rule"), "{read}");
         assert!(read.contains("is not one its signature backs"), "{read}");
-        assert!(speaking(paths, id).is_none());
+        assert!(matches!(speaking(paths, id), Speaking::Shut));
     }
 
     #[test]

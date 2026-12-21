@@ -85,14 +85,40 @@ pub fn let_in(
     served: &[(u64, u64)],
     community: bool,
 ) -> Option<(Installed, Manifest, Package)> {
+    let record = admitted(cache, id, served, community)?;
+    let (manifest, package) = package(cache, &record)?;
+    Some((record, manifest, package))
+}
+
+fn admitted(cache: &Path, id: &str, served: &[(u64, u64)], community: bool) -> Option<Installed> {
     let record = record(cache, id)?;
     let stopped = std::fs::read(cache.join(HEALTH))
         .is_ok_and(|bytes| Marks::read(&bytes).stopped(id).is_some());
-    if stopped || !record.is_let_in(served, community) {
-        return None;
+    (!stopped && record.is_let_in(served, community)).then_some(record)
+}
+
+pub enum Hold {
+    Absent,
+    Backed(Box<(Installed, Manifest, Package)>),
+    Shut,
+}
+
+pub fn held(
+    cache: &Path,
+    id: &str,
+    served: &[(u64, u64)],
+    community: bool,
+    backed: impl FnOnce(&Installed, &Manifest, &Package) -> bool,
+) -> Hold {
+    let Some(record) = admitted(cache, id, served, community) else {
+        return Hold::Absent;
+    };
+    match package(cache, &record) {
+        Some((manifest, package)) if backed(&record, &manifest, &package) => {
+            Hold::Backed(Box::new((record, manifest, package)))
+        }
+        _ => Hold::Shut,
     }
-    let (manifest, package) = package(cache, &record)?;
-    Some((record, manifest, package))
 }
 
 pub fn backed(

@@ -1,8 +1,9 @@
 //! What an agent may write in a document of a type an installed plugin declares. A plugin's words
-//! never reach the refusal: only its name and the type's, which the manifest keeps plain and short.
+//! never reach the refusal: only its id and the type's, which the manifest keeps plain and short.
 
 use serde_json::{Value, json};
 use tisty_core::Paths;
+use tisty_core::State;
 use tisty_core::api::documents::docs;
 use tisty_core::api::documents::policy::{self, marked};
 use tisty_core::model::Kept;
@@ -10,95 +11,94 @@ use tisty_markdown::front::kinds;
 use tisty_plugin::documents::{DocumentType, FIELD, Maker, Mode, Rewrite};
 
 use crate::mcp::asked::text;
-use crate::mcp::jsonrpc::with_said;
-use crate::mcp::plugin_guides::{Speaking, speaking};
+use crate::mcp::plugin_guides::{Speaking, asked_at, pointed, speaking};
 use crate::mcp::{Refused, doc_named, hitch};
 
 struct Declared {
     plugin: String,
     is: DocumentType,
-    guide: Option<String>,
+    guided: bool,
+}
+
+enum Ruled {
+    Declared(Declared),
+    Shut(String),
 }
 
 impl Declared {
     fn with_its_guide(&self, why: String) -> String {
-        match &self.guide {
-            Some(guide) => format!("{why} {guide}"),
-            None => why,
+        match self.guided {
+            true => format!("{why} Its guide: {}.", asked_at(&self.plugin)),
+            false => why,
         }
     }
 
     fn named(&self) -> String {
         format!(
-            "the type `{}` of the plugin «{}»",
+            "the type `{}` of the plugin `{}`",
             self.is.kind, self.plugin
         )
     }
 }
 
-// A plugin off, removed, stopped or changed on disk declares nothing, and its documents are plain ones.
-fn declared(paths: &Paths, kind: &str) -> Option<Declared> {
+fn shut(id: &str) -> String {
+    format!(
+        "This type of document belongs to the plugin `{id}`, and Tisty cannot vouch for the copy \
+         of it on this computer, so agents write nothing here and leave its `{FIELD}:` line as it \
+         is. Tell the person: they reinstall that plugin or remove it, in Settings › Plugins. \
+         Nothing was written."
+    )
+}
+
+fn ruled(paths: &Paths, kind: &str) -> Option<Ruled> {
     if !cfg!(tisty_flag = "plugins") {
         return None;
     }
     let (id, _) = kind.split_once('/')?;
-    let Speaking { manifest, guide } = speaking(paths, id)?;
+    let (manifest, guided) = match speaking(paths, id) {
+        Speaking::Absent => return None,
+        Speaking::Shut => return Some(Ruled::Shut(id.to_owned())),
+        Speaking::Backed { manifest, guided } => (*manifest, guided),
+    };
     let is = manifest
         .documents
         .into_iter()
         .find(|one| one.kind == kind)?;
-    Some(Declared {
-        plugin: manifest.name,
+    Some(Ruled::Declared(Declared {
+        plugin: manifest.id,
         is,
-        guide,
-    })
+        guided,
+    }))
 }
 
-fn guide_of(paths: &Paths, file: &str) -> Option<(String, String)> {
+pub(in crate::mcp) fn guide_of(
+    paths: &Paths,
+    state: &State,
+    kept: &Kept,
+    body: &str,
+) -> Option<Value> {
     if !cfg!(tisty_flag = "plugins") {
         return None;
     }
-    let kinds = kinds(&docs::read(&paths.docs(), file).ok()?);
-    if kinds.is_empty() {
+    let kinds = kinds(body);
+    if kinds.is_empty() || policy::class_held(&paths.docs(), state, kept) != policy::DOC {
         return None;
     }
-    let state = tisty_core::cache::summarised(&paths.store(), paths.cache()).ok()?;
-    let kept = state.docs.values().find(|one| one.file == file)?;
-    if policy::class_held(&paths.docs(), &state, kept) != policy::DOC {
-        return None;
-    }
-    let mut ids: Vec<&str> = kinds
-        .iter()
-        .filter_map(|kind| Some(kind.split_once('/')?.0))
-        .collect();
-    ids.dedup();
-    ids.into_iter().find_map(|id| {
-        let Speaking { manifest, guide } = speaking(paths, id)?;
-        manifest
-            .documents
-            .iter()
-            .any(|one| kinds.contains(&one.kind))
-            .then_some((id.to_owned(), guide?))
+    kinds.iter().find_map(|kind| match ruled(paths, kind)? {
+        Ruled::Declared(Declared {
+            plugin,
+            guided: true,
+            ..
+        }) => Some(json!({ "kind": "plugins", "topic": plugin, "said": pointed(&plugin) })),
+        _ => None,
     })
 }
 
-pub(in crate::mcp) fn read_with_its_guide(paths: &Paths, mut said: Value) -> Value {
-    let shown = &said["structuredContent"];
-    if !shown["versions"].is_null() {
-        return said;
-    }
-    if let Some((id, guide)) = shown["doc"].as_str().and_then(|file| guide_of(paths, file)) {
-        let guide = json!({ "kind": "plugins", "topic": id, "said": guide });
-        with_said(&mut said, "plugin_guide", guide);
-    }
-    said
-}
-
 // Only a document that carries a plugin's mark has that plugin looked up, so any other costs nothing.
-fn declared_in(paths: &Paths, body: &str) -> Vec<Declared> {
+fn ruled_in(paths: &Paths, body: &str) -> Vec<Ruled> {
     kinds(body)
         .iter()
-        .filter_map(|kind| declared(paths, kind))
+        .filter_map(|kind| ruled(paths, kind))
         .collect()
 }
 
@@ -117,6 +117,13 @@ fn writing(name: &str, args: &Value) -> Option<Writing> {
             Some(Writing::Attaches)
         }
         _ => None,
+    }
+}
+
+fn refused(ruled: &Ruled, how: Writing, named: &str) -> Option<String> {
+    match ruled {
+        Ruled::Shut(id) => Some(shut(id)),
+        Ruled::Declared(declared) => Some(declared.with_its_guide(refusal(declared, how, named)?)),
     }
 }
 
@@ -146,9 +153,9 @@ pub(super) fn refuses(paths: &Paths, kept: &Kept, name: &str, args: &Value) -> b
         return false;
     };
     docs::read(&paths.docs(), &kept.file).is_ok_and(|body| {
-        declared_in(paths, &body)
+        ruled_in(paths, &body)
             .iter()
-            .any(|one| refusal(one, how, "").is_some())
+            .any(|one| refused(one, how, "").is_some())
     })
 }
 
@@ -177,9 +184,9 @@ pub(super) fn kept_to_its_type(
         return Ok(None);
     };
     let named = doc_named(&state, &kept.file);
-    match declared_in(paths, &body)
+    match ruled_in(paths, &body)
         .iter()
-        .find_map(|one| Some(one.with_its_guide(refusal(one, how, &named)?)))
+        .find_map(|one| refused(one, how, &named))
     {
         Some(why) => Err(Refused::Tool(why)),
         None => Ok(None),
@@ -219,13 +226,15 @@ pub(in crate::mcp) fn marker_kept(paths: &Paths, before: &str, after: &str) -> R
         .filter(|one| !is.contains(one))
         .chain(is.iter().filter(|one| !was.contains(one)));
     for kind in changed {
-        let Some(declared) = declared(paths, kind) else {
-            continue;
+        let declared = match ruled(paths, kind) {
+            None => continue,
+            Some(Ruled::Shut(id)) => return Err(Refused::Tool(shut(&id))),
+            Some(Ruled::Declared(declared)) => declared,
         };
         let maker = match declared.is.made_by {
             Maker::Agents => continue,
             Maker::Person => "the person".to_owned(),
-            Maker::Plugin => format!("the plugin «{}»", declared.plugin),
+            Maker::Plugin => format!("the plugin `{}`", declared.plugin),
         };
         return Err(Refused::Tool(declared.with_its_guide(format!(
             "`{FIELD}: {kind}` marks a document of {}, and only {maker} puts that line or takes \

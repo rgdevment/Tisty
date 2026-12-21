@@ -2,6 +2,7 @@ use jiff::Timestamp;
 use tisty_share_proto::identity::{Certificate, Root, ShareKey};
 
 use super::*;
+use crate::api::SERVED;
 use crate::package::{LISTING, REVIEW};
 use crate::record::{Grant, PACKAGES};
 use crate::trust::{Level, listed, reviewed};
@@ -229,4 +230,34 @@ fn a_record_with_a_name_its_manifest_does_not_say_does_not_stand() {
     record.name = "Agents".to_owned();
 
     assert!(!backed(&record, &manifest, &package, &[], ""));
+}
+
+fn how(cache: &Path, community: bool, backed: bool) -> &'static str {
+    match held(cache, "kanban-board", SERVED, community, |_, _, _| backed) {
+        Hold::Absent => "absent",
+        Hold::Backed(_) => "backed",
+        Hold::Shut => "shut",
+    }
+}
+
+#[test]
+fn a_plugin_let_in_is_backed_or_shut_and_one_that_is_not_is_absent() {
+    let tmp = tempfile::tempdir().unwrap();
+    assert_eq!(how(tmp.path(), true, true), "absent");
+    install(tmp.path());
+
+    assert_eq!(how(tmp.path(), true, true), "backed");
+    assert_eq!(how(tmp.path(), true, false), "shut");
+    assert_eq!(how(tmp.path(), false, false), "absent");
+
+    let package = tmp.path().join(PACKAGES).join("kanban-board");
+    std::fs::write(package.join("notes/about.txt"), b"abouT").unwrap();
+    assert_eq!(how(tmp.path(), true, true), "shut");
+    std::fs::remove_dir_all(package).unwrap();
+    assert_eq!(how(tmp.path(), true, true), "shut");
+
+    let mut marks = Marks::default();
+    marks.stop("kanban-board", crate::health::Fault::Silent);
+    std::fs::write(tmp.path().join(HEALTH), marks.written()).unwrap();
+    assert_eq!(how(tmp.path(), true, true), "absent");
 }
