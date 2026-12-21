@@ -202,6 +202,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
             ("unknownPermission", Some(id.clone()))
         }
         Refused::ReservedId(id) => ("reserved", Some(id.clone())),
+        Refused::ReviewedFence(language) => ("reviewedFence", Some((*language).to_owned())),
         Refused::WarningUnread(id) => ("warningUnread", Some(id.clone())),
         Refused::AlreadyInstalled(id) => ("alreadyInstalled", Some(id.clone())),
         Refused::NotOffered(id) => ("notOffered", Some(id.clone())),
@@ -1116,6 +1117,20 @@ pub fn plugins_community(
     use tauri::Manager;
     let live = app.try_state::<crate::plugin_frame::Live>();
     community_turned(on, &session, &approved, live.as_deref())
+}
+
+/// The person picks which of their plugins draws the mermaid fences.
+#[tauri::command(async)]
+pub fn plugin_draws_mermaid(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
+    mermaid_chosen(&session, id)
+}
+
+fn mermaid_chosen(session: &Mutex<Session>, id: String) -> Answer<()> {
+    let cache = held(session).paths.plugins();
+    if !crate::plugin_open::may_draw_mermaid(&cache, &id) {
+        return Err(Refusal::of("gone"));
+    }
+    held(session).keep(|config| config.plugins_mermaid = Some(id))
 }
 
 // Turned off, they stop now and not at the next start: what comes back names the ones whose frames the window drops.

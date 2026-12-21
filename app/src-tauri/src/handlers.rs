@@ -116,6 +116,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_draws_mermaid,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_places,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_forget,
