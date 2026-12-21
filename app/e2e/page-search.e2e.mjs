@@ -1,7 +1,7 @@
 // T19-29: Ctrl+F used to open the WebView2 find bar, which knows nothing of the page and lies over the window's buttons.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { driving, gone, keyed, SLOW, seen, welcomed, written } from "./session.mjs";
+import { driving, gone, keyed, newPage, seen, SLOW, welcomed, written } from "./session.mjs";
 
 const run = driving("page-search");
 const search = () => run.browser.$('search[aria-label="Buscar en esta página"] input');
@@ -13,9 +13,7 @@ describe("Ctrl+F on a page", { concurrency: false }, () => {
 
   it("writes a document with a word twice", async () => {
     await welcomed(run.browser);
-    await run.browser.keys(["Control", "n"]);
-    await (await run.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
-    await run.browser.pause(2000);
+    await newPage(run.browser, run.home);
     await keyed(run.browser, "Para buscar");
     await keyed(run.browser, ["Enter"]);
     await keyed(run.browser, "naranja y otra naranja");

@@ -1,7 +1,7 @@
 // Words typed and then the process killed, a moment later or three seconds later, are all there when the app opens again.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { driving, keyed, pressed, SLOW, savedMarkdown, seen, welcomed, written } from "./session.mjs";
+import { driving, keyed, newPage, pressed, savedMarkdown, seen, welcomed, written } from "./session.mjs";
 
 const FIRST = "Primer parrafo ya guardado";
 const STOPS = [300, 1000, 3000];
@@ -27,9 +27,7 @@ for (const wait of STOPS) {
 
     it("saves a document with a title and a first paragraph", async () => {
       await welcomed(run.browser);
-      await run.browser.keys(["Control", "n"]);
-      await (await run.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
-      await run.browser.pause(2000);
+      await newPage(run.browser, run.home);
       await keyed(run.browser, title);
       await keyed(run.browser, ["Enter"]);
       await keyed(run.browser, FIRST);

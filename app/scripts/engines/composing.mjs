@@ -319,7 +319,11 @@ export const COMPOSING = [
       await keyed({ commit: "녕" });
       // The first syllable's drawing lands with no composition open, past the gap one chained right after would leave.
       await page.evaluate(() => window.engines.letOne());
-      await page.waitForFunction(() => window.engines.holding() > 0);
+      // The second syllable's drawing is the one held now: a wait that ends without it says what was in flight instead.
+      await page.waitForFunction(() => window.engines.holding() > 0).catch(async (e) => {
+        const lately = await page.evaluate(() => window.engines.lately());
+        throw new Error(`the second syllable's drawing was never asked for: ${lately}`, { cause: e });
+      });
       await keyed({ set: "ㅎ" });
       await caretBehind(hands)({ commit: "안녕", set: "ㅎ" }, 8);
       await keyed({ set: "하" });

@@ -40,7 +40,9 @@ export const docPlacedNearWhole = (
 
 export const docAddress = (file: string): Promise<string> => invoke("doc_address", { file });
 
-export const guide = (own?: boolean): Promise<Doc> => invoke("guide", { own });
+// Told, the window hears `guideReady` once a guide it did not have is in.
+export const guide = (own?: boolean, tell?: boolean): Promise<Doc> =>
+  invoke("guide", { own, tell });
 
 // A system with no speller, or a window outside the app, answers nothing rather than failing the menu.
 export const spelledWord = (word: string, tongue: string): Promise<Spelled | null> =>

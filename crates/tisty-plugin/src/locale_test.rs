@@ -12,7 +12,9 @@ use crate::{Admission, admit};
 const MANIFEST: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
 "permissions":[{"id":"ui.views","required":true},{"id":"ui.commands","required":true}],
 "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}],
-"commands":[{"id":"sort","title":"Sort"}]}}"#;
+"commands":[{"id":"sort","title":"Sort"}]},
+"documents":[{"kind":"kanban-board/minutes","marker":{"field":"kind","value":"kanban-board/minutes"},
+"made_by":"person","write":{"mode":"free","signed":false,"rewrite":"yes","attach":false}}]}"#;
 
 fn contents(locales: &[(&str, &str)]) -> BTreeMap<String, Vec<u8>> {
     let mut all = BTreeMap::new();
@@ -333,4 +335,43 @@ fn a_block_is_titled_by_the_language_its_fences_are_written_in() {
         admission.locales()["es"].blocks["kanban-board:lane"],
         "Carril"
     );
+}
+
+#[test]
+fn a_title_for_a_declared_document_kind_is_read() {
+    let admission = admitted(&[(
+        "locales/es.json",
+        r#"{"documents":{"kanban-board/minutes":"Actas"}}"#,
+    )])
+    .unwrap();
+
+    assert_eq!(
+        admission.locales()["es"].documents["kanban-board/minutes"],
+        "Actas"
+    );
+}
+
+#[test]
+fn a_title_for_an_undeclared_document_kind_is_refused() {
+    assert_eq!(
+        refused_why(&[(
+            "locales/es.json",
+            r#"{"documents":{"kanban-board/other":"X"}}"#
+        )]),
+        "it titles something the manifest does not add"
+    );
+}
+
+#[test]
+fn a_document_title_that_reorders_or_breaks_lines_is_refused() {
+    for title in ["Ac\\u202etas", "Ac\\ntas"] {
+        let said = format!(r#"{{"documents":{{"kanban-board/minutes":"{title}"}}}}"#);
+        assert!(
+            matches!(
+                admitted(&[("locales/es.json", &said)]),
+                Err(Refusal::BadLocale { .. })
+            ),
+            "{said}"
+        );
+    }
 }

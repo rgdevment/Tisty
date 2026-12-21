@@ -41,7 +41,37 @@ pub fn spoken_in(tongue: &str) -> &'static Spoken {
         .unwrap_or(&SPOKEN[1])
 }
 
+/// What writing the guide needs, taken while the session is held, so the files are written without holding it.
+pub struct Sowing {
+    docs: PathBuf,
+    apart: PathBuf,
+    data: PathBuf,
+    names: Vec<String>,
+    spoken: Vec<&'static Spoken>,
+    sources: Vec<Option<PathBuf>>,
+    by: String,
+    place: Place,
+}
+
+/// A new folder, or the folder of a guide already here to stand beside it.
+pub enum Place {
+    Fresh(String),
+    Beside { folder: ulid::Ulid, beside: DocId },
+}
+
+/// The guide written apart, not yet in the documents nor told to the store.
+pub struct Written {
+    told_of: Vec<Op>,
+    languages: Vec<Language>,
+}
+
+struct Language {
+    cover: (String, String),
+    pages: Vec<(String, String)>,
+}
+
 /// The guide in every language it ships in, held as one, the person's own first and answered.
+#[cfg(test)]
 pub fn sown(
     session: &mut Session,
     first: &str,
@@ -49,101 +79,291 @@ pub fn sown(
     by: &str,
     from: impl Fn(&str) -> Option<PathBuf>,
 ) -> Answer<docs::Doc> {
-    let mut spoken: Vec<&Spoken> = SPOKEN.iter().collect();
-    spoken.sort_by_key(|one| one.tongue != first);
-    let (mut told_of, named) = pictured(session, &spoken, &from)?;
-
-    let folder = ulid::Ulid::generate();
-    let order = tisty_core::order::last_of(
-        session
-            .state
-            .under(None)
-            .iter()
-            .map(|one| one.order.as_str()),
-    );
-    told_of.push(Op::FolderAdd {
-        id: folder,
-        d: tisty_core::event::FolderAdd {
-            name: called.to_string(),
-            order,
-            parent: None,
-            icon: Some(GUIDE_ICON.to_string()),
-            color: Some(GUIDE_HUE.to_string()),
-            computer: None,
-        },
-    });
-    session.commit_all(told_of)?;
-
-    let mut covers: Vec<(DocId, docs::Doc)> = Vec::new();
-    for (one, shots) in spoken.iter().zip(&named) {
-        covers.push(one_language(session, one, shots, folder, by)?);
-    }
-    let Some(((anchor, cover), rest)) = covers.split_first() else {
-        return Err(Refusal::of("noSuchDoc"));
-    };
-    let joined: Vec<Op> = rest
-        .iter()
-        .map(|(id, _)| Op::DocTongue {
-            id: *id,
-            d: tisty_core::event::Tongue { of: Some(*anchor) },
-        })
-        .collect();
-    session.commit_all(joined)?;
-    let written = cover.id.clone();
-    session.keep(|c| c.guide = Some(written))?;
-    Ok(cover.clone())
+    let sowing = sowing(session, first, by, &from, Place::Fresh(called.to_string()))?;
+    let wrote = written(&sowing)?;
+    landed(session, sowing, wrote)
 }
 
-/// The guide in one more language, beside the one already here and joined to it.
-pub fn sown_beside(
+/// Taken while the session is held: every name the guide will use is spent, and kept as the mark of a guide on its
+/// way, so a closing cut short leaves only what `left_behind` can name.
+pub fn sowing(
     session: &mut Session,
-    tongue: &str,
-    beside: DocId,
+    first: &str,
     by: &str,
-    from: impl Fn(&str) -> Option<PathBuf>,
-) -> Answer<docs::Doc> {
-    let one = SPOKEN
-        .iter()
-        .find(|one| one.tongue == tongue)
-        .ok_or_else(|| Refusal::of("noSuchDoc"))?;
+    from: &impl Fn(&str) -> Option<PathBuf>,
+    place: Place,
+) -> Answer<Sowing> {
+    let mut spoken: Vec<&'static Spoken> = SPOKEN.iter().collect();
+    if let Place::Beside { .. } = place {
+        spoken.retain(|one| one.tongue == first);
+    }
+    spoken.sort_by_key(|one| one.tongue != first);
+    if spoken.is_empty() {
+        return Err(Refusal::of("noSuchDoc"));
+    }
+    let docs = session.paths.docs();
+    let count = spoken.iter().map(|one| 1 + one.leaves.len() as u64).sum();
+    let names = docs::reserve_names(&docs, session.store.device(), count)
+        .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
+    let marked = names.clone();
+    session.keep(|c| c.guide_sowing = Some(marked))?;
+    Ok(Sowing {
+        sources: spoken.iter().map(|one| from(one.tongue)).collect(),
+        apart: apart(session),
+        data: session.paths.data().to_path_buf(),
+        docs,
+        names,
+        spoken,
+        by: by.to_string(),
+        place,
+    })
+}
+
+fn apart(session: &Session) -> PathBuf {
+    session.paths.data().join(".sowing")
+}
+
+/// What a guide cut short left: the folder it was written in, and any of its names brought in and never told to the
+/// store, which would otherwise stand beside a second guide. The mark stays until the guide is found or written.
+pub fn left_behind(session: &mut Session) -> Answer<()> {
+    let Some(names) = session.config.guide_sowing.clone() else {
+        return Ok(());
+    };
+    // Read again first: a name another door wrote down meanwhile is theirs, never left behind.
+    session.reload()?;
+    let _ = std::fs::remove_dir_all(apart(session));
+    let docs = session.paths.docs();
+    for name in &names {
+        if !session.state.docs.values().any(|one| one.file == *name)
+            && let Ok(at) = docs::resolve(&docs, name)
+        {
+            let _ = std::fs::remove_file(at);
+        }
+    }
+    Ok(())
+}
+
+/// Written apart with nothing held, each page once and already naming the others.
+pub fn written(sowing: &Sowing) -> Answer<Written> {
+    let cannot =
+        |e: tisty_core::Error| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string()));
+    let _ = std::fs::remove_dir_all(&sowing.apart);
+    let (told_of, named) = pictured(&sowing.data, &sowing.spoken, &sowing.sources)?;
+    let mut names = sowing.names.iter().cloned();
+    let mut languages = Vec::new();
+    for (one, shots) in sowing.spoken.iter().zip(&named) {
+        let mut take = || names.next().ok_or_else(|| Refusal::of("cannotWrite"));
+        let cover = take()?;
+        let pages = one
+            .leaves
+            .iter()
+            .map(|_| take())
+            .collect::<Answer<Vec<_>>>()?;
+        let known: Vec<(String, String)> = one
+            .leaves
+            .iter()
+            .zip(&pages)
+            .map(|((marker, _), file)| (format!("]({marker})"), format!("]({}{file})", refs::DOC)))
+            .chain([(
+                format!("]({GUIDE_COVER})"),
+                format!("]({}{cover})", refs::DOC),
+            )])
+            .collect();
+        let named = |text: &str| {
+            known
+                .iter()
+                .fold(pointed(text, shots), |text, (marker, doc)| {
+                    text.replace(marker, doc)
+                })
+        };
+        let mut said = Vec::new();
+        for ((_, leaf), file) in one.leaves.iter().zip(pages) {
+            let body = named(leaf);
+            docs::write_apart(&sowing.apart, &file, &body).map_err(cannot)?;
+            said.push((file, body));
+        }
+        let body = named(one.told);
+        docs::write_apart(&sowing.apart, &cover, &body).map_err(cannot)?;
+        languages.push(Language {
+            cover: (cover, body),
+            pages: said,
+        });
+    }
+    Ok(Written { told_of, languages })
+}
+
+/// Brought in and told to the store in one write, with the session held again; the mark goes with the guide it
+/// stood for.
+pub fn landed(session: &mut Session, sowing: Sowing, wrote: Written) -> Answer<docs::Doc> {
+    let Written {
+        told_of: mut ops,
+        languages,
+    } = wrote;
+    let (folder, beside) = match &sowing.place {
+        Place::Fresh(called) => {
+            let folder = ulid::Ulid::generate();
+            let order = tisty_core::order::last_of(
+                session
+                    .state
+                    .under(None)
+                    .iter()
+                    .map(|one| one.order.as_str()),
+            );
+            ops.push(Op::FolderAdd {
+                id: folder,
+                d: tisty_core::event::FolderAdd {
+                    name: called.clone(),
+                    order,
+                    parent: None,
+                    icon: Some(GUIDE_ICON.to_string()),
+                    color: Some(GUIDE_HUE.to_string()),
+                    computer: None,
+                },
+            });
+            (folder, None)
+        }
+        Place::Beside { folder, beside } => (*folder, Some(*beside)),
+    };
+    let added =
+        |file: &str, body: &str, order: String, page_of: Option<DocId>, id: DocId| Op::DocAdd {
+            id,
+            d: tisty_core::event::DocAdd {
+                guest: true,
+                sown: true,
+                by: Some(sowing.by.clone()),
+                file: file.to_string(),
+                order,
+                said: Some(tisty_core::event::Said::of(body)),
+                folder: Some(folder),
+                page_of,
+                ..Default::default()
+            },
+        };
+    let mut sorted = tisty_core::order::last_of(
+        session
+            .state
+            .docs
+            .values()
+            .filter(|one| one.folder == Some(folder))
+            .map(|one| one.order.as_str()),
+    );
+    let mut covers: Vec<DocId> = Vec::new();
+    for language in &languages {
+        let cover = ulid::Ulid::generate();
+        let (file, body) = &language.cover;
+        ops.push(added(file, body, sorted.clone(), None, cover));
+        sorted = tisty_core::order::after(&sorted);
+        let mut order = tisty_core::order::first();
+        for (page, leaf) in &language.pages {
+            ops.push(added(
+                page,
+                leaf,
+                order.clone(),
+                Some(cover),
+                ulid::Ulid::generate(),
+            ));
+            order = tisty_core::order::after(&order);
+        }
+        covers.push(cover);
+    }
+    let Some(&anchor) = covers.first() else {
+        return Err(Refusal::of("noSuchDoc"));
+    };
+    if beside.is_none() {
+        ops.extend(covers[1..].iter().map(|id| Op::DocTongue {
+            id: *id,
+            d: tisty_core::event::Tongue { of: Some(anchor) },
+        }));
+    }
+    let mut brought = Vec::new();
+    let told =
+        brought_in(&sowing, &languages, &mut brought).and_then(|()| Ok(session.commit_all(ops)?));
+    if let Err(why) = told {
+        // Only what this sowing brought in is taken back out, so nothing stands there that the store never heard of;
+        // the mark stays for the next start.
+        for name in &brought {
+            if let Ok(at) = docs::resolve(&sowing.docs, name) {
+                let _ = std::fs::remove_file(at);
+            }
+        }
+        return Err(why);
+    }
+    let _ = std::fs::remove_dir_all(&sowing.apart);
+    if let Some(beside) = beside {
+        let joined = session.state.joining(anchor, beside);
+        session.commit_all(joined)?;
+    }
+    let (file, body) = &languages[0].cover;
+    let written = file.clone();
+    session.keep(|c| {
+        c.guide = Some(written);
+        c.guide_sowing = None;
+    })?;
+    Ok(docs::Doc {
+        id: file.clone(),
+        title: docs::titled(body),
+    })
+}
+
+fn brought_in(sowing: &Sowing, languages: &[Language], brought: &mut Vec<String>) -> Answer<()> {
+    for language in languages {
+        for (file, _) in std::iter::once(&language.cover).chain(&language.pages) {
+            docs::bring_in(&sowing.apart, &sowing.docs, file)
+                .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
+            brought.push(file.clone());
+        }
+    }
+    Ok(())
+}
+
+/// Where one more language of the guide goes: beside the one already here, in its folder, joined to it.
+pub fn beside(session: &Session, beside: DocId) -> Answer<Place> {
     let folder = session
         .state
         .docs
         .get(&beside)
         .and_then(|one| one.folder)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    let (told_of, named) = pictured(session, &[one], &from)?;
-    session.commit_all(told_of)?;
-    let (cover, made) = one_language(session, one, &named[0], folder, by)?;
-    let ops = session.state.joining(cover, beside);
-    session.commit_all(ops)?;
-    let written = made.id.clone();
-    session.keep(|c| c.guide = Some(written))?;
-    Ok(made)
+    Ok(Place::Beside { folder, beside })
+}
+
+/// The guide in one more language, beside the one already here and joined to it.
+#[cfg(test)]
+pub fn sown_beside(
+    session: &mut Session,
+    tongue: &str,
+    beside_this: DocId,
+    by: &str,
+    from: impl Fn(&str) -> Option<PathBuf>,
+) -> Answer<docs::Doc> {
+    let place = beside(session, beside_this)?;
+    let sowing = sowing(session, tongue, by, &from, place)?;
+    let wrote = written(&sowing)?;
+    landed(session, sowing, wrote)
 }
 
 // The pictures each language names, kept once when two languages show the same one.
 type Pictured = (Vec<Op>, Vec<Vec<(String, String)>>);
 
 fn pictured(
-    session: &Session,
+    data: &std::path::Path,
     spoken: &[&Spoken],
-    from: &impl Fn(&str) -> Option<PathBuf>,
+    sources: &[Option<PathBuf>],
 ) -> Answer<Pictured> {
-    let data = session.paths.data().to_path_buf();
     let mut told_of = Vec::new();
     let mut kept_at = Vec::new();
     let mut named = Vec::new();
-    for one in spoken {
+    for (_, source) in spoken.iter().zip(sources) {
         let mut here = Vec::new();
         for shot in ATTACHED {
-            let Some(at) = from(one.tongue)
+            let Some(at) = source
+                .as_ref()
                 .map(|dir| dir.join(shot))
                 .filter(|at| at.is_file())
             else {
                 continue;
             };
-            let kept = attach::keep(&at, &data, attach::COPIED_IN_DOC)
+            let kept = attach::keep(&at, data, attach::COPIED_IN_DOC)
                 .map_err(|e| crate::or_behind(&e, Refusal::about("cannotRead", e.to_string())))?;
             if !kept_at.contains(&kept.at) {
                 told_of.push(kept.told(attach::Via::Guide));
@@ -235,86 +455,6 @@ fn pointed(text: &str, shots: &[(String, String)]) -> String {
     })
 }
 
-fn one_language(
-    session: &mut Session,
-    one: &Spoken,
-    shots: &[(String, String)],
-    folder: ulid::Ulid,
-    by: &str,
-) -> Answer<(DocId, docs::Doc)> {
-    let root = session.paths.docs();
-    let device = session.store.device().clone();
-    let named = |text: String, known: &[(String, String)]| {
-        known
-            .iter()
-            .fold(text, |text, (marker, doc)| text.replace(marker, doc))
-    };
-    // A page names only the pages listed after it, so those are written first and it learns where they are.
-    let mut known: Vec<(String, String)> = Vec::new();
-    let mut leafed = Vec::new();
-    for (marker, leaf) in one.leaves.iter().rev() {
-        let leaf = named(pointed(leaf, shots), &known);
-        let made = docs::create(&root, &device, &leaf)
-            .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
-        known.push((
-            format!("]({marker})"),
-            format!("]({}{})", refs::DOC, made.id),
-        ));
-        leafed.push((made.id, leaf));
-    }
-    leafed.reverse();
-    let body = named(pointed(one.told, shots), &known);
-    let made = docs::create(&root, &device, &body)
-        .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
-    // The cover is written last, so a page that names it is told where it is once it is there.
-    let covered = [(
-        format!("]({GUIDE_COVER})"),
-        format!("]({}{})", refs::DOC, made.id),
-    )];
-    for (file, leaf) in &mut leafed {
-        let told = named(leaf.clone(), &covered);
-        if told != *leaf {
-            docs::write(&root, file, &told)
-                .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
-            *leaf = told;
-        }
-    }
-    let sorted = tisty_core::order::last_of(
-        session
-            .state
-            .docs
-            .values()
-            .filter(|one| one.folder == Some(folder))
-            .map(|one| one.order.as_str()),
-    );
-    let cover = ulid::Ulid::generate();
-    let added = |file: String, body: &str, order: String, page_of: Option<DocId>| Op::DocAdd {
-        id: ulid::Ulid::generate(),
-        d: tisty_core::event::DocAdd {
-            guest: true,
-            sown: true,
-            by: Some(by.into()),
-            file,
-            order,
-            said: Some(tisty_core::event::Said::of(body)),
-            folder: Some(folder),
-            page_of,
-            ..Default::default()
-        },
-    };
-    let mut first = added(made.id.clone(), &body, sorted, None);
-    if let Op::DocAdd { id, .. } = &mut first {
-        *id = cover;
-    }
-    session.commit(first)?;
-    let mut order = tisty_core::order::first();
-    for (file, leaf) in &leafed {
-        session.commit(added(file.clone(), leaf, order.clone(), Some(cover)))?;
-        order = tisty_core::order::after(&order);
-    }
-    Ok((cover, made))
-}
-
 pub fn signed_author(from: &impl Fn(&str) -> Option<PathBuf>) -> Option<String> {
     let guide = from("es")?.parent()?.to_path_buf();
     guide_seal::author_of_guide(&guide, guide_seal::MAKER_ROOT)
@@ -370,6 +510,7 @@ fn an_untouched_unsigned_guide(session: &Session, kept: &tisty_core::model::Kept
             .is_ok_and(|body| untouched::reads_as_sown(kept, &body))
 }
 
+#[cfg(test)]
 pub fn signed_guide(
     session: &mut Session,
     tongue: &str,
@@ -377,6 +518,12 @@ pub fn signed_guide(
     author: &str,
     from: impl Fn(&str) -> Option<PathBuf>,
 ) -> Answer<docs::Doc> {
+    unsigned_away(session)?;
+    sown(session, tongue, called, author, from)
+}
+
+/// The unsigned guide as it was sown is put away before the signed one comes.
+pub fn unsigned_away(session: &mut Session) -> Answer<()> {
     let unsigned: Vec<Op> = session
         .state
         .docs
@@ -385,7 +532,7 @@ pub fn signed_guide(
         .map(|one| Op::DocArchive { id: one.id })
         .collect();
     session.commit_all(unsigned)?;
-    sown(session, tongue, called, author, from)
+    Ok(())
 }
 
 #[cfg(test)]

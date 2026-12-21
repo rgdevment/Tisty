@@ -19,6 +19,8 @@ use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
 mod asked;
+#[path = "plugin_bridge_files.rs"]
+mod files;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
@@ -135,6 +137,15 @@ impl Approved {
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(id);
+    }
+
+    pub fn records(&self) -> Vec<Installed> {
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect()
     }
 
     pub fn record(&self, id: &str) -> Option<Installed> {
@@ -379,11 +390,34 @@ pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
     }
 }
 
+// What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
+// read counts as one), and what the person's policy keeps from plugins, a type kept to whoever declares it included. Writing a block in it and sharing it through one
+// are both handing it over.
+pub(crate) fn kept_from_plugins(
+    root: &std::path::Path,
+    state: &State,
+    plugin: &str,
+    kept: &Kept,
+) -> bool {
+    let kind = kind_for(state, plugin, kept);
+    kind.diary
+        || kind.seen != Seen::Visible
+        || tisty_core::api::syncing::agents::owns(root, state, kept)
+}
+
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.read")
+}
+
+fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.write")
+}
+
+fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) -> bool {
     let folders = folders_up(state, kept.folder);
     reaches(
         record,
-        "docs.read",
+        permission,
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
@@ -619,7 +653,11 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList | Method::LinkedRead | Method::LinkedStatus | Method::LinkedPropose
+        Method::LinkedList
+        | Method::LinkedRead
+        | Method::LinkedStatus
+        | Method::LinkedPropose
+        | Method::LinkedResolve
             if !holds(record, method.permission()) =>
         {
             Err(Refused::Denied)
@@ -638,6 +676,7 @@ fn planned(
             ))
         }
         Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
+        Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
         Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
@@ -652,8 +691,8 @@ fn planned(
             false => Err(Refused::Denied),
         },
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
-        // Told from the session's settings, which a plan on the state does not hold.
-        Method::SyncStatus => Err(Refused::Unknown),
+        // Told from the session's settings and places, which a plan on the state does not hold.
+        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -844,6 +883,9 @@ pub fn call_until(
         let said = sync_status(&held(session), record)?;
         return json(&said);
     }
+    if files::answers(method) {
+        return files::call(session, record, method, args, stopped);
+    }
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {
         caught_up(session)?;
@@ -915,7 +957,8 @@ pub async fn plugin_linked_yes(
     let record = approved
         .record(&id)
         .ok_or_else(|| crate::Refusal::of("gone"))?;
-    crate::elsewhere(move || {
+    let window = app.clone();
+    let moved = crate::elsewhere(move || {
         let session = app.state::<Mutex<Session>>();
         proposed::write(&Words::of(&session, &record), &ticket)
     })
@@ -925,7 +968,11 @@ pub async fn plugin_linked_yes(
             Refused::Changed | Refused::Missing => "changed",
             _ => "notWritten",
         })
-    })
+    })?;
+    if moved {
+        let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

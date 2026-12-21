@@ -54,6 +54,7 @@ fn a_word_with_a_text_is_sent_as_that_text() {
     for (word, name, text) in [
         (ToWindow::Carried("log"), "carried", "log"),
         (ToWindow::Chime("tick"), "chime", "tick"),
+        (ToWindow::GuideReady("a".into()), "guideReady", "a"),
         (ToWindow::Relayed("on"), "relayed", "on"),
         (ToWindow::ShowDoc("a.md".into()), "showdoc", "a.md"),
         (ToWindow::Sow(Some("do".into())), "sow", "do"),
@@ -156,6 +157,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
             again: false,
         },
         ToWindow::Ending(0),
+        ToWindow::GuideReady(String::new()),
         ToWindow::Relayed(""),
         ToWindow::Saved(Vec::new()),
         ToWindow::Sealing(None),
@@ -186,7 +188,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 35);
+    assert_eq!(here.len(), 36);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

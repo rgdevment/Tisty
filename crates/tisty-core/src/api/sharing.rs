@@ -5,5 +5,5 @@ pub mod secrets_out {
 }
 
 pub mod share_ways {
-    pub use crate::share_ways::{Chosen, Offered, Route, Way, Ways};
+    pub use crate::share_ways::{Chosen, Offered, Route, Sent, Way, Ways};
 }

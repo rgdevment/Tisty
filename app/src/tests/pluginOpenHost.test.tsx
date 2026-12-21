@@ -11,6 +11,8 @@ const calls = new Map<string, ReturnType<typeof vi.fn>>();
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),
+  pluginCancel: vi.fn(async () => undefined),
+  callToken: () => "token",
   pluginWorked: vi.fn(async () => undefined),
   pluginFailed: vi.fn(async () => "again"),
 }));
@@ -32,6 +34,9 @@ vi.mock("../plugins/frame", async (original) => {
 
 import { runCommand, setOpen } from "../plugins/host";
 import PluginHost from "../plugins/PluginHost";
+import { providerOf } from "../plugins/providing";
+
+const NONE = { commands: [], views: [], bars: [], blocks: [] };
 
 const one: OpenPlugin = {
   id: "with-commands",
@@ -55,6 +60,18 @@ afterEach(() => {
 });
 
 const open = () => wirings.get("with-commands")?.methods["ui.open"];
+
+describe("PluginHost sharing", () => {
+  it("runs a plugin that shares out of sight, so it can be asked, and lets it go with the host", async () => {
+    const sender = { ...one, id: "sender-plugin", contributes: NONE, granted: ["share.provider"] };
+    const idle = { ...one, id: "idle-plugin", contributes: NONE, granted: [] };
+    render(<PluginHost load={() => Promise.resolve([sender, idle])} />);
+    await waitFor(() => expect(providerOf("sender-plugin")).toBeDefined());
+    expect(providerOf("idle-plugin")).toBeUndefined();
+    cleanup();
+    expect(providerOf("sender-plugin")).toBeUndefined();
+  });
+});
 
 describe("PluginHost ui.open", () => {
   it("honours it only while a command of that plugin runs", async () => {
@@ -110,5 +127,33 @@ describe("PluginHost ui.open", () => {
     });
     await open()?.run({ task: "t1" });
     expect(opened).not.toHaveBeenCalled();
+  });
+});
+
+describe("PluginHost groups", () => {
+  const linked: OpenPlugin = { ...one, granted: ["ui.commands", "links.read"] };
+  const network = () => wirings.get("with-commands")?.methods["links.network"];
+
+  it("gives a links.network answer the groups the prop says, and none after it unmounts", async () => {
+    const { pluginCall } = await import("../api/plugins");
+    const answer = { nodes: [{ id: "n", group: "f1" }], edges: [] };
+    vi.mocked(pluginCall).mockResolvedValue(answer);
+    let now = [{ id: "f1", name: "Work" }];
+    const shown = render(<PluginHost load={() => Promise.resolve([linked])} groups={() => now} />);
+    await waitFor(() => expect(network()).toBeDefined());
+
+    await expect(network()?.run({})).resolves.toEqual({
+      ...answer,
+      groups: [{ id: "f1", name: "Work" }],
+    });
+    now = [{ id: "f1", name: "Renamed" }];
+    await expect(network()?.run({})).resolves.toMatchObject({
+      groups: [{ id: "f1", name: "Renamed" }],
+    });
+
+    const run = network()?.run;
+    shown.unmount();
+    await expect(run?.({})).resolves.toEqual({ ...answer, groups: [] });
+    vi.mocked(pluginCall).mockResolvedValue({});
   });
 });

@@ -243,3 +243,37 @@ fn what_it_reads_itself_never_asks_the_machine() {
     let done = made_or_turned(&a_photo(20, 10), || panic!("asked the machine")).unwrap();
     assert_eq!(done.kind, Kind::Jpeg);
 }
+
+#[test]
+fn a_shrunk_picture_is_no_longer_than_asked_and_keeps_its_shape() {
+    let done = shrunk(&a_photo(1200, 600), 300).unwrap();
+    assert_eq!(done.kind, Kind::Jpeg);
+    assert_eq!((done.width, done.height), (300, 150));
+    let small = shrunk(&a_photo(40, 30), 300).unwrap();
+    assert_eq!((small.width, small.height), (40, 30));
+}
+
+#[test]
+fn a_shrunk_picture_that_shows_through_stays_a_png_and_its_pixels_alone() {
+    let clear = RgbaImage::from_pixel(8, 8, Rgba([1, 2, 3, 0]));
+    let done = shrunk(
+        &encoded(DynamicImage::ImageRgba8(clear), ImageFormat::Png),
+        4,
+    )
+    .unwrap();
+    assert_eq!(done.kind, Kind::Png);
+    assert_eq!((done.width, done.height), (4, 4));
+    let photo = shrunk(&with_exif(&a_photo(40, 30), 1), 20).unwrap();
+    assert!(!holds(&photo.bytes, b"GPSLatitude"));
+}
+
+#[test]
+fn nothing_but_a_picture_is_shrunk() {
+    assert_eq!(shrunk(b"plain words", 100), Err(Unmade::NotAPicture));
+    let heic = b"\0\0\0\x18ftypheic\0\0\0\0mif1heic";
+    assert_eq!(shrunk(heic, 100), Err(Unmade::NotAPicture));
+    assert_eq!(
+        shrunk(&a_photo(3200, 800), 9_000).map(|one| one.width),
+        Ok(1600)
+    );
+}

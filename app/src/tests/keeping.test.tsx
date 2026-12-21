@@ -2651,15 +2651,22 @@ describe("the first-run assistant", () => {
     expect(sent("keep_closing")[0].args.how).toBe("hide");
   });
 
-  it("ends on the guide, and hands back the document it planted", async () => {
+  it("lets the person in once the lists are sown, and has the guide written after and told", async () => {
+    const answered = ipc.answer;
+    ipc.answer = (cmd, args) => (cmd === "guide" ? new Promise(() => {}) : answered(cmd, args));
     const done = vi.fn();
     render(<Welcome onDone={done} />);
     await spoken();
 
     await alone();
 
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+    expect(done.mock.calls[0][0], "nothing opened under the person").toBeUndefined();
     await waitFor(() => expect(sent("guide")).toHaveLength(1));
-    expect(done).toHaveBeenCalledWith("guide-0001");
+    expect(sent("guide")[0].args.tell).toBe(true);
+    expect(
+      ipc.calls.map((one) => one.cmd).filter((cmd) => ["sow_lists", "guide"].includes(cmd)),
+    ).toEqual(["sow_lists", "guide"]);
   });
 
   it("still lets the run end when the guide cannot be written", async () => {
@@ -2743,19 +2750,19 @@ describe("the first-run assistant", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeAgentsNo") }));
 
-    await waitFor(() => expect(done).toHaveBeenCalledWith("guide-0001"));
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     expect(sent("agent_turn")).toHaveLength(0);
     expect(sent("wire")).toHaveLength(0);
     expect(sent("guide")).toHaveLength(1);
   });
 
-  it("says it is getting ready after the last answer, and takes no other while the guide is written", async () => {
-    let written: () => void = () => {};
+  it("says it is getting ready after the last answer, and takes no other while the lists are sown", async () => {
+    let sown: () => void = () => {};
     const answered = ipc.answer;
     ipc.answer = (cmd, args) =>
-      cmd === "guide"
+      cmd === "sow_lists"
         ? new Promise((keep) => {
-            written = () => keep({ id: "guide-0001", title: "" });
+            sown = () => keep(undefined);
           })
         : answered(cmd, args);
     const done = vi.fn();
@@ -2772,11 +2779,12 @@ describe("the first-run assistant", () => {
     expect(screen.getByRole("button", { name: t("welcomeBack") })).toHaveProperty("disabled", true);
     await userEvent.click(yes);
     expect(sent("agent_turn")).toHaveLength(0);
-    await waitFor(() => expect(sent("guide")).toHaveLength(1));
+    await waitFor(() => expect(sent("sow_lists")).toHaveLength(1));
     expect(done).not.toHaveBeenCalled();
+    expect(sent("guide"), "the guide waits for the lists").toHaveLength(0);
 
-    written();
-    await waitFor(() => expect(done).toHaveBeenCalledWith("guide-0001"));
+    sown();
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
   });
 
   it("turns the agents on with Yes, lists each one, and ends with Start", async () => {
@@ -2807,7 +2815,7 @@ describe("the first-run assistant", () => {
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeAgentsGo") }));
 
-    await waitFor(() => expect(done).toHaveBeenCalledWith("guide-0001"));
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
   });
 
   const withAgentsFound = (skills: unknown) => {

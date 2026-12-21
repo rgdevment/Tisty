@@ -7,6 +7,7 @@ mod maker;
 mod packing;
 mod receiving;
 mod remembering;
+mod words;
 
 pub use finishing::{Carrying, Finished, Sealed, Unfinished, Word};
 pub use gathering::{
@@ -22,6 +23,7 @@ pub use receiving::{
 };
 pub use remembering::{forgotten, remembered, sent};
 pub use tisty_core::event::Remembered;
+pub use words::{StaysHere, Words, words_alone};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Unshared {

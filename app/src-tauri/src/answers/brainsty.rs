@@ -3,15 +3,8 @@ use std::sync::Mutex;
 use tisty_core::api::links::brainsty::{self, Network};
 use tisty_core::api::links::links::Card;
 
-use crate::{Answer, Session, elsewhere, finding, held};
-use tisty_core::api::syncing::holes;
-
-#[derive(Debug, PartialEq, Eq, serde::Serialize)]
-pub struct FileFacts {
-    bytes: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    changed: Option<String>,
-}
+use crate::finding::{FileFacts, changed_at};
+use crate::{Answer, Session, elsewhere, held};
 
 #[tauri::command]
 pub async fn brain_network(
@@ -80,17 +73,6 @@ pub async fn brain_file(
         })
     })
     .await
-}
-
-fn changed_at(
-    reference: &str,
-    data: &std::path::Path,
-    shared: Option<&std::path::Path>,
-) -> Option<String> {
-    // What a cloud left in the place of a file it freed says when it was freed, not when the file changed.
-    let at = finding::where_it_lies(reference, data, shared).filter(|at| !holes::a_hole(at))?;
-    let changed = std::fs::metadata(at).ok()?.modified().ok()?;
-    Some(jiff::Timestamp::try_from(changed).ok()?.to_string())
 }
 
 #[cfg(test)]

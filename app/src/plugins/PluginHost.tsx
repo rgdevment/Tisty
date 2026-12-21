@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { OpenAsked, OpenPlugin } from "tisty-api";
+import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
@@ -10,22 +10,27 @@ import { answered, failed, faultOf, worked } from "./health";
 import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
+import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
 import PluginWrote from "./PluginWrote";
+import { mayShare, setProviders } from "./providing";
+import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
   readonly onOpen?: (asked: OpenAsked) => Found | undefined;
+  readonly groups?: () => readonly LinkGroup[];
 }
 
 // A plugin's main page runs out of sight when it answers commands, or when it hears events and has no view
-// to hear them in: one with views hears through the views the person has open.
+// to hear them in: one with views hears through the views the person has open. One that shares runs to be asked.
 export function inTheBack(plugin: OpenPlugin): boolean {
   const { commands, views } = offered(plugin);
-  return commands.length > 0 || (kindsOf(plugin.hears).size > 0 && views.length === 0);
+  if (commands.length > 0 || mayShare(plugin)) return true;
+  return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
 // A start that could not be written down goes on all the same: what is lost is a hint for the next one.
@@ -38,14 +43,20 @@ interface Kept {
 }
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.
-export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
+export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props) {
   const keep = useRef<HTMLDivElement>(null);
   const opened = useRef(onOpen);
   opened.current = onOpen;
+  const grouped = useRef(groups);
+  grouped.current = groups;
 
   useEffect(() => {
     setOpener((asked) => opened.current?.(asked));
-    return () => setOpener(null);
+    setGroups(() => grouped.current?.() ?? []);
+    return () => {
+      setOpener(null);
+      setGroups(null);
+    };
   }, []);
 
   const { plugins } = useHosted();
@@ -85,8 +96,13 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
         )
         .finally(() => count(plugin, -1));
     });
+    setProviders((id) => {
+      const frame = kept.get(id)?.frame;
+      return frame && !frame.bridge.stopped ? { id, bridge: frame.bridge } : undefined;
+    });
     return () => {
       setRunner(null);
+      setProviders(null);
       for (const { frame } of kept.values()) frame.stop();
       kept.clear();
     };
@@ -145,12 +161,13 @@ export default function PluginHost({ load = pluginsOpen, onOpen }: Props) {
         keep.current,
         { id: plugin.id, hears: plugin.hears },
         {
-          // Out of sight, a plugin moves the window or asks the person only while one of its commands runs.
+          // Out of sight, a plugin moves the window, asks the person or sets out a round only while one of its commands runs.
           methods: {
             ...reads(plugin.id),
             ...opens(plugin.id, commanded),
             ...asksTargets(plugin, commanded),
             ...proposes(plugin, commanded),
+            ...rounds(plugin.id, commanded),
           },
           grants: grantsOf(plugin),
         },

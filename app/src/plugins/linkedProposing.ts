@@ -1,10 +1,11 @@
-import type { LinkedProposed, OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "tisty-api";
 import { pluginLinkedYes } from "../api/plugins";
 import { askPerson, oneAtATime, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import { called } from "./methods";
 
 export const PROPOSE_METHOD = "linked.propose";
+export const RESOLVE_METHOD = "linked.resolve";
 // So many noes in a row say it all: past them the plugin asks for nothing more until Tisty opens again.
 export const NOES_IN_A_ROW = 3;
 
@@ -25,6 +26,7 @@ export const forgetNoes = () => {
 async function changed(
   plugin: OpenPlugin,
   allowed: () => boolean,
+  method: string,
   args: unknown,
   signal?: AbortSignal,
   waiting: Waiting = (asked) => asked,
@@ -32,7 +34,7 @@ async function changed(
   if (!allowed()) throw new BridgeRefusal("denied");
   const said = noes.get(plugin.id) ?? 0;
   if (said >= NOES_IN_A_ROW) return false;
-  const looked = (await called(plugin.id, PROPOSE_METHOD, args, signal)) as Looked;
+  const looked = (await called(plugin.id, method, args, signal)) as Looked;
   if (looked.kind === "settled") return true;
   const { ticket, print, ...shown } = looked;
   const change = `${plugin.id} ${print}`;
@@ -64,15 +66,20 @@ async function changed(
 }
 
 export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
-  const proposed = async (args: unknown, signal?: AbortSignal, waiting?: Waiting) => {
-    const done = await changed(plugin, allowed, args, signal, waiting);
-    return { answer: done ? "written" : "declined" } satisfies LinkedProposed;
-  };
-  return {
-    [PROPOSE_METHOD]: {
-      permission: "linked.write",
+  const asks = (method: string, permission: string, done: string): Methods => ({
+    [method]: {
+      permission,
       patient: true,
-      run: (args, signal, waiting) => oneAtATime(plugin.id, () => proposed(args, signal, waiting)),
+      run: (args, signal, waiting) =>
+        oneAtATime(plugin.id, async () => ({
+          answer: (await changed(plugin, allowed, method, args, signal, waiting))
+            ? done
+            : "declined",
+        })),
     },
+  });
+  return {
+    ...asks(PROPOSE_METHOD, "linked.write", "written"),
+    ...asks(RESOLVE_METHOD, "linked.resolve", "done"),
   };
 }

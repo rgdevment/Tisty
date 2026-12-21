@@ -4,6 +4,14 @@ fn plugin(id: &str) -> Way {
     Way::Plugin(id.to_owned())
 }
 
+fn by(way: Way) -> Sent {
+    Sent {
+        way,
+        share: "s1".to_owned(),
+        link: "https://a.example.com/s1".to_owned(),
+    }
+}
+
 fn offered(id: &str) -> Offered {
     Offered {
         id: id.to_owned(),
@@ -86,7 +94,7 @@ fn a_document_folio_already_holds_stays_folio_whatever_the_choice() {
     let ways = offering("sender-plugin");
     let mut chosen = Chosen::default();
     chosen.choose(plugin("sender-plugin"));
-    chosen.sent("a.md", plugin("other-plugin"));
+    chosen.sent("a.md", by(plugin("other-plugin")));
     assert_eq!(ways.route_for(&chosen, "a.md", true), Route::Folio);
     assert_eq!(
         Ways::folio_only().route_for(&chosen, "a.md", true),
@@ -99,7 +107,7 @@ fn a_way_set_for_a_document_wins_over_the_usual_one() {
     let ways = Ways::with([offered("sender-plugin"), offered("other-plugin")]);
     let mut chosen = Chosen::default();
     chosen.choose(plugin("sender-plugin"));
-    chosen.sent("a.md", plugin("other-plugin"));
+    chosen.sent("a.md", by(plugin("other-plugin")));
     assert_eq!(
         ways.route_for(&chosen, "a.md", false),
         Route::Plugin(&offered("other-plugin"))
@@ -113,7 +121,7 @@ fn a_way_set_for_a_document_wins_over_the_usual_one() {
 #[test]
 fn a_documents_way_does_not_change_when_the_usual_one_does() {
     let mut chosen = Chosen::default();
-    chosen.sent("a.md", plugin("sender-plugin"));
+    chosen.sent("a.md", by(plugin("sender-plugin")));
     chosen.choose(plugin("other-plugin"));
     assert_eq!(chosen.way_for("a.md"), plugin("sender-plugin"));
     chosen.choose(Way::Folio);
@@ -132,8 +140,8 @@ fn choosing_folio_clears_the_usual_choice() {
 #[test]
 fn sending_a_document_through_folio_drops_its_own_way() {
     let mut chosen = Chosen::default();
-    chosen.sent("a.md", plugin("sender-plugin"));
-    chosen.sent("a.md", Way::Folio);
+    chosen.sent("a.md", by(plugin("sender-plugin")));
+    chosen.sent("a.md", by(Way::Folio));
     assert_eq!(chosen, Chosen::default());
 }
 
@@ -141,8 +149,8 @@ fn sending_a_document_through_folio_drops_its_own_way() {
 fn stopping_a_share_drops_the_documents_way_and_leaves_the_rest() {
     let mut chosen = Chosen::default();
     chosen.choose(plugin("sender-plugin"));
-    chosen.sent("a.md", plugin("other-plugin"));
-    chosen.sent("b.md", plugin("other-plugin"));
+    chosen.sent("a.md", by(plugin("other-plugin")));
+    chosen.sent("b.md", by(plugin("other-plugin")));
     chosen.stopped("a.md");
     assert_eq!(chosen.way_for("a.md"), plugin("sender-plugin"));
     assert_eq!(chosen.way_for("b.md"), plugin("other-plugin"));
@@ -162,9 +170,23 @@ fn the_choices_round_trip_through_the_file() {
     let home = tempfile::tempdir().unwrap();
     let mut chosen = Chosen::default();
     chosen.choose(plugin("sender-plugin"));
-    chosen.sent("a.md", plugin("other-plugin"));
+    chosen.sent("a.md", by(plugin("other-plugin")));
     chosen.write(home.path()).unwrap();
     assert_eq!(Chosen::read(home.path()), chosen);
+}
+
+#[test]
+fn what_a_plugin_holds_is_kept_with_its_own_name_and_link_until_it_stops() {
+    let home = tempfile::tempdir().unwrap();
+    let mut chosen = Chosen::default();
+    chosen.sent("a.md", by(plugin("other-plugin")));
+    chosen.write(home.path()).unwrap();
+
+    let mut read = Chosen::read(home.path());
+    assert_eq!(read.held("a.md"), Some(&by(plugin("other-plugin"))));
+    assert_eq!(read.held("b.md"), None);
+    read.stopped("a.md");
+    assert_eq!(read.held("a.md"), None);
 }
 
 #[test]
@@ -179,10 +201,10 @@ fn writing_creates_the_home_folder_when_it_is_missing() {
 fn the_file_spells_folio_and_plugin_with_its_id() {
     let mut chosen = Chosen::default();
     chosen.choose(plugin("sender-plugin"));
-    chosen.sent("a.md", plugin("other-plugin"));
+    chosen.sent("a.md", by(plugin("other-plugin")));
     let json: serde_json::Value = serde_json::to_value(&chosen).unwrap();
     assert_eq!(json["usual"], "plugin:sender-plugin");
-    assert_eq!(json["docs"]["a.md"], "plugin:other-plugin");
+    assert_eq!(json["docs"]["a.md"]["way"], "plugin:other-plugin");
     assert_eq!(serde_json::to_string(&Way::Folio).unwrap(), "\"folio\"");
     assert_eq!(
         serde_json::from_str::<Way>("\"folio\"").unwrap(),
@@ -207,7 +229,7 @@ fn a_chosen_plugin_that_is_not_offered_is_denied_and_never_routed_to_folio() {
 #[test]
 fn a_documents_plugin_that_is_not_offered_is_denied() {
     let mut chosen = Chosen::default();
-    chosen.sent("a.md", plugin("sender-plugin"));
+    chosen.sent("a.md", by(plugin("sender-plugin")));
     assert_eq!(
         Ways::folio_only().route_for(&chosen, "a.md", false),
         Route::Denied(plugin("sender-plugin"))
@@ -284,4 +306,32 @@ fn a_way_is_named_back_as_it_was_spelled() {
     for said in ["folio", "plugin:sender-plugin"] {
         assert_eq!(Way::named(said).unwrap().name(), said);
     }
+}
+
+#[test]
+fn a_change_starts_from_what_is_kept_or_from_nothing_when_there_is_no_file() {
+    let home = tempfile::tempdir().unwrap();
+    assert_eq!(Chosen::to_change(home.path()).unwrap(), Chosen::default());
+    let mut chosen = Chosen::default();
+    chosen.sent("a.md", by(plugin("other-plugin")));
+    chosen.write(home.path()).unwrap();
+    assert_eq!(Chosen::to_change(home.path()).unwrap(), chosen);
+}
+
+#[test]
+fn a_change_is_refused_while_the_file_cannot_be_opened() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir(home.path().join(FILE)).unwrap();
+    assert!(Chosen::to_change(home.path()).is_err());
+}
+
+#[test]
+fn a_file_that_does_not_read_is_kept_aside_before_a_change_writes_over_it() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::write(home.path().join(FILE), b"{ not json").unwrap();
+    assert_eq!(Chosen::to_change(home.path()).unwrap(), Chosen::default());
+    assert_eq!(
+        std::fs::read(home.path().join(UNREAD)).unwrap(),
+        b"{ not json"
+    );
 }
