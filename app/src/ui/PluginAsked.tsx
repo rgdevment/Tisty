@@ -22,10 +22,11 @@ interface Props {
   places?: Places | null;
   picked?: string;
   onPick?: (id: string) => void;
+  below?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-export default function PluginAsked({ asked, places, picked, onPick, children }: Props) {
+export default function PluginAsked({ asked, places, picked, onPick, below, children }: Props) {
   const reach = asked.within ? undefined : reachSaid(asked);
   const choices = asked.chosen === "list" ? places?.lists : places?.folders;
   const gone = asked.within && choices && !choices.some((one) => one.id === asked.within);
@@ -73,6 +74,7 @@ export default function PluginAsked({ asked, places, picked, onPick, children }:
             </select>
           </label>
         )}
+        {below}
       </span>
       <Badge asked={asked} />
       {children}
@@ -85,9 +87,10 @@ interface WarnedProps {
   read: boolean;
   onRead: (read: boolean) => void;
   named?: boolean;
+  alone?: boolean;
 }
 
-export function PluginWarned({ warning, read, onRead, named }: WarnedProps) {
+export function PluginWarned({ warning, read, onRead, named, alone }: WarnedProps) {
   return (
     <div
       role="alert"
@@ -100,7 +103,7 @@ export function PluginWarned({ warning, read, onRead, named }: WarnedProps) {
       {named && <span className="block text-soft">{warning.ids.map(canOf).join(" · ")}</span>}
       <label className="mt-2 flex items-center gap-2 text-[13px]">
         <input type="checkbox" checked={read} onChange={(event) => onRead(event.target.checked)} />
-        {t("pluginWarnRead")}
+        {alone ? fill("pluginWarnAccept", warning.ids.map(canOf).join(" · ")) : t("pluginWarnRead")}
       </label>
     </div>
   );

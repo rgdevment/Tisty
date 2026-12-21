@@ -6,12 +6,12 @@ export type Provenance = "loose" | "listed" | "reviewed" | "reviewedToChangeTist
 
 export type Reach =
   | "everything"
-  | "diary"
   | { list: string }
   | { folder: string }
   | { root: "agents" }
   | { hosts: string[] }
-  | { event: string };
+  | { event: string }
+  | { type: string };
 
 export interface Asked {
   key: string;
@@ -43,7 +43,7 @@ export interface Card {
   required: Asked[];
   optional: Asked[];
   withheld: Asked[];
-  warnedAll: Warning | null;
+  waiting: Asked[];
   warnedRequired: Warning | null;
   linked: string[];
   documents: DocumentType[];
@@ -65,7 +65,7 @@ export interface Refused {
 
 export type Looked = Card | Refused;
 
-export type Standing = "ready" | "off" | "safe" | "disabled";
+export type Standing = "ready" | "off" | "safe" | "disabled" | "short";
 
 export interface Row {
   id: string;
@@ -99,16 +99,18 @@ export interface Places {
   folders: Place[];
 }
 
-export type Way = "all" | "required";
+export type Way = "all" | "chosen";
+
+export interface Marked {
+  taken: string[];
+  accepted: string[];
+  within: Record<string, string>;
+}
 
 export const pluginLook = (folder: string): Promise<Looked> => invoke("plugin_look", { folder });
 
-export const pluginInstall = (
-  print: string,
-  path: Way,
-  warningRead: boolean,
-  within: Record<string, string>,
-): Promise<string> => invoke("plugin_install", { print, path, warningRead, within });
+export const pluginInstall = (print: string, marked: Marked): Promise<string> =>
+  invoke("plugin_install", { print, marked });
 
 export const pluginsListed = (): Promise<Listed> => invoke("plugins_listed");
 

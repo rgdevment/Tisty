@@ -33,6 +33,8 @@ export interface PluginPermission {
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly on?: "tasks" | "docs" | "links" | "sync";
+  // Only with `docs.private`, and required there: the one type of document it reads, `diary` or a plugin's `id/name`.
+  readonly type?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.

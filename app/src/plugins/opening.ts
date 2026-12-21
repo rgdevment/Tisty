@@ -96,7 +96,7 @@ export function opens(plugin: string, allowed: () => boolean): Methods {
 export function copies(plugin: string, allowed: () => boolean): Methods {
   return {
     [COPY_METHOD]: {
-      permission: OPEN_METHOD,
+      permission: COPY_METHOD,
       run: async (args) => {
         const asked = copyAskedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");

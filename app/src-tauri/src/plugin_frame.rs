@@ -220,6 +220,7 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_bridge::Calls::default())
         .manage(crate::plugin_capture::Captures::default())
         .manage(crate::plugin_health::Warding::default())
+        .manage(crate::plugin_rounds::Rounds::default())
         .manage(crate::plugin_launch::Launch::default())
         .manage(crate::answers::plugins::Looking::default())
         .manage(crate::answers::directory::Browsing::default())

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
 import {
+  type PermissionAsked,
   type ProcessAsked,
   type Question,
   reached,
@@ -10,7 +11,7 @@ import {
   useQuestion,
   type WriteAsked,
 } from "../plugins/asking";
-import { troubleOf } from "../plugins/keeping";
+import { canOf, troubleOf } from "../plugins/keeping";
 import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
@@ -159,6 +160,55 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
   );
 }
 
+function Permission({ asked, question }: Asking<PermissionAsked>) {
+  const first = useRef<HTMLButtonElement>(null);
+  const { ready, busy, trouble, no, yes } = useAnswer(question);
+  const { by, permission, ask } = asked.lacks;
+  const system = by === "system";
+  const go = system
+    ? ask === "now"
+      ? "pluginNeedsGo"
+      : "pluginNeedsSystem"
+    : "pluginNeedsGrantGo";
+  return (
+    <Modal
+      title={fill(system ? "pluginNeedsFolderTitle" : "pluginNeedsGrantTitle", asked.plugin)}
+      first={first}
+      onClose={no}
+    >
+      {system ? (
+        <ul className="text-[12.5px] text-ink">
+          {asked.folders.map((one) => (
+            <li key={one}>
+              <PathSaid at={one} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[13px] text-ink">{canOf(permission)}</p>
+      )}
+      <p className="mt-3 text-[12.5px] leading-relaxed text-soft">
+        {t(
+          system
+            ? ask === "now"
+              ? "pluginNeedsFolderNow"
+              : "pluginNeedsFolderSettings"
+            : "pluginNeedsGrantWhy",
+        )}
+      </p>
+      <Trouble said={trouble} />
+      <div className="mt-5 flex justify-end gap-2">
+        <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
+          {t("pluginTargetsNo")}
+        </button>
+        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
+          {t(go)}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function Targets({ asked, question }: Asking<TargetsAsked>) {
   const no = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no: refuse, yes } = useAnswer(question);
@@ -269,6 +319,14 @@ function useNoOnClosing(question: Question | null) {
   }, [question]);
 }
 
+function Asked({ question }: { question: Question }) {
+  const { asked } = question;
+  if (asked.kind === "write") return <Write asked={asked} question={question} />;
+  if (asked.kind === "permission") return <Permission asked={asked} question={question} />;
+  if (asked.kind === "process") return <Process asked={asked} question={question} />;
+  return <Targets asked={asked} question={question} />;
+}
+
 // Drawn by Tisty in its own colours, over whatever a plugin shows: no plugin reaches it or answers it.
 export default function PluginAsking() {
   const question = useQuestion();
@@ -277,13 +335,7 @@ export default function PluginAsking() {
   if (!question) return null;
   return createPortal(
     <div data-plugin-asking className="tisty-own">
-      {question.asked.kind === "write" ? (
-        <Write asked={question.asked} question={question} />
-      ) : question.asked.kind === "process" ? (
-        <Process asked={question.asked} question={question} />
-      ) : (
-        <Targets asked={question.asked} question={question} />
-      )}
+      <Asked question={question} />
     </div>,
     document.body,
   );

@@ -63,7 +63,7 @@ const card = (over: Partial<Card> = {}): Card => ({
     }),
   ],
   withheld: [asking("sync.round", { required: false })],
-  warnedAll: { class: "critical", ids: ["processes.run"] },
+  waiting: [],
   warnedRequired: null,
   linked: [],
   documents: [],
@@ -188,7 +188,6 @@ describe("the install dialog", () => {
         required: [asking("tasks.read", { why: "To show your board." })],
         optional: [asking("docs.write", { required: false, why: "To save notes." })],
         withheld: [],
-        warnedAll: null,
       }),
     );
 
@@ -206,7 +205,6 @@ describe("the install dialog", () => {
         required: [asking("tasks.read", { why: "<b>x</b> **x** {{name}}" })],
         optional: [],
         withheld: [],
-        warnedAll: null,
       }),
     );
 
@@ -224,42 +222,61 @@ describe("the install dialog", () => {
   });
 
   it("says when it needs no permissions and offers no way to choose", () => {
-    mount(card({ required: [], optional: [], withheld: [], warnedAll: null }));
+    mount(card({ required: [], optional: [], withheld: [] }));
 
     expect(screen.getByText(t("pluginAsksNothing"))).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(installButton().hasAttribute("disabled")).toBe(false);
   });
 
-  it("warns only after choosing every permission, and asks to tick before it installs", async () => {
-    mount();
+  const box = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+  const every = () => userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
+  const RUNS = "Run programs on this computer";
+  const accepts = () => box(fill("pluginWarnAccept", RUNS));
+  const blocked = () => installButton().hasAttribute("disabled");
 
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(installButton().hasAttribute("disabled")).toBe(false);
+  it("shows the needed ones marked and fixed, and the others unmarked, each with its why", () => {
+    mount(
+      card({
+        optional: [
+          asking("processes.run", { required: false, class: "critical", why: "To build." }),
+        ],
+      }),
+    );
 
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
-
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain(t("pluginWarnTitleCritical"));
-    expect(alert.textContent).toContain("Run programs on this computer");
-    expect(installButton().hasAttribute("disabled")).toBe(true);
-
-    await userEvent.click(screen.getByRole("checkbox", { name: t("pluginWarnRead") }));
-    expect(installButton().hasAttribute("disabled")).toBe(false);
+    expect(screen.getByText(t("pluginAsksRequiredWhy"))).toBeTruthy();
+    expect(box("Read your tasks").checked).toBe(true);
+    expect(box("Read your tasks").disabled).toBe(true);
+    expect(box(RUNS).checked).toBe(false);
+    expect(box(RUNS).disabled).toBe(false);
+    expect(document.querySelector("[data-why] q")?.textContent).toBe("To build.");
+    expect(blocked()).toBe(false);
   });
 
-  it("unticks the box when the way goes back to the needed ones", async () => {
+  it("asks to accept a risky one on its own, also when they take every one", async () => {
     mount();
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
-    await userEvent.click(screen.getByRole("checkbox", { name: t("pluginWarnRead") }));
-
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayRequired") }));
     expect(screen.queryByRole("alert")).toBeNull();
 
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
-    const box = screen.getByRole("checkbox", { name: t("pluginWarnRead") }) as HTMLInputElement;
-    expect(box.checked).toBe(false);
-    expect(installButton().hasAttribute("disabled")).toBe(true);
+    await every();
+
+    expect(screen.getByRole("alert").textContent).toContain(t("pluginWarnTitleCritical"));
+    expect(box(RUNS).checked).toBe(true);
+    expect(blocked()).toBe(true);
+    await userEvent.click(accepts());
+    expect(blocked()).toBe(false);
+  });
+
+  it("forgets what was accepted once the permission is unmarked", async () => {
+    mount();
+    await userEvent.click(box(RUNS));
+    await userEvent.click(accepts());
+    await userEvent.click(box(RUNS));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(blocked()).toBe(false);
+
+    await userEvent.click(box(RUNS));
+    expect(accepts().checked).toBe(false);
+    expect(blocked()).toBe(true);
   });
 
   it("installs with the needed ones and only the places of what it takes", async () => {
@@ -273,28 +290,63 @@ describe("the install dialog", () => {
         cmd: "plugin_install",
         args: {
           print: "abc123",
-          path: "required",
-          warningRead: false,
-          within: { 'tasks.write {"list":"Inbox"}': "L2" },
+          marked: { taken: [], accepted: [], within: { 'tasks.write {"list":"Inbox"}': "L2" } },
         },
       },
     ]);
   });
 
-  it("installs with every permission once the warning was read, with the places of all of them", async () => {
+  it("installs with just the one marked", async () => {
+    mount();
+    await userEvent.click(box(RUNS));
+    await userEvent.click(accepts());
+    await userEvent.click(installButton());
+
+    await waitFor(() => expect(installs()).toHaveLength(1));
+    const run = 'processes.run "everything"';
+    expect(installs()[0].args.marked).toEqual({
+      taken: [run],
+      accepted: [run],
+      within: { 'tasks.write {"list":"Inbox"}': "L2" },
+    });
+  });
+
+  it("installs with every permission once each risky one was accepted", async () => {
     const { onInstalled } = mount();
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
-    await userEvent.click(screen.getByRole("checkbox", { name: t("pluginWarnRead") }));
+    await every();
+    await userEvent.click(accepts());
 
     await userEvent.click(installButton());
 
     await waitFor(() => expect(onInstalled).toHaveBeenCalled());
-    expect(installs()[0].args).toEqual({
-      print: "abc123",
-      path: "all",
-      warningRead: true,
+    const run = 'processes.run "everything"';
+    expect(installs()[0].args.marked).toEqual({
+      taken: [run, 'docs.write {"folder":"Notes"}'],
+      accepted: [run],
       within: { 'tasks.write {"list":"Inbox"}': "L2", 'docs.write {"folder":"Notes"}': "F1" },
     });
+  });
+
+  it("says apart what Tisty does not do yet, and gives none of it", async () => {
+    mount(card({ optional: [], waiting: [asking("docs.write", { required: false })] }));
+    const said = screen.getByText(t("pluginWaiting"));
+    expect(said.nextElementSibling?.textContent).toContain("Create and change your documents");
+    expect(screen.queryByRole("checkbox", { name: "Create and change your documents" })).toBeNull();
+    await userEvent.click(installButton());
+    await waitFor(() => expect(installs()).toHaveLength(1));
+    expect(installs()[0].args.marked).toMatchObject({ taken: [], accepted: [] });
+  });
+
+  it("asks once for the risky ones it cannot work without", async () => {
+    const net = asking("network", { class: "risky", reach: { hosts: ["a.com"] } });
+    mount(
+      card({ required: [net], optional: [], warnedRequired: { class: "risky", ids: ["network"] } }),
+    );
+    expect(blocked()).toBe(true);
+    await userEvent.click(box(t("pluginWarnRead")));
+    await userEvent.click(installButton());
+    await waitFor(() => expect(installs()).toHaveLength(1));
+    expect(installs()[0].args.marked).toMatchObject({ taken: [], accepted: [net.key] });
   });
 
   it("will not install until a place is chosen for what had no match", async () => {
@@ -302,7 +354,6 @@ describe("the install dialog", () => {
       card({
         required: [asking("tasks.write", { chosen: "list", reach: { list: "Elsewhere" } })],
         optional: [],
-        warnedAll: null,
       }),
     );
 
@@ -313,7 +364,9 @@ describe("the install dialog", () => {
     await userEvent.click(installButton());
 
     await waitFor(() => expect(installs()).toHaveLength(1));
-    expect(installs()[0].args.within).toEqual({ 'tasks.write {"list":"Elsewhere"}': "L1" });
+    expect((installs()[0].args.marked as { within: unknown }).within).toEqual({
+      'tasks.write {"list":"Elsewhere"}': "L1",
+    });
   });
 
   it("says in English that the folder changed and stops installing until it is chosen again", async () => {
