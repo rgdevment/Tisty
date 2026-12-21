@@ -14,6 +14,7 @@
     { "id": "ui.views", "required": true, "why": "Check that a view opens." },
     { "id": "ui.bars", "required": true, "why": "Check that a bar item shows." },
     { "id": "ui.open", "required": true, "why": "Check that it can open a task or a document." },
+    { "id": "ui.capture", "required": false, "why": "Check that it takes what is captured in its mode." },
     { "id": "ui.blocks", "required": true, "why": "Check that a block is drawn." },
     { "id": "tasks.read", "required": false, "why": "Check what it reads of tasks." },
     { "id": "docs.read", "required": false, "why": "Check what it reads of documents." },
@@ -23,6 +24,16 @@
   ],
   "contributes": {
     "commands": [{ "id": "count-docs", "title": "Count documents" }],
+    "captures": [
+      {
+        "id": "note",
+        "title": "Probe note",
+        "icon": "bell",
+        "hint": "Say «no» to be refused, «hang» to get no answer",
+        "to": "the probe's own page",
+        "most": 80
+      }
+    ],
     "views": [{ "id": "board", "title": "Probe board", "icon": "puzzle", "entry": "view.html" }],
     "bars": [
       { "id": "count-here", "title": "Count from this document", "where": "doc", "command": "count-docs" },

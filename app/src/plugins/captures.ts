@@ -1,0 +1,118 @@
+import type { CaptureAsked, PluginCapture, PluginCaptureWords } from "tisty-api";
+import { chainOf } from "../locales";
+import { stored } from "../stored";
+
+export const CAPTURE_METHOD = "capture";
+
+// What Rust says the open plugins add to the quick capture, with their words by language.
+export interface CaptureModes {
+  readonly plugin: string;
+  readonly name: string;
+  readonly official: boolean;
+  readonly captures: readonly PluginCapture[];
+  readonly locales: Readonly<
+    Record<
+      string,
+      { readonly name?: string; readonly captures: Readonly<Record<string, PluginCaptureWords>> }
+    >
+  >;
+}
+
+export interface CaptureHanded extends CaptureAsked {
+  readonly ticket: string;
+  readonly plugin: string;
+}
+
+export type CaptureEnded =
+  | { readonly how: "kept" }
+  | { readonly how: "refused"; readonly said: string }
+  | { readonly how: "off" }
+  | { readonly how: "failed" };
+
+export type ModeKey = `plugin:${string}/${string}`;
+
+export interface CaptureMode extends PluginCapture {
+  readonly key: ModeKey;
+  readonly plugin: string;
+  readonly name: string;
+  readonly official: boolean;
+}
+
+export const isPluginMode = (mode: string): mode is ModeKey => mode.startsWith("plugin:");
+
+// In the spoken language, then in English, then the manifest's own words, as the rest of what a plugin shows.
+export const modesOf = (
+  open: readonly CaptureModes[],
+  chain: readonly string[] = chainOf(),
+): CaptureMode[] =>
+  open.flatMap(({ plugin, name, official, captures, locales }) => {
+    const said = chain.flatMap((tag) => locales[tag] ?? []);
+    const called = said.find((one) => one.name !== undefined)?.name ?? name;
+    return captures.map((one): CaptureMode => {
+      const word = (key: keyof PluginCaptureWords): string =>
+        said.map((words) => words.captures[one.id]?.[key]).find((w) => w !== undefined) ?? one[key];
+      return {
+        ...one,
+        title: word("title"),
+        hint: word("hint"),
+        to: word("to"),
+        key: `plugin:${plugin}/${one.id}`,
+        plugin,
+        name: called,
+        official,
+      };
+    });
+  });
+
+// What was kept in a mode whose plugin has not said it wrote it, with the mode as it was: it outlives the capture
+// being put away, Tisty closing, and the plugin itself.
+export interface Unkept {
+  readonly text: string;
+  readonly mode: CaptureMode;
+}
+
+const sound = (key: string, one: unknown): one is Unkept => {
+  const { text, mode } = (one ?? {}) as Partial<Unkept>;
+  const words = [mode?.id, mode?.plugin, mode?.name, mode?.title, mode?.hint, mode?.to, mode?.icon];
+  return (
+    typeof text === "string" &&
+    mode?.key === key &&
+    words.every((word) => typeof word === "string") &&
+    typeof mode.official === "boolean"
+  );
+};
+
+export const unkept = stored<Readonly<Record<string, Unkept>>>("tisty.captures", (said) =>
+  Object.fromEntries(
+    Object.entries(said).filter((one): one is [string, Unkept] => sound(one[0], one[1])),
+  ),
+);
+
+export const holdWords = (mode: CaptureMode, text: string): void => {
+  unkept.put({ ...unkept.current(), [mode.key]: { text, mode } });
+};
+
+export const letWordsGo = (key: ModeKey): void => {
+  const { [key]: _gone, ...rest } = unkept.current();
+  unkept.put(rest);
+};
+
+// Tisty's own modes first, then what plugins add, then any that still holds words though its plugin is gone.
+export const withUnkept = (
+  added: readonly CaptureMode[],
+  held: Readonly<Record<string, Unkept>>,
+): CaptureMode[] => [
+  ...added,
+  ...Object.values(held)
+    .map((one) => one.mode)
+    .filter((mode) => !added.some((one) => one.key === mode.key)),
+];
+
+// Any answer that is not a refusal says the words are kept.
+export const endedAs = (answer: unknown): CaptureEnded => {
+  if (typeof answer !== "object" || answer === null || !("refused" in answer))
+    return { how: "kept" };
+  return typeof answer.refused === "string"
+    ? { how: "refused", said: answer.refused }
+    : { how: "failed" };
+};

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { OpenPlugin, SettingValue } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
+import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 
 export type { Body, DocCard, DocRead, StepCard, TaskCard, TaskRead } from "tisty-api";
 
@@ -58,6 +59,18 @@ export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void>
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);
+
+// What the open plugins add to the quick capture: nothing with the flag off, as with every plugin.
+export const pluginCaptures = (): Promise<readonly CaptureModes[]> =>
+  PLUGINS ? invoke<readonly CaptureModes[]>("plugin_captures") : Promise.resolve([]);
+
+// Settles once the plugin says it wrote the words; refused, they are still the person's to send again.
+export const pluginCapture = (plugin: string, mode: string, text: string): Promise<void> =>
+  invoke("plugin_capture", { plugin, mode, text });
+
+// Said by the main window, which runs the plugin, for the capture that waits on it.
+export const pluginCaptured = (ticket: string, ended: CaptureEnded): Promise<void> =>
+  invoke("plugin_captured", { ticket, ended });
 
 // Rust keeps each plugin's count of failures: it says whether to go on, stop it, or open it again from the installer.
 export const pluginFailed = (

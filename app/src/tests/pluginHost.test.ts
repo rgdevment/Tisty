@@ -50,7 +50,7 @@ afterEach(() => {
 
 describe("offered", () => {
   it("offers everything when every ui permission is granted", () => {
-    expect(offered(plugin(ALL))).toEqual({ ...contributes, settings: [] });
+    expect(offered(plugin(ALL))).toEqual({ ...contributes, settings: [], captures: [] });
   });
 
   it("offers nothing without grants", () => {
@@ -60,6 +60,7 @@ describe("offered", () => {
       bars: [],
       blocks: [],
       settings: [],
+      captures: [],
     });
   });
 
@@ -95,7 +96,20 @@ describe("offered", () => {
       bars: [],
       blocks: [],
       settings: [],
+      captures: [],
     });
+  });
+
+  it("offers the modes of the capture only with ui.capture, whatever else is granted", () => {
+    const captures = [
+      { id: "note", title: "Note", icon: "pencil", hint: "Say it", to: "the notebook" },
+    ];
+    const adding = (granted: string[]) =>
+      plugin(granted, "one-plugin", { contributes: { ...contributes, captures } });
+
+    expect(offered(adding(ALL)).captures).toEqual([]);
+    expect(offered(adding(["ui.capture"])).captures).toEqual(captures);
+    expect(offered(adding(["ui.capture"])).commands).toEqual([]);
   });
 });
 

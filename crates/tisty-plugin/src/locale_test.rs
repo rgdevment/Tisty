@@ -409,3 +409,40 @@ fn a_document_title_that_reorders_or_breaks_lines_is_refused() {
         );
     }
 }
+
+#[test]
+fn a_capture_is_worded_only_as_its_manifest_adds_it() {
+    let manifest = manifest::read(
+        br#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
+        "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+        "permissions":[{"id":"ui.capture","why":"It needs it.","required":true}],
+        "contributes":{"captures":[{"id":"note","title":"Note","icon":"pencil","hint":"Say it","to":"the board"}]}}"#,
+    )
+    .unwrap();
+    let said = one(
+        "locales/es.json",
+        r#"{"captures":{"note":{"title":"Nota","hint":"Dilo","to":"el tablero"}}}"#.as_bytes(),
+        &manifest,
+    )
+    .unwrap();
+    assert_eq!(said.captures["note"].title.as_deref(), Some("Nota"));
+    assert_eq!(said.captures["note"].hint.as_deref(), Some("Dilo"));
+    assert_eq!(said.captures["note"].to.as_deref(), Some("el tablero"));
+
+    let long = format!(
+        r#"{{"captures":{{"note":{{"title":"{}"}}}}}}"#,
+        "a".repeat(500)
+    );
+    for bad in [
+        r#"{"captures":{"nobody":{"title":"Nadie"}}}"#,
+        r#"{"captures":{"note":{"title":""}}}"#,
+        r#"{"captures":{"note":{"to":"dos\nlíneas"}}}"#,
+        r#"{"captures":{"note":{"label":"x"}}}"#,
+        long.as_str(),
+    ] {
+        assert!(
+            one("locales/es.json", bad.as_bytes(), &manifest).is_err(),
+            "{bad}"
+        );
+    }
+}
