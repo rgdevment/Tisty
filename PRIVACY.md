@@ -1304,10 +1304,30 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+- **Running a script.** With `processes.run`, a plugin may ask to run one script
+  on this computer. A dialog of Tisty's own shows it whole, with hidden
+  characters spelled out, and what would run it; nothing runs until you say yes
+  there, and a yes is for that one run and never remembered. It runs with your
+  own permissions, so it can reach whatever you can, the network included. It
+  reads no input, starts in an empty folder that is deleted afterwards, never
+  inside WSL, and Tisty stops it at its time limit, ten minutes at most, or when
+  the plugin goes away or Tisty closes, with what it started. A script can still
+  leave something running if it means to, such as a scheduled task or, on a Mac,
+  a program it sets apart, and on a Mac it goes on if Tisty crashes. The plugin
+  gets its exit code and what it wrote to its error output, which may name your
+  user's folder, and learns whether this computer has a program for that kind of
+  script.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
   it.
+- **The quick capture.** With `ui.capture`, a plugin may add up to five modes
+  of its own to the window the global shortcut opens. The window, the shortcut
+  and the field stay Tisty's: the plugin sees no key and nothing you type, only
+  the words you keep in one of its own modes, and each mode says whose it is
+  and where they go. Until the plugin answers that it wrote them, Tisty holds
+  them on this computer, in the window's own storage and never synced, and
+  shows them to you again if it did not.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
   servers, only with both `share.provider` and `network` to those hosts

@@ -248,6 +248,7 @@ pub fn plugins_open(
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, Approved>,
     launch: tauri::State<'_, Launch>,
+    captures: tauri::State<'_, crate::plugin_capture::Captures>,
 ) -> Vec<Opened> {
     use tauri::Manager;
     // Where no frame is held apart from the window, none is served, so no plugin opens.
@@ -255,13 +256,17 @@ pub fn plugins_open(
         approved.keep([]);
         return Vec::new();
     };
-    let cache = held(&session).paths.plugins();
+    let (cache, runs) = {
+        let now = held(&session);
+        (now.paths.plugins(), now.paths.plugin_runs())
+    };
     // What the person sees of a refused copy is its absence: their own plugins open the same.
     let settled = match app.path().resource_dir() {
         Ok(resources) => crate::plugin_bundled::settle_officials(&resources, &cache),
         Err(_) => Vec::new(),
     };
     let paused = paused_of(&settled);
+    crate::plugin_bridge::process::swept(&runs);
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let mut now = held(&session);
@@ -274,6 +279,7 @@ pub fn plugins_open(
     });
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
+    captures.keep(all.iter().map(|(record, one)| (record, one)));
     live.keep(all.iter().map(|(record, one)| {
         let served = Served {
             folder: cache.join(PACKAGES).join(&record.id),

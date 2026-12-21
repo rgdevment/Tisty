@@ -38,6 +38,19 @@ pub struct Said {
     pub documents: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub settings: BTreeMap<String, SaidSetting>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub captures: BTreeMap<String, SaidCapture>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SaidCapture {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -133,6 +146,32 @@ fn worded(
     Ok(())
 }
 
+fn captured(
+    file: &str,
+    said: &BTreeMap<String, SaidCapture>,
+    declared: &[crate::capture::Capture],
+) -> Result<(), Refusal> {
+    let bad = |why| Refusal::BadLocale {
+        file: file.to_owned(),
+        why,
+    };
+    for (id, words) in said {
+        if !declared.iter().any(|one| &one.id == id) {
+            return Err(bad("it words a capture the manifest does not add"));
+        }
+        if ![&words.title, &words.hint, &words.to]
+            .into_iter()
+            .flatten()
+            .all(|one| fits(one, LONGEST_TITLE))
+        {
+            return Err(bad(
+                "a capture's words are empty, too long or carry control characters",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     let bad = |why| Refusal::BadLocale {
         file: file.to_owned(),
@@ -182,6 +221,7 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
         adds.blocks.iter().map(|one| one.language.as_str()),
     )?;
     worded(file, &said.settings, &adds.settings)?;
+    captured(file, &said.captures, &adds.captures)?;
     titled(
         file,
         &said.documents,

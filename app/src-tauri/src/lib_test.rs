@@ -704,6 +704,7 @@ fn nothing_else_in_the_project_is_allowed_to_be_unsafe() {
         "src-tauri/src/platform/windows/pictures.rs",
         "src-tauri/src/platform/windows/shop.rs",
         "src-tauri/src/platform/windows/spelling.rs",
+        "src-tauri/src/platform/windows/tether.rs",
         "src-tauri/src/platform/windows/tray.rs",
         "src-tauri/src/platform/windows/updates.rs",
         "src-tauri/src/platform/windows/updates_test.rs",

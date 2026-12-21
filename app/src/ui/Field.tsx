@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useAttended } from "../attended";
 import type { Span } from "../capturing";
 
 interface Props {
   attend?: boolean;
-  icon: string;
+  icon: ReactNode;
   value: string;
   hint: string;
   testid?: string;
