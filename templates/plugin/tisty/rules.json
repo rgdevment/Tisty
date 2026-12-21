@@ -199,6 +199,9 @@
     "docs.read": [
       "docs.read"
     ],
+    "docs.search": [
+      "docs.read"
+    ],
     "files.facts": [
       "links.read"
     ],
@@ -273,6 +276,9 @@
     ],
     "tasks.note": [
       "tasks.write"
+    ],
+    "tasks.search": [
+      "tasks.read"
     ],
     "tasks.steps": [
       "tasks.write"

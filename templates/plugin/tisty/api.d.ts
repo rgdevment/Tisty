@@ -116,6 +116,8 @@ export interface OpenPlugin {
   readonly granted: readonly string[];
   // By language; the window falls back to "en", then to `name` and the manifest's titles.
   readonly locales?: Readonly<Record<string, PluginLocale>>;
+  // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
+  readonly drawsMermaid?: boolean;
   // The kinds of event the person let it hear; its frames are told of each, with no answer expected.
   readonly hears?: readonly string[];
   // Its colours, checked by Tisty: by mode, each token to its #hex. A mode it leaves out stays Tisty's.
@@ -1055,11 +1057,32 @@ export interface Listed<Card> {
   readonly next: string | null;
 }
 
+// Tisty's own search, over what the plugin may read and nothing else, under the permission that reads it: tasks.read
+// or docs.read. A task is found by what tasks.get gives (title, description, steps and page), open or done; a document by
+// its title and words, a locked or archived one only with docs.locked. The query is up to 200 characters, and every word
+// of it must be there, a "quoted phrase" whole; `limit` goes from 1 to 50, 20 when left out. One search of each kind
+// at a time and 20 every 10 seconds: past that it is refused "busy".
+export interface Searching {
+  readonly query: string;
+  readonly limit?: number;
+}
+
+// The line that holds the words, or null when the title does.
+export type Hit<Card> = Card & { readonly line: string | null };
+
+export interface Found<Card> {
+  readonly found: readonly Hit<Card>[];
+  // Whether more of what the plugin may read matches; never how many.
+  readonly more: boolean;
+}
+
 export interface ReadMethods {
   "tasks.list": { args: { list?: string; after?: string }; value: Listed<TaskCard> };
   "tasks.get": { args: { id: string }; value: TaskRead };
   "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": { args: { id: string }; value: DocRead };
+  "tasks.search": { args: Searching; value: Found<TaskCard> };
+  "docs.search": { args: Searching; value: Found<DocCard> };
   "sync.status": { args: Record<string, never>; value: SyncStatus };
 }
 

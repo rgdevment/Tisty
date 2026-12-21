@@ -258,6 +258,9 @@ export async function checked(folder, judge = null) {
   console.log(`     ${told.id} ${told.version}, ${told.license}, ${Math.ceil(told.weight / 1024)} KB of ${told.most / 1024} KB zipped`);
   const reviewed = told.permissions.filter((one) => ["risky", "critical"].includes(one.class));
   for (const one of reviewed) console.log(`     ${one.id} is ${one.class}: a person decides on it before the plugin is listed, and from a folder Tisty does not give it`);
+  if (told.contributes.blocks.some((one) => one.language === "mermaid")) {
+    console.log("     it draws the mermaid fence: a person decides on it before the plugin is listed, and from a folder Tisty refuses it");
+  }
 
   const codes = Object.keys(told.headers)
     .filter((path) => /\.(?:m?js|html)$/.test(path))
