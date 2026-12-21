@@ -853,6 +853,9 @@ fn no_window_method_repeats_a_name_of_tisty() {
         assert!(METHODS.iter().all(|(one, _)| one != name), "{name}");
         assert!(seen.insert(*name), "{name} is listed twice");
     }
+}
+
+#[test]
 fn the_writes_on_documents_are_served_under_one_permission_and_wait_no_longer() {
     for name in ["docs.write", "docs.append", "docs.create", "docs.unflag"] {
         assert_eq!(Method::named(name).unwrap().permission(), "docs.write");
