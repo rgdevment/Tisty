@@ -41,14 +41,23 @@ impl Declared {
     }
 }
 
-fn shut(id: &str) -> String {
+fn shut(named: &str, id: &str) -> String {
     format!(
-        "This type of document belongs to the plugin `{id}`, and Tisty cannot vouch for the copy \
-         of it on this computer, so agents write nothing here and leave its `{FIELD}:` line as it \
-         is. Tell the person: they reinstall that plugin or remove it, in Settings › Plugins. \
-         Nothing was written."
+        "{named} is of a type of the plugin `{id}`, and {UNVOUCHED}, so agents write nothing in it \
+         and leave its `{FIELD}:` line as it is. {SETTLED_BY_THE_PERSON}"
     )
 }
+
+fn mark_shut(kind: &str, id: &str) -> String {
+    format!(
+        "`{FIELD}: {kind}` marks a document of the plugin `{id}`, and {UNVOUCHED}, so agents \
+         neither put that line nor take it away. {SETTLED_BY_THE_PERSON}"
+    )
+}
+
+const UNVOUCHED: &str = "Tisty cannot vouch for the copy of that plugin on this computer";
+const SETTLED_BY_THE_PERSON: &str = "Tell the person: they reinstall that plugin or remove it, in \
+                                     Settings › Plugins. Nothing was written.";
 
 fn ruled(paths: &Paths, kind: &str) -> Option<Ruled> {
     if !cfg!(tisty_flag = "plugins") {
@@ -122,7 +131,7 @@ fn writing(name: &str, args: &Value) -> Option<Writing> {
 
 fn refused(ruled: &Ruled, how: Writing, named: &str) -> Option<String> {
     match ruled {
-        Ruled::Shut(id) => Some(shut(id)),
+        Ruled::Shut(id) => Some(shut(named, id)),
         Ruled::Declared(declared) => Some(declared.with_its_guide(refusal(declared, how, named)?)),
     }
 }
@@ -159,20 +168,22 @@ pub(super) fn refuses(paths: &Paths, kept: &Kept, name: &str, args: &Value) -> b
     })
 }
 
-pub(in crate::mcp) fn not_shut(paths: &Paths, file: &str) -> Result<(), Refused> {
+pub(in crate::mcp) fn shut_by(paths: &Paths, file: &str) -> Option<String> {
     if !cfg!(tisty_flag = "plugins") {
-        return Ok(());
+        return None;
     }
-    let Ok(body) = docs::read(&paths.docs(), file) else {
-        return Ok(());
-    };
-    match ruled_in(paths, &body)
+    let body = docs::read(&paths.docs(), file).ok()?;
+    ruled_in(paths, &body)
         .into_iter()
         .find_map(|one| match one {
-            Ruled::Shut(id) => Some(shut(&id)),
+            Ruled::Shut(id) => Some(id),
             Ruled::Declared(_) => None,
-        }) {
-        Some(why) => Err(Refused::Tool(why)),
+        })
+}
+
+pub(in crate::mcp) fn not_shut(paths: &Paths, state: &State, file: &str) -> Result<(), Refused> {
+    match shut_by(paths, file) {
+        Some(id) => Err(Refused::Tool(shut(&doc_named(state, file), &id))),
         None => Ok(()),
     }
 }
@@ -246,7 +257,7 @@ pub(in crate::mcp) fn marker_kept(paths: &Paths, before: &str, after: &str) -> R
     for kind in changed {
         let declared = match ruled(paths, kind) {
             None => continue,
-            Some(Ruled::Shut(id)) => return Err(Refused::Tool(shut(&id))),
+            Some(Ruled::Shut(id)) => return Err(Refused::Tool(mark_shut(kind, &id))),
             Some(Ruled::Declared(declared)) => declared,
         };
         let maker = match declared.is.made_by {

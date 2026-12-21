@@ -988,7 +988,7 @@ pub(super) fn in_this_order(paths: &Paths, args: &Value) -> Result<Value, Refuse
     if state.held_away(up) {
         return Err(super::put_away(&state, up, &doc_named(&state, &said)));
     }
-    super::super::guards::plugin_kinds::not_shut(paths, &up.file)?;
+    super::super::guards::plugin_kinds::not_shut(paths, &state, &up.file)?;
     let over = up.id;
     ordered(paths, &state, &mut store, over, &order)?;
     Ok(told(

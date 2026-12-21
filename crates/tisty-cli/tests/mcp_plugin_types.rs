@@ -24,10 +24,9 @@ const TOLD: &str = "The plugin `kanban-board` declares this type of document and
                     written by its author: `workspace_help` (`kind: \"plugins\"`, `topic: \
                     \"kanban-board\"`).";
 const TAIL: &str = "Its guide: `workspace_help` (`kind: \"plugins\"`, `topic: \"kanban-board\"`).";
-const SHUT: &str = "This type of document belongs to the plugin `kanban-board`, and Tisty cannot vouch for \
-                    the copy of it on this computer, so agents write nothing here and leave its \
-                    `kind:` line as it is. Tell the person: they reinstall that plugin or remove it, \
-                    in Settings › Plugins. Nothing was written.";
+const UNVOUCHED: &str = "Tisty cannot vouch for the copy of that plugin on this computer";
+const SETTLED: &str = "Tell the person: they reinstall that plugin or remove it, in Settings › Plugins. \
+                       Nothing was written.";
 
 fn marked(body: &str) -> String {
     format!("---\nkind: {KIND}\n---\n\n{body}")
@@ -451,9 +450,27 @@ mod on {
         one.laid(&served.paths().plugins());
     }
 
-    fn shut_out(answer: &Value) {
+    fn shut(title: &str, file: &str, id: &str) -> String {
+        format!(
+            "{title:?} [{file}] is of a type of the plugin `{id}`, and {UNVOUCHED}, so agents write \
+             nothing in it and leave its `kind:` line as it is. {SETTLED}"
+        )
+    }
+
+    fn shut_out(answer: &Value, title: &str, file: &str) {
         assert!(refused(answer), "{answer}");
-        assert_eq!(shown(answer), SHUT);
+        assert_eq!(shown(answer), shut(title, file, PLUGIN));
+    }
+
+    fn its_mark_shut_out(answer: &Value, kind: &str) {
+        assert!(refused(answer), "{answer}");
+        assert_eq!(
+            shown(answer),
+            format!(
+                "`kind: {kind}` marks a document of the plugin `{PLUGIN}`, and {UNVOUCHED}, so \
+                 agents neither put that line nor take it away. {SETTLED}"
+            )
+        );
     }
 
     #[test]
@@ -476,29 +493,41 @@ mod on {
             assert!(text(&read).contains("tres"), "{read}");
             never_told(&read);
             for doc in [file.as_str(), "Acta"] {
-                shut_out(&served.appends(doc, "cuatro"));
-                shut_out(&served.patches(doc, "uno", "dos"));
-                shut_out(&served.patches(doc, &format!("kind: {KIND}\n"), ""));
-                shut_out(&served.rewrites(doc, "# Acta\n\ndos\n"));
+                shut_out(&served.appends(doc, "cuatro"), "Acta", &file);
+                shut_out(&served.patches(doc, "uno", "dos"), "Acta", &file);
+                shut_out(
+                    &served.patches(doc, &format!("kind: {KIND}\n"), ""),
+                    "Acta",
+                    &file,
+                );
+                shut_out(&served.rewrites(doc, "# Acta\n\ndos\n"), "Acta", &file);
                 shut_out(&served.call(
                     "doc_edit_table",
                     json!({ "action": "set", "doc": doc, "row": "Luz", "column": "Listo", "value": "si" }),
-                ));
-                shut_out(&served.call(
-                    "doc_edit",
-                    json!({ "doc": doc, "mode": "restore", "even_if_more": true }),
-                ));
-                shut_out(&served.call(
-                    "file_transfer",
-                    json!({ "action": "attach", "doc": doc, "path": at.to_str().unwrap() }),
-                ));
+                ), "Acta", &file);
+                shut_out(
+                    &served.call(
+                        "doc_edit",
+                        json!({ "doc": doc, "mode": "restore", "even_if_more": true }),
+                    ),
+                    "Acta",
+                    &file,
+                );
+                shut_out(
+                    &served.call(
+                        "file_transfer",
+                        json!({ "action": "attach", "doc": doc, "path": at.to_str().unwrap() }),
+                    ),
+                    "Acta",
+                    &file,
+                );
             }
             assert_eq!(served.body(&file), was);
 
             for kind in [KIND.to_owned(), format!("{PLUGIN}/never-declared")] {
                 let body = format!("---\nkind: {kind}\n---\n\n# Suelta\n\nuno\n");
-                shut_out(&served.call("doc_create", json!({ "body": body })));
-                shut_out(&served.rewrites(&plain, &body));
+                its_mark_shut_out(&served.call("doc_create", json!({ "body": body })), &kind);
+                its_mark_shut_out(&served.rewrites(&plain, &body), &kind);
             }
             assert_eq!(served.body(&plain), "# Suelta\n\nuno\n");
             let other = served.patches(&plain, "uno", "dos");
@@ -535,24 +564,49 @@ mod on {
         let was = served.body(&book);
         assert!(was.contains(&first) && was.contains(&second), "{was}");
 
-        shut_out(&served.call(
-            "doc_create",
-            json!({ "body": "# Tercera\n\nuno\n", "page_of": &book }),
-        ));
-        shut_out(&served.call(
-            "doc_organize",
-            json!({ "action": "add_page", "docs": [&loose], "parent": &book }),
-        ));
-        shut_out(&served.call(
-            "doc_organize",
-            json!({ "action": "reorder_pages", "order": [&second, &first], "parent": &book }),
-        ));
-        shut_out(&served.call(
-            "doc_organize",
-            json!({ "action": "link_translation", "docs": [&book], "parent": &loose, "lang": "en" }),
-        ));
+        shut_out(
+            &served.call(
+                "doc_create",
+                json!({ "body": "# Tercera\n\nuno\n", "page_of": &book }),
+            ),
+            "Acta",
+            &book,
+        );
+        shut_out(
+            &served.call(
+                "doc_organize",
+                json!({ "action": "add_page", "docs": [&loose], "parent": &book }),
+            ),
+            "Acta",
+            &book,
+        );
+        shut_out(
+            &served.call(
+                "doc_organize",
+                json!({ "action": "reorder_pages", "order": [&second, &first], "parent": &book }),
+            ),
+            "Acta",
+            &book,
+        );
+        shut_out(
+            &served.call(
+                "doc_organize",
+                json!({
+                    "action": "link_translation", "docs": [&book], "parent": &loose, "lang": "en",
+                }),
+            ),
+            "Acta",
+            &book,
+        );
         let renamed = served.rewrites(&first, "# Otro nombre\n\nuno\n");
         assert!(!refused(&renamed), "{renamed}");
+        assert!(
+            shown(&renamed).contains(&format!(
+                "Its line in \"Acta\" [{book}] still shows the old title"
+            )),
+            "{renamed}"
+        );
+        assert!(shown(&renamed).contains("Tell the person."), "{renamed}");
         assert_eq!(served.body(&book), was);
     }
 
@@ -564,7 +618,7 @@ mod on {
             served.installs(&documents);
             let file = served.person().writes_doc(&marked(BODY));
             a_byte_more(&served);
-            shut_out(&served.patches(&file, "uno", "dos"));
+            shut_out(&served.patches(&file, "uno", "dos"), "Acta", &file);
 
             match package_back {
                 true => served.installs(&documents),
@@ -624,7 +678,7 @@ mod on {
             unsealed.files.remove("review.json");
             unsealed.laid(&plugins);
             let refusal = served.appends(&file, "dos");
-            assert_eq!(shown(&refusal), SHUT.replace(PLUGIN, "diagrams"));
+            assert_eq!(shown(&refusal), shut("Acta", &file, "diagrams"));
 
             let other = Plugged::new(
                 "diagrams",
@@ -642,7 +696,7 @@ mod on {
             one.laid(&plugins);
 
             let refusal = served.appends(&file, "dos");
-            assert_eq!(shown(&refusal), SHUT.replace(PLUGIN, "diagrams"));
+            assert_eq!(shown(&refusal), shut("Acta", &file, "diagrams"));
         }
     }
 

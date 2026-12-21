@@ -230,7 +230,7 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
                 doc_named(&state, &which)
             )));
         }
-        super::super::guards::plugin_kinds::not_shut(paths, &which)?;
+        super::super::guards::plugin_kinds::not_shut(paths, &state, &which)?;
         // One more property may take the block past what is read, and its marks with it.
         let mut why = None;
         let whole = docs::amend(&paths.docs(), &crate::mcp::writing(paths), &which, |was| {

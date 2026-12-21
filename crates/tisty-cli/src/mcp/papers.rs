@@ -286,8 +286,13 @@ pub(super) fn named_anew(
     let Some(up) = docs::book_to_relabel(state, page, &title) else {
         return String::new();
     };
-    if super::guards::plugin_kinds::not_shut(paths, &up.file).is_err() {
-        return String::new();
+    if let Some(id) = super::guards::plugin_kinds::shut_by(paths, &up.file) {
+        return format!(
+            " Its line in {} still shows the old title: that document is of a type of the plugin \
+             `{id}`, whose copy on this computer Tisty cannot vouch for, so agents write nothing \
+             in it. Tell the person.",
+            super::doc_named(state, &up.file)
+        );
     }
     let Ok(Some(now)) = docs::relabel_page(
         &paths.docs(),
