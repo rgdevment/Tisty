@@ -36,6 +36,8 @@ mod net;
 pub mod process;
 #[path = "plugin_bridge_proposed.rs"]
 pub mod proposed;
+#[path = "plugin_bridge_search.rs"]
+mod search;
 #[path = "plugin_bridge_words.rs"]
 mod words;
 
@@ -349,7 +351,7 @@ pub struct TaskRead {
     page: Option<Body>,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DocCard {
     id: String,
@@ -586,6 +588,7 @@ pub enum Planned {
     Ready(Value),
     Task(TaskRead, Option<String>),
     Doc(DocCard, String),
+    Search(Box<search::Asked>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -718,6 +721,10 @@ fn planned(
                 .ok_or(Refused::Denied)?;
             Ok(Planned::Doc(doc_card(kept), kept.file.clone()))
         }
+        Method::TasksSearch | Method::DocsSearch => {
+            let asked = search::asked(state, record, method, args, stopped)?;
+            Ok(Planned::Search(Box::new(asked)))
+        }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
             let sight = sight(state, record);
@@ -832,6 +839,7 @@ fn finished(
             let body = read_body(docs, &file).ok_or(Refused::Denied)?;
             json(&DocRead { card, body })
         }
+        Planned::Search(asked) => search::found(&asked, docs, stopped),
         Planned::Network(asked) => drawn(asked, brain, stopped),
         Planned::Card(sight, id) => {
             let today = jiff::ZonedDateTime::now().date();
@@ -982,6 +990,11 @@ pub fn call_until(
     if files::answers(method) {
         return files::call(session, record, method, args, stopped);
     }
+    // Held until the answer is made, whichever way this ends.
+    let _turn = match search::answers(method) {
+        true => Some(search::turn(&record.id, method, std::time::Instant::now())?),
+        false => None,
+    };
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {
         caught_up(session)?;
