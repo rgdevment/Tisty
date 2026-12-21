@@ -9,3 +9,4 @@ export type * from "./mcp";
 export type * from "./meters";
 export type * from "./platform";
 export type * from "./plugins";
+export type * from "./sharing";
