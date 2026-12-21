@@ -43,6 +43,10 @@ export interface LinkedProposed {
   readonly answer: "written" | "declined";
 }
 
+export interface LinkedResolved {
+  readonly answer: "done" | "declined";
+}
+
 export interface LinkedMethods {
   // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
   // Only right after they pressed something while its view is open, or while one of its commands runs, and
@@ -55,6 +59,13 @@ export interface LinkedMethods {
   "linked.propose": {
     args: { path: string; doc: string } | { path: string; remove: true };
     value: LinkedProposed;
+  };
+  // For a file the plugin wrote that moved outside, asked as "linked.propose" is. "take" brings what it says now into
+  // its document, which "docs.write" must reach; "restore" puts back the copy numbered `n` in "linked.status"; "loose" leaves the file as it is
+  // and forgets the plugin wrote it, with nothing to ask. To write the document over it again, propose it.
+  "linked.resolve": {
+    args: { path: string; do: "take" | "loose" } | { path: string; do: "restore"; n: number };
+    value: LinkedResolved;
   };
   "linked.list": { args: Record<string, never>; value: LinkedList };
   "linked.read": { args: { path: string }; value: LinkedText };

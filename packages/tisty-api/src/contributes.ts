@@ -47,6 +47,8 @@ export interface PluginLocale {
   readonly bars?: Readonly<Record<string, string>>;
   // Keyed by the block's language, which is how a block is named.
   readonly blocks?: Readonly<Record<string, string>>;
+  // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
+  readonly documents?: Readonly<Record<string, string>>;
 }
 
 export interface OpenPlugin {

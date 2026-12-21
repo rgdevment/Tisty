@@ -44,20 +44,36 @@ fn past_the_cut() -> (tempfile::TempDir, Session) {
 }
 
 fn installs(session: &Session, proposes: serde_json::Value) {
-    let manifest = json!({
-        "id": ID, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
-        "documents": [{
-            "kind": KIND,
+    installs_titled(session, proposes, None, &[]);
+}
+
+fn installs_titled(
+    session: &Session,
+    proposes: serde_json::Value,
+    title: Option<&str>,
+    locales: &[(&str, &str)],
+) {
+    let mut one = json!({
+        "kind": KIND,
             "marker": {"field": "kind", "value": KIND},
             "made_by": "person",
             "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": false},
             "policy": proposes,
-        }],
     });
-    let files = BTreeMap::from([(
+    if let Some(title) = title {
+        one["title"] = json!(title);
+    }
+    let manifest = json!({
+        "id": ID, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
+        "documents": [one],
+    });
+    let mut files = BTreeMap::from([(
         "manifest.json".to_owned(),
         manifest.to_string().into_bytes(),
     )]);
+    for (path, text) in locales {
+        files.insert((*path).to_owned(), text.as_bytes().to_vec());
+    }
     let record = Installed {
         id: ID.to_owned(),
         name: "Kanban".to_owned(),
@@ -73,7 +89,11 @@ fn installs(session: &Session, proposes: serde_json::Value) {
     let cache = session.paths.cache();
     let folder = cache.join(PACKAGES).join(ID);
     std::fs::create_dir_all(&folder).unwrap();
-    std::fs::write(folder.join("manifest.json"), &files["manifest.json"]).unwrap();
+    for (path, bytes) in &files {
+        let at = folder.join(path);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, bytes).unwrap();
+    }
     let records = cache.join(RECORDS);
     std::fs::create_dir_all(&records).unwrap();
     std::fs::write(
@@ -287,4 +307,48 @@ fn the_cut_is_told_only_before_it() {
     let early = POLICY_FROM - jiff::SignedDuration::from_hours(24);
     assert_eq!(read(&session, early).from, Some(POLICY_FROM.to_string()));
     assert_eq!(read(&session, cut_passed()).from, None);
+}
+
+#[test]
+fn a_title_in_the_manifest_and_another_in_a_locale_both_reach_the_row() {
+    let (_tmp, session) = past_the_cut();
+    let es = format!(r#"{{"documents":{{"{KIND}":"Actas"}}}}"#);
+    installs_titled(
+        &session,
+        json!({}),
+        Some("Minutes"),
+        &[("locales/es.json", &es)],
+    );
+
+    let shown = row(&session);
+
+    assert_eq!(shown.title.as_deref(), Some("Minutes"));
+    assert_eq!(shown.titles.len(), 1);
+    assert_eq!(shown.titles["es"], "Actas");
+}
+
+#[test]
+fn a_type_whose_plugin_is_gone_has_no_title_and_no_titles() {
+    let (_tmp, mut session) = past_the_cut();
+    let es = format!(r#"{{"documents":{{"{KIND}":"Actas"}}}}"#);
+    installs_titled(
+        &session,
+        json!({}),
+        Some("Minutes"),
+        &[("locales/es.json", &es)],
+    );
+    set(&mut session, KIND, &decision(Agents::Closed), cut_passed()).unwrap();
+    std::fs::remove_file(
+        session
+            .paths
+            .cache()
+            .join(RECORDS)
+            .join(format!("{ID}.json")),
+    )
+    .unwrap();
+
+    let left = row(&session);
+
+    assert_eq!(left.title, None);
+    assert!(left.titles.is_empty());
 }

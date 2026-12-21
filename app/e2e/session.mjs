@@ -267,19 +267,23 @@ const lastStep = () => {
 // A first run asks for a language, a mode and agents: answered in Spanish, alone, with no agents.
 export const welcomed = async (browser) => {
   for (const id of ["welcome-tongue-es", "welcome-alone", "welcome-not-now", "welcome-agents-no"]) await pressed(browser, id);
-  // The last answer sows the lists and writes the guide before the window is free: how long that took is told.
+  // The last answer sows the lists before the window is free, and the guide is written after: how long each took is told.
   const asked = Date.now();
   await browser.waitUntil(async () => (await browser.execute(lastStep)) !== "open", {
     timeout: SLOW,
     timeoutMsg: "the window never took the last answer of the welcome",
   });
-  // It waits for the disk dozens of times, so a machine whose disk is busy takes it past the wait for a window that only draws.
   await browser.waitUntil(async () => (await browser.execute(lastStep)) === "gone", {
-    timeout: 60_000,
-    timeoutMsg: "the welcome took its last answer and is still writing the lists and the guide",
+    timeout: SLOW,
+    timeoutMsg: "the welcome took its last answer and is still sowing the lists",
   });
-  await pressed(browser, "nav-tasks");
   console.log(`# the welcome let the window go ${Date.now() - asked} ms after its last answer`);
+  // A case goes on once the guide is in, so none of its pages lands while the case is typing; the notice is put off.
+  const ready = await byId(browser, "guide-ready-later");
+  await ready.waitForClickable({ timeout: 90_000, timeoutMsg: "the guide was never told ready after the welcome" });
+  console.log(`# the guide was in ${Date.now() - asked} ms after the last answer`);
+  await ready.click();
+  await pressed(browser, "nav-tasks");
   await (await byId(browser, "capture")).waitForDisplayed({ timeout: SLOW });
 };
 

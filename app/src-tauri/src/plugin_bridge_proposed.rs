@@ -24,9 +24,22 @@ pub enum Wish {
     Write { doc: String },
     /// The file it wrote taken away.
     Remove,
+    /// What the file says now, into the document it was written from.
+    Take,
+    /// One of the copies kept of it, back over it.
+    Restore { n: u64 },
+    /// The file left as it stands, and no longer the plugin's.
+    Loose,
 }
 
-const PERMISSION: &str = "linked.write";
+impl Wish {
+    fn permission(&self) -> &'static str {
+        match self {
+            Self::Write { .. } | Self::Remove => "linked.write",
+            Self::Take | Self::Restore { .. } | Self::Loose => "linked.resolve",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asked {
@@ -53,6 +66,8 @@ struct Change {
 impl Change {
     fn does(&self) -> &'static str {
         match (&self.asked.wish, &self.was, &self.will) {
+            (Wish::Take, _, _) => "takes",
+            (Wish::Restore { .. }, _, _) => "restores",
             (_, was, will) if was == will => "adopts",
             (_, _, None) => "removes",
             (_, None, Some(_)) => "makes",
@@ -119,12 +134,32 @@ pub fn asked(args: &Value) -> Result<Asked, Refused> {
     Ok(Asked { path, wish })
 }
 
+/// The other side of a file that moved: what it says taken in, an earlier copy put back, or the file let go. Writing
+/// Tisty's words over it again is a proposal like any other.
+pub fn resolving(args: &Value) -> Result<Asked, Refused> {
+    let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?.to_owned();
+    let n = &args["n"];
+    let wish = match text_arg(args, "do")? {
+        Some("take") if n.is_null() => Wish::Take,
+        Some("loose") if n.is_null() => Wish::Loose,
+        Some("restore") => Wish::Restore {
+            n: n.as_u64().ok_or(Refused::Invalid)?,
+        },
+        _ => return Err(Refused::Invalid),
+    };
+    Ok(Asked { path, wish })
+}
+
 /// What the window shows the person before anything is written. The plugin is never given this.
 pub fn look(words: &Words<'_>, asked: Asked) -> Result<Looked, Refused> {
     with_bases_here(|bases| look_in(words, asked, bases))
 }
 
 fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked, Refused> {
+    if asked.wish == Wish::Loose {
+        let_go(words, &asked, bases)?;
+        return Ok(Looked::Settled);
+    }
     let change = worked_out(words, asked, bases, true)?;
     // One that already says so and is not the plugin's is asked for too: to answer at once would tell it what is there.
     if change.was == change.will && change.led {
@@ -133,10 +168,12 @@ fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked,
     }
     let side = |bytes: &Option<Vec<u8>>| bytes.clone().unwrap_or_default();
     let (was, will) = (side(&change.was), side(&change.will));
-    if too_long(&will) {
+    // Too much of the plugin's own words is said so; too much in the file, or in a copy of it, is not.
+    let own = matches!(change.asked.wish, Wish::Write { .. });
+    if own && too_long(&will) {
         return Err(Refused::TooBig);
     }
-    if too_long(&was) {
+    if too_long(&was) || too_long(&will) {
         return Err(Refused::Unfit);
     }
     let lines = compared(&plain_to_see(&was), &plain_to_see(&will));
@@ -147,6 +184,7 @@ fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked,
         at: change.spot.at.to_string_lossy().into_owned(),
         title: match &change.asked.wish {
             Wish::Write { doc } => words.title(doc),
+            Wish::Take => change.doc.as_deref().and_then(|doc| words.title(doc)),
             _ => None,
         },
         does: change.does(),
@@ -166,11 +204,12 @@ fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked,
 }
 
 /// The person said yes to what that ticket showed. Everything is judged again, and anything that moved refuses.
-pub fn write(words: &Words<'_>, ticket: &str) -> Result<(), Refused> {
+/// Whether a document changed, for the window to read it again.
+pub fn write(words: &Words<'_>, ticket: &str) -> Result<bool, Refused> {
     with_bases_here(|bases| write_in(words, ticket, bases))
 }
 
-fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<(), Refused> {
+fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<bool, Refused> {
     // Before the ticket is taken, so one that `disown` took away meanwhile is missing here.
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let id = &words.record().id;
@@ -179,6 +218,7 @@ fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<(), Re
         .remove(id)
         .filter(|(one, _)| one == ticket)
         .ok_or(Refused::Missing)?;
+    let takes = shown.asked.wish == Wish::Take;
     let done = match worked_out(words, shown.asked.clone(), bases, false) {
         Ok(now) if now == shown => put(words, &shown),
         Ok(_) => Err(Refused::Changed),
@@ -190,7 +230,7 @@ fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<(), Re
             .entry(id.clone())
             .or_insert_with(|| (ticket.to_owned(), shown));
     }
-    done
+    done.map(|()| takes)
 }
 
 /// A plugin taken away leaves its files and the copies of what they replaced, but is no longer their author, and what
@@ -211,7 +251,7 @@ fn worked_out(
     bases: &Bases<'_>,
     hushed: bool,
 ) -> Result<Change, Refused> {
-    let (_, book) = book(words)?;
+    let (folder, book) = book(words)?;
     let (base, at) = placed(words.record(), &asked, bases)?;
     let led = book.doc(&at).is_some();
     let doc = match &asked.wish {
@@ -224,9 +264,20 @@ fn worked_out(
         true => Refused::Unfit,
         false => refused(why),
     })?;
+    let named = doc.as_deref().unwrap_or_default();
     let (was, will) = match &asked.wish {
         Wish::Write { doc } => (disk.clone(), Some(words.wanted(doc, &spot.at)?)),
-        Wish::Remove => (disk.clone(), None),
+        Wish::Remove | Wish::Loose => (disk.clone(), None),
+        Wish::Restore { n } => {
+            let written = book.spelled(&spot.at).ok_or(Refused::Unfit)?;
+            let copy = files::read_kept(&folder, written, *n).map_err(refused)?;
+            (disk.clone(), Some(copy))
+        }
+        Wish::Take => {
+            let now = disk.as_deref().ok_or(Refused::Unfit)?;
+            let (was, will) = words.taken(named, now)?;
+            (Some(was), Some(will))
+        }
     };
     Ok(Change {
         asked,
@@ -239,12 +290,24 @@ fn worked_out(
     })
 }
 
+// Nothing on disk is read or touched, so it goes even when the file now is a link or too large.
+fn let_go(words: &Words<'_>, asked: &Asked, bases: &Bases<'_>) -> Result<(), Refused> {
+    let (_, at) = placed(words.record(), asked, bases)?;
+    let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let (folder, mut book) = book(words)?;
+    if book.doc(&at).is_none() {
+        return Err(Refused::Unfit);
+    }
+    book.drop(&at);
+    book.save(&folder).map_err(|_| Refused::Failed)
+}
+
 fn placed(
     record: &Installed,
     asked: &Asked,
     bases: &Bases<'_>,
 ) -> Result<(PathBuf, PathBuf), Refused> {
-    if !holds(record, PERMISSION) {
+    if !holds(record, asked.wish.permission()) {
         return Err(Refused::Denied);
     }
     let (base, at) = targets::unspelled(&asked.path, bases).ok_or(Refused::Invalid)?;
@@ -310,9 +373,10 @@ fn noted(book: &mut Book, change: &Change) {
     let at = &change.spot.at;
     let doc = change.doc.as_deref().unwrap_or_default();
     match (&change.asked.wish, &change.will, &change.disk) {
-        (Wish::Write { .. }, Some(bytes), _) => {
+        (Wish::Write { .. }, Some(bytes), _) | (Wish::Take, _, Some(bytes)) => {
             book.note(at, bytes, doc);
         }
+        (Wish::Restore { .. }, _, _) => {}
         _ => book.drop(at),
     }
 }
@@ -322,6 +386,10 @@ fn put(words: &Words<'_>, change: &Change) -> Result<(), Refused> {
     let Spot { root, at } = &change.spot;
     let seen = change.disk.as_deref().map(files::printed);
     match (&change.asked.wish, &change.will) {
+        (Wish::Take, Some(body)) => {
+            let was = change.was.as_deref().unwrap_or_default();
+            words.take(change.doc.as_deref().unwrap_or_default(), was, body)?;
+        }
         // Only the plugin's word over it is new.
         (_, Some(_)) if change.was == change.will => {}
         (_, Some(bytes)) => {
@@ -392,7 +460,7 @@ fn ends_of(bytes: &[u8]) -> Option<(bool, bool)> {
 }
 
 // The same words whatever ends their lines, the last one included.
-fn ended_alike(bytes: &[u8]) -> Vec<u8> {
+pub fn ended_alike(bytes: &[u8]) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len() + 1);
     for &byte in bytes {
         if byte == b'\n' && out.last() == Some(&b'\r') {
@@ -409,3 +477,7 @@ fn ended_alike(bytes: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 #[path = "plugin_bridge_proposed_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "plugin_bridge_resolved_test.rs"]
+mod resolving;

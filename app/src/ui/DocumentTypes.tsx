@@ -9,7 +9,7 @@ import {
   type TypeRow,
 } from "../api/documentTypes";
 import { fixedDay } from "../format";
-import { fill, t, type Word } from "../locales";
+import { fill, inTongue, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import type { Word as Heard, Run } from "./Card";
 import Card from "./Card";
@@ -81,6 +81,25 @@ const summed = (rules: Rules): [Word, string][] => [
   ["docTypeNotes", t(rules.notes ? "docTypeNotesYes" : "docTypeNotesNo")],
 ];
 
+// A plugin's own title for the type, in the spoken language first; the kind always under it, so no title passes for another type.
+export const titleOf = (row: TypeRow): string | null => inTongue(row.titles) ?? row.title;
+
+const spoken = (row: TypeRow): string => {
+  const title = titleOf(row);
+  return title ? `${title} (${row.kind})` : row.kind;
+};
+
+function Named({ row }: { row: TypeRow }) {
+  const title = titleOf(row);
+  if (!title) return <span className="block break-all font-mono text-[12.5px]">{row.kind}</span>;
+  return (
+    <>
+      <span className="block break-words font-semibold">{title}</span>
+      <span className="block break-all font-mono text-[10.5px] text-faint">{row.kind}</span>
+    </>
+  );
+}
+
 interface Props {
   busy: Working;
   quietly: Run;
@@ -139,7 +158,7 @@ export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
             className="mt-2 flex items-start gap-3 rounded-[10px] border border-hair px-3 py-2"
           >
             <span className="min-w-0 flex-1 text-[12.5px] leading-snug">
-              <span className="block break-all font-mono text-[12.5px]">{row.kind}</span>
+              <Named row={row} />
               <span className={row.plugin ? "block text-faint" : "block text-hue-amber"}>
                 {row.plugin ? fill("docTypeOf", row.plugin) : t("docTypeAway")}
               </span>
@@ -157,7 +176,7 @@ export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
               type="button"
               onClick={() => setDeciding(row)}
               disabled={held || why !== null}
-              aria-label={`${t(row.decided ? "docTypeChange" : "docTypeDecide")} ${row.kind}`}
+              aria-label={`${t(row.decided ? "docTypeChange" : "docTypeDecide")} ${spoken(row)}`}
               className={`shrink-0 ${mild}`}
             >
               {t(row.decided ? "docTypeChange" : "docTypeDecide")}
@@ -207,7 +226,9 @@ function Deciding({ row, onClose, onDecide }: DecidingProps) {
     INDICES.filter((index) => (index === one) !== rules.indices.includes(index));
   return (
     <Modal title={t("docTypeTitle")} wide onClose={onClose}>
-      <p className="break-all font-mono text-[12.5px]">{row.kind}</p>
+      <p className="text-[12.5px] leading-snug">
+        <Named row={row} />
+      </p>
       <p className="mt-1 text-[12.5px] leading-snug text-soft">{t("docTypeTitleWhy")}</p>
       {row.proposed && Object.keys(row.proposed).length > 0 && (
         <button

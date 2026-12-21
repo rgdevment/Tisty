@@ -141,6 +141,10 @@ const subscribe = (change: () => void) => {
   };
 };
 
+// Read outside React, as a plugin's round weighs whether Tisty syncs at all right now.
+export const comingNow = (): Coming | null => now;
+export const stuckNow = (): unknown => stuck;
+
 export const useComing = (): Coming | null => useSyncExternalStore(subscribe, () => now);
 
 export const useStuck = (): unknown => useSyncExternalStore(subscribe, () => stuck);

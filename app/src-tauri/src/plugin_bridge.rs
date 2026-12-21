@@ -404,10 +404,18 @@ pub(crate) fn kept_from_plugins(
 }
 
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.read")
+}
+
+fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.write")
+}
+
+fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) -> bool {
     let folders = folders_up(state, kept.folder);
     reaches(
         record,
-        "docs.read",
+        permission,
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
@@ -643,7 +651,11 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList | Method::LinkedRead | Method::LinkedStatus | Method::LinkedPropose
+        Method::LinkedList
+        | Method::LinkedRead
+        | Method::LinkedStatus
+        | Method::LinkedPropose
+        | Method::LinkedResolve
             if !holds(record, method.permission()) =>
         {
             Err(Refused::Denied)
@@ -662,6 +674,7 @@ fn planned(
             ))
         }
         Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
+        Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
         Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
@@ -939,7 +952,8 @@ pub async fn plugin_linked_yes(
     let record = approved
         .record(&id)
         .ok_or_else(|| crate::Refusal::of("gone"))?;
-    crate::elsewhere(move || {
+    let window = app.clone();
+    let moved = crate::elsewhere(move || {
         let session = app.state::<Mutex<Session>>();
         proposed::write(&Words::of(&session, &record), &ticket)
     })
@@ -949,7 +963,11 @@ pub async fn plugin_linked_yes(
             Refused::Changed | Refused::Missing => "changed",
             _ => "notWritten",
         })
-    })
+    })?;
+    if moved {
+        let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

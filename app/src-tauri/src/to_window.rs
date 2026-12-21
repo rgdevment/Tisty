@@ -32,6 +32,8 @@ pub(crate) enum ToWindow {
     #[allow(dead_code)]
     Ending(u64),
     Freeing(Freeing),
+    /// The guide written after the welcome let the person in, by its cover.
+    GuideReady(String),
     #[allow(dead_code)]
     Help,
     #[allow(dead_code)]
@@ -80,6 +82,7 @@ impl ToWindow {
             Self::Door { .. } => "door",
             Self::Ending(_) => "ending",
             Self::Freeing(_) => "freeing",
+            Self::GuideReady(_) => "guideReady",
             Self::Help => "help",
             Self::Keeping => "keeping",
             Self::PastePlainly => "paste-plainly",

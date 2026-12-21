@@ -24,7 +24,7 @@ export interface TargetsAsked {
 export interface WriteAsked {
   readonly kind: "write";
   readonly plugin: string;
-  readonly does: "makes" | "changes" | "removes" | "adopts";
+  readonly does: "makes" | "changes" | "removes" | "takes" | "restores" | "adopts";
   readonly at: string;
   readonly title: string | null;
   readonly lines: readonly Line[];
