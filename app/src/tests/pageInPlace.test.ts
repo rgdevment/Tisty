@@ -18,6 +18,7 @@ type Call = { cmd: string; args: Record<string, unknown> };
 const core = vi.hoisted(() => ({
   calls: [] as Call[],
   refuse: false,
+  held: null as Promise<void> | null,
 }));
 
 const FENCE = /```(math|mermaid)\n([\s\S]*?)```\n/g;
@@ -35,14 +36,16 @@ vi.mock("@tauri-apps/api/core", () => ({
     core.calls.push({ cmd, args });
     const found = fences(String(args.text ?? ""), String(args.held));
     const one = found.find((it) => it.at === args.at) ?? found[Number(args.nth)];
-    if (cmd === "piece_in_place") return Promise.resolve(one ? one.body : null);
+    if (cmd === "piece_in_place")
+      return (core.held ?? Promise.resolve()).then(() => (one ? one.body : null));
     if (cmd === "piece_put_back") {
       if (core.refuse || !one || one.body !== args.was) return Promise.resolve(null);
       const text = String(args.text);
       const tongue = args.held === "formula" ? "math" : "mermaid";
       const head = text.slice(0, one.at);
       const tail = text.slice(one.end);
-      return Promise.resolve(`${head}\`\`\`${tongue}\n${asRead(String(args.now))}\`\`\`\n${tail}`);
+      const put = `${head}\`\`\`${tongue}\n${asRead(String(args.now))}\`\`\`\n${tail}`;
+      return (core.held ?? Promise.resolve()).then(() => put);
     }
     if (cmd === "formula_drawn") return Promise.resolve(`<math><mi>${args.source}</mi></math>`);
     return Promise.resolve(null);
@@ -118,9 +121,9 @@ const typeInto = (more: string) => {
   one.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-const asked = (inputType: string) =>
+const asked = (inputType: string, data: string | null = null) =>
   sheet()?.dispatchEvent(
-    new InputEvent("beforeinput", { inputType, data: null, bubbles: true, cancelable: true }),
+    new InputEvent("beforeinput", { inputType, data, bubbles: true, cancelable: true }),
   );
 
 const opened = async () => {
@@ -133,6 +136,7 @@ const calls = (cmd: string) => core.calls.filter((one) => one.cmd === cmd);
 beforeEach(() => {
   core.calls.length = 0;
   core.refuse = false;
+  core.held = null;
 });
 
 afterEach(() => {
@@ -319,6 +323,124 @@ describe("writing a formula in its place on the page", () => {
     key(sheet(), "Enter");
     await flush();
     expect(area()?.value).toBe("x^2");
+  });
+
+  // The formula chosen and asked for with Enter, its words still on their way.
+  const askedFor = async (body: string, held: Promise<void> | null = null) => {
+    const own = open(body);
+    await opened();
+    key(area(), "Escape");
+    await flush();
+    core.held = held;
+    key(sheet(), "Enter");
+    expect(area()).toBeNull();
+    return own;
+  };
+
+  it("keeps what is typed while it opens for its field, whatever happens meanwhile", async () => {
+    for (const meanwhile of [
+      () => window.dispatchEvent(new Event("blur")),
+      () => press(document.querySelector("h1"), 1, "mousedown"),
+      () => key(sheet(), "Dead"),
+      () => key(sheet(), "s", { ctrlKey: true }),
+    ]) {
+      await askedFor(FORMULA);
+      for (const letter of "+1") key(sheet(), letter);
+      meanwhile();
+      await flush();
+      expect(area()?.value).toBe("x^2+1");
+      expect(text).toBe(FORMULA);
+    }
+  });
+
+  it("keeps what is typed while it opens for its field when a drawing lands first", async () => {
+    let answered: () => void = () => {};
+    await askedFor(FORMULA, new Promise((done) => (answered = done)));
+    for (const letter of "+1") key(sheet(), letter);
+    writing?.drawn();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(text).toBe(FORMULA);
+    answered();
+    await flush();
+    expect(area()?.value).toBe("x^2+1");
+    expect(text).toBe(FORMULA);
+  });
+
+  it("keeps the keys that wait on the page while its words are put back", async () => {
+    const step = vi.fn(() => {
+      const line = document.querySelector("p span")?.firstChild;
+      if (line) document.getSelection()?.collapse(line, 0);
+    });
+    Object.defineProperty(document.getSelection(), "modify", { value: step, configurable: true });
+    const own = open(FORMULA);
+    await opened();
+    typeInto("+1");
+    let answered: () => void = () => {};
+    core.held = new Promise((done) => (answered = done));
+    key(area(), "Escape");
+    press(document.querySelector("p"), 1, "mousedown");
+    press(document.querySelector("p"));
+    own.placeAt(text.indexOf("Fin") + 3);
+    asked("insertText", "d");
+    for (const one of ["Home", "1", "2"]) key(sheet(), one);
+    expect(text).toBe(FORMULA.replace("Fin", "Find"));
+    answered();
+    await flush();
+    expect(text).toContain("x^2+1");
+    // The drawing asked for before they were put back lands first, and the one of the words there are now after it.
+    for (const span of ["24-27", "24-28"]) {
+      const drawn = sheet();
+      if (drawn) drawn.innerHTML = sheetOf(text, "formula").replace(/24-27/g, span);
+      own.drawn();
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(text).toBe("# T\n\n```math\nx^2+1\n```\n\n12Find\n");
+  });
+
+  it("writes what is typed while it opens beside it when the page closes first", async () => {
+    const own = await askedFor(FORMULA);
+    for (const letter of "ab") key(sheet(), letter);
+    own.stop();
+    expect(text).toContain("ab");
+  });
+
+  it("takes an arrow pressed while it opens in its field, in its turn", async () => {
+    for (const [keys, words] of [
+      [["+", "1", "ArrowLeft", "2"], "ab\nx^2+21"],
+      [["Home", "2"], "ab\n2x^2"],
+      [["ArrowUp", "2"], "ab2\nx^2"],
+      [["ArrowUp", "ArrowUp", "2"], "2ab\nx^2"],
+      [["ArrowUp", "ArrowDown", "2"], "ab\nx^22"],
+      [["ArrowUp", "ArrowLeft", "End", "ArrowRight", "2"], "ab\n2x^2"],
+    ] as const) {
+      await askedFor("# T\n\n```math\nab\nx^2\n```\n\nFin\n");
+      for (const one of keys) key(sheet(), one);
+      await flush();
+      expect(area()?.value, keys.join(" ")).toBe(words);
+    }
+  });
+
+  it("never leaves the caret inside a letter when a step to another line falls in one", async () => {
+    await askedFor("# T\n\n```math\n😀😀\na\n```\n\nFin\n");
+    for (const one of ["ArrowUp", "x"]) key(sheet(), one);
+    await flush();
+    expect(area()?.value).toBe("x😀😀\na");
+  });
+
+  it("types over the words an arrow pressed with Shift chose while it opens", async () => {
+    await askedFor(FORMULA);
+    for (let n = 0; n < 2; n++) key(sheet(), "ArrowLeft", { shiftKey: true });
+    key(sheet(), "y");
+    await flush();
+    expect(area()?.value).toBe("xy");
+  });
+
+  it("takes back a whole letter with a Backspace pressed while it opens", async () => {
+    await askedFor("# T\n\n```math\nx😀\n```\n\nFin\n");
+    key(sheet(), "Backspace");
+    await flush();
+    expect(area()?.value).toBe("x");
   });
 
   it("does not open on Shift+Enter or Ctrl+Enter with the formula chosen", async () => {

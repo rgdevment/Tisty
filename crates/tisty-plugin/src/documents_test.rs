@@ -30,7 +30,7 @@ fn read_in(id: &str, documents: &[Value]) -> Result<manifest::Manifest, Refusal>
         "description": "A board.",
         "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"], "permissions": [], "contributes": {},
+        "platforms": ["windows", "macos", "linux"], "permissions": [], "contributes": {},
         "documents": documents,
     });
     manifest::read(bytes.to_string().as_bytes())
@@ -69,7 +69,7 @@ fn a_manifest_without_documents_declares_none() {
         "description": "A board.",
         "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"], "permissions": [], "contributes": {},
+        "platforms": ["windows", "macos", "linux"], "permissions": [], "contributes": {},
     });
 
     assert!(

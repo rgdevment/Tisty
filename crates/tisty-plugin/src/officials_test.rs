@@ -8,8 +8,9 @@ use crate::archive::{LIMITS, weighed};
 use crate::manifest::{self, Manifest};
 use crate::package::{LISTING, Package, REVIEW};
 use crate::permission::Class;
+use crate::runs::{Here, Platform};
 use crate::trust::{Level, Provenance, Roots, listed, reviewed};
-use crate::{Admission, RESERVED_IDS, Refusal, admit, api, guide};
+use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide};
 
 const IDS: [&str; 2] = ["agentes", "cerebro"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
@@ -106,15 +107,24 @@ fn package(id: &str, seal: Seal) -> Package {
     Package::from_contents(all).unwrap()
 }
 
+// Not every plugin of Tisty is for the system these tests run on, as Linux, and what they check is not the system.
+fn windows() -> Here {
+    Here {
+        system: Some(Platform::Windows),
+        ..Here::now()
+    }
+}
+
 fn admitted(id: &str, seal: Seal) -> Result<Admission, Refusal> {
     let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
-    admit(
+    admit_on(
         &package(id, seal),
         Roots {
             maker: &maker,
             directory: &directory,
         },
         &[],
+        &windows(),
     )
 }
 
@@ -293,6 +303,20 @@ fn agentes_is_the_only_official_asking_to_change_tisty() {
 }
 
 #[test]
+fn agentes_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
+    let wanted = manifest_of("agentes");
+    for id in ["docs.read", "docs.write"] {
+        let one = wanted
+            .permissions
+            .iter()
+            .find(|one| one.rule.id == id)
+            .unwrap();
+        assert_eq!(one.reach, manifest::Reach::Root(manifest::Root::Agents));
+    }
+    assert!(!wanted.platforms.contains(&manifest::Platform::Linux));
+}
+
+#[test]
 fn a_built_package_carries_the_same_files_its_plugin_keeps() {
     for id in IDS {
         let built = plugin_dir(id).join("package");
@@ -455,13 +479,14 @@ fn the_probe_of_the_end_to_end_checks_is_admitted_under_the_seal_its_permissions
     all.insert(LISTING.to_owned(), serde_json::to_vec(&seal).unwrap());
     let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
 
-    let admission = admit(
+    let admission = admit_on(
         &Package::from_contents(all).unwrap(),
         Roots {
             maker: &maker,
             directory: &directory,
         },
         &[],
+        &windows(),
     );
 
     assert!(admission.is_ok(), "{admission:?}");

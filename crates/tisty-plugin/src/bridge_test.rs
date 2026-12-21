@@ -26,6 +26,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
     }
 }
 
@@ -87,6 +88,7 @@ fn a_grant_for_everything_reaches_any_task_and_any_doc() {
         "docs.read",
         Target::Doc {
             folders: &[],
+            root: None,
             held_back: false,
             kind: Kind::DOC
         }
@@ -123,6 +125,7 @@ fn a_grant_for_a_folder_reaches_a_doc_anywhere_under_it() {
         "docs.read",
         Target::Doc {
             folders: &chain,
+            root: None,
             held_back: false,
             kind: Kind::DOC
         }
@@ -138,6 +141,7 @@ fn a_grant_for_a_folder_does_not_reach_a_doc_outside_it() {
         "docs.read",
         Target::Doc {
             folders: &chain,
+            root: None,
             held_back: false,
             kind: Kind::DOC
         }
@@ -147,6 +151,7 @@ fn a_grant_for_a_folder_does_not_reach_a_doc_outside_it() {
         "docs.read",
         Target::Doc {
             folders: &[],
+            root: None,
             held_back: false,
             kind: Kind::DOC
         }
@@ -168,6 +173,7 @@ fn a_folder_grant_never_reaches_a_task_nor_a_list_grant_a_doc() {
         "docs.read",
         Target::Doc {
             folders: &chain,
+            root: None,
             held_back: false,
             kind: Kind::DOC
         }
@@ -187,6 +193,7 @@ fn a_held_back_doc_needs_the_locked_grant_besides_its_reach() {
     let chain = folders(&["A"]);
     let held = Target::Doc {
         folders: &chain,
+        root: None,
         held_back: true,
         kind: Kind::DOC,
     };
@@ -208,6 +215,7 @@ fn the_locked_grant_alone_reaches_nothing() {
         "docs.read",
         Target::Doc {
             folders: &chain,
+            root: None,
             held_back: true,
             kind: Kind::DOC
         }
@@ -226,6 +234,7 @@ fn the_locked_grant_does_not_widen_the_reach_of_the_folder() {
         "docs.read",
         Target::Doc {
             folders: &chain,
+            root: None,
             held_back: true,
             kind: Kind::DOC
         }
@@ -325,6 +334,7 @@ fn chosen(id: &str, within: &str) -> Grant {
 fn diary_doc(chain: &[String]) -> Target<'_> {
     Target::Doc {
         folders: chain,
+        root: None,
         held_back: false,
         kind: Kind::DIARY,
     }
@@ -355,6 +365,7 @@ fn a_folder_the_person_chose_reaches_its_subfolders_and_nothing_else() {
 
     let doc = |folders| Target::Doc {
         folders,
+        root: None,
         held_back: false,
         kind: Kind::DOC,
     };
@@ -417,6 +428,7 @@ fn a_grant_for_the_diary_reaches_no_doc_outside_it_and_no_task() {
         "docs.read",
         Target::Doc {
             folders: &chain,
+            root: None,
             held_back: false,
             kind: Kind::DOC
         }
@@ -433,6 +445,7 @@ fn a_grant_for_the_diary_reaches_no_doc_outside_it_and_no_task() {
 fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
     let held = Target::Doc {
         folders: &[],
+        root: None,
         held_back: true,
         kind: Kind::DIARY,
     };
@@ -443,6 +456,88 @@ fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
         grant(LOCKED, Reach::Everything),
     ]);
     assert!(reaches(&with, "docs.read", held));
+}
+
+fn in_root(root: Option<Root>, chain: &[String], held_back: bool, kind: Kind) -> Target<'_> {
+    Target::Doc {
+        folders: chain,
+        root,
+        held_back,
+        kind,
+    }
+}
+
+#[test]
+fn a_grant_for_the_agents_root_reaches_a_doc_in_it_and_not_one_that_only_has_the_name() {
+    let one = holding(vec![grant("docs.read", Reach::Root(Root::Agents))]);
+    let chain = folders(&["Sub", "AGENTS"]);
+    let there = in_root(Some(Root::Agents), &chain, false, Kind::DOC);
+    let named = in_root(None, &chain, false, Kind::DOC);
+
+    assert!(reaches(&one, "docs.read", there));
+    assert!(!reaches(&one, "docs.read", named));
+}
+
+#[test]
+fn a_grant_for_the_agents_root_reaches_no_task() {
+    let one = holding(vec![grant("tasks.read", Reach::Root(Root::Agents))]);
+    assert!(!reaches(&one, "tasks.read", Target::Task { list: None }));
+    assert!(!reaches(
+        &one,
+        "tasks.read",
+        Target::Task {
+            list: Some("AGENTS")
+        }
+    ));
+}
+
+#[test]
+fn a_hidden_doc_or_one_kept_to_its_own_reach_stays_out_of_the_agents_root() {
+    let one = holding(vec![grant("docs.read", Reach::Root(Root::Agents))]);
+    let hidden = Kind {
+        diary: false,
+        seen: Seen::Hidden,
+    };
+    let own = Kind {
+        diary: false,
+        seen: Seen::Own,
+    };
+
+    assert!(!reaches(
+        &one,
+        "docs.read",
+        in_root(Some(Root::Agents), &[], false, hidden)
+    ));
+    assert!(!reaches(
+        &one,
+        "docs.read",
+        in_root(Some(Root::Agents), &[], false, own)
+    ));
+}
+
+#[test]
+fn a_held_back_doc_in_the_agents_root_needs_the_locked_grant_besides() {
+    let held = in_root(Some(Root::Agents), &[], true, Kind::DOC);
+    let without = holding(vec![grant("docs.read", Reach::Root(Root::Agents))]);
+    assert!(!reaches(&without, "docs.read", held));
+    let with = holding(vec![
+        grant("docs.read", Reach::Root(Root::Agents)),
+        grant(LOCKED, Reach::Everything),
+    ]);
+    assert!(reaches(&with, "docs.read", held));
+}
+
+#[test]
+fn the_root_is_looked_for_only_under_the_permission_granted_with_it() {
+    let one = holding(vec![
+        grant("docs.read", Reach::Root(Root::Agents)),
+        grant("docs.write", Reach::Everything),
+        grant("tasks.read", Reach::Folder("AGENTS".to_owned())),
+    ]);
+    assert!(reaches_root(&one, "docs.read"));
+    assert!(!reaches_root(&one, "docs.write"));
+    assert!(!reaches_root(&one, "tasks.read"));
+    assert!(!reaches_root(&one, "links.read"));
 }
 
 #[test]
@@ -648,6 +743,7 @@ fn linked_ask_is_named_served_and_opened_by_the_least_linked_permission() {
 fn doc_of(kind: Kind) -> Target<'static> {
     Target::Doc {
         folders: &[],
+        root: None,
         held_back: false,
         kind,
     }

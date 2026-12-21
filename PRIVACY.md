@@ -1257,7 +1257,9 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   through the window, and Tisty checks each call against the lists or folders
   you approved for it. Locked and archived documents need a permission of
   their own. Your diary stays out of every reach, the whole store and the
-  folder that holds it included, unless you approve the diary itself. The
+  folder that holds it included, unless you approve the diary itself. A plugin
+  may ask for the AGENTS folder alone, and that is the folder Tisty keeps for
+  assistants on each computer, never another one with that name. The
   links between tasks and documents show it only what those reads already
   reach.
 - **Files outside Tisty.** A plugin may name, behind its `linked`

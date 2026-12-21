@@ -58,8 +58,8 @@ pub struct BlockWritten {
 }
 
 fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
-    let cache = held(session).paths.cache().to_path_buf();
-    listed(&cache)
+    let home = held(session).paths.plugins();
+    listed(&home)
         .into_iter()
         .map(|(_, one)| one)
         .find(|one| one.id == id)
@@ -74,8 +74,8 @@ fn granted_now(
     fenced: &Fenced,
 ) -> Option<Installed> {
     approved.record(&fenced.plugin)?;
-    let cache = held(session).paths.cache().to_path_buf();
-    record_now(&cache, &fenced.plugin)
+    let home = held(session).paths.plugins();
+    record_now(&home, &fenced.plugin)
 }
 
 pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
