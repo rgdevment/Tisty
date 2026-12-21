@@ -27,6 +27,11 @@ const END_OF_DIRECTORY_LEN: usize = 22;
 const LONGEST_COMMENT: usize = u16::MAX as usize;
 
 pub fn unzip(bytes: &[u8], limits: Limits) -> Result<Package, Refusal> {
+    Package::from_contents(contents(bytes, limits)?)
+}
+
+// What an install writes to disk: the files as they were judged, kept with the package made of them.
+pub fn contents(bytes: &[u8], limits: Limits) -> Result<BTreeMap<String, Vec<u8>>, Refusal> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
         .map_err(|why| Refusal::ArchiveUnreadable(why.to_string()))?;
     if archive.len() > limits.files {
@@ -77,7 +82,7 @@ pub fn unzip(bytes: &[u8], limits: Limits) -> Result<Package, Refusal> {
             return Err(Refusal::SamePath(name));
         }
     }
-    Package::from_contents(contents)
+    Ok(contents)
 }
 
 // The reader keeps the last of two entries with one name, while another tool may show the first.
