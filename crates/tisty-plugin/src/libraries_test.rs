@@ -72,7 +72,7 @@ fn a_manifest_without_uses_and_bundles_has_none() {
 
 #[test]
 fn a_library_tisty_does_not_bring_is_refused() {
-    for named in ["mermaid@10", "mermaid", "d3@7", "", "Mermaid@11"] {
+    for named in ["mermaid@10", "mermaid", "d3@7", "Mermaid@11"] {
         assert_eq!(
             read_in(json!({"uses": [named]}), vec![]),
             Err(Refusal::UnknownLibrary(named.to_owned())),
@@ -388,5 +388,16 @@ fn a_path_climbing_out_of_the_library_is_nothing() {
 
     for file in ["../secret.js", "../../secret.js", "..\\secret.js"] {
         assert_eq!(copy(root.path(), TABLE, "mermaid@11", file), None, "{file}");
+    }
+}
+
+#[test]
+fn a_used_library_too_long_or_not_plain_is_refused_without_repeating_it() {
+    for named in ["", "mermaid@11\u{202e}", &"x".repeat(LONGEST_NAME + 1)] {
+        assert_eq!(
+            read_in(json!({ "uses": [named] }), Vec::new()),
+            Err(Refusal::BadField("uses")),
+            "{named:?}"
+        );
     }
 }

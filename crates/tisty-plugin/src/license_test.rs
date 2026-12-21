@@ -40,18 +40,26 @@ fn a_license_that_does_not_fit_is_refused_as_said() {
         "GPL-2.0-only",
         "GPL-2.0",
         "MIT OR Apache-2.0",
-        "",
         "mit",
         "MIT-only",
         "AGPL-3.0-",
         "AGPL-3.0-only-or-later",
-        " MIT",
-        "MIT ",
     ] {
         assert!(!fits(said), "{said:?}");
         assert_eq!(
             read(said.to_owned()),
             Err(Refusal::BadLicense(said.to_owned())),
+            "{said:?}"
+        );
+    }
+}
+
+#[test]
+fn a_license_too_long_or_not_plain_is_refused_without_repeating_it() {
+    for said in ["", " MIT", "MIT ", "MIT\u{202e}", &"x".repeat(61)] {
+        assert_eq!(
+            read(said.to_owned()),
+            Err(Refusal::BadField("license")),
             "{said:?}"
         );
     }

@@ -4,7 +4,7 @@ use std::path::Path;
 use semver::Version;
 use serde::Deserialize;
 
-use crate::manifest::{Permission, required};
+use crate::manifest::{Permission, required, text_well_formed};
 use crate::package::sha256;
 use crate::{Refusal, license};
 
@@ -63,6 +63,9 @@ pub(crate) fn uses(said: Vec<String>, shared: &[Library]) -> Result<Vec<String>,
     let mut seen = BTreeSet::new();
     for one in &said {
         if !shared.iter().any(|library| library.named == one) {
+            if !text_well_formed(one, LONGEST_NAME) {
+                return Err(Refusal::BadField("uses"));
+            }
             return Err(Refusal::UnknownLibrary(one.clone()));
         }
         if !seen.insert(one) {

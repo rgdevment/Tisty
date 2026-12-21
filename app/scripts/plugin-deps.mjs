@@ -37,7 +37,8 @@ const bare = (from) => {
 const inBundle = (lock) =>
   Object.entries(lock?.packages ?? {}).filter(([at, one]) => at && !one.dev && !one.link);
 
-const packageAt = (at) => at.replace(/^.*node_modules\//, "");
+// An alias keeps the real package in the entry's own name, and that one is what the plugin bundles.
+const packageAt = (at, one) => one.name ?? at.replace(/^.*node_modules\//, "");
 
 // What the plugin's manifest.json says of its package against what is there: Tisty reads only the first.
 export function unsaid(name, plugin, files, lock) {
@@ -49,7 +50,7 @@ export function unsaid(name, plugin, files, lock) {
     said("has a guide and does not ask for mcp.guide");
   }
   const written = (one) => `${one.name} ${one.version} (${one.license ?? "no licence"})`;
-  const carried = new Set(inBundle(lock).map(([at, one]) => written({ ...one, name: packageAt(at) })));
+  const carried = new Set(inBundle(lock).map(([at, one]) => written({ ...one, name: packageAt(at, one) })));
   const declared = new Set((plugin.bundles ?? []).map(written));
   for (const one of carried) if (!declared.has(one)) said(`bundles ${one}, which manifest.json does not declare`);
   for (const one of declared) if (!carried.has(one)) said(`declares ${one}, which it does not bundle`);

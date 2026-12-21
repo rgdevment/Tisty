@@ -185,6 +185,13 @@ test("a library declared as the lockfile has it passes, scoped or nested", () =>
   assert.deepEqual(unsaid("demo", declared, files, lockfile), []);
 });
 
+test("a library under an alias is named by its real package", () => {
+  const lockfile = sealed({ "node_modules/my-sigma": { ...bundled(), name: "sigma" } });
+  const under = (name) => plugin({ bundles: [{ name, version: bundled().version, license: bundled().license }] });
+  assert.deepEqual(unsaid("demo", under("sigma"), files, lockfile), []);
+  assert.equal(unsaid("demo", under("my-sigma"), files, lockfile).length, 2);
+});
+
 test("a build tool and a link are not what the plugin bundles", () => {
   const lockfile = sealed({
     "node_modules/vite": bundled({ dev: true }),

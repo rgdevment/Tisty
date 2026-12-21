@@ -1,4 +1,8 @@
 use crate::Refusal;
+use crate::manifest::text_well_formed;
+
+// The refusal shows it to the person, so what is not plain and short is not repeated.
+const LONGEST_SHOWN: usize = 60;
 
 // What a plugin, and each library it bundles, may be under: the licences that fit the AGPL Tisty is under.
 // `app/scripts/plugin-deps.mjs` reads this very list, so it stays one name a line.
@@ -28,6 +32,8 @@ pub fn fits(said: &str) -> bool {
 pub fn read(said: String) -> Result<String, Refusal> {
     if fits(&said) {
         Ok(said)
+    } else if !text_well_formed(&said, LONGEST_SHOWN) {
+        Err(Refusal::BadField("license"))
     } else {
         Err(Refusal::BadLicense(said))
     }
