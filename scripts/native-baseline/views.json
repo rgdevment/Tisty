@@ -1,0 +1,40 @@
+{
+  "region": { "left": 430, "right": 24, "top": 50, "bottom": 20 },
+  "search": { "x": 168, "y": 59 },
+  "found": { "x": 668, "y": 320 },
+  "words": { "x": 800, "y": 300 },
+  "prepare": [
+    { "name": "Español", "kind": "Button" },
+    { "name": "*Solo en este equipo*", "kind": "Button" },
+    { "name": "Ahora no", "kind": "Button" },
+    { "name": "Sí, actívalos", "kind": "Button" },
+    { "name": "Empezar", "kind": "Button" },
+    { "name": "Agentes*", "kind": "Button" },
+    { "name": "Traer y sincronizar", "kind": "Button" },
+    { "name": "Listo", "kind": "Button" },
+    { "name": "Ahora no", "kind": "Button" },
+    { "name": "No mostrar más", "kind": "Button" }
+  ],
+  "views": [
+    { "id": "agentes", "watched": 8000, "before": [{ "name": "Configuración", "kind": "Button" }], "open": { "name": "Agentes", "kind": "TabItem" } },
+    { "id": "diario", "watched": 8000, "before": [], "open": { "name": "Diario", "kind": "Button" } },
+    { "id": "ideas", "watched": 8000, "before": [], "open": { "name": "Ideas", "kind": "Button" } },
+    { "id": "cerebro", "watched": 5000, "before": [], "open": { "name": "Brainsty", "kind": "Button" }, "counted": { "name": "* nodos *", "kind": "Text" } }
+  ],
+  "mcp": [
+    { "id": "diary: read the month", "tool": "workspace_read", "arguments": { "doc": "{diary}" } },
+    { "id": "diary: search", "tool": "workspace_search", "arguments": { "query": "diario" } },
+    { "id": "diary: add to today", "tool": "doc_edit", "arguments": { "doc": "{book}", "mode": "append", "content": "Una línea de medida {n}." } },
+    { "id": "ideas: read the sheet", "tool": "workspace_read", "arguments": { "doc": "{ideas}" } },
+    { "id": "ideas: jot one", "tool": "doc_edit", "arguments": { "doc": "Ideas", "mode": "append", "content": "Una idea de medida {n}." } },
+    { "id": "agents: list the folder", "tool": "workspace_search", "arguments": { "folder": "AGENTS" } },
+    { "id": "agents: read a rule", "tool": "workspace_read", "arguments": { "doc": "{rule}" } },
+    {
+      "id": "agents: propose a rule",
+      "once": true,
+      "tool": "doc_create",
+      "arguments": { "body": "# Medida {n}\n\nUna regla de medida.\n", "agent": { "kind": "rule", "for": "here", "name": "medida-{n}", "assistant": "claude" } }
+    },
+    { "id": "beside them: read a plain document", "tool": "workspace_read", "arguments": { "doc": "{plain}" } }
+  ]
+}

@@ -327,6 +327,11 @@ impl Config {
         };
     }
 
+    /// A restore takes the way of syncing away and leaves its stamp: that person already said where copies go.
+    pub fn welcomed(&self) -> bool {
+        self.sync.is_some() || self.restored_at.is_some()
+    }
+
     pub fn shares(&self) -> bool {
         self.sync.as_ref().is_some_and(Sync::shares)
     }

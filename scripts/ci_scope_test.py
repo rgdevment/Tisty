@@ -46,6 +46,20 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["installer"])
 
+    def test_installer_officials_check_runs_the_installer_job(self) -> None:
+        scope, unclassified = ci_scope.classify(
+            ["scripts/installer-officials.mjs", "scripts/installer-officials.test.mjs"],
+            "pull_request",
+        )
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["installer"])
+
+    def test_the_officials_build_step_runs_installer_and_rust_os(self) -> None:
+        scope, unclassified = ci_scope.classify(["app/src-tauri/build/officials.rs"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["installer"])
+        self.assertTrue(scope["rust_os"])
+
     def test_guide_markdown_runs_markdown_and_guide_static_only(self) -> None:
         scope, unclassified = ci_scope.classify(
             ["app/src-tauri/resources/guide/en/guide.md"], "pull_request"

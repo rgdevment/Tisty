@@ -455,6 +455,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             "scripts/installer-smoke.ps1",
             "scripts/installer-size.mjs",
             "scripts/installer-size.test.mjs",
+            "scripts/installer-officials.mjs",
+            "scripts/installer-officials.test.mjs",
             "scripts/sidecar.sh",
         ):
             _mark(scope, "installer", "rust_os")

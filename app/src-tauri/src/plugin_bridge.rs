@@ -640,9 +640,13 @@ fn planned(
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
+            let sight = sight(state, record);
+            // As the person's own view does, it starts beside what was touched last, among what the plugin sees.
+            let unseen: HashSet<String> = sight.known.difference(&sight.shown).cloned().collect();
+            let touched = brainsty::touched_last(state, &unseen);
             Ok(Planned::Network(Drawn {
-                sight: sight(state, record),
-                near: near.into_iter().collect(),
+                sight,
+                near: near.into_iter().chain(touched).collect(),
                 dates: brainsty::dates(state),
             }))
         }

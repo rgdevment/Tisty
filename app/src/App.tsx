@@ -54,7 +54,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const { data, error } = held;
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
-  // While the brain plugin draws its own view, the built-in one steps aside: one Brain, not two.
+  // Brainsty's entry stays while either the built-in view or the brain plugin draws it.
   const brainPlugged = drawsTheBrain(useHosted().plugins);
   if (!data || !shown) {
     return (
@@ -238,7 +238,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             onPage={(doc, pageOf) => hangIt(doc, pageOf)}
             onDiary={toDiary}
             onIdeas={toIdeas}
-            onBrainsty={BRAINSTY_PLUGIN && !brainPlugged ? openNetwork : undefined}
+            onBrainsty={BRAINSTY_PLUGIN || brainPlugged ? openNetwork : undefined}
             onDiaryMenu={diaryMenu}
             onIdeasMenu={ideasMenu}
             onAgentsMenu={agentsMenu}

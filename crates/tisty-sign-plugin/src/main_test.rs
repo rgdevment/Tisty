@@ -1,3 +1,7 @@
+use tisty_plugin::runs::{Here, Platform};
+use tisty_plugin::trust::Roots;
+use tisty_plugin::{Admission, admit_on};
+
 use super::*;
 
 #[test]
@@ -29,12 +33,22 @@ fn the_stored_review_admits_the_package_built_today() {
     let stored = std::fs::read(plugin_dir("cerebro").join(REVIEW)).unwrap();
     contents.insert(REVIEW.to_owned(), stored);
     let package = Package::from_contents(contents).unwrap();
-    let makers = tisty_plugin::bundled::makers(MAKER_ROOT);
+    // Cerebro is not for Linux, where this runs too, and what is checked is the seal.
+    let here = Here {
+        system: Some(Platform::Windows),
+        ..Here::now()
+    };
 
-    let settled = tisty_plugin::bundled::settle_by(&package, None, false, &makers, &[]);
+    let settled: Vec<_> = tisty_plugin::bundled::makers(MAKER_ROOT)
+        .into_iter()
+        .map(|maker| {
+            let directory = maker;
+            admit_on(&package, Roots { maker, directory }, &[], &here)
+        })
+        .collect();
 
     assert!(
-        matches!(settled, tisty_plugin::bundled::Settled::Installed(_)),
+        settled.iter().flatten().any(Admission::is_official),
         "core-plugins/cerebro/review.json does not admit core-plugins/cerebro/package ({settled:?}): run cargo run -p tisty-sign-plugin -- cerebro --test"
     );
 }

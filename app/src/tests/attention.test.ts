@@ -21,6 +21,7 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).to
 
 const carrying = (over: Partial<Carrying> = {}): Carrying => ({
   asked: true,
+  greets: false,
   open: 3,
   archived: 1,
   lists: 1,

@@ -90,8 +90,8 @@ export const handsOn = (page, frame) => {
     }
     await page.waitForTimeout(Math.max(KEY_MS, BUSY_MS - (Date.now() - lastKey)));
   };
-  const drawingsHeld = async (run) => {
-    await page.evaluate(() => window.engines.hold());
+  const heldWhile = async (run, redraws) => {
+    await page.evaluate((all) => window.engines.hold(all, all), redraws);
     try {
       await run();
     } finally {
@@ -99,6 +99,9 @@ export const handsOn = (page, frame) => {
     }
     await page.waitForFunction(() => window.engines.drawn());
   };
+  const drawingsHeld = (run) => heldWhile(run, false);
+  // What the page draws whole waits too, however slow the machine that types meanwhile.
+  const redrawsHeld = (run) => heldWhile(run, true);
   // Each answer of the core comes `ms` late, so the keys typed meanwhile outrun the drawings they wait on.
   const coreSlowed = async (ms, run) => {
     await page.evaluate((late) => window.engines.late(late), ms);
@@ -187,6 +190,7 @@ export const handsOn = (page, frame) => {
     press,
     busyTyped,
     drawingsHeld,
+    redrawsHeld,
     coreSlowed,
     unpainted,
     oneDrawingLet,

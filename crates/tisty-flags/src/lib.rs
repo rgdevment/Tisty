@@ -106,7 +106,8 @@ pub fn above(start: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("no {FILE} in {} or any folder above it", start.display()))
 }
 
-pub fn emit() {
+/// Tells cargo the flags of this build, and gives them back to a build script that has to know one.
+pub fn emit() -> Vec<Flag> {
     let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR");
     let file = above(Path::new(&manifest)).unwrap_or_else(|why| panic!("\n{why}\n"));
     println!("cargo::rerun-if-changed={}", file.display());
@@ -124,6 +125,7 @@ pub fn emit() {
     for flag in flags.iter().filter(|one| one.on) {
         println!("cargo::rustc-cfg={CFG}={:?}", flag.name);
     }
+    flags
 }
 
 #[cfg(test)]

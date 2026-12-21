@@ -105,7 +105,7 @@ export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =
 export const BRAIN_PLUGIN = "cerebro";
 
 // Until the brain plugin does all the native brain view does, its view stays out of sight.
-export const BRAIN_VIEW_READY: boolean = false;
+export const BRAIN_VIEW_READY: boolean = true;
 
 export const viewsOf = (
   plugins: readonly OpenPlugin[],
@@ -114,6 +114,10 @@ export const viewsOf = (
   plugins
     .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
     .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
+
+// The brain plugin's view takes Brainsty's own entry, so it gets none of its own.
+export const listedViewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
+  viewsOf(plugins).filter((one) => one.plugin.id !== BRAIN_PLUGIN);
 
 export const brainViewOf = (
   plugins: readonly OpenPlugin[],

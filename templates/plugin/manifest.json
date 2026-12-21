@@ -8,7 +8,7 @@
   "repository": "https://example.com/open-tasks",
   "license": "MIT",
   "tisty": ">=1.60.0",
-  "platforms": ["windows", "macos", "linux"],
+  "platforms": ["windows", "macos"],
   "permissions": [
     { "id": "tasks.read", "required": true, "why": "List your open tasks." },
     { "id": "tasks.write", "required": false, "why": "Add a task to review your open ones." },

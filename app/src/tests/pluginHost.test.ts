@@ -8,6 +8,7 @@ import {
   commandsOf,
   drawsTheBrain,
   grantsOf,
+  listedViewsOf,
   offered,
   openPlugins,
   runCommand,
@@ -153,17 +154,30 @@ describe("the lists the window shows", () => {
     expect(drawsTheBrain([...plugins, plugin(["ui.views"], BRAIN_PLUGIN)], true)).toBe(true);
   });
 
-  it("keeps the brain plugin's view out of sight until it matches the native view", () => {
+  it("shows the brain plugin's view in place of the native one now that it matches it", () => {
     const brain = plugin(["ui.views"], BRAIN_PLUGIN);
-    expect(BRAIN_VIEW_READY).toBe(false);
-    expect(brainViewOf([plugins[0], brain])).toBeUndefined();
-    expect(drawsTheBrain([...plugins, brain])).toBe(false);
-    expect(viewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
+    expect(BRAIN_VIEW_READY).toBe(true);
+    expect(brainViewOf([plugins[0], brain])?.plugin).toBe(brain);
+    expect(drawsTheBrain([...plugins, brain])).toBe(true);
+    expect(viewOf([brain], BRAIN_PLUGIN, "main")?.plugin).toBe(brain);
+  });
+
+  it("gives the brain plugin's view no entry of its own, since it takes Brainsty's", () => {
+    const brain = plugin(["ui.views"], BRAIN_PLUGIN);
+    expect(listedViewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
       "first-one",
       "second-one",
     ]);
-    expect(viewOf([brain], BRAIN_PLUGIN, "main")).toBeUndefined();
-    expect(viewsOf([brain], true).map((one) => one.plugin.id)).toEqual([BRAIN_PLUGIN]);
+  });
+
+  it("keeps a brain plugin that is not ready out of sight", () => {
+    const brain = plugin(["ui.views"], BRAIN_PLUGIN);
+    expect(brainViewOf([plugins[0], brain], false)).toBeUndefined();
+    expect(drawsTheBrain([...plugins, brain], false)).toBe(false);
+    expect(viewsOf([...plugins, brain], false).map((one) => one.plugin.id)).toEqual([
+      "first-one",
+      "second-one",
+    ]);
   });
 
   it("viewOf finds one view by plugin and id, or nothing", () => {

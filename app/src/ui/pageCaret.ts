@@ -15,6 +15,7 @@ import {
   scrolledAround,
   shownWords,
   unseenLetter,
+  unwritable,
   WHOLE,
   wholeBehind,
 } from "./pageNodes";
@@ -380,8 +381,20 @@ export const caretOn = (writer: Writer) => {
     return null;
   };
 
+  // A page drawn from older words has their places, so it only shows the caret: the next key goes by what is kept.
+  const caretShownOn = (older: string, at: number) => {
+    const stood = carriedAcross(hands.text(), older)(at);
+    const spot = spotOf(page, older, stood);
+    if (spot && !unwritable(spot[0])) return caretLaidOn(page, spot[0], spot[1]);
+    // A line those words did not have yet gets a stand-in, or the next key would be taken for one on the sheet's first block.
+    const line = ghostAt(page, older, stood);
+    if (line) caretLaidOn(page, line, 0);
+  };
+
   const caretLaid = () => {
     if (!writer.kept || hands.elsewhere?.()) return;
+    if (writer.laidFrom !== null && keptUnlaid(writer.kept) && !writer.kept.placed)
+      return caretShownOn(writer.laidFrom, writer.kept.at);
     const text = hands.text();
     const front = writer.kept.lead === undefined ? pastFront(text, writer.kept.at) : null;
     if (front !== null) writer.kept = { node: page.body, offset: -1, at: front };
@@ -390,7 +403,6 @@ export const caretOn = (writer: Writer) => {
       writer.kept.lead === undefined && writer.kept.offset < 0 && !writer.kept.placed && !shaping;
     const into = written ? fenceBodyAt(text, writer.kept.at) : null;
     if (into?.block && typedWhole?.(into.block, into.body, into.caretAt)) return;
-    if (into && writer.laidFrom !== null) return;
     const past =
       writer.kept.lead === undefined && !shaping ? pastWhole(text, writer.kept.at) : null;
     if (past !== null)
