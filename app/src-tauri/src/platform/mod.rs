@@ -19,12 +19,15 @@ pub use contracts::pdf::Pdf;
 pub use contracts::pictures::Pictures;
 pub use contracts::plugin_frames::PluginFrames;
 pub use contracts::quick_window::QuickWindow;
+pub use contracts::roots::Roots;
 pub use contracts::shop::Shop;
 pub use contracts::sight::Sight;
 pub use contracts::spelling::Spelling;
 pub use contracts::tray::Tray;
 pub use contracts::updates::Updates;
 pub use contracts::vault::Vault;
+#[cfg(feature = "isolation-probe")]
+pub use system::frame_probe;
 pub use tisty_platform::{Current, Facts};
 
 #[cfg(windows)]

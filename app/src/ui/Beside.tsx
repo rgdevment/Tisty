@@ -29,7 +29,7 @@ import { designing } from "./designing";
 import LanguageReview from "./LanguageReview";
 import Menu, { type Choice } from "./Menu";
 import { dated, held, holdsOf } from "./paperFacts";
-import Sharing from "./Sharing";
+import ShareWay from "./ShareWay";
 import SidePanels from "./SidePanels";
 import { shown, useSharedRow } from "./sharedRow";
 import { often } from "./tagging";
@@ -434,7 +434,7 @@ export default function Beside(props: Props) {
     >
       <SidePanels key={paper} panels={panels} className="min-h-0 flex-1" />
       {shared.asking && props.doc && (
-        <Sharing
+        <ShareWay
           doc={props.doc}
           title={props.title || t("untitledDoc")}
           termsOnly={shared.termsOnly}

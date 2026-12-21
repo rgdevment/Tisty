@@ -14,3 +14,16 @@ it("takes the focus back without rolling what is being pressed from under the po
   fireEvent.blur(close, { relatedTarget: null });
   expect(focused).toHaveBeenCalledWith({ preventScroll: true });
 });
+
+it("opens at its title, though the first button it focuses sits at the end", () => {
+  const focused = vi.spyOn(HTMLElement.prototype, "focus");
+  render(
+    <Modal title="Largo" onClose={() => {}}>
+      <p>Mucho texto</p>
+      <button type="button">No instalar</button>
+    </Modal>,
+  );
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "No instalar" }));
+  expect(focused.mock.calls).toEqual([[{ preventScroll: true }]]);
+  focused.mockRestore();
+});

@@ -16,6 +16,9 @@ use crate::{Answer, Refusal, Session, held};
 use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
+#[cfg(tisty_flag = "plugins")]
+pub(crate) mod plugin_window;
+
 const OPENS: [&str; 5] = ["md", "markdown", "txt", "ics", "ical"];
 
 /// Prints as `doc_opened` gives them, so the main window reads this write back as its own.
@@ -57,6 +60,19 @@ pub enum Shown {
         code: bool,
     },
     Diagram(crate::diagramming::Drawn),
+    #[cfg(tisty_flag = "plugins")]
+    Block(Fenced),
+}
+
+// A block a plugin draws, opened in a window of its own: the plugin and the language say whose it is.
+#[cfg(tisty_flag = "plugins")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fenced {
+    pub paper: Paper,
+    pub place: tisty_markdown::diagrams::Place,
+    pub was: String,
+    pub language: String,
+    pub plugin: String,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -73,6 +89,8 @@ pub enum Showing {
         paper: Paper,
         source: String,
     },
+    #[cfg(tisty_flag = "plugins")]
+    Block(Box<plugin_window::BlockShown>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -501,7 +519,7 @@ pub fn told_of_edits(app: &AppHandle, argv: &[String]) -> bool {
     let any = !links.is_empty();
     let welcomed = app
         .try_state::<Mutex<Session>>()
-        .is_some_and(|session| held(&session).config.sync.is_some());
+        .is_some_and(|session| held(&session).config.welcomed());
     for link in links {
         if welcomed {
             crate::answers::folio_receiving::bring_apart(app, link);
@@ -662,6 +680,8 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
         Shown::File(at) => named(at),
         Shown::Doc(paper) => paper.title.clone(),
         Shown::Diagram(drawn) => drawn.paper.title.clone(),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Block(fenced) => fenced.paper.title.clone(),
         Shown::Piece { .. } => "Tisty".into(),
     };
     let lang = lang_of(app);
@@ -829,6 +849,8 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
             paper: drawn.paper,
             source: drawn.was,
         },
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Block(fenced) => Showing::Block(Box::new(plugin_window::showing(&app, fenced)?)),
     })
 }
 
@@ -861,6 +883,8 @@ pub fn view_facts(
         Shown::Doc(paper) if paper.id.is_empty() => Err(Refusal::of("noSuchDoc")),
         Shown::Doc(paper) => crate::answers::papers::doc_facts(session, paper.file),
         Shown::Diagram(drawn) => crate::answers::papers::doc_facts(session, drawn.paper.file),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Block(fenced) => crate::answers::papers::doc_facts(session, fenced.paper.file),
         Shown::Piece { .. } => Err(Refusal::of("notAllowed")),
     }
 }
@@ -881,7 +905,7 @@ pub fn view_import(
         return Err(Refusal::of("notAllowed"));
     };
     // A first copy would make the store look used before the welcome has said where the copies go.
-    if held(&*session_of(&app)?).config.sync.is_none() {
+    if !held(&*session_of(&app)?).config.welcomed() {
         views.owe_edit(window.label());
         crate::tray::surface(&app);
         return Ok(None);

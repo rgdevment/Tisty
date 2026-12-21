@@ -4,6 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub const FILE: &str = "share-ways.json";
+const UNREAD: &str = "share-ways.unread.json";
 const FOLIO: &str = "folio";
 const PLUGIN: &str = "plugin:";
 const LONGEST_ID: usize = 40;
@@ -117,13 +118,22 @@ impl Ways {
     }
 }
 
+// A document a plugin holds: the plugin, its own name for the share, and the link it gave.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sent {
+    pub way: Way,
+    pub share: String,
+    pub link: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chosen {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     usual: Option<Way>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    docs: BTreeMap<String, Way>,
+    docs: BTreeMap<String, Sent>,
 }
 
 impl Chosen {
@@ -132,6 +142,22 @@ impl Chosen {
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
             .unwrap_or_default()
+    }
+
+    // What is written back must start from all that is there: a file that cannot be opened now is left as it is, and
+    // one that does not read is kept aside rather than written over.
+    pub fn to_change(home: &Path) -> crate::Result<Self> {
+        let at = home.join(FILE);
+        let bytes = match std::fs::read(&at) {
+            Ok(bytes) => bytes,
+            Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(why) => return Err(why.into()),
+        };
+        if let Ok(chosen) = serde_json::from_slice(&bytes) {
+            return Ok(chosen);
+        }
+        std::fs::rename(&at, home.join(UNREAD))?;
+        Ok(Self::default())
     }
 
     pub fn write(&self, home: &Path) -> crate::Result<()> {
@@ -145,17 +171,23 @@ impl Chosen {
     }
 
     pub fn way_for(&self, file: &str) -> Way {
-        self.docs.get(file).cloned().unwrap_or_else(|| self.usual())
+        self.held(file)
+            .map_or_else(|| self.usual(), |sent| sent.way.clone())
+    }
+
+    pub fn held(&self, file: &str) -> Option<&Sent> {
+        self.docs.get(file)
     }
 
     pub fn choose(&mut self, way: Way) {
         self.usual = (way != Way::Folio).then_some(way);
     }
 
-    pub fn sent(&mut self, file: &str, way: Way) {
-        match way {
+    // Folio keeps its own shelf, so what goes through it is never written here.
+    pub fn sent(&mut self, file: &str, sent: Sent) {
+        match sent.way {
             Way::Folio => self.docs.remove(file),
-            plugin => self.docs.insert(file.to_owned(), plugin),
+            Way::Plugin(_) => self.docs.insert(file.to_owned(), sent),
         };
     }
 

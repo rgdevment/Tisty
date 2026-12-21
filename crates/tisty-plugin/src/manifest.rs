@@ -1,11 +1,14 @@
 use std::collections::BTreeSet;
 
-use semver::Version;
+use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::api;
 use crate::contributes::{self, Contributes, SaidContributes};
+use crate::documents::{self, DocumentType, SaidDocument};
+use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
+use crate::license;
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
@@ -13,6 +16,8 @@ use crate::theme::{self, SaidTheme, Theme};
 const LONGEST_ID: usize = 40;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
+const LONGEST_WHY: usize = 200;
+const LONGEST_ADDRESS: usize = 300;
 const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
 pub const DIARY: &str = "diary";
@@ -24,17 +29,55 @@ pub struct Manifest {
     pub name: String,
     pub version: Version,
     pub api: Version,
-    pub description: Option<String>,
+    pub description: String,
+    pub author: Author,
+    pub repository: String,
+    pub license: String,
+    /// The versions of Tisty it says it runs on. Kept as said: nothing is held to it yet.
+    pub tisty: VersionReq,
+    /// The systems it says it runs on. Kept as said, like `tisty`.
+    pub platforms: Vec<Platform>,
     pub permissions: Vec<Permission>,
+    /// The libraries it takes from Tisty's one copy, as `name@major`.
+    pub uses: Vec<String>,
+    /// The production libraries it carries in its own package.
+    pub bundles: Vec<Bundled>,
     pub linked: Vec<String>,
     pub theme: Option<Theme>,
     pub contributes: Contributes,
+    /// The types of document it declares, which give it no reach over them.
+    pub documents: Vec<DocumentType>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Author {
+    pub name: String,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Platform {
+    Windows,
+    Macos,
+    Linux,
+}
+
+impl Platform {
+    fn named(said: &str) -> Option<Self> {
+        match said {
+            "windows" => Some(Self::Windows),
+            "macos" => Some(Self::Macos),
+            "linux" => Some(Self::Linux),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Permission {
     pub rule: &'static Rule,
     pub required: bool,
+    pub why: String,
     pub reach: Reach,
 }
 
@@ -52,20 +95,35 @@ pub enum Reach {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Said {
-    id: String,
-    name: String,
-    version: String,
-    api: String,
-    #[serde(default)]
+    id: Option<String>,
+    name: Option<String>,
+    version: Option<String>,
+    api: Option<String>,
     description: Option<String>,
+    author: Option<SaidAuthor>,
+    repository: Option<String>,
+    license: Option<String>,
+    tisty: Option<String>,
+    platforms: Option<Vec<String>>,
+    permissions: Option<Vec<SaidPermission>>,
     #[serde(default)]
-    permissions: Vec<SaidPermission>,
+    uses: Vec<String>,
+    #[serde(default)]
+    bundles: Vec<SaidBundled>,
     #[serde(default)]
     linked: Option<Vec<String>>,
     #[serde(default)]
     theme: Option<SaidTheme>,
-    #[serde(default)]
     contributes: Option<SaidContributes>,
+    #[serde(default)]
+    documents: Vec<SaidDocument>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SaidAuthor {
+    name: Option<String>,
+    url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -73,6 +131,7 @@ struct Said {
 struct SaidPermission {
     id: String,
     required: bool,
+    why: Option<String>,
     #[serde(default)]
     class: Option<String>,
     #[serde(default)]
@@ -86,25 +145,38 @@ struct SaidPermission {
 }
 
 pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
+    read_with(bytes, SHARED)
+}
+
+pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Refusal> {
     let said: Said =
         serde_json::from_slice(bytes).map_err(|e| Refusal::Unreadable(e.to_string()))?;
-    if !id_well_formed(&said.id) {
-        return Err(Refusal::BadId(said.id));
+    let id = required(said.id, "id")?;
+    if !id_well_formed(&id) {
+        return Err(Refusal::BadId(id));
     }
-    if !text_well_formed(&said.name, LONGEST_NAME) {
-        return Err(Refusal::BadName(said.name));
+    let name = required(said.name, "name")?;
+    if !text_well_formed(&name, LONGEST_NAME) {
+        return Err(Refusal::BadName(name));
     }
-    if let Some(description) = &said.description
-        && !text_well_formed(description, LONGEST_DESCRIPTION)
-    {
+    let version = required(said.version, "version")?;
+    let version = Version::parse(&version).map_err(|_| Refusal::BadVersion(version))?;
+    let api = api::served(&required(said.api, "api")?)?;
+    let description = required(said.description, "description")?;
+    if !text_well_formed(&description, LONGEST_DESCRIPTION) {
         return Err(Refusal::BadDescription);
     }
-    let version =
-        Version::parse(&said.version).map_err(|_| Refusal::BadVersion(said.version.clone()))?;
-    let api = api::served(&said.api)?;
+    let author = author(required(said.author, "author")?)?;
+    let repository = address(required(said.repository, "repository")?, "repository")?;
+    let license = license::read(required(said.license, "license")?)?;
+    let tisty = VersionReq::parse(&required(said.tisty, "tisty")?)
+        .map_err(|_| Refusal::BadField("tisty"))?;
+    let platforms = platforms(&required(said.platforms, "platforms")?)?;
+    let asked = required(said.permissions, "permissions")?;
+    let contributes = required(said.contributes, "contributes")?;
     let mut seen = BTreeSet::new();
-    let mut permissions = Vec::with_capacity(said.permissions.len());
-    for one in said.permissions {
+    let mut permissions = Vec::with_capacity(asked.len());
+    for one in asked {
         let permission = permission(one)?;
         let reach = match &permission.reach {
             Reach::Hosts(_) => Reach::Everything,
@@ -116,20 +188,76 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
         permissions.push(permission);
     }
     let linked = linked(&permissions, said.linked.as_deref())?;
+    let uses = libraries::uses(said.uses, shared)?;
+    let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
     let theme = said.theme.map(theme::read).transpose()?;
-    let contributes =
-        contributes::read(said.contributes.unwrap_or_default(), &said.id, &permissions)?;
+    let contributes = contributes::read(contributes, &id, &permissions)?;
+    let documents = documents::read(said.documents, &id)?;
     Ok(Manifest {
-        id: said.id,
-        name: said.name,
+        id,
+        name,
         version,
         api,
-        description: said.description,
+        description,
+        author,
+        repository,
+        license,
+        tisty,
+        platforms,
         permissions,
+        uses,
+        bundles,
         linked,
         theme,
         contributes,
+        documents,
     })
+}
+
+// Said by name, so whoever wrote the manifest knows what to add.
+pub(crate) fn required<T>(said: Option<T>, field: &str) -> Result<T, Refusal> {
+    said.ok_or_else(|| Refusal::MissingField(field.to_owned()))
+}
+
+fn author(said: SaidAuthor) -> Result<Author, Refusal> {
+    let name = required(said.name, "author.name")?;
+    if !text_well_formed(&name, LONGEST_NAME) {
+        return Err(Refusal::BadField("author.name"));
+    }
+    Ok(Author {
+        name,
+        url: address(required(said.url, "author.url")?, "author.url")?,
+    })
+}
+
+// An https page on a plain name, with no user or port that could make it read as another.
+fn address(said: String, field: &'static str) -> Result<String, Refusal> {
+    let fits = said.len() <= LONGEST_ADDRESS
+        && said
+            .chars()
+            .all(|c| c.is_ascii_graphic() && !"\"<>\\^`{|}".contains(c))
+        && said.strip_prefix("https://").is_some_and(|rest| {
+            host_well_formed(rest.split(['/', '?', '#']).next().unwrap_or_default())
+        });
+    if fits {
+        Ok(said)
+    } else {
+        Err(Refusal::BadField(field))
+    }
+}
+
+fn platforms(said: &[String]) -> Result<Vec<Platform>, Refusal> {
+    let mut platforms = Vec::with_capacity(said.len());
+    for one in said {
+        match Platform::named(one) {
+            Some(platform) if !platforms.contains(&platform) => platforms.push(platform),
+            _ => return Err(Refusal::BadField("platforms")),
+        }
+    }
+    if platforms.is_empty() {
+        return Err(Refusal::BadField("platforms"));
+    }
+    Ok(platforms)
 }
 
 // The files outside Tisty every `linked.*` permission reaches, named once for all of them.
@@ -166,9 +294,14 @@ fn permission(said: SaidPermission) -> Result<Permission, Refusal> {
         return Err(Refusal::MustBeOptional(said.id));
     }
     let reach = reach(rule, &said)?;
+    let why = required(said.why, &format!("why ({})", rule.id))?;
+    if !text_well_formed(&why, LONGEST_WHY) {
+        return Err(Refusal::BadField("why"));
+    }
     Ok(Permission {
         rule,
         required: said.required,
+        why,
         reach,
     })
 }
@@ -252,7 +385,7 @@ pub fn id_well_formed(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-fn text_well_formed(said: &str, longest: usize) -> bool {
+pub(crate) fn text_well_formed(said: &str, longest: usize) -> bool {
     !said.trim().is_empty()
         && said.trim() == said
         && said.chars().count() <= longest
@@ -262,12 +395,15 @@ fn text_well_formed(said: &str, longest: usize) -> bool {
 }
 
 // Shown in the install dialog: text that hides or reorders itself could pass for another plugin.
-pub(crate) fn hidden_or_reordering(c: char) -> bool {
-    matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}')
+pub fn hidden_or_reordering(c: char) -> bool {
+    matches!(c,
+        '\u{ad}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
+        | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}' | '\u{feff}' | '\u{ffa0}' | '\u{e0000}'..='\u{e0fff}')
 }
 
 // A name alone, lowercase: no scheme, port, wildcard or bare address, so what is approved is what is reached.
-fn host_well_formed(host: &str) -> bool {
+// `localhost` at the end names this computer: the window's own channel and every plugin's files are served under it.
+pub(crate) fn host_well_formed(host: &str) -> bool {
     let labels: Vec<&str> = host.split('.').collect();
     host.len() <= LONGEST_HOST
         && labels.len() >= 2
@@ -281,7 +417,7 @@ fn host_well_formed(host: &str) -> bool {
         })
         && labels
             .last()
-            .is_some_and(|top| top.chars().any(|c| c.is_ascii_lowercase()))
+            .is_some_and(|top| *top != "localhost" && top.chars().any(|c| c.is_ascii_lowercase()))
 }
 
 #[cfg(test)]

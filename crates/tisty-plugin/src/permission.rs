@@ -74,6 +74,8 @@ pub const TABLE: &[Rule] = &[
     rule("tasks.write", Class::Medium, Narrowing::OptionalList),
     rule("docs.read", Class::Minimal, Narrowing::OptionalFolder),
     rule("docs.write", Class::Medium, Narrowing::OptionalFolder),
+    // Writes its own fence back with no diff shown first: only the block's text, judged in Rust against what was there.
+    rule("blocks.write", Class::Medium, Narrowing::Nothing),
     Rule {
         optional_only: true,
         ..rule("docs.locked", Class::Medium, Narrowing::Nothing)
@@ -82,6 +84,7 @@ pub const TABLE: &[Rule] = &[
     rule("events.hear", Class::Minimal, Narrowing::RequiredEvent),
     rule("store.own", Class::Minimal, Narrowing::Nothing),
     rule("settings.own", Class::Minimal, Narrowing::Nothing),
+    rule("libraries.bundled", Class::Minimal, Narrowing::Nothing),
     rule("ui.commands", Class::Minimal, Narrowing::Nothing),
     rule("ui.views", Class::Minimal, Narrowing::Nothing),
     rule("ui.bars", Class::Minimal, Narrowing::Nothing),

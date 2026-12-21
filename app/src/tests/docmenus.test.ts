@@ -691,6 +691,35 @@ describe("the menus of the folders and documents of the computers in Agents", ()
     ]);
   });
 
+  it("offers a common document in Agents, of this or another computer, the full menu of any document", () => {
+    const h = inComputers();
+    const plain = { ...mineRule, id: "d9", file: "dev_a-0009", folder: "f1" } as unknown as Filed;
+    h.papers = {
+      ...h.papers,
+      folders: [...h.papers.folders, folder],
+      docs: [...h.papers.docs, plain],
+    } as unknown as Papers;
+    const full = keys(docChoices(plain, h));
+    expect(full.length).toBeGreaterThan(5);
+    for (const one of [mineRule, theirRule]) {
+      expect(keys(docChoices(one, h, false, true))).toEqual(full);
+    }
+    expect(keys(docChoices(theirRule, h, false, true))).toEqual(full);
+    expect(keys(docChoices(mineRule, h, false, true))).toContain("measure");
+  });
+
+  it("leaves an agent's file as it was while it is not told to be common", () => {
+    const h = inComputers();
+    expect(keys(docChoices(theirRule, h, false, false))).toEqual(["move", "copyAs", "takeOut"]);
+    expect(keys(docChoices(mineRule, h, false, false))).toEqual([
+      "move",
+      "copyAs",
+      "takeOut",
+      "away",
+      "drop",
+    ]);
+  });
+
   it("offers no text width on an agent's file, which shows as its card", () => {
     const h = inComputers();
     expect(keys(docChoices(mineRule, h))).not.toContain("measure");

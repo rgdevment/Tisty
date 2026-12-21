@@ -54,6 +54,7 @@ fn a_word_with_a_text_is_sent_as_that_text() {
     for (word, name, text) in [
         (ToWindow::Carried("log"), "carried", "log"),
         (ToWindow::Chime("tick"), "chime", "tick"),
+        (ToWindow::GuideReady("a".into()), "guideReady", "a"),
         (ToWindow::Relayed("on"), "relayed", "on"),
         (ToWindow::ShowDoc("a.md".into()), "showdoc", "a.md"),
         (ToWindow::Sow(Some("do".into())), "sow", "do"),
@@ -156,6 +157,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
             again: false,
         },
         ToWindow::Ending(0),
+        ToWindow::GuideReady(String::new()),
         ToWindow::Relayed(""),
         ToWindow::Saved(Vec::new()),
         ToWindow::Sealing(None),
@@ -164,6 +166,22 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         ToWindow::Stirred(None),
     ];
     here.extend(others.iter().map(|word| word.name().to_string()));
+    #[cfg(tisty_flag = "plugins")]
+    here.push(
+        ToWindow::BlockWritten(crate::viewing::plugin_window::BlockWritten {
+            via: String::new(),
+            title: String::new(),
+        })
+        .name()
+        .to_string(),
+    );
+    // The window names it in every build; only one with plugins ever sends it.
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("blockWritten".to_string());
+    #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::PluginSettings(String::new()).name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginSettings".to_string());
     here.extend(
         [
             "bringing", "carrying", "freeing", "moving", "updating", "wiping",
@@ -174,7 +192,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 34);
+    assert_eq!(here.len(), 37);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

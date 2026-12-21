@@ -73,6 +73,7 @@ const kept = (over: Partial<Settings> = {}): Settings => ({
 
 const carrying = (over: Partial<Carrying> = {}): Carrying => ({
   asked: true,
+  greets: false,
   open: 3,
   archived: 1,
   lists: 2,

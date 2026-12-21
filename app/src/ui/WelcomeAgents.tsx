@@ -86,8 +86,15 @@ function Done({
   lines,
   at,
   steps,
+  leaving,
   onDone,
-}: Readonly<{ lines: Joined[]; at: number; steps: readonly string[]; onDone: () => void }>) {
+}: Readonly<{
+  lines: Joined[];
+  at: number;
+  steps: readonly string[];
+  leaving: boolean;
+  onDone: () => void;
+}>) {
   const go = useRef<HTMLButtonElement>(null);
   return (
     <Modal title={t("welcomeAgentsDone")} first={go}>
@@ -114,8 +121,8 @@ function Done({
         <p className="mt-3 text-[11.5px] leading-relaxed text-faint">{t("welcomeAgentsRestart")}</p>
       )}
       <div className="mt-4 flex justify-end">
-        <button ref={go} type="button" onClick={onDone} className={strong}>
-          {t("welcomeAgentsGo")}
+        <button ref={go} type="button" disabled={leaving} onClick={onDone} className={strong}>
+          {t(leaving ? "movingStarting" : "welcomeAgentsGo")}
         </button>
       </div>
     </Modal>
@@ -130,6 +137,14 @@ export default function WelcomeAgents({
 }: Readonly<{ at: number; steps: readonly string[]; onBack?: () => void; onDone: () => void }>) {
   const [found, setFound] = useState<Found | null>(null);
   const [busy, setBusy] = useState(false);
+  // The lists and the guide are written after the last answer, which a slow disk makes long: until then it says so,
+  // and takes no other answer.
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => {
+    setLeaving(true);
+    onDone();
+  };
+  const held = busy || leaving;
   const [lines, setLines] = useState<Joined[] | null>(null);
   const [trouble, setTrouble] = useState<string>();
   const [files, setFiles] = useState<string[]>([]);
@@ -149,7 +164,7 @@ export default function WelcomeAgents({
       .catch((e) => setTrouble(saidPlainly(e)))
       .finally(() => setBusy(false));
   };
-  if (lines) return <Done lines={lines} at={at} steps={steps} onDone={onDone} />;
+  if (lines) return <Done lines={lines} at={at} steps={steps} leaving={leaving} onDone={leave} />;
   const any = (found ?? []).length > 0;
   return (
     <Modal title={t("welcomeAgents")}>
@@ -187,7 +202,7 @@ export default function WelcomeAgents({
         {onBack && (
           <button
             type="button"
-            disabled={busy}
+            disabled={held}
             onClick={onBack}
             className="text-faint hover:text-ink disabled:opacity-60"
           >
@@ -198,13 +213,13 @@ export default function WelcomeAgents({
         <button
           type="button"
           data-testid="welcome-agents-no"
-          disabled={busy}
-          onClick={onDone}
+          disabled={held}
+          onClick={leave}
           className={mild}
         >
-          {t("welcomeAgentsNo")}
+          {t(leaving ? "movingStarting" : "welcomeAgentsNo")}
         </button>
-        <button type="button" disabled={busy || found === null} onClick={yes} className={strong}>
+        <button type="button" disabled={held || found === null} onClick={yes} className={strong}>
           {busy ? t("welcomeAgentsWorking") : t("welcomeAgentsYes")}
         </button>
       </div>

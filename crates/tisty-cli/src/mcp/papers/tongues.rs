@@ -45,12 +45,13 @@ pub(in crate::mcp) fn said_into(kept: &Kept, tongues: &[&Kept], into: &mut Map<S
     }
 }
 
-fn found<'a>(state: &'a State, which: &str) -> Result<&'a Kept, Refused> {
+fn found<'a>(paths: &Paths, state: &'a State, which: &str) -> Result<&'a Kept, Refused> {
     let kept = state
         .papers()
         .find(|one| one.file == which && state.doc_in_sight(one))
         .ok_or_else(|| Refused::Tool(format!("no document here is named {which:?}.")))?;
-    super::super::agents_kept::left_out(state, kept)?;
+    super::super::agents_kept::left_out(paths, state, kept)?;
+    super::super::agents_kept::nothing_brought(state, kept)?;
     if kept.page_of.is_some() {
         return Err(Refused::Tool(format!(
             "{} is a page, and a page is in the language of its document: join the document instead.",
@@ -103,7 +104,7 @@ pub(in crate::mcp) fn translation_written(
         ));
     }
     let (state, _) = opened(paths)?;
-    let up = found(&state, of)?;
+    let up = found(paths, &state, of)?;
     let places = places::Places::read(&paths.docs(), &state);
     super::super::placed::may_copy(&places, &state, up)?;
     // Written here it would be the person's own, so someone else's words would go out under their name.
@@ -179,7 +180,7 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
     };
     let lang = language(args)?;
     let (state, mut store) = opened(paths)?;
-    let kept = found(&state, &which)?.clone();
+    let kept = found(paths, &state, &which)?.clone();
     let Some(of) = text(args, "of") else {
         let ops = state.parting(kept.id);
         if !ops.is_empty() {
@@ -193,7 +194,7 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
             json!({ "doc": which }),
         ));
     };
-    let up = found(&state, &of)?.clone();
+    let up = found(paths, &state, &of)?.clone();
     if let Some(sheet) = [&which, &of]
         .into_iter()
         .find(|one| super::super::ideas::sheet_named(paths, &state, one).is_some())
@@ -229,10 +230,17 @@ pub(in crate::mcp) fn tongue_doc(paths: &Paths, args: &Value) -> Result<Value, R
                 doc_named(&state, &which)
             )));
         }
+        // One more property may take the block past what is read, and its marks with it.
+        let mut why = None;
         let whole = docs::amend(&paths.docs(), &crate::mcp::writing(paths), &which, |was| {
-            Some(tisty_markdown::front::with_field(was, "lang", &said))
+            let whole = tisty_markdown::front::with_field(was, "lang", &said);
+            why = crate::mcp::guards::body_kept(paths, was, &whole).err();
+            why.is_none().then_some(whole)
         })
         .map_err(hitch)?;
+        if let Some(said) = why {
+            return Err(said);
+        }
         if let Some(whole) = whole {
             retold(&state, &mut store, &which, &whole)?;
         }

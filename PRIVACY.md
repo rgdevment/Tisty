@@ -1225,12 +1225,34 @@ and **Stop it** closes it whenever you like.
 Installing plugins is not offered yet. What follows is what already holds for
 the ones that will come, and for Tisty's own, Agents and Brain.
 
-- **A plugin reaches no network.** It runs in a frame of its own, on Windows
-  only, under a policy that lets it load and fetch nothing but its own
-  package's files, from your disk. WebRTC is blocked in that frame and in any
-  frame it makes, since that policy does not govern it. A plugin may declare
-  the hosts it would talk to, behind the `network` permission, but nothing
-  opens them yet: today no plugin can send anything off this computer.
+- **A plugin reaches only the servers you approved.** It runs in a frame of its
+  own, on Windows only, under a policy that lets it load and fetch nothing but
+  its own package's files, from your disk. WebRTC is blocked in that frame and
+  in any frame it makes, since that policy does not govern it. A plugin may
+  declare the hosts it would talk to, behind the `network` permission; with
+  your yes, Tisty sends its requests for it, over `https` and to those hosts
+  alone, never to this computer or your own network, and follows a redirect
+  only to another of them. Your router's own address on the internet counts as
+  outside, so a host you approved could lead a connection there; nothing is sent
+  unless it proves with a certificate that it is that host. Such a server gets
+  what the plugin sends, your address on the internet and Tisty's version, under
+  that plugin's terms.
+  Tisty adds no cookie and no account, and keeps no copy. Without that
+  permission, a plugin sends nothing off this computer.
+- **How you sync.** With `sync.status`, a plugin sees whether this computer
+  syncs through a folder, a cloud or not at all, and when it last did: never
+  the place, the provider or the account. With `sync.round` it may set out a
+  round as Tisty does on its own, only while it acts for you (a command of
+  its own or its view in front), once a minute and 30 times a day at most,
+  and only when Tisty itself would sync: never while you paused it, while
+  offline or while a choice waits. It reaches only the place you sync
+  through, and the plugin learns only whether anything moved.
+- **Its settings are yours.** With `settings.own`, a plugin declares a few
+  settings that Tisty draws in Settings › Plugins with its own controls: a
+  switch, a list of options, one line of text, a number, or one of your
+  folders in Tisty, never a place on the disk. Only you change them, and the
+  plugin only reads them. They stay on this computer, beside its own store,
+  are never synced, never written into a document, and go when you remove it.
 - **It reads only what you approved.** A plugin reads tasks and documents
   through the window, and Tisty checks each call against the lists or folders
   you approved for it. Locked and archived documents need a permission of
@@ -1246,11 +1268,36 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   credential, a private key or folders like `.ssh` and `.aws`. A folder such a
   name reaches may still hold scripts, like an assistant's skills. With
   `linked.read`, a plugin lists and reads only the names you approved on this
-  computer, the first time it needs them and never at install: it sees each
+  computer, the first time it needs them and never at install. Tisty asks in a
+  dialog of its own that shows where each one is here; the plugin learns only
+  which names you allowed, never the place, and a no stands until Tisty opens
+  again. Settings › Plugins lists the names you allowed each plugin and takes
+  any of them back, from its next call on; a file inside a folder you also
+  allowed stays within reach until you take the folder back. It sees each
   file as `{home}/…`, never your user's folder, and Tisty refuses a file
-  that goes through a link, is larger than a document or holds a secret. An
-  update keeps only the names its new manifest still gives, and nothing writes
-  those files through a plugin yet.
+  that goes through a link, is larger than a document or holds a secret. With
+  `linked.status` it learns only where the files it wrote stand: still as
+  written, changed, behind its document, gone, behind a link or unreadable, and
+  which copies Tisty
+  kept of each, by number, size and date. It never learns their words nor
+  whether a file it did not write exists. What a plugin wrote is noted in
+  `private/addon-linked/` on this computer, never synced. An update keeps only
+  the names its new manifest still gives.
+- **Writing files outside Tisty.** With `linked.write`, a plugin may propose
+  that one of those files take the words of a document it already reads, or that
+  a file it wrote be deleted. It never hands Tisty the bytes: Tisty works them
+  out, and a dialog of its own shows where the file is and what would change,
+  line by line, with hidden characters spelled out. Nothing is written until you
+  say yes there, no permission or seal skips it, and the plugin learns only how
+  it ended. A file that already says the same is asked for too, so the plugin
+  cannot find out what it says. If the file or the document moves while you
+  look, nothing is touched. Tisty keeps a copy of what it replaces in
+  `private/addon-linked/`, at most twenty of each file, and refuses a document
+  with a secret inside. Taking the plugin away leaves the files and their
+  copies. With `linked.resolve`, and through the same dialog, it may propose
+  that a document it may write take what one of those files says now, or that
+  one of the copies go back over the file. The text the document had stays in
+  its history. A locked document, or one of Agents, is never changed this way.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
@@ -1258,20 +1305,30 @@ the ones that will come, and for Tisty's own, Agents and Brain.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
   servers, only with both `share.provider` and `network` to those hosts
-  approved. Choosing it is kept in `private/share-ways.json` on this computer,
-  never synced: the way new shares take, and the way each document went. Such a
-  plugin gets the document's identifier, its title, its text and how many days
-  the link should last; what it does with them is up to it and its terms.
+  approved. You pick it in the Share dialog, which asks Folio nothing until
+  Folio is the one you pick. The choice is kept in `private/share-ways.json` on
+  this computer, never synced: the way new shares take, and for each document a
+  plugin holds, which plugin, its own name for the share and the link. Such a
+  plugin gets the document's identifier, its title, its text, how many days the
+  link should last and, when you send it again, its own name for that share,
+  none of it encrypted by Tisty; what it does with them is up to it and its
+  terms. Pictures, files, pages and other languages stay here. A document
+  that is locked, archived or not yours does not go, nor your diary, an
+  agent's own file in AGENTS, or a kind you keep from sharing or from plugins.
+  Stopping asks the plugin to take the link down; a plugin that is gone cannot
+  be asked, and then you can only forget the link. Deleting the document does
+  not stop it, so stop it first.
   Tisty takes back only an `https` link on one of the hosts you approved. A
   document Folio already holds stays with Folio until you stop it, and if the
   plugin you chose is gone, paused or missing a permission, nothing is sent:
   Folio does not step in on its own.
   Those shares never count against Folio's limits, since Folio never sees
-  them. Nothing in the window offers this choice yet.
+  them.
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
   `workspace_help` for plugins, `tisty mcp` reads what you approved for each
-  plugin, in `addon-records/` in Tisty's cache on this computer, and the guide
-  files of the ones you allowed to offer a guide, in `addons/<id>/`. It serves
+  plugin, in `addon-records/` in Tisty's private settings folder on this
+  computer, and the guide files of the ones you allowed to offer a guide, in
+  `addons/<id>/` beside it. It serves
   a guide only while its file still matches the print you approved, framed so
   the assistant knows who wrote it. For now only Tisty's own plugins offer one.
   Nothing is fetched, and whatever the assistant reads goes wherever that

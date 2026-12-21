@@ -119,6 +119,7 @@ CI_CORE_FILES = {
 
 CI_CORE_ACTION_PREFIXES = (
     ".github/actions/dev-drive/",
+    ".github/actions/gradle/",
     ".github/actions/prepare/",
     ".github/actions/sidecar/",
     ".github/actions/toolchain/",
@@ -369,11 +370,11 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         "app/scripts/plugin-deps.test.mjs",
         "app/scripts/plugins-rebuilt.mjs",
         "app/scripts/plugins-rebuilt.test.mjs",
-    ) or path.startswith("plugins/"):
+    ) or path.startswith("core-plugins/"):
         _mark(scope, "window")
         # The Rust tests read what a plugin ships (manifest, guides, built package, review); its code and build stay the window's.
         shipped = path.split("/")
-        if shipped[0] == "plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
+        if shipped[0] == "core-plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
             _mark(scope, "rust", "rust_os")
         return True
 
@@ -424,6 +425,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             "scripts/installer-smoke.ps1",
             "scripts/installer-size.mjs",
             "scripts/installer-size.test.mjs",
+            "scripts/installer-officials.mjs",
+            "scripts/installer-officials.test.mjs",
             "scripts/sidecar.sh",
         ):
             _mark(scope, "installer", "rust_os")

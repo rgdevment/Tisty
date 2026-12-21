@@ -8,6 +8,7 @@ fn small() -> Sowing {
         closed: 10,
         docs: 12,
         big_doc_bytes: 8 * 1024,
+        links: 0,
         seed: 1,
     }
 }

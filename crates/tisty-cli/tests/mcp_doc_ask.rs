@@ -99,10 +99,22 @@ fn refused(result: &Value) -> bool {
 }
 
 fn untold(answer: &Value) {
-    let said = answer.to_string();
+    let said = person::without_ids(&answer.to_string());
     for word in ["Rina", "Diario", "Noviembre", "diary", "ask", "permission"] {
         assert!(!said.contains(word), "{word} reached the agent: {said}");
     }
+}
+
+#[test]
+fn a_word_inside_a_documents_id_is_not_a_word_told() {
+    untold(&json!({ "text": "no document here is called \"f0ypyask-0002\"" }));
+    untold(&json!({ "file": "xdiaryxx-0013.md" }));
+}
+
+#[test]
+#[should_panic(expected = "ask reached the agent")]
+fn a_word_told_beside_an_id_is_still_told() {
+    untold(&json!({ "text": "f0ypyask-0002 waits on an ask" }));
 }
 
 fn as_missing(served: &Served, file: &str) {
@@ -364,4 +376,110 @@ fn an_agent_let_out_files_no_ask() {
     served.person().shuts_the_agent_out();
     served.reads(&page);
     assert_eq!(served.asks_written(), 0);
+}
+
+#[test]
+fn documents_without_notes_nor_past_for_agents_give_neither_and_are_read_as_they_say_now() {
+    let served = Served::new();
+    let doc = served.person().writes_doc("# Paseos\n\nPaseo con Rina.\n");
+    let patched = served.call(
+        "doc_edit",
+        json!({ "doc": doc, "mode": "patch", "old": "Paseo con Rina.", "content": "Paseo solo." }),
+    );
+    assert!(!refused(&patched), "{patched}");
+    let summarizes = || {
+        served.call(
+            "doc_annotate",
+            json!({ "action": "summarize", "docs": [&doc], "summary": "Los paseos del año" }),
+        )
+    };
+    let past = || served.call("workspace_read", json!({ "doc": doc, "view": "versions" }));
+    let back = || served.call("doc_edit", json!({ "mode": "restore", "doc": doc }));
+    let the_card = || {
+        served
+            .call("workspace_read", json!({ "doc": doc, "view": "card" }))
+            .to_string()
+    };
+    assert!(!refused(&summarizes()));
+    assert!(!refused(&past()));
+    assert!(the_card().contains("Los paseos del año"));
+
+    served
+        .person()
+        .sets_the_policy(policy::DOC, json!({ "notes": false }));
+
+    for kept in [summarizes(), past(), back()] {
+        assert!(refused(&kept), "{kept}");
+        assert!(kept.to_string().contains("The person"), "{kept}");
+        assert!(!kept.to_string().contains("Rina"), "{kept}");
+    }
+    let read = served.reads(&doc);
+    assert!(read.to_string().contains("Paseo solo."), "{read}");
+    assert!(!the_card().contains("Los paseos del año"));
+    assert!(served.body(&doc).contains("Paseo solo."));
+
+    served
+        .person()
+        .sets_the_policy(policy::DOC, json!({ "notes": true }));
+    assert!(the_card().contains("Los paseos del año"));
+    assert!(!refused(&past()));
+    let restored = back();
+    assert!(!refused(&restored), "{restored}");
+}
+
+// Every way out of the assistant's door, with the same document closed and open as its control.
+#[test]
+fn a_closed_document_leaves_by_no_tool_and_an_open_one_by_each() {
+    for (class, body) in [
+        (policy::DOC, "# Paseos\n\nPaseo con Rina por el cerro.\n"),
+        (
+            policy::IDEAS,
+            "---\nbrainstorm: on\n---\n\n# Lluvia\n\n> [!IDEA] 2026-06-14 08:12 · pink\n> Paseo con Rina por el cerro\n",
+        ),
+    ] {
+        for agents in ["open", "ask", "closed"] {
+            let served = Served::new();
+            let file = served.person().writes_doc(body);
+            served
+                .person()
+                .sets_the_policy(class, json!({ "agents": agents }));
+            let out = served.home.path().join("fuera");
+            std::fs::create_dir(&out).unwrap();
+            let ways = [
+                ("workspace_read", json!({ "doc": file })),
+                ("workspace_read", json!({ "doc": file, "view": "card" })),
+                (
+                    "workspace_read",
+                    json!({ "doc": file, "view": "links", "links": "all" }),
+                ),
+                ("workspace_search", json!({ "query": "cerro" })),
+                (
+                    "workspace_search",
+                    json!({ "mode": "in_doc", "doc": file, "query": "cerro" }),
+                ),
+                (
+                    "workspace_search",
+                    json!({ "mode": "folder", "scope": "either" }),
+                ),
+                ("workspace_resume", json!({})),
+                (
+                    "file_transfer",
+                    json!({ "action": "export_doc", "doc": file, "path": out.to_string_lossy() }),
+                ),
+            ];
+            for (name, args) in ways {
+                let said = served.call(name, args.clone()).to_string();
+                let left = ["Rina", "Paseos", "Lluvia"]
+                    .iter()
+                    .any(|word| said.contains(word));
+                assert_eq!(
+                    left,
+                    agents == "open",
+                    "{class} {agents} {name} {args}: {said}"
+                );
+            }
+            let exported = std::fs::read_dir(&out).unwrap().count();
+            assert_eq!(exported > 0, agents == "open", "{class} {agents}");
+        }
+    }
 }

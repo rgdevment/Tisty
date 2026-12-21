@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import type { OpenAsked } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PluginWrote, { LINGERS } from "../plugins/PluginWrote";
 import { dismissed, told, useWrote } from "../plugins/wrote";
@@ -77,13 +78,18 @@ describe("PluginWrote", () => {
 
   it("tells the person a plugin changed a task and opens the last one", () => {
     const open = vi.fn();
-    render(<PluginWrote onOpen={open} />);
+    const find = vi.fn((asked: OpenAsked) => ({
+      read: ["tasks.get", asked.task ?? ""] as const,
+      open,
+    }));
+    render(<PluginWrote onOpen={find} />);
     act(() => told("kanban-board", "T1"));
 
     expect(screen.getByRole("status").textContent).toContain("kanban-board");
     fireEvent.click(screen.getByRole("button", { name: "See" }));
 
-    expect(open).toHaveBeenCalledWith({ task: "T1" });
+    expect(find).toHaveBeenCalledWith({ task: "T1" });
+    expect(open).toHaveBeenCalledOnce();
     expect(now()).toEqual([]);
   });
 

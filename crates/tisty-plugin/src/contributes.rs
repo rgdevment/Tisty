@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::manifest::{Permission, hidden_or_reordering};
+use crate::settings::{self, SaidSetting, Setting};
 
 // The page that answers a plugin's commands and bar items: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
@@ -56,6 +57,12 @@ pub struct Block {
     pub language: String,
     pub title: String,
     pub entry: String,
+    // A page of its own where the person works on the block at length, writing back to its fence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<String>,
+    // A page that is never shown: asked for the block as an SVG where no page runs, on paper and in Word.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +75,8 @@ pub struct Contributes {
     pub bars: Vec<BarItem>,
     #[serde(default)]
     pub blocks: Vec<Block>,
+    #[serde(default)]
+    pub settings: Vec<Setting>,
 }
 
 impl Contributes {
@@ -76,6 +85,7 @@ impl Contributes {
             && self.views.is_empty()
             && self.bars.is_empty()
             && self.blocks.is_empty()
+            && self.settings.is_empty()
     }
 
     pub fn entries(&self) -> BTreeSet<&str> {
@@ -83,6 +93,8 @@ impl Contributes {
         main.into_iter()
             .chain(self.views.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
+            .chain(self.blocks.iter().filter_map(|one| one.window.as_deref()))
+            .chain(self.blocks.iter().filter_map(|one| one.picture.as_deref()))
             .collect()
     }
 }
@@ -98,6 +110,8 @@ pub(crate) struct SaidContributes {
     bars: Vec<SaidBar>,
     #[serde(default)]
     blocks: Vec<SaidBlock>,
+    #[serde(default)]
+    settings: Vec<SaidSetting>,
 }
 
 #[derive(Deserialize)]
@@ -132,6 +146,10 @@ struct SaidBlock {
     language: String,
     title: String,
     entry: String,
+    #[serde(default)]
+    window: Option<String>,
+    #[serde(default)]
+    picture: Option<String>,
 }
 
 pub(crate) fn read(
@@ -149,6 +167,8 @@ pub(crate) fn read(
     asked("ui.views", "views", !said.views.is_empty())?;
     asked("ui.bars", "bars", !said.bars.is_empty())?;
     asked("ui.blocks", "blocks", !said.blocks.is_empty())?;
+    asked(settings::PERMISSION, "settings", !said.settings.is_empty())?;
+    let settings = settings::read(said.settings)?;
 
     let commands = keyed(said.commands, "commands", MOST_COMMANDS, |one| {
         let title = title(one.title, "commands", &one.id)?;
@@ -198,6 +218,14 @@ pub(crate) fn read(
             ));
         }
         let title = title(one.title, "blocks", &one.language)?;
+        let window = one
+            .window
+            .map(|page| entry(page, "blocks", &one.language))
+            .transpose()?;
+        let picture = one
+            .picture
+            .map(|page| entry(page, "blocks", &one.language))
+            .transpose()?;
         let entry = entry(one.entry, "blocks", &one.language)?;
         Ok((
             one.language.clone(),
@@ -205,6 +233,8 @@ pub(crate) fn read(
                 language: one.language,
                 title,
                 entry,
+                window,
+                picture,
             },
         ))
     })?;
@@ -213,10 +243,11 @@ pub(crate) fn read(
         views,
         bars,
         blocks,
+        settings,
     })
 }
 
-fn keyed<S, T>(
+pub(crate) fn keyed<S, T>(
     said: Vec<S>,
     kind: &'static str,
     most: usize,
@@ -229,7 +260,7 @@ fn keyed<S, T>(
     let mut read = Vec::with_capacity(said.len());
     for each in said {
         let (key, value) = one(each)?;
-        if kind != "blocks" && !key_well_formed(&key) {
+        if !matches!(kind, "blocks" | "documents") && !key_well_formed(&key) {
             return Err(bad(
                 kind,
                 &key,
@@ -244,7 +275,7 @@ fn keyed<S, T>(
     Ok(read)
 }
 
-fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
+pub(crate) fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
     Refusal::BadContribution {
         kind,
         key: key.to_owned(),
@@ -252,14 +283,18 @@ fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
     }
 }
 
-fn title(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
-    let fine = !said.trim().is_empty()
+/// Whether a title a plugin gives may be shown in Tisty's window: short, on one line, and hiding or reordering nothing.
+pub(crate) fn title_fits(said: &str) -> bool {
+    !said.trim().is_empty()
         && said.trim() == said
         && said.chars().count() <= LONGEST_TITLE
         && !said
             .chars()
-            .any(|c| c.is_control() || hidden_or_reordering(c));
-    if fine {
+            .any(|c| c.is_control() || hidden_or_reordering(c))
+}
+
+pub(crate) fn title(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
+    if title_fits(&said) {
         Ok(said)
     } else {
         Err(bad(
@@ -291,7 +326,7 @@ fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal>
     }
 }
 
-fn key_well_formed(key: &str) -> bool {
+pub(crate) fn key_well_formed(key: &str) -> bool {
     (1..=LONGEST_KEY).contains(&key.len())
         && key.starts_with(|c: char| c.is_ascii_lowercase())
         && !key.ends_with('-')

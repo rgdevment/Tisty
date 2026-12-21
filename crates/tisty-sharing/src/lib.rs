@@ -7,6 +7,7 @@ mod maker;
 mod packing;
 mod receiving;
 mod remembering;
+mod words;
 
 pub use finishing::{Carrying, Finished, Sealed, Unfinished, Word};
 pub use gathering::{
@@ -22,6 +23,7 @@ pub use receiving::{
 };
 pub use remembering::{forgotten, remembered, sent};
 pub use tisty_core::event::Remembered;
+pub use words::{StaysHere, Words, words_alone};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Unshared {
@@ -39,6 +41,8 @@ pub enum Unshared {
     Brainstorm,
     #[error("the diary is the person's own, and stays here")]
     Diary,
+    #[error("the person keeps documents like this one here")]
+    KeptHere,
     #[error("it could not be read: {0}")]
     Unread(String),
     #[error("what is remembered of it could not be written: {0}")]

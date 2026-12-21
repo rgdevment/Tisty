@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { inSheet, keyed, pressed, SLOW, savedMarkdown, seen, typed, written } from "../session.mjs";
+import { inSheet, keyed, newPage, pressed, SLOW, savedMarkdown, seen, typed, written } from "../session.mjs";
 
 export const eol = (text) => text.replaceAll("\r\n", "\n");
 
-export const newDocument = async (run) => {
-  await run.browser.keys(["Control", "n"]);
-  await (await run.browser.$("iframe")).waitForDisplayed();
-  await run.browser.pause(2000);
-};
+export const newDocument = (run) => newPage(run.browser, run.home);
 
 export const toggled = async (run) => {
   await run.browser.keys(["Control", "e"]);

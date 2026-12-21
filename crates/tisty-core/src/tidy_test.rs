@@ -187,6 +187,7 @@ fn a_body_that_arrived_saying_another_order_is_settled_in_one_batch() {
                 ideas_flagged: Vec::new(),
                 brainstorm: false,
                 diary: false,
+                kinds: None,
                 compacted: None,
                 folder_was: None,
                 lifted_from: None,

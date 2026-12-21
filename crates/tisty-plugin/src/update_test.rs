@@ -23,7 +23,7 @@ fn contents_with(
     extra: &str,
 ) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","permissions":[{permissions}]{extra}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}{extra}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
@@ -82,7 +82,7 @@ fn admitted_with(
 }
 
 fn perm(id: &str, required: bool) -> String {
-    format!(r#"{{"id":"{id}","required":{required}}}"#)
+    format!(r#"{{"id":"{id}","why":"It needs it.","required":{required}}}"#)
 }
 
 use crate::install::choose;
@@ -183,7 +183,7 @@ fn an_optional_refused_at_install_that_turns_required_is_asked() {
 
 #[test]
 fn a_folder_widened_to_the_whole_workspace_is_asked() {
-    let narrow = r#"{"id":"docs.read","required":true,"folder":"A"}"#;
+    let narrow = r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"A"}"#;
     let wide = perm("docs.read", true);
     let was = installed(&loose("1.0.0", &[narrow]), Path::All);
 
@@ -195,7 +195,7 @@ fn a_folder_widened_to_the_whole_workspace_is_asked() {
 
 #[test]
 fn an_optional_folder_widened_is_turned_off_not_asked() {
-    let narrow = r#"{"id":"docs.read","required":false,"folder":"A"}"#;
+    let narrow = r#"{"id":"docs.read","why":"It needs it.","required":false,"folder":"A"}"#;
     let wide = perm("docs.read", false);
     let was = installed(&loose("1.0.0", &[narrow]), Path::All);
 
@@ -207,8 +207,8 @@ fn an_optional_folder_widened_is_turned_off_not_asked() {
 
 #[test]
 fn more_network_hosts_are_asked() {
-    let few = r#"{"id":"network","required":true,"hosts":["a.com"]}"#;
-    let more = r#"{"id":"network","required":true,"hosts":["a.com","b.com"]}"#;
+    let few = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
+    let more = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
     let was = installed(&listed_at("1.0.0", &[few]), Path::All);
 
     let paused = paused(update(&was, &listed_at("1.1.0", &[more])));
@@ -395,8 +395,8 @@ fn a_new_required_permission_still_pauses_a_plugin_reviewed_to_change_tisty() {
 
 #[test]
 fn one_more_network_host_pauses_a_plugin_reviewed_to_change_tisty() {
-    let few = r#"{"id":"network","required":true,"hosts":["a.com"]}"#;
-    let more = r#"{"id":"network","required":true,"hosts":["a.com","b.com"]}"#;
+    let few = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
+    let more = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
     let was = installed(&changing_tisty("1.0.0", &[few]), Path::All);
 
     let paused = paused(update(&was, &changing_tisty("1.1.0", &[more])));
@@ -466,4 +466,43 @@ fn an_update_of_a_plugin_with_nothing_approved_approves_nothing() {
     let record = ready(update(&was, &linking("1.1.0", &[SKILLS, PROMPTS])));
 
     assert!(record.linked.is_empty());
+}
+
+#[test]
+fn an_update_keeps_the_list_or_folder_the_person_chose_for_a_grant() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let mut was = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    was.granted[1].within = Some("list-7".to_owned());
+
+    let record = ready(update(&was, &loose("1.1.0", &[&a, &b])));
+
+    assert_eq!(record.granted[0].within, None);
+    assert_eq!(record.granted[1].within.as_deref(), Some("list-7"));
+}
+
+#[test]
+fn an_optional_grant_that_turned_required_keeps_its_choice_and_takes_the_new_required() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let mut was = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    was.granted[1].within = Some("list-7".to_owned());
+    let now = perm("tasks.write", true);
+
+    let record = ready(update(&was, &loose("1.1.0", &[&a, &now])));
+
+    assert_eq!(record.granted[1].within.as_deref(), Some("list-7"));
+    assert!(record.granted[1].required);
+}
+
+#[test]
+fn a_grant_whose_reach_changed_does_not_inherit_the_old_choice() {
+    let narrow = r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"A"}"#;
+    let other = r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"B"}"#;
+    let mut was = installed(&loose("1.0.0", &[narrow]), Path::All);
+    was.granted[0].within = Some("folder-a".to_owned());
+
+    let paused = paused(update(&was, &loose("1.1.0", &[other])));
+
+    assert_eq!(ids(&paused.asks), ["docs.read"]);
+    assert_eq!(paused.asks[0].within, None);
+    assert!(paused.record.granted.is_empty());
 }

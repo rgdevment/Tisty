@@ -3,7 +3,9 @@ use crate::{
     linking, news, pieces, quick_keys, sealing, spelling, viewing,
 };
 #[cfg(tisty_flag = "plugins")]
-use crate::{plugin_bridge, plugin_events, plugin_health, plugin_open};
+use crate::{
+    plugin_bridge, plugin_events, plugin_health, plugin_launch, plugin_open, plugin_settings,
+};
 
 // Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
 #[allow(clippy::too_many_lines)]
@@ -89,6 +91,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_call,
         #[cfg(tisty_flag = "plugins")]
+        plugin_settings::plugin_settings,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_settings::plugin_setting_set,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_look,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_install,
@@ -101,11 +107,25 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_linked_approve,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_linked_approved,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_linked_withdraw,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::plugin_linked_yes,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_places,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_forget,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugins_away,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_restore,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugins_paused,
+        #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_update_approve,
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_cancel,
         #[cfg(tisty_flag = "plugins")]
@@ -113,7 +133,25 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_worked,
         #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_turn_on,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugin_loading,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugin_loaded,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugins_opened,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_launch::plugins_resume,
+        #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
+        #[cfg(tisty_flag = "plugins")]
+        viewing::plugin_window::plugin_block,
+        #[cfg(tisty_flag = "plugins")]
+        answers::directory::directory_open,
+        #[cfg(tisty_flag = "plugins")]
+        answers::directory::directory_refresh,
+        #[cfg(tisty_flag = "plugins")]
+        answers::directory::directory_install,
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
         #[cfg(tisty_flag = "relay")]
@@ -398,6 +436,11 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::folio::folio_terms_standing,
         answers::folio::folio_terms_drawn,
         answers::folio::folio_terms_accept,
+        answers::share_ways::doc_share_ways,
+        answers::share_ways::share_way_chosen,
+        answers::share_ways::doc_share_parcel,
+        answers::share_ways::doc_shared_by_plugin,
+        answers::share_ways::doc_share_let_go,
         answers::folio::doc_share_look,
         answers::folio::doc_share_card,
         answers::folio::doc_shared,
@@ -435,6 +478,11 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::diary::diary_stick,
         answers::diary::diary_file_idea,
         answers::diary::diary_agents,
+        answers::policies::diary_policy,
+        answers::policies::diary_policy_set,
+        answers::policies::doc_ask_answer,
+        answers::document_types::document_types,
+        answers::document_types::document_type_decide,
         answers::diary::diary_newest,
         answers::diary::diary_laid,
         answers::diary::diary_day_words,

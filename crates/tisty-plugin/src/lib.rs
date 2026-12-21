@@ -1,11 +1,16 @@
 pub mod api;
+pub mod approved;
 pub mod archive;
 pub mod bridge;
 pub mod bundled;
 pub mod contributes;
+pub mod directory;
+pub mod documents;
 pub mod guide;
 pub mod health;
 pub mod install;
+pub mod libraries;
+pub mod license;
 pub mod locale;
 pub mod manifest;
 pub mod own;
@@ -13,6 +18,7 @@ pub mod package;
 pub mod permission;
 pub mod record;
 pub mod safe;
+pub mod settings;
 pub mod share;
 pub mod targets;
 pub mod theme;
@@ -58,6 +64,18 @@ pub enum Refusal {
     BadHash(String),
     #[error("the manifest cannot be read: {0}")]
     Unreadable(String),
+    #[error("the manifest does not say {0}")]
+    MissingField(String),
+    #[error("the manifest's {0} is not one Tisty takes")]
+    BadField(&'static str),
+    #[error("the license {0:?} is not one a plugin or what it bundles may be under")]
+    BadLicense(String),
+    #[error("Tisty brings no library called {0:?}")]
+    UnknownLibrary(String),
+    #[error("the package bundles {0}, which Tisty brings: it is declared in uses instead")]
+    BundlesShared(String),
+    #[error("the plugin bundles libraries and does not ask for libraries.bundled")]
+    BundlesUnasked,
     #[error("the id {0:?} is not 3 to 40 lowercase letters, digits and single dashes")]
     BadId(String),
     #[error("the name {0:?} is empty, too long or carries control characters")]

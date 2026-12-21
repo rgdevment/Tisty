@@ -46,6 +46,20 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["installer"])
 
+    def test_installer_officials_check_runs_the_installer_job(self) -> None:
+        scope, unclassified = ci_scope.classify(
+            ["scripts/installer-officials.mjs", "scripts/installer-officials.test.mjs"],
+            "pull_request",
+        )
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["installer"])
+
+    def test_the_officials_build_step_runs_installer_and_rust_os(self) -> None:
+        scope, unclassified = ci_scope.classify(["app/src-tauri/build/officials.rs"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["installer"])
+        self.assertTrue(scope["rust_os"])
+
     def test_guide_markdown_runs_markdown_and_guide_static_only(self) -> None:
         scope, unclassified = ci_scope.classify(
             ["app/src-tauri/resources/guide/en/guide.md"], "pull_request"
@@ -213,7 +227,7 @@ class ClassifyTest(unittest.TestCase):
 
     def test_the_plugins_folder_runs_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(
-            ["plugins/biome.json", "plugins/notes/src/a.ts"], "pull_request"
+            ["core-plugins/biome.json", "core-plugins/notes/src/a.ts"], "pull_request"
         )
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["window"])
@@ -221,10 +235,10 @@ class ClassifyTest(unittest.TestCase):
 
     def test_what_a_plugin_ships_runs_rust_too(self) -> None:
         for path in (
-            "plugins/cerebro/manifest.json",
-            "plugins/cerebro/guide.md",
-            "plugins/cerebro/package/view.js",
-            "plugins/cerebro/review.json",
+            "core-plugins/cerebro/manifest.json",
+            "core-plugins/cerebro/guide.md",
+            "core-plugins/cerebro/package/view.js",
+            "core-plugins/cerebro/review.json",
         ):
             scope, unclassified = ci_scope.classify([path], "pull_request")
             self.assertEqual(unclassified, [], path)
@@ -235,11 +249,11 @@ class ClassifyTest(unittest.TestCase):
     def test_a_plugin_s_code_and_build_run_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(
             [
-                "plugins/cerebro/src/main.ts",
-                "plugins/cerebro/build.mjs",
-                "plugins/cerebro/package.json",
-                "plugins/cerebro/package-lock.json",
-                "plugins/cerebro/tsconfig.json",
+                "core-plugins/cerebro/src/index.ts",
+                "core-plugins/cerebro/build.mjs",
+                "core-plugins/cerebro/package.json",
+                "core-plugins/cerebro/package-lock.json",
+                "core-plugins/cerebro/tsconfig.json",
                 "app/scripts/plugin-deps.mjs",
                 "app/scripts/plugin-deps.test.mjs",
             ],
@@ -250,7 +264,7 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["rust"])
 
     def test_a_file_loose_in_plugins_runs_the_window_without_rust(self) -> None:
-        scope, unclassified = ci_scope.classify(["plugins/biome.json"], "pull_request")
+        scope, unclassified = ci_scope.classify(["core-plugins/biome.json"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["window"])
         self.assertFalse(scope["rust"])
@@ -368,6 +382,11 @@ class ClassifyTest(unittest.TestCase):
 
     def test_ci_workflow_escalates_all(self) -> None:
         scope, unclassified = ci_scope.classify([".github/workflows/ci.yml"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertEqual(scope, ci_scope.full_scope())
+
+    def test_gradle_action_escalates_all_as_the_other_build_actions_do(self) -> None:
+        scope, unclassified = ci_scope.classify([".github/actions/gradle/action.yml"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertEqual(scope, ci_scope.full_scope())
 

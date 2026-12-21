@@ -17,8 +17,12 @@ import {
   writtenAcrossOf,
 } from "tisty-editor/read";
 import { attached, docDrawn, type Paper } from "../core";
+import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
+import { languageOf } from "../plugins/blocks";
+import { blockPictures, pictureKey } from "../plugins/pictures";
 import { named, pictured } from "../previews";
+import { lit } from "./lit";
 import { placeSaid } from "./pagePlaces";
 import type { Stamp } from "./printing";
 import { coverOn, creditOn } from "./stamped";
@@ -80,26 +84,6 @@ const unlinked = (page: Document) => {
     link.replaceWith(...link.childNodes);
   for (const one of page.querySelectorAll("[data-at]")) one.removeAttribute("data-at");
   page.querySelector("article.page")?.removeAttribute("inert");
-};
-
-// A page read elsewhere is read on white, whichever theme the window wears here.
-const lit = (): string => {
-  const found: string[] = [];
-  for (const sheet of Array.from(document.styleSheets)) {
-    let rules: CSSRuleList;
-    try {
-      rules = sheet.cssRules;
-    } catch {
-      continue;
-    }
-    for (const rule of Array.from(rules)) {
-      if (!(rule instanceof CSSStyleRule) || rule.selectorText !== ":root") continue;
-      for (const name of Array.from(rule.style))
-        if (name.startsWith("--tisty-"))
-          found.push(`${name}:${rule.style.getPropertyValue(name).trim()}`);
-    }
-  }
-  return found.filter((one) => !/[<>{}]/.test(one)).join(";");
 };
 
 export type PaperSheet = {
@@ -199,6 +183,36 @@ const widgetsOnPaper = (page: Document): OnPaper[] =>
     return [{ figure, drawn, frame }];
   });
 
+// A plugin draws its block for paper as an image; one it does not draw in time prints its code.
+const blocksOnPaper = async (page: Document, across: number, highest: number) => {
+  const blocks = Array.from(
+    page.querySelectorAll("figure.code > pre > code[class*='language-']"),
+  ).map((code) => ({
+    figure: code.closest("figure"),
+    language: languageOf(code) ?? "",
+    source: code.textContent ?? "",
+  }));
+  const pictures = await blockPictures(blocks, across);
+  for (const { figure, language, source } of blocks) {
+    const picture = pictures.get(pictureKey({ language, source }));
+    if (!figure || !picture) continue;
+    const drawn = page.createElement("figure");
+    drawn.className = figure.className.replace(/\bcode\b/, "plugin-block");
+    const image = page.createElement("img");
+    image.setAttribute(
+      "src",
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(picture.svg)}`,
+    );
+    image.setAttribute("alt", picture.title);
+    image.setAttribute(
+      "style",
+      `display:block;width:auto;height:auto;max-width:100%;max-height:${highest}px;margin:0 auto`,
+    );
+    drawn.append(image);
+    figure.replaceWith(drawn);
+  }
+};
+
 // The page laid out here at the paper's width, so each widget is measured in the very box it prints in.
 const laidHere = (html: string, across: number): Promise<HTMLIFrameElement | null> =>
   new Promise((done) => {
@@ -275,6 +289,12 @@ export const webPage = async (
     "afterbegin",
     `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${escaped(title)}</title>`,
   );
+  // The widget's name and its margins share the sheet with its frame, and a plugin's drawing has the same room.
+  const landscape = sheet?.landscape ?? false;
+  const leaf = sheet && sheetFor(sheet.leaf, landscape, "");
+  const across = sheet ? writtenAcrossOf(sheet.leaf, landscape) : 0;
+  const highest = leaf ? leaf.tall - 2 * leaf.y - NAMED_ROOM : 0;
+  if (PLUGINS && sheet) await blocksOnPaper(page, across, highest);
   saidKinds(page, (kind) => t(`said${kind}` as Parameters<typeof t>[0]));
   await iconed(page);
   await coloredAll(page);
@@ -285,12 +305,6 @@ export const webPage = async (
   datedOn(page, dateline);
   if (sheet) papered(page, sheet);
   await carried(page);
-  if (sheet) {
-    const landscape = sheet.landscape ?? false;
-    const leaf = sheetFor(sheet.leaf, landscape, "");
-    // The widget's name and its margins share the sheet with its frame.
-    const highest = leaf.tall - 2 * leaf.y - NAMED_ROOM;
-    await sizedOnPaper(page, widgets, writtenAcrossOf(sheet.leaf, landscape), highest);
-  }
+  if (sheet) await sizedOnPaper(page, widgets, across, highest);
   return `<!doctype html>${page.documentElement.outerHTML}`;
 };

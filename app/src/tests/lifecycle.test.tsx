@@ -186,12 +186,14 @@ function papersOut(): Papers {
   };
 }
 
+let carrying: Record<string, unknown> = { asked: true };
+
 function backend(cmd: string, args: Record<string, unknown>): Promise<unknown> {
   switch (cmd) {
     case "settle_in":
       return Promise.resolve({ ran: false, brought: false, agrees: true });
     case "sync_state":
-      return Promise.resolve({ asked: true });
+      return Promise.resolve(carrying);
     case "snapshot":
       return Promise.resolve({
         tasks: [],
@@ -1681,5 +1683,25 @@ describe("the question the window asks to be sure", () => {
     const second = await screen.findByRole("dialog", { name: t("sureTitle") });
     await userEvent.click(within(second).getByRole("button", { name: "Keep" }));
     expect(await no).toBe(false);
+  });
+});
+
+describe("the welcome", () => {
+  afterEach(() => {
+    carrying = { asked: true };
+  });
+
+  it("is not shown to a computer that answered it, even when no way of syncing is left", async () => {
+    carrying = { asked: false, greets: false };
+    await boot();
+
+    expect(screen.queryAllByTestId(/^welcome-tongue-/)).toHaveLength(0);
+  });
+
+  it("is shown to a computer that never answered it", async () => {
+    carrying = { asked: false, greets: true };
+    render(<App />);
+
+    expect(await screen.findAllByTestId(/^welcome-tongue-/)).not.toHaveLength(0);
   });
 });

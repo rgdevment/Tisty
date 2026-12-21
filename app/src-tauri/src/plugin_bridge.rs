@@ -12,14 +12,35 @@ use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches, unlocks};
+use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, holds_linked, reaches, unlocks};
 use tisty_plugin::record::{Installed, Standing};
 use ulid::Ulid;
 
 use crate::{Session, held};
 
+#[path = "plugin_bridge_asked.rs"]
+mod asked;
+#[path = "plugin_bridge_files.rs"]
+mod files;
+#[path = "plugin_bridge_led.rs"]
+mod led;
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
+// What a plugin sends off this computer, kept here so only the bridge can call it.
+#[path = "plugin_bridge_net.rs"]
+mod net;
+#[path = "plugin_bridge_proposed.rs"]
+pub mod proposed;
+#[path = "plugin_bridge_words.rs"]
+mod words;
+
+use words::Words;
+
+pub use asked::Approval;
+
+pub fn linked_approved(record: &Installed) -> Vec<Approval> {
+    linked::with_bases_here(|bases| asked::approved(record, bases))
+}
 
 // In one answer; what is left out is said with `next`, never dropped in silence.
 pub const MOST_ITEMS: usize = 500;
@@ -69,11 +90,64 @@ impl Approved {
         }
     }
 
+    // Whether a call let in with `record` still may go on: its plugin open, and what `method` needs granted as it was.
+    pub fn stands(&self, record: &Installed, method: Method) -> bool {
+        let of = |one: &Installed| {
+            let its = one.granted.iter().filter(|it| it.id == method.permission());
+            its.cloned().collect::<Vec<_>>()
+        };
+        // A file approved meanwhile ends nothing; one taken back does.
+        let files = |now: &Installed| {
+            !method.permission().starts_with("linked.")
+                || record.linked.iter().all(|one| now.linked.contains(one))
+        };
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&record.id)
+            .is_some_and(|now| now.print == record.print && of(now) == of(record) && files(now))
+    }
+
+    // What changed in Settings while the packages were being read stands over what was read before. Read with the lock
+    // held, so whoever writes a record after this one is read renews it after this too.
+    pub fn catch_up(&self, read: impl Fn(&Installed) -> Option<Installed>) {
+        self.open
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|_, kept| match read(kept) {
+                Some(now) if now.print == kept.print && now.standing(SERVED) == Standing::Ready => {
+                    *kept = now;
+                    true
+                }
+                _ => false,
+            });
+    }
+
+    // Every plugin but Tisty's own leaves at once; their ids tell the frames and the window what to let go of.
+    pub fn close_community(&self) -> Vec<String> {
+        let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
+        let mut closed: Vec<String> = open
+            .extract_if(|_, record| !record.is_official())
+            .map(|(id, _)| id)
+            .collect();
+        closed.sort();
+        closed
+    }
+
     pub fn close(&self, id: &str) {
         self.open
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(id);
+    }
+
+    pub fn records(&self) -> Vec<Installed> {
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect()
     }
 
     pub fn record(&self, id: &str) -> Option<Installed> {
@@ -95,6 +169,8 @@ pub enum Refused {
     Unapproved,
     Missing,
     TooBig,
+    Unfit,
+    Changed,
     Full,
     Failed,
     Closed,
@@ -111,6 +187,8 @@ impl Refused {
             Self::Unapproved => "unapproved",
             Self::Missing => "missing",
             Self::TooBig => "too-big",
+            Self::Unfit => "unfit",
+            Self::Changed => "changed",
             Self::Full => "full",
             Self::Failed => "failed",
             Self::Closed => "closed",
@@ -317,14 +395,14 @@ fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
-fn kind_of(state: &State, kept: &Kept) -> Kind {
+pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
     let diary = in_diary(state, kept);
     let class = match (diary, kept.brainstorm) {
         (true, _) => policy::DIARY,
         (false, true) => policy::IDEAS,
         (false, false) => policy::DOC,
     };
-    let seen = match policy::of(state, class).plugins {
+    let seen = match policy::marked::held_unread(state, kept, class).plugins {
         Plugins::Visible => Seen::Visible,
         Plugins::Own => Seen::Own,
         Plugins::Hidden => Seen::Hidden,
@@ -332,15 +410,52 @@ fn kind_of(state: &State, kept: &Kept) -> Kind {
     Kind { diary, seen }
 }
 
+// Its own types are the only ones a plugin reaches when they are kept to whoever declares them.
+pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
+    match kind_of(state, kept) {
+        Kind {
+            diary: false,
+            seen: Seen::Own,
+        } if policy::marked::kept_to(state, kept, plugin) => Kind {
+            diary: false,
+            seen: Seen::Visible,
+        },
+        kind => kind,
+    }
+}
+
+// What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
+// read counts as one), and what the person's policy keeps from plugins, a type kept to whoever declares it included. Writing a block in it and sharing it through one
+// are both handing it over.
+pub(crate) fn kept_from_plugins(
+    root: &std::path::Path,
+    state: &State,
+    plugin: &str,
+    kept: &Kept,
+) -> bool {
+    let kind = kind_for(state, plugin, kept);
+    kind.diary
+        || kind.seen != Seen::Visible
+        || tisty_core::api::syncing::agents::owns(root, state, kept)
+}
+
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.read")
+}
+
+fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
+    doc_within(state, record, kept, "docs.write")
+}
+
+fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) -> bool {
     let folders = folders_up(state, kept.folder);
     reaches(
         record,
-        "docs.read",
+        permission,
         Target::Doc {
             folders: &folders,
             held_back: state.shut(kept.id) || state.held_away(kept),
-            kind: kind_of(state, kept),
+            kind: kind_for(state, &record.id, kept),
         },
     )
 }
@@ -442,9 +557,14 @@ pub enum Planned {
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
+    Settings(Box<Installed>, Vec<String>),
     Distros,
+    Fetch(net::Asked),
     LinkedList(Vec<String>),
     LinkedRead(Vec<String>, String),
+    LinkedStatus(String, Vec<String>, Option<String>),
+    LinkedAsk(Box<Installed>, Option<Vec<String>>),
+    LinkedPropose(proposed::Asked),
 }
 
 #[cfg(test)]
@@ -460,7 +580,11 @@ pub fn plan(
 
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
 fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
-    match holds(record, method.permission()) {
+    let let_in = match method {
+        Method::LinkedAsk => holds_linked(record),
+        _ => holds(record, method.permission()),
+    };
+    match let_in {
         true => Ok(()),
         false => Err(Refused::Denied),
     }
@@ -563,9 +687,13 @@ fn planned(
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
+            let sight = sight(state, record);
+            // As the person's own view does, it starts beside what was touched last, among what the plugin sees.
+            let unseen: HashSet<String> = sight.known.difference(&sight.shown).cloned().collect();
+            let touched = brainsty::touched_last(state, &unseen);
             Ok(Planned::Network(Drawn {
-                sight: sight(state, record),
-                near: near.into_iter().collect(),
+                sight,
+                near: near.into_iter().chain(touched).collect(),
                 dates: brainsty::dates(state),
             }))
         }
@@ -582,11 +710,35 @@ fn planned(
             let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
             Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
         }
+        Method::LinkedStatus => {
+            let path = text_arg(args, "path")?.map(str::to_owned);
+            Ok(Planned::LinkedStatus(
+                record.id.clone(),
+                record.linked.clone(),
+                path,
+            ))
+        }
+        Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
+        Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
+        Method::LinkedAsk => Ok(Planned::LinkedAsk(
+            Box::new(record.clone()),
+            asked::patterns(args)?,
+        )),
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
             let asked = crate::plugin_own::asked(method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
+        Method::SettingsGet => {
+            crate::plugin_settings::asked(record)?;
+            Ok(Planned::Settings(
+                Box::new(record.clone()),
+                crate::plugin_settings::folders_of(state),
+            ))
+        }
         Method::WslList => Ok(Planned::Distros),
+        Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
+        // Told from the session's settings and places, which a plan on the state does not hold.
+        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -595,18 +747,19 @@ fn planned(
 
 #[cfg(test)]
 pub fn finish(planned: Planned, paths: &Paths) -> Result<Value, Refused> {
-    finished(planned, &paths.docs(), Some(paths), &|| false)
+    finished(planned, &paths.docs(), Some(paths), None, &|| false)
 }
 
 pub fn finish_until(
     planned: Planned,
     paths: &Paths,
+    words: Option<&Words<'_>>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
     if stopped() {
         return Err(Refused::Cancelled);
     }
-    let value = finished(planned, &paths.docs(), Some(paths), stopped)?;
+    let value = finished(planned, &paths.docs(), Some(paths), words, stopped)?;
     if stopped() {
         return Err(Refused::Cancelled);
     }
@@ -632,6 +785,7 @@ fn finished(
     planned: Planned,
     docs: &Path,
     brain: Option<&Paths>,
+    words: Option<&Words<'_>>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
     match planned {
@@ -657,13 +811,53 @@ fn finished(
             let paths = brain.ok_or(Refused::Failed)?;
             crate::plugin_own::answered(&paths.private(), &id, asked)
         }
+        Planned::Settings(record, folders) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
+                .ok_or(Refused::Failed)?;
+            json(&crate::plugin_settings::held_for(
+                &paths.private(),
+                &record.id,
+                &manifest.contributes.settings,
+                &folders,
+            ))
+        }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
+        Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),
         Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
             linked::listed(&approved, bases, stopped)
         })),
         Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
             linked::read(&approved, &path, bases)
         })?),
+        // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
+        Planned::LinkedAsk(record, patterns) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
+                .ok_or(Refused::Failed)?;
+            json(&linked::with_bases_here(|bases| {
+                asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)
+            })?)
+        }
+        // The window alone gets this too: the plugin learns how it ended, never what the file held.
+        Planned::LinkedPropose(asked) => {
+            json(&proposed::look(words.ok_or(Refused::Failed)?, asked)?)
+        }
+        Planned::LinkedStatus(id, approved, path) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let folder = led::folder(&paths.private(), &id);
+            let here = tisty_core::machine::here().unwrap_or_default();
+            let book = led::Book::open(&folder, &here);
+            let want = |doc: &str, at: &Path| words?.wanted(doc, at).ok();
+            let asked = led::Asked {
+                approved: &approved,
+                said: path.as_deref(),
+                want: &want,
+            };
+            json(&linked::with_bases_here(|bases| {
+                led::status(&folder, &book, &asked, bases, stopped)
+            })?)
+        }
     }
 }
 
@@ -675,7 +869,13 @@ pub fn answer(
     method: Method,
     args: &Value,
 ) -> Result<Value, Refused> {
-    finished(plan(state, record, method, args)?, docs, None, &|| false)
+    finished(
+        plan(state, record, method, args)?,
+        docs,
+        None,
+        None,
+        &|| false,
+    )
 }
 
 #[cfg(test)]
@@ -689,14 +889,30 @@ pub fn answer_in(
     finish(plan(state, record, method, args)?, paths)
 }
 
-pub fn call_now(
-    session: &Mutex<Session>,
-    record: &Installed,
-    ticket: &Ticket,
-    method: Method,
-    args: &Value,
-) -> Result<Value, Refused> {
-    call_until(session, record, method, args, &|| ticket.stopped())
+// How this computer syncs and when it last did: never where, with whom or under which account.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncStatus {
+    mode: &'static str,
+    last: Option<String>,
+}
+
+pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, Refused> {
+    if !holds(record, Method::SyncStatus.permission()) {
+        return Err(Refused::Denied);
+    }
+    // Asked without a way to reach the cloud, so no carrier is built and no key is read with the session held.
+    let chosen = tisty_carrier::chosen_with(session.config.sync.as_ref(), None).chosen;
+    let mode = match chosen {
+        tisty_carrier::Chosen::Folder => "folder",
+        tisty_carrier::Chosen::Cloud => "cloud",
+        tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => "off",
+    };
+    let last = session.config.synced_at.filter(|_| mode != "off");
+    Ok(SyncStatus {
+        mode,
+        last: last.map(|at| at.to_string()),
+    })
 }
 
 // Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
@@ -721,6 +937,13 @@ pub fn call_until(
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
     admitted(record, method)?;
+    if method == Method::SyncStatus {
+        let said = sync_status(&held(session), record)?;
+        return json(&said);
+    }
+    if files::answers(method) {
+        return files::call(session, record, method, args, stopped);
+    }
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {
         caught_up(session)?;
@@ -744,7 +967,7 @@ pub fn call_until(
     }
     let planned = plan_until(&state, record, method, args, stopped);
     drop(state);
-    finish_until(planned?, &paths, stopped)
+    finish_until(planned?, &paths, Some(&Words::of(session, record)), stopped)
 }
 
 #[tauri::command]
@@ -764,7 +987,10 @@ pub async fn plugin_call(
     // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Mutex<Session>>();
-        call_now(&session, &record, &ticket, method, &args)
+        let approved = app.state::<Approved>();
+        // Taken back while it runs, a permission ends the call it let in.
+        let stopped = || ticket.stopped() || !approved.stands(&record, method);
+        call_until(&session, &record, method, &args, &stopped)
     })
     .await
     // A call that broke is a failure, never a stop: only a cancel the window asked for says cancelled.
@@ -775,6 +1001,36 @@ pub async fn plugin_call(
 #[tauri::command]
 pub fn plugin_cancel(calls: tauri::State<'_, Calls>, id: String, call: String) {
     calls.cancel(&id, &call);
+}
+
+/// The person said yes to the proposal that ticket showed them.
+#[tauri::command]
+pub async fn plugin_linked_yes(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<()> {
+    use tauri::Manager;
+    let record = approved
+        .record(&id)
+        .ok_or_else(|| crate::Refusal::of("gone"))?;
+    let window = app.clone();
+    let moved = crate::elsewhere(move || {
+        let session = app.state::<Mutex<Session>>();
+        proposed::write(&Words::of(&session, &record), &ticket)
+    })
+    .await?
+    .map_err(|why| {
+        crate::Refusal::of(match why {
+            Refused::Changed | Refused::Missing => "changed",
+            _ => "notWritten",
+        })
+    })?;
+    if moved {
+        let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -164,21 +164,6 @@ impl Places {
         self.of_doc(state, kept).copies()
     }
 
-    /// AGENTS takes in from outside only an agent's own file, one with its `agent:` card.
-    pub fn may_lodge(
-        &self,
-        state: &State,
-        kept: &Kept,
-        into: Place,
-        agents_own: bool,
-    ) -> Result<(), Ruled> {
-        let from = self.of_doc(state, kept);
-        match into == Place::Agents && from != Place::Agents && !agents_own {
-            true => Err(Ruled("agentsHoldOnlyRules")),
-            false => Ok(()),
-        }
-    }
-
     /// A folder of AGENTS stays inside it, and only one already its own moves in; AGENTS itself moves only among the top folders.
     pub fn may_shelve(
         &self,

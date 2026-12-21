@@ -14,17 +14,18 @@ import type { Grants } from "./bridge";
 
 export const COMMAND_METHOD = "command";
 
-const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [] };
+const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
 // A ui permission the person did not grant turns its kind off, whatever the manifest says.
 export function offered(plugin: OpenPlugin): Contributes {
   const has = (permission: string) => plugin.granted.includes(permission);
-  const { commands, views, bars, blocks } = plugin.contributes ?? NOTHING;
+  const { commands, views, bars, blocks, settings = [] } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
     views: has("ui.views") ? views : [],
     bars: has("ui.bars") && has("ui.commands") ? bars : [],
     blocks: has("ui.blocks") ? blocks : [],
+    settings: has("settings.own") ? settings : [],
   };
 }
 
@@ -36,7 +37,8 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
   if (said.length === 0) return plugin;
   const word = (pick: (one: PluginLocale) => string | undefined, manifest: string) =>
     said.map(pick).find((one) => one !== undefined) ?? manifest;
-  const { commands, views, bars, blocks } = plugin.contributes ?? NOTHING;
+  const { commands, views, bars, blocks, settings = [] } = plugin.contributes ?? NOTHING;
+  const setting = (id: string) => said.map((one) => one.settings?.[id]);
   return {
     ...plugin,
     name: word((one) => one.name, plugin.name),
@@ -51,6 +53,22 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
         ...one,
         title: word((l) => l.blocks?.[one.language], one.title),
       })),
+      settings: settings.map((one) => {
+        const words = setting(one.id);
+        const first = (pick: (w: NonNullable<(typeof words)[number]>) => string | undefined) =>
+          words.map((w) => (w ? pick(w) : undefined)).find((w) => w !== undefined);
+        const titled = { ...one, title: first((w) => w.title) ?? one.title };
+        const hint = first((w) => w.hint) ?? one.hint;
+        const hinted = hint === undefined ? titled : { ...titled, hint };
+        if (hinted.type !== "choice") return hinted;
+        return {
+          ...hinted,
+          options: hinted.options.map((option) => ({
+            ...option,
+            title: first((w) => w.options?.[option.id]) ?? option.title,
+          })),
+        };
+      }),
     },
   };
 }
@@ -84,16 +102,33 @@ export const barOf = (plugins: readonly OpenPlugin[], where: BarPlace): Shown<Pl
 export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =>
   plugins.flatMap((plugin) => offered(plugin).blocks.map((item) => ({ plugin, item })));
 
-export const viewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
-  plugins.flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
-
 export const BRAIN_PLUGIN = "cerebro";
 
-export const brainViewOf = (plugins: readonly OpenPlugin[]): Shown<PluginView> | undefined =>
-  viewsOf(plugins).find((one) => one.plugin.id === BRAIN_PLUGIN);
+// Until the brain plugin does all the native brain view does, its view stays out of sight.
+export const BRAIN_VIEW_READY: boolean = true;
 
-export const drawsTheBrain = (plugins: readonly OpenPlugin[]): boolean =>
-  brainViewOf(plugins) !== undefined;
+export const viewsOf = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): Shown<PluginView>[] =>
+  plugins
+    .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
+    .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
+
+// The brain plugin's view takes Brainsty's own entry, so it gets none of its own.
+export const listedViewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
+  viewsOf(plugins).filter((one) => one.plugin.id !== BRAIN_PLUGIN);
+
+export const brainViewOf = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): Shown<PluginView> | undefined =>
+  ready ? viewsOf(plugins, ready).find((one) => one.plugin.id === BRAIN_PLUGIN) : undefined;
+
+export const drawsTheBrain = (
+  plugins: readonly OpenPlugin[],
+  ready: boolean = BRAIN_VIEW_READY,
+): boolean => brainViewOf(plugins, ready) !== undefined;
 
 export const viewOf = (
   plugins: readonly OpenPlugin[],

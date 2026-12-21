@@ -207,6 +207,9 @@ pub fn client_id(raw: &str) -> Option<&'static str> {
 }
 
 pub fn client_named(raw: &str) -> String {
+    if from_a_plugin(raw) {
+        return format!("the plugin {}", &raw[PLUGIN_VIA.len()..]);
+    }
     if let Some(id) = client_id(raw)
         && let Some((_, named, _)) = CLIENTS.iter().find(|(one, _, _)| one == &id)
     {

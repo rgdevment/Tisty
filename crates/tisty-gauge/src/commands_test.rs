@@ -11,6 +11,7 @@ fn sown_in(room: &tempfile::TempDir) -> Sown {
         closed: 10,
         docs: 12,
         big_doc_bytes: 8 * 1024,
+        links: 0,
         seed: 1,
     };
     sow(room.path(), &small, today()).unwrap()
@@ -69,6 +70,7 @@ fn completing_reports_its_measures_and_closes_the_tasks() {
             "complete t",
             "complete and snapshot t",
             "events written by a complete t",
+            "flushes of a complete t",
         ]
     );
     all_finite(&out);
@@ -86,10 +88,11 @@ fn writing_a_page_reports_the_name_it_was_given() {
     let room = tempfile::tempdir().unwrap();
     let sown = sown_in(&room);
     let mut desk = ledger(&sown.paths).unwrap();
-    let one = writing(&mut desk, &sown.small_doc, 2, "save").unwrap();
-    assert_eq!(one.name, "save");
-    assert_eq!(one.rounds, 2);
-    assert!(one.value.is_finite());
+    let out = writing(&mut desk, &sown.small_doc, 2, "save").unwrap();
+    assert_eq!(names(&out), vec!["save", "flushes to save"]);
+    assert!(out.iter().all(|one| one.rounds == 2));
+    all_finite(&out);
+    assert!(out[1].value > 0.0, "a page is on the disk when it is saved");
     let text = tisty_core::docs::read(&sown.paths.docs(), &sown.small_doc).unwrap();
     assert!(text.contains("Una línea más, la 1."));
 }
@@ -118,12 +121,29 @@ fn the_parts_of_a_commit_are_reported() {
     assert_eq!(
         names(&out),
         vec![
-            "write: fsync of one line alone t",
+            "the runner's disk: one line and its fsync t",
             "write: fingerprint of the store t",
             "write: lock, line and fsync t",
+            "flushes of a line written t",
             "write: SQLite cache t",
             "write: the kinds a plugin hears t",
         ]
     );
     all_finite(&out);
+    assert_eq!(out[3].value, 1.0, "one flush for the whole batch");
+}
+
+#[test]
+fn a_quarter_of_a_page_is_measured_and_the_page_is_put_back() {
+    let room = tempfile::tempdir().unwrap();
+    let sown = sown_in(&room);
+    let mut desk = ledger(&sown.paths).unwrap();
+    let was = tisty_core::docs::read(&sown.paths.docs(), &sown.big_doc).unwrap();
+
+    let out = writing_a_quarter(&mut desk, &sown.big_doc, 2, "quarter").unwrap();
+
+    assert_eq!(names(&out), vec!["quarter", "flushes to quarter"]);
+    all_finite(&out);
+    let now = tisty_core::docs::read(&sown.paths.docs(), &sown.big_doc).unwrap();
+    assert_eq!(now, was);
 }

@@ -64,7 +64,9 @@ pub(super) fn other_computer(
     state: &State,
     kept: &tisty_core::model::Kept,
 ) -> Result<Option<String>, Refused> {
-    let Some(computer) = agents::computer_of(state, kept.folder) else {
+    let Some(computer) = agents::computer_of(state, kept.folder)
+        .filter(|_| agents::owns(&paths.docs(), state, kept))
+    else {
         return Ok(None);
     };
     let here = tisty_core::Config::load_or_init(paths).map_err(hitch)?;

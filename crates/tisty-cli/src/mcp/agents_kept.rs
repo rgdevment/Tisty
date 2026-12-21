@@ -18,7 +18,7 @@ pub(super) fn proposed_or_left(
     if super::drafting::asks(name, args) {
         return super::drafting::drafted(paths, &state, args).map(Some);
     }
-    let mut named = documents_named(args).filter_map(|said| kept_in_agents(&state, said));
+    let mut named = documents_named(args).filter_map(|said| kept_in_agents(paths, &state, said));
     if let Some((kept, exactly)) = named.next() {
         if exactly && super::proposing::takes(name, args) {
             return super::proposing::proposed(paths, &state, name, args, &kept.file).map(Some);
@@ -33,9 +33,31 @@ pub(super) fn proposed_or_left(
     Ok(None)
 }
 
-pub(super) fn left_out(state: &State, kept: &Kept) -> Result<(), Refused> {
-    match agents::holds(state, kept) {
-        true => Err(document_kept(kept)),
+/// Only a document with the `agent:` key is kept so, and one holding a page that has it: any other in AGENTS is as
+/// common as in any folder.
+pub(super) fn left_out(paths: &Paths, state: &State, kept: &Kept) -> Result<(), Refused> {
+    let docs = paths.docs();
+    let owns = agents::owning(&docs, state);
+    let own_page = || state.pages_of(kept.id).into_iter().any(&owns);
+    if owns(kept) {
+        return Err(document_kept(kept));
+    }
+    match own_page() {
+        true => Err(refused(
+            &format!(
+                "the document {:?}",
+                kept.title.clone().unwrap_or_else(|| kept.file.clone())
+            ),
+            "One of its pages is an assistant's file: tell the person what to change, and they do it from the window.",
+        )),
+        false => Ok(()),
+    }
+}
+
+/// Nothing comes into AGENTS through the tools: no page hung under a document there, no language beside one.
+pub(super) fn nothing_brought(state: &State, up: &Kept) -> Result<(), Refused> {
+    match agents::holds(state, up) {
+        true => Err(folder_kept()),
         false => Ok(()),
     }
 }
@@ -44,7 +66,9 @@ pub(super) fn left_out(state: &State, kept: &Kept) -> Result<(), Refused> {
 pub(super) fn agent_line_kept(before: &str, after: &str) -> Result<(), Refused> {
     let address = |body: &str| agents::Card::of(body).map(|card| (card.address(), card.computer));
     let after_card = address(after);
-    match after_card.is_some() && after_card != address(before) {
+    // The key alone makes it one, though no card reads from it.
+    let claims = agents::claimed(after) && !agents::claimed(before);
+    match claims || after_card.is_some() && after_card != address(before) {
         true => Err(Refused::Tool(
             "an `agent:` line makes an assistant's own file, which only the person makes, in \
              AGENTS. Leave that line as it was. Nothing was written."
@@ -103,7 +127,7 @@ fn documents_named(args: &Value) -> impl Iterator<Item = &str> {
 }
 
 // Only the exact name may become a proposal; a loose likeness is refused all the same.
-fn kept_in_agents<'a>(state: &'a State, said: &str) -> Option<(&'a Kept, bool)> {
+fn kept_in_agents<'a>(paths: &Paths, state: &'a State, said: &str) -> Option<(&'a Kept, bool)> {
     let meant = meant_document(said);
     state
         .docs
@@ -112,7 +136,7 @@ fn kept_in_agents<'a>(state: &'a State, said: &str) -> Option<(&'a Kept, bool)> 
             let exactly = one.file == said;
             (exactly || loosely(&one.file) == meant).then_some((one, exactly))
         })
-        .find(|(one, _)| agents::holds(state, one))
+        .find(|(one, _)| agents::owns(&paths.docs(), state, one))
 }
 
 fn meant_document(said: &str) -> String {

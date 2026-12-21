@@ -1,10 +1,18 @@
+import type { Hello } from "tisty-api";
+import { platform } from "tisty-platform";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
+import {
+  onSettings,
+  SETTINGS_METHOD,
+  SETTINGS_PERMISSION,
+  SETTINGS_TIMEOUT_MS,
+} from "./settingsTold";
 
-export const PLUGIN_ORIGIN = "http://tisty-plugin.localhost";
+export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
 
 const ID = /^[a-z](?:[a-z0-9]|-(?!-))*[a-z0-9]$/;
 const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
@@ -12,6 +20,8 @@ const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 export interface PluginFrame {
   readonly frame: HTMLIFrameElement;
   readonly bridge: Bridge;
+  // Whether its page finished loading.
+  readonly loaded: boolean;
   stop(): void;
 }
 
@@ -26,7 +36,7 @@ let frames = 0;
 
 export function mountPlugin(
   into: HTMLElement,
-  plugin: { id: string; entry?: string; hears?: readonly string[] },
+  plugin: { id: string; entry?: string; hears?: readonly string[]; near?: string },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
 ): PluginFrame {
@@ -43,6 +53,7 @@ export function mountPlugin(
   let letGo = () => {};
   let unpinged = () => {};
   let deaf = () => {};
+  let unsettled = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     onStopped: (fault) => {
@@ -50,6 +61,7 @@ export function mountPlugin(
       letGo();
       unpinged();
       deaf();
+      unsettled();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -61,6 +73,12 @@ export function mountPlugin(
   if (hears.size) {
     frames += 1;
     deaf = theHall().join(`${plugin.id}#${frames}`, { plugin: plugin.id, bridge, hears });
+  }
+  if (wiring.grants.has(SETTINGS_PERMISSION)) {
+    unsettled = onSettings(plugin.id, () => {
+      if (!bridge.stopped)
+        void bridge.call(SETTINGS_METHOD, {}, SETTINGS_TIMEOUT_MS).catch(() => {});
+    });
   }
   // A plugin that does not answer a change of look keeps the one it had; it is told again at the next.
   unwatch = onLook((look) => {
@@ -76,12 +94,24 @@ export function mountPlugin(
       return mounted?.stop();
     }
     // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
-    const hello = { tisty: BRIDGE_VERSION, kind: "hello", look: lookNow(lookFrom) };
+    const hello: Hello = {
+      tisty: BRIDGE_VERSION,
+      kind: "hello",
+      look: lookNow(lookFrom),
+      ...(plugin.near === undefined ? {} : { near: plugin.near }),
+    };
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
   frame.src = address;
   into.append(frame);
-  mounted = { frame, bridge, stop: () => bridge.stop() };
+  mounted = {
+    frame,
+    bridge,
+    get loaded() {
+      return loads > 0;
+    },
+    stop: () => bridge.stop(),
+  };
   return mounted;
 }

@@ -873,3 +873,229 @@ fn a_folder_outside_every_root_or_under_a_denied_one_holds_nothing() {
 fn a_folder_holds_nothing_when_no_pattern_is_approved() {
     assert!(!holds(&[], ".claude"));
 }
+
+fn shown_with(pattern: &str, wsl: &[PathBuf], vars: &[(&str, PathBuf)]) -> Option<PathBuf> {
+    let home = root("home");
+    let env = |name: &str| {
+        vars.iter()
+            .find(|(one, _)| *one == name)
+            .map(|(_, value)| value.clone())
+    };
+    shown(
+        pattern,
+        &Bases {
+            home: Some(&home),
+            wsl,
+            env: &env,
+            case: Case::Kept,
+        },
+    )
+}
+
+#[test]
+fn a_literal_file_is_shown_at_its_place_under_home() {
+    let at = shown_with("{home}/.claude/CLAUDE.md", &[], &[]);
+
+    assert_eq!(at, Some(root("home").join(".claude").join("CLAUDE.md")));
+}
+
+#[test]
+fn a_wildcard_in_the_middle_is_shown_as_written() {
+    let at = shown_with("{home}/.claude/projects/*/memory/MEMORY.md", &[], &[]);
+
+    let expected = root("home")
+        .join(".claude")
+        .join("projects")
+        .join("*")
+        .join("memory")
+        .join("MEMORY.md");
+    assert_eq!(at, Some(expected));
+}
+
+#[test]
+fn a_wildcard_at_the_end_is_shown_as_written() {
+    let at = shown_with("{home}/.claude/skills/**", &[], &[]);
+
+    assert_eq!(
+        at,
+        Some(root("home").join(".claude").join("skills").join("**"))
+    );
+}
+
+#[test]
+fn an_environment_folder_that_is_set_is_shown_at_its_place() {
+    let claude = root("claude");
+
+    let at = shown_with(
+        "{env:CLAUDE_CONFIG_DIR}/skills/**",
+        &[],
+        &[("CLAUDE_CONFIG_DIR", claude.clone())],
+    );
+
+    assert_eq!(at, Some(claude.join("skills").join("**")));
+}
+
+#[test]
+fn an_environment_folder_that_is_not_set_is_shown_nowhere() {
+    assert_eq!(
+        shown_with("{env:CLAUDE_CONFIG_DIR}/skills/**", &[], &[]),
+        None
+    );
+}
+
+#[test]
+fn an_environment_folder_naming_the_home_folder_itself_is_shown_nowhere() {
+    let at = shown_with(
+        "{env:CLAUDE_CONFIG_DIR}/skills/**",
+        &[],
+        &[("CLAUDE_CONFIG_DIR", root("home"))],
+    );
+
+    assert_eq!(at, None);
+}
+
+#[test]
+fn a_wsl_pattern_without_a_distribution_is_shown_nowhere() {
+    assert_eq!(shown_with("{wsl}/.codex/skills/*", &[], &[]), None);
+}
+
+#[test]
+fn a_wsl_pattern_with_one_distribution_is_shown_at_its_place() {
+    let wsl = vec![root("wsl-a")];
+
+    let at = shown_with("{wsl}/.codex/skills/*", &wsl, &[]);
+
+    assert_eq!(
+        at,
+        Some(root("wsl-a").join(".codex").join("skills").join("*"))
+    );
+}
+
+#[test]
+fn a_wsl_pattern_with_several_distributions_is_shown_nowhere() {
+    let wsl = vec![root("wsl-a"), root("wsl-b")];
+
+    assert_eq!(shown_with("{wsl}/.codex/skills/*", &wsl, &[]), None);
+}
+
+#[test]
+fn a_malformed_pattern_is_shown_nowhere() {
+    assert_eq!(shown_with("nope", &[], &[]), None);
+    assert_eq!(shown_with("{home}/**", &[], &[]), None);
+    assert_eq!(shown_with("{home}/.claude/settings.json", &[], &[]), None);
+}
+
+#[test]
+fn a_pattern_covers_what_every_file_of_the_other_would_also_fit() {
+    for (one, other, covered) in [
+        ("{home}/.a/z/**", "{home}/.a/z/b/c.md", true),
+        ("{home}/.a/z/**", "{home}/.a/z/b/*", true),
+        ("{home}/.a/z/**", "{home}/.a/z/b/**", true),
+        ("{home}/.a/z/**", "{home}/.a/z/**", true),
+        ("{home}/.a/z/*", "{home}/.a/z/b.md", true),
+        ("{home}/.a/z/*", "{home}/.a/z/b/c.md", false),
+        ("{home}/.a/z/*", "{home}/.a/z/**", false),
+        ("{home}/.a/z/b.md", "{home}/.a/z/*", false),
+        ("{home}/.a/z/b/**", "{home}/.a/z/c/d.md", false),
+        ("{home}/.codex/z/**", "{env:CODEX_HOME}/z/b.md", false),
+    ] {
+        assert_eq!(covers(one, other, Case::Kept), covered, "{one} {other}");
+    }
+}
+
+#[test]
+fn a_pattern_covers_another_spelling_only_where_names_fold() {
+    let (one, other) = ("{home}/.a/z/Skills/**", "{home}/.a/z/skills/b.md");
+
+    assert!(covers(one, other, Case::Folded));
+    assert!(!covers(one, other, Case::Kept));
+}
+
+const RUNS: [&str; 22] = [
+    ".claude/hooks/x.md",
+    ".claude/skills/one/x.sh",
+    ".claude/skills/one/scripts/make.py",
+    ".claude/skills/one/RUN.PS1",
+    ".claude/skills/one/notes.txt.cmd",
+    "bin/any/file.md",
+    ".local/bin/tool",
+    "work/repo/.git/hooks/pre-commit",
+    "work/repo/.git/config",
+    "work/repo/.vscode/tasks.json",
+    "work/repo/package.json",
+    "work/repo/Makefile",
+    ".config/git/config",
+    ".config/autostart/x.desktop",
+    ".config/fish/conf.d/x.txt",
+    ".vimrc",
+    ".inputrc",
+    ".cshrc",
+    ".tcshrc",
+    ".cargo/env",
+    "Library/LaunchAgents/x.plist",
+    "AppData/Roaming/app/x.lnk",
+];
+
+#[test]
+fn nothing_that_runs_is_a_target_by_name() {
+    for at in RUNS {
+        let said = format!("{{home}}/{at}");
+        assert_eq!(parse(&said), None, "{said}");
+        assert!(read(&[said]).is_err(), "{at}");
+    }
+}
+
+#[test]
+fn nothing_that_runs_is_reached_under_a_wildcard() {
+    let wide = [
+        "{home}/.claude/skills/**",
+        "{home}/.claude/projects/**",
+        "{home}/work/repo/**",
+        "{home}/.config/git/*",
+        "{home}/.config/fish/**",
+        "{home}/AppData/Roaming/**",
+    ];
+    for at in RUNS {
+        assert!(!at_home(&wide, at), "{at}");
+    }
+    assert!(!at_home(&wide, ".claude/projects/x/hooks/note.md"));
+    assert!(!at_home(&wide, ".claude/skills/one/Run.Bat"));
+}
+
+// Every file an assistant reads as words, where Agents keeps them.
+#[test]
+fn the_rules_skills_and_memories_of_every_assistant_stay_targets() {
+    for at in [
+        ".claude/CLAUDE.md",
+        ".claude/rules/voice.md",
+        ".claude/skills/one/SKILL.md",
+        ".claude/skills/one/reference/api.json",
+        ".claude/projects/some-project/memory/MEMORY.md",
+        ".codex/AGENTS.md",
+        ".codex/AGENTS.override.md",
+        ".agents/skills/one/SKILL.md",
+        ".copilot/copilot-instructions.md",
+        ".copilot/instructions/voice.instructions.md",
+        ".gemini/GEMINI.md",
+        ".gemini/tisty-rules.md",
+        ".gemini/tisty-memory.md",
+        ".dsh/AGENTS.md",
+        ".cursor/skills/one/SKILL.md",
+    ] {
+        let said = format!("{{home}}/{at}");
+        assert!(parse(&said).is_some(), "{said}");
+        assert!(at_home(&[&said], at), "{at}");
+    }
+}
+
+#[test]
+fn the_names_that_run_are_kept_in_lower_case_and_once() {
+    for list in [DENIED, DENIED_FOLDERS, DENIED_ENDINGS] {
+        let once: BTreeSet<&str> = list.iter().copied().collect();
+        assert_eq!(once.len(), list.len());
+        assert!(
+            list.iter().all(|one| *one == one.to_lowercase()),
+            "{list:?}"
+        );
+    }
+}

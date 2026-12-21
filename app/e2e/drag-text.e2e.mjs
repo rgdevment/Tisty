@@ -1,7 +1,7 @@
 // T19-45: a word dragged to another paragraph left its place and never reached the new one.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { driving, inSheet, keyed, SLOW, savedMarkdown, seen, typed, welcomed, written } from "./session.mjs";
+import { driving, inSheet, keyed, newPage, savedMarkdown, seen, SLOW, typed, welcomed, written } from "./session.mjs";
 
 const run = driving("drag-text");
 const TITLE = "Arrastre de palabras";
@@ -91,9 +91,7 @@ describe("words dragged inside the page", { concurrency: false }, () => {
 
   it("writes a document with two paragraphs", async () => {
     await welcomed(run.browser);
-    await run.browser.keys(["Control", "n"]);
-    await (await run.browser.$("iframe")).waitForDisplayed();
-    await run.browser.pause(2000);
+    await newPage(run.browser, run.home);
     await keyed(run.browser, TITLE);
     await keyed(run.browser, ["Enter"]);
     await keyed(run.browser, FIRST);

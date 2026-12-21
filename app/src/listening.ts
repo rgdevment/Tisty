@@ -8,11 +8,13 @@ import { decideAll, putOffSaid } from "./deciding";
 import { departing } from "./departing";
 import { fireAll } from "./dropLater";
 import { CALENDAR, caughtBy, whenFilesLand } from "./dropped";
-import { PICK_UP_AND_RELAY } from "./featureFlags";
+import { PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import type { Freshness } from "./freshness";
+import { AT_A_GLANCE } from "./glance";
 import { keptAll } from "./kept";
-import { t } from "./locales";
+import { fill, t } from "./locales";
 import { heardStirred } from "./ownWrites";
+import { roundForAPlugin, setRounder } from "./plugins/rounds";
 import { gathering, type Refresh } from "./refreshing";
 import { saidPlainly } from "./refusal";
 import { attachedAll } from "./reshaping";
@@ -20,6 +22,7 @@ import { resentThen } from "./saving";
 import { lookAgain } from "./syncSeen";
 import { CALENDAR_DROPPED } from "./ui/Calendars";
 import type { Chosen } from "./views";
+import { clientNamed } from "./who";
 
 const TURNS_OVER = 60 * 1000;
 
@@ -135,12 +138,16 @@ export function useListening({
       },
     );
     carries.current = carrier;
-    return () => carrier.stop();
+    setRounder(() => roundForAPlugin(carrier.round));
+    return () => {
+      setRounder(null);
+      carrier.stop();
+    };
   }, [noted, latest, lookPapers, carries, setError]);
 
   useEffect(() => {
     syncState()
-      .then((state) => setGreet(!state.asked))
+      .then((state) => setGreet(Boolean(state.greets)))
       .catch(() => {});
   }, [setGreet]);
 
@@ -197,6 +204,15 @@ export function useListening({
     const along = onTold("carrying", (step) => {
       setAfoot((was) => (was ? step.payload : was));
     });
+    // A plugin that changes a block on its own says so here, long enough for a window that sits behind the block's.
+    const blockWritten = PLUGINS
+      ? onTold("blockWritten", ({ payload }) =>
+          telling.current(
+            fill("pluginBlockWritten", clientNamed(payload.via) ?? "", payload.title),
+            AT_A_GLANCE,
+          ),
+        )
+      : null;
     return () => {
       stop.then((off) => off()).catch(() => {});
       gone.then((off) => off()).catch(() => {});
@@ -208,6 +224,7 @@ export function useListening({
       landed.then((off) => off()).catch(() => {});
       sound.then((off) => off()).catch(() => {});
       along.then((off) => off()).catch(() => {});
+      blockWritten?.then((off) => off()).catch(() => {});
     };
   }, [lookPapers, setLeaving, setAfoot, setOffering, setStarring, latest, carries]);
 

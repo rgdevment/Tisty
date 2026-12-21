@@ -290,12 +290,11 @@ fn each_permission_has_one_place_only() {
 }
 
 #[test]
-fn events_and_guides_wait_no_longer() {
-    for id in ["events.hear", "mcp.guide"] {
+fn events_guides_and_sharing_wait_no_longer() {
+    for id in ["events.hear", "mcp.guide", "share.provider"] {
         assert!(ELSEWHERE.contains(&id), "{id}");
         assert!(!NOT_YET.contains(&id), "{id}");
     }
-    assert!(NOT_YET.contains(&"share.provider"));
 }
 
 #[test]
@@ -455,17 +454,26 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsRead,
         Method::LinksNetwork,
         Method::LinksCard,
+        Method::FilesFacts,
+        Method::FilesThumb,
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,
         Method::StoreKeys,
         Method::WslList,
+        Method::SyncStatus,
+        Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
         Method::TasksSteps,
         Method::TasksNote,
         Method::LinkedList,
         Method::LinkedRead,
+        Method::LinkedStatus,
+        Method::LinkedAsk,
+        Method::LinkedPropose,
+        Method::LinkedResolve,
+        Method::SettingsGet,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -528,6 +536,14 @@ fn the_linked_methods_are_named_served_and_ask_for_linked_read() {
 }
 
 #[test]
+fn linked_status_is_named_served_asks_for_its_own_permission_and_is_no_longer_waiting() {
+    assert_eq!(Method::named("linked.status"), Some(Method::LinkedStatus));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.status"));
+    assert_eq!(Method::LinkedStatus.permission(), "linked.status");
+    assert!(!NOT_YET.contains(&"linked.status"));
+}
+
+#[test]
 fn linked_read_is_held_only_within_a_reviewed_ceiling() {
     let mut one = holding(vec![grant("linked.read", Reach::Everything)]);
     assert!(!holds(&one, "linked.read"));
@@ -561,6 +577,71 @@ fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
     let chain = folders(&["F1"]);
 
     assert!(!reaches(&record, "docs.read", diary_doc(&chain)));
+}
+
+#[test]
+fn sync_status_and_the_network_are_served_and_wait_no_longer() {
+    for (name, permission) in [("sync.status", "sync.status"), ("network.fetch", "network")] {
+        assert_eq!(Method::named(name).unwrap().permission(), permission);
+        assert!(!NOT_YET.contains(&permission), "{permission}");
+    }
+    assert!(NOT_YET.contains(&"share.folio"));
+}
+
+fn reviewed(id: &str) -> Installed {
+    let mut one = holding(vec![grant(id, Reach::Everything)]);
+    one.provenance = Provenance::Reviewed;
+    one
+}
+
+#[test]
+fn each_linked_permission_alone_opens_the_linked_door_to_a_reviewed_plugin() {
+    for id in LINKED {
+        assert!(holds_linked(&reviewed(id)), "{id}");
+    }
+}
+
+#[test]
+fn no_linked_permission_leaves_the_linked_door_shut() {
+    assert!(!holds_linked(&holding(Vec::new())));
+    assert!(!holds_linked(&reviewed("tasks.read")));
+    assert!(!holds_linked(&reviewed("platform.wsl")));
+}
+
+#[test]
+fn a_critical_linked_permission_held_by_a_loose_plugin_leaves_the_door_shut() {
+    for id in ["linked.read", "linked.write", "linked.resolve"] {
+        let one = holding(vec![grant(id, Reach::Everything)]);
+
+        assert!(!holds_linked(&one), "{id}");
+    }
+}
+
+#[test]
+fn the_medium_linked_status_opens_the_door_even_to_a_loose_plugin() {
+    let one = holding(vec![grant("linked.status", Reach::Everything)]);
+
+    assert!(holds_linked(&one));
+}
+
+#[test]
+fn every_linked_permission_is_in_the_table_and_the_table_has_no_other() {
+    for id in LINKED {
+        assert!(TABLE.iter().any(|rule| rule.id == *id), "{id}");
+    }
+    let outside: Vec<&str> = TABLE
+        .iter()
+        .map(|rule| rule.id)
+        .filter(|id| id.starts_with("linked.") && !LINKED.contains(id))
+        .collect();
+    assert!(outside.is_empty(), "not in LINKED: {outside:?}");
+}
+
+#[test]
+fn linked_ask_is_named_served_and_opened_by_the_least_linked_permission() {
+    assert_eq!(Method::named("linked.ask"), Some(Method::LinkedAsk));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.ask"));
+    assert_eq!(Method::LinkedAsk.permission(), "linked.status");
 }
 
 fn doc_of(kind: Kind) -> Target<'static> {
@@ -614,4 +695,23 @@ fn a_diary_the_person_shows_to_plugins_is_reached_by_a_broad_grant() {
     };
     assert!(reaches(&broad, "docs.read", doc_of(shown)));
     assert!(reaches(&broad, "docs.read", doc_of(Kind::DOC)));
+}
+
+#[test]
+fn the_settings_are_read_under_settings_own_and_it_is_no_longer_waiting() {
+    assert_eq!(
+        Method::named("settings.get").unwrap().permission(),
+        "settings.own"
+    );
+    assert!(!NOT_YET.contains(&"settings.own"));
+}
+
+#[test]
+fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
+    assert!(IN_WINDOW.contains(&"sync.round"));
+    assert!(!NOT_YET.contains(&"sync.round"));
+    assert!(
+        Method::named("sync.round").is_none(),
+        "no bridge method sets a round out"
+    );
 }

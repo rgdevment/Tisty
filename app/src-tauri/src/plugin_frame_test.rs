@@ -3,13 +3,13 @@ use super::*;
 fn ask(method: Method, path: &str) -> Request<Vec<u8>> {
     Request::builder()
         .method(method)
-        .uri(format!("{ORIGIN}{path}"))
+        .uri(format!("{}{path}", origin()))
         .body(Vec::new())
         .unwrap()
 }
 
 fn get(live: &Live, path: &str) -> Response<Vec<u8>> {
-    serve(live, &ask(Method::GET, path))
+    serve(live, &Shelf::default(), &ask(Method::GET, path))
 }
 
 fn package() -> (tempfile::TempDir, Live) {
@@ -130,7 +130,11 @@ fn anything_but_a_get_is_not_allowed() {
         Method::HEAD,
         Method::OPTIONS,
     ] {
-        let reply = serve(&live, &ask(method.clone(), "/demo/app.js"));
+        let reply = serve(
+            &live,
+            &Shelf::default(),
+            &ask(method.clone(), "/demo/app.js"),
+        );
         assert_eq!(reply.status(), StatusCode::METHOD_NOT_ALLOWED, "{method}");
         assert!(reply.body().is_empty());
     }
@@ -202,7 +206,7 @@ fn a_plugin_cannot_read_the_package_of_another_plugin() {
 #[test]
 fn the_policy_of_a_plugin_names_only_its_own_path_and_no_loose_source() {
     let mine = policy("demo");
-    let own = format!("{ORIGIN}/demo/");
+    let own = format!("{}/demo/", origin());
     assert!(mine.contains(&own));
     assert!(!mine.contains("/other/"));
     assert!(!policy("other").contains("/demo/"));
@@ -261,8 +265,20 @@ fn a_plugin_never_reads_a_file_outside_its_folder() {
 fn keeping_the_open_plugins_serves_those_alone() {
     let (dir, live) = package();
     live.keep([
-        ("other".to_owned(), dir.path().to_path_buf()),
-        ("Not-An-Id".to_owned(), dir.path().to_path_buf()),
+        (
+            "other".to_owned(),
+            Served {
+                folder: dir.path().to_path_buf(),
+                uses: Vec::new(),
+            },
+        ),
+        (
+            "Not-An-Id".to_owned(),
+            Served {
+                folder: dir.path().to_path_buf(),
+                uses: Vec::new(),
+            },
+        ),
     ]);
 
     assert_eq!(get(&live, "/demo/app.js").status(), StatusCode::NOT_FOUND);
@@ -270,5 +286,151 @@ fn keeping_the_open_plugins_serves_those_alone() {
     assert_eq!(
         get(&live, "/Not-An-Id/app.js").status(),
         StatusCode::NOT_FOUND
+    );
+}
+
+const LIBRARY_CODE: &[u8] = b"export default 1;";
+const LIBRARY_SHA: &str = "56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814";
+const SHARED_TABLE: &[Library] = &[Library {
+    named: "mermaid@11",
+    files: &[("mermaid.min.js", LIBRARY_SHA), ("style.css", LIBRARY_SHA)],
+}];
+
+// A plugin that declares the library, one that does not, and the shelf holding the library's files.
+fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live, Shelf) {
+    let (plugin, live) = package();
+    let shelf = tempfile::tempdir().unwrap();
+    let folder = shelf.path().join("mermaid@11");
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(folder.join("mermaid.min.js"), LIBRARY_CODE).unwrap();
+    std::fs::write(folder.join("style.css"), LIBRARY_CODE).unwrap();
+    std::fs::write(folder.join("unlisted.js"), LIBRARY_CODE).unwrap();
+    std::fs::write(shelf.path().join("secret.js"), LIBRARY_CODE).unwrap();
+    live.keep([
+        (
+            "demo".to_owned(),
+            Served {
+                folder: plugin.path().to_path_buf(),
+                uses: vec!["mermaid@11".to_owned()],
+            },
+        ),
+        (
+            "bare".to_owned(),
+            Served {
+                folder: plugin.path().to_path_buf(),
+                uses: Vec::new(),
+            },
+        ),
+    ]);
+    let table = Shelf {
+        root: shelf.path().to_path_buf(),
+        shared: SHARED_TABLE,
+    };
+    (plugin, shelf, live, table)
+}
+
+fn through(live: &Live, shelf: &Shelf, path: &str) -> Response<Vec<u8>> {
+    serve(live, shelf, &ask(Method::GET, path))
+}
+
+#[test]
+fn a_plugin_that_declares_a_library_gets_its_file_with_the_right_type_and_its_own_policy() {
+    let (_plugin, _shelf, live, shelf) = declared();
+
+    let script = through(&live, &shelf, "/demo/@uses/mermaid@11/mermaid.min.js");
+    let style = through(&live, &shelf, "/demo/@uses/mermaid@11/style.css");
+
+    assert_eq!(script.status(), StatusCode::OK);
+    assert_eq!(script.body(), LIBRARY_CODE);
+    assert_eq!(
+        script.headers().get("Content-Type").unwrap(),
+        "text/javascript; charset=utf-8"
+    );
+    assert_eq!(
+        script.headers().get("Content-Security-Policy").unwrap(),
+        policy("demo").as_str()
+    );
+    assert_ne!(
+        script.headers().get("Content-Security-Policy").unwrap(),
+        policy("bare").as_str()
+    );
+    assert_eq!(
+        style.headers().get("Content-Type").unwrap(),
+        "text/css; charset=utf-8"
+    );
+}
+
+#[test]
+fn a_plugin_that_does_not_declare_the_library_does_not_get_it() {
+    let (_plugin, _shelf, live, shelf) = declared();
+
+    assert_eq!(
+        through(&live, &shelf, "/bare/@uses/mermaid@11/mermaid.min.js").status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        through(&live, &shelf, "/nobody/@uses/mermaid@11/mermaid.min.js").status(),
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[test]
+fn a_file_or_library_the_table_does_not_name_is_not_found() {
+    let (_plugin, _shelf, live, shelf) = declared();
+
+    for path in [
+        "/demo/@uses/mermaid@11/unlisted.js",
+        "/demo/@uses/mermaid@11/nothing.js",
+        "/demo/@uses/d3@7/mermaid.min.js",
+        "/demo/@uses/mermaid@11",
+        "/demo/@uses/mermaid@11/",
+    ] {
+        assert_eq!(
+            through(&live, &shelf, path).status(),
+            StatusCode::NOT_FOUND,
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn a_tampered_copy_of_a_library_is_not_found() {
+    let (_plugin, shelf_dir, live, shelf) = declared();
+    std::fs::write(
+        shelf_dir.path().join("mermaid@11").join("mermaid.min.js"),
+        b"export default 2;",
+    )
+    .unwrap();
+
+    assert_eq!(
+        through(&live, &shelf, "/demo/@uses/mermaid@11/mermaid.min.js").status(),
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[test]
+fn a_path_climbing_out_of_a_library_is_not_found() {
+    let (_plugin, _shelf, live, shelf) = declared();
+
+    for path in [
+        "/demo/@uses/mermaid@11/../secret.js",
+        "/demo/@uses/mermaid@11/%2e%2e/secret.js",
+        "/demo/@uses/mermaid@11/..%2fsecret.js",
+    ] {
+        assert_eq!(
+            through(&live, &shelf, path).status(),
+            StatusCode::NOT_FOUND,
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn a_package_file_is_still_served_beside_the_libraries() {
+    let (_plugin, _shelf, live, shelf) = declared();
+
+    assert_eq!(
+        through(&live, &shelf, "/demo/app.js").status(),
+        StatusCode::OK
     );
 }

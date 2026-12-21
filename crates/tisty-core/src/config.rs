@@ -327,6 +327,11 @@ impl Config {
         };
     }
 
+    /// A restore takes the way of syncing away and leaves its stamp: that person already said where copies go.
+    pub fn welcomed(&self) -> bool {
+        self.sync.is_some() || self.restored_at.is_some()
+    }
+
     pub fn shares(&self) -> bool {
         self.sync.as_ref().is_some_and(Sync::shares)
     }
@@ -436,6 +441,9 @@ pub struct Config {
     /// Plugins from outside Tisty may load on this computer. Off unless the person turns it on here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_community: Option<bool>,
+    /// Where the signed index of community plugins is read from, only over https.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugins_directory: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub checked_at: Option<jiff::Timestamp>,
     /// What the last look found. Kept so that closing the window does not take the offer with it:
@@ -455,6 +463,10 @@ pub struct Config {
     pub guide: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sown: Option<bool>,
+    /// The guide is being written under these names: what a closing cut short left of it is taken away, and it is
+    /// written again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guide_sowing: Option<Vec<String>>,
     /// Asked for, never arrived at: a copy is only ever walked onto the candidates' track by
     /// somebody saying so here, and a manifest cannot do it on its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -558,6 +570,7 @@ impl Config {
             editor: None,
             quiet: None,
             plugins_community: None,
+            plugins_directory: None,
             checked_at: None,
             found_version: None,
             found_in_the_shop: None,
@@ -576,6 +589,7 @@ impl Config {
             heard_at: None,
             guide: None,
             sown: Some(false),
+            guide_sowing: None,
             candidates: None,
             auto_updates: None,
             auto_tried: None,

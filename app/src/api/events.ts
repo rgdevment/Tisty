@@ -46,6 +46,8 @@ export interface Along {
 export interface Told {
   bringing: Bringing;
   brought: unknown;
+  blockWritten: { via: string; title: string };
+  pluginSettings: string;
   calendar: null;
   carried: string;
   carrying: Afoot;
@@ -55,6 +57,7 @@ export interface Told {
   door: { door: string; again: boolean };
   ending: number;
   freeing: Freeing;
+  guideReady: string;
   help: null;
   keeping: null;
   "paste-plainly": null;

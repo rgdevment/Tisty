@@ -40,7 +40,9 @@ export const docPlacedNearWhole = (
 
 export const docAddress = (file: string): Promise<string> => invoke("doc_address", { file });
 
-export const guide = (own?: boolean): Promise<Doc> => invoke("guide", { own });
+// Told, the window hears `guideReady` once a guide it did not have is in.
+export const guide = (own?: boolean, tell?: boolean): Promise<Doc> =>
+  invoke("guide", { own, tell });
 
 // A system with no speller, or a window outside the app, answers nothing rather than failing the menu.
 export const spelledWord = (word: string, tongue: string): Promise<Spelled | null> =>
@@ -175,7 +177,7 @@ export const docWord = (
   bodies: string[],
   at: string,
   dateline?: Dateline,
-  drawings: readonly { source: string; png: string }[] = [],
+  drawings: readonly { language?: string; source: string; png: string }[] = [],
 ): Promise<void> => invoke("doc_word", { bodies, at, dateline: dateline ?? null, drawings });
 
 export const docAway = (id: string, away: boolean): Promise<void> =>
@@ -305,6 +307,7 @@ export interface Diary {
   page: string | null;
   day: string;
   open: boolean;
+  asks: boolean;
 }
 
 export interface Today {
@@ -324,6 +327,33 @@ export const diaryFileIdea = (idea: string, heading: string): Promise<Today> =>
   invoke("diary_file_idea", { idea, heading });
 
 export const diaryAgents = (open: boolean): Promise<void> => invoke("diary_agents", { open });
+
+export type DiaryReach = "closed" | "ask" | "open";
+
+export type AskAnswer = "once" | "always" | "no";
+
+export interface AskCard {
+  id: string;
+  doc: string;
+  by: string;
+  at: string;
+  answer: AskAnswer | null;
+}
+
+export interface DiaryPolicy {
+  agents: DiaryReach;
+  asksFrom: string | null;
+  behind: string[];
+  asks: AskCard[];
+}
+
+export const diaryPolicy = (): Promise<DiaryPolicy> => invoke("diary_policy");
+
+export const diaryPolicySet = (agents: DiaryReach): Promise<DiaryPolicy> =>
+  invoke("diary_policy_set", { agents });
+
+export const docAskAnswer = (id: string, answer: AskAnswer): Promise<DiaryPolicy> =>
+  invoke("doc_ask_answer", { id, answer });
 
 export const diaryNewest = (file: string): Promise<string | null> =>
   invoke("diary_newest", { file });

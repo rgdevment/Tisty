@@ -5,6 +5,9 @@ mod chimes;
 mod command_reach;
 mod distros;
 mod file_stamp;
+mod frame_guard;
+#[cfg(feature = "isolation-probe")]
+pub mod frame_probe;
 mod global_shortcut;
 mod lifecycle;
 mod links;
@@ -14,6 +17,7 @@ mod pdf;
 mod pictures;
 mod plugin_frames;
 mod quick_window;
+mod roots;
 mod shop;
 mod sight;
 mod spelling;

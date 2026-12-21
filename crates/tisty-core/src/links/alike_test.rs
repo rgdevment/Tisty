@@ -5,6 +5,7 @@ use ulid::Ulid;
 use super::super::tests::{World, doc, held, task};
 use super::*;
 use crate::Store;
+use crate::policy::Indices;
 
 fn caps() -> Caps {
     Caps {
@@ -1067,7 +1068,7 @@ const SAMPLE_ES: &str = include_str!("../../../../app/src-tauri/resources/guide/
 const SAMPLE_EN: &str = include_str!("../../../../app/src-tauri/resources/guide/en/sample.md");
 const SHIPPED_DICTIONARY: &str =
     include_str!("../../../../app/src-tauri/resources/brain/dictionary.tsv");
-const TEMPLATE_SH: &str = "---\ntisty-agent: claude:skill:wizard/template.sh\n---\n\n```sh\n#!/usr/bin/env bash\n# Make the text **bold** and blue: negrita en azul\necho \"<span class='blue'>$1</span>\"\n```\n";
+const TEMPLATE_SH: &str = "---\nagent: claude/skill/wizard/template.sh\n---\n\n```sh\n#!/usr/bin/env bash\n# Make the text **bold** and blue: negrita en azul\necho \"<span class='blue'>$1</span>\"\n```\n";
 
 fn said_keys(brain: &Brain, id: &str) -> Vec<String> {
     words::read(&worded_ids(brain)[id].2)
@@ -1101,6 +1102,37 @@ fn the_guide_sample_in_either_language_keeps_only_the_words_it_shows() {
             assert!(!keys.contains(&code.to_string()), "{id} keeps {code}");
         }
     }
+}
+
+#[test]
+fn a_document_in_agents_without_the_agent_key_and_its_pages_keep_their_words_as_any() {
+    let world = World::new();
+    let mut store = world.store();
+    let (note, words) = doc(&world, &mut store, SAMPLE_ES, None, None);
+    let (_, page) = doc(
+        &world,
+        &mut store,
+        "# Negrita\n\nNegrita en azul.\n",
+        Some(note),
+        None,
+    );
+    let (keyed_id, keyed) = doc(&world, &mut store, TEMPLATE_SH, None, None);
+    fillers(&mut store);
+    let mut state = world.state();
+    let mut brain = world.brain();
+    world.refreshed(&mut brain, &state);
+
+    let agents = agents_folder(&mut state);
+    state.docs.get_mut(&note).unwrap().folder = Some(agents);
+    state.docs.get_mut(&keyed_id).unwrap().folder = Some(agents);
+    world.refreshed(&mut brain, &state);
+    let dictionary = Dictionary::parsed(SHIPPED_DICTIONARY.to_string()).unwrap();
+    brain.weigh_alike(&caps(), Some(&dictionary)).unwrap();
+
+    let worded = worded_ids(&brain);
+    assert!(worded.contains_key(&words), "common, though in AGENTS");
+    assert!(worded.contains_key(&page), "so is its page");
+    assert!(!worded.contains_key(&keyed), "the keyed one keeps none");
 }
 
 #[test]
@@ -1245,5 +1277,53 @@ fn a_task_s_description_and_steps_count_only_their_prose() {
     }
     for code in ["rsync", "origen", "destino", "kept", "https", "tisty"] {
         assert!(!keys.contains(&code.to_string()), "{keys:?} keeps {code}");
+    }
+}
+
+#[test]
+fn a_class_the_person_takes_out_of_the_alike_keeps_its_words() {
+    let world = World::new();
+    let mut store = world.store();
+    let (_, notes) = doc(
+        &world,
+        &mut store,
+        "# Presupuesto\n\nEl presupuesto familiar de diciembre.\n",
+        None,
+        None,
+    );
+    let mut state = world.state();
+    let mut brain = world.brain();
+    world.refreshed(&mut brain, &state);
+    assert!(worded_ids(&brain).contains_key(&notes));
+
+    for (indices, worded) in [
+        (
+            Indices {
+                alike: false,
+                ..Indices::ALL
+            },
+            false,
+        ),
+        (
+            Indices {
+                alike: true,
+                ..Indices::NONE
+            },
+            true,
+        ),
+    ] {
+        state.policies.kinds.insert(
+            crate::policy::DOC.into(),
+            crate::policy::Policy {
+                indices: Some(indices),
+                ..Default::default()
+            },
+        );
+        world.refreshed(&mut brain, &state);
+        assert_eq!(
+            worded_ids(&brain).contains_key(&notes),
+            worded,
+            "{indices:?}"
+        );
     }
 }

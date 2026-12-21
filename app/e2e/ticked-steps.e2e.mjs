@@ -1,7 +1,7 @@
 // T19-27: a ticked step struck and dimmed the open steps listed under it, and ↑ skipped lines walking up past it.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { driving, inSheet, keyed, SLOW, savedMarkdown, welcomed, written } from "./session.mjs";
+import { driving, inSheet, keyed, newPage, savedMarkdown, SLOW, welcomed, written } from "./session.mjs";
 
 const run = driving("ticked-steps");
 const PLAN = "# Plan\n\n- [x] padre\n  - [ ] hijo\n  - [x] hecho\n    - [ ] nieto\n";
@@ -37,9 +37,7 @@ describe("a ticked step over open ones", { concurrency: false }, () => {
 
   it("opens a document with a ticked step over open ones", async () => {
     await welcomed(run.browser);
-    await run.browser.keys(["Control", "n"]);
-    await (await run.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
-    await run.browser.pause(2000);
+    await newPage(run.browser, run.home);
     await run.browser.keys(["Control", "e"]);
     await run.browser.pause(1000);
     await run.browser.execute((words) => navigator.clipboard.writeText(words), PLAN);

@@ -1,12 +1,13 @@
 use super::*;
 use crate::manifest;
 
-const ALL: &str = r#"{"id":"ui.commands","required":true},{"id":"ui.views","required":true},
-    {"id":"ui.bars","required":true},{"id":"ui.blocks","required":true}"#;
+const ALL: &str = r#"{"id":"ui.commands","why":"It needs it.","required":true},{"id":"ui.views","why":"It needs it.","required":true},
+    {"id":"ui.bars","why":"It needs it.","required":true},{"id":"ui.blocks","why":"It needs it.","required":true}"#;
 
 fn manifest_with(permissions: &str, contributes: &str) -> Result<manifest::Manifest, Refusal> {
     let bytes = format!(
         r#"{{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
+        "description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
         "permissions":[{permissions}],"contributes":{contributes}}}"#
     );
     manifest::read(bytes.as_bytes())
@@ -91,15 +92,16 @@ fn a_valid_contributes_with_all_four_kinds_parses_and_keeps_order() {
 }
 
 #[test]
-fn a_manifest_without_contributes_has_an_empty_one() {
-    let bytes =
-        br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[]}"#;
+fn a_manifest_without_contributes_is_refused() {
+    let bytes = br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
+        "description":"A board.","author":{"name":"Ana","url":"https://example.com"},
+        "repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0",
+        "platforms":["windows"],"permissions":[]}"#;
 
-    let manifest = manifest::read(bytes).unwrap();
-
-    assert!(manifest.contributes.is_empty());
-    assert_eq!(manifest.contributes, Contributes::default());
-    assert!(manifest.contributes.entries().is_empty());
+    assert_eq!(
+        manifest::read(bytes),
+        Err(Refusal::MissingField("contributes".to_owned()))
+    );
 }
 
 #[test]
@@ -133,8 +135,11 @@ fn each_kind_without_its_permission_is_refused() {
 #[test]
 fn another_ui_permission_does_not_stand_in_for_the_one_asked() {
     assert_eq!(
-        manifest_with(r#"{"id":"ui.views","required":true}"#, &command("go"))
-            .map(|one| one.contributes),
+        manifest_with(
+            r#"{"id":"ui.views","why":"It needs it.","required":true}"#,
+            &command("go")
+        )
+        .map(|one| one.contributes),
         Err(Refusal::ContributionUnasked {
             kind: "commands",
             permission: "ui.commands"
@@ -144,7 +149,11 @@ fn another_ui_permission_does_not_stand_in_for_the_one_asked() {
 
 #[test]
 fn an_optional_permission_counts_as_asked() {
-    let got = manifest_with(r#"{"id":"ui.commands","required":false}"#, &command("go")).unwrap();
+    let got = manifest_with(
+        r#"{"id":"ui.commands","why":"It needs it.","required":false}"#,
+        &command("go"),
+    )
+    .unwrap();
 
     assert_eq!(got.contributes.commands.len(), 1);
 }
@@ -486,6 +495,17 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             command: "count".to_owned(),
         }],
         blocks: vec![],
+        settings: vec![crate::settings::Setting {
+            id: "days".to_owned(),
+            title: "Days".to_owned(),
+            hint: None,
+            kind: crate::settings::Kind::Number {
+                min: 1,
+                max: 30,
+                step: 1,
+                default: 7,
+            },
+        }],
     };
     let written = serde_json::to_string(&contributes).unwrap();
 
@@ -515,4 +535,110 @@ fn the_probe_plugin_of_the_end_to_end_checks_reads() {
     assert_eq!(read.contributes.bars.len(), 2);
     assert_eq!(read.contributes.blocks.len(), 1);
     assert!(read.theme.is_some());
+}
+
+#[test]
+fn the_probe_plugin_declares_a_window_for_its_block_and_may_write_to_it() {
+    let read = crate::manifest::read(include_bytes!(
+        "../../../app/e2e/plugins/probe/manifest.json"
+    ))
+    .unwrap();
+
+    assert_eq!(
+        read.contributes.blocks[0].window.as_deref(),
+        Some("window.html")
+    );
+    assert!(read.contributes.entries().contains("window.html"));
+    assert!(
+        read.permissions
+            .iter()
+            .any(|one| one.rule.id == "blocks.write" && !one.required)
+    );
+}
+
+fn block_with_picture(picture: &str) -> String {
+    format!(
+        r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","picture":"{picture}"}}]}}"#
+    )
+}
+
+#[test]
+fn a_block_picture_is_an_html_entry_of_the_package() {
+    let got = read_all(&block_with_picture("ui/picture.html")).unwrap();
+
+    assert_eq!(got.blocks[0].picture.as_deref(), Some("ui/picture.html"));
+    assert_eq!(got.blocks[0].window, None);
+    assert!(got.entries().contains("ui/picture.html"));
+    for picture in ["", "p.js", "p.svg", "../p.html", "/p.html", "a b.html"] {
+        bad_one(read_all(&block_with_picture(picture)), "blocks");
+    }
+}
+
+#[test]
+fn the_probe_plugin_declares_a_picture_for_its_block() {
+    let read = crate::manifest::read(include_bytes!(
+        "../../../app/e2e/plugins/probe/manifest.json"
+    ))
+    .unwrap();
+
+    assert_eq!(
+        read.contributes.blocks[0].picture.as_deref(),
+        Some("picture.html")
+    );
+}
+
+fn block_with_window(window: &str) -> String {
+    format!(
+        r#"{{"blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","window":"{window}"}}]}}"#
+    )
+}
+
+#[test]
+fn a_block_window_is_an_html_entry_of_the_package() {
+    let got = read_all(&block_with_window("ui/window.html")).unwrap();
+
+    assert_eq!(got.blocks[0].window.as_deref(), Some("ui/window.html"));
+    assert_eq!(got.blocks[0].entry, "a.html");
+}
+
+#[test]
+fn a_block_window_that_is_not_a_safe_html_path_is_refused() {
+    for window in [
+        "",
+        "w",
+        "w.js",
+        "../w.html",
+        "/w.html",
+        ".w.html",
+        "a b.html",
+        "a//w.html",
+    ] {
+        bad_one(read_all(&block_with_window(window)), "blocks");
+    }
+}
+
+#[test]
+fn a_block_window_is_listed_among_the_entries_once() {
+    let got = read_all(&block_with_window("w.html")).unwrap();
+    assert_eq!(
+        got.entries().into_iter().collect::<Vec<_>>(),
+        ["a.html", "w.html"]
+    );
+
+    let shared = read_all(&block_with_window("a.html")).unwrap();
+    assert_eq!(shared.entries().into_iter().collect::<Vec<_>>(), ["a.html"]);
+}
+
+#[test]
+fn a_block_without_a_window_still_reads_and_writes_back_without_one() {
+    let got = read_all(&block("kanban-board")).unwrap();
+
+    assert_eq!(got.blocks[0].window, None);
+    let written = serde_json::to_string(&got).unwrap();
+    assert!(!written.contains("window"));
+    assert_eq!(serde_json::from_str::<Contributes>(&written).unwrap(), got);
+
+    let with = read_all(&block_with_window("w.html")).unwrap();
+    let written = serde_json::to_string(&with).unwrap();
+    assert_eq!(serde_json::from_str::<Contributes>(&written).unwrap(), with);
 }

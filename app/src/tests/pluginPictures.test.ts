@@ -1,0 +1,230 @@
+import type { BlockPictureAsked, OpenPlugin } from "tisty-api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BridgeRefusal } from "../plugins/bridge";
+
+vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+
+type Answer = (asked: BlockPictureAsked, within: number) => Promise<unknown>;
+const mounts: {
+  into: HTMLElement;
+  plugin: { id: string; entry?: string };
+  look: HTMLElement;
+  stop: ReturnType<typeof vi.fn>;
+  asked: BlockPictureAsked[];
+}[] = [];
+const answers: Record<string, Answer> = {};
+
+vi.mock("../plugins/frame", () => ({
+  mountPlugin: (
+    into: HTMLElement,
+    plugin: { id: string; entry?: string },
+    _wiring: unknown,
+    look: HTMLElement,
+  ) => {
+    if (!answers[plugin.id]) throw new Error("not a plugin id");
+    const frame = document.createElement("iframe");
+    into.append(frame);
+    const stop = vi.fn();
+    const asked: BlockPictureAsked[] = [];
+    mounts.push({ into, plugin, look, stop, asked });
+    const call = (method: string, about: BlockPictureAsked, within: number) => {
+      expect(method).toBe("block.picture");
+      asked.push(about);
+      return answers[plugin.id](about, within);
+    };
+    return { frame, bridge: { call, stop, stopped: false }, stop };
+  },
+}));
+
+import { blockPictures, pictured, pictureKey } from "../plugins/pictures";
+
+const plugin = (id: string, picture?: string, granted = ["ui.blocks"]): OpenPlugin => ({
+  id,
+  name: id,
+  granted,
+  contributes: {
+    commands: [],
+    views: [],
+    bars: [],
+    blocks: [
+      { language: id, title: `Title ${id}`, entry: "block.html", ...(picture ? { picture } : {}) },
+    ],
+  },
+});
+
+const svg = (inside = "", said = 'viewBox="0 0 100 50"') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" ${said}>${inside}</svg>`;
+
+beforeEach(() => {
+  mounts.length = 0;
+  for (const id of Object.keys(answers)) delete answers[id];
+});
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+});
+
+describe("the blocks a plugin draws for where no page runs", () => {
+  it("asks each distinct block once, in one unseen frame that is taken out after", async () => {
+    answers.charts = async ({ source }) => ({ svg: svg(`<text>${source}</text>`) });
+    const asking = blockPictures(
+      [
+        { language: "charts", source: "a" },
+        { language: "charts", source: "b" },
+        { language: "charts", source: "a" },
+        { language: "rust", source: "fn" },
+      ],
+      640.4,
+      [plugin("charts", "picture.html")],
+    );
+    const room = mounts[0].into;
+    expect(room.isConnected).toBe(true);
+    expect(room.inert).toBe(true);
+    expect(room.style.opacity).toBe("0");
+    expect(mounts[0].look).toBe(room);
+    const found = await asking;
+
+    expect(mounts).toHaveLength(1);
+    expect(mounts[0].plugin).toEqual({ id: "charts", entry: "picture.html" });
+    expect(mounts[0].asked).toEqual([
+      { language: "charts", source: "a", width: 640 },
+      { language: "charts", source: "b", width: 640 },
+    ]);
+    expect([...found.keys()]).toEqual(["charts\na", "charts\nb"]);
+    expect(found.get(pictureKey({ language: "charts", source: "a" }))?.title).toBe("Title charts");
+    expect(mounts[0].stop).toHaveBeenCalled();
+    expect(room.isConnected).toBe(false);
+  });
+
+  it("mounts nothing for a plugin with no picture page, without its blocks granted, or with no words", async () => {
+    answers.charts = async () => ({ svg: svg() });
+    const asked = [{ language: "charts", source: "a" }];
+    expect((await blockPictures(asked, 600, [plugin("charts")])).size).toBe(0);
+    expect((await blockPictures(asked, 600, [plugin("charts", "p.html", [])])).size).toBe(0);
+    const empty = [{ language: "charts", source: " \n" }];
+    expect((await blockPictures(empty, 600, [plugin("charts", "p.html")])).size).toBe(0);
+    expect(mounts).toHaveLength(0);
+  });
+
+  it("goes on past a block its page refuses, and stops at the first one it is silent on", async () => {
+    answers.charts = async ({ source }) => {
+      if (source === "no") throw new BridgeRefusal("failed");
+      if (source === "late") throw new BridgeRefusal("timeout");
+      return { svg: svg() };
+    };
+    const found = await blockPictures(
+      ["no", "yes", "late", "after"].map((source) => ({ language: "charts", source })),
+      600,
+      [plugin("charts", "p.html")],
+    );
+    expect([...found.keys()]).toEqual(["charts\nyes"]);
+    expect(mounts[0].asked.map((one) => one.source)).toEqual(["no", "yes", "late"]);
+    expect(mounts[0].into.isConnected).toBe(false);
+  });
+
+  it("gives a plugin no more than its whole time, however many blocks it has", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 0 });
+    const waits: number[] = [];
+    answers.charts = async (_, within) => {
+      waits.push(within);
+      vi.setSystemTime(Date.now() + 7_000);
+      return { svg: svg() };
+    };
+    const found = await blockPictures(
+      ["a", "b", "c", "d"].map((source) => ({ language: "charts", source })),
+      600,
+      [plugin("charts", "p.html")],
+    );
+    expect(waits).toEqual([8_000, 8_000, 6_000]);
+    expect(found.size).toBe(3);
+  });
+
+  it("leaves one plugin's trouble out of another's drawings", async () => {
+    answers.maps = async () => ({ svg: svg() });
+    const found = await blockPictures(
+      [
+        { language: "charts", source: "a" },
+        { language: "maps", source: "a" },
+      ],
+      600,
+      [plugin("charts", "p.html"), plugin("maps", "p.html")],
+    );
+    expect([...found.keys()]).toEqual(["maps\na"]);
+    expect(document.body.children).toHaveLength(0);
+  });
+});
+
+const rootOf = (said: string | null) =>
+  new DOMParser().parseFromString(said ?? "", "image/svg+xml").documentElement;
+
+describe("what a plugin answers as its drawing", () => {
+  it("takes its size from the viewBox or from pixels, and drops the root's style", () => {
+    const boxed = rootOf(
+      pictured({ svg: svg("", 'viewBox="0,0,120,45" width="100%" style="width:9px"') }),
+    );
+    expect([boxed.getAttribute("width"), boxed.getAttribute("height")]).toEqual(["120", "45"]);
+    expect(boxed.hasAttribute("style")).toBe(false);
+    const plain = rootOf(pictured({ svg: svg("", 'width="80px" height="40"') }));
+    expect(plain.getAttribute("viewBox")).toBe("0 0 80 40");
+  });
+
+  it("keeps a huge one within bounds, whole", () => {
+    const big = rootOf(pictured({ svg: svg("", 'viewBox="0 0 40000 10000"') }));
+    expect([big.getAttribute("width"), big.getAttribute("height")]).toEqual(["2000", "500"]);
+    expect(big.getAttribute("viewBox")).toBe("0 0 40000 10000");
+  });
+
+  it("refuses what is not one well-formed SVG of a known size", () => {
+    for (const said of [
+      null,
+      "x",
+      {},
+      { svg: 3 },
+      { svg: "" },
+      { svg: "<p>hola</p>" },
+      { svg: "<svg viewBox='0 0 1 1'/>" },
+      { svg: svg("<g>") },
+      { svg: svg("", "") },
+      { svg: svg("", 'viewBox="0 0 0 10"') },
+      { svg: svg("", 'width="100%" height="50%"') },
+      { svg: `<!DOCTYPE svg [<!ENTITY a "b">]>${svg("&a;")}` },
+      { svg: svg("x".repeat(900_001)) },
+      { svg: svg("<text>\ud83d</text>") },
+    ])
+      expect(pictured(said)).toBeNull();
+  });
+
+  it("takes a whole emoji, and refuses one a character reference splits", () => {
+    expect(pictured({ svg: svg("<text>📈</text>") })).not.toBeNull();
+    const split = pictured({ svg: svg("<text>&#xD83D;</text>") });
+    expect(() => encodeURIComponent(split ?? "")).not.toThrow();
+  });
+
+  it("counts a copy as the engine finds it: its name decoded, and the first of two alike", () => {
+    const grown = (name: (at: number) => string, after = "") =>
+      Array.from(
+        { length: 12 },
+        (_, at) => `<g id="l${at + 1}">${`<use href="${name(at)}"/>`.repeat(10)}</g>`,
+      ).join("") + after;
+    const first = '<g id="l0"><path d="M0 0"/></g>';
+    const coded = grown((at) => ` #%6c${at} `);
+    expect(pictured({ svg: svg(first + coded) })).toBeNull();
+    const again = Array.from({ length: 13 }, (_, at) => `<g id="l${at}"/>`).join("");
+    expect(pictured({ svg: svg(first + grown((at) => `#l${at}`, again)) })).toBeNull();
+  });
+
+  it("takes copies of a shape, and refuses copies of copies that would never end drawing", () => {
+    const glyphs = `<defs><path id="a" d="M0 0"/></defs><g id="t">${'<use href="#a"/>'.repeat(50)}</g>`;
+    expect(pictured({ svg: svg(glyphs) })).not.toBeNull();
+    const grown = Array.from(
+      { length: 12 },
+      (_, at) => `<g id="l${at + 1}">${`<use href="#l${at}"/>`.repeat(10)}</g>`,
+    ).join("");
+    expect(pictured({ svg: svg(`<g id="l0"><path d="M0 0"/></g>${grown}`) })).toBeNull();
+    expect(pictured({ svg: svg('<g id="me"><use href="#me"/></g>') })).toBeNull();
+    expect(pictured({ svg: svg('<use id="u" href="#u"/>') })).toBeNull();
+    expect(
+      pictured({ svg: svg('<g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g>') }),
+    ).toBeNull();
+  });
+});

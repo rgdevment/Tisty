@@ -18,6 +18,14 @@ export interface LeftOut {
 // Both ends, the score in thousandths and the words both share.
 export type Guess = readonly [number, number, number, string];
 
+// A folder or a list some node stands in, named as the window names it, with the hue it wears.
+export interface LinkGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly color?: string | null;
+  readonly agents?: boolean;
+}
+
 // Each line's kind is its place in ["cite", "mention", "structure", "tag", "uses"].
 export interface Network {
   readonly nodes: readonly Neuron[];
@@ -25,6 +33,7 @@ export interface Network {
   readonly near?: number;
   readonly left_out?: LeftOut;
   readonly alike?: readonly Guess[];
+  readonly groups?: readonly LinkGroup[];
 }
 
 export interface Near {
@@ -99,9 +108,20 @@ export interface LinkCard {
   readonly decisions?: readonly Decision[];
   readonly decisions_more?: number;
   readonly sections?: readonly Section[];
+  // Its tisty:// link, for a task or a document.
+  readonly address?: string;
+}
+
+// A file the network shows: its size and, when it lies on this computer, when it last changed.
+export interface FileFacts {
+  readonly bytes: number;
+  readonly changed?: string;
 }
 
 export interface LinkMethods {
   "links.network": { args: { near?: string }; value: Network | null };
   "links.card": { args: { id: string }; value: LinkCard | null };
+  "files.facts": { args: { id: string }; value: FileFacts };
+  // A picture made anew as a data: address no wider than a card, or null for what is no picture or lies elsewhere.
+  "files.thumb": { args: { id: string }; value: string | null };
 }

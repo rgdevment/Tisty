@@ -222,3 +222,119 @@ fn a_folder_nested_beyond_any_sane_depth_belongs_to_no_computer() {
     assert_eq!(computer_of(&world.state, Some(parent)), None);
     assert_eq!(computer_of(&world.state, None), None);
 }
+
+struct Shelf {
+    _room: tempfile::TempDir,
+    root: std::path::PathBuf,
+    world: World,
+    claude: FolderId,
+}
+
+fn shelf() -> Shelf {
+    let room = tempfile::tempdir().unwrap();
+    let mut world = world();
+    let claude = world.folder("Claude", None);
+    let root = world.root;
+    world.apply(Op::FolderMove {
+        id: claude,
+        d: Filed {
+            folder: Some(Some(root)),
+            page_of: None,
+            order: None,
+        },
+    });
+    Shelf {
+        root: room.path().to_path_buf(),
+        _room: room,
+        world,
+        claude,
+    }
+}
+
+impl Shelf {
+    fn write(&mut self, body: &str, folder: Option<FolderId>, page_of: Option<Ulid>) -> Kept {
+        let made = crate::docs::create(&self.root, &DeviceId("dev_desk".into()), body).unwrap();
+        let id = Ulid::generate();
+        self.world.apply(Op::DocAdd {
+            id,
+            d: DocAdd {
+                file: made.id,
+                order: "a0".into(),
+                folder,
+                page_of,
+                ..Default::default()
+            },
+        });
+        self.world.state.docs[&id].clone()
+    }
+
+    fn owns(&self, kept: &Kept) -> bool {
+        let one = owns(&self.root, &self.world.state, kept);
+        assert_eq!(one, owning(&self.root, &self.world.state)(kept));
+        one
+    }
+}
+
+#[test]
+fn only_a_document_with_the_agent_key_inside_agents_is_an_assistants_own() {
+    let mut shelf = shelf();
+    let claude = Some(shelf.claude);
+    let keyed = shelf.write(
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+        claude,
+        None,
+    );
+    let broken = shelf.write("---\nagent: nonsense\n---\n# Rule\n", claude, None);
+    let common = shelf.write("# A note of mine\n", claude, None);
+    let in_root = shelf.write("# Loose in AGENTS\n", Some(shelf.world.root), None);
+    assert!(shelf.owns(&keyed));
+    assert!(
+        shelf.owns(&broken),
+        "the key alone, a card that does not read"
+    );
+    assert!(!shelf.owns(&common));
+    assert!(!shelf.owns(&in_root));
+}
+
+#[test]
+fn outside_agents_nothing_is_an_assistants_own_not_even_with_the_key() {
+    let mut shelf = shelf();
+    let outside = Some(shelf.world.outside);
+    let keyed = shelf.write(
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+        outside,
+        None,
+    );
+    let loose = shelf.write("---\nagent: x\n---\n# Rule\n", None, None);
+    assert!(!shelf.owns(&keyed));
+    assert!(!shelf.owns(&loose));
+}
+
+#[test]
+fn a_page_is_an_assistants_own_when_its_book_has_the_key_and_a_page_of_a_common_book_is_common() {
+    let mut shelf = shelf();
+    let claude = Some(shelf.claude);
+    let book = shelf.write(
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+        claude,
+        None,
+    );
+    let page = shelf.write("# A page\n", None, Some(book.id));
+    let common = shelf.write("# Common\n", claude, None);
+    let beside = shelf.write("# Under a common one\n", None, Some(common.id));
+    assert!(shelf.owns(&page), "a page sits where its document does");
+    assert!(!shelf.owns(&beside));
+}
+
+#[test]
+fn a_body_that_cannot_be_read_stays_closed_inside_agents() {
+    let mut shelf = shelf();
+    let claude = Some(shelf.claude);
+    let common = shelf.write("# Common\n", claude, None);
+    assert!(!shelf.owns(&common));
+    std::fs::remove_file(shelf.root.join(format!("{}.md", common.file))).unwrap();
+    assert!(shelf.owns(&common), "unreadable counts as an assistant's");
+    let mut lost = common.clone();
+    lost.folder = Some(shelf.world.outside);
+    assert!(!shelf.owns(&lost), "outside AGENTS nothing is read");
+}

@@ -249,7 +249,7 @@ fn a_link_inside_the_root_is_refused_and_nothing_goes_through_it() {
         Err(Fault::Linked)
     );
     assert_eq!(
-        remove(p.base(), &mut book, p.root(), &at),
+        remove(p.base(), &mut book, p.root(), &at, None),
         Err(Fault::Linked)
     );
     assert!(!elsewhere.path().join("settings.json").exists());
@@ -262,7 +262,10 @@ fn removing_takes_the_file_with_a_backup_and_forgets_it() {
     let mut book = Written::default();
     put(&p, &mut book, b"mine");
     assert!(book.written(&p.file()).is_some());
-    assert_eq!(remove(p.base(), &mut book, p.root(), &p.file()), Ok(true));
+    assert_eq!(
+        remove(p.base(), &mut book, p.root(), &p.file(), None),
+        Ok(true)
+    );
     assert!(!p.file().exists());
     assert_eq!(book.written(&p.file()), None);
     let all = kept(p.base(), &p.file());
@@ -278,7 +281,7 @@ fn removing_clears_emptied_folders_but_not_the_one_under_the_root() {
     let mut book = Written::default();
     let at = p.root().join("app").join("a").join("b").join("f.txt");
     write(p.base(), &mut book, p.root(), &at, b"x", None).unwrap();
-    assert_eq!(remove(p.base(), &mut book, p.root(), &at), Ok(true));
+    assert_eq!(remove(p.base(), &mut book, p.root(), &at, None), Ok(true));
     assert!(!p.root().join("app").join("a").exists());
     assert!(p.root().join("app").is_dir());
 }
@@ -290,7 +293,7 @@ fn removing_a_folder_that_still_holds_something_leaves_it() {
     let at = p.root().join("app").join("a").join("f.txt");
     write(p.base(), &mut book, p.root(), &at, b"x", None).unwrap();
     std::fs::write(p.root().join("app").join("a").join("other"), b"y").unwrap();
-    assert_eq!(remove(p.base(), &mut book, p.root(), &at), Ok(true));
+    assert_eq!(remove(p.base(), &mut book, p.root(), &at, None), Ok(true));
     assert!(p.root().join("app").join("a").is_dir());
 }
 
@@ -298,7 +301,10 @@ fn removing_a_folder_that_still_holds_something_leaves_it() {
 fn removing_nothing_says_so() {
     let p = Place::new();
     let mut book = Written::default();
-    assert_eq!(remove(p.base(), &mut book, p.root(), &p.file()), Ok(false));
+    assert_eq!(
+        remove(p.base(), &mut book, p.root(), &p.file(), None),
+        Ok(false)
+    );
 }
 
 #[test]
@@ -369,4 +375,33 @@ fn a_fault_maps_one_to_one_onto_a_refusal() {
         Refused::from(Fault::Io("x".into())),
         Refused::Io("x".into())
     );
+}
+
+#[test]
+fn a_file_that_no_longer_reads_as_seen_is_not_taken_away() {
+    let p = Place::new();
+    let mut book = Written::default();
+    put(&p, &mut book, b"mine");
+    let seen = Some(printed(b"mine"));
+    std::fs::write(p.file(), b"outside").unwrap();
+
+    let gone = remove(p.base(), &mut book, p.root(), &p.file(), Some(&seen));
+    assert_eq!(gone, Err(Fault::Changed));
+    assert_eq!(std::fs::read(p.file()).unwrap(), b"outside");
+    assert!(book.written(&p.file()).is_some());
+
+    std::fs::write(p.file(), b"mine").unwrap();
+    let gone = remove(p.base(), &mut book, p.root(), &p.file(), Some(&seen));
+    assert_eq!(gone, Ok(true));
+}
+
+#[test]
+fn a_file_written_over_stays_open_to_whoever_it_was() {
+    let p = Place::new();
+    let mut book = Written::default();
+    put(&p, &mut book, b"mine");
+    let before = std::fs::metadata(p.file()).unwrap().permissions();
+
+    write_over(p.base(), &p.file(), b"new", None).unwrap();
+    assert_eq!(std::fs::metadata(p.file()).unwrap().permissions(), before);
 }

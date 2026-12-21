@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Panel } from "tisty-editor/read";
 import { t } from "../locales";
 import LanguageReview from "./LanguageReview";
-import Sharing from "./Sharing";
+import ShareWay from "./ShareWay";
 import type { useSharedRow } from "./sharedRow";
 
 type Shared = ReturnType<typeof useSharedRow>;
@@ -99,7 +99,7 @@ export function SharedWindows({ shared, id, title, onError }: Windows) {
   return (
     <>
       {shared.asking && (
-        <Sharing
+        <ShareWay
           doc={id}
           title={title}
           termsOnly={shared.termsOnly}

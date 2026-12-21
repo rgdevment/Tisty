@@ -16,6 +16,10 @@ use crate::viewing::Stirred;
 pub(crate) enum ToWindow {
     Bringing(Bringing),
     Brought(Option<tisty_session::round::Stuck>),
+    #[cfg(tisty_flag = "plugins")]
+    BlockWritten(crate::viewing::plugin_window::BlockWritten),
+    #[cfg(tisty_flag = "plugins")]
+    PluginSettings(String),
     Calendar,
     Carried(&'static str),
     Carrying(Afoot),
@@ -30,6 +34,8 @@ pub(crate) enum ToWindow {
     #[allow(dead_code)]
     Ending(u64),
     Freeing(Freeing),
+    /// The guide written after the welcome let the person in, by its cover.
+    GuideReady(String),
     #[allow(dead_code)]
     Help,
     #[allow(dead_code)]
@@ -67,6 +73,10 @@ impl ToWindow {
         match self {
             Self::Bringing(_) => "bringing",
             Self::Brought(_) => "brought",
+            #[cfg(tisty_flag = "plugins")]
+            Self::BlockWritten(_) => "blockWritten",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginSettings(_) => "pluginSettings",
             Self::Calendar => "calendar",
             Self::Carried(_) => "carried",
             Self::Carrying(_) => "carrying",
@@ -76,6 +86,7 @@ impl ToWindow {
             Self::Door { .. } => "door",
             Self::Ending(_) => "ending",
             Self::Freeing(_) => "freeing",
+            Self::GuideReady(_) => "guideReady",
             Self::Help => "help",
             Self::Keeping => "keeping",
             Self::PastePlainly => "paste-plainly",

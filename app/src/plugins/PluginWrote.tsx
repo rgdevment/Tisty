@@ -2,12 +2,13 @@ import { useEffect } from "react";
 import type { OpenAsked } from "tisty-api";
 import { perCount, t } from "../locales";
 import { useHosted } from "./host";
+import type { Found } from "./opening";
 import { dismissed, useWrote, type Wrote } from "./wrote";
 
 export const LINGERS = 8000;
 
 interface Props {
-  readonly onOpen?: (asked: OpenAsked) => unknown;
+  readonly onOpen?: (asked: OpenAsked) => Found | undefined;
 }
 
 function One({ wrote, name, onOpen }: { wrote: Wrote; name: string } & Props) {
@@ -32,7 +33,7 @@ function One({ wrote, name, onOpen }: { wrote: Wrote; name: string } & Props) {
         <button
           type="button"
           onClick={() => {
-            onOpen({ task: last });
+            onOpen({ task: last })?.open();
             dismissed(wrote.plugin);
           }}
           className="rounded-md text-[12px] text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"

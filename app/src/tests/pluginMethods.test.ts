@@ -1,6 +1,9 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../api/documents", () => ({
+  docAddress: vi.fn(async (id: string) => `tisty://doc?file=${id}`),
+}));
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
   pluginCancel: vi.fn(async () => undefined),
@@ -12,7 +15,8 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
-import { KEEPS, READS, reads, WRITES } from "../plugins/methods";
+import { setGroups } from "../plugins/linksSeen";
+import { KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
 
 const call = vi.mocked(pluginCall);
@@ -34,7 +38,7 @@ beforeEach(() => {
 describe("reads", () => {
   it("makes a method of each read and each store call with its permission", () => {
     const methods = reads("kanban-board");
-    const all = { ...READS, ...KEEPS, ...WRITES };
+    const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
     expect(Object.keys(methods).sort()).toEqual(Object.keys(all).sort());
     for (const [name, permission] of Object.entries(all)) {
       expect(methods[name].permission).toBe(permission);
@@ -59,6 +63,11 @@ describe("reads", () => {
     const methods = reads("kanban-board");
     expect(methods["linked.list"].permission).toBe("linked.read");
     expect(methods["linked.read"].permission).toBe("linked.read");
+  });
+
+  it("asks linked.status for where the files a plugin wrote stand", () => {
+    expect(READS["linked.status"]).toBe("linked.status");
+    expect(reads("kanban-board")["linked.status"].permission).toBe("linked.status");
   });
 
   it.each(["unapproved", "missing", "too-big"])(
@@ -199,5 +208,41 @@ describe("reads", () => {
     expect(error).toBeInstanceOf(BridgeRefusal);
     expect((error as BridgeRefusal).code).toBe("closed");
     expect((error as BridgeRefusal).code).not.toBe("failed");
+  });
+
+  it("carries the groups its nodes stand in on a links.network answer", async () => {
+    setGroups(() => [
+      { id: "f1", name: "Work", color: "blue" },
+      { id: "f2", name: "Home" },
+    ]);
+    call.mockResolvedValueOnce({ nodes: [{ id: "n", group: "f1" }], edges: [] });
+    const said = await reads("p")["links.network"].run({});
+    setGroups(null);
+    expect(said).toEqual({
+      nodes: [{ id: "n", group: "f1" }],
+      edges: [],
+      groups: [{ id: "f1", name: "Work", color: "blue" }],
+    });
+  });
+
+  it("carries the address on a links.card answer", async () => {
+    call.mockResolvedValueOnce({ kind: "task", id: "T1" });
+    expect(await reads("p")["links.card"].run({ id: "T1" })).toEqual({
+      kind: "task",
+      id: "T1",
+      address: "tisty://task?id=T1",
+    });
+    call.mockResolvedValueOnce({ kind: "doc", id: "d1" });
+    expect(await reads("p")["links.card"].run({ id: "d1" })).toEqual({
+      kind: "doc",
+      id: "d1",
+      address: "tisty://doc?file=d1",
+    });
+  });
+
+  it("leaves the answer of any other read as it came", async () => {
+    const listed = [{ id: "T1", nodes: [] }];
+    call.mockResolvedValueOnce(listed);
+    expect(await reads("p")["tasks.list"].run({})).toBe(listed);
   });
 });

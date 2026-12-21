@@ -1,0 +1,129 @@
+import { useSyncExternalStore } from "react";
+import type { Line } from "tisty-api";
+import { BridgeRefusal } from "./bridge";
+
+// One file or folder outside Tisty a plugin asks for: the name its manifest gives it, and where that is on this computer.
+export interface Target {
+  readonly pattern: string;
+  readonly at: string;
+  // Other patterns of the same question whose yes reaches this one too.
+  readonly inside: readonly string[];
+}
+
+export const reached = (one: Target, marked: { includes(pattern: string): boolean }) =>
+  marked.includes(one.pattern) || one.inside.some((wider) => marked.includes(wider));
+
+export interface TargetsAsked {
+  readonly kind: "targets";
+  readonly plugin: string;
+  readonly granted: readonly string[];
+  readonly targets: readonly Target[];
+}
+
+// A file as it stands and as it would be left, for the person to see before it changes.
+export interface WriteAsked {
+  readonly kind: "write";
+  readonly plugin: string;
+  readonly does: "makes" | "changes" | "removes" | "takes" | "restores" | "adopts";
+  readonly at: string;
+  readonly title: string | null;
+  readonly lines: readonly Line[];
+  readonly onlyEndings: boolean;
+  // The lines end another way too, beside what changes in them.
+  readonly endings: boolean;
+}
+
+export type Asked = TargetsAsked | WriteAsked;
+
+// What the person left marked; null when they said no or the plugin went away first.
+export type Answer = readonly string[] | null;
+
+export interface Question {
+  readonly asked: Asked;
+  no(): void;
+  // Does what the person said yes to. When it fails the question stays, so they see it did not happen.
+  yes(marked: readonly string[]): Promise<void>;
+}
+
+let question: Question | null = null;
+const listeners = new Set<() => void>();
+
+function put(next: Question | null) {
+  question = next;
+  for (const one of listeners) one();
+}
+
+// Whether the person pressed something in the window, a plugin's view included, a moment ago. The webview
+// tells it, so a view merely left open cannot bring up a question on its own.
+export const justActed = () => navigator.userActivation?.isActive ?? false;
+
+const covered = () => document.querySelector('[aria-modal="true"]') !== null;
+
+// Only the person answers, and to one question at a time: a second one, or one that would come up under or over
+// another dialog, is refused and never queued.
+export function askPerson(
+  asked: Asked,
+  act: (marked: readonly string[]) => Promise<void>,
+  signal?: AbortSignal,
+): Promise<Answer> {
+  if (question || covered()) return Promise.reject(new BridgeRefusal("busy"));
+  if (signal?.aborted) return Promise.resolve(null);
+  return new Promise((done) => {
+    let acting = false;
+    const shut = () => {
+      if (question !== mine) return false;
+      signal?.removeEventListener("abort", gone);
+      put(null);
+      return true;
+    };
+    const gone = () => {
+      if (!acting && shut()) done(null);
+    };
+    const mine: Question = {
+      asked,
+      no() {
+        if (!acting && shut()) done(null);
+      },
+      async yes(marked) {
+        if (acting || question !== mine) return;
+        acting = true;
+        try {
+          await act(marked);
+        } catch (problem) {
+          acting = false;
+          if (signal?.aborted) gone();
+          throw problem;
+        }
+        if (shut()) done(marked);
+      },
+    };
+    signal?.addEventListener("abort", gone, { once: true });
+    put(mine);
+  });
+}
+
+// One question of a plugin at a time, whichever of its frames asks, until what the person said is done.
+const busy = new Set<string>();
+
+export async function oneAtATime<T>(plugin: string, run: () => Promise<T>): Promise<T> {
+  if (busy.has(plugin)) throw new BridgeRefusal("busy");
+  busy.add(plugin);
+  try {
+    return await run();
+  } finally {
+    busy.delete(plugin);
+  }
+}
+
+const now = () => question;
+
+export function useQuestion(): Question | null {
+  return useSyncExternalStore(
+    (changed) => {
+      listeners.add(changed);
+      return () => listeners.delete(changed);
+    },
+    now,
+    now,
+  );
+}

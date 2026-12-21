@@ -3,16 +3,32 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
 use tauri::http::{Method, Request, Response, StatusCode};
+use tisty_plugin::libraries::{self, Library, SHARED};
 pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
-pub const ORIGIN: &str = "http://tisty-plugin.localhost";
 const SEAL: &str = include_str!("plugin_seal.js");
 const LONGEST_PATH: usize = 512;
+// Among the installer's resources, a folder for each library Tisty brings.
+const LIBRARIES: &str = "resources/libraries";
 
 #[derive(Default)]
 pub struct Live {
-    open: RwLock<HashMap<String, PathBuf>>,
+    open: RwLock<HashMap<String, Served>>,
+}
+
+/// What an open plugin's frames load: its own folder, and the shared libraries its manifest declares.
+#[derive(Clone, Default)]
+pub struct Served {
+    pub folder: PathBuf,
+    pub uses: Vec<String>,
+}
+
+/// Tisty's one copy of each shared library: where it lies and the table each file is held to.
+#[derive(Default)]
+pub struct Shelf {
+    pub root: PathBuf,
+    pub shared: &'static [Library],
 }
 
 impl Live {
@@ -24,12 +40,18 @@ impl Live {
         self.open
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(id.to_string(), folder);
+            .insert(
+                id.to_string(),
+                Served {
+                    folder,
+                    ..Served::default()
+                },
+            );
         true
     }
 
     #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
-    pub fn keep(&self, open: impl IntoIterator<Item = (String, PathBuf)>) {
+    pub fn keep(&self, open: impl IntoIterator<Item = (String, Served)>) {
         let fresh = open
             .into_iter()
             .filter(|(id, _)| id_well_formed(id))
@@ -49,6 +71,10 @@ impl Live {
     }
 
     pub(crate) fn folder(&self, id: &str) -> Option<PathBuf> {
+        self.served(id).map(|one| one.folder)
+    }
+
+    fn served(&self, id: &str) -> Option<Served> {
         self.open
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -57,8 +83,13 @@ impl Live {
     }
 }
 
+pub fn origin() -> String {
+    use crate::platform::{Current, PluginFrames};
+    Current.scheme_origin(SCHEME)
+}
+
 pub fn policy(id: &str) -> String {
-    let own = format!("{ORIGIN}/{id}/");
+    let own = format!("{}/{id}/", origin());
     format!(
         "default-src 'none'; script-src {own} 'wasm-unsafe-eval'; worker-src blob:; style-src {own} 'unsafe-inline'; img-src {own} data: blob:; font-src {own}; media-src {own} blob:; connect-src {own}; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; webrtc 'block'; sandbox allow-scripts"
     )
@@ -136,9 +167,26 @@ fn read_without_leaving(folder: &Path, segments: &[String]) -> Option<(PathBuf, 
     Some((real, bytes))
 }
 
-pub fn serve(live: &Live, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+// `/<id>/@uses/<library>/<file>`: under the plugin's own address, so its policy covers it and only one that declared it gets it.
+fn shared(live: &Live, shelf: &Shelf, path: &str) -> Option<(String, PathBuf, Vec<u8>)> {
+    let (id, rest) = path.strip_prefix('/')?.split_once('/')?;
+    let (named, file) = rest
+        .strip_prefix(libraries::SEGMENT)?
+        .strip_prefix('/')?
+        .split_once('/')?;
+    if !live.served(id)?.uses.iter().any(|one| one == named) {
+        return None;
+    }
+    let bytes = libraries::copy(&shelf.root, shelf.shared, named, file)?;
+    Some((id.to_owned(), PathBuf::from(file), bytes))
+}
+
+pub fn serve(live: &Live, shelf: &Shelf, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     if request.method() != Method::GET {
         return refused(StatusCode::METHOD_NOT_ALLOWED);
+    }
+    if let Some((id, file, body)) = shared(live, shelf, request.uri().path()) {
+        return answered(&id, &file, body);
     }
     let Some((id, segments)) = inner(request.uri().path()) else {
         return refused(StatusCode::NOT_FOUND);
@@ -149,9 +197,13 @@ pub fn serve(live: &Live, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let Some((file, body)) = read_without_leaving(&folder, &segments) else {
         return refused(StatusCode::NOT_FOUND);
     };
+    answered(&id, &file, body)
+}
+
+fn answered(id: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
     Response::builder()
-        .header("Content-Type", kind(&file))
-        .header("Content-Security-Policy", policy(&id))
+        .header("Content-Type", kind(file))
+        .header("Content-Security-Policy", policy(id))
         .header("Access-Control-Allow-Origin", "*")
         .header("X-Content-Type-Options", "nosniff")
         .header("Referrer-Policy", "no-referrer")
@@ -170,7 +222,7 @@ pub fn sealing<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>) -> tauri::Builder<R> {
     use crate::platform::{Current, PluginFrames};
     use tauri::Manager;
-    if !Current.frames_held_apart() {
+    if !cfg!(tisty_flag = "plugins") || !Current.frames_held_apart() {
         return building;
     }
     building
@@ -180,7 +232,15 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>) -> tauri::Builder<
             let app = context.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
                 let live = app.state::<Live>();
-                responder.respond(serve(&live, &request));
+                let shelf = Shelf {
+                    root: app
+                        .path()
+                        .resource_dir()
+                        .unwrap_or_default()
+                        .join(LIBRARIES),
+                    shared: SHARED,
+                };
+                responder.respond(serve(&live, &shelf, &request));
             });
         })
 }
@@ -193,7 +253,9 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_bridge::Approved::default())
         .manage(crate::plugin_bridge::Calls::default())
         .manage(crate::plugin_health::Warding::default())
+        .manage(crate::plugin_launch::Launch::default())
         .manage(crate::answers::plugins::Looking::default())
+        .manage(crate::answers::directory::Browsing::default())
 }
 
 #[cfg(not(tisty_flag = "plugins"))]

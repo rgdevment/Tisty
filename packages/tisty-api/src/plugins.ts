@@ -1,7 +1,9 @@
+import type { SettingValue } from "./contributes";
 // Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
 // too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
 // no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
-// Tisty not approved, not there, or over what is read; timeout and stopped: the call ended unanswered.
+// Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
+// meanwhile; timeout and stopped: the call ended unanswered.
 export type Refusal =
   | "unknown"
   | "denied"
@@ -14,7 +16,9 @@ export type Refusal =
   | "stopped"
   | "unapproved"
   | "missing"
-  | "too-big";
+  | "too-big"
+  | "unfit"
+  | "changed";
 
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface Body {
@@ -62,6 +66,121 @@ export interface ReadMethods {
   "tasks.get": { args: { id: string }; value: TaskRead };
   "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": { args: { id: string }; value: DocRead };
+  "sync.status": { args: Record<string, never>; value: SyncStatus };
+}
+
+// How this computer syncs and when it last did; never where, with whom or under which account.
+export interface SyncStatus {
+  readonly mode: "off" | "folder" | "cloud";
+  readonly last: string | null;
+}
+
+// A request Tisty sends for the plugin, under network and only to the hosts approved: https on its own port, public
+// addresses alone, and a redirect followed only to another approved host. A frame's own fetch reaches nothing.
+// The url is up to 4 KB, the body 500 KB of text and only past GET and HEAD, and 32 headers; cookies, the host, the
+// origin, the user agent and how the body travels are Tisty's, so a call that names them is refused as "invalid".
+export interface Fetching {
+  readonly url: string;
+  readonly method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string;
+}
+
+// Any status the server gave, errors too; "failed" is no answer, body included, within 8 seconds, and "busy" a third
+// request while two of the plugin's are under way. The body is text, cut past 200,000
+// characters, and of the headers only content-type, etag, last-modified, link, location and retry-after are told.
+export interface Fetched {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: Body;
+}
+
+// The person's choices for this plugin, each with its default where none was made; read only, never written by it.
+// When the person changes one, the frame is told with a "settings" message and reads them again.
+export interface SettingsMethods {
+  "settings.get": {
+    args: Record<string, never>;
+    value: Readonly<Record<string, SettingValue>>;
+  };
+}
+
+// A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
+// its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
+// moved; "busy" means a round was already under way, "off" that this computer syncs through nothing, and "held" that
+// Tisty does not sync right now (paused, offline, a choice or a limit waiting), so no round set out. A second ask within a minute is refused "busy", past 30 in
+// a day "full", and out of the back with no command running "denied".
+export interface RoundMethods {
+  "sync.round": {
+    args: Record<string, never>;
+    value: { carried: "came" | "sent" | "both" | "same" | "busy" | "off" | "held" };
+  };
+}
+
+export interface NetworkMethods {
+  "network.fetch": { args: Fetching; value: Fetched };
+}
+
+// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
+// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
+// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
+// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
+export interface WriteMethods {
+  "tasks.create": {
+    args: { title: string; list?: string; steps?: string[] };
+    value: { id: string };
+  };
+  "tasks.update": {
+    args: {
+      id: string;
+      title?: string;
+      day?: string | null;
+      deadline?: string | null;
+      list?: string;
+    };
+    value: { id: string };
+  };
+  "tasks.steps": {
+    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
+    value: { id: string };
+  };
+  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
+}
+
+export interface BlockSource {
+  readonly language: string;
+  readonly source: string;
+}
+
+// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
+export interface BlockMethods {
+  "block.read": { args: null; value: BlockSource };
+  "block.size": { args: { height: number }; value: null };
+  "block.open": { args: null; value: null };
+}
+
+// What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
+// it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
+export interface BlockWindowMethods {
+  "block.read": { args: null; value: BlockSource };
+  "block.write": { args: { source: string }; value: null };
+  "block.propose": { args: { source: string }; value: null };
+}
+
+// Tisty calls the block's window with it: `source` is what the fence says from then on.
+export interface BlockDecided {
+  readonly accepted: boolean;
+  readonly source: string;
+}
+
+// Tisty calls the block's picture page with it, in Tisty's light colours; `width` is the room on the page, in pixels.
+export interface BlockPictureAsked extends BlockSource {
+  readonly width: number;
+}
+
+// What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
+// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
+export interface BlockPicture {
+  readonly svg: string;
 }
 
 // Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
