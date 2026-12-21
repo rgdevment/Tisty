@@ -130,7 +130,8 @@ export interface PluginTheme {
   readonly dark: Readonly<Partial<Record<ThemeToken, string>>>;
 }
 
-// What the window sends a plugin's main page when the person runs one of its commands.
+// What the window sends a plugin's main page when the person runs one of its commands. The document or the task they had
+// open comes only when the plugin may read it.
 export interface CommandAsked {
   readonly command: string;
   readonly doc?: string;

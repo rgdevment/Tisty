@@ -11,7 +11,7 @@ vi.mock("../api/plugins", () => ({
 import { pluginCall, pluginStanding } from "../api/plugins";
 import { BridgeRefusal, type Methods, openBridge, type Wiring } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
-import { asksStanding, STATUS_METHOD } from "../plugins/permissions";
+import { asksStanding, CHECK_METHOD } from "../plugins/permissions";
 
 const call = vi.mocked(pluginCall);
 const standing = vi.mocked(pluginStanding);
@@ -100,34 +100,34 @@ describe("a call refused for a permission", () => {
   );
 });
 
-describe("permissions.status", () => {
+describe("permissions.check", () => {
   const asked = (args: unknown, granted: readonly string[] = [], off?: readonly string[]) =>
-    asksStanding("p", wired({ ...reads("p"), ...inWindow }, granted, off))[STATUS_METHOD].run(args);
+    asksStanding("p", wired({ ...reads("p"), ...inWindow }, granted, off))[CHECK_METHOD].run(args);
 
   it("needs no permission", async () => {
     standing.mockResolvedValue(null);
     const methods = asksStanding("p", wired(reads("p"), []));
-    expect(await heard(wired(methods, []), STATUS_METHOD, { method: "tasks.list" })).toMatchObject({
+    expect(await heard(wired(methods, []), CHECK_METHOD, { method: "tasks.list" })).toMatchObject({
       ok: true,
-      value: "null",
+      value: JSON.stringify({ lacks: null }),
     });
   });
 
   it("gives back what Rust says of the method and the file", async () => {
     standing.mockResolvedValue(FOLDERS);
     const path = "{home}/Documents/notes/a.md";
-    expect(await asked({ method: "linked.read", path }, ["linked.read"])).toEqual(FOLDERS);
+    expect(await asked({ method: "linked.read", path }, ["linked.read"])).toEqual({
+      lacks: FOLDERS,
+    });
     expect(standing).toHaveBeenCalledWith("p", "linked.read", path);
     expect(call).not.toHaveBeenCalled();
   });
 
   it("answers for the methods only the window knows", async () => {
     standing.mockRejectedValue("unknown");
-    expect(await asked({ method: "sync.round" }, ["sync.round"])).toBeNull();
+    expect(await asked({ method: "sync.round" }, ["sync.round"])).toEqual({ lacks: null });
     expect(await asked({ method: "sync.round" }, [], ["sync.round"])).toEqual({
-      by: "person",
-      permission: "sync.round",
-      ask: "settings",
+      lacks: { by: "person", permission: "sync.round", ask: "settings" },
     });
   });
 

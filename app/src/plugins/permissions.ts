@@ -3,7 +3,7 @@ import { pluginStanding } from "../api/plugins";
 import { BridgeRefusal, type Methods, ungranted, type Wiring } from "./bridge";
 import { refused } from "./methods";
 
-export const STATUS_METHOD = "permissions.status";
+export const CHECK_METHOD = "permissions.check";
 const LONGEST = 1_000;
 
 function asked(args: unknown): { method: string; path?: string } {
@@ -24,15 +24,16 @@ export function asksStanding(
     return free || grants.has(permission) ? null : ungranted(permission, off);
   };
   return {
-    [STATUS_METHOD]: {
-      permission: STATUS_METHOD,
+    [CHECK_METHOD]: {
+      permission: CHECK_METHOD,
       free: true,
       run: async (args) => {
         const { method, path } = asked(args);
-        if (method === STATUS_METHOD) return null;
-        return pluginStanding(plugin, method, path).catch((error: unknown) =>
+        if (method === CHECK_METHOD) return { lacks: null };
+        const lacks = await pluginStanding(plugin, method, path).catch((error: unknown) =>
           error === "unknown" ? inWindow(method) : refused(error),
         );
+        return { lacks };
       },
     },
   };

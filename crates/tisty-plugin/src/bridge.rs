@@ -37,6 +37,8 @@ pub enum Method {
     AgentsPlan,
     AgentsMeters,
     TasksSearch,
+    TasksListLists,
+    DocsListFolders,
     DocsSearch,
     DocsBlocks,
 }
@@ -76,6 +78,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.plan", Method::AgentsPlan),
     ("agents.meters", Method::AgentsMeters),
     ("tasks.search", Method::TasksSearch),
+    ("tasks.listLists", Method::TasksListLists),
+    ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
 ];
@@ -94,7 +98,7 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.write", "blocks.write"),
 ];
 
-pub const FREE: &[&str] = &["permissions.status"];
+pub const FREE: &[&str] = &["permissions.check"];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
 pub const LINKED: &[&str] = &[
@@ -143,8 +147,14 @@ impl Method {
 
     pub const fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksListLists | Self::TasksSearch => {
+                "tasks.read"
+            }
+            Self::DocsList
+            | Self::DocsRead
+            | Self::DocsListFolders
+            | Self::DocsSearch
+            | Self::DocsBlocks => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"

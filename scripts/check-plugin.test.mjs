@@ -105,7 +105,7 @@ const METHODS = {
   "ui.open": ["ui.open"],
   "ui.leave": ["ui.views"],
   "block.read": ["ui.blocks"],
-  "permissions.status": [],
+  "permissions.check": [],
 };
 const NONE = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
@@ -144,7 +144,7 @@ test("a call that any of several permissions opens names all of them", () => {
 });
 
 test("what no permission opens may be called with none", () => {
-  assert.deepEqual(unmatched(told([]), calling("permissions.status")), []);
+  assert.deepEqual(unmatched(told([]), calling("permissions.check")), []);
 });
 
 test("a permission that nothing calls is spare", () => {
@@ -613,5 +613,5 @@ test("each call has to be seen answered and denied, and by the integration tests
   assert.deepEqual(oneWay(calling("linked.ask"), METHODS, [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
     "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read and linked.write and linked.resolve",
   ]);
-  assert.deepEqual(oneWay(calling("permissions.status"), METHODS, [by("integration", ["permissions.status", null])]), []);
+  assert.deepEqual(oneWay(calling("permissions.check"), METHODS, [by("integration", ["permissions.check", null])]), []);
 });

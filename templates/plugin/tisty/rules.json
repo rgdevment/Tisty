@@ -225,6 +225,9 @@
     "docs.list": [
       "docs.read"
     ],
+    "docs.listFolders": [
+      "docs.read"
+    ],
     "docs.read": [
       "docs.read"
     ],
@@ -270,7 +273,7 @@
     "network.fetch": [
       "network"
     ],
-    "permissions.status": [],
+    "permissions.check": [],
     "platform.wsl.list": [
       "platform.wsl"
     ],
@@ -305,6 +308,9 @@
       "tasks.read"
     ],
     "tasks.list": [
+      "tasks.read"
+    ],
+    "tasks.listLists": [
       "tasks.read"
     ],
     "tasks.note": [

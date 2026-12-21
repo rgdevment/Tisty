@@ -11,7 +11,7 @@ pub mod tasks;
 #[cfg(feature = "contract")]
 pub mod ui;
 
-pub use held::{Few, Id, Text, plain};
+pub use held::{Day, Few, Id, Mark, Text, plain};
 pub use refused::{Ask, By, FOLDERS, Lacks, Refused};
 
 pub trait Call: DeserializeOwned {
