@@ -60,7 +60,7 @@ fn a_plan_that_is_never_stopped_answers_like_the_plain_one() {
 
     match (until, plain) {
         (Ok(Planned::Ready(a)), Ok(Planned::Ready(b))) => {
-            assert_eq!(a.as_array().unwrap().len(), 4);
+            assert_eq!(a["items"].as_array().unwrap().len(), 4);
             assert_eq!(a, b);
         }
         _ => panic!("both plans should be ready"),

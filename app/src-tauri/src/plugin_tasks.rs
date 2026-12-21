@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use tisty_core::event::{LogAdd, StepAdd, StepRef, TaskAdd, TaskMove, TaskPatch};
 use tisty_core::model::{DateSpec, ListId, StepId};
 use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
-use tisty_plugin::bridge::{Method, Target, holds, reaches};
+use tisty_plugin::bridge::{Method, Target, reaches};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
@@ -251,9 +251,6 @@ pub fn planned(
     method: Method,
     args: &Value,
 ) -> Result<Planned, Refused> {
-    if !holds(record, PERMISSION) {
-        return Err(Refused::Denied);
-    }
     let agent = agent.ok_or(Refused::Closed)?;
     let planned = match method {
         Method::TasksCreate => created(state, record, args),
