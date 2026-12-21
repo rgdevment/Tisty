@@ -56,6 +56,10 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   other groups of `tisty-api` as you ask for their permissions.
 - Tisty gives a list some at a time: `next` says where to go on, as
   `src/tasks.ts` does.
+- Tisty says hello once, as the page loads, and gives the only port it ever gives.
+  Import `src/bridge.ts` first, so it is listening by then.
+- A call waits 12 seconds, more than Tisty takes to refuse one that is late, so
+  you get its reason and not a bare timeout. Keep it longer if you change it.
 - Wait for `ready` before you draw: Tisty is there by then, and the page wears its
   colours and its language.
 - Put what a person wrote in the page as text, never as HTML: a task may be called

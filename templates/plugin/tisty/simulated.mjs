@@ -2,11 +2,10 @@ import { once } from "node:events";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { read } from "./reading.mjs";
 
 export const ANSWER_MS = 5_000;
-const SEAL = fileURLToPath(new URL("./seal.js", import.meta.url));
+const SEAL = join(import.meta.dirname, "seal.js");
 
 const TASK = { id: "01K00000000000000000000000" };
 export const ANSWERS = {
@@ -49,6 +48,7 @@ export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+export const helloIn = (language) => ({ tisty: 1, kind: "hello", look: lookIn(language) });
 const lookIn = (language) => ({
   theme: Object.fromEntries(TOKENS.map((one) => [one, "#808080"])),
   hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
@@ -63,7 +63,7 @@ export const refuses = (why) => () => {
   throw new Refused(why);
 };
 
-function held({ address, look, inDocument }) {
+export function held({ address, hello, inDocument }) {
   let into = document.body;
   if (inDocument) {
     const sheet = document.createElement("iframe");
@@ -99,7 +99,7 @@ function held({ address, look, inDocument }) {
       frame.addEventListener("load", () => {
         loads += 1;
         if (loads > 1) return;
-        frame.contentWindow.postMessage({ tisty: 1, kind: "hello", look }, "*", [port2]);
+        frame.contentWindow.postMessage(hello, "*", [port2]);
         done(true);
       });
     }),
@@ -146,6 +146,29 @@ async function served(built, told) {
   return { origin, own, close };
 }
 
+export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, text, heard = () => {}) => {
+  const no = (error) => ({ ok: false, error });
+  if (!Object.hasOwn(told.methods, method)) return no("unknown");
+  let args = null;
+  try {
+    if (text !== undefined) args = JSON.parse(typeof text === "string" ? text : "");
+  } catch {
+    return no("invalid");
+  }
+  heard(args);
+  if (!told.methods[method].some((one) => granted.has(one))) return no("denied");
+  const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
+  const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
+  if (answer === undefined) return no("failed");
+  try {
+    const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "" }) : answer;
+    return { ok: true, value: JSON.stringify(value ?? null) };
+  } catch (error) {
+    if (!(error instanceof Refused)) broken.push(error);
+    return no(error instanceof Refused ? error.message : "failed");
+  }
+};
+
 const within = (ms, doing) => {
   let late;
   const over = new Promise((done) => (late = setTimeout(done, ms, undefined)));
@@ -164,31 +187,12 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     throw error;
   }
 
-  const answered = async (entry, method, args) => {
-    if (!Object.hasOwn(told.methods, method)) return { ok: false, error: "unknown" };
-    if (!told.methods[method].some((one) => granted.has(one))) return { ok: false, error: "denied" };
-    const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
-    const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
-    if (answer === undefined) return { ok: false, error: "failed" };
-    try {
-      const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "" }) : answer;
-      return { ok: true, value: JSON.stringify(value ?? null) };
-    } catch (error) {
-      if (!(error instanceof Refused)) broken.push(error);
-      return { ok: false, error: error instanceof Refused ? error.message : "failed" };
-    }
-  };
+  const answered = answering({ told, granted, answers, broken });
 
   const taken = async (page, entry, { id, method, args }) => {
     const call = { method, args: null, refused: null };
     calls.push(call);
-    let said;
-    try {
-      call.args = typeof args === "string" ? JSON.parse(args) : null;
-      said = await answered(entry, method, call.args);
-    } catch {
-      said = { ok: false, error: "invalid" };
-    }
+    const said = await answered(entry, method, args, (read) => (call.args = read));
     if (!said.ok) call.refused = said.error;
     await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, said]);
   };
@@ -207,7 +211,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     page.on("pageerror", (one) => said.add(String(one)));
     await page.goto(`${server.origin}/`);
     const inDocument = told.contributes.blocks.some((one) => one.entry === entry);
-    await page.evaluate(held, { address: server.own + entry, look: lookIn(language), inDocument });
+    await page.evaluate(held, { address: server.own + entry, hello: helloIn(language), inDocument });
     hearing(page, entry).catch(() => {});
     const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
     return {
