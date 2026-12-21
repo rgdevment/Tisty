@@ -63,6 +63,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
             settings: vec![],
             captures: modes,
         },
+        draws_mermaid: false,
         granted: vec![PERMISSION.to_owned()],
         locales: BTreeMap::new(),
         hears: vec![],
