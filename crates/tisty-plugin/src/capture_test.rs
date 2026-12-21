@@ -71,6 +71,7 @@ fn holding(provenance: Provenance, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
     }
 }
 

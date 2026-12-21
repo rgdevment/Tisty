@@ -35,6 +35,7 @@ fn record(id: &str, provenance: Provenance, granted: &[&str]) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
