@@ -1299,16 +1299,25 @@ the ones that will come, and for Tisty's own, Agents and Brain.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
   servers, only with both `share.provider` and `network` to those hosts
-  approved. Choosing it is kept in `private/share-ways.json` on this computer,
-  never synced: the way new shares take, and the way each document went. Such a
-  plugin gets the document's identifier, its title, its text and how many days
-  the link should last; what it does with them is up to it and its terms.
+  approved. You pick it in the Share dialog, which asks Folio nothing until
+  Folio is the one you pick. The choice is kept in `private/share-ways.json` on
+  this computer, never synced: the way new shares take, and for each document a
+  plugin holds, which plugin, its own name for the share and the link. Such a
+  plugin gets the document's identifier, its title, its text, how many days the
+  link should last and, when you send it again, its own name for that share,
+  none of it encrypted by Tisty; what it does with them is up to it and its
+  terms. Pictures, files, pages and other languages stay here. A document
+  that is locked, archived or not yours does not go, nor your diary, an
+  agent's own file in AGENTS, or a kind you keep from sharing or from plugins.
+  Stopping asks the plugin to take the link down; a plugin that is gone cannot
+  be asked, and then you can only forget the link. Deleting the document does
+  not stop it, so stop it first.
   Tisty takes back only an `https` link on one of the hosts you approved. A
   document Folio already holds stays with Folio until you stop it, and if the
   plugin you chose is gone, paused or missing a permission, nothing is sent:
   Folio does not step in on its own.
   Those shares never count against Folio's limits, since Folio never sees
-  them. Nothing in the window offers this choice yet.
+  them.
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
   `workspace_help` for plugins, `tisty mcp` reads what you approved for each
   plugin, in `addon-records/` in Tisty's private settings folder on this

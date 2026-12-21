@@ -6,6 +6,7 @@ import {
   type Provider,
   renewThrough,
   SHARE_METHODS,
+  SHARE_WITHIN_MS,
   type SharePass,
   ShareRefusal,
   sendThrough,
@@ -42,7 +43,7 @@ describe("sharing through a plugin provider", () => {
   it("stop reaches a plugin that holds no pass any more", async () => {
     const { provider, call } = providerSaying({});
     await expect(stopThrough(provider, "s1")).resolves.toBeUndefined();
-    expect(call).toHaveBeenCalledWith(SHARE_METHODS.stop, { share: "s1" });
+    expect(call).toHaveBeenCalledWith(SHARE_METHODS.stop, { share: "s1" }, SHARE_WITHIN_MS);
   });
 
   it.each(calls)("%s is denied without calling the bridge when the ids differ", async (_n, run) => {
@@ -71,19 +72,19 @@ describe("sharing through a plugin provider", () => {
       share: "s1",
       link: "https://a.example.com/s/s1",
     });
-    expect(call).toHaveBeenCalledWith(SHARE_METHODS.send, parcel);
+    expect(call).toHaveBeenCalledWith(SHARE_METHODS.send, parcel, SHARE_WITHIN_MS);
   });
 
   it("a good renew returns the new link", async () => {
     const { provider, call } = providerSaying({ link: "https://a.example.com/s/s1" });
     expect(await renewThrough(provider, pass, "s1")).toBe("https://a.example.com/s/s1");
-    expect(call).toHaveBeenCalledWith(SHARE_METHODS.renew, { share: "s1" });
+    expect(call).toHaveBeenCalledWith(SHARE_METHODS.renew, { share: "s1" }, SHARE_WITHIN_MS);
   });
 
   it("a good stop resolves and asks the bridge to stop that share", async () => {
     const { provider, call } = providerSaying({});
     await expect(stopThrough(provider, "s1")).resolves.toBeUndefined();
-    expect(call).toHaveBeenCalledWith(SHARE_METHODS.stop, { share: "s1" });
+    expect(call).toHaveBeenCalledWith(SHARE_METHODS.stop, { share: "s1" }, SHARE_WITHIN_MS);
   });
 
   it("a good status returns whether the share is live", async () => {

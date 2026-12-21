@@ -184,6 +184,20 @@ fn a_file_beside_nothing_the_plugin_reads_is_denied() {
 }
 
 #[test]
+fn a_plugin_without_links_read_is_denied_a_file_its_network_shows() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = shown_with_a_picture(tmp.path());
+    let asked = json!({ "id": PICTURE });
+
+    for method in [Method::FilesFacts, Method::FilesThumb] {
+        let got = call(&session, &reading(&["docs.read"]), method, &asked, &|| {
+            false
+        });
+        assert_eq!(got, Err(Refused::Denied));
+    }
+}
+
+#[test]
 fn an_unknown_file_is_denied_and_an_id_that_is_not_text_is_invalid() {
     let tmp = tempfile::tempdir().unwrap();
     let session = shown_with_a_picture(tmp.path());

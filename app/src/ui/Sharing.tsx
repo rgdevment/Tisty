@@ -19,8 +19,7 @@ import {
 } from "../sharing";
 import FirstIdentity from "./FirstIdentity";
 import Modal from "./Modal";
-
-const SECRETS_SHOWN = 3;
+import SecretsFound from "./SecretsFound";
 
 const codeOf = (problem: unknown) => (problem as { code?: string } | null)?.code;
 
@@ -559,26 +558,7 @@ function Choosing({
             <span className="text-[11.5px] leading-relaxed text-soft">{over}</span>
           </div>
         )}
-        {secrets.length > 0 && (
-          <div
-            role="alert"
-            className="flex flex-col gap-1 rounded-[10px] bg-hue-amber/10 px-3.5 py-2.5"
-          >
-            <span className="text-[13px] font-semibold text-hue-amber">{t("shareSecrets")}</span>
-            <ul className="text-[12.5px]">
-              {secrets.slice(0, SECRETS_SHOWN).map((one) => (
-                <li key={`${one.under}:${one.named}`}>
-                  {one.under ? fill("shareSecretUnder", one.under) : t("shareSecretTop")}
-                  {one.named && <code className="ml-1.5 font-mono text-[11.5px]">{one.named}</code>}
-                </li>
-              ))}
-              {secrets.length > SECRETS_SHOWN && (
-                <li>{fill("shareSecretsMore", String(secrets.length - SECRETS_SHOWN))}</li>
-              )}
-            </ul>
-            <span className="text-[11.5px] leading-relaxed text-soft">{t("shareSecretsWhy")}</span>
-          </div>
-        )}
+        <SecretsFound secrets={secrets} />
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-[12.5px] font-semibold">{t("shareWhat")}</legend>

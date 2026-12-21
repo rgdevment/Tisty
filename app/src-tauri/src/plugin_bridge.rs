@@ -139,6 +139,15 @@ impl Approved {
             .remove(id);
     }
 
+    pub fn records(&self) -> Vec<Installed> {
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect()
+    }
+
     pub fn record(&self, id: &str) -> Option<Installed> {
         self.open
             .read()
@@ -379,6 +388,21 @@ pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
         },
         kind => kind,
     }
+}
+
+// What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
+// read counts as one), and what the person's policy keeps from plugins, a type kept to whoever declares it included. Writing a block in it and sharing it through one
+// are both handing it over.
+pub(crate) fn kept_from_plugins(
+    root: &std::path::Path,
+    state: &State,
+    plugin: &str,
+    kept: &Kept,
+) -> bool {
+    let kind = kind_for(state, plugin, kept);
+    kind.diary
+        || kind.seen != Seen::Visible
+        || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
 fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {

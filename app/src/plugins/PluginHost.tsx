@@ -14,6 +14,7 @@ import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
 import PluginWrote from "./PluginWrote";
+import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
@@ -25,10 +26,11 @@ interface Props {
 }
 
 // A plugin's main page runs out of sight when it answers commands, or when it hears events and has no view
-// to hear them in: one with views hears through the views the person has open.
+// to hear them in: one with views hears through the views the person has open. One that shares runs to be asked.
 export function inTheBack(plugin: OpenPlugin): boolean {
   const { commands, views } = offered(plugin);
-  return commands.length > 0 || (kindsOf(plugin.hears).size > 0 && views.length === 0);
+  if (commands.length > 0 || mayShare(plugin)) return true;
+  return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
 // A start that could not be written down goes on all the same: what is lost is a hint for the next one.
@@ -94,8 +96,13 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
         )
         .finally(() => count(plugin, -1));
     });
+    setProviders((id) => {
+      const frame = kept.get(id)?.frame;
+      return frame && !frame.bridge.stopped ? { id, bridge: frame.bridge } : undefined;
+    });
     return () => {
       setRunner(null);
+      setProviders(null);
       for (const { frame } of kept.values()) frame.stop();
       kept.clear();
     };

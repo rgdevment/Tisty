@@ -129,9 +129,11 @@ fn apply(state: &mut State, op: Op) {
     ));
 }
 
+// No words are on disk here, so each file in AGENTS reads as an agent's own, as one that cannot be read does.
 fn refused(state: &State, id: Ulid) -> Option<String> {
     let file = state.docs[&id].file.clone();
-    open_to_plugins(state, &file, "kanban")
+    let root = tempfile::tempdir().unwrap();
+    open_to_plugins(root.path(), state, &file, "kanban")
         .err()
         .map(|one| one.code.to_string())
 }
@@ -188,7 +190,33 @@ fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one() {
 
 #[test]
 fn a_document_nobody_knows_takes_nothing_from_a_plugin() {
-    assert!(open_to_plugins(&State::default(), "dev_a-1", "kanban").is_err());
+    let root = tempfile::tempdir().unwrap();
+    assert!(open_to_plugins(root.path(), &State::default(), "dev_a-1", "kanban").is_err());
+}
+
+#[test]
+fn a_common_document_in_agents_takes_a_plugins_words_and_an_agents_own_file_does_not() {
+    let mut state = State::default();
+    let root = folder(&mut state, "AGENTS", None, Some("robot"));
+    let common = doc_under(&mut state, Some(root), None, false);
+    let own = doc_under(&mut state, Some(root), None, false);
+    state.docs.get_mut(&common).unwrap().file = "dev_a-7".into();
+    state.docs.get_mut(&own).unwrap().file = "dev_a-8".into();
+    let docs = tempfile::tempdir().unwrap();
+    std::fs::write(docs.path().join("dev_a-7.md"), "# Notes\n\nMine.\n").unwrap();
+    std::fs::write(
+        docs.path().join("dev_a-8.md"),
+        "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
+    )
+    .unwrap();
+    assert!(open_to_plugins(docs.path(), &state, "dev_a-7", "kanban").is_ok());
+    assert_eq!(
+        open_to_plugins(docs.path(), &state, "dev_a-8", "kanban")
+            .err()
+            .map(|one| one.code.to_string())
+            .as_deref(),
+        Some("blockKept")
+    );
 }
 
 #[test]
@@ -204,7 +232,8 @@ fn a_type_kept_to_its_own_plugin_takes_words_from_that_plugin_and_from_no_other(
         },
     );
     let file = state.docs[&doc].file.clone();
-    assert!(open_to_plugins(&state, &file, "kanban").is_ok());
-    let other = open_to_plugins(&state, &file, "other").unwrap_err();
+    let root = tempfile::tempdir().unwrap();
+    assert!(open_to_plugins(root.path(), &state, &file, "kanban").is_ok());
+    let other = open_to_plugins(root.path(), &state, &file, "other").unwrap_err();
     assert_eq!(other.code.to_string(), "blockKept");
 }
