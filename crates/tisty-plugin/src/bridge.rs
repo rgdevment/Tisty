@@ -32,6 +32,8 @@ pub enum Method {
     SettingsGet,
     TasksSearch,
     DocsSearch,
+    TasksRecords,
+    TasksNotes,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -64,6 +66,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("settings.get", Method::SettingsGet),
     ("tasks.search", Method::TasksSearch),
     ("docs.search", Method::DocsSearch),
+    ("tasks.records", Method::TasksRecords),
+    ("tasks.notes", Method::TasksNotes),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -135,6 +139,7 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::TasksRecords | Self::TasksNotes => "tasks.journal",
         }
     }
 }

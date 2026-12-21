@@ -1263,8 +1263,13 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   links between tasks and documents show it only what those reads already
   reach. The same reads let it search, with Tisty's own search and among those
   alone: a task is found by its title, description, steps and page, never by its
-  notes or tags, which the plugin does not read. It is never told that anything
+  notes or tags, which those reads do not give. It is never told that anything
   else matched.
+- **What was written on your tasks.** With `tasks.journal`, a plugin sees the
+  pull requests, issues, pending items and notes of the tasks it may also read,
+  when each was written, and whether by you, by an assistant or by a plugin,
+  with its name. It never learns which computer wrote it. A password or key that
+  Tisty recognizes is cut out first, and a task you hid is not shown.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole

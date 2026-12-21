@@ -85,3 +85,14 @@ fn taking_what_is_captured_is_risky_takes_no_narrowing_and_is_served_elsewhere()
     assert!(!rule.changes_tisty);
     assert!(crate::bridge::ELSEWHERE.contains(&"ui.capture"));
 }
+
+#[test]
+fn the_journal_is_medium_narrows_to_one_list_and_a_loose_plugin_may_ask_for_it() {
+    let rule = rule_of("tasks.journal").expect("tasks.journal is in the table");
+
+    assert_eq!(rule.class, Class::Medium);
+    assert_eq!(rule.narrowing, Narrowing::OptionalList);
+    assert!(!rule.optional_only);
+    assert!(!rule.changes_tisty);
+    assert!(crate::trust::Provenance::Loose.allows(rule));
+}

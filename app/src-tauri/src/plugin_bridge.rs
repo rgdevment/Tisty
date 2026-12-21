@@ -383,11 +383,11 @@ fn task_card(task: &Task) -> TaskCard {
     }
 }
 
-fn list_of(task: &Task) -> Option<String> {
+pub(crate) fn list_of(task: &Task) -> Option<String> {
     task.list.map(|list| list.to_string())
 }
 
-fn task_reached(record: &Installed, task: &Task) -> bool {
+pub(crate) fn task_reached(record: &Installed, task: &Task) -> bool {
     let list = list_of(task);
     !task.folded()
         && reaches(
@@ -503,7 +503,11 @@ fn doc_card(kept: &Kept) -> DocCard {
 }
 
 fn cut(text: String) -> Body {
-    match text.char_indices().nth(LONGEST_BODY) {
+    cut_at(text, LONGEST_BODY)
+}
+
+pub(crate) fn cut_at(text: String, longest: usize) -> Body {
+    match text.char_indices().nth(longest) {
         Some((at, _)) => Body {
             text: text[..at].to_owned(),
             cut: true,
@@ -518,7 +522,7 @@ fn read_body(docs: &Path, file: &str) -> Option<Body> {
         .map(cut)
 }
 
-fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
+pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
     match &args[key] {
         Value::Null => Ok(None),
         Value::String(said) => Ok(Some(said)),
@@ -526,7 +530,7 @@ fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> 
     }
 }
 
-fn json<T: Serialize>(value: &T) -> Result<Value, Refused> {
+pub(crate) fn json<T: Serialize>(value: &T) -> Result<Value, Refused> {
     serde_json::to_value(value).map_err(|_| Refused::Invalid)
 }
 
@@ -690,6 +694,9 @@ fn planned(
                 page: None,
             };
             Ok(Planned::Task(read, page))
+        }
+        Method::TasksRecords | Method::TasksNotes => {
+            crate::plugin_journal::answered(state, record, method, args).map(Planned::Ready)
         }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;

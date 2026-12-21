@@ -587,6 +587,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::SettingsGet,
         Method::TasksSearch,
         Method::DocsSearch,
+        Method::TasksRecords,
+        Method::TasksNotes,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -828,4 +830,19 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
         Method::named("sync.round").is_none(),
         "no bridge method sets a round out"
     );
+}
+
+#[test]
+fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothing() {
+    for (name, method) in [
+        ("tasks.records", Method::TasksRecords),
+        ("tasks.notes", Method::TasksNotes),
+    ] {
+        assert_eq!(Method::named(name), Some(method));
+        assert!(METHODS.iter().any(|(one, _)| *one == name));
+        assert_eq!(method.permission(), "tasks.journal");
+    }
+    assert!(!NOT_YET.contains(&"tasks.journal"));
+    assert!(!ELSEWHERE.contains(&"tasks.journal"));
+    assert!(!IN_WINDOW.contains(&"tasks.journal"));
 }
