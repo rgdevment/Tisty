@@ -8,11 +8,11 @@ import { mountPlugin } from "./frame";
 import { grantsOf, useHosted } from "./host";
 import { reads } from "./methods";
 import { copies, opens } from "./opening";
-import { pendingOn } from "./sheetPending";
+import { holdOn } from "./sheetHold";
 
-export const SHEET_METHOD = "sheet";
-export const SHEET_SIZE = "sheet.size";
-export const SHEET_PENDING = "sheet.pending";
+export const SHEET_CHANGED = "sheet.changed";
+export const SHEET_RESIZE = "sheet.resize";
+export const SHEET_HOLD = "sheet.hold";
 const SHEET_TIMEOUT_MS = 2_000;
 
 const sheetPermission = (plugin: string, kind: string): string =>
@@ -74,14 +74,14 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       ...copies(owner.id, () => here && justActed()),
     };
     const permission = sheetPermission(owner.id, kind);
-    const pending =
+    const hold =
       page === null
         ? null
-        : pendingOn(
+        : holdOn(
             { plugin: owner.id, doc: page, file, writable: () => told.current.writable },
             methods,
           );
-    if (pending) methods[SHEET_PENDING] = { permission, run: pending.say };
+    if (hold) methods[SHEET_HOLD] = { permission, run: hold.say };
     const mount = mountPlugin(
       into.current,
       { id: owner.id, entry, hears: owner.hears, sheet: told.current },
@@ -96,13 +96,13 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     const { frame } = mount;
     frame.title = owner.name;
     frame.className = layout === "own" ? "h-full w-full border-0" : "block w-full border-0";
-    if (layout === "days") methods[SHEET_SIZE] = { permission, run: sized(frame) };
+    if (layout === "days") methods[SHEET_RESIZE] = { permission, run: sized(frame) };
     bridge.current = mount.bridge;
     return () => {
       here = false;
       bridge.current = null;
       mount.stop();
-      pending?.close();
+      hold?.close();
     };
   }, [runs, kind, entry, layout, page]);
 
@@ -115,7 +115,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     }
     const now = bridge.current;
     if (now && !now.stopped)
-      void now.call(SHEET_METHOD, told.current, SHEET_TIMEOUT_MS).catch(() => undefined);
+      void now.call(SHEET_CHANGED, told.current, SHEET_TIMEOUT_MS).catch(() => undefined);
   }, [said, body]);
 
   if (!owner) return null;

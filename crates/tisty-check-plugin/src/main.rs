@@ -14,6 +14,7 @@ use tisty_plugin::package::{LISTING, Package, REVIEW};
 use tisty_plugin::permission::{self, Class};
 use tisty_plugin::runs::Here;
 use tisty_plugin::share::PROVIDER;
+use tisty_plugin::sheets;
 use tisty_plugin::trust::{Level, Roots, reviewed};
 use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, license, manifest};
 use tisty_share_proto::identity::{Root, ShareKey};
@@ -194,7 +195,10 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
         };
         (*name, opens)
     });
-    let shown = WINDOW_METHODS.iter().map(|(name, own)| (*name, vec![*own]));
+    let shown = WINDOW_METHODS.iter().map(|(name, own)| match *own {
+        sheets::OWN => (*name, vec![sheets::OWN, sheets::OTHERS]),
+        own => (*name, vec![own]),
+    });
     bridged.chain(shown).collect()
 }
 

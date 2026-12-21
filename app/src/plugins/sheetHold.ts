@@ -15,19 +15,20 @@ interface Shown {
   readonly writable: () => boolean;
 }
 
-interface Pending {
+interface Hold {
   readonly say: Method["run"];
   readonly close: () => void;
 }
 
 const told = (args: unknown): string | null => {
   const text = (args as { text?: unknown } | null)?.text;
+  if (Object.keys(args ?? {}).some((one) => one !== "text")) throw new BridgeRefusal("invalid");
   if (text === null) return null;
   if (typeof text !== "string" || text.length > TEXT_AT_MOST) throw new BridgeRefusal("invalid");
   return text;
 };
 
-export function pendingOn(shown: Shown, methods: Record<string, Method>): Pending {
+export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
   const { plugin, doc, file, writable } = shown;
   let text: string | null = null;
   let print: string | undefined;

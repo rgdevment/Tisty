@@ -315,7 +315,7 @@ describe("PluginSheet", () => {
     );
 
     expect(last().call).toHaveBeenCalledTimes(1);
-    expect(last().call).toHaveBeenCalledWith("sheet", told(), 2000);
+    expect(last().call).toHaveBeenCalledWith("sheet.changed", told(), 2000);
     expect(made).toHaveLength(1);
   });
 
@@ -327,7 +327,7 @@ describe("PluginSheet", () => {
 
     view.rerender(<PluginSheet file="monday.md" mounted={next} body="x" onFailed={() => {}} />);
 
-    expect(last().call).toHaveBeenCalledWith("sheet", next.sheet, 2000);
+    expect(last().call).toHaveBeenCalledWith("sheet.changed", next.sheet, 2000);
     expect(made).toHaveLength(1);
   });
 
@@ -341,7 +341,7 @@ describe("PluginSheet", () => {
 
     expect(made).toHaveLength(1);
     expect(last().stop).not.toHaveBeenCalled();
-    expect(last().call).toHaveBeenCalledWith("sheet", next.sheet, 2000);
+    expect(last().call).toHaveBeenCalledWith("sheet.changed", next.sheet, 2000);
   });
 
   it("mounts a page of its own again when the document changes", () => {
@@ -399,7 +399,7 @@ describe("PluginSheet", () => {
     const days = render(
       <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
     );
-    expect(last().methods["sheet.size"].permission).toBe("ui.sheets.others");
+    expect(last().methods["sheet.resize"].permission).toBe("ui.sheets.others");
     expect(last().frame.className).toContain("block");
     days.unmount();
 
@@ -412,7 +412,7 @@ describe("PluginSheet", () => {
       />,
     );
 
-    expect(last().methods["sheet.size"]).toBeUndefined();
+    expect(last().methods["sheet.resize"]).toBeUndefined();
     expect(last().frame.className).toContain("h-full");
   });
 
@@ -426,7 +426,7 @@ describe("PluginSheet", () => {
       />,
     );
 
-    expect(last().methods["sheet.size"].permission).toBe("ui.sheets");
+    expect(last().methods["sheet.resize"].permission).toBe("ui.sheets");
   });
 
   it("says the plugin failed when its page stops with a fault", () => {
@@ -539,7 +539,7 @@ describe("a page by days while the next document is asked about", () => {
 
     await act(async () => pending["b.md"](mounted({ sheet: told({ doc: "doc-2" }) })));
     expect(made).toHaveLength(1);
-    expect(made[0].call).toHaveBeenCalledWith("sheet", told({ doc: "doc-2" }), 2000);
+    expect(made[0].call).toHaveBeenCalledWith("sheet.changed", told({ doc: "doc-2" }), 2000);
   });
 });
 
@@ -554,7 +554,7 @@ describe("what a sheet leaves unwritten", () => {
     );
     const { methods } = made[made.length - 1];
     await methods["docs.read"].run({ id: "doc-1" });
-    await methods["sheet.pending"].run({ text: "typed" });
+    await methods["sheet.hold"].run({ text: "typed" });
 
     view.unmount();
 
@@ -570,6 +570,6 @@ describe("what a sheet leaves unwritten", () => {
 
   it("is not taken from a page above the days, where Tisty draws the document", () => {
     render(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />);
-    expect(made[made.length - 1].methods["sheet.pending"]).toBeUndefined();
+    expect(made[made.length - 1].methods["sheet.hold"]).toBeUndefined();
   });
 });

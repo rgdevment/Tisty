@@ -9,7 +9,7 @@ vi.mock("../api/plugins", () => ({
 
 import { asideWords, letAsideGo } from "../keptAside";
 import type { Method } from "../plugins/bridge";
-import { pendingOn } from "../plugins/sheetPending";
+import { holdOn } from "../plugins/sheetHold";
 import { busy, leftUnsaved, settled } from "../saving";
 
 const FILE = "ideas.md";
@@ -41,7 +41,7 @@ const opened = (writable = true) => {
     "docs.write": relay("docs.write"),
   };
   const shown = { plugin: "ideas", doc: DOC, file: FILE, writable: () => writable };
-  const pending = pendingOn(shown, methods);
+  const pending = holdOn(shown, methods);
   return {
     pending,
     say: (text: unknown) => pending.say({ text }),

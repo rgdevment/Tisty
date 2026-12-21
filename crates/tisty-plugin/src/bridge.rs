@@ -90,6 +90,8 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
     ("block.write", "blocks.write"),
+    ("sheet.hold", crate::sheets::OWN),
+    ("sheet.resize", crate::sheets::OWN),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.

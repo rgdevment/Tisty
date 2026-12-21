@@ -41,7 +41,7 @@ export interface Look {
   readonly language: string;
 }
 
-// The document a sheet shows. Tisty sends it again as `sheet` when any of it changes or the document says something else:
+// The document a sheet shows. Tisty sends it again as `sheet.changed` when any of it changes or the document says something else:
 // read it then with docs.read. `book` is the title of the document it is a page of.
 export interface SheetTold {
   // Null for a day the person closed: Tisty shows it under the page, which only takes today's words.
