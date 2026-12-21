@@ -46,7 +46,9 @@ export const named = (codes, methods) =>
   new Set(codes.flatMap((code) => [...code.matchAll(QUOTED)].map(([, , name]) => name)).filter((name) => Object.hasOwn(methods, name)));
 
 // Each is only for what it adds to the window, and nothing is added without its own.
-const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "settings.own": "settings" };
+const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "settings.own": "settings" };
+// Tisty leaves out of what it tells a kind that came later, when a plugin adds none.
+const added = (contributes, kind) => contributes[kind] ?? [];
 // Reading links names tasks and documents only within these two, so they are used with no call of their own.
 const REACHES = ["tasks.read", "docs.read"];
 const LINKS = "links.read";
@@ -66,7 +68,7 @@ export function unmatched(told, calls) {
     const kind = ADDS[id];
     const own = Object.keys(told.methods).filter((name) => told.methods[name][0] === id);
     if (notYet) spare("this Tisty opens nothing with it yet: take it out until it does");
-    else if (kind && told.contributes[kind].length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
+    else if (kind && added(told.contributes, kind).length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
     else if (id === "docs.locked" && !asked.has("docs.read")) spare("not for docs.read, which it widens: ask for both, or for neither");
     else if (own.length > 0 && (!kind || id === "settings.own") && !own.some((name) => calls.has(name))) {
       if (REACHES.includes(id) && asked.has(LINKS)) continue;
@@ -152,12 +154,12 @@ export function read(built) {
   for (const id of asks) if (!known.has(id)) refused.push(`Tisty has no permission called "${id}"`);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
-    ...(contributes.commands.length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
+    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
   ]);
   for (const [id, kind] of Object.entries(ADDS)) {
-    if (contributes[kind].length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
+    if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
   }
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");

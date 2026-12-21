@@ -150,6 +150,7 @@ test("a ui permission needs something contributed, and no call", () => {
   assert.match(unmatched(told(["ui.views"]), calling())[0], /contributes no views/);
   assert.match(unmatched(told(["ui.bars"]), calling())[0], /contributes no bars/);
   assert.match(unmatched(told(["ui.blocks"]), calling())[0], /contributes no blocks/);
+  assert.match(unmatched(told(["ui.capture"]), calling())[0], /contributes no captures/);
   assert.deepEqual(unmatched(told(["ui.commands"], { commands: [{ id: "a" }] }), calling()), []);
   assert.deepEqual(unmatched(told(["ui.views"], { views: [{ id: "a" }] }), calling()), []);
   assert.deepEqual(unmatched(told(["ui.blocks"], { blocks: [{ id: "a" }] }), calling()), []);
@@ -340,12 +341,14 @@ const MANIFEST = {
 const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", window: "board.html", picture: "paper.html" };
 const HEARS = { id: "events.hear", required: true, why, on: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
+const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
 const PACKAGES = {
   "a view": {},
   "a command and every kind of file": {
     manifest: { permissions: asks("ui.commands"), contributes: { commands: [COMMAND] } },
     files: { "a/b.JS": "1", "c.svg": "<svg/>", "d.unknown": "x", LICENSE: "MIT", "e.woff2": "f", ".hidden": "x", "with space.js": "x" },
   },
+  "a mode of the quick capture": { manifest: { permissions: asks("ui.capture"), contributes: { captures: [CAPTURE] } } },
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
@@ -374,6 +377,7 @@ for (const [name, one, text] of [
   ["a permission Tisty does not have", { manifest: { permissions: asks("ui.views", "tasks.burn") } }, /tasks\.burn/],
   ["an id of Tisty's", { manifest: { id: RULES.reserved[0] } }, /belongs to a plugin of Tisty/],
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
+  ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
   ["a seal of its own", { files: { [RULES.seals[0]]: "{}" } }, /which only Tisty adds/],

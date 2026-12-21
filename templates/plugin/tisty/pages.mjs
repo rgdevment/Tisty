@@ -12,8 +12,8 @@ const SEAL = fileURLToPath(new URL("./seal.js", import.meta.url));
 const TASK = { id: "01K00000000000000000000000" };
 // What Tisty would answer someone with nothing written yet. A read by an id or a path is refused: there is none to name.
 export const ANSWERS = {
-  "tasks.list": [],
-  "docs.list": [],
+  "tasks.list": { items: [], next: null },
+  "docs.list": { items: [], next: null },
   "links.network": { nodes: [], edges: [] },
   "links.card": null,
   "files.thumb": null,

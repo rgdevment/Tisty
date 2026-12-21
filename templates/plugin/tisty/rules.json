@@ -82,6 +82,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.capture",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "sync.status",
       "class": "medium",
       "not_yet": false
