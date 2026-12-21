@@ -18,7 +18,11 @@ const MOST_PERMISSIONS: usize = 64;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
 const LONGEST_TAG: usize = 30;
+const LONGEST_PERMISSION: usize = 60;
 const LONGEST_URL: usize = 2_000;
+const MOST_WITHDRAWN: usize = 2_000;
+const LONGEST_WHY: usize = 300;
+const EVERY_VERSION: &str = "*";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -32,6 +36,45 @@ pub struct Sealed {
 pub struct Directory {
     pub issued: u64,
     pub entries: Vec<Entry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub withdrawn: Vec<Withdrawn>,
+}
+
+impl Directory {
+    pub fn withdrawal(&self, id: &str, version: &str) -> Option<&Withdrawn> {
+        self.withdrawn
+            .iter()
+            .find(|one| one.id == id && one.reaches(version))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Withdrawn {
+    pub id: String,
+    pub versions: Vec<String>,
+    pub reason: Reason,
+    pub why: String,
+    pub on: String,
+}
+
+impl Withdrawn {
+    fn reaches(&self, version: &str) -> bool {
+        self.versions
+            .iter()
+            .any(|one| one == EVERY_VERSION || one == version)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Reason {
+    Security,
+    Terms,
+    Reports,
+    Author,
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,7 +136,8 @@ pub fn opened(
         Verdict::Refused => return Err(Fault::Broken),
         Verdict::Unreadable => return Err(Fault::Unreadable),
     }
-    let directory: Directory = serde_json::from_str(&sealed.body).map_err(|_| Fault::Unreadable)?;
+    let mut directory: Directory =
+        serde_json::from_str(&sealed.body).map_err(|_| Fault::Unreadable)?;
     if let Some(seen) = seen.filter(|seen| directory.issued < *seen) {
         return Err(Fault::Older {
             issued: directory.issued,
@@ -101,6 +145,17 @@ pub fn opened(
         });
     }
     well_formed(&directory)?;
+    let withdrawn = std::mem::take(&mut directory.withdrawn);
+    directory.entries.retain(|entry| {
+        entry
+            .permissions
+            .iter()
+            .all(|one| rule_of(&one.id).is_some())
+            && !withdrawn
+                .iter()
+                .any(|one| one.id == entry.id && one.reaches(&entry.version))
+    });
+    directory.withdrawn = withdrawn;
     Ok(directory)
 }
 
@@ -114,7 +169,36 @@ fn well_formed(directory: &Directory) -> Result<(), Fault> {
             return Err(Fault::BadEntry(entry.id.clone()));
         }
     }
-    Ok(())
+    if directory.withdrawn.len() > MOST_WITHDRAWN {
+        return Err(Fault::BadEntry("withdrawn".into()));
+    }
+    match directory
+        .withdrawn
+        .iter()
+        .find(|one| !withdrawn_well_formed(one))
+    {
+        Some(one) => Err(Fault::BadEntry(one.id.clone())),
+        None => Ok(()),
+    }
+}
+
+fn withdrawn_well_formed(one: &Withdrawn) -> bool {
+    id_well_formed(&one.id)
+        && !one.versions.is_empty()
+        && one
+            .versions
+            .iter()
+            .all(|version| version == EVERY_VERSION || Version::parse(version).is_ok())
+        && text_well_formed(&one.why, LONGEST_WHY)
+        && day_well_formed(&one.on)
+}
+
+fn day_well_formed(said: &str) -> bool {
+    said.len() == 10
+        && said.char_indices().all(|(at, c)| match at {
+            4 | 7 => c == '-',
+            _ => c.is_ascii_digit(),
+        })
 }
 
 fn entry_well_formed(entry: &Entry) -> bool {
@@ -133,10 +217,10 @@ fn entry_well_formed(entry: &Entry) -> bool {
             .iter()
             .all(|tag| text_well_formed(tag, LONGEST_TAG) && tags.insert(tag.to_lowercase()))
         && entry.permissions.len() <= MOST_PERMISSIONS
-        && entry
-            .permissions
-            .iter()
-            .all(|one| rule_of(&one.id).is_some() && asked.insert((one.id.as_str(), one.required)))
+        && entry.permissions.iter().all(|one| {
+            text_well_formed(&one.id, LONGEST_PERMISSION)
+                && asked.insert((one.id.as_str(), one.required))
+        })
         && served_from(&entry.zip)
         && entry.sha256.len() == 64
         && entry

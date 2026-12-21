@@ -105,6 +105,7 @@ fn a_cached_directory_signed_by_another_key_shows_nothing() {
     let made = Directory {
         issued: 5,
         entries: vec![entry_for(b"x")],
+        withdrawn: Vec::new(),
     };
     let sealed = tisty_plugin::directory::seal(&key, &certificate, &made).unwrap();
     std::fs::write(
@@ -271,6 +272,7 @@ fn shelf_of(community: bool) -> serde_json::Value {
     let made = Directory {
         issued: 5,
         entries: vec![entry_named("agents"), entry_named("kanban-board")],
+        withdrawn: Vec::new(),
     };
     serde_json::to_value(shelf("ready", Some(&made), community, cache.path())).unwrap()
 }
