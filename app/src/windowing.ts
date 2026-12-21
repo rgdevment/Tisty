@@ -21,6 +21,7 @@ import { useListening } from "./listening";
 import { useMarking } from "./marking";
 import { useOnly, useOnlyAlive, useWholesAlive } from "./only";
 import { useOpened } from "./opened";
+import type { Creating } from "./plugins/creating";
 import { saidPlainly } from "./refusal";
 import { useCalledTasks, useWakeOffer } from "./reminding";
 import { asksShape, type ShapeChoice } from "./reshaping";
@@ -72,7 +73,9 @@ export function useWindow() {
   // Where the new folder goes: a folder's id, or null for the top of the library.
   const [makingFolder, setMakingFolder] = useState<{ into: string | null } | null>(null);
   // Where a diagram being named will be made: a folder, or none for the diagrams' own.
-  const [makingDiagram, setMakingDiagram] = useState<{ into?: string } | null>(null);
+  const [makingDiagram, setMakingDiagram] = useState<{ into?: string; create?: Creating } | null>(
+    null,
+  );
   const [renaming, setRenaming] = useState<Folded | null>(null);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [docRoom, setDocRoom] = useState(DOC_ASIDE_FROM);
@@ -92,6 +95,7 @@ export function useWindow() {
     papersChanged,
     newDoc,
     newDiagram,
+    newFromPlugin,
     bringIn,
     dropFolder,
     dropDoc,
@@ -281,6 +285,7 @@ export function useWindow() {
     papersChanged,
     newDoc,
     newDiagram,
+    newFromPlugin,
     bringIn,
     dropFolder,
     dropDoc,

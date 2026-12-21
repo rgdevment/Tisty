@@ -62,6 +62,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
             blocks: vec![],
             settings: vec![],
             captures: modes,
+            create: vec![],
         },
         draws_mermaid: false,
         granted: vec![PERMISSION.to_owned()],

@@ -30,7 +30,8 @@ export type Asked =
   | "icon"
   | "file"
   | "diagram"
-  | "diagramFrom";
+  | "diagramFrom"
+  | `create:${string}`;
 
 export type Linkable = {
   readonly key: string;

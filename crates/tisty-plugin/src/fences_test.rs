@@ -104,3 +104,26 @@ fn a_chosen_one_that_is_gone_hands_the_fence_to_the_only_one_left() {
     assert_eq!(drawer(&["b"], Some("a"), |_| false), Some("b"));
     assert_eq!(drawer(&["b", "c"], Some("a"), |_| false), None);
 }
+
+#[test]
+fn withheld_takes_what_would_write_either_name_of_the_fence() {
+    let writes = |language: &str| crate::create::Create {
+        id: language.replace(':', "-"),
+        title: "New".to_owned(),
+        language: language.to_owned(),
+        folder: None,
+        starts: Vec::new(),
+    };
+    let mut all = Contributes {
+        create: ["mermaid", "kanban-board", "mmd", "kanban-board:chart"]
+            .into_iter()
+            .map(writes)
+            .collect(),
+        ..Contributes::default()
+    };
+
+    withheld(&mut all);
+
+    let left: Vec<&str> = all.create.iter().map(|one| one.language.as_str()).collect();
+    assert_eq!(left, ["kanban-board", "kanban-board:chart"]);
+}

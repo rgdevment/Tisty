@@ -236,5 +236,10 @@
   "pluginNoNotThatOne": "El paquete descargado es otro complemento u otra versión que la que dice el directorio.",
   "explorerInstalledAt": "Instalado · {{name}}",
   "explorerOfficial": "Oficiales",
-  "explorerCommunity": "Comunidad"
+  "explorerCommunity": "Comunidad",
+  "pluginCreateName": "Nombre",
+  "pluginCreateExisting": "Usar uno existente…",
+  "pluginCreateFind": "Busca un documento",
+  "pluginCreateNoneYet": "Ningún documento tiene uno todavía",
+  "pluginCreateNeedsTitle": "Este documento todavía no dice nada, así que el bloque quedaría sin título encima. Escribe el título primero."
 }

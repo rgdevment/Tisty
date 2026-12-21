@@ -9,6 +9,7 @@ use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::bridge::{LINKED, METHODS, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::calls;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
+use tisty_plugin::create;
 use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::{LISTING, Package, REVIEW};
 use tisty_plugin::permission::{self, Class};
@@ -73,6 +74,9 @@ struct Limited {
     total_bytes: u64,
     file_bytes: u64,
     files: usize,
+    creates: usize,
+    starts: usize,
+    start_bytes: usize,
 }
 
 const KIND: &str = "Content-Type";
@@ -111,6 +115,9 @@ fn rules() -> Rules {
             total_bytes: LIMITS.total_bytes,
             file_bytes: LIMITS.file_bytes,
             files: LIMITS.files,
+            creates: create::MOST,
+            starts: create::MOST_STARTS,
+            start_bytes: create::LONGEST_START,
         },
         headers,
         kinds,
