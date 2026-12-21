@@ -64,7 +64,9 @@ checks one out.
 - `round`, every fifteen minutes, leaves the state on each one and merges what
   passed, held to the commit it read. It does nothing until the repository has a
   variable `COMMUNITY_PLUGINS` with the value `on` and `main` has
-  `PLUGIN_TERMS.md`.
+  `PLUGIN_TERMS.md`. That file proves no signature: `cla.yml` has to ask for
+  those terms on these pull requests before this is turned on. Today it asks for
+  the CLA.
 
 What it holds to:
 
@@ -75,6 +77,8 @@ What it holds to:
 - The moderators are those of `moderators.json` in `tisty-plugins`, by the number
   of their account. Nobody approves their own, and with the list out of reach
   nothing goes in.
+- What passed by older rules than the ones `tisty-plugins` has today waits to be
+  checked again.
 - What `main` has of that plugin has to be what the pull request started from, so
   two of them never mix into one nobody checked.
 - What is held to here is never looser than what `tisty-plugins` asks of a version

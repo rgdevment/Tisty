@@ -16,6 +16,7 @@ const HEAD = "a".repeat(40);
 const MAIN = "b".repeat(40);
 const BASE = "c".repeat(40);
 const COMMIT = "d".repeat(40);
+const TODAY = "e".repeat(40);
 const [AUTHOR, MODERATOR, SOMEONE] = [1, 2, 3];
 const RUN = "https://github.com/rgdevment/tisty-plugins/actions/runs/1";
 
@@ -35,45 +36,51 @@ const plain = (text, more = {}) => ({ mode: "100644", size: text.length, sha: sh
 const folder = (manifest, source) => ({ "manifest.json": plain(JSON.stringify(manifest)), "source.json": plain(JSON.stringify(source)) });
 
 function github({
-  files = TWO,
   head = folder(manifestOf(), sourceOf()),
   main = {},
   base = main,
+  files = TWO.map((one) => ({ ...one, status: base[one.filename.split("/").at(-1)] ? "modified" : "added" })),
   result = {},
   moderators = [{ login: "ana", id: MODERATOR }],
   reviews = [],
   checks = "clean",
   statuses = [],
   draft = false,
+  today = TODAY,
 } = {}) {
   const did = { posted: [], merged: [] };
   const trees = { [HEAD]: head, [MAIN]: main, [BASE]: base };
   const print = sha256(head["manifest.json"]?.text ?? "");
-  const passed = { v: 1, id: "chess-board", version: "1.1.0", manifest: print, commit: COMMIT, verdict: "passed", owner: "new", class: "minimal", run: RUN, ...result };
+  const passed = { v: 1, id: "chess-board", version: "1.1.0", manifest: print, commit: COMMIT, tisty: TODAY, verdict: "passed", owner: "new", class: "minimal", run: RUN, ...result };
   const blobs = Object.values(trees).flatMap((one) => Object.values(one));
   const answers = [
     [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, user: { id: AUTHOR }, mergeable_state: checks })],
-    [/pulls\/9\/files/, () => files],
+    [/tisty-plugins\/contents\/tisty\.commit\?ref=main$/, () => `${today}\n`],
     [/commits\/main$/, () => ({ sha: MAIN })],
     [new RegExp(`compare/${MAIN}\\.\\.\\.${HEAD}$`), () => ({ files, merge_base_commit: { sha: BASE } })],
     [/git\/trees\/(\w+):community-plugins\/chess-board$/, ([, at]) => ({ tree: Object.entries(trees[at]).map(([path, { mode, size, sha }]) => ({ path, mode, size, sha })) })],
     [/git\/blobs\/(\w+)$/, ([, sha]) => ({ content: Buffer.from(blobs.find((one) => one.sha === sha).text).toString("base64") })],
-    [/contents\/community-plugins\/chess-board\/([\w.]+)\?ref=/, ([, name]) => main[name]?.text ?? null],
     [new RegExp(`tisty-plugins/contents/chess-board/${print}-${COMMIT}\\.json\\?ref=results$`), () => (result === null ? null : JSON.stringify(passed))],
     [/tisty-plugins\/contents\/moderators\.json\?ref=main$/, () => JSON.stringify(moderators)],
     [/commits\/\w+\/statuses/, () => statuses],
   ];
+  const asked = [];
   const get = (path) => {
-    for (const [asked, answer] of answers) {
-      const found = asked.exec(path);
+    asked.push(path);
+    for (const [like, answer] of answers) {
+      const found = like.exec(path);
       if (found) return answer(found);
     }
     throw new Error(`nobody answers ${path}`);
   };
   return {
     did,
+    asked,
     get,
-    every: (path) => (path.includes("/reviews") ? reviews : [{ number: 9, draft }]),
+    every: (path) => {
+      asked.push(path);
+      return path.includes("/reviews") ? reviews : [{ number: 9, draft, head: { sha: HEAD }, user: { id: AUTHOR } }];
+    },
     post: (path, body) => did.posted.push({ path, ...body }),
     merge: (number, commit, subject) => did.merged.push({ number, commit, subject }),
   };
@@ -121,6 +128,9 @@ test("each thing that is not written as it has to is told", () => {
     [manifestOf({ id: "other-one" }), sourceOf(), /not the name of its folder/],
     [manifestOf({ version: "1.0" }), sourceOf(), /version/],
     [manifestOf({ version: "1.0.0+build" }), sourceOf(), /version/],
+    [manifestOf({ version: ["1.0.0"] }), sourceOf(), /version/],
+    [manifestOf({ repository: ["https://github.com/ana/chess"] }), sourceOf(), /repository in manifest/],
+    [manifestOf(), sourceOf({ commit: [COMMIT] }), /40 characters/],
     [manifestOf({ repository: "https://example.com/chess" }), sourceOf(), /repository in manifest/],
     [manifestOf({ permissions: [{ id: "tasks.burn" }] }), sourceOf(), /permission Tisty does not have/],
     [manifestOf({ permissions: "all" }), sourceOf(), /permission Tisty does not have/],
@@ -190,6 +200,8 @@ for (const [name, world, state, said] of [
   ["an owner nobody knows", { result: { owner: undefined } }, "pending", /did not answer/],
   ["a result of another version", { result: { version: "1.0.0" } }, "pending", /not about this version/],
   ["a result of another commit", { result: { commit: BASE } }, "pending", /not about this version/],
+  ["a pass by older rules", { result: { tisty: BASE } }, "pending", /rules of today/],
+  ["the rules of today out of reach", { today: "" }, "pending", /rules of today/],
   ["a risky permission", { head: asking("ui.capture"), result: { class: "risky" } }, "pending", /moderator has to approve/],
   ["a critical one the result does not tell", { head: asking("processes.run") }, "pending", /moderator has to approve/],
   ["an approval of an older commit", { head: asking("ui.capture"), reviews: [review(MODERATOR, "APPROVED", BASE)] }, "pending", /moderator has to approve/],
@@ -197,7 +209,9 @@ for (const [name, world, state, said] of [
   ["no list of moderators", { moderators: [] }, "pending", /could not be read/],
   ["a list of moderators with a name for a number", { moderators: [{ id: "2" }] }, "pending", /could not be read/],
   ["checks of GitHub's that are not green", { checks: "blocked" }, "pending", /have yet to/],
-  ["a conflict", { checks: "dirty" }, "pending", /have yet to/],
+  ["a conflict", { checks: "dirty" }, "failure", /conflicts with main/],
+  ["GitHub not knowing yet", { checks: "unknown" }, "pending", /yet to say/],
+  ["half a plugin in main", { main: { "manifest.json": plain(JSON.stringify(manifestOf({ version: "1.0.0" }))) } }, "pending", /could not be read/],
   ["another version in main since it began", { main: folder(manifestOf({ version: "1.0.0" }), sourceOf()), base: {} }, "failure", /bring main into it/],
   ["a link for a file", { head: { ...folder(manifestOf(), sourceOf()), "manifest.json": plain("../x", { mode: "120000" }) } }, "failure", /two plain files/],
   ["one file alone", { head: { "manifest.json": plain(JSON.stringify(manifestOf())) } }, "failure", /two plain files/],
@@ -226,9 +240,17 @@ test("the same state is not told twice, and a link elsewhere is not passed on", 
 
 test("one GitHub does not answer for is counted, and stops no other", () => {
   const hub = github();
-  hub.every = (path) => (path.includes("/reviews") ? [] : [{ number: 8 }, { number: 9 }]);
+  hub.every = (path) => (path.includes("/reviews") ? [] : [8, 9].map((number) => ({ number, head: { sha: number === 9 ? HEAD : "f".repeat(40) }, user: null })));
   assert.equal(round(hub, RULES), 1);
   assert.equal(hub.did.merged.length, 1);
+});
+
+test("one that waits for a moderator asks GitHub for little, as it is asked again every round", () => {
+  const hub = github({ head: asking("ui.capture"), result: { class: "risky" } });
+  round(hub, RULES);
+  const shared = hub.asked.filter((path) => /commits\/main$|moderators|tisty\.commit|pulls\?/.test(path)).length;
+  assert.equal(shared, 4);
+  assert.ok(hub.asked.length - shared <= 8, hub.asked.join("\n"));
 });
 
 test("as it is opened, a proposal is told all that is wrong with it at once", () => {
