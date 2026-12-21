@@ -149,6 +149,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       {
         methods,
         grants: grantsOf(plugin),
+        off: plugin.off,
         onStopped: () => void holding(false).catch(() => {}),
       },
     );

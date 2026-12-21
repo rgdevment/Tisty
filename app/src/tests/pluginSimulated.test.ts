@@ -48,7 +48,7 @@ const simulated = async (method: unknown, args?: unknown) => {
     },
     "store.set": () => undefined,
   };
-  const told = { methods: METHODS, contributes: { blocks: [] } };
+  const told = { methods: METHODS, permissions: [], contributes: { blocks: [] } };
   const answer = answering({ told, granted: new Set(GRANTED), answers });
   return { kind: "reply", id: 7, ...(await answer("view.html", method, args)) };
 };

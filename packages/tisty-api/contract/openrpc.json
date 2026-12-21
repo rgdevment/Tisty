@@ -1,6 +1,14 @@
 {
   "components": {
     "errors": {
+      "absent": {
+        "code": 13,
+        "message": "absent"
+      },
+      "barred": {
+        "code": 12,
+        "message": "barred"
+      },
       "busy": {
         "code": 2,
         "message": "busy"
