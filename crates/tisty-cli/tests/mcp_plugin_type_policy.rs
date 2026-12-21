@@ -70,7 +70,7 @@ impl Served {
             Plugin::Stopped => {
                 let mut marks = Marks::default();
                 marks.stop(PLUGIN, Fault::Silent);
-                std::fs::write(served.cache().join(HEALTH), marks.written()).unwrap();
+                std::fs::write(served.paths().plugins().join(HEALTH), marks.written()).unwrap();
             }
             Plugin::RecordRemoved => std::fs::remove_file(served.record_file()).unwrap(),
             Plugin::ByteChanged => {
@@ -135,10 +135,6 @@ impl Served {
             .to_owned()
     }
 
-    fn cache(&self) -> std::path::PathBuf {
-        self.home.path().join("cache")
-    }
-
     fn community(&self, on: bool) {
         let mut config = Config::load_or_init(&self.paths()).unwrap();
         config.plugins_community = Some(on);
@@ -146,11 +142,14 @@ impl Served {
     }
 
     fn package_dir(&self) -> std::path::PathBuf {
-        self.cache().join(PACKAGES).join(PLUGIN)
+        self.paths().plugins().join(PACKAGES).join(PLUGIN)
     }
 
     fn record_file(&self) -> std::path::PathBuf {
-        self.cache().join(RECORDS).join(format!("{PLUGIN}.json"))
+        self.paths()
+            .plugins()
+            .join(RECORDS)
+            .join(format!("{PLUGIN}.json"))
     }
 
     // Installs the plugin the way the window leaves it, with the switch for community plugins on.
