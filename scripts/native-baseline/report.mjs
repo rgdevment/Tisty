@@ -35,6 +35,7 @@ export const gathered = (folder) => {
     out.push({ group, name, unit, runs: good.length, lost: values.length - good.length, median: middle(good), p95: p95(good), least: Math.min(...good), most: Math.max(...good), moving });
   };
   const views = counted(lines(folder, "views.jsonl"));
+  const counts = existsSync(join(folder, "counts.json")) ? JSON.parse(readFileSync(join(folder, "counts.json"), "utf8")) : {};
   for (const kind of ["cold", "warm"]) {
     const starts = counted(lines(folder, `${kind}.jsonl`));
     if (!starts.length) continue;
@@ -56,6 +57,13 @@ export const gathered = (folder) => {
     add(id, "private", "MB", mine.map((row) => row.opened.private));
     add(id, "cpu while open", "% of a core", mine.map((row) => row.viewCpu));
     add(id, "processes", "", mine.map((row) => row.opened.processes));
+    // Two passes that draw another number of nodes are only alike node by node.
+    const nodes = counts[id]?.nodes;
+    if (!nodes) continue;
+    add(id, "nodes drawn", "", [nodes]);
+    add(id, "open: drawn, per node", "ms", mine.filter((row) => row.open.done >= 0).map((row) => row.open.done / nodes));
+    add(id, "private over rest, per node", "KB", mine.map((row) => (Math.max(0, row.opened.private - row.rest.private) * 1024) / nodes));
+    add(id, "cpu while open, per node", "% of a core", mine.map((row) => row.viewCpu / nodes));
   }
   const saves = counted(lines(folder, "saves.jsonl"));
   for (const size of [...new Set(saves.map((row) => row.size))].sort().reverse())
@@ -79,7 +87,7 @@ export const gathered = (folder) => {
   return out;
 };
 
-const said = (value) => (Number.isFinite(value) ? (value >= 100 ? value.toFixed(0) : value.toFixed(1)) : "—");
+const said = (value) => (Number.isFinite(value) ? (value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value.toFixed(2)) : "—");
 
 export const table = (rows, before) => {
   const was = new Map((before ?? []).map((row) => [`${row.group}/${row.name}`, row]));

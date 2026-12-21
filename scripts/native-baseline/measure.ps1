@@ -21,6 +21,7 @@ function Get-Places {
   $kept = "$room\places-$print.json"
   if (Test-Path $kept) { return Get-Content $kept -Raw | ConvertFrom-Json }
   $all = @{}
+  $counts = @{}
   foreach ($view in $views.views) {
     Restore-State
     Start-Tisty | Out-Null
@@ -31,10 +32,17 @@ function Get-Places {
     })
     Save-Shot "view-$($view.id)"
     $all[$view.id] = $steps
+    # A plugin may be let see less than the native view, so what is drawn is written down beside what drawing it took.
+    if ($view.counted) {
+      $said = (Find-Name $view.counted.name $view.counted.kind).name
+      $numbers = @([regex]::Matches($said, '\d[\d.,]*') | ForEach-Object { [int]($_.Value -replace '\D', '') })
+      $counts[$view.id] = @{ nodes = $numbers[0]; links = $numbers[1] }
+    }
   }
   Stop-Tisty
   $all | ConvertTo-Json -Depth 5 | Out-File $kept -Encoding utf8
   Copy-Item $kept $out
+  [IO.File]::WriteAllText((Join-Path $out 'counts.json'), ($counts | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
   Get-Content $kept -Raw | ConvertFrom-Json
 }
 

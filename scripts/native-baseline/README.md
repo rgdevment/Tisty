@@ -44,6 +44,12 @@ is the worst of them: read the p95 where there are 48 runs or more.
   (`SETTLES`, in `app/src/ui/useKeeping.ts`), the same in both passes.
 - **Memory adds up processes**, so what they share is counted in each. Private
   bytes do not have that problem.
+- **The brain view is also given per node.** Its plugin sees what its permissions
+  let it see, so on the same workspace it may draw fewer nodes than the native
+  view, and a total would then credit it with work it did not do. Hiding nodes
+  from the native view to make them equal would measure something nobody uses, so
+  each pass keeps what it really draws: the count is read off the view, and the
+  report divides the time to drawn, the memory over rest and the CPU by it.
 - **The MCP calls write.** Each round adds to the diary, jots ideas and proposes
   rules, so those grow through the phase, the same in both passes.
 - **Order.** The four views take turns going first. Every launch starts from the

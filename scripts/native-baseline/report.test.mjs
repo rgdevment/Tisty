@@ -9,10 +9,11 @@ const drawn = (done) => ({ first: done / 2, done, step: 10, frames: 9, still: tr
 const weight = (workingSet) => ({ workingSet, private: workingSet, main: 1, processes: 6 });
 const view = (round, id, done) => ({ round, view: id, pulse: 80, restCpu: 1, rest: weight(300), open: drawn(done), viewCpu: 2, opened: weight(350) });
 
-const inRoom = (files, work) => {
+const inRoom = (files, work, counts) => {
   const room = mkdtempSync(join(tmpdir(), "native-baseline-"));
   try {
     for (const [name, rows] of Object.entries(files)) writeFileSync(join(room, name), rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
+    if (counts) writeFileSync(join(room, "counts.json"), JSON.stringify(counts));
     return work(room);
   } finally {
     rmSync(room, { recursive: true, force: true });
@@ -67,4 +68,15 @@ test("cold and warm starts are told apart, with the disk beside the cold ones", 
   const rows = inRoom({ "cold.jsonl": [start(0, 9000), start(1, 1500)], "warm.jsonl": [start(1, 700)] }, gathered);
   const median = (name) => rows.find((row) => row.name === name)?.median;
   assert.deepEqual([median("cold: drawn"), median("warm: drawn"), median("disk before a cold start")], [1500, 700, 90]);
+});
+
+test("a view whose nodes are known is also told node by node", () => {
+  const one = view(1, "cerebro", 2000);
+  one.opened.private = 400;
+  const rows = inRoom({ "views.jsonl": [one] }, gathered, { cerebro: { nodes: 1000, links: 2500 } });
+  const median = (name) => rows.find((row) => row.name === name)?.median;
+  assert.equal(median("nodes drawn"), 1000);
+  assert.equal(median("open: drawn, per node"), 2);
+  assert.equal(median("private over rest, per node"), 102.4);
+  assert.equal(median("cpu while open, per node"), 0.002);
 });

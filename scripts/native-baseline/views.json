@@ -19,7 +19,7 @@
     { "id": "agentes", "watched": 8000, "before": [{ "name": "Configuración", "kind": "Button" }], "open": { "name": "Agentes", "kind": "TabItem" } },
     { "id": "diario", "watched": 8000, "before": [], "open": { "name": "Diario", "kind": "Button" } },
     { "id": "ideas", "watched": 8000, "before": [], "open": { "name": "Ideas", "kind": "Button" } },
-    { "id": "cerebro", "watched": 5000, "before": [], "open": { "name": "Brainsty", "kind": "Button" } }
+    { "id": "cerebro", "watched": 5000, "before": [], "open": { "name": "Brainsty", "kind": "Button" }, "counted": { "name": "* nodos *", "kind": "Text" } }
   ],
   "mcp": [
     { "id": "diary: read the month", "tool": "workspace_read", "arguments": { "doc": "{diary}" } },
