@@ -390,8 +390,10 @@ describe("writing on the page the core draws", () => {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "b" }));
     asked("insertText", "b");
     expect(said[said.length - 1]?.startsWith("# Holaab\n")).toBe(true);
+    pageOf(moved(PLACED.replace(">Hola<", ">Holaab<"), 5, 2));
+    writing?.drawn();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
-    caretIn("Hola", 0);
+    caretIn("Holaab", 0);
     asked("insertText", "¡");
     expect(said[said.length - 1]?.startsWith("# ¡Holaab\n")).toBe(true);
   });

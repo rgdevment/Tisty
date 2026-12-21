@@ -89,7 +89,7 @@ export const breakKept = (text: string, at: number) => {
   return after >= text.length || (text.slice(at, after).match(/\n/g)?.length ?? 0) >= 2;
 };
 
-const charBefore = (text: string, at: number) => {
+export const charBefore = (text: string, at: number) => {
   if (at <= 0) return 0;
   const start = lineStart(text, at);
   if (start === at) return text[at - 2] === "\r" ? at - 2 : at - 1;
@@ -99,7 +99,7 @@ const charBefore = (text: string, at: number) => {
   return from;
 };
 
-const charAfter = (text: string, at: number) => {
+export const charAfter = (text: string, at: number) => {
   if (at >= text.length) return text.length;
   const end = lineEnd(text, at);
   if (end === at || (text[at] === "\r" && end === at + 1)) return end + 1;
