@@ -8,7 +8,6 @@ use tisty_plugin::libraries::{self, Library, SHARED};
 pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
-// One script, since a plugin of Tauri's puts only one in the frames: what is sealed out, then the keys that are Tisty's own.
 const SEAL: &str = concat!(
     include_str!("plugin_seal.js"),
     include_str!("plugin_keys.js")

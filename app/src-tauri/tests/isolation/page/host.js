@@ -51,7 +51,6 @@ const silentHere = mac ? ['srcdoc', 'blob', 'app-static'] : ['srcdoc']
 const awaited = Object.keys(frames).filter((name) => !silentHere.includes(name))
 const heard = {}
 const loads = {}
-// The first message of each frame: the window takes a plugin's keys from that one alone.
 const first = {}
 const byWindow = new Map()
 // What reported from a window the page did not make: a frame that came back as another window object, or a stranger.

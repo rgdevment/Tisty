@@ -1,17 +1,15 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
+import { answersKeys, hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
 import { inTheRepo } from "./repo";
 
 const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
 
 type Win = Window & typeof globalThis;
 
-// Nothing here can press a real key, so the one question only an engine answers is asked of this set instead.
 const TRUSTED = "event.isTrusted";
 const pressedOnes = new WeakSet<Event>();
 
-// As the engine hands a key the person pressed; the same event sent again by a script is no longer one.
 const press = (win: Win, on: Element, init: KeyboardEventInit) => {
   const event = new win.KeyboardEvent("keydown", {
     bubbles: true,
@@ -33,12 +31,10 @@ interface Port {
   readonly said: unknown[];
 }
 
-// jsdom gives no opaque origin nor a port between frames, so both are stood in for; the events and the page are its own.
 const framed = (origin = "null", protocol = "http:") => {
   const frame = document.createElement("iframe");
   document.body.append(frame);
   const win = frame.contentWindow as unknown as Win;
-  // jsdom knows no editable element, and every engine has this before a page runs.
   Object.defineProperty(win.HTMLElement.prototype, "isContentEditable", {
     configurable: true,
     get(this: Element) {
@@ -157,6 +153,13 @@ describe("the keys in a plugin's frame", () => {
     expect(heard).toHaveBeenCalledOnce();
   });
 
+  it("leaves every key to the plugin until the window tells which ones are its own", () => {
+    const untold = framed();
+    const event = press(untold.win, untold.body, { key: "k", code: "KeyK", ...CTRL });
+    expect(untold.said).toEqual([]);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it("tells a key held down once, and keeps the engine from acting on the rest", () => {
     const init = { key: "n", code: "KeyN", ...CTRL };
     press(one.win, one.body, init);
@@ -208,6 +211,7 @@ describe("the keys in a plugin's frame", () => {
 });
 
 describe("the window that hears a plugin's frame", () => {
+  beforeEach(() => answersKeys(true));
   const met = () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
@@ -253,7 +257,6 @@ describe("the window that hears a plugin's frame", () => {
       "^/",
       "F1",
     ]);
-    // The help on the shortcuts asks where the key was pressed, and answers only on an element.
     expect(keys.every((one) => one.target === document.body)).toBe(true);
     drop();
   });
@@ -264,6 +267,15 @@ describe("the window that hears a plugin's frame", () => {
     for (const data of ["quit", "", null, 7, { name: "palette" }, { key: "Delete" }, ["palette"]])
       port.onmessage?.({ data });
     expect(heard).not.toHaveBeenCalled();
+    drop();
+  });
+
+  it("leaves the frame all its keys in a window with no shortcuts of Tisty's", () => {
+    answersKeys(false);
+    const { port, say, drop } = met();
+    say(KEYS_SAID, [port]);
+    expect(port.postMessage).not.toHaveBeenCalled();
+    expect(port.onmessage).toBeNull();
     drop();
   });
 

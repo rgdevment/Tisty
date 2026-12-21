@@ -1,14 +1,8 @@
 ;(() => {
-  // Strict, so no function of the plugin's can reach these through its caller and hand them a key pressed before.
   'use strict'
-  // A plugin's frame hears the keys pressed in it and Tisty's window does not. This runs before anything of the plugin's,
-  // so what is read here is taken now: the plugin shares these globals and may change any of them later.
   if (self.origin !== 'null' || self.parent === self || self.location.protocol === 'about:') return
-  // Said before the plugin can say anything: the window listens to the first message of each frame and to no other. First here
-  // too, so whatever fails below leaves the frame with no shortcuts and never the plugin with its turn to speak.
   const { port1, port2 } = new self.MessageChannel()
   self.parent.postMessage('tisty-keys', '*', [port2])
-  // What tells a key pressed from one made has to be the event's own and beyond any change.
   const trust = Reflect.getOwnPropertyDescriptor(new self.Event('keydown'), 'isTrusted')
   if (!trust || trust.configurable) return
   const apply = Reflect.apply
@@ -30,7 +24,6 @@
   const letterAt = String.prototype.charCodeAt
 
   let list = []
-  // Where a key writes no Latin letter, the one printed on it counts, as in Tisty's own window.
   const elsewhere = (key) => {
     if (key.length !== 1) return false
     const at = apply(letterAt, key, [0])
@@ -50,7 +43,6 @@
     }
     return null
   }
-  // Words being written keep their own keys.
   const written = (event, keeps) => {
     if (keeps === 'nowhere') return false
     try {
