@@ -8,6 +8,7 @@ pub mod contributes;
 pub mod directory;
 pub mod documents;
 pub mod fences;
+pub mod frame;
 pub mod guide;
 pub mod health;
 pub mod install;

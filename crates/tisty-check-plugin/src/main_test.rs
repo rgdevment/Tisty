@@ -1,0 +1,348 @@
+use super::*;
+
+const TASKS: &str = r#"{"id":"tasks.read","required":true,"why":"List them."}"#;
+const COMMANDS: &str = r#"{"id":"ui.commands","required":true,"why":"Add one."}"#;
+const VIEWS: &str = r#"{"id":"ui.views","required":true,"why":"Show them."}"#;
+
+fn manifest(id: &str, permissions: &[&str], platforms: &str, contributes: &str) -> Vec<u8> {
+    format!(
+        r#"{{"id":"{id}","name":"Open","version":"1.2.3","api":"1.0.0","description":"Lists tasks.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/open","license":"MIT","tisty":">=1.0.0","platforms":[{platforms}],"permissions":[{}],"contributes":{contributes}}}"#,
+        permissions.join(",")
+    )
+    .into_bytes()
+}
+
+const PAGES: &str = r#"{"commands":[{"id":"add","title":"Add"}],"views":[{"id":"open","title":"Open","icon":"list","entry":"view.html"}]}"#;
+
+fn folder(files: &[(&str, &[u8])]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for (name, bytes) in files {
+        let at = dir.path().join(name);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, bytes).unwrap();
+    }
+    dir
+}
+
+fn good(id: &str, permissions: &[&str], platforms: &str) -> tempfile::TempDir {
+    let said = manifest(id, permissions, platforms, PAGES);
+    folder(&[
+        ("manifest.json", &said),
+        ("index.html", b"<html></html>"),
+        ("view.html", b"<html></html>"),
+        ("view.js", b"x"),
+    ])
+}
+
+fn all_systems() -> &'static str {
+    r#""windows","macos","linux""#
+}
+
+fn refused(dir: &tempfile::TempDir) -> String {
+    told(dir.path()).err().expect("the package is refused")
+}
+
+#[test]
+fn a_good_package_is_told_with_its_id_and_its_pages() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path()).unwrap();
+
+    assert_eq!(said.id, "open-tasks");
+    assert_eq!(said.version, "1.2.3");
+    assert_eq!(said.license, "MIT");
+    assert_eq!(said.entries, ["index.html", "view.html"]);
+    assert_eq!(said.most, LIMITS.packed_bytes);
+    assert!(said.weight > 0 && said.weight < said.most);
+    let asked: Vec<_> = said.permissions.iter().map(|one| one.id).collect();
+    assert_eq!(asked, ["tasks.read", "ui.commands", "ui.views"]);
+}
+
+#[test]
+fn each_file_is_told_with_the_headers_it_is_served_with() {
+    let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path()).unwrap();
+    let paths: Vec<_> = said.headers.keys().map(String::as_str).collect();
+
+    assert_eq!(
+        paths,
+        ["index.html", "manifest.json", "view.html", "view.js"]
+    );
+    for sent in said.headers.values() {
+        assert!(sent["Content-Security-Policy"].contains(OWN));
+        assert_eq!(sent["X-Content-Type-Options"], "nosniff");
+    }
+    assert_eq!(
+        said.headers["view.js"]["Content-Type"],
+        "text/javascript; charset=utf-8"
+    );
+}
+
+#[test]
+fn a_nested_file_is_named_with_forward_slashes() {
+    let said = manifest(
+        "open-tasks",
+        &[COMMANDS],
+        all_systems(),
+        r#"{"commands":[{"id":"add","title":"Add"}]}"#,
+    );
+    let dir = folder(&[
+        ("manifest.json", &said),
+        ("index.html", b"<html></html>"),
+        ("locales/en.json", br#"{}"#),
+    ]);
+
+    assert!(
+        told(dir.path())
+            .unwrap()
+            .headers
+            .contains_key("locales/en.json")
+    );
+}
+
+#[test]
+fn the_methods_are_told_with_the_permissions_that_open_them() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path()).unwrap();
+
+    assert_eq!(said.methods["tasks.list"], ["tasks.read"]);
+    assert_eq!(said.methods["ui.leave"], ["ui.views"]);
+    assert_eq!(said.methods["block.write"], ["blocks.write"]);
+    assert_eq!(said.methods.len(), METHODS.len() + WINDOW_METHODS.len());
+}
+
+#[test]
+fn any_linked_permission_opens_status_and_ask_with_the_least_first() {
+    let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path()).unwrap();
+
+    for name in ["linked.status", "linked.ask"] {
+        assert_eq!(said.methods[name], LINKED, "{name}");
+    }
+    assert_eq!(said.methods["linked.list"], ["linked.read"]);
+    assert_eq!(said.methods["linked.propose"], ["linked.write"]);
+}
+
+#[test]
+fn a_risky_required_permission_is_told_and_not_refused() {
+    let network = r#"{"id":"network","required":true,"why":"Fetch.","hosts":["api.example.com"]}"#;
+    let dir = good("open-tasks", &[network, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path()).unwrap();
+    let asked = said
+        .permissions
+        .iter()
+        .find(|one| one.id == "network")
+        .unwrap();
+
+    assert!(asked.required);
+    assert_eq!(asked.class, Class::Risky);
+    assert!(!asked.not_yet);
+}
+
+#[test]
+fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
+    let dir = good(
+        "open-tasks",
+        &[
+            r#"{"id":"docs.write","required":false,"why":"Later."}"#,
+            COMMANDS,
+            VIEWS,
+        ],
+        all_systems(),
+    );
+    let said = told(dir.path()).unwrap();
+
+    assert!(
+        said.permissions
+            .iter()
+            .find(|one| one.id == "docs.write")
+            .unwrap()
+            .not_yet
+    );
+}
+
+#[test]
+fn a_plugin_for_any_one_system_is_still_judged() {
+    for system in ["windows", "macos", "linux"] {
+        let dir = good("open-tasks", &[COMMANDS, VIEWS], &format!(r#""{system}""#));
+
+        assert_eq!(told(dir.path()).unwrap().id, "open-tasks", "{system}");
+    }
+}
+
+#[test]
+fn a_reserved_id_is_refused() {
+    for id in RESERVED_IDS {
+        let dir = good(id, &[COMMANDS, VIEWS], all_systems());
+        assert!(refused(&dir).contains(id), "{id}");
+    }
+}
+
+#[test]
+fn a_package_carrying_a_seal_of_tisty_is_refused() {
+    for seal in [REVIEW, LISTING] {
+        let said = manifest("open-tasks", &[COMMANDS, VIEWS], all_systems(), PAGES);
+        let dir = folder(&[
+            ("manifest.json", &said),
+            ("index.html", b"x"),
+            ("view.html", b"x"),
+            (seal, b"{}"),
+        ]);
+
+        assert!(refused(&dir).contains(seal), "{seal}");
+    }
+}
+
+#[test]
+fn a_page_the_manifest_names_and_the_package_lacks_is_refused() {
+    let said = manifest("open-tasks", &[COMMANDS, VIEWS], all_systems(), PAGES);
+    let dir = folder(&[("manifest.json", &said), ("index.html", b"x")]);
+
+    assert!(refused(&dir).contains("view.html"));
+}
+
+#[test]
+fn a_guide_without_asking_for_mcp_guide_is_refused() {
+    let said = manifest(
+        "open-tasks",
+        &[COMMANDS],
+        all_systems(),
+        r#"{"commands":[{"id":"add","title":"Add"}]}"#,
+    );
+    let dir = folder(&[
+        ("manifest.json", &said),
+        ("index.html", b"x"),
+        ("guide.md", b"# Open"),
+    ]);
+
+    assert!(told(dir.path()).is_err());
+}
+
+#[test]
+fn asking_for_mcp_guide_without_a_guide_is_refused() {
+    let guide = r#"{"id":"mcp.guide","required":false,"why":"Tell agents."}"#;
+    let said = manifest(
+        "open-tasks",
+        &[guide, COMMANDS],
+        all_systems(),
+        r#"{"commands":[{"id":"add","title":"Add"}]}"#,
+    );
+    let dir = folder(&[("manifest.json", &said), ("index.html", b"x")]);
+
+    assert!(told(dir.path()).is_err());
+}
+
+#[test]
+fn a_package_over_two_megabytes_zipped_is_refused() {
+    let mut state = 0x2545_f491_4f6c_dd1du64;
+    let noise: Vec<u8> = (0..3 << 20)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 24) as u8
+        })
+        .collect();
+    let said = manifest(
+        "open-tasks",
+        &[COMMANDS],
+        all_systems(),
+        r#"{"commands":[{"id":"add","title":"Add"}]}"#,
+    );
+    let dir = folder(&[
+        ("manifest.json", &said),
+        ("index.html", b"x"),
+        ("noise.bin", &noise),
+    ]);
+
+    assert!(told(dir.path()).is_err());
+}
+
+#[test]
+fn a_folder_that_is_missing_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+
+    assert!(told(&dir.path().join("nothing")).is_err());
+}
+
+#[test]
+fn a_file_no_page_can_be_given_comes_with_no_headers() {
+    let said = manifest("open-tasks", &[COMMANDS, VIEWS], all_systems(), PAGES);
+    let dir = folder(&[
+        ("manifest.json", &said),
+        ("index.html", b"x"),
+        ("view.html", b"x"),
+        (".hidden/a.js", b"x"),
+        ("two words.js", b"x"),
+    ]);
+    let told = told(dir.path()).unwrap();
+    let paths: Vec<_> = told.headers.keys().map(String::as_str).collect();
+
+    assert_eq!(paths, ["index.html", "manifest.json", "view.html"]);
+}
+
+#[test]
+fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
+    const SHARES: &str = r#"{"id":"share.provider","required":true,"why":"Share."}"#;
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    for asked in [SHARES, HEARS] {
+        let said = manifest("open-tasks", &[asked], all_systems(), "{}");
+        let whole = folder(&[("manifest.json", &said), ("index.html", b"x")]);
+        assert_eq!(told(whole.path()).unwrap().entries, ["index.html"]);
+        let bare = folder(&[("manifest.json", &said)]);
+        assert!(refused(&bare).contains("no index.html"), "{asked}");
+    }
+}
+
+#[test]
+fn a_view_that_hears_needs_no_page_behind_the_window() {
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    let views = r#"{"views":[{"id":"open","title":"Open","icon":"list","entry":"view.html"}]}"#;
+    let said = manifest("open-tasks", &[VIEWS, HEARS], all_systems(), views);
+    let dir = folder(&[("manifest.json", &said), ("view.html", b"x")]);
+    assert_eq!(told(dir.path()).unwrap().entries, ["view.html"]);
+}
+
+#[test]
+fn the_rules_tell_what_is_known_of_any_package() {
+    let said = rules();
+
+    assert_eq!(said.permissions.len(), permission::TABLE.len());
+    assert_eq!(said.methods, methods());
+    assert!(said.licenses.iter().all(|one| license::fits(one)));
+    assert!(said.licenses.iter().any(|one| one == "GPL-3.0-or-later"));
+    assert_eq!(said.limits.packed_bytes, LIMITS.packed_bytes);
+    assert_eq!(said.api, "1.0.0");
+}
+
+#[test]
+fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
+    let names = [
+        "manifest.json",
+        "a.html",
+        "b.JS",
+        "c.css",
+        "d.svg",
+        "LICENSE",
+        "e.unknown",
+        "f.woff2",
+    ];
+    let policy = frame::policy(OWN);
+    let said = rules();
+
+    for name in names {
+        let ending = name
+            .rsplit_once('.')
+            .map(|(_, ending)| ending.to_ascii_lowercase());
+        let kind = ending
+            .and_then(|one| said.kinds.get(one.as_str()))
+            .unwrap_or(&said.kinds[""]);
+        let mut ours = said.headers.clone();
+        ours.insert(KIND, kind.clone());
+
+        assert_eq!(
+            ours,
+            BTreeMap::from(frame::headers(&policy, Path::new(name))),
+            "{name}"
+        );
+    }
+}

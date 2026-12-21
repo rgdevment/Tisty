@@ -28,3 +28,8 @@ test("a manifest that cannot be read stops the check", () => {
   assert.throws(() => undeclared(["a/package.json"], unreadable));
   assert.throws(() => undeclared(["a/package.json"], () => "{ not json"));
 });
+
+test("a manifest under templates is left out, as it is for whoever starts from it", () => {
+  const said = { "templates/plugin/package.json": '{ "license": "MIT" }', "other/package.json": '{ "license": "MIT" }' };
+  assert.deepEqual(undeclared(Object.keys(said), (path) => said[path]), ["other/package.json"]);
+});
