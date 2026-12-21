@@ -97,7 +97,7 @@
   "pluginCanUiSheets": "Mostrar a su manera los documentos de su propio tipo",
   "pluginCanUiSheetsOthers": "Ocupar el lugar de una hoja que no es suya: lo que escribas ahí pasa por el complemento",
   "pluginSheets": "Hojas",
-  "pluginSheetsWhy": "Qué complemento abre los tipos de documento que no hizo él, como tu diario. La hoja común los muestra como cualquier otro documento.",
+  "pluginSheetsWhy": "Qué complemento abre los tipos de documento que no hizo él, como tu diario. La hoja común es la que trae Tisty.",
   "pluginSheetCommon": "La hoja común",
   "pluginSheetBy": "Lo muestra {{name}}",
   "pluginSheetPlain": "Ver como Markdown",

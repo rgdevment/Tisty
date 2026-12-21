@@ -97,7 +97,7 @@
   "pluginCanUiSheets": "Afficher à sa façon les documents de son propre type",
   "pluginCanUiSheetsOthers": "Prendre la place d'une feuille qui n'est pas la sienne : ce que vous y écrivez passe par l'extension",
   "pluginSheets": "Feuilles",
-  "pluginSheetsWhy": "Quelle extension ouvre les types de document qu'elle n'a pas créés, comme votre journal. La feuille commune les affiche comme tout autre document.",
+  "pluginSheetsWhy": "Quelle extension ouvre les types de document qu'elle n'a pas créés, comme votre journal. La feuille commune est celle de Tisty.",
   "pluginSheetCommon": "La feuille commune",
   "pluginSheetBy": "Affiché par {{name}}",
   "pluginSheetPlain": "Voir en Markdown",
