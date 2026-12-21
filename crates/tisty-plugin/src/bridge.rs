@@ -84,7 +84,14 @@ pub const IN_WINDOW: &[&str] = &[
 // Served outside the bridge too: the window tells a plugin the saves it may hear and asks it to share what the person
 // sends through it, the MCP reads its guide to agents, and a block's own window writes its fence back through a command
 // that judges the grant itself.
-pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide", "blocks.write", "share.provider"];
+pub const ELSEWHERE: &[&str] = &[
+    "events.hear",
+    "mcp.guide",
+    "blocks.write",
+    "share.provider",
+    // Opens no call: it only tells the person what the package brings.
+    "libraries.bundled",
+];
 
 pub const NOT_YET: &[&str] = &["docs.write", "share.folio", "mcp.tools"];
 

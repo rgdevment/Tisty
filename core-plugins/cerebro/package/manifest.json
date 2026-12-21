@@ -1,0 +1,50 @@
+{
+  "id": "cerebro",
+  "name": "Brain viewer",
+  "version": "0.3.0",
+  "api": "1.0.0",
+  "description": "The brain view: a graph of your tasks and documents, drawn from the links between them.",
+  "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
+  "repository": "https://github.com/rgdevment/Tisty",
+  "license": "AGPL-3.0-only",
+  "tisty": ">=1.60.0",
+  "platforms": ["windows", "macos", "linux"],
+  "permissions": [
+    {
+      "id": "links.read",
+      "required": true,
+      "why": "Draw the lines between your tasks and documents."
+    },
+    { "id": "tasks.read", "required": true, "why": "Name each task in the graph." },
+    { "id": "docs.read", "required": true, "why": "Name each document in the graph." },
+    {
+      "id": "docs.locked",
+      "required": false,
+      "why": "Show the documents you locked in the graph too."
+    },
+    {
+      "id": "events.hear",
+      "required": true,
+      "on": "links",
+      "why": "Redraw the graph when a link changes."
+    },
+    {
+      "id": "libraries.bundled",
+      "required": true,
+      "why": "Lay out and draw the graph with graphology and sigma."
+    },
+    { "id": "ui.views", "required": true, "why": "Add the Brain view." },
+    { "id": "mcp.guide", "required": true, "why": "Explain to assistants what the graph shows." }
+  ],
+  "bundles": [
+    { "name": "events", "version": "3.3.0", "license": "MIT" },
+    { "name": "graphology", "version": "0.26.0", "license": "MIT" },
+    { "name": "graphology-layout-forceatlas2", "version": "0.10.1", "license": "MIT" },
+    { "name": "graphology-types", "version": "0.24.8", "license": "MIT" },
+    { "name": "graphology-utils", "version": "2.5.2", "license": "MIT" },
+    { "name": "sigma", "version": "4.0.6", "license": "MIT" }
+  ],
+  "contributes": {
+    "views": [{ "id": "brain", "title": "Brain", "icon": "map", "entry": "index.html" }]
+  }
+}

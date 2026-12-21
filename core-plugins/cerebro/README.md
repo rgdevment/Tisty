@@ -6,10 +6,12 @@ on; remove it and Tisty goes on without the view.
 
 This folder is also an example of how a plugin is made:
 
-- `manifest.json`: its id, version, the api it was written for, and its
-  permissions. Tisty's own table sets each permission's class, not the manifest.
+- `manifest.json`: its id, version, author, repository, license, the versions
+  of Tisty and the api it was written for, and its permissions, each with why it
+  needs it. Tisty's own table sets each permission's class, not the manifest.
   Brain asks only for reading links, tasks and documents, hearing changes to
-  links, and offering a guide.
+  links, adding its view, offering a guide, and bringing the libraries it draws
+  with, each named in `bundles` with its version and license.
 - `guide.md`, `guide.en.md`, `guide.fr.md`: what an agent reads through
   `workspace_help` with `kind: "plugins"`, behind `mcp.guide`. Each is at most
   24,000 characters, and none changes Tisty's rules.

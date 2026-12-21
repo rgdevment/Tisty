@@ -213,7 +213,7 @@ class ClassifyTest(unittest.TestCase):
 
     def test_the_plugins_folder_runs_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(
-            ["plugins/biome.json", "plugins/notes/src/a.ts"], "pull_request"
+            ["core-plugins/biome.json", "core-plugins/notes/src/a.ts"], "pull_request"
         )
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["window"])
@@ -221,10 +221,10 @@ class ClassifyTest(unittest.TestCase):
 
     def test_what_a_plugin_ships_runs_rust_too(self) -> None:
         for path in (
-            "plugins/cerebro/manifest.json",
-            "plugins/cerebro/guide.md",
-            "plugins/cerebro/package/view.js",
-            "plugins/cerebro/review.json",
+            "core-plugins/cerebro/manifest.json",
+            "core-plugins/cerebro/guide.md",
+            "core-plugins/cerebro/package/view.js",
+            "core-plugins/cerebro/review.json",
         ):
             scope, unclassified = ci_scope.classify([path], "pull_request")
             self.assertEqual(unclassified, [], path)
@@ -235,11 +235,11 @@ class ClassifyTest(unittest.TestCase):
     def test_a_plugin_s_code_and_build_run_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(
             [
-                "plugins/cerebro/src/main.ts",
-                "plugins/cerebro/build.mjs",
-                "plugins/cerebro/package.json",
-                "plugins/cerebro/package-lock.json",
-                "plugins/cerebro/tsconfig.json",
+                "core-plugins/cerebro/src/index.ts",
+                "core-plugins/cerebro/build.mjs",
+                "core-plugins/cerebro/package.json",
+                "core-plugins/cerebro/package-lock.json",
+                "core-plugins/cerebro/tsconfig.json",
                 "app/scripts/plugin-deps.mjs",
                 "app/scripts/plugin-deps.test.mjs",
             ],
@@ -250,7 +250,7 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["rust"])
 
     def test_a_file_loose_in_plugins_runs_the_window_without_rust(self) -> None:
-        scope, unclassified = ci_scope.classify(["plugins/biome.json"], "pull_request")
+        scope, unclassified = ci_scope.classify(["core-plugins/biome.json"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["window"])
         self.assertFalse(scope["rust"])

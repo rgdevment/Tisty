@@ -1997,7 +1997,9 @@ fn linked_ask_with_patterns_that_are_not_strings_is_invalid() {
 }
 
 const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"linked.status","required":false}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"linked.status","why":"It needs it.","required":false}],
+    "contributes":{},
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;
 
 fn installed_asking(paths: &Paths, approved: &[&str]) -> Installed {

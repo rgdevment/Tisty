@@ -7,8 +7,9 @@ can be removed.
 
 This folder is also an example of how a plugin is made:
 
-- `manifest.json`: its id, version, the api it was written for, and its
-  permissions. Tisty's own table sets each permission's class, not the manifest.
+- `manifest.json`: its id, version, author, repository, license, the versions
+  of Tisty and the api it was written for, and its permissions, each with why it
+  needs it. Tisty's own table sets each permission's class, not the manifest.
   A required permission above what the plugin's provenance allows stops it from
   installing; Agents asks for critical ones and for `docs.protect`, which
   changes Tisty, so it needs the «Reviewed to change Tisty» signature.
