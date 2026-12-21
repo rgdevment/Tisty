@@ -1,0 +1,230 @@
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
+use serde_json::json;
+use tisty_core::Paths;
+use tisty_core::event::{DocAdd, Op};
+use tisty_plugin::manifest::Reach;
+use tisty_plugin::record::Grant;
+use tisty_plugin::trust::Provenance;
+use ulid::Ulid;
+
+use super::*;
+
+const PICTURE: &str = "attachments/map-1a2b3c4d.png";
+
+fn a_photo(wide: u32, tall: u32) -> Vec<u8> {
+    let pixels = RgbImage::from_fn(wide, tall, |x, y| {
+        Rgb([(x % 255) as u8, (y % 255) as u8, 90])
+    });
+    let mut out = Vec::new();
+    DynamicImage::ImageRgb8(pixels)
+        .write_to(&mut std::io::Cursor::new(&mut out), ImageFormat::Jpeg)
+        .unwrap();
+    out
+}
+
+fn laid(data: &Path, reference: &str, bytes: &[u8]) {
+    let at = data.join(reference);
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(at, bytes).unwrap();
+}
+
+fn decoded(said: &str, kind: &str) -> Vec<u8> {
+    let body = said
+        .strip_prefix(&format!("data:{kind};base64,"))
+        .unwrap_or_else(|| panic!("{said:.40}"));
+    STANDARD.decode(body).unwrap()
+}
+
+fn reading(permissions: &[&str]) -> Installed {
+    let granted: Vec<Grant> = permissions
+        .iter()
+        .map(|one| Grant {
+            id: (*one).to_owned(),
+            required: false,
+            reach: Reach::Everything,
+            within: None,
+        })
+        .collect();
+    Installed {
+        id: "brain-viewer".to_owned(),
+        name: "Brain".to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1.0.0".to_owned(),
+        print: "abc".to_owned(),
+        provenance: Provenance::Loose,
+        declared: granted.clone(),
+        granted,
+        guides: BTreeMap::new(),
+        linked: Vec::new(),
+    }
+}
+
+// A document that shows the picture, indexed, with the picture kept on this computer.
+fn shown_with_a_picture(tmp: &Path) -> Mutex<Session> {
+    let paths = Paths::new(tmp.join("data"), tmp.join("config"));
+    std::fs::create_dir_all(paths.docs()).unwrap();
+    let session = Mutex::new(Session::at(paths.clone()).unwrap());
+    {
+        let mut now = session.lock().unwrap();
+        let body = format!("# Map\n\n![map]({PICTURE})\n");
+        let made =
+            tisty_core::docs::create(&now.paths.docs(), &now.config.device_id, &body).unwrap();
+        let d = DocAdd {
+            step_of: None,
+            wrote: None,
+            guest: false,
+            sown: false,
+            made: None,
+            by: None,
+            said: Some(tisty_core::event::Said::of(&body)),
+            file: made.id.clone(),
+            order: made.id,
+            folder: None,
+            page_of: None,
+            task_of: None,
+            edited: None,
+        };
+        now.commit(Op::DocAdd {
+            id: Ulid::generate(),
+            d,
+        })
+        .unwrap();
+        Arc::make_mut(&mut now.state)
+            .kept
+            .insert(PICTURE.to_owned(), ("print".into(), 4_096));
+    }
+    laid(paths.data(), PICTURE, &a_photo(1_200, 600));
+    tisty_core::links::kept_up(&paths, tisty_core::links::Round::Starting).unwrap();
+    session
+}
+
+#[test]
+fn only_the_files_methods_are_answered_here() {
+    assert!(answers(Method::FilesFacts));
+    assert!(answers(Method::FilesThumb));
+    assert!(!answers(Method::LinksCard));
+    assert!(!answers(Method::DocsRead));
+}
+
+#[test]
+fn a_photo_comes_back_made_anew_and_no_wider_than_a_card() {
+    let tmp = tempfile::tempdir().unwrap();
+    laid(tmp.path(), PICTURE, &a_photo(1_200, 600));
+
+    let said = thumb(PICTURE, tmp.path(), None).unwrap();
+
+    let made = image::load_from_memory(&decoded(&said, "image/jpeg")).unwrap();
+    assert_eq!(
+        (made.width(), made.height()),
+        (THUMB_LONGEST, THUMB_LONGEST / 2)
+    );
+}
+
+#[test]
+fn a_small_drawing_goes_as_it_is_and_only_as_the_picture_its_ending_says() {
+    let tmp = tempfile::tempdir().unwrap();
+    let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>";
+    laid(tmp.path(), "attachments/plan-1a2b3c4d.svg", svg);
+    laid(tmp.path(), "attachments/notes-1a2b3c4d.txt", b"plain words");
+
+    let said = thumb("attachments/plan-1a2b3c4d.svg", tmp.path(), None).unwrap();
+
+    assert_eq!(decoded(&said, "image/svg+xml"), svg);
+    assert_eq!(
+        thumb("attachments/notes-1a2b3c4d.txt", tmp.path(), None),
+        None
+    );
+    assert_eq!(drawn_as_is("a/b.AVIF"), Some("image/avif"));
+    assert_eq!(drawn_as_is("a/b.png"), None);
+    assert_eq!(drawn_as_is("a/no-ending"), None);
+}
+
+#[test]
+fn a_file_that_is_not_here_has_no_picture() {
+    let tmp = tempfile::tempdir().unwrap();
+    assert_eq!(thumb(PICTURE, tmp.path(), None), None);
+}
+
+#[test]
+fn a_file_the_plugin_sees_beside_a_document_tells_its_size_and_its_picture() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = shown_with_a_picture(tmp.path());
+    let record = reading(&["links.read", "docs.read"]);
+    let asked = json!({ "id": PICTURE });
+
+    let facts = call(&session, &record, Method::FilesFacts, &asked, &|| false).unwrap();
+    let picture = call(&session, &record, Method::FilesThumb, &asked, &|| false).unwrap();
+
+    assert_eq!(facts["bytes"], 4_096);
+    assert!(facts["changed"].as_str().is_some(), "{facts}");
+    assert!(
+        picture
+            .as_str()
+            .is_some_and(|one| one.starts_with("data:image/jpeg;base64,")),
+        "{picture:.60}"
+    );
+}
+
+#[test]
+fn a_file_beside_nothing_the_plugin_reads_is_denied() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = shown_with_a_picture(tmp.path());
+    let asked = json!({ "id": PICTURE });
+
+    for method in [Method::FilesFacts, Method::FilesThumb] {
+        let got = call(&session, &reading(&["links.read"]), method, &asked, &|| {
+            false
+        });
+        assert_eq!(got, Err(Refused::Denied));
+    }
+}
+
+#[test]
+fn a_plugin_without_links_read_is_denied_a_file_its_network_shows() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = shown_with_a_picture(tmp.path());
+    let asked = json!({ "id": PICTURE });
+
+    for method in [Method::FilesFacts, Method::FilesThumb] {
+        let got = call(&session, &reading(&["docs.read"]), method, &asked, &|| {
+            false
+        });
+        assert_eq!(got, Err(Refused::Denied));
+    }
+}
+
+#[test]
+fn an_unknown_file_is_denied_and_an_id_that_is_not_text_is_invalid() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = shown_with_a_picture(tmp.path());
+    let record = reading(&["links.read", "docs.read"]);
+    let unknown = json!({ "id": "attachments/gone-1a2b3c4d.png" });
+
+    let got = call(&session, &record, Method::FilesFacts, &unknown, &|| false);
+    assert_eq!(got, Err(Refused::Denied));
+    for args in [json!({}), json!({ "id": 7 }), json!({ "id": null })] {
+        let got = call(&session, &record, Method::FilesThumb, &args, &|| false);
+        assert_eq!(got, Err(Refused::Invalid));
+    }
+}
+
+#[test]
+fn a_call_stopped_while_it_looks_is_cancelled() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = shown_with_a_picture(tmp.path());
+    let record = reading(&["links.read", "docs.read"]);
+
+    let got = call(
+        &session,
+        &record,
+        Method::FilesFacts,
+        &json!({ "id": PICTURE }),
+        &|| true,
+    );
+
+    assert_eq!(got, Err(Refused::Cancelled));
+}

@@ -112,7 +112,16 @@ export interface LinkCard {
   readonly address?: string;
 }
 
+// A file the network shows: its size and, when it lies on this computer, when it last changed.
+export interface FileFacts {
+  readonly bytes: number;
+  readonly changed?: string;
+}
+
 export interface LinkMethods {
   "links.network": { args: { near?: string }; value: Network | null };
   "links.card": { args: { id: string }; value: LinkCard | null };
+  "files.facts": { args: { id: string }; value: FileFacts };
+  // A picture made anew as a data: address no wider than a card, or null for what is no picture or lies elsewhere.
+  "files.thumb": { args: { id: string }; value: string | null };
 }

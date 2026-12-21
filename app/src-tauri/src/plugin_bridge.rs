@@ -19,6 +19,8 @@ use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
 mod asked;
+#[path = "plugin_bridge_files.rs"]
+mod files;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
@@ -689,8 +691,8 @@ fn planned(
             false => Err(Refused::Denied),
         },
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
-        // Told from the session's settings, which a plan on the state does not hold.
-        Method::SyncStatus => Err(Refused::Unknown),
+        // Told from the session's settings and places, which a plan on the state does not hold.
+        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -880,6 +882,9 @@ pub fn call_until(
     if method == Method::SyncStatus {
         let said = sync_status(&held(session), record)?;
         return json(&said);
+    }
+    if files::answers(method) {
+        return files::call(session, record, method, args, stopped);
     }
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {
