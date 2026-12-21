@@ -2,17 +2,33 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { refuses, tisty } from "../../tisty/simulated.mjs";
 
-// Each call the plugin makes, once answered and once denied: a person may take any permission away.
-const TASKS = [
-  { id: "1", title: "Water the plants", done: false, list: null },
-  { id: "2", title: "Pay the rent", done: true, list: null },
-];
+const plants = { id: "1", title: "Water the plants", done: false, list: null };
+const rent = { id: "2", title: "Pay the rent", done: true, list: null };
+const home = { id: "3", title: "Call home", done: false, list: null };
+const TASKS = { items: [plants, rent], next: null };
 
 test("tasks.list answered: the view lists the open tasks", async (t) => {
   const mine = await tisty(t, { answers: { "tasks.list": TASKS } });
   const view = await mine.open("view.html");
   await view.getByText("Open tasks: 1").waitFor();
   assert.deepEqual(await view.getByRole("listitem").allTextContents(), ["Water the plants"]);
+});
+
+test("tasks.list that goes on is read to its end", async (t) => {
+  const mine = await tisty(t, {
+    answers: {
+      "tasks.list": ({ after }: { after?: string }) =>
+        after === rent.id
+          ? { items: [home], next: null }
+          : { items: [plants, rent], next: rent.id },
+    },
+  });
+  const view = await mine.open("view.html");
+  await view.getByText("Open tasks: 2").waitFor();
+  assert.deepEqual(
+    mine.calls.map(({ args }) => args),
+    [{}, { after: "2" }],
+  );
 });
 
 test("tasks.list denied: the view says why it is empty", async (t) => {

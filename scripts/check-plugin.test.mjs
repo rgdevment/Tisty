@@ -158,6 +158,7 @@ test("a ui permission needs something contributed, and no call", () => {
   assert.match(unmatched(told(["ui.views"]), calling())[0], /contributes no views/);
   assert.match(unmatched(told(["ui.bars"]), calling())[0], /contributes no bars/);
   assert.match(unmatched(told(["ui.blocks"]), calling())[0], /contributes no blocks/);
+  assert.match(unmatched(told(["ui.capture"]), calling())[0], /contributes no captures/);
   assert.deepEqual(unmatched(told(["ui.commands"], { commands: [{ id: "a" }] }), calling()), []);
   assert.deepEqual(unmatched(told(["ui.views"], { views: [{ id: "a" }] }), calling()), []);
   assert.deepEqual(unmatched(told(["ui.blocks"], { blocks: [{ id: "a" }] }), calling()), []);
@@ -215,7 +216,6 @@ test("an old package never stands for what the build leaves", () => {
   assert.ok(!existsSync(join(folder, "package.before")));
 });
 
-// Each page is opened in a headless Chromium under the policy Tisty writes, so these run together.
 const POLICY = RULES.headers["Content-Security-Policy"];
 
 const ANSWERS = `window.addEventListener("message", (event) => {
@@ -282,8 +282,20 @@ results["a command nobody answers"] = asked(
   [{ id: "add" }],
 );
 
-const WRITES = `let kept;
-window.addEventListener("message", (event) => {
+const drawing = (name, from) => {
+  const files = { "block.html": page().replace("view.js", "block.js"), "block.js": ANSWERS.replace("if (!port)", `if (event.source !== window.${from} || !port)`) };
+  const one = packed(name, files, { blocks: [{ entry: "block.html" }] });
+  return opened(one.built, { ...one.told, entries: ["block.html"] });
+};
+results["a block that hears Tisty"] = drawing("page-block", "top");
+results["a block that hears its document"] = drawing("page-block-parent", "parent");
+
+test("a block opens inside a document, whose page is not Tisty", async () => {
+  assert.deepEqual(await results["a block that hears Tisty"], []);
+  assert.deepEqual(await results["a block that hears its document"], ["block.html: did not answer Tisty in 5 s"]);
+});
+
+const WRITES = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
@@ -348,12 +360,14 @@ const MANIFEST = {
 const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", window: "board.html", picture: "paper.html" };
 const HEARS = { id: "events.hear", required: true, why, on: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
+const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
 const PACKAGES = {
   "a view": {},
   "a command and every kind of file": {
     manifest: { permissions: asks("ui.commands"), contributes: { commands: [COMMAND] } },
     files: { "a/b.JS": "1", "c.svg": "<svg/>", "d.unknown": "x", LICENSE: "MIT", "e.woff2": "f", ".hidden": "x", "with space.js": "x" },
   },
+  "a mode of the quick capture": { manifest: { permissions: asks("ui.capture"), contributes: { captures: [CAPTURE] } } },
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
@@ -366,7 +380,6 @@ const packageOf = (name, { manifest = {}, files = {}, without = [] } = {}) => {
 };
 const binary = judgedBy("cargo", ["run", "-q", "-p", "tisty-check-plugin", "--"], ROOT);
 
-// The plugin's author has the first and Tisty the second: what one tells and the other does not would be found out late.
 for (const [name, one] of Object.entries(PACKAGES)) {
   test(`${name} is told the same with Tisty's rules as with its program`, async () => {
     const built = packageOf(name, one);
@@ -382,6 +395,7 @@ for (const [name, one, text] of [
   ["a permission Tisty does not have", { manifest: { permissions: asks("ui.views", "tasks.burn") } }, /tasks\.burn/],
   ["an id of Tisty's", { manifest: { id: RULES.reserved[0] } }, /belongs to a plugin of Tisty/],
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
+  ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
   ["a seal of its own", { files: { [RULES.seals[0]]: "{}" } }, /which only Tisty adds/],
@@ -497,7 +511,6 @@ test("the inner range says whether a piece ran, in whatever order they come", ()
   assert.deepEqual([...ran(8, functions)], [1, 1, 0, 0, 1, 0, 1, 1]);
 });
 
-// One line of the plugin's own that never runs in the browser, one that does, and a library beside them.
 const measured = (name, { shipped = false } = {}) => {
   const code = `own();left();library();${shipped ? "\n//# sourceMappingURL=view.js.map" : ""}`;
   const folder = write(join(scratch, name), {

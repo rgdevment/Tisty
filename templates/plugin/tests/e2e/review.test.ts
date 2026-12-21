@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { tisty } from "../../tisty/simulated.mjs";
 
-// What a person does with the plugin from beginning to end, on a Tisty that remembers what it is told.
 test("a person sees their tasks, runs the command and finds the new one", async (t) => {
   const tasks = ["Call home", "Water the plants"].map((title) => ({
     id: title,
@@ -13,7 +12,7 @@ test("a person sees their tasks, runs the command and finds the new one", async 
   const mine = await tisty(t, {
     language: "es",
     answers: {
-      "tasks.list": () => tasks,
+      "tasks.list": () => ({ items: tasks, next: null }),
       "tasks.create": ({ title }: { title: string }) => {
         tasks.push({ id: title, title, done: false, list: null });
         return { id: title };

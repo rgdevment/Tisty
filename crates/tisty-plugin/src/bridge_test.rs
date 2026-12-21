@@ -43,6 +43,8 @@ fn every_method_is_found_by_its_name() {
     assert_eq!(Method::named("tasks.get"), Some(Method::TasksGet));
     assert_eq!(Method::named("docs.list"), Some(Method::DocsList));
     assert_eq!(Method::named("docs.read"), Some(Method::DocsRead));
+    assert_eq!(Method::named("tasks.search"), Some(Method::TasksSearch));
+    assert_eq!(Method::named("docs.search"), Some(Method::DocsSearch));
     assert_eq!(Method::named("links.network"), Some(Method::LinksNetwork));
     assert_eq!(Method::named("links.card"), Some(Method::LinksCard));
 }
@@ -60,6 +62,8 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::TasksGet.permission(), "tasks.read");
     assert_eq!(Method::DocsList.permission(), "docs.read");
     assert_eq!(Method::DocsRead.permission(), "docs.read");
+    assert_eq!(Method::TasksSearch.permission(), "tasks.read");
+    assert_eq!(Method::DocsSearch.permission(), "docs.read");
     assert_eq!(Method::LinksNetwork.permission(), "links.read");
     assert_eq!(Method::LinksCard.permission(), "links.read");
 }
@@ -304,6 +308,17 @@ fn events_guides_and_sharing_wait_no_longer() {
         assert!(ELSEWHERE.contains(&id), "{id}");
         assert!(!NOT_YET.contains(&id), "{id}");
     }
+}
+
+#[test]
+fn taking_what_is_captured_is_judged_elsewhere_and_not_a_call_of_the_bridge() {
+    assert!(ELSEWHERE.contains(&"ui.capture"));
+    assert!(!NOT_YET.contains(&"ui.capture"));
+    assert!(
+        METHODS
+            .iter()
+            .all(|(_, method)| method.permission() != "ui.capture")
+    );
 }
 
 #[test]
@@ -568,7 +583,10 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedAsk,
         Method::LinkedPropose,
         Method::LinkedResolve,
+        Method::ProcessesRun,
         Method::SettingsGet,
+        Method::TasksSearch,
+        Method::DocsSearch,
     ];
     for method in all {
         let names: Vec<&str> = METHODS

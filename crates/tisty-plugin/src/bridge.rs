@@ -28,7 +28,10 @@ pub enum Method {
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
+    ProcessesRun,
     SettingsGet,
+    TasksSearch,
+    DocsSearch,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -57,7 +60,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
+    ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
+    ("tasks.search", Method::TasksSearch),
+    ("docs.search", Method::DocsSearch),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -102,6 +108,8 @@ pub const ELSEWHERE: &[&str] = &[
     "mcp.guide",
     "blocks.write",
     "share.provider",
+    // Judged where the capture hands the words over, before any frame sees them.
+    crate::capture::PERMISSION,
     // Opens no call: it only tells the person what the package brings.
     "libraries.bundled",
 ];
@@ -118,8 +126,8 @@ impl Method {
 
     pub fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet => "tasks.read",
-            Self::DocsList | Self::DocsRead => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
+            Self::DocsList | Self::DocsRead | Self::DocsSearch => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"
@@ -138,6 +146,7 @@ impl Method {
             Self::LinkedStatus | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
+            Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
         }
     }

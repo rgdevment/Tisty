@@ -1,9 +1,9 @@
 import type { TaskCard } from "tisty-api";
-import { call, ready } from "./bridge.ts";
+import { ready } from "./bridge.ts";
 import { openOf } from "./open.ts";
+import { everyTask } from "./tasks.ts";
 import { wordsOf } from "./words.ts";
 
-// As text and never as HTML: a task may be called anything.
 function said(tag: "li" | "p", text: string) {
   const one = document.createElement(tag);
   one.textContent = text;
@@ -15,7 +15,7 @@ async function draw(into: HTMLElement) {
   const words = wordsOf(document.documentElement.lang);
   let open: TaskCard[];
   try {
-    open = openOf(await call("tasks.list", {}));
+    open = openOf(await everyTask());
   } catch {
     into.replaceChildren(said("p", words.refused));
     return;

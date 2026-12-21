@@ -43,6 +43,24 @@ fn every_window_the_config_opens_starts_its_engine_cut_off() {
     }
 }
 
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn only_the_window_that_runs_the_plugins_never_rests_out_of_sight() {
+    use tauri::utils::config::BackgroundThrottlingPolicy;
+    let mut config: tauri::Config =
+        serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+
+    cut_off(&mut config);
+
+    for window in &config.app.windows {
+        let awake = matches!(
+            window.background_throttling,
+            Some(BackgroundThrottlingPolicy::Disabled)
+        );
+        assert_eq!(awake, window.label == "main", "{}", window.label);
+    }
+}
+
 #[test]
 fn a_shipped_window_leaves_find_reload_and_print_to_tisty_and_a_dev_one_keeps_its_tools() {
     let mut config: tauri::Config =

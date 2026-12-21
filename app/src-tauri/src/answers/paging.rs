@@ -7,7 +7,12 @@ use crate::{Answer, Session, caught, held};
 use tisty_core::api::documents::attach;
 use tisty_core::api::documents::mending;
 
-const DRAWN_BY: &str = env!("CARGO_PKG_VERSION");
+// A build that leaves diagrams to a plugin draws their fence otherwise, so the two never read each other's pages.
+const DRAWN_BY: &str = if tisty_markdown::diagrams::handed_over() {
+    concat!(env!("CARGO_PKG_VERSION"), "-plugins")
+} else {
+    env!("CARGO_PKG_VERSION")
+};
 const KEPT_AT_MOST: usize = 256;
 #[tauri::command(async)]
 pub fn doc_drawn(

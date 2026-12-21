@@ -6,12 +6,11 @@ import { fileURLToPath } from "node:url";
 import { mapsOf } from "./coverage.mjs";
 import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, read, real } from "./reading.mjs";
+import { ADDS, added, read, real } from "./reading.mjs";
 import { idle, KINDS, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
-// The one structure every plugin's repository has. guide.md is only for one that asks for mcp.guide.
 const FILES = ["manifest.json", "package.json", "package-lock.json", "src/index.ts", "LICENSE", "README.md"];
 const FOLDERS = ["src", "locales", "tests"];
 
@@ -29,7 +28,6 @@ export function misplaced(folder) {
   ];
 }
 
-// The two files that say what the plugin is, which npm and Tisty read apart.
 export function atOdds(manifest, npm) {
   const wrong = ["version", "license"]
     .filter((field) => manifest[field] !== npm[field])
@@ -42,15 +40,12 @@ export function atOdds(manifest, npm) {
 
 const QUOTED = /(["'`])([a-z]+(?:\.[a-z]+)+)\1/g;
 
-/** The methods of Tisty's a built package names, whichever quotes its build left. */
 export const named = (codes, methods) =>
   new Set(codes.flatMap((code) => [...code.matchAll(QUOTED)].map(([, , name]) => name)).filter((name) => Object.hasOwn(methods, name)));
 
-// Reading links names tasks and documents only within these two, so they are used with no call of their own.
 const REACHES = ["tasks.read", "docs.read"];
 const LINKS = "links.read";
 
-/** What the package calls against what its manifest asks for, both ways. */
 export function unmatched(told, calls) {
   const asked = new Set(told.permissions.map((one) => one.id));
   const wrong = [];
@@ -65,7 +60,7 @@ export function unmatched(told, calls) {
     const kind = ADDS[id];
     const own = Object.keys(told.methods).filter((name) => told.methods[name][0] === id);
     if (notYet) spare("this Tisty opens nothing with it yet: take it out until it does");
-    else if (kind && told.contributes[kind].length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
+    else if (kind && added(told.contributes, kind).length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
     else if (id === "docs.locked" && !asked.has("docs.read")) spare("not for docs.read, which it widens: ask for both, or for neither");
     else if (own.length > 0 && (!kind || id === "settings.own") && !own.some((name) => calls.has(name))) {
       if (REACHES.includes(id) && asked.has(LINKS)) continue;
@@ -75,7 +70,6 @@ export function unmatched(told, calls) {
   return wrong;
 }
 
-// Windows finds npm only through its shell; the arguments are this script's own, so one line is safe to hand it.
 const run = (cwd, command, args, more = {}) => {
   const env = { ...process.env, ...more };
   console.log(`   ${[command, ...args].join(" ")}`);
@@ -86,7 +80,6 @@ const run = (cwd, command, args, more = {}) => {
   return said.status === 0;
 };
 
-/** Builds with package/ out of the way, so an old one never stands for what this build leaves; it comes back if none is left. */
 export function rebuilt(folder, build) {
   const [built, before] = [join(folder, "package"), join(folder, "package.before")];
   rmSync(before, { recursive: true, force: true });
@@ -101,7 +94,6 @@ export function rebuilt(folder, build) {
   return { done, left };
 }
 
-/** Asks `tisty-check-plugin`, which is Tisty's own reading of a package and refuses what installing it would. */
 export const judgedBy = (command, args = [], cwd = undefined) => (built) =>
   new Promise((done, failed) => {
     const asked = spawn(command, [...args, built], { cwd });
@@ -115,7 +107,6 @@ export const judgedBy = (command, args = [], cwd = undefined) => (built) =>
     });
   });
 
-/** The manifest held to its type in Tisty's API: every field it must have, and none it does not know. */
 export function untyped(folder, manifest) {
   let compiler;
   try {
@@ -143,7 +134,6 @@ const UNREAD =
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
-/** Runs every check on a plugin's folder. `judge` is Tisty's own reading; without it, what only it can tell is said as not checked. */
 export async function checked(folder, judge = null) {
   const failed = [];
   const unchecked = [];
@@ -188,6 +178,9 @@ export async function checked(folder, judge = null) {
   console.log(`     ${told.id} ${told.version}, ${told.license}, ${Math.ceil(told.weight / 1024)} KB of ${told.most / 1024} KB zipped`);
   const reviewed = told.permissions.filter((one) => ["risky", "critical"].includes(one.class));
   for (const one of reviewed) console.log(`     ${one.id} is ${one.class}: a person decides on it before the plugin is listed, and from a folder Tisty does not give it`);
+  if (told.contributes.blocks.some((one) => one.language === "mermaid")) {
+    console.log("     it draws the mermaid fence: a person decides on it before the plugin is listed, and from a folder Tisty refuses it");
+  }
 
   const codes = Object.keys(told.headers)
     .filter((path) => /\.(?:m?js|html)$/.test(path))
@@ -209,7 +202,6 @@ export async function checked(folder, judge = null) {
   return { failed, unchecked };
 }
 
-/** The last line, and the exit code: what was not checked is never told as passed. */
 export function ended({ failed, unchecked }) {
   if (failed.length > 0) return { said: `x  ${failed.length} to fix`, code: 1 };
   if (unchecked.length === 0) return { said: "ok the plugin is ready", code: 0 };
@@ -225,7 +217,6 @@ export async function told(folder, judge) {
   process.exitCode = code;
 }
 
-// Node resolves a linked folder in the address of this file and not in what it was asked to run.
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--binary");

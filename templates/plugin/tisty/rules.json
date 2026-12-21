@@ -82,6 +82,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.capture",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "sync.status",
       "class": "medium",
       "not_yet": false
@@ -194,6 +199,9 @@
     "docs.read": [
       "docs.read"
     ],
+    "docs.search": [
+      "docs.read"
+    ],
     "files.facts": [
       "links.read"
     ],
@@ -236,6 +244,9 @@
     "platform.wsl.list": [
       "platform.wsl"
     ],
+    "processes.run": [
+      "processes.run"
+    ],
     "settings.get": [
       "settings.own"
     ],
@@ -268,6 +279,9 @@
     ],
     "tasks.note": [
       "tasks.write"
+    ],
+    "tasks.search": [
+      "tasks.read"
     ],
     "tasks.steps": [
       "tasks.write"

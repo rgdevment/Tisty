@@ -1021,6 +1021,7 @@ struct Lines {
     events: usize,
     sealed: bool,
     closing: Option<u64>,
+    reached: u64,
 }
 
 /// A closed segment declares lines, not events, so a skipped one must still be counted or the
@@ -1031,37 +1032,35 @@ fn read_segment(path: &Path, out: &mut Vec<Event>) -> Result<Lines> {
 
 /// A segment only ever grows, so what sits past a known length is the whole of what is new.
 pub fn read_tail(path: &Path, from: u64) -> Result<Vec<Event>> {
+    read_tail_to(path, from).map(|(events, _)| events)
+}
+
+/// As `read_tail`, saying too how far into the segment the reading got.
+pub(crate) fn read_tail_to(path: &Path, from: u64) -> Result<(Vec<Event>, u64)> {
     let mut out = Vec::new();
-    read_segment_from(path, from, &mut out)?;
-    Ok(out)
+    let read = read_segment_from(path, from, &mut out)?;
+    Ok((out, read.reached))
 }
 
 fn read_segment_from(path: &Path, from: u64, out: &mut Vec<Event>) -> Result<Lines> {
-    let mut file = File::open(path)?;
-    crate::counting::opened();
-    if from > 0 {
-        use std::io::Seek;
-        file.seek(std::io::SeekFrom::Start(from))?;
-    }
     let mut lines = Lines {
         events: 0,
         sealed: false,
         closing: None,
+        reached: from,
     };
-    let mut read = BufReader::new(file).split(NEWLINE).enumerate().peekable();
-    while let Some((i, raw)) = read.next() {
-        let mut raw = raw?;
-        if raw.last() == Some(&RETURN) {
-            raw.pop();
-        }
-        let last = read.peek().is_none();
-        let malformed = |source| match last && still_arriving(path) {
+    let mut read = torn::Reading::from(path, from)?;
+    let mut number = 0;
+    while let Some(raw) = read.line()? {
+        number += 1;
+        lines.reached = read.reached();
+        let malformed = |source| match read.still_arriving() {
             true => Error::TornTail {
                 file: path.display().to_string(),
             },
             false => Error::MalformedEvent {
                 file: path.display().to_string(),
-                line: i + 1,
+                line: number,
                 source,
             },
         };
@@ -1083,7 +1082,7 @@ fn read_segment_from(path: &Path, from: u64, out: &mut Vec<Event>) -> Result<Lin
                     "a version 1.34.0 said in a line no reader takes was skipped",
                     &[
                         ("at", Fact::Path(path.to_path_buf())),
-                        ("line", Fact::Count(i + 1)),
+                        ("line", Fact::Count(number)),
                     ],
                 );
                 continue;
@@ -1097,7 +1096,7 @@ fn read_segment_from(path: &Path, from: u64, out: &mut Vec<Event>) -> Result<Lin
                 "an optional event this build does not understand was skipped",
                 &[
                     ("at", Fact::Path(path.to_path_buf())),
-                    ("line", Fact::Count(i + 1)),
+                    ("line", Fact::Count(number)),
                     ("op", Fact::Id(stamp.op.clone())),
                     ("why", Fact::Why(why)),
                 ],
@@ -1140,7 +1139,7 @@ fn read_segment_from(path: &Path, from: u64, out: &mut Vec<Event>) -> Result<Lin
                 "an event claims a device other than the one whose segment holds it, and was let go",
                 &[
                     ("at", Fact::Path(path.to_path_buf())),
-                    ("line", Fact::Count(i + 1)),
+                    ("line", Fact::Count(number)),
                     ("by", Fact::Id(event.device.0.clone())),
                 ],
             ),
@@ -1150,22 +1149,6 @@ fn read_segment_from(path: &Path, from: u64, out: &mut Vec<Event>) -> Result<Lin
         }
     }
     Ok(lines)
-}
-
-/// A line without its newline is only still arriving while a writer holds the segment's lock.
-fn still_arriving(path: &Path) -> bool {
-    path.file_name().is_some_and(|n| n == ACTIVE)
-        && !ends_whole(path)
-        && path
-            .parent()
-            .and_then(|dir| File::open(dir.join(LOCK)).ok())
-            .is_some_and(|lock| match lock.try_lock() {
-                Ok(()) => {
-                    let _ = lock.unlock();
-                    false
-                }
-                Err(_) => true,
-            })
 }
 
 fn not_json(bytes: &[u8]) -> serde_json::Error {
@@ -1307,7 +1290,6 @@ struct Held {
 
 /// Only the turn's holder goes for the lock, so a writer that just let go queues instead of cutting in.
 fn in_turn(device_dir: &Path) -> std::io::Result<Option<Held>> {
-    let until = std::time::Instant::now() + LOCK_WAIT;
     let lock = OpenOptions::new()
         .create(true)
         .write(true)
@@ -1319,6 +1301,7 @@ fn in_turn(device_dir: &Path) -> std::io::Result<Option<Held>> {
         .truncate(false)
         .open(device_dir.join(TURN))
         .ok();
+    let until = std::time::Instant::now() + LOCK_WAIT;
     let queued = match turn.as_ref().map(|turn| waited(turn, until)) {
         Some(Ok(false)) => return Ok(None),
         Some(Ok(true)) => true,
@@ -1348,18 +1331,22 @@ fn queued_behind(turn: Option<&File>) -> bool {
     }
 }
 
+/// Asked once more after the time is up: a thread that slept past it may find the lock already let go.
 fn waited(file: &File, until: std::time::Instant) -> std::io::Result<bool> {
     let mut tries = 0;
+    let mut late = false;
     loop {
         match file.try_lock() {
             Ok(()) => return Ok(true),
             Err(std::fs::TryLockError::Error(why)) => return Err(why),
             Err(std::fs::TryLockError::WouldBlock) => {}
         }
-        if std::time::Instant::now() >= until {
+        if late {
             return Ok(false);
         }
-        match tries < LOCK_YIELDS {
+        crate::cache::seam("locked");
+        late = std::time::Instant::now() >= until;
+        match tries < LOCK_YIELDS || late {
             true => std::thread::yield_now(),
             false => std::thread::sleep(LOCK_POLL),
         }

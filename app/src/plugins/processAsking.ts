@@ -1,0 +1,55 @@
+import type { OpenPlugin, ProcessEnded } from "tisty-api";
+import { callToken, pluginCancel, pluginProcessYes } from "../api/plugins";
+import { askPerson, oneAtATime, type ProcessAsked } from "./asking";
+import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
+import { called, refused } from "./methods";
+import { saidEnough, saidNo, saidNoTo, saidYes } from "./noes";
+
+export const RUN_METHOD = "processes.run";
+
+type Looked = { ticket: string; print: string } & Omit<ProcessAsked, "kind" | "plugin">;
+
+// The run belongs to the call: once the plugin goes away, whatever still runs is stopped.
+function ran(plugin: string, ticket: string, signal?: AbortSignal) {
+  const call = callToken();
+  const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
+  const running = pluginProcessYes(plugin, ticket, call);
+  if (signal?.aborted) stop();
+  signal?.addEventListener("abort", stop, { once: true });
+  return running.catch(refused).finally(() => signal?.removeEventListener("abort", stop));
+}
+
+async function askedToRun(
+  plugin: OpenPlugin,
+  allowed: () => boolean,
+  args: unknown,
+  signal?: AbortSignal,
+  waiting: Waiting = (asked) => asked,
+): Promise<ProcessEnded> {
+  if (!allowed()) throw new BridgeRefusal("denied");
+  if (saidEnough(plugin.id)) return { answer: "declined" };
+  const { ticket, print, ...shown } = (await called(plugin.id, RUN_METHOD, args, signal)) as Looked;
+  // A command may have ended while Rust looked.
+  if (!allowed()) throw new BridgeRefusal("denied");
+  if (saidNoTo(plugin.id, print)) return { answer: "declined" };
+  const question = { ...shown, kind: "process", plugin: plugin.name } as const;
+  const yes = await waiting(askPerson(question, async () => undefined, signal));
+  if (!yes) {
+    if (!signal?.aborted) saidNo(plugin.id, print);
+    return { answer: "declined" };
+  }
+  saidYes(plugin.id);
+  return { answer: "ran", ...(await waiting(ran(plugin.id, ticket, signal))) };
+}
+
+// Asked for on every run and never remembered: the person reads the whole script each time it is to run.
+export function runs(plugin: OpenPlugin, allowed: () => boolean): Methods {
+  return {
+    [RUN_METHOD]: {
+      permission: "processes.run",
+      patient: true,
+      run: (args, signal, waiting) =>
+        oneAtATime(plugin.id, () => askedToRun(plugin, allowed, args, signal, waiting)),
+    },
+  };
+}

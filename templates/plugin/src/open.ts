@@ -1,6 +1,5 @@
 import type { TaskCard } from "tisty-api";
 
-/** The tasks still to do, by title. */
 export function openOf(tasks: readonly TaskCard[]): TaskCard[] {
   return tasks
     .filter((task) => !task.done)

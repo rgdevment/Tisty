@@ -441,6 +441,9 @@ pub struct Config {
     /// Plugins from outside Tisty may load on this computer. Off unless the person turns it on here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_community: Option<bool>,
+    /// Which plugin draws the mermaid fences: the one the person chose, or the first that drew them here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugins_mermaid: Option<String>,
     /// Where the signed index of community plugins is read from, only over https.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_directory: Option<String>,
@@ -570,6 +573,7 @@ impl Config {
             editor: None,
             quiet: None,
             plugins_community: None,
+            plugins_mermaid: None,
             plugins_directory: None,
             checked_at: None,
             found_version: None,

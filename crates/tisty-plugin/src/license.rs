@@ -4,8 +4,7 @@ use crate::manifest::text_well_formed;
 // The refusal shows it to the person, so what is not plain and short is not repeated.
 const LONGEST_SHOWN: usize = 60;
 
-// What a plugin, and each library it bundles, may be under: the licences that fit the AGPL Tisty is under. Another one
-// that fits goes here alone, by its SPDX name, and `node scripts/plugin-kit.mjs` takes it to the template's check.
+// What a plugin, and each library it bundles, may be under: the licences that fit the AGPL Tisty is under.
 pub const LICENSES: &[&str] = &[
     "MIT",
     "ISC",

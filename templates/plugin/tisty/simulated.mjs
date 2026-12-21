@@ -5,15 +5,15 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { read } from "./reading.mjs";
 
-// How long a page has to load and to answer Tisty once it said hello.
 export const ANSWER_MS = 5_000;
 const SEAL = fileURLToPath(new URL("./seal.js", import.meta.url));
 
 const TASK = { id: "01K00000000000000000000000" };
-/** What Tisty answers someone with nothing written yet. */
 export const ANSWERS = {
-  "tasks.list": [],
-  "docs.list": [],
+  "tasks.list": { items: [], next: null },
+  "docs.list": { items: [], next: null },
+  "tasks.search": { found: [], more: false },
+  "docs.search": { found: [], more: false },
   "links.network": { nodes: [], edges: [] },
   "links.card": null,
   "files.thumb": null,
@@ -35,6 +35,7 @@ export const ANSWERS = {
   "linked.ask": { approved: [] },
   "linked.propose": { answer: "written" },
   "linked.resolve": { answer: "done" },
+  "processes.run": { answer: "declined" },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,
@@ -44,7 +45,6 @@ export const ANSWERS = {
   "block.propose": null,
   "block.write": null,
 };
-/** What reads one thing by its id or its path finds nothing there, unless a test gives the answer. */
 export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
@@ -59,14 +59,18 @@ const lookIn = (language) => ({
 });
 
 class Refused extends Error {}
-/** An answer that refuses the call with one of Tisty's own reasons, such as "full" or "missing". */
 export const refuses = (why) => () => {
   throw new Refused(why);
 };
 
-// Runs in the page that stands for Tisty's window: one frame, held as Tisty holds it, with the only port it ever gets.
-function held({ address, look }) {
-  const frame = document.createElement("iframe");
+function held({ address, look, inDocument }) {
+  let into = document.body;
+  if (inDocument) {
+    const sheet = document.createElement("iframe");
+    into.append(sheet);
+    into = sheet.contentDocument.body;
+  }
+  const frame = into.ownerDocument.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("allow", "");
   frame.referrerPolicy = "no-referrer";
@@ -101,13 +105,11 @@ function held({ address, look }) {
     }),
   };
   frame.src = address;
-  document.body.append(frame);
+  into.append(frame);
 }
 
-// Chromium measures only the frames in the page's own process, so the frame's is shared, and only to measure.
 const MEASURED = ["--disable-features=IsolateSandboxedIframes", "--disable-site-isolation-trials"];
 
-// Playwright's own Chromium when it is there; if not, the Edge or Chrome of the computer, which open a page the same.
 async function launched(args) {
   const { chromium } = await import("playwright-core");
   const missing = [];
@@ -150,7 +152,6 @@ const within = (ms, doing) => {
   return Promise.race([doing, over]).finally(() => clearTimeout(late));
 };
 
-/** A Tisty that holds a built package as the real one does: its isolation, its permissions and its refusals. */
 export async function simulated({ built, told, without = [], answers = {}, language = "en", measured = false }) {
   const granted = new Set(told.permissions.map((one) => one.id).filter((id) => !without.includes(id)));
   const [calls, scripts, broken, pages] = [[], [], [], []];
@@ -192,12 +193,10 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, said]);
   };
 
-  // Each call is answered on its own, as Tisty does: one that takes long holds back no other.
   const hearing = async (page, entry) => {
     for (;;) taken(page, entry, await page.evaluate(() => window.tisty.next())).catch(() => {});
   };
 
-  /** Opens a page of the package. `said` holds each error it wrote, and `ask` calls it and gives its reply, or nothing if there is none. */
   const open = async (entry) => {
     const page = await browser.newPage();
     pages.push(page);
@@ -207,15 +206,15 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     page.on("console", (one) => one.type() === "error" && said.add(one.text()));
     page.on("pageerror", (one) => said.add(String(one)));
     await page.goto(`${server.origin}/`);
-    await page.evaluate(held, { address: server.own + entry, look: lookIn(language) });
-    // It ends with the page, when there is nobody left to hear.
+    const inDocument = told.contributes.blocks.some((one) => one.entry === entry);
+    await page.evaluate(held, { address: server.own + entry, look: lookIn(language), inDocument });
     hearing(page, entry).catch(() => {});
     const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
     return {
       page,
       said,
       loaded,
-      frame: page.frames().find((one) => one.parentFrame()),
+      frame: page.frames().find((one) => one.url().startsWith(server.own)),
       ask: (method, args) => within(ANSWER_MS, page.evaluate(([what, by]) => window.tisty.ask(what, by), [method, args])),
       wentAway: async () => (await page.evaluate(() => window.tisty.loads())) > 1,
     };
@@ -242,10 +241,6 @@ export async function simulated({ built, told, without = [], answers = {}, langu
 
 let told = 0;
 
-/**
- * For a test of yours: Tisty with the package your build left. `without` takes permissions away, as a person may;
- * `answers` gives what each call answers, a value or a function of its arguments. It closes when the test ends.
- */
 export async function tisty(t, { without = [], answers = {}, language = "en" } = {}) {
   const built = join(process.cwd(), "package");
   const reading = read(built);
@@ -284,17 +279,13 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
     return { ok: said.ok, value: said.ok && typeof said.value === "string" ? JSON.parse(said.value) : null };
   };
   return {
-    /** Each call the plugin made, in order: its method, its arguments, and why it was refused or null. */
     calls: mine.calls,
-    /** Opens one of its pages and gives its frame, which Playwright reads and clicks. */
     open: async (entry) => {
       const one = await open(entry);
       views.set(one.frame, one);
       return one.frame;
     },
-    /** Calls a page it opened as Tisty does, with `event`, `block.picture` or any other, and gives whether it did it and its value. */
     ask: (view, method, args = null) => reply(views.get(view), method, args),
-    /** Runs one of its commands, and tells whether the plugin did it. */
     command: async (command) => {
       behind ??= open("index.html");
       return (await reply(await behind, "command", { command })).ok;

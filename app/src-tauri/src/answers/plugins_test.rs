@@ -812,6 +812,10 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
         ("reserved", Some("agentes".to_owned()))
     );
     assert_eq!(
+        code(&Refused::ReviewedFence("mermaid")),
+        ("reviewedFence", Some("mermaid".to_owned()))
+    );
+    assert_eq!(
         code(&Refused::WarningUnread("network".to_owned())),
         ("warningUnread", Some("network".to_owned()))
     );
@@ -1607,3 +1611,6 @@ fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
 
     assert_eq!(said["asks"][0]["why"], "To add cards, now.");
 }
+
+#[path = "plugins_mermaid_test.rs"]
+mod mermaid;

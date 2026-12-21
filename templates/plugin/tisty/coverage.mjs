@@ -5,7 +5,6 @@ import { filesIn, real } from "./reading.mjs";
 
 const DIGITS = new Map([..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"].map((one, at) => [one, at]));
 
-/** Each place of the built code that a source map ties to one of the source: lines and columns from 0. */
 export function tied(mappings) {
   const all = [];
   let [source, line, column] = [0, 0, 0];
@@ -35,7 +34,6 @@ export function tied(mappings) {
   return all;
 }
 
-/** What ran of a code, letter by letter: V8 tells ranges one inside another, and the inner one is right. */
 export function ran(length, functions) {
   const letters = new Uint8Array(length);
   const ranges = functions.flatMap((one) => one.ranges);
@@ -50,7 +48,6 @@ const startsOf = (code) => {
   return starts;
 };
 
-/** Takes out of the package the maps its build left only to be measured: what the package ships stays. */
 export function mapsOf(built) {
   const maps = new Map();
   for (const name of filesIn(built).filter((one) => /\.m?js\.map$/.test(one))) {
@@ -61,10 +58,6 @@ export function mapsOf(built) {
   return maps;
 }
 
-/**
- * How much of src/ the tests ran: of each line that ends up in the package, whether any of it did, in the browser or in
- * Node. Libraries and what the build adds do not count.
- */
 export function covered(folder, built, maps, scripts, node) {
   const files = new Map();
   const inBrowser = new Map();
@@ -74,7 +67,6 @@ export function covered(folder, built, maps, scripts, node) {
     const starts = startsOf(code);
     const runs = (inBrowser.get(path) ?? []).map((one) => ran(code.length, one));
     const names = map.sources.map((one) => {
-      // What a build makes up under src/ is no code of the plugin's, and one asked for with a ?query is the file itself.
       const at = relative(folder, resolve(built, dirname(path), map.sourceRoot ?? "", one.replace(/\?.*$/s, ""))).replaceAll("\\", "/");
       return at.startsWith("src/") && !at.includes("node_modules/") && existsSync(join(folder, at)) ? at : null;
     });
@@ -97,13 +89,11 @@ export function covered(folder, built, maps, scripts, node) {
     .sort((one, other) => (one.name < other.name ? -1 : 1));
 }
 
-// Node strips the types and leaves blanks in their place, so each letter is where it was written.
 function inNode(folder, name, node) {
   const code = readFileSync(join(folder, name), "utf8");
   return { starts: startsOf(code), runs: (node.get(name) ?? []).map((one) => ran(code.length, one)) };
 }
 
-/** What Node ran of src/, from the files it leaves in NODE_V8_COVERAGE. */
 export function ranInNode(folder, seen) {
   const root = real(folder);
   const all = new Map();
@@ -117,7 +107,6 @@ export function ranInNode(folder, seen) {
   return all;
 }
 
-/** Lines one after another told as one: 3-5, 9. */
 export const together = (lines) =>
   lines
     .reduce((all, line) => {

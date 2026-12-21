@@ -57,6 +57,18 @@ export type PluginSetting = {
   | { readonly type: "folder" }
 );
 
+// A mode of the quick capture, beside Tisty's own, under ui.capture. The window, its keys and the field are Tisty's:
+// the plugin hears nothing until the person keeps the words, and then only those kept in its own mode, sent to its main
+// page as a `capture` call. `to` tells the person where they go. `most` holds them to that many characters.
+export interface PluginCapture {
+  readonly id: string;
+  readonly title: string;
+  readonly icon: string;
+  readonly hint: string;
+  readonly to: string;
+  readonly most?: number;
+}
+
 export type SettingValue = boolean | string | number | null;
 
 export interface Contributes {
@@ -65,12 +77,19 @@ export interface Contributes {
   readonly bars: readonly PluginBarItem[];
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
+  readonly captures?: readonly PluginCapture[];
 }
 
 export interface PluginSettingWords {
   readonly title?: string;
   readonly hint?: string;
   readonly options?: Readonly<Record<string, string>>;
+}
+
+export interface PluginCaptureWords {
+  readonly title?: string;
+  readonly hint?: string;
+  readonly to?: string;
 }
 
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
@@ -83,6 +102,7 @@ export interface PluginLocale {
   // Keyed by the block's language, which is how a block is named.
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
+  readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }
@@ -96,6 +116,8 @@ export interface OpenPlugin {
   readonly granted: readonly string[];
   // By language; the window falls back to "en", then to `name` and the manifest's titles.
   readonly locales?: Readonly<Record<string, PluginLocale>>;
+  // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
+  readonly drawsMermaid?: boolean;
   // The kinds of event the person let it hear; its frames are told of each, with no answer expected.
   readonly hears?: readonly string[];
   // Its colours, checked by Tisty: by mode, each token to its #hex. A mode it leaves out stays Tisty's.
@@ -113,6 +135,17 @@ export interface CommandAsked {
   readonly doc?: string;
   readonly task?: string;
 }
+
+// What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
+// they are kept, so answer once they are written. An error, a refusal or no answer leaves them in the capture, and the
+// person may send them again: the same words can arrive twice, never be lost.
+export interface CaptureAsked {
+  readonly mode: string;
+  readonly text: string;
+}
+
+// `refused` is why they were not kept, on one line of up to 200 characters, shown under the plugin's name.
+export type CaptureAnswer = null | { readonly refused: string };
 
 export interface Folded {
   id: string;
@@ -1018,11 +1051,38 @@ export interface DocRead extends DocCard {
   readonly body: Body;
 }
 
+// Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
+export interface Listed<Card> {
+  readonly items: readonly Card[];
+  readonly next: string | null;
+}
+
+// Tisty's own search, over what the plugin may read and nothing else, under the permission that reads it: tasks.read
+// or docs.read. A task is found by what tasks.get gives (title, description, steps and page), open or done; a document by
+// its title and words, a locked or archived one only with docs.locked. The query is up to 200 characters, and every word
+// of it must be there, a "quoted phrase" whole; `limit` goes from 1 to 50, 20 when left out. One search of each kind
+// at a time and 20 every 10 seconds: past that it is refused "busy".
+export interface Searching {
+  readonly query: string;
+  readonly limit?: number;
+}
+
+// The line that holds the words, or null when the title does.
+export type Hit<Card> = Card & { readonly line: string | null };
+
+export interface Found<Card> {
+  readonly found: readonly Hit<Card>[];
+  // Whether more of what the plugin may read matches; never how many.
+  readonly more: boolean;
+}
+
 export interface ReadMethods {
-  "tasks.list": { args: { list?: string }; value: TaskCard[] };
+  "tasks.list": { args: { list?: string; after?: string }; value: Listed<TaskCard> };
   "tasks.get": { args: { id: string }; value: TaskRead };
-  "docs.list": { args: { folder?: string }; value: DocCard[] };
+  "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": { args: { id: string }; value: DocRead };
+  "tasks.search": { args: Searching; value: Found<TaskCard> };
+  "docs.search": { args: Searching; value: Found<DocCard> };
   "sync.status": { args: Record<string, never>; value: SyncStatus };
 }
 
@@ -1173,6 +1233,34 @@ export interface StoreMethods {
   "store.set": { args: { key: string; value: unknown }; value: null };
   "store.delete": { args: { key: string }; value: boolean };
   "store.keys": { args: Record<string, never>; value: string[] };
+}
+
+export interface ProcessRan {
+  readonly answer: "ran";
+  // Null when it was cut before it ended.
+  readonly code: number | null;
+  // What it wrote to its error output, cut at 64 KB. Its standard output is not kept.
+  readonly said: string;
+  readonly timedOut: boolean;
+  readonly tookMs: number;
+}
+
+export type ProcessEnded = ProcessRan | { readonly answer: "declined" };
+
+export interface ProcessMethods {
+  // Asks the person to run this script once on this computer. They see it whole, every time: a yes is never
+  // remembered. `name` ends in .ps1, .sh, .py or .js, and that says what runs it; "missing" when this computer has
+  // nothing that does, told before anyone is asked. A script is UTF-8 and 64 KB at most, and "unfit" when it holds a
+  // password or key Tisty recognizes, or ends a line with anything but a line feed, alone or, but for .sh, after a
+  // carriage return. Python refuses one with a coding line other than utf-8. A name Windows keeps for a device, such as
+  // nul.py, is "invalid" everywhere.
+  // It reads no input and runs in an empty folder of its own for at most `seconds` (60, and 600 at most). When it ends,
+  // or the plugin or Tisty does, Tisty ends what it started too, but for what steps out on purpose, and on a Mac
+  // for what a crash of Tisty leaves behind. It asks under the same conditions as "linked.ask".
+  "processes.run": {
+    args: { name: string; script: string; seconds?: number };
+    value: ProcessEnded;
+  };
 }
 
 // Why a plugin would not share: `until` is when to try again, in milliseconds since 1970.

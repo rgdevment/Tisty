@@ -5880,6 +5880,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tisty-contracts",
+ "tisty-flags",
  "tisty-locales",
  "unicase",
  "unicode-normalization",

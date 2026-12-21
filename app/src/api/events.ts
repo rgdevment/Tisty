@@ -1,5 +1,6 @@
 import { type Event, emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { CaptureHanded } from "../plugins/captures";
 import type { Freeing } from "./attachments";
 import type { SealTold } from "./sync";
 import type { Priority } from "./tasks";
@@ -47,6 +48,7 @@ export interface Told {
   bringing: Bringing;
   brought: unknown;
   blockWritten: { via: string; title: string };
+  pluginCapture: CaptureHanded;
   pluginSettings: string;
   calendar: null;
   carried: string;

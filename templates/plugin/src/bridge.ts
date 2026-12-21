@@ -1,9 +1,7 @@
 import type { CommandAsked, Hello, Look, ReadMethods, Refusal, WriteMethods } from "tisty-api";
 
-// What this plugin calls. Add the other groups of methods of tisty-api as you ask for their permissions.
 export type Methods = ReadMethods & WriteMethods;
 
-// Longer than Tisty's own limit, so its refusal arrives first and says why.
 const LATEST_ANSWER_MS = 12_000;
 
 export class Refused extends Error {
@@ -19,7 +17,6 @@ type Waiting = { done: (value: unknown) => void; refuse: (why: Refused) => void 
 type Heard = (args: unknown) => unknown;
 
 const waiting = new Map<number, Waiting>();
-// Tisty asks every page whether it is still there, and any answer will do.
 const answers = new Map<string, Heard>([["ping", () => null]]);
 let asked = 0;
 
@@ -54,12 +51,11 @@ function wear(look: Look) {
   document.documentElement.lang = look.language;
 }
 
-// Tisty says hello once, as the page loads, with the only port it ever gives: this must listen before that.
 const opened = new Promise<MessagePort>((done) => {
   window.addEventListener("message", (event: MessageEvent) => {
     const hello = event.data as Hello | undefined;
     const port = event.ports[0];
-    if (event.source !== window.parent || hello?.kind !== "hello" || hello.tisty !== 1 || !port)
+    if (event.source !== window.top || hello?.kind !== "hello" || hello.tisty !== 1 || !port)
       return;
     port.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (!isRecord(data)) return;
@@ -74,14 +70,12 @@ const opened = new Promise<MessagePort>((done) => {
 
 answers.set("look", (look) => wear(look as Look));
 
-// Settles once Tisty is there and this page wears its colours and its language.
 export const ready = opened.then(() => undefined);
 
 export function onCommand(run: (asked: CommandAsked) => unknown) {
   answers.set("command", (args) => run(args as CommandAsked));
 }
 
-// Any call may be refused: the person may not have given its permission.
 export async function call<M extends keyof Methods>(
   method: M,
   args: Methods[M]["args"],

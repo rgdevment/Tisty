@@ -3,10 +3,10 @@ import { join, relative } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { RULES } from "./rules.mjs";
 
-// Each is only for what it adds to the window, and nothing is added without its own.
-export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "settings.own": "settings" };
+export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "settings.own": "settings" };
 
-/** The one path of a file, whatever link or short name it was reached by. Some drives of memory have no native answer. */
+export const added = (contributes, kind) => contributes[kind] ?? [];
+
 export function real(path) {
   try {
     return realpathSync.native(path);
@@ -23,11 +23,9 @@ export const filesIn = (root) =>
 
 const SERVED = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
 const MAIN = "index.html";
-// What a file of a zip takes beside its own bytes: two headers with its name in each, and one closing record.
 const zipped = (name, bytes) => deflateRawSync(bytes).length + 76 + 2 * Buffer.byteLength(name);
 const CLOSING = 22;
 
-/** What can be told of a built package from Tisty's rules alone, in the words `tisty-check-plugin` tells it. */
 export function read(built) {
   const refused = [];
   const names = filesIn(built);
@@ -52,12 +50,12 @@ export function read(built) {
   for (const id of asks) if (!known.has(id)) refused.push(`Tisty has no permission called "${id}"`);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
-    ...(contributes.commands.length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
+    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
   ]);
   for (const [id, kind] of Object.entries(ADDS)) {
-    if (contributes[kind].length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
+    if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
   }
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");

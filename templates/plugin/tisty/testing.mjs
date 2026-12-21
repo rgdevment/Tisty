@@ -4,9 +4,7 @@ import { join } from "node:path";
 import { covered, ranInNode, together } from "./coverage.mjs";
 import { filesIn } from "./reading.mjs";
 
-/** The tests every plugin has, each in its folder of tests/. */
 export const KINDS = ["unit", "integration", "e2e"];
-/** How much of its own code they have to run, by lines. */
 export const LEAST = 80;
 const LONGEST_TEST_MS = 60_000;
 const TEST = /\.test\.[cm]?[jt]s$/;
@@ -14,7 +12,6 @@ const TEST = /\.test\.[cm]?[jt]s$/;
 export const testsIn = (folder, kind) =>
   existsSync(join(folder, "tests", kind)) ? filesIn(join(folder, "tests", kind)).filter((one) => TEST.test(one)).map((one) => `tests/${kind}/${one}`) : [];
 
-/** Runs each kind of test on Node's own runner, whatever package.json says, and gives what they did. */
 export function tested(folder) {
   const room = join(folder, "node_modules", ".tisty", "tests");
   rmSync(room, { recursive: true, force: true });
@@ -35,7 +32,6 @@ export function tested(folder) {
   return { failed, node, seen };
 }
 
-/** What each kind has to do to be one: a test that touches nothing of the plugin is none. */
 export function idle({ node, seen }) {
   const opens = (kind) => seen.some((one) => one.test.startsWith(`tests/${kind}/`) && one.opened.length > 0);
   return [
@@ -44,7 +40,6 @@ export function idle({ node, seen }) {
   ];
 }
 
-/** Each call of the package that tests/integration/ does not see both answered and denied. */
 export function oneWay(calls, methods, seen) {
   const heard = seen.filter((one) => one.test.startsWith("tests/integration/")).flatMap((one) => one.calls);
   const did = (method, refused) => heard.some((one) => one.method === method && one.refused === refused);
@@ -54,7 +49,6 @@ export function oneWay(calls, methods, seen) {
   ]);
 }
 
-/** Whether they run enough of src/. What could not be measured is never told as enough. */
 export function thin(folder, built, maps, { node, seen }) {
   if (maps.size === 0) return { wrong: ["the build leaves no source map when TISTY_MAPS is set, so nothing can be measured: see build.mjs in Tisty's template"] };
   const scripts = seen.flatMap((one) => one.scripts);

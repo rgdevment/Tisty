@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
@@ -17,6 +17,7 @@ use tisty_plugin::bridge::{
 };
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
+use ulid::Ulid;
 
 use crate::{Session, held};
 
@@ -31,8 +32,12 @@ mod linked;
 // What a plugin sends off this computer, kept here so only the bridge can call it.
 #[path = "plugin_bridge_net.rs"]
 mod net;
+#[path = "plugin_bridge_process.rs"]
+pub mod process;
 #[path = "plugin_bridge_proposed.rs"]
 pub mod proposed;
+#[path = "plugin_bridge_search.rs"]
+mod search;
 #[path = "plugin_bridge_words.rs"]
 mod words;
 
@@ -44,13 +49,15 @@ pub fn linked_approved(record: &Installed) -> Vec<Approval> {
     linked::with_bases_here(|bases| asked::approved(record, bases))
 }
 
-const MOST_ITEMS: usize = 500;
+// In one answer; what is left out is said with `next`, never dropped in silence.
+pub const MOST_ITEMS: usize = 500;
 const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
 // Provisional until measured on a VM with the five officials loaded.
 pub const MOST_RUNNING_EACH: usize = 4;
 pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
+const MOST_EARLY: usize = 64;
 
 #[derive(Default)]
 pub struct Approved {
@@ -204,6 +211,8 @@ type Running = Arc<Mutex<HashMap<(String, String), Arc<AtomicBool>>>>;
 #[derive(Default)]
 pub struct Calls {
     running: Running,
+    // Stopped before they got here: the window's two words may arrive in either order.
+    early: Mutex<VecDeque<(String, String)>>,
 }
 
 impl Calls {
@@ -215,6 +224,9 @@ impl Calls {
         let key = (plugin.to_owned(), call.to_owned());
         if running.contains_key(&key) {
             return Err(Refused::Invalid);
+        }
+        if self.early().contains(&key) {
+            return Err(Refused::Cancelled);
         }
         let its = running.keys().filter(|(one, _)| one == plugin).count();
         if its >= MOST_RUNNING_EACH || running.len() >= MOST_RUNNING {
@@ -233,7 +245,20 @@ impl Calls {
         let running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(stop) = running.get(&(plugin.to_owned(), call.to_owned())) {
             stop.store(true, Ordering::Relaxed);
+            return;
         }
+        if call.len() > LONGEST_CALL {
+            return;
+        }
+        let mut early = self.early();
+        if early.len() >= MOST_EARLY {
+            early.pop_front();
+        }
+        early.push_back((plugin.to_owned(), call.to_owned()));
+    }
+
+    fn early(&self) -> std::sync::MutexGuard<'_, VecDeque<(String, String)>> {
+        self.early.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     #[cfg(test)]
@@ -276,6 +301,38 @@ pub struct TaskCard {
     list: Option<String>,
 }
 
+// A list as it is told: `next` is the last id given when more wait, and sent back as `after` it goes on from there,
+// whatever was written, or deleted, in between.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Listed<T> {
+    items: Vec<T>,
+    next: Option<String>,
+}
+
+fn listed<T, C>(
+    mut found: impl Iterator<Item = T>,
+    id: impl Fn(&T) -> String,
+    card: impl Fn(T) -> C,
+) -> Listed<C> {
+    let mut last = None;
+    let items: Vec<C> = found
+        .by_ref()
+        .take(MOST_ITEMS)
+        .map(|one| {
+            last = Some(id(&one));
+            card(one)
+        })
+        .collect();
+    let next = last.filter(|_| found.next().is_some());
+    Listed { items, next }
+}
+
+fn after(args: &Value) -> Result<Option<Ulid>, Refused> {
+    text_arg(args, "after")?
+        .map(|said| said.parse().map_err(|_| Refused::Invalid))
+        .transpose()
+}
+
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StepCard {
@@ -294,7 +351,7 @@ pub struct TaskRead {
     page: Option<Body>,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DocCard {
     id: String,
@@ -332,7 +389,7 @@ fn list_of(task: &Task) -> Option<String> {
 
 fn task_reached(record: &Installed, task: &Task) -> bool {
     let list = list_of(task);
-    task.status != Status::Dropped
+    !task.folded()
         && reaches(
             record,
             "tasks.read",
@@ -497,10 +554,10 @@ fn page_reached(state: &State, record: &Installed, kept: &Kept, task: TaskId) ->
 }
 
 pub fn sight(state: &State, record: &Installed) -> Sight {
-    let tasks = state.tasks.values().map(|task| {
-        let shown = !task.folded() && task_reached(record, task);
-        (task.id.to_string(), shown)
-    });
+    let tasks = state
+        .tasks
+        .values()
+        .map(|task| (task.id.to_string(), task_reached(record, task)));
     let docs = state.docs.values().map(|kept| {
         let shown = state.doc_in_sight(kept)
             && match state.of_a_task(kept) {
@@ -531,6 +588,7 @@ pub enum Planned {
     Ready(Value),
     Task(TaskRead, Option<String>),
     Doc(DocCard, String),
+    Search(Box<search::Asked>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -542,6 +600,7 @@ pub enum Planned {
     LinkedStatus(String, Vec<String>, Option<String>),
     LinkedAsk(Box<Installed>, Option<Vec<String>>),
     LinkedPropose(proposed::Asked),
+    Process(process::Asked),
 }
 
 #[cfg(test)]
@@ -551,7 +610,20 @@ pub fn plan(
     method: Method,
     args: &Value,
 ) -> Result<Planned, Refused> {
+    admitted(record, method)?;
     plan_until(state, record, method, args, &|| false)
+}
+
+// The one place a call's permission is asked, before any of it is done, so no method answers for its own.
+fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
+    let let_in = match method {
+        Method::LinkedAsk => holds_linked(record),
+        _ => holds(record, method.permission()),
+    };
+    match let_in {
+        true => Ok(()),
+        false => Err(Refused::Denied),
+    }
 }
 
 // Decided on a snapshot of the state, never under the session lock; a stopped call gives up between items.
@@ -579,15 +651,15 @@ fn planned(
     match method {
         Method::TasksList => {
             let list = text_arg(args, "list")?;
-            let cards: Vec<TaskCard> = state
+            let after = after(args)?;
+            let found = state
                 .tasks
                 .values()
                 .take_while(|_| !stopped())
+                .filter(|task| after.is_none_or(|at| task.id > at))
                 .filter(|task| task.status == Status::Open && task_reached(record, task))
-                .filter(|task| list.is_none_or(|asked| list_of(task).as_deref() == Some(asked)))
-                .take(MOST_ITEMS)
-                .map(task_card)
-                .collect();
+                .filter(|task| list.is_none_or(|asked| list_of(task).as_deref() == Some(asked)));
+            let cards = listed(found, |task| task.id.to_string(), task_card);
             json(&cards).map(Planned::Ready)
         }
         Method::TasksGet => {
@@ -621,9 +693,11 @@ fn planned(
         }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;
-            let cards: Vec<DocCard> = state
+            let after = after(args)?;
+            let found = state
                 .papers()
                 .take_while(|_| !stopped())
+                .filter(|kept| after.is_none_or(|at| kept.id > at))
                 .filter(|kept| doc_reached(state, record, kept))
                 .filter(|kept| {
                     folder.is_none_or(|asked| {
@@ -631,10 +705,8 @@ fn planned(
                             .iter()
                             .any(|one| one == asked)
                     })
-                })
-                .take(MOST_ITEMS)
-                .map(doc_card)
-                .collect();
+                });
+            let cards = listed(found, |kept| kept.id.to_string(), doc_card);
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
@@ -648,6 +720,10 @@ fn planned(
                 .filter(|kept| doc_reached(state, record, kept))
                 .ok_or(Refused::Denied)?;
             Ok(Planned::Doc(doc_card(kept), kept.file.clone()))
+        }
+        Method::TasksSearch | Method::DocsSearch => {
+            let asked = search::asked(state, record, method, args, stopped)?;
+            Ok(Planned::Search(Box::new(asked)))
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
@@ -669,15 +745,6 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList
-        | Method::LinkedRead
-        | Method::LinkedStatus
-        | Method::LinkedPropose
-        | Method::LinkedResolve
-            if !holds(record, method.permission()) =>
-        {
-            Err(Refused::Denied)
-        }
         Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
         Method::LinkedRead => {
             let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
@@ -693,13 +760,13 @@ fn planned(
         }
         Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
         Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
-        Method::LinkedAsk if !holds_linked(record) => Err(Refused::Denied),
+        Method::ProcessesRun => process::asked(args).map(Planned::Process),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
             asked::patterns(args)?,
         )),
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
-            let asked = crate::plugin_own::asked(record, method, args)?;
+            let asked = crate::plugin_own::asked(method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
         Method::SettingsGet => {
@@ -709,10 +776,7 @@ fn planned(
                 crate::plugin_settings::folders_of(state),
             ))
         }
-        Method::WslList => match holds(record, method.permission()) {
-            true => Ok(Planned::Distros),
-            false => Err(Refused::Denied),
-        },
+        Method::WslList => Ok(Planned::Distros),
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
         // Told from the session's settings and places, which a plan on the state does not hold.
         Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
@@ -775,6 +839,7 @@ fn finished(
             let body = read_body(docs, &file).ok_or(Refused::Denied)?;
             json(&DocRead { card, body })
         }
+        Planned::Search(asked) => search::found(&asked, docs, stopped),
         Planned::Network(asked) => drawn(asked, brain, stopped),
         Planned::Card(sight, id) => {
             let today = jiff::ZonedDateTime::now().date();
@@ -820,6 +885,10 @@ fn finished(
         Planned::LinkedPropose(asked) => {
             json(&proposed::look(words.ok_or(Refused::Failed)?, asked)?)
         }
+        Planned::Process(asked) => json(&process::look(
+            words.ok_or(Refused::Failed)?.record(),
+            asked,
+        )?),
         Planned::LinkedStatus(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);
@@ -913,6 +982,7 @@ pub fn call_until(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    admitted(record, method)?;
     if method == Method::SyncStatus {
         let said = sync_status(&held(session), record)?;
         return json(&said);
@@ -920,6 +990,11 @@ pub fn call_until(
     if files::answers(method) {
         return files::call(session, record, method, args, stopped);
     }
+    // Held until the answer is made, whichever way this ends.
+    let _turn = match search::answers(method) {
+        true => Some(search::turn(&record.id, method, std::time::Instant::now())?),
+        false => None,
+    };
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {
         caught_up(session)?;
