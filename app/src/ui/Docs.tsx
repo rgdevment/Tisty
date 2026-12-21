@@ -56,6 +56,8 @@ import { widens } from "../measureMenu";
 import { ownSince } from "../ownWrites";
 import { filed, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
+import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
+import { useSheetHere } from "../plugins/sheets";
 import { crowd } from "../previews";
 import { saidPlainly } from "../refusal";
 import { busy, cut, holds, stalledOn, turned, unansweredWords } from "../saving";
@@ -496,13 +498,21 @@ export default function Docs({
   };
 
   const own = filed(known, open?.file);
-  const inDiary = Boolean(own?.diary);
   const called = own?.title ?? open?.title ?? "";
   // What the archive holds is read-only, whether the document says so or the folder above it does.
   const shelved = Boolean(own?.away);
   const bolted = Boolean(own?.locked) || shelved;
+  const sheetHere = useSheetHere(
+    open?.file,
+    JSON.stringify([fresh, called, bolted, own?.diary, own?.pageOf, own?.folder]),
+  );
+  // From one month to the next the page above the days stays, so what is being written there is not lost.
+  const stays = own?.diary && sheetHere.before?.layout === "days" ? sheetHere.before : null;
+  const shows = sheetHere.plain ? null : (sheetHere.mounted ?? stays);
+  const ownSheet = shows?.layout === "own";
+  const inDiary = Boolean(own?.diary) && !sheetHere.plain && !ownSheet;
   const agent = useAgentDoc(open?.file ?? null, body);
-  const { reader, still } = useStill(open?.file, bolted, inDiary, agent);
+  const { reader, still } = useStill(open?.file, bolted, inDiary || ownSheet, agent);
   const facts = useDocFacts(open?.file, saved);
   // An agent's file is kept byte for byte, so the paper it is shown on stays on this computer.
   const laidHere = still || agent.held || agent.doc !== null;
@@ -557,7 +567,11 @@ export default function Docs({
   const slashAsks = useSlashAsks({
     bolted: still,
     leafy,
-    lodged: { agents: inAgents, diary: inDiary, agentFile: agent.doc !== null || agent.held },
+    lodged: {
+      agents: inAgents,
+      diary: Boolean(own?.diary),
+      agentFile: agent.doc !== null || agent.held,
+    },
     file: open?.file,
     tags,
     linkable,
@@ -649,8 +663,10 @@ export default function Docs({
 
   const noted = Boolean(open) && notedIn(body);
   const brainstorm = noted && brainstormIn(body);
-  const onNotes = noted && (brainstorm || inEditor !== open?.file);
-  const focused = useFocusMode(Boolean(open) && !onNotes && !inDiary);
+  const onNotes = noted && !sheetHere.plain && !ownSheet && (brainstorm || inEditor !== open?.file);
+  const staged = onNotes || inDiary || ownSheet;
+  const unsure = sheetHere.waiting && !stays && (inDiary || brainstorm);
+  const focused = useFocusMode(Boolean(open) && !staged);
   const laid = useMemo(() => laidIn(body), [body]);
   const design = above ? (aboveWears ?? "tisty") : laid.design;
   const leaf =
@@ -665,8 +681,7 @@ export default function Docs({
     if (fits && shown === true) setShown(null);
   }, [fits, shown]);
 
-  const beside =
-    Boolean(open) && !onNotes && !inDiary && !agentShown && !focused && (shown ?? fits);
+  const beside = Boolean(open) && !staged && !agentShown && !focused && (shown ?? fits);
   const forced = Math.max(least, Math.min(least + ASIDE_ROOM, room - RAIL - GUTTER));
   const need = !open ? 0 : beside ? (fits ? least + ASIDE_ROOM : forced) : least;
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
@@ -819,10 +834,10 @@ export default function Docs({
   };
   const measure = useMeasure(open?.id);
   const widensHere =
-    !onNotes && !inDiary && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
+    !staged && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
   const docReachNow = useRef<() => DocReach | null>(() => null);
   docReachNow.current = () =>
-    open && !onNotes && !inDiary && !agentShown
+    open && !staged && !agentShown
       ? {
           id: open.id,
           history: past.show,
@@ -833,11 +848,20 @@ export default function Docs({
         }
       : null;
   useDocReach(docReachNow);
+  const turnSheet = (plain: boolean) => {
+    flush();
+    const kept = (open && busy(open.file)) ?? Promise.resolve();
+    void kept.catch(() => undefined).then(() => sheetHere.turn(plain));
+  };
+  const sheetFailed = (name: string) => {
+    sheetHere.turn(true);
+    onError(fill("pluginNoAnswer", name));
+  };
   const keptHere = keptNow && open && !clashed && heldOpen !== open.file && !stalledOn(open.file);
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      {open && !beside && !onNotes && !inDiary && !agentShown && !focused && (
+      {open && !beside && !staged && !agentShown && !focused && (
         <button
           type="button"
           onClick={() => setShown(true)}
@@ -855,7 +879,7 @@ export default function Docs({
         {open ? (
           <div
             data-measure={measure}
-            style={onNotes || inDiary ? NOTES_ROOM : sheetRoom}
+            style={staged ? NOTES_ROOM : sheetRoom}
             className="relative mx-auto flex min-h-0 w-full flex-1 flex-col"
           >
             <div
@@ -863,7 +887,14 @@ export default function Docs({
               data-keeps-writing=""
               className="absolute top-2 left-full z-10 ml-3"
             />
-            {noted && !onNotes && (
+            {sheetHere.mounted && (
+              <SheetBorder
+                plugin={sheetHere.mounted.plugin}
+                plain={sheetHere.plain}
+                onTurn={turnSheet}
+              />
+            )}
+            {noted && !staged && !brainstorm && (
               <div className="flex justify-end pb-1">
                 <button
                   type="button"
@@ -874,7 +905,9 @@ export default function Docs({
                 </button>
               </div>
             )}
-            {onNotes ? (
+            {unsure ? null : shows && ownSheet ? (
+              <PluginSheet key={open.file} mounted={shows} body={body} onFailed={sheetFailed} />
+            ) : onNotes ? (
               <div className="scroller min-h-0 flex-1 overflow-y-auto">
                 <Notes
                   title={called || t("untitledDoc")}
@@ -899,6 +932,9 @@ export default function Docs({
                   book={above?.title}
                   fresh={fresh}
                   writable={!bolted}
+                  above={
+                    shows && <PluginSheet mounted={shows} body={body} onFailed={sheetFailed} />
+                  }
                   onDoc={(file) => onDoc?.(file)}
                   onTask={seeTask}
                   onBefore={() => {

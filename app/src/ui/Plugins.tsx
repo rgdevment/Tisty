@@ -26,14 +26,22 @@ import { pluginsResume } from "../api/pluginStart";
 import { fill, t } from "../locales";
 import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
-import { canOf, FROM_WORD, mustPick, refusedAs, troubleOf, warningFor } from "../plugins/keeping";
+import {
+  canOf,
+  FROM_WORD,
+  mayLeave,
+  mustPick,
+  refusedAs,
+  troubleOf,
+  warningFor,
+} from "../plugins/keeping";
 import { withdraws } from "../plugins/linkedAsking";
 import MermaidPicker from "../plugins/MermaidPicker";
 import { sure } from "../sure";
 import Card, { type Word } from "./Card";
 import Modal from "./Modal";
 import PluginApproved from "./PluginApproved";
-import PluginAsked, { PluginWarned } from "./PluginAsked";
+import PluginAsked, { PluginMayLeave, PluginWarned } from "./PluginAsked";
 import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
 import PluginPaused from "./PluginPaused";
@@ -176,6 +184,7 @@ export default function Plugins({ tell, fail }: Props) {
         <PluginPaused
           update={answering.update}
           name={answering.row.name}
+          has={answering.row.granted}
           places={places}
           onClose={() => setAnswering(null)}
           onAllow={(within) => {
@@ -485,6 +494,7 @@ function Allowing({ row, asked, places, onClose, onAllow }: AllowingProps) {
       <ul>
         <PluginAsked asked={asked} places={places} picked={picked} onPick={setPicked} />
       </ul>
+      {mayLeave([...row.granted, asked]) && <PluginMayLeave />}
       {warning && <PluginWarned warning={warning} read={read} onRead={setRead} />}
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" onClick={onClose} className={mild}>

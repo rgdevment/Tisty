@@ -1,8 +1,10 @@
 import type {
   PluginBarItem,
   PluginBlock,
+  PluginCapture,
   PluginCommand,
   PluginSetting,
+  PluginSheet,
   PluginTheme,
   PluginView,
 } from "./contributes";
@@ -33,6 +35,8 @@ export interface PluginPermission {
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly on?: "tasks" | "docs" | "links" | "sync";
+  // The type of document a sheet shows.
+  readonly kind?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.
@@ -65,6 +69,8 @@ export interface PluginManifest {
     readonly bars?: readonly PluginBarItem[];
     readonly blocks?: readonly PluginBlock[];
     readonly settings?: readonly PluginSetting[];
+    readonly captures?: readonly PluginCapture[];
+    readonly sheets?: readonly PluginSheet[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];

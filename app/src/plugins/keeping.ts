@@ -10,6 +10,7 @@ import type {
 } from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
+import { kindNamed } from "./sheets";
 
 const capital = (part: string): string => part.charAt(0).toUpperCase() + part.slice(1);
 
@@ -66,6 +67,9 @@ export const reachSaid = (asked: Asked): string | undefined => {
   if ("root" in reach) return t("pluginReachAgents");
   if ("hosts" in reach) return fill("pluginHosts", reach.hosts.join(", "));
   if ("event" in reach) return HEARD[reach.event] ? t(HEARD[reach.event]) : reach.event;
+  if ("kind" in reach) {
+    return kindNamed(reach.kind);
+  }
   if ("list" in reach) return fill("pluginScopeSuggested", reach.list);
   return fill("pluginScopeSuggested", reach.folder);
 };
@@ -73,6 +77,10 @@ export const reachSaid = (asked: Asked): string | undefined => {
 // A plugin that named a place gets a real one picked by the person, never all of them.
 export const mustPick = (asked: Asked): boolean =>
   asked.chosen !== null && asked.reach !== "everything";
+
+// What the person writes in such a sheet passes through the plugin, and one that reaches the network may send it on.
+export const mayLeave = (asked: readonly Asked[]): boolean =>
+  asked.some((one) => one.id === "ui.sheets.others") && asked.some((one) => one.id === "network");
 
 const suggested = (asked: Asked): string | undefined => {
   const reach = asked.reach;

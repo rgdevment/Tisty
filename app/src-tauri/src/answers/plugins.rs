@@ -245,7 +245,10 @@ fn chosen_as(id: &str, reach: &Reach) -> Option<&'static str> {
     match rule_of(id)?.narrowing {
         Narrowing::OptionalList => Some("list"),
         Narrowing::OptionalFolder => Some("folder"),
-        Narrowing::Nothing | Narrowing::RequiredHosts | Narrowing::RequiredEvent => None,
+        Narrowing::Nothing
+        | Narrowing::RequiredHosts
+        | Narrowing::RequiredEvent
+        | Narrowing::RequiredKind => None,
     }
 }
 

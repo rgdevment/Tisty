@@ -418,7 +418,7 @@ pub(crate) fn kept_from_plugins(
         || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
-fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+pub(crate) fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
     doc_within(state, record, kept, "docs.read")
 }
 

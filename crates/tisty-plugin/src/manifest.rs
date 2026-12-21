@@ -11,6 +11,7 @@ use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
 use crate::runs::Platform;
+use crate::sheets;
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
 
@@ -87,6 +88,7 @@ pub enum Reach {
     Root(Root),
     Hosts(Vec<String>),
     Event(String),
+    Kind(String),
 }
 
 #[derive(Deserialize)]
@@ -141,6 +143,8 @@ struct SaidPermission {
     hosts: Option<Vec<String>>,
     #[serde(default)]
     on: Option<String>,
+    #[serde(default)]
+    kind: Option<String>,
 }
 
 pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
@@ -189,8 +193,8 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     let uses = libraries::uses(said.uses, shared)?;
     let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
     let theme = said.theme.map(theme::read).transpose()?;
-    let contributes = contributes::read(contributes, &id, &permissions)?;
     let documents = documents::read(said.documents, &id)?;
+    let contributes = contributes::read(contributes, &id, &permissions, &documents)?;
     Ok(Manifest {
         id,
         name,
@@ -318,6 +322,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("folder", said.folder.is_some()),
         ("hosts", said.hosts.is_some()),
         ("on", said.on.is_some()),
+        ("kind", said.kind.is_some()),
     ];
     let takes = match rule.narrowing {
         Narrowing::Nothing => None,
@@ -325,6 +330,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("on"),
+        Narrowing::RequiredKind => Some("kind"),
     };
     if let Some((field, _)) = given
         .iter()
@@ -375,6 +381,12 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             .and_then(|on| EVENTS.iter().find(|one| **one == on))
             .map(|on| Reach::Event((*on).to_owned()))
             .ok_or_else(|| unfitting("on")),
+        Narrowing::RequiredKind => said
+            .kind
+            .as_deref()
+            .filter(|kind| sheets::kind_fits(kind))
+            .map(|kind| Reach::Kind(kind.to_owned()))
+            .ok_or_else(|| unfitting("kind")),
     }
 }
 

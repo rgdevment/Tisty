@@ -37,6 +37,7 @@ pub enum Narrowing {
     OptionalFolder,
     RequiredHosts,
     RequiredEvent,
+    RequiredKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,6 +91,8 @@ pub const TABLE: &[Rule] = &[
     rule("ui.bars", Class::Minimal, Narrowing::Nothing),
     rule("ui.blocks", Class::Minimal, Narrowing::Nothing),
     rule("ui.open", Class::Minimal, Narrowing::Nothing),
+    rule(crate::sheets::OWN, Class::Medium, Narrowing::RequiredKind),
+    rule(crate::sheets::OTHERS, Class::Risky, Narrowing::RequiredKind),
     // Handed the words the person confirmed in its own mode of the quick capture; the keys and the field stay Tisty's.
     rule("ui.capture", Class::Risky, Narrowing::Nothing),
     rule("sync.status", Class::Medium, Narrowing::Nothing),

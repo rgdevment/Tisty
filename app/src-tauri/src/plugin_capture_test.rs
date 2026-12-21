@@ -61,6 +61,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
             bars: vec![],
             blocks: vec![],
             settings: vec![],
+            sheets: vec![],
             captures: modes,
         },
         draws_mermaid: false,

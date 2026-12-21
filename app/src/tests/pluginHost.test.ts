@@ -50,7 +50,12 @@ afterEach(() => {
 
 describe("offered", () => {
   it("offers everything when every ui permission is granted", () => {
-    expect(offered(plugin(ALL))).toEqual({ ...contributes, settings: [], captures: [] });
+    expect(offered(plugin(ALL))).toEqual({
+      ...contributes,
+      settings: [],
+      captures: [],
+      sheets: [],
+    });
   });
 
   it("offers nothing without grants", () => {
@@ -61,6 +66,7 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
     });
   });
 
@@ -97,7 +103,18 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
     });
+  });
+
+  it("offers the sheets with either of the two sheet permissions, and with neither none", () => {
+    const sheets = [{ kind: "diary", entry: "diary.html", layout: "days" as const }];
+    const withSheets = (granted: string[]) =>
+      offered({ ...plugin(granted), contributes: { ...contributes, sheets } }).sheets;
+
+    expect(withSheets(["ui.sheets"])).toEqual(sheets);
+    expect(withSheets(["ui.sheets.others"])).toEqual(sheets);
+    expect(withSheets(["ui.commands"])).toEqual([]);
   });
 
   it("offers the modes of the capture only with ui.capture, whatever else is granted", () => {

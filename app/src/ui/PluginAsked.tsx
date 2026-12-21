@@ -80,6 +80,14 @@ export default function PluginAsked({ asked, places, picked, onPick, children }:
   );
 }
 
+export function PluginMayLeave() {
+  return (
+    <p role="alert" className="mt-3 text-[12.5px] leading-relaxed text-hue-amber">
+      {t("pluginSheetLeaves")}
+    </p>
+  );
+}
+
 interface WarnedProps {
   warning: Warning;
   read: boolean;

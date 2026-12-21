@@ -123,6 +123,9 @@ pub const ELSEWHERE: &[&str] = &[
     "share.provider",
     // Judged where the capture hands the words over, before any frame sees them.
     crate::capture::PERMISSION,
+    // Judged each time a document opens, on that document.
+    crate::sheets::OWN,
+    crate::sheets::OTHERS,
     // Opens no call: it only tells the person what the package brings.
     "libraries.bundled",
 ];

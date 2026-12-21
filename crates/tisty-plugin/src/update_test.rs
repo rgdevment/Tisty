@@ -4,6 +4,7 @@ use jiff::Timestamp;
 use tisty_share_proto::identity::{Root, ShareKey};
 
 use super::*;
+use crate::manifest::Reach;
 use crate::package::{LISTING, Package, REVIEW};
 use crate::trust::{Level, Provenance, Roots, listed, reviewed};
 use crate::{admit, manifest};
@@ -22,12 +23,25 @@ fn contents_with(
     permissions: &str,
     extra: &str,
 ) -> BTreeMap<String, Vec<u8>> {
+    let kinds: Vec<&str> = permissions
+        .split(r#""kind":""#)
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+    let sheets: Vec<String> = kinds
+        .iter()
+        .map(|kind| format!(r#"{{"kind":"{kind}","entry":"sheet.html","layout":"own"}}"#))
+        .collect();
+    let contributes = format!(r#"{{"sheets":[{}]}}"#, sheets.join(","));
     let manifest = format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}{extra}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{contributes}{extra}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
     all.insert("app.js".to_owned(), b"x".to_vec());
+    if !kinds.is_empty() {
+        all.insert("sheet.html".to_owned(), b"x".to_vec());
+    }
     all
 }
 
@@ -533,4 +547,47 @@ fn a_paused_update_carries_the_whys_of_the_new_version() {
         paused.record.stated.why(&paused.asks[0]),
         Some("To add your tasks.")
     );
+}
+
+fn showing(id: &str, kind: &str, required: bool) -> String {
+    format!(r#"{{"id":"{id}","why":"It shows them.","required":{required},"kind":"{kind}"}}"#)
+}
+
+#[test]
+fn an_update_that_starts_asking_to_show_a_kind_of_tisty_is_held_for_approval() {
+    let was = installed(&listed_at("1.0.0", &[]), Path::All);
+    let asked = showing("ui.sheets.others", "diary", true);
+
+    let paused = paused(update(&was, &listed_at("1.1.0", &[&asked])));
+
+    assert_eq!(ids(&paused.asks), ["ui.sheets.others"]);
+    assert_eq!(paused.asks[0].reach, Reach::Kind("diary".to_owned()));
+    assert!(paused.record.granted.is_empty());
+}
+
+#[test]
+fn an_update_asking_for_the_other_kind_of_tisty_is_held_though_the_first_was_granted() {
+    let diary = showing("ui.sheets.others", "diary", true);
+    let ideas = showing("ui.sheets.others", "ideas", true);
+    let was = installed(&listed_at("1.0.0", &[&diary]), Path::All);
+
+    let paused = paused(update(&was, &listed_at("1.1.0", &[&diary, &ideas])));
+
+    assert_eq!(paused.asks.len(), 1);
+    assert_eq!(paused.asks[0].reach, Reach::Kind("ideas".to_owned()));
+    assert_eq!(paused.record.granted.len(), 1);
+    assert_eq!(
+        paused.record.granted[0].reach,
+        Reach::Kind("diary".to_owned())
+    );
+}
+
+#[test]
+fn an_update_keeping_the_kind_of_tisty_it_held_goes_straight_through() {
+    let diary = showing("ui.sheets.others", "diary", true);
+    let was = installed(&listed_at("1.0.0", &[&diary]), Path::All);
+
+    let record = ready(update(&was, &listed_at("1.1.0", &[&diary])));
+
+    assert_eq!(record.granted.len(), 1);
 }

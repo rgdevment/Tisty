@@ -212,6 +212,11 @@ export interface BlockMethods {
   "block.open": { args: null; value: null };
 }
 
+// What a sheet laid out by days may ask, to say how tall it is.
+export interface SheetMethods {
+  "sheet.size": { args: { height: number }; value: null };
+}
+
 // What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
 // it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
 export interface BlockWindowMethods {

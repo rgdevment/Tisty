@@ -26,6 +26,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks,
     settings = [],
     captures = [],
+    sheets = [],
   } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
@@ -34,6 +35,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
+    sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
   };
 }
 

@@ -11,7 +11,8 @@ export type Reach =
   | { folder: string }
   | { root: "agents" }
   | { hosts: string[] }
-  | { event: string };
+  | { event: string }
+  | { kind: string };
 
 export interface Asked {
   key: string;

@@ -25,6 +25,7 @@ pub mod runs;
 pub mod safe;
 pub mod settings;
 pub mod share;
+pub mod sheets;
 pub mod targets;
 pub mod theme;
 pub mod trust;
