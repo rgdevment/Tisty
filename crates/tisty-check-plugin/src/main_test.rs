@@ -143,7 +143,7 @@ fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
     let dir = good(
         "open-tasks",
         &[
-            r#"{"id":"docs.write","required":false,"why":"Later."}"#,
+            r#"{"id":"share.folio","required":false,"why":"Later."}"#,
             COMMANDS,
             VIEWS,
         ],
@@ -154,7 +154,7 @@ fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
     assert!(
         said.permissions
             .iter()
-            .find(|one| one.id == "docs.write")
+            .find(|one| one.id == "share.folio")
             .unwrap()
             .not_yet
     );
