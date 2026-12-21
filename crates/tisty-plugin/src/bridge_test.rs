@@ -864,3 +864,22 @@ fn agents_status_is_held_only_when_granted_and_opens_no_linked_door() {
     assert!(!holds(&holding(Vec::new()), "agents.read"));
     assert!(!holds_linked(&one));
 }
+
+#[test]
+fn every_window_method_is_opened_by_a_permission_of_the_table() {
+    for (name, own) in WINDOW_METHODS {
+        assert!(
+            TABLE.iter().any(|rule| rule.id == *own),
+            "{name} needs {own}"
+        );
+    }
+}
+
+#[test]
+fn no_window_method_repeats_a_name_of_tisty() {
+    let mut seen = std::collections::BTreeSet::new();
+    for (name, _) in WINDOW_METHODS {
+        assert!(METHODS.iter().all(|(one, _)| one != name), "{name}");
+        assert!(seen.insert(*name), "{name} is listed twice");
+    }
+}

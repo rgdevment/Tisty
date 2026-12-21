@@ -8,6 +8,7 @@ pub mod contributes;
 pub mod directory;
 pub mod documents;
 pub mod fences;
+pub mod frame;
 pub mod guide;
 pub mod health;
 pub mod install;
@@ -41,14 +42,7 @@ use crate::runs::{Here, Stated};
 use crate::trust::{Provenance, Roots, SealFault};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
-pub const RESERVED_IDS: &[&str] = &[
-    "tisty",
-    "agentes",
-    "cerebro",
-    "diario",
-    "ideas",
-    "diagramas",
-];
+pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brain", "diary", "ideas", "diagrams"];
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {

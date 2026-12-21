@@ -14,7 +14,7 @@ use crate::runs::{Here, Platform};
 use crate::trust::{Level, Provenance, Roots, listed, reviewed};
 use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide};
 
-const IDS: [&str; 2] = ["agentes", "cerebro"];
+const IDS: [&str; 2] = ["agents", "brain"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
 const CARRIED: [&str; 9] = [
     "manifest.json",
@@ -198,12 +198,12 @@ fn each_official_folder_builds_into_a_package_that_keeps_its_guides() {
 
 #[test]
 fn cerebro_is_admitted_with_a_review_and_offered_every_permission() {
-    let admission = admitted("cerebro", Seal::Review(Level::Reviewed)).unwrap();
+    let admission = admitted("brain", Seal::Review(Level::Reviewed)).unwrap();
 
     assert_eq!(admission.provenance(), Provenance::Reviewed);
     assert_eq!(
         admission.offered().len(),
-        manifest_of("cerebro").permissions.len()
+        manifest_of("brain").permissions.len()
     );
     assert!(admission.withheld().is_empty());
     assert!(admission.is_official());
@@ -211,16 +211,16 @@ fn cerebro_is_admitted_with_a_review_and_offered_every_permission() {
 
 #[test]
 fn cerebro_is_also_admitted_with_the_review_that_may_change_tisty() {
-    let admission = admitted("cerebro", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+    let admission = admitted("brain", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
 
     assert!(admission.is_official());
     assert!(admission.withheld().is_empty());
 }
 
 #[test]
-fn agentes_is_admitted_with_a_plain_review_and_offered_every_permission() {
-    let admission = admitted("agentes", Seal::Review(Level::Reviewed)).unwrap();
-    let wanted = manifest_of("agentes");
+fn agents_is_admitted_with_a_plain_review_and_offered_every_permission() {
+    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
+    let wanted = manifest_of("agents");
 
     assert_eq!(admission.provenance(), Provenance::Reviewed);
     assert!(admission.is_official());
@@ -233,14 +233,14 @@ fn agentes_is_admitted_with_a_plain_review_and_offered_every_permission() {
 }
 
 #[test]
-fn agentes_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
+fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
     let maker = root(1).person().shown();
     let directory = root(5).person().shown();
     let roots = Roots {
         maker: &maker,
         directory: &directory,
     };
-    let package = package("agentes", Seal::Review(Level::Reviewed));
+    let package = package("agents", Seal::Review(Level::Reviewed));
 
     let Settled::Installed(record) = settle(&package, None, false, roots, &[]) else {
         panic!("the installer's copy did not settle");
@@ -278,15 +278,15 @@ fn a_loose_or_listed_copy_of_an_official_id_is_refused() {
 
 #[test]
 fn cerebro_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
-    for one in &manifest_of("cerebro").permissions {
+    for one in &manifest_of("brain").permissions {
         assert!(one.rule.class < Class::Critical, "{}", one.rule.id);
         assert!(!one.rule.changes_tisty, "{}", one.rule.id);
     }
 }
 
 #[test]
-fn agentes_leaves_the_files_outside_tisty_the_scripts_and_the_door_to_the_core() {
-    let wanted = manifest_of("agentes");
+fn agents_leaves_the_files_outside_tisty_the_scripts_and_the_door_to_the_core() {
+    let wanted = manifest_of("agents");
 
     assert!(wanted.linked.is_empty());
     for one in &wanted.permissions {
@@ -313,8 +313,8 @@ fn no_official_asks_to_change_tisty() {
 }
 
 #[test]
-fn agentes_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
-    let wanted = manifest_of("agentes");
+fn agents_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
+    let wanted = manifest_of("agents");
     for id in ["docs.read", "docs.write"] {
         let one = wanted
             .permissions
@@ -447,7 +447,7 @@ fn each_official_package_passes_the_weight_limit() {
 
 #[test]
 fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
-    let manifest = manifest_of("cerebro");
+    let manifest = manifest_of("brain");
 
     assert!(!manifest.bundles.is_empty());
     assert!(

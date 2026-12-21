@@ -16,7 +16,7 @@
     { "package": "tisty-gui", "filter": "test(/^wiring::/)", "about": "the 32 clients, their hooks and assistants' homes" },
     { "package": "tisty-gui", "filter": "test(/^answers::(agents|agents_[a-z_]+|agent_[a-z_]+|drafting|hook_signals|hooks_found|hooks_original|skill_meter|tisty_skills|user_hooks|places_matrix|cursor_copies|wired)::/)", "about": "the window's agents commands" },
     { "package": "tisty-gui", "filter": "test(/^platform::system::distros::/)", "about": "WSL distros", "only": "windows" },
-    { "package": "tisty-plugin", "filter": "test(/^officials::/)", "about": "the official agentes package admits as it ships" }
+    { "package": "tisty-plugin", "filter": "test(/^officials::/)", "about": "the official agents package admits as it ships" }
   ],
   "vitest": [
     "agentCard.test.tsx",

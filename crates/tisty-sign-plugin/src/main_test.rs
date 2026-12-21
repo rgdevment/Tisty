@@ -16,8 +16,8 @@ fn the_test_key_is_the_test_root_a_dev_build_accepts() {
 #[test]
 fn the_test_key_signs_the_same_bytes_every_time() {
     let (key, certificate) = tested();
-    let one = review_of("cerebro", &key, &certificate).unwrap();
-    let other = review_of("cerebro", &key, &certificate).unwrap();
+    let one = review_of("brain", &key, &certificate).unwrap();
+    let other = review_of("brain", &key, &certificate).unwrap();
 
     assert_eq!(
         serde_json::to_vec(&one).unwrap(),
@@ -27,10 +27,10 @@ fn the_test_key_signs_the_same_bytes_every_time() {
 
 #[test]
 fn the_stored_review_admits_the_package_built_today() {
-    let built = plugin_dir("cerebro").join("package");
+    let built = plugin_dir("brain").join("package");
     let mut contents = BTreeMap::new();
     gather(&built, &built, &mut contents).unwrap();
-    let stored = std::fs::read(plugin_dir("cerebro").join(REVIEW)).unwrap();
+    let stored = std::fs::read(plugin_dir("brain").join(REVIEW)).unwrap();
     contents.insert(REVIEW.to_owned(), stored);
     let package = Package::from_contents(contents).unwrap();
     // Cerebro is not for Linux, where this runs too, and what is checked is the seal.
@@ -49,7 +49,7 @@ fn the_stored_review_admits_the_package_built_today() {
 
     assert!(
         settled.iter().flatten().any(Admission::is_official),
-        "core-plugins/cerebro/review.json does not admit core-plugins/cerebro/package ({settled:?}): run cargo run -p tisty-sign-plugin -- cerebro --test"
+        "core-plugins/brain/review.json does not admit core-plugins/brain/package ({settled:?}): run cargo run -p tisty-sign-plugin -- brain --test"
     );
 }
 

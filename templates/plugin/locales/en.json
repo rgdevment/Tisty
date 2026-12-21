@@ -1,0 +1,6 @@
+{
+  "name": "Open tasks",
+  "description": "Lists your open tasks, and adds a task to review them.",
+  "commands": { "add-review": "Add a task to review the open ones" },
+  "views": { "open": "Open tasks" }
+}

@@ -73,7 +73,7 @@ For the plugin pass that build has to change in two ways:
 - Each official plugin signed with the maker's key, which this pass requires. A
   release build accepts no other: the test key is only in builds with
   `debug_assertions` (`crates/tisty-plugin/src/bundled.rs`), so it refuses an
-  official whose `review.json`, such as `core-plugins/cerebro/review.json`, is
+  official whose `review.json`, such as `core-plugins/brain/review.json`, is
   signed with that one.
 
 To tell what the flag costs from what the plugins cost, run the pass once more

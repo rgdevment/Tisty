@@ -71,10 +71,10 @@ fn an_unreadable_api_is_disabled() {
 
 #[test]
 fn only_a_reserved_id_with_a_review_is_official() {
-    assert!(record("agentes", "1.0.0", Provenance::Reviewed).is_official());
+    assert!(record("agents", "1.0.0", Provenance::Reviewed).is_official());
     assert!(record("tisty", "1.0.0", Provenance::ReviewedToChangeTisty).is_official());
-    assert!(!record("agentes", "1.0.0", Provenance::Listed).is_official());
-    assert!(!record("agentes", "1.0.0", Provenance::Loose).is_official());
+    assert!(!record("agents", "1.0.0", Provenance::Listed).is_official());
+    assert!(!record("agents", "1.0.0", Provenance::Loose).is_official());
     assert!(!record("kanban-board", "1.0.0", Provenance::Reviewed).is_official());
 }
 
@@ -123,8 +123,8 @@ fn guiding(id: &str, provenance: Provenance) -> Installed {
 
 #[test]
 fn an_official_plugin_with_a_granted_guide_offers_it() {
-    assert!(guiding("agentes", Provenance::Reviewed).offers_guide(&[(1, 0)], false));
-    assert!(guiding("agentes", Provenance::ReviewedToChangeTisty).offers_guide(&[(1, 0)], false));
+    assert!(guiding("agents", Provenance::Reviewed).offers_guide(&[(1, 0)], false));
+    assert!(guiding("agents", Provenance::ReviewedToChangeTisty).offers_guide(&[(1, 0)], false));
 }
 
 #[test]
@@ -136,12 +136,12 @@ fn a_community_plugin_offers_its_guide_only_when_the_switch_is_on() {
 
 #[test]
 fn a_reserved_id_without_a_review_is_not_official_for_guides() {
-    assert!(!guiding("agentes", Provenance::Listed).offers_guide(&[(1, 0)], false));
+    assert!(!guiding("agents", Provenance::Listed).offers_guide(&[(1, 0)], false));
 }
 
 #[test]
 fn a_guide_is_not_offered_when_any_condition_is_missing() {
-    let ready = guiding("agentes", Provenance::Reviewed);
+    let ready = guiding("agents", Provenance::Reviewed);
 
     assert!(!ready.offers_guide(&[(2, 0)], true));
 
@@ -272,7 +272,7 @@ fn elsewhere() -> crate::runs::Platform {
 }
 
 fn for_another_system(provenance: Provenance) -> Installed {
-    let mut one = guiding("agentes", provenance);
+    let mut one = guiding("agents", provenance);
     one.stated.platforms = vec![elsewhere()];
     one
 }
@@ -297,7 +297,7 @@ fn a_record_for_another_system_is_not_let_in_and_offers_no_guide() {
 
 #[test]
 fn a_record_for_this_system_is_ready() {
-    let mut one = guiding("agentes", Provenance::Reviewed);
+    let mut one = guiding("agents", Provenance::Reviewed);
     one.stated.platforms = vec![elsewhere(), crate::runs::Here::now().system.unwrap()];
 
     assert_eq!(one.standing(&[(1, 0)]), Standing::Ready);

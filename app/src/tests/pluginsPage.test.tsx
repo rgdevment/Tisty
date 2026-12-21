@@ -226,10 +226,10 @@ describe("Settings > Plugins", () => {
 
   it("offers back an official that a failed start left out", async () => {
     await mount(
-      listing([row({ id: "cerebro", official: true, provenance: "reviewed", failed: true })]),
+      listing([row({ id: "brain", official: true, provenance: "reviewed", failed: true })]),
     );
 
-    await userEvent.click(plugin("cerebro").getByRole("button", { name: t("pluginTurnOn") }));
+    await userEvent.click(plugin("brain").getByRole("button", { name: t("pluginTurnOn") }));
 
     await waitFor(() => expect(called("plugins_resume")).toHaveLength(1));
     expect(called("plugin_turn_on")).toEqual([]);
@@ -660,7 +660,7 @@ describe("Settings > Plugins", () => {
   });
 
   it("lists the official plugins that were removed", async () => {
-    ipc.away = [{ id: "cerebro", name: "Cerebro" }];
+    ipc.away = [{ id: "brain", name: "Cerebro" }];
 
     await mount(listing([]));
 
@@ -677,14 +677,14 @@ describe("Settings > Plugins", () => {
   });
 
   it("installs a removed official again and says so", async () => {
-    ipc.away = [{ id: "cerebro", name: "Cerebro" }];
+    ipc.away = [{ id: "brain", name: "Cerebro" }];
     const { tell } = await mount(listing([]));
     await screen.findByText(t("pluginsAway"));
 
     await userEvent.click(screen.getByRole("button", { name: t("pluginRestore") }));
 
     await waitFor(() => expect(called("plugin_restore")).toHaveLength(1));
-    expect(called("plugin_restore")[0].args).toEqual({ id: "cerebro" });
+    expect(called("plugin_restore")[0].args).toEqual({ id: "brain" });
     // Back in the window without a restart; with the flag off no list is ever asked for.
     await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
     await waitFor(() =>

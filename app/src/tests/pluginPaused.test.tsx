@@ -49,7 +49,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
 };
 
 const row = (over: Partial<Row> = {}): Row => ({
-  id: "cerebro",
+  id: "brain",
   name: "Cerebro",
   version: "1.0.0",
   provenance: "reviewedToChangeTisty",
@@ -65,7 +65,7 @@ const row = (over: Partial<Row> = {}): Row => ({
 });
 
 const update = (asks: Asked[]): PausedUpdate => ({
-  id: "cerebro",
+  id: "brain",
   version: "1.1.0",
   print: "print-1.1.0",
   asks,
@@ -82,9 +82,9 @@ const mount = async (rows: Row[], asks: Asked[]) => {
   await waitFor(() => expect(called("plugins_paused").length).toBeGreaterThan(0));
 };
 
-const cerebro = () => {
-  const found = document.querySelector<HTMLElement>('[data-plugin="cerebro"]');
-  if (!found) throw new Error("no row for cerebro");
+const brain = () => {
+  const found = document.querySelector<HTMLElement>('[data-plugin="brain"]');
+  if (!found) throw new Error("no row for brain");
   return within(found);
 };
 
@@ -115,12 +115,12 @@ describe("Settings > Plugins, an official paused for what its new version asks",
     });
     await mount([disabled], [asking("links.read")]);
 
-    const status = cerebro().getByRole("status").textContent ?? "";
+    const status = brain().getByRole("status").textContent ?? "";
     expect(status).toContain(t("pluginPaused"));
     expect(status).toContain(fill("pluginPausedWhy", "1.1.0"));
-    expect(cerebro().queryByText(refusedAs("tistyOther", ">=9.0.0"), { exact: false })).toBeNull();
-    expect(cerebro().queryByText(t("pluginStopped"))).toBeNull();
-    expect(cerebro().queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
+    expect(brain().queryByText(refusedAs("tistyOther", ">=9.0.0"), { exact: false })).toBeNull();
+    expect(brain().queryByText(t("pluginStopped"))).toBeNull();
+    expect(brain().queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
   });
 
   it("says nothing of a pause for a row that is not in the paused list", async () => {
@@ -169,7 +169,7 @@ describe("Settings > Plugins, an official paused for what its new version asks",
 
     await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
     expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "cerebro",
+      id: "brain",
       print: "print-1.1.0",
       within: {},
     });
@@ -195,7 +195,7 @@ describe("Settings > Plugins, an official paused for what its new version asks",
 
     await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
     expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "cerebro",
+      id: "brain",
       print: "print-1.1.0",
       within: { [narrow.key]: "L1" },
     });

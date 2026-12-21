@@ -235,10 +235,10 @@ class ClassifyTest(unittest.TestCase):
 
     def test_what_a_plugin_ships_runs_rust_too(self) -> None:
         for path in (
-            "core-plugins/cerebro/manifest.json",
-            "core-plugins/cerebro/guide.md",
-            "core-plugins/cerebro/package/view.js",
-            "core-plugins/cerebro/review.json",
+            "core-plugins/brain/manifest.json",
+            "core-plugins/brain/guide.md",
+            "core-plugins/brain/package/view.js",
+            "core-plugins/brain/review.json",
         ):
             scope, unclassified = ci_scope.classify([path], "pull_request")
             self.assertEqual(unclassified, [], path)
@@ -249,11 +249,11 @@ class ClassifyTest(unittest.TestCase):
     def test_a_plugin_s_code_and_build_run_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(
             [
-                "core-plugins/cerebro/src/index.ts",
-                "core-plugins/cerebro/build.mjs",
-                "core-plugins/cerebro/package.json",
-                "core-plugins/cerebro/package-lock.json",
-                "core-plugins/cerebro/tsconfig.json",
+                "core-plugins/brain/src/index.ts",
+                "core-plugins/brain/build.mjs",
+                "core-plugins/brain/package.json",
+                "core-plugins/brain/package-lock.json",
+                "core-plugins/brain/tsconfig.json",
                 "app/scripts/plugin-deps.mjs",
                 "app/scripts/plugin-deps.test.mjs",
             ],
@@ -400,6 +400,38 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(scope, ci_scope.full_scope())
         scope2, _ = ci_scope.classify(["README.md"], "workflow_dispatch")
         self.assertEqual(scope2, ci_scope.full_scope())
+
+    def test_what_the_plugin_template_is_made_of_runs_its_check(self) -> None:
+        for path in (
+            "templates/plugin/manifest.json",
+            "scripts/check-plugin.mjs",
+            "scripts/plugin-kit.mjs",
+            "scripts/plugin-away.mjs",
+            "crates/tisty-plugin/src/bridge.rs",
+            "packages/tisty-api/types.d.ts",
+            "app/scripts/plugin-deps.mjs",
+        ):
+            scope, unclassified = ci_scope.classify([path], "pull_request")
+            self.assertEqual(unclassified, [], path)
+            self.assertTrue(scope["template"], path)
+
+    def test_a_change_to_the_template_alone_runs_nothing_else(self) -> None:
+        scope, unclassified = ci_scope.classify(["templates/plugin/src/index.ts"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertEqual(
+            [flag for flag in ci_scope.FLAGS if scope[flag]],
+            ["template"],
+        )
+
+    def test_what_the_template_checks_with_runs_the_window_too(self) -> None:
+        scope, unclassified = ci_scope.classify(["templates/plugin/tisty/deps.mjs"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["template"])
+        self.assertTrue(scope["window"])
+
+    def test_an_unrelated_path_does_not_run_the_template_check(self) -> None:
+        scope, _ = ci_scope.classify(["app/src/marking.tsx"], "pull_request")
+        self.assertFalse(scope["template"])
 
     def test_every_tracked_file_in_repo_is_classified(self) -> None:
         repo_root = Path(__file__).resolve().parent.parent
