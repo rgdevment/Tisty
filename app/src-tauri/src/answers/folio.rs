@@ -446,7 +446,7 @@ pub struct Secret {
     pub(super) under: Option<String>,
 }
 
-fn secrets_in(text: &str) -> Vec<Secret> {
+pub(super) fn secrets_in(text: &str) -> Vec<Secret> {
     let over = headings_over(text);
     agent::secrets_in(text.as_bytes())
         .into_iter()
@@ -1077,7 +1077,7 @@ fn first_time_without_room(home: &std::path::Path, many: usize) -> bool {
     true
 }
 
-fn folio_holds(state: &tisty_core::State, doc: tisty_core::model::DocId) -> bool {
+pub(super) fn folio_holds(state: &tisty_core::State, doc: tisty_core::model::DocId) -> bool {
     let shelf = tisty_sharing::remembered(state);
     state.docs.get(&doc).is_some_and(|kept| {
         let anchor = state.docs.get(&state.anchor_of(kept));
@@ -1231,8 +1231,9 @@ pub async fn doc_shared(
     };
     let pass = {
         let (app, home, top) = (app.clone(), paths.private(), file.clone());
+        let ways = share_ways::ways_here(&app);
         apart(move || {
-            share_ways::through_folio(&share_ways::ways_here(), &home, &top, !top_new)?;
+            share_ways::through_folio(&ways, &home, &top, !top_new)?;
             let shares_held = top_new.then(|| shares_held(&app, &home, others));
             let door = ToFolio::new(&home)?;
             let asked = admission_to_share(new_ones, shares_held, ttl_days, policy::now());

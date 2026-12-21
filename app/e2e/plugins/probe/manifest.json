@@ -12,7 +12,9 @@
     { "id": "ui.blocks", "required": true },
     { "id": "tasks.read", "required": false },
     { "id": "docs.read", "required": false },
-    { "id": "blocks.write", "required": false }
+    { "id": "blocks.write", "required": false },
+    { "id": "share.provider", "required": false },
+    { "id": "network", "required": false, "hosts": ["probe.example.com"] }
   ],
   "contributes": {
     "commands": [{ "id": "count-docs", "title": "Count documents" }],

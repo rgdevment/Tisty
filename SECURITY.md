@@ -595,8 +595,9 @@ either way.
 **Another way to share.** A plugin may offer to share instead of Folio, with
 its own servers, only with `share.provider` and `network` to those hosts
 approved, and only once you choose it. None of the above holds for it: the
-plugin gets the document's text, its title and its identifier, and seals it,
-keeps it and limits it as it sees fit.
+plugin gets the document's text, its title and its identifier, unencrypted, and
+seals it, keeps it and limits it as it sees fit. What Tisty refuses to send to
+Folio, such as a locked document, it refuses to send there too.
 Tisty takes back only an `https` link on a host you approved, keeps Folio's
 documents with Folio, and sends nothing when the plugin you chose cannot share,
 rather than falling back to Folio.

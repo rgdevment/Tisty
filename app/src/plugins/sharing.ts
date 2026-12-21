@@ -7,6 +7,9 @@ export const SHARE_METHODS = {
   status: "share.status",
 } as const;
 
+// What a plugin sends goes through its own servers, which take longer than a call that stays here.
+export const SHARE_WITHIN_MS = 60_000;
+
 const LONGEST_SHARE = 200;
 const LONGEST_LINK = 2048;
 
@@ -40,12 +43,17 @@ export interface Parcel {
   title: string;
   text: string;
   ttlDays?: number;
+  // What the plugin already holds of this document, when it is sent again.
+  share?: string;
 }
 
 export interface Sent {
   share: string;
   link: string;
 }
+
+const asked = (provider: Provider, method: string, args: unknown) =>
+  provider.bridge.call(method, args, SHARE_WITHIN_MS);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -101,7 +109,7 @@ export async function sendThrough(
   parcel: Parcel,
 ): Promise<Sent> {
   admitted(provider, pass);
-  const said = answered(await provider.bridge.call(SHARE_METHODS.send, parcel));
+  const said = answered(await asked(provider, SHARE_METHODS.send, parcel));
   return { share: shareId(said.share), link: linkWithin(said.link, pass.hosts) };
 }
 
@@ -111,13 +119,13 @@ export async function renewThrough(
   share: string,
 ): Promise<string> {
   admitted(provider, pass);
-  const said = answered(await provider.bridge.call(SHARE_METHODS.renew, { share }));
+  const said = answered(await asked(provider, SHARE_METHODS.renew, { share }));
   return linkWithin(said.link, pass.hosts);
 }
 
 // Stopping sends nothing out, so a plugin that lost its pass can still be told to stop.
 export async function stopThrough(provider: Provider, share: string): Promise<void> {
-  answered(await provider.bridge.call(SHARE_METHODS.stop, { share }));
+  answered(await asked(provider, SHARE_METHODS.stop, { share }));
 }
 
 export async function liveThrough(
@@ -126,7 +134,7 @@ export async function liveThrough(
   share: string,
 ): Promise<boolean> {
   admitted(provider, pass);
-  const said = answered(await provider.bridge.call(SHARE_METHODS.status, { share }));
+  const said = answered(await asked(provider, SHARE_METHODS.status, { share }));
   if (typeof said.live !== "boolean") throw new ShareRefusal("garbled");
   return said.live;
 }
