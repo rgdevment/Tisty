@@ -1099,7 +1099,7 @@ jobs:
         working-directory: templates
       - name: The types and the rules it carries are Tisty's of today
         run: node scripts/plugin-kit.mjs --check
-      - run: node --test scripts/check-plugin.test.mjs
+      - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 
   # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for.

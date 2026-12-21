@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { aboutPlugins, amiss, compared, look, proposing, reviewed, risk, round, whyAPerson } from "./community.mjs";
+
+const RULES = {
+  permissions: [
+    { id: "tasks.read", class: "minimal" },
+    { id: "tasks.write", class: "medium" },
+    { id: "ui.capture", class: "risky" },
+    { id: "processes.run", class: "critical" },
+  ],
+  reserved: ["tisty"],
+};
+const HEAD = "a".repeat(40);
+const MAIN = "b".repeat(40);
+const BASE = "c".repeat(40);
+const COMMIT = "d".repeat(40);
+const [AUTHOR, MODERATOR, SOMEONE] = [1, 2, 3];
+const RUN = "https://github.com/rgdevment/tisty-plugins/actions/runs/1";
+
+const manifestOf = (more = {}) => ({
+  id: "chess-board",
+  version: "1.1.0",
+  repository: "https://github.com/ana/chess",
+  permissions: [{ id: "tasks.read" }],
+  ...more,
+});
+const sourceOf = (more = {}) => ({ commit: COMMIT, repositoryId: 7, ...more });
+const file = (name, status = "added", more = {}) => ({ filename: `community-plugins/${name}`, status, ...more });
+const TWO = [file("chess-board/manifest.json"), file("chess-board/source.json")];
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+const plain = (text, more = {}) => ({ mode: "100644", size: text.length, sha: sha256(text).slice(0, 40), text, ...more });
+
+const folder = (manifest, source) => ({ "manifest.json": plain(JSON.stringify(manifest)), "source.json": plain(JSON.stringify(source)) });
+
+function github({
+  files = TWO,
+  head = folder(manifestOf(), sourceOf()),
+  main = {},
+  base = main,
+  result = {},
+  moderators = [{ login: "ana", id: MODERATOR }],
+  reviews = [],
+  checks = "clean",
+  statuses = [],
+  draft = false,
+} = {}) {
+  const did = { posted: [], merged: [] };
+  const trees = { [HEAD]: head, [MAIN]: main, [BASE]: base };
+  const print = sha256(head["manifest.json"]?.text ?? "");
+  const passed = { v: 1, id: "chess-board", version: "1.1.0", manifest: print, commit: COMMIT, verdict: "passed", owner: "new", class: "minimal", run: RUN, ...result };
+  const blobs = Object.values(trees).flatMap((one) => Object.values(one));
+  const answers = [
+    [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, user: { id: AUTHOR }, mergeable_state: checks })],
+    [/pulls\/9\/files/, () => files],
+    [/commits\/main$/, () => ({ sha: MAIN })],
+    [new RegExp(`compare/${MAIN}\\.\\.\\.${HEAD}$`), () => ({ files, merge_base_commit: { sha: BASE } })],
+    [/git\/trees\/(\w+):community-plugins\/chess-board$/, ([, at]) => ({ tree: Object.entries(trees[at]).map(([path, { mode, size, sha }]) => ({ path, mode, size, sha })) })],
+    [/git\/blobs\/(\w+)$/, ([, sha]) => ({ content: Buffer.from(blobs.find((one) => one.sha === sha).text).toString("base64") })],
+    [/contents\/community-plugins\/chess-board\/([\w.]+)\?ref=/, ([, name]) => main[name]?.text ?? null],
+    [new RegExp(`tisty-plugins/contents/chess-board/${print}-${COMMIT}\\.json\\?ref=results$`), () => (result === null ? null : JSON.stringify(passed))],
+    [/tisty-plugins\/contents\/moderators\.json\?ref=main$/, () => JSON.stringify(moderators)],
+    [/commits\/\w+\/statuses/, () => statuses],
+  ];
+  const get = (path) => {
+    for (const [asked, answer] of answers) {
+      const found = asked.exec(path);
+      if (found) return answer(found);
+    }
+    throw new Error(`nobody answers ${path}`);
+  };
+  return {
+    did,
+    get,
+    every: (path) => (path.includes("/reviews") ? reviews : [{ number: 9, draft }]),
+    post: (path, body) => did.posted.push({ path, ...body }),
+    merge: (number, commit, subject) => did.merged.push({ number, commit, subject }),
+  };
+}
+
+const rounded = (world) => {
+  const hub = github(world);
+  const failed = round(hub, RULES);
+  return { ...hub.did, failed, state: hub.did.posted[0]?.state, said: hub.did.posted[0]?.description };
+};
+const review = (id, state, commit = HEAD) => ({ user: { id }, state, commit_id: commit });
+const asking = (...ids) => folder(manifestOf({ permissions: ids.map((id) => ({ id })) }), sourceOf());
+
+test("a proposal is the two files of one plugin, added or changed, and nothing else", () => {
+  assert.equal(proposing(TWO), "chess-board");
+  assert.equal(proposing([file("chess-board/source.json", "modified")]), "chess-board");
+  for (const files of [
+    [],
+    [...TWO, file("other-one/manifest.json")],
+    [...TWO, { filename: "README.md", status: "modified" }],
+    [file("chess-board/manifest.json", "removed")],
+    [file("chess-board/manifest.json", "renamed", { previous_filename: "community-plugins/other-one/manifest.json" })],
+    [file("chess-board/index.js")],
+    [file("chess-board/deep/manifest.json")],
+    [file("Chess/manifest.json")],
+    [file("a--b/manifest.json")],
+    [file("ab/manifest.json")],
+    [file(`${"a".repeat(41)}/manifest.json`)],
+    [file("../crates/manifest.json")],
+  ]) {
+    assert.equal(proposing(files), null, JSON.stringify(files));
+  }
+});
+
+test("a rename is about the plugin it takes away too", () => {
+  assert.equal(aboutPlugins([{ filename: "x", previous_filename: "community-plugins/other-one/manifest.json" }]), true);
+  assert.equal(aboutPlugins([file("README.md", "modified")]), false);
+});
+
+test("each thing that is not written as it has to is told", () => {
+  const entries = [{ path: "manifest.json", mode: "100644", size: 9 }, { path: "source.json", mode: "100644", size: 9 }];
+  const said = (manifest, source, more = {}) => amiss({ id: "chess-board", entries, manifest: JSON.stringify(manifest), source: JSON.stringify(source), ...more }, RULES);
+  assert.deepEqual(said(manifestOf(), sourceOf()), []);
+  for (const [manifest, source, text] of [
+    [manifestOf({ id: "other-one" }), sourceOf(), /not the name of its folder/],
+    [manifestOf({ version: "1.0" }), sourceOf(), /version/],
+    [manifestOf({ version: "1.0.0+build" }), sourceOf(), /version/],
+    [manifestOf({ repository: "https://example.com/chess" }), sourceOf(), /repository in manifest/],
+    [manifestOf({ permissions: [{ id: "tasks.burn" }] }), sourceOf(), /permission Tisty does not have/],
+    [manifestOf({ permissions: "all" }), sourceOf(), /permission Tisty does not have/],
+    [manifestOf(), sourceOf({ commit: "main" }), /40 characters/],
+    [manifestOf(), sourceOf({ repositoryId: "7" }), /repositoryId/],
+    [manifestOf(), sourceOf({ branch: "x" }), /and nothing else/],
+    [[], sourceOf(), /manifest\.json is not JSON/],
+    [manifestOf(), null, /source\.json is not JSON/],
+  ]) {
+    assert.match(said(manifest, source).join("\n"), text);
+  }
+  assert.match(amiss({ id: "tisty", entries, manifest: JSON.stringify(manifestOf({ id: "tisty" })), source: JSON.stringify(sourceOf()) }, RULES)[0], /belongs to a plugin of Tisty/);
+  for (const wrong of [entries.slice(1), [...entries, { path: "x", mode: "100644", size: 1 }], [{ ...entries[0], mode: "120000" }, entries[1]], [{ ...entries[0], size: 1e9 }, entries[1]]]) {
+    assert.match(said(manifestOf(), sourceOf(), { entries: wrong })[0], /two plain files/);
+  }
+});
+
+test("the riskiest permission decides, and an unknown one is none", () => {
+  const of = (...ids) => risk({ permissions: ids.map((id) => ({ id })) }, RULES);
+  assert.deepEqual([of(), of("tasks.read"), of("tasks.write", "tasks.read"), of("tasks.read", "processes.run"), of("nothing")], [0, 0, 1, 3, -1]);
+});
+
+test("versions go in the order npm gives them", () => {
+  const sorted = ["1.0.0-1", "1.0.0-2", "1.0.0-10", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-beta", "1.0.0", "1.0.1", "1.2.0", "1.10.0", "2.0.0"];
+  for (const [at, one] of sorted.entries()) for (const [other, that] of sorted.entries()) assert.equal(compared(one, that), Math.sign(at - other), `${one} ${that}`);
+});
+
+test("only the last word of a moderator counts, on the last commit, and never the author's own", () => {
+  const said = (...reviews) => reviewed(reviews, [MODERATOR, AUTHOR], { author: AUTHOR, head: HEAD });
+  assert.deepEqual(said(review(MODERATOR, "APPROVED")), { refused: false, approved: true });
+  assert.deepEqual(said(review(MODERATOR, "APPROVED"), review(MODERATOR, "COMMENTED")), { refused: false, approved: true });
+  assert.deepEqual(said(review(MODERATOR, "APPROVED", BASE)), { refused: false, approved: false });
+  assert.deepEqual(said(review(MODERATOR, "APPROVED"), review(MODERATOR, "CHANGES_REQUESTED")), { refused: true, approved: false });
+  assert.deepEqual(said(review(MODERATOR, "DISMISSED")), { refused: false, approved: false });
+  assert.deepEqual(said(review(SOMEONE, "APPROVED"), review(AUTHOR, "APPROVED"), { user: null, state: "APPROVED", commit_id: HEAD }), { refused: false, approved: false });
+});
+
+test("a person is asked for by either side's class, and by a change of repository", () => {
+  const now = { manifest: manifestOf(), source: sourceOf() };
+  const why = (more) => whyAPerson({ now, before: null, ours: 0, result: { class: "minimal", owner: "new" }, ...more });
+  assert.equal(why({}), null);
+  assert.equal(why({ ours: 1, before: now }), null);
+  assert.match(why({ ours: 2 }), /risky or critical/);
+  assert.match(why({ result: { class: "critical", owner: "same" } }), /risky or critical/);
+  assert.match(why({ result: { class: "minimal", owner: "changed" } }), /another repository/);
+  assert.match(why({ before: { ...now, source: sourceOf({ repositoryId: 8 }) } }), /another repository/);
+  assert.match(why({ before: { ...now, manifest: manifestOf({ repository: "https://github.com/eva/chess" }) } }), /another repository/);
+});
+
+test("a new plugin that passed goes in by itself, held to the commit that was read", () => {
+  assert.deepEqual(rounded().merged, [{ number: 9, commit: HEAD, subject: "chore(plugins): chess-board 1.1.0 (#9)" }]);
+  assert.deepEqual(rounded().posted, [{ path: `repos/rgdevment/Tisty/statuses/${HEAD}`, state: "success", context: "Community plugin", description: "it passed", target_url: RUN }]);
+});
+
+test("a higher version of the same plugin goes in, and one that is not is stopped", () => {
+  const main = (version) => folder(manifestOf({ version }), sourceOf({ commit: BASE }));
+  assert.equal(rounded({ main: main("1.0.9"), result: { owner: "same" } }).merged.length, 1);
+  for (const version of ["1.1.0", "2.0.0"]) assert.match(rounded({ main: main(version), result: { owner: "same" } }).said, /has to be higher/);
+});
+
+for (const [name, world, state, said] of [
+  ["no result yet", { result: null }, "pending", /being built/],
+  ["a check that failed", { result: { verdict: "failed", class: null } }, "failure", /did not pass/],
+  ["a check that did not answer", { result: { verdict: "unfinished" } }, "pending", /did not answer/],
+  ["a verdict nobody knows", { result: { verdict: "fine" } }, "pending", /did not answer/],
+  ["a class nobody knows", { result: { class: "basic" } }, "pending", /did not answer/],
+  ["an owner nobody knows", { result: { owner: undefined } }, "pending", /did not answer/],
+  ["a result of another version", { result: { version: "1.0.0" } }, "pending", /not about this version/],
+  ["a result of another commit", { result: { commit: BASE } }, "pending", /not about this version/],
+  ["a risky permission", { head: asking("ui.capture"), result: { class: "risky" } }, "pending", /moderator has to approve/],
+  ["a critical one the result does not tell", { head: asking("processes.run") }, "pending", /moderator has to approve/],
+  ["an approval of an older commit", { head: asking("ui.capture"), reviews: [review(MODERATOR, "APPROVED", BASE)] }, "pending", /moderator has to approve/],
+  ["changes a moderator asked for, whatever it asks", { reviews: [review(MODERATOR, "CHANGES_REQUESTED")] }, "failure", /asked for changes/],
+  ["no list of moderators", { moderators: [] }, "pending", /could not be read/],
+  ["a list of moderators with a name for a number", { moderators: [{ id: "2" }] }, "pending", /could not be read/],
+  ["checks of GitHub's that are not green", { checks: "blocked" }, "pending", /have yet to/],
+  ["a conflict", { checks: "dirty" }, "pending", /have yet to/],
+  ["another version in main since it began", { main: folder(manifestOf({ version: "1.0.0" }), sourceOf()), base: {} }, "failure", /bring main into it/],
+  ["a link for a file", { head: { ...folder(manifestOf(), sourceOf()), "manifest.json": plain("../x", { mode: "120000" }) } }, "failure", /two plain files/],
+  ["one file alone", { head: { "manifest.json": plain(JSON.stringify(manifestOf())) } }, "failure", /two plain files/],
+]) {
+  test(`${name} keeps it out, and its author is told`, () => {
+    const did = rounded(world);
+    assert.deepEqual([did.merged, did.failed, did.state], [[], 0, state]);
+    assert.match(did.said, said);
+  });
+}
+
+test("a risky plugin goes in once a moderator approves its last commit", () => {
+  const world = { head: asking("ui.capture"), result: { class: "risky" }, reviews: [review(MODERATOR, "APPROVED")] };
+  assert.equal(rounded(world).merged.length, 1);
+});
+
+test("what proposes no plugin, and a draft, are left alone", () => {
+  assert.deepEqual(rounded({ files: [{ filename: "README.md", status: "modified" }] }), { posted: [], merged: [], failed: 0, state: undefined, said: undefined });
+  assert.deepEqual(rounded({ draft: true }).posted, []);
+});
+
+test("the same state is not told twice, and a link elsewhere is not passed on", () => {
+  assert.deepEqual(rounded({ result: null, statuses: [{ context: "Community plugin", state: "pending", description: "it is being built and checked" }] }).posted, []);
+  assert.equal(rounded({ result: { run: "https://example.com/x" } }).posted[0].target_url, undefined);
+});
+
+test("one GitHub does not answer for is counted, and stops no other", () => {
+  const hub = github();
+  hub.every = (path) => (path.includes("/reviews") ? [] : [{ number: 8 }, { number: 9 }]);
+  assert.equal(round(hub, RULES), 1);
+  assert.equal(hub.did.merged.length, 1);
+});
+
+test("as it is opened, a proposal is told all that is wrong with it at once", () => {
+  assert.deepEqual(look(github(), 9, RULES), { ok: true, said: ["proposes chess-board as it has to"] });
+  const wrong = look(github({ head: folder(manifestOf({ version: "1" }), sourceOf({ commit: "x" })) }), 9, RULES);
+  assert.deepEqual([wrong.ok, wrong.said.length], [false, 2]);
+  assert.equal(look(github({ files: [...TWO, { filename: "app/x.ts", status: "added" }] }), 9, RULES).ok, false);
+  assert.equal(look(github({ files: [file("chess-board/manifest.json", "removed")] }), 9, RULES).ok, true);
+  assert.equal(look(github({ files: [file("README.md", "modified")] }), 9, RULES).ok, true);
+});

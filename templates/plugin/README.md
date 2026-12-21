@@ -154,8 +154,10 @@ for `libraries.bundled`. The zipped package is at most 2 MB.
      { "commit": "<its 40 characters>", "repositoryId": 123456789 }
      ```
 
-That folder does not take plugins yet: until it does, yours installs from its
-folder. A new version is the same, with a higher `version` and its own tag.
+What happens then is in
+[that folder](https://github.com/rgdevment/Tisty/blob/main/community-plugins/README.md).
+It does not take plugins yet: until it does, yours installs from its folder. A new
+version is the same, with a higher `version` and its own tag.
 
 Tisty builds the plugin from your code, not from what you upload.
 

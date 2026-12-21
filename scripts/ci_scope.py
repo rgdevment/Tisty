@@ -32,7 +32,7 @@ FLAGS = (
 
 NON_CI_WORKFLOWS = re.compile(
     r"^\.github/workflows/("
-    r"advisories|android|caches|cla|cla-recheck|codeql|commits|contracts|contributors|"
+    r"advisories|android|caches|cla|cla-recheck|codeql|commits|community-plugins|contracts|contributors|"
     r"feed|fuzz|guide|locales|mentions|mutants-sweep|outside-ci|posts|"
     r"release|rules|stryker-dry-run|versions|warm-release-cache"
     r")\.yml$"
@@ -97,6 +97,7 @@ RUST_ISOLATED_CRATES = (
 TEMPLATE_PREFIXES = (
     "templates/",
     "scripts/check-plugin",
+    "scripts/community.",
     "scripts/plugin-kit.mjs",
     "scripts/plugin-away.mjs",
     "crates/tisty-plugin/",
@@ -163,6 +164,9 @@ def _mark(scope: dict[str, bool], *flags: str) -> None:
 
 def _classify_path(path: str, scope: dict[str, bool]) -> bool:
     """Return True if path matched a known rule; False triggers conservative escalation."""
+    if path.startswith("community-plugins/") and path.endswith(".json"):
+        return True
+
     if path in CI_CORE_FILES or path.startswith(CI_CORE_ACTION_PREFIXES):
         _enable_all(scope)
         return True
