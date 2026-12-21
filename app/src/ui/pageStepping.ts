@@ -23,7 +23,7 @@ type Owed = Step | KeyBehind;
 
 const isStep = (one: Owed): one is Step => "way" in one;
 
-// Words never wait on a drawing that does not come: past this they are written where the caret is kept.
+// Nothing waits on a drawing that does not come: past this the keys go on the page as it is shown.
 const OWED_PATIENCE_MS = 4000;
 // A window out of sight paints nothing, so what waits for it goes on without.
 const PAINT_PATIENCE_MS = 50;
@@ -112,6 +112,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     }
     owed.push(step);
     owedOn = hands.text();
+    patience ??= setTimeout(overdue, OWED_PATIENCE_MS);
     return true;
   };
 
@@ -139,7 +140,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
       owedOn = hands.text();
       void opens.then(() => takenInOrder());
     }
-    patience ??= setTimeout(givenUp, OWED_PATIENCE_MS);
+    patience ??= setTimeout(overdue, OWED_PATIENCE_MS);
     return true;
   };
 
@@ -224,7 +225,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
       if (!owed.length) emptied();
       else if (patience !== undefined) {
         clearTimeout(patience);
-        patience = setTimeout(givenUp, OWED_PATIENCE_MS);
+        patience = setTimeout(overdue, OWED_PATIENCE_MS);
       }
     }
   };
@@ -240,6 +241,12 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
       clearTimeout(unpainted);
       soon = setTimeout(() => takenInOrder());
     });
+  };
+
+  const overdue = () => {
+    patience = undefined;
+    if (opening()) givenUp();
+    else takenInOrder(true);
   };
 
   /** A key that cannot wait, as a shortcut or an accent, acts at once, so what waits goes first on the page as it is shown. */

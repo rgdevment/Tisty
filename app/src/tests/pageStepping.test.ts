@@ -281,7 +281,7 @@ describe("an arrow to the line below pressed before the drawing of the last key 
     expect(text()).toBe("# T\n\nabcd1\n\nxyz\n");
   });
 
-  it("writes what waits when no drawing comes, so no letter is ever lost", () => {
+  it("goes on the page as shown when no drawing comes, with the letters behind it", () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
     try {
       const { step, text } = behindOne();
@@ -289,8 +289,23 @@ describe("an arrow to the line below pressed before the drawing of the last key 
       vi.advanceTimersByTime(3900);
       expect(text()).toBe("# T\n\nabcd\n\nxyz\n");
       vi.advanceTimersByTime(200);
-      expect(text()).toBe("# T\n\nabcd1\n\nxyz\n");
+      expect(text()).toBe("# T\n\nabcd\n\n1xyz\n");
+      expect(step).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+    }
+  });
+
+  it("never leaves the caret still for good when no drawing comes and no letter follows it", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      const { step } = behindOne();
+      pressed("ArrowDown");
+      vi.advanceTimersByTime(3900);
       expect(step).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(200);
+      expect(step).toHaveBeenCalledTimes(2);
+      expect(pressed("ArrowDown").defaultPrevented).toBe(false);
     } finally {
       vi.useFakeTimers({ shouldAdvanceTime: true });
     }
