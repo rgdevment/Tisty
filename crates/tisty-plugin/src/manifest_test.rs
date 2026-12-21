@@ -19,7 +19,7 @@ macro_rules! description {
 
 macro_rules! rest {
     () => {
-        r#""author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"#
+        r#""author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"#
     };
 }
 
@@ -756,6 +756,17 @@ fn a_tisty_range_that_is_not_one_is_refused() {
             "{range:?}"
         );
     }
+}
+
+#[test]
+fn a_tisty_range_over_sixty_characters_is_refused() {
+    let longest = format!(">=1.0.0{}, <33", ", <2.0.0".repeat(6));
+    assert_eq!(longest.len(), 60);
+    assert!(set("/tisty", json!(longest)).is_ok());
+
+    let over = format!("{longest}3");
+    assert_eq!(over.len(), 61);
+    assert_eq!(set("/tisty", json!(over)), Err(Refusal::BadField("tisty")));
 }
 
 #[test]

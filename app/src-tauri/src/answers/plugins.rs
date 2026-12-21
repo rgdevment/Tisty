@@ -10,6 +10,7 @@ use tisty_plugin::manifest::{Permission, Reach};
 use tisty_plugin::package::Package;
 use tisty_plugin::permission::{Class, Narrowing, rule_of};
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS};
+use tisty_plugin::runs::Stated;
 use tisty_plugin::trust::{Provenance, Roots};
 use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
@@ -56,6 +57,8 @@ pub struct Asked {
     reach: Reach,
     chosen: Option<&'static str>,
     within: Option<String>,
+    /// Why it asks, in its author's own words; none on what the person already gave it.
+    why: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -130,6 +133,7 @@ pub struct Row {
     official: bool,
     standing: &'static str,
     why: Option<&'static str>,
+    about: Option<String>,
     failed: bool,
     stopped: bool,
     granted: Vec<Asked>,
@@ -153,6 +157,8 @@ pub struct Listed {
 /// Every refusal of the core lands on a word the window has a text for: a new one does not build until it does.
 pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
     match refused {
+        Refused::OtherTisty(asked) => ("tistyOther", Some(asked.clone())),
+        Refused::OtherSystem(systems) => ("systemOther", Some(systems.clone())),
         Refused::MissingField(field) => ("missing", Some(field.clone())),
         Refused::BadLicense(license) => ("license", Some(license.clone())),
         Refused::UnknownLibrary(library) => ("library", Some(library.clone())),
@@ -257,6 +263,7 @@ fn asked(permission: &Permission) -> Asked {
         reach: permission.reach.clone(),
         chosen: chosen_as(permission.rule.id, &permission.reach),
         within: None,
+        why: Some(permission.why.clone()),
     }
 }
 
@@ -271,6 +278,14 @@ fn granted(grant: &Grant) -> Asked {
         reach: grant.reach.clone(),
         chosen: chosen_as(&grant.id, &grant.reach),
         within: grant.within.clone(),
+        why: None,
+    }
+}
+
+fn offered(grant: &Grant, stated: &Stated) -> Asked {
+    Asked {
+        why: stated.why(grant).map(str::to_owned),
+        ..granted(grant)
     }
 }
 
@@ -729,7 +744,11 @@ fn paused_update(paused: &Paused) -> PausedUpdate {
         id: record.id.clone(),
         version: record.version.clone(),
         print: record.print.clone(),
-        asks: paused.asks.iter().map(granted).collect(),
+        asks: paused
+            .asks
+            .iter()
+            .map(|one| offered(one, &record.stated))
+            .collect(),
     }
 }
 
@@ -818,17 +837,18 @@ fn standing(
     record: &Installed,
     community: bool,
     safe: bool,
-) -> (&'static str, Option<&'static str>) {
+) -> (&'static str, Option<&'static str>, Option<String>) {
     if let tisty_plugin::record::Standing::Disabled(why) = record.standing(SERVED) {
-        return ("disabled", Some(code(&why).0));
+        let (why, about) = code(&why);
+        return ("disabled", Some(why), about);
     }
     if !record.is_official() && !community {
-        return ("off", Some("communityOff"));
+        return ("off", Some("communityOff"), None);
     }
     if safe && !record.is_official() {
-        return ("safe", Some("safeStart"));
+        return ("safe", Some("safeStart"), None);
     }
-    ("ready", None)
+    ("ready", None, None)
 }
 
 #[tauri::command]
@@ -841,7 +861,7 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
     let mut plugins: Vec<Row> = installed(&now.paths.plugins())
         .iter()
         .map(|record| {
-            let (standing, why) = standing(record, community, safe.is_some());
+            let (standing, why, about) = standing(record, community, safe.is_some());
             Row {
                 id: record.id.clone(),
                 name: record.name.clone(),
@@ -850,10 +870,15 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
                 official: record.is_official(),
                 standing,
                 why,
+                about,
                 failed: launches.failed(&record.id),
                 stopped: health.stopped(&record.id).is_some(),
                 granted: record.granted.iter().map(granted).collect(),
-                off: record.off().into_iter().map(granted).collect(),
+                off: record
+                    .off()
+                    .into_iter()
+                    .map(|one| offered(one, &record.stated))
+                    .collect(),
             }
         })
         .collect();

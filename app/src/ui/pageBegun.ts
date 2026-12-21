@@ -244,7 +244,7 @@ export const begunOn = (writer: Writer, caret: Caret, laying: Laying) => {
     const span = placeOf(fold);
     if (!span) return false;
     const text = hands.text();
-    const end = charsAt(text, span[1]);
+    const end = caret.placeNow(span[1]);
     const line = lineEnd(text, at);
     if (line > end || !FOLD_SHUT.test(text.slice(line, end))) return false;
     const shut = text.lastIndexOf("\n", text.indexOf(":", line)) + 1;

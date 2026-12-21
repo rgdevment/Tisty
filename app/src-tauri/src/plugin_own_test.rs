@@ -32,6 +32,7 @@ fn holding(id: &str, permissions: &[&str]) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 

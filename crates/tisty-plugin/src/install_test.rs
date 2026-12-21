@@ -18,7 +18,7 @@ fn share() -> ShareKey {
 
 fn contents(id: &str, version: &str, permissions: &str) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
@@ -250,4 +250,36 @@ fn a_fresh_install_approves_no_linked_files() {
 
     assert!(all.linked.is_empty());
     assert!(required.linked.is_empty());
+}
+
+#[test]
+fn a_fresh_install_keeps_what_the_manifest_states() {
+    let why = r#"{"id":"docs.read","why":"To read your notes.","required":true,"folder":"A"}"#;
+    let record = choose(&loose(&[why]), Path::All, false, &[])
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(
+        record.stated.tisty,
+        Some(semver::VersionReq::parse(">=1.0.0").unwrap())
+    );
+    assert_eq!(record.stated.platforms.len(), 3);
+    assert_eq!(record.stated.whys.len(), 1);
+    assert_eq!(record.stated.whys[0].why, "To read your notes.");
+    assert_eq!(
+        record.stated.why(&record.granted[0]),
+        Some("To read your notes.")
+    );
+}
+
+#[test]
+fn a_withheld_permission_keeps_its_why_too() {
+    let (a, b) = (perm("store.own", true), perm("sync.round", false));
+    let admission = loose(&[&a, &b]);
+    assert_eq!(admission.withheld().len(), 1);
+
+    let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
+
+    assert_eq!(record.stated.whys.len(), 2);
+    assert_eq!(record.stated.why(&record.declared[1]), Some("It needs it."));
 }

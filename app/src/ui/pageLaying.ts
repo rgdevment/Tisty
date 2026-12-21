@@ -15,7 +15,7 @@ import { joinedApart } from "./pageLists";
 import { literalOf } from "./pageLiterals";
 import { lockedOut } from "./pageLocked";
 import { marksKept } from "./pageMarksKept";
-import { opened, sectioned } from "./pageNodes";
+import { opened, sectioned, unwritable } from "./pageNodes";
 import { matched, patched } from "./pagePatching";
 import { placesSettled } from "./pagePlaces";
 import { type Plain, recorded, type Writer, wordsLeft } from "./pageWriter";
@@ -186,6 +186,22 @@ export const layingOn = (
     }
   };
 
+  // A caret the browser moved while a drawing was on its way goes with the words it stands in, not with the nodes that leave.
+  const caretStood = () => {
+    if (writer.kept !== null && writer.kept.offset < 0) return null;
+    const held = page.getSelection();
+    const node = held?.isCollapsed ? held.anchorNode : null;
+    const at = node && page.querySelector(".page")?.contains(node) ? caret.caretSpan()?.from : null;
+    // In a table or a drawing there are no words to go with, and the caret is whoever writes there's to place.
+    if (!node || unwritable(node) || at === null || at === undefined) return null;
+    const { lead, tail } = writer.kept ?? {};
+    const offset = held?.anchorOffset;
+    return () => {
+      if (held?.anchorNode === node && held.anchorOffset === offset) return;
+      writer.kept = { node: page.body, offset: -1, at, lead, tail };
+    };
+  };
+
   const layOne = async (was: string, now: string, asked: Edit, endedBefore: number) => {
     if (over) return;
     unsaid = null;
@@ -224,16 +240,19 @@ export const layingOn = (
     const span = shownAcross(unshown, edit.from, edit.to, by);
     unshown = null;
     const sheet = page.querySelector(".page");
+    const stood = caretStood();
     const laid = sheet && near && patched(sheet, near, span.by, [span.from, span.to]);
     if (!sheet || !laid)
       return redrawn({ from: span.from, removed: span.to - span.from, by: span.by });
+    if (stood) stood();
     writer.laidFrom = hands.text() === now ? null : now;
     hands.dressed(sheet, laid);
     openedWith(laid);
     rested(now);
     // Keys typed meanwhile are drawn after, but the next one must still reach the page.
-    if (hands.text() === now) drawnLaid(laid);
-    else caret.writable();
+    if (hands.text() === now) return drawnLaid(laid);
+    if (caret.offWords()) caret.caretLaid();
+    caret.writable();
   };
 
   // The page already shows what the browser wrote: a block the core draws alike only takes its places.

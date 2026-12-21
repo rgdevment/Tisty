@@ -43,6 +43,7 @@ fn record(id: &str, provenance: Provenance, granted: &[&str]) -> Installed {
         granted: granted.iter().map(|one| grant(one)).collect(),
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
     }
 }
 

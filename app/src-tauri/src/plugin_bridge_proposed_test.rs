@@ -58,6 +58,7 @@ pub(super) fn plugin(id: &str) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: vec![SKILLS.to_owned()],
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 

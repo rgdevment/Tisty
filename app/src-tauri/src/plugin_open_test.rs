@@ -10,7 +10,7 @@ use tisty_plugin::trust::Provenance;
 use super::*;
 
 const VIEW_MANIFEST: &str = r#"{"id":"ID","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
     "permissions":[{"id":"ui.views","why":"It needs it.","required":true}],
     "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}]}}"#;
 
@@ -46,6 +46,7 @@ fn record_for(id: &str, files: &BTreeMap<String, Vec<u8>>) -> Installed {
         granted: vec![grant("ui.views")],
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -143,6 +144,22 @@ fn a_record_whose_api_is_not_served_is_skipped() {
     let tmp = tempfile::tempdir().unwrap();
     let mut record = install(tmp.path(), "kanban-board");
     record.api = "9.0.0".to_owned();
+    write_record(tmp.path(), "kanban-board", &record);
+
+    assert!(listed(tmp.path()).is_empty());
+}
+
+#[test]
+fn a_record_for_another_system_is_skipped() {
+    use tisty_plugin::runs::{Here, Platform};
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    record.stated.platforms = vec![
+        [Platform::Windows, Platform::Macos, Platform::Linux]
+            .into_iter()
+            .find(|one| Some(*one) != Here::now().system)
+            .unwrap(),
+    ];
     write_record(tmp.path(), "kanban-board", &record);
 
     assert!(listed(tmp.path()).is_empty());
@@ -355,7 +372,7 @@ fn plugins_must_never_be_kept_in_the_cache_which_a_restore_empties_whole() {
 }
 
 const THEMED_MANIFEST: &str = r##"{"id":"ID","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
     "permissions":[{"id":"ui.views","why":"It needs it.","required":true}],
     "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}]},
     "theme":{

@@ -7,7 +7,7 @@ const ALL: &str = r#"{"id":"ui.commands","why":"It needs it.","required":true},{
 fn manifest_with(permissions: &str, contributes: &str) -> Result<manifest::Manifest, Refusal> {
     let bytes = format!(
         r#"{{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-        "description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+        "description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
         "permissions":[{permissions}],"contributes":{contributes}}}"#
     );
     manifest::read(bytes.as_bytes())
@@ -96,7 +96,7 @@ fn a_manifest_without_contributes_is_refused() {
     let bytes = br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
         "description":"A board.","author":{"name":"Ana","url":"https://example.com"},
         "repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0",
-        "platforms":["windows"],"permissions":[]}"#;
+        "platforms":["windows","macos","linux"],"permissions":[]}"#;
 
     assert_eq!(
         manifest::read(bytes),

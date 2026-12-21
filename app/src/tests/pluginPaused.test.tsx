@@ -5,6 +5,7 @@ import type { Asked, Listed, PausedUpdate, Row } from "../api/pluginKeeping";
 import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
+import { refusedAs } from "../plugins/keeping";
 import Plugins from "../ui/Plugins";
 
 const ipc = vi.hoisted(() => ({
@@ -41,6 +42,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
     reach: "everything",
     chosen: null,
     within: null,
+    why: null,
     ...over,
   };
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
@@ -54,6 +56,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   official: true,
   standing: "ready",
   why: null,
+  about: null,
   failed: false,
   stopped: false,
   granted: [],
@@ -104,12 +107,18 @@ afterEach(() => {
 
 describe("Settings > Plugins, an official paused for what its new version asks", () => {
   it("says the plugin is paused with the version, not disabled nor stopped", async () => {
-    await mount([row({ stopped: true, standing: "disabled" })], [asking("links.read")]);
+    const disabled = row({
+      stopped: true,
+      standing: "disabled",
+      why: "tistyOther",
+      about: ">=9.0.0",
+    });
+    await mount([disabled], [asking("links.read")]);
 
     const status = cerebro().getByRole("status").textContent ?? "";
     expect(status).toContain(t("pluginPaused"));
     expect(status).toContain(fill("pluginPausedWhy", "1.1.0"));
-    expect(cerebro().queryByText(t("pluginStandingDisabled"))).toBeNull();
+    expect(cerebro().queryByText(refusedAs("tistyOther", ">=9.0.0"), { exact: false })).toBeNull();
     expect(cerebro().queryByText(t("pluginStopped"))).toBeNull();
     expect(cerebro().queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
   });
@@ -135,6 +144,21 @@ describe("Settings > Plugins, an official paused for what its new version asks",
     expect(dialog.querySelectorAll("[data-permission]")).toHaveLength(2);
     expect(dialog.querySelector('[data-permission="links.read"]')).toBeTruthy();
     expect(dialog.querySelector('[data-permission="docs.read"]')).toBeTruthy();
+  });
+
+  it("shows the why of what the new version asks for as its author's words", async () => {
+    await mount(
+      [row()],
+      [asking("links.read", { why: "To follow <b>links</b>." }), asking("docs.read")],
+    );
+
+    const dialog = await look();
+
+    const whys = dialog.querySelectorAll("[data-why]");
+    expect(whys).toHaveLength(1);
+    expect(whys[0].textContent).toBe(`${t("pluginWhySaid")} To follow <b>links</b>.`);
+    expect(whys[0].querySelector("q")).toBeTruthy();
+    expect(dialog.querySelector("b")).toBeNull();
   });
 
   it("approves the version it showed and opens the plugins again", async () => {
