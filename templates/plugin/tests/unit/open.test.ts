@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openOf } from "../src/open.ts";
+import { openOf } from "../../src/open.ts";
 
 const task = (title: string, done = false) => ({ id: title, title, done, list: null });
 

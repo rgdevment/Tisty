@@ -283,9 +283,9 @@ Being explicit here matters more than sounding reassuring.
   version offered. The manifest is dated, and a copy skips one older than the
   newest it already believed, so an address that falls into the wrong hands
   cannot walk it back; pressing **Check for updates** asks every address and
-  keeps the newest. A copy checks the SLH-DSA signature first and falls back to
-  Ed25519 while copies that only read `.sig` are still being updated, so until
-  that fallback is retired the feed is as strong as its Ed25519 key.
+  keeps the newest. A copy needs both signatures to hold, so one stolen key, or
+  one of the two algorithms broken, is not enough to announce a version. Copies
+  up to 1.60 take either one, and those before it read only `.sig`.
   What a signature cannot do is make the feed speak: whoever could write to it
   could still leave it unchanged. Copies from before the feed was signed read it
   as they always did, and update the same way.
