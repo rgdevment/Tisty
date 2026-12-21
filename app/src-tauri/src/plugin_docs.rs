@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use serde_json::{Value, json};
 use tisty_core::State;
 use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
-use tisty_core::api::documents::kinds::{self, Mode};
+use tisty_core::api::documents::kinds::{self, Mode, Rewrite};
 use tisty_core::api::documents::places::Making;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainstorm;
@@ -155,6 +155,10 @@ impl Asked<'_> {
             return Err(Refused::TooBig);
         }
         let declared = kinds::declared(class);
+        // A type its declaration says is never rewritten only takes entries.
+        if declared.is_some_and(|one| one.write.rewrite == Rewrite::No) {
+            return Err(Refused::Unfit);
+        }
         if agents::claimed(&was)
             || agents::claimed(&will)
             || !class_kept(&was, &will, declared.is_some())
@@ -169,8 +173,20 @@ impl Asked<'_> {
         if (self.stopped)() {
             return Err(Refused::Cancelled);
         }
+        let print = docs::print_of_text(&was);
+        if self.persons(class) {
+            crate::answers::papers::written_open(
+                &mut now,
+                alone,
+                file.clone(),
+                will.clone(),
+                None,
+                Some(print),
+            )
+            .map_err(refused)?;
+            return Ok(written(id, &file, &was, &will, false));
+        }
         let whole = now.as_plugin(&self.record.id, |now| {
-            let print = docs::print_of_text(&was);
             let made = docs::rewrite(&alone, &now.writer(), &file, &will, &print)
                 .map_err(|_| Refused::Failed)?;
             let docs::Rewrite::Made { whole, .. } = made else {
@@ -183,7 +199,7 @@ impl Asked<'_> {
             named_anew(now, &alone, book, &file, &title);
             Ok(whole)
         })?;
-        Ok(written(id, &file, &was, &whole, !self.keeps(class)))
+        Ok(written(id, &file, &was, &whole, true))
     }
 
     /// The mark an assistant left on an idea, lifted as the person lifts it from the sheet.
@@ -207,11 +223,14 @@ impl Asked<'_> {
         if (self.stopped)() {
             return Err(Refused::Cancelled);
         }
-        now.as_plugin(&self.record.id, |now| {
-            crate::answers::brainstorming::unflagging(now, &file, idea)
-        })
+        let persons = self.persons(class);
+        let lift = |now: &mut Session| crate::answers::brainstorming::unflagging(now, &file, idea);
+        match persons {
+            true => lift(&mut now),
+            false => now.as_plugin(&self.record.id, lift),
+        }
         .map_err(refused)?;
-        Ok(written(id, &file, &whole, &whole, !self.keeps(class)))
+        Ok(written(id, &file, &whole, &whole, !persons))
     }
 
     /// One more entry of a type, the way its declaration says it is written and signed: under today, or after the last one.
@@ -296,7 +315,7 @@ impl Asked<'_> {
         }?;
         let id = id_of(&now.state, &file)?;
         let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
-        Ok(written(id, &file, &was, &whole, !self.keeps(class)))
+        Ok(written(id, &file, &was, &whole, !self.persons(class)))
     }
 
     fn created(&self) -> Result<Written, Refused> {
@@ -334,9 +353,10 @@ impl Asked<'_> {
         Ok(written(id, &made.id, "", &docs::settled(seed), true))
     }
 
-    // An official writes in one of Tisty's types what the person just asked of it, so only its other writes are said.
-    fn keeps(&self, class: &str) -> bool {
-        self.record.is_official() && kinds::declared(class).is_some()
+    // In a type whose entries are the person's own word, what an official writes is what they just did on its sheet: signed
+    // as theirs, kept as Tisty's own page keeps it, and told to nobody. The plugin has no say in it.
+    fn persons(&self, class: &str) -> bool {
+        self.record.is_official() && kinds::declared(class).is_some_and(|one| one.write.persons)
     }
 }
 
@@ -411,6 +431,7 @@ fn refused(why: Refusal) -> Refused {
     match why.code {
         "documentLocked" | "documentAway" | "folderAwayHolds" => Refused::Locked,
         "diaryBehind" => Refused::Behind,
+        "documentMoved" => Refused::Changed,
         "documentTooLong" => Refused::TooBig,
         "documentBeingWritten" | "documentHeldOpen" => Refused::Busy,
         "untitled" | "ideaTooLong" => Refused::Invalid,
