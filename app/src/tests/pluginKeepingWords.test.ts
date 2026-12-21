@@ -182,6 +182,14 @@ describe("picking a place for a permission", () => {
     expect(firstPick(diary, [{ id: "a", name: "diary" }])).toBeUndefined();
   });
 
+  it("says the AGENTS root reach in words and asks no place for it", () => {
+    const agents = asking({ id: "docs.read", chosen: null, reach: { root: "agents" } });
+
+    expect(reachSaid(agents)).toBe(t("pluginReachAgents"));
+    expect(mustPick(agents)).toBe(false);
+    expect(firstPick(agents, [{ id: "a", name: "AGENTS" }])).toBeUndefined();
+  });
+
   it("keeps a pick for each reach of one permission asked twice", () => {
     const work = asking({ chosen: "list", reach: { list: "Work" } });
     const home = asking({ chosen: "list", reach: { list: "Home" } });

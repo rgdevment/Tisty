@@ -81,6 +81,19 @@ pub struct Permission {
     pub reach: Reach,
 }
 
+/// A folder at the top that Tisty itself knows, whatever its id is on each computer: never a name someone could give another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Root {
+    Agents,
+}
+
+impl Root {
+    fn named(said: &str) -> Option<Self> {
+        (said == "agents").then_some(Self::Agents)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Reach {
@@ -88,6 +101,7 @@ pub enum Reach {
     List(String),
     Folder(String),
     Diary,
+    Root(Root),
     Hosts(Vec<String>),
     Event(String),
 }
@@ -138,6 +152,8 @@ struct SaidPermission {
     list: Option<String>,
     #[serde(default)]
     folder: Option<String>,
+    #[serde(default)]
+    root: Option<String>,
     #[serde(default)]
     hosts: Option<Vec<String>>,
     #[serde(default)]
@@ -329,6 +345,14 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             field,
         });
     }
+    // A folder of Tisty's own goes where the person's may, and one permission names one place.
+    if said.root.is_some() && (rule.narrowing != Narrowing::OptionalFolder || said.folder.is_some())
+    {
+        return Err(Refusal::Unfitting {
+            id: rule.id.to_owned(),
+            field: "root",
+        });
+    }
     let unfitting = |field| Refusal::Unfitting {
         id: rule.id.to_owned(),
         field,
@@ -341,6 +365,12 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             Some(_) => Err(unfitting("list")),
         },
         Narrowing::OptionalFolder => match &said.folder {
+            None if said.root.is_some() => said
+                .root
+                .as_deref()
+                .and_then(Root::named)
+                .map(Reach::Root)
+                .ok_or_else(|| unfitting("root")),
             None => Ok(Reach::Everything),
             Some(folder) if folder == DIARY => Ok(Reach::Diary),
             Some(folder) if text_well_formed(folder, LONGEST_PLACE) => {

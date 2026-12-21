@@ -293,6 +293,20 @@ fn agentes_is_the_only_official_asking_to_change_tisty() {
 }
 
 #[test]
+fn agentes_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
+    let wanted = manifest_of("agentes");
+    for id in ["docs.read", "docs.write"] {
+        let one = wanted
+            .permissions
+            .iter()
+            .find(|one| one.rule.id == id)
+            .unwrap();
+        assert_eq!(one.reach, manifest::Reach::Root(manifest::Root::Agents));
+    }
+    assert!(!wanted.platforms.contains(&manifest::Platform::Linux));
+}
+
+#[test]
 fn a_built_package_carries_the_same_files_its_plugin_keeps() {
     for id in IDS {
         let built = plugin_dir(id).join("package");

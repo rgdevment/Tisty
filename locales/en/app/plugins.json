@@ -53,6 +53,7 @@
   "pluginScopeGoneShort": "The list or folder you chose no longer exists",
   "pluginHosts": "Only to: {{name}}",
   "pluginReachDiary": "Only your diary",
+  "pluginReachAgents": "Only your AGENTS folder",
   "pluginHearTasks": "when you save tasks",
   "pluginHearDocs": "when you save documents",
   "pluginHearLinks": "when links change",

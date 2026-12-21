@@ -1,4 +1,5 @@
 use super::*;
+use crate::manifest::Root;
 
 fn grant(id: &str, required: bool, reach: Reach) -> Grant {
     Grant {
@@ -176,6 +177,22 @@ fn the_diary_reach_serializes_in_lowercase_and_reads_back() {
         Reach::Diary
     );
     let one = grant("docs.read", true, Reach::Diary);
+    let back: Grant = serde_json::from_str(&serde_json::to_string(&one).unwrap()).unwrap();
+    assert_eq!(back, one);
+}
+
+#[test]
+fn the_agents_root_reach_is_written_as_a_root_and_reads_back() {
+    let reach = Reach::Root(Root::Agents);
+    assert_eq!(
+        serde_json::to_string(&reach).unwrap(),
+        r#"{"root":"agents"}"#
+    );
+    assert_eq!(
+        serde_json::from_str::<Reach>(r#"{"root":"agents"}"#).unwrap(),
+        reach
+    );
+    let one = grant("docs.write", true, reach);
     let back: Grant = serde_json::from_str(&serde_json::to_string(&one).unwrap()).unwrap();
     assert_eq!(back, one);
 }

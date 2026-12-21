@@ -853,6 +853,14 @@ fn a_folder_is_named_by_its_path_so_two_alike_stay_apart() {
 }
 
 #[test]
+fn the_agents_root_reach_offers_no_place() {
+    let reach = Reach::Root(manifest::Root::Agents);
+
+    assert_eq!(chosen_as("docs.read", &reach), None);
+    assert_eq!(chosen_as("docs.write", &reach), None);
+}
+
+#[test]
 fn the_diary_reach_offers_no_place_and_keeps_none() {
     let (state, _, folder) = world();
     let mut diary = grant("docs.read", Reach::Diary);

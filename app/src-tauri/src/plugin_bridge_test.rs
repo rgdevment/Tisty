@@ -1163,6 +1163,111 @@ fn a_real_task_card_does_not_name_a_hidden_task_that_is_its_part_or_parent() {
     assert!(!said.contains("Hidden piece"), "{said}");
 }
 
+fn top_folder(state: &mut State, name: &str, icon: Option<&str>, parent: Option<Ulid>) -> Ulid {
+    let id = Ulid::generate();
+    let d = FolderAdd {
+        name: name.into(),
+        order: "a0".into(),
+        parent,
+        icon: icon.map(str::to_owned),
+        color: None,
+        computer: None,
+    };
+    apply(state, Op::FolderAdd { id, d });
+    id
+}
+
+fn agents_only() -> Installed {
+    holding(vec![grant("docs.read", Reach::Root(Root::Agents))])
+}
+
+#[test]
+fn the_agents_root_reach_brings_what_is_in_the_agents_folder_and_below_it() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let below = top_folder(&mut state, "Rules", None, Some(agents));
+    let plain = top_folder(&mut state, "Notes", None, None);
+    let lookalike = top_folder(&mut state, "AGENTS", None, None);
+    let nested = top_folder(&mut state, "AGENTS", Some("robot"), Some(plain));
+    let in_root = doc(&mut state, tmp.path(), "a", Some(agents));
+    let in_below = doc(&mut state, tmp.path(), "b", Some(below));
+    let page = doc_with(&mut state, tmp.path(), "p", None, Some(in_below), None);
+    doc(&mut state, tmp.path(), "c", Some(plain));
+    doc(&mut state, tmp.path(), "d", Some(lookalike));
+    doc(&mut state, tmp.path(), "e", Some(nested));
+    doc(&mut state, tmp.path(), "f", None);
+    let found = ask(
+        &state,
+        tmp.path(),
+        &agents_only(),
+        Method::DocsList,
+        json!({}),
+    )
+    .unwrap();
+
+    assert_eq!(
+        ids(&found),
+        sorted(vec![
+            in_root.to_string(),
+            in_below.to_string(),
+            page.to_string()
+        ])
+    );
+}
+
+#[test]
+fn the_agents_root_reach_reads_what_is_in_the_agents_folder_and_denies_the_rest() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let below = top_folder(&mut state, "Rules", None, Some(agents));
+    let plain = top_folder(&mut state, "Notes", None, None);
+    let lookalike = top_folder(&mut state, "AGENTS", None, None);
+    let nested = top_folder(&mut state, "AGENTS", Some("robot"), Some(plain));
+    let in_root = doc(&mut state, tmp.path(), "a", Some(agents));
+    let in_below = doc(&mut state, tmp.path(), "b", Some(below));
+    let page = doc_with(&mut state, tmp.path(), "p", None, Some(in_below), None);
+    let outside = [plain, lookalike, nested].map(|at| doc(&mut state, tmp.path(), "x", Some(at)));
+    let read = |id: Ulid| {
+        ask(
+            &state,
+            tmp.path(),
+            &agents_only(),
+            Method::DocsRead,
+            json!({"id": id.to_string()}),
+        )
+    };
+
+    for reached in [in_root, in_below, page] {
+        assert!(read(reached).is_ok());
+    }
+    for left_out in outside {
+        assert_eq!(read(left_out), Err(Refused::Denied));
+    }
+}
+
+#[test]
+fn the_agents_root_reach_without_an_agents_folder_brings_an_empty_list() {
+    let tmp = room();
+    let mut state = State::default();
+    let plain = top_folder(&mut state, "Notes", None, None);
+    let lookalike = top_folder(&mut state, "AGENTS", None, None);
+    doc(&mut state, tmp.path(), "a", Some(plain));
+    doc(&mut state, tmp.path(), "b", Some(lookalike));
+
+    let found = ask(
+        &state,
+        tmp.path(),
+        &agents_only(),
+        Method::DocsList,
+        json!({}),
+    )
+    .unwrap();
+
+    assert!(ids(&found).is_empty());
+}
+
 fn diary_book(state: &mut State, docs: &Path, folder: Option<Ulid>) -> Ulid {
     let id = Ulid::generate();
     let file = format!("dev_a-{}", state.docs.len() + 1);
