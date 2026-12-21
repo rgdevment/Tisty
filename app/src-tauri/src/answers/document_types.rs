@@ -11,6 +11,7 @@ use tisty_core::{Op, State};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
 use tisty_plugin::documents::{Agents, Plugins, Proposal, Share, misnamed};
+use tisty_plugin::locale;
 use tisty_plugin::record::RECORDS;
 
 use super::policies::{behind, may_choose};
@@ -20,6 +21,9 @@ use crate::{Answer, Refusal, Session, held};
 #[serde(rename_all = "camelCase")]
 pub struct TypeRow {
     pub kind: String,
+    /// What its plugin calls it, from the manifest and by language; none for a type its plugin no longer declares here.
+    pub title: Option<String>,
+    pub titles: BTreeMap<String, String>,
     /// Nobody declares it here now: its plugin is off, stopped, changed, removed or was never on this computer.
     pub plugin: Option<String>,
     pub proposed: Option<Proposal>,
@@ -69,7 +73,14 @@ fn said(rules: Effective) -> Proposal {
     }
 }
 
-fn declared(cache: &Path, community: bool) -> BTreeMap<String, (String, Proposal)> {
+struct Declaring {
+    plugin: String,
+    title: Option<String>,
+    titles: BTreeMap<String, String>,
+    proposed: Proposal,
+}
+
+fn declared(cache: &Path, community: bool) -> BTreeMap<String, Declaring> {
     let Ok(entries) = std::fs::read_dir(cache.join(RECORDS)) else {
         return BTreeMap::new();
     };
@@ -80,16 +91,29 @@ fn declared(cache: &Path, community: bool) -> BTreeMap<String, (String, Proposal
             let id = path.file_stem()?.to_str()?;
             approved::let_in(cache, id, SERVED, community)
         })
-        .flat_map(|(record, manifest)| {
-            manifest
-                .documents
-                .into_iter()
-                .map(move |one| (one.kind, (record.name.clone(), one.policy)))
+        .flat_map(|(record, manifest, package)| {
+            let locales = locale::read(&manifest, &package).unwrap_or_default();
+            manifest.documents.into_iter().map(move |one| {
+                let titles = locales
+                    .iter()
+                    .filter_map(|(tongue, said)| {
+                        let title = said.documents.get(&one.kind)?;
+                        Some((tongue.clone(), title.clone()))
+                    })
+                    .collect();
+                let declaring = Declaring {
+                    plugin: record.name.clone(),
+                    title: one.title,
+                    titles,
+                    proposed: one.policy,
+                };
+                (one.kind, declaring)
+            })
         })
         .collect()
 }
 
-fn rows(state: &State, mut declared: BTreeMap<String, (String, Proposal)>) -> Vec<TypeRow> {
+fn rows(state: &State, mut declared: BTreeMap<String, Declaring>) -> Vec<TypeRow> {
     let mut kinds: Vec<String> = declared.keys().cloned().collect();
     kinds.extend(marked::chosen(state).map(str::to_owned));
     kinds.sort();
@@ -97,9 +121,15 @@ fn rows(state: &State, mut declared: BTreeMap<String, (String, Proposal)>) -> Ve
     kinds
         .into_iter()
         .map(|kind| {
-            let (plugin, proposed) = declared.remove(&kind).unzip();
+            let declaring = declared.remove(&kind);
+            let (plugin, title, titles, proposed) = match declaring {
+                Some(one) => (Some(one.plugin), one.title, one.titles, Some(one.proposed)),
+                None => (None, None, BTreeMap::new(), None),
+            };
             TypeRow {
                 plugin,
+                title,
+                titles,
                 proposed,
                 decided: state.policies.kinds.contains_key(&kind),
                 rules: said(of(state, &kind)),
