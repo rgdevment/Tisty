@@ -52,6 +52,8 @@ export interface DocCard {
   readonly id: string;
   readonly title: string | null;
   readonly folder: string | null;
+  // The document it is a page of, or null: when it is none's, and when the plugin may not read that one.
+  readonly pageOf: string | null;
 }
 
 // `print` names these exact words, for "docs.write" to change them only while they still stand; absent when the body is cut.
