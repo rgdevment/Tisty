@@ -8,6 +8,7 @@ export const BLOCK_PICTURE = "block.picture";
 export const PICTURE_WITHIN_MS = 8_000;
 // However many blocks a document holds, a plugin keeps the person waiting no longer than this.
 export const PICTURES_WITHIN_MS = 20_000;
+export const WEB_ACROSS = 740;
 const LONGEST = 900_000;
 // On its longest side: past what a sheet or a Word page shows, and what a canvas draws at twice its size.
 const LARGEST = 2_000;
@@ -117,11 +118,12 @@ const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
   );
 
 // In the window but unseen: a frame outside it, or one not displayed, is never told to draw.
-const roomFor = (width: number): HTMLElement => {
+const roomFor = (width: number, dark: boolean): HTMLElement => {
   const room = document.createElement("div");
   room.inert = true;
   room.setAttribute("aria-hidden", "true");
-  room.style.cssText = `${lit()};position:fixed;left:0;top:0;width:${width}px;height:${HIGH}px;opacity:0;pointer-events:none;z-index:-1`;
+  if (dark) room.dataset.theme = "dark";
+  room.style.cssText = `${dark ? "" : lit()};position:fixed;left:0;top:0;width:${width}px;height:${HIGH}px;opacity:0;pointer-events:none;z-index:-1`;
   document.body.append(room);
   return room;
 };
@@ -131,9 +133,10 @@ const drawnBy = async (
   { plugin, page, title }: Pictured,
   asked: readonly BlockSource[],
   width: number,
+  dark: boolean,
   found: Map<string, Picture>,
 ) => {
-  const room = roomFor(width);
+  const room = roomFor(width, dark);
   const until = Date.now() + PICTURES_WITHIN_MS;
   let stop = () => {};
   try {
@@ -148,7 +151,7 @@ const drawnBy = async (
     for (const { language, source } of asked) {
       const left = Math.min(PICTURE_WITHIN_MS, until - Date.now());
       if (left <= 0) return;
-      const about: BlockPictureAsked = { language, source, width };
+      const about: BlockPictureAsked = { language, source, width, dark };
       try {
         const svg = pictured(await bridge.call(BLOCK_PICTURE, about, left));
         if (svg) found.set(pictureKey({ language, source }), { svg, title });
@@ -170,6 +173,7 @@ export const blockPictures = async (
   asked: readonly BlockSource[],
   width: number,
   plugins = openPlugins(),
+  dark = false,
 ): Promise<ReadonlyMap<string, Picture>> => {
   const known = pages(plugins);
   const work = new Map<string, { by: Pictured; blocks: Map<string, BlockSource> }>();
@@ -184,8 +188,27 @@ export const blockPictures = async (
   const found = new Map<string, Picture>();
   await Promise.all(
     Array.from(work.values(), ({ by, blocks }) =>
-      drawnBy(by, Array.from(blocks.values()), Math.round(width), found),
+      drawnBy(by, Array.from(blocks.values()), Math.round(width), dark, found),
     ),
   );
   return found;
+};
+
+export type Looks = { readonly light: string; readonly dark: string } | null;
+
+export const blockLooks = async (
+  asked: readonly BlockSource[],
+  width: number,
+  plugins = openPlugins(),
+): Promise<(block: BlockSource) => Looks | undefined> => {
+  const known = pages(plugins);
+  const [light, dark] = await Promise.all([
+    blockPictures(asked, width, plugins, false),
+    blockPictures(asked, width, plugins, true),
+  ]);
+  return (block) => {
+    if (!known.has(block.language) || !block.source.trim()) return undefined;
+    const [day, night] = [light, dark].map((one) => one.get(pictureKey(block))?.svg);
+    return day && night ? { light: day, dark: night } : null;
+  };
 };

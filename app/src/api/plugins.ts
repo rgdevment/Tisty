@@ -55,6 +55,8 @@ export const pluginLinkedApproved = (id: string): Promise<readonly LinkedApprova
 export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void> =>
   invoke("plugin_linked_withdraw", { id, pattern });
 
+export const pluginsInForce = (): Promise<OpenPlugin[]> => invoke("plugins_in_force");
+
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);
