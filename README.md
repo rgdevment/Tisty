@@ -159,8 +159,11 @@ I checked them in December 2026; the
 
 ## Contributing & Translating
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and open an issue before writing code
-beyond a bug fix; everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Every pull request starts from an
+[issue](https://github.com/rgdevment/Tisty/issues/new/choose). Then read
+[CONTRIBUTING.md](CONTRIBUTING.md), or give your coding agent
+[AGENTS.md](AGENTS.md); everyone follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 Tisty speaks English, Spanish and French (French translated by
 [sebasconvert-tech](https://github.com/sebasconvert-tech)). To add your
 language, no code needed, follow [Translate Tisty](docs/help/Translate-Tisty.md)
