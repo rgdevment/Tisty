@@ -1,4 +1,4 @@
-import type { Hello, LinkMethods, Look, StoreMethods } from "tisty-api";
+import type { CopyAsked, Hello, LinkMethods, Look, StoreMethods } from "tisty-api";
 
 const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
@@ -108,8 +108,11 @@ export const call = <M extends keyof Methods>(
   args: Methods[M]["args"],
 ): Promise<Methods[M]["value"]> => sent(method, args) as Promise<Methods[M]["value"]>;
 
+// Refused when the clipboard took nothing, so the card never says a link was copied when it was not.
+export const copy = (args: CopyAsked): Promise<void> => sent("ui.copy", args).then(() => undefined);
+
 // The window's own hands: they answer null whether or not they did anything.
-export const ask = (method: "ui.open" | "ui.copy" | "ui.leave", args: object): Promise<void> =>
+export const ask = (method: "ui.open" | "ui.leave", args: object): Promise<void> =>
   sent(method, args).then(
     () => undefined,
     () => undefined,

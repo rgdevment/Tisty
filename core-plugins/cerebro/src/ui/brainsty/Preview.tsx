@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { brainCard, type Card, type Near, type Neuron, type Tie } from "../../brainsty";
-import { ask } from "../../bridge";
+import { copy } from "../../bridge";
 import { numbered } from "../../format";
 import { fill, hole, t } from "../../locales";
 import { CARDED, factsOf } from "./cardFacts";
@@ -210,7 +210,12 @@ function Address({ neuron, address }: { readonly neuron: Neuron; readonly addres
         </code>
         <button
           type="button"
-          onClick={() => ask("ui.copy", copyAsked(neuron)).then(() => setTaken(true))}
+          onClick={() =>
+            copy(copyAsked(neuron)).then(
+              () => setTaken(true),
+              () => undefined,
+            )
+          }
           className="shrink-0 rounded-md px-2 py-0.5 text-[11.5px] text-accent hover:bg-hover"
         >
           {taken ? t("linkCopied") : t("copyLink")}

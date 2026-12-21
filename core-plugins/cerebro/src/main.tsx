@@ -9,17 +9,19 @@ import BrainstyView from "./ui/BrainstyView";
 export async function start(into: HTMLElement) {
   const met = await hello();
   wear(met.look);
+  let drawn = () => {};
+  // Heard before anything is awaited: Tisty tells each look once, also while the view still starts.
+  onLook((look) => {
+    wear(look);
+    drawn();
+  });
   await recalled([TRAVEL, SPIN, AGENTS]);
   const root = createRoot(into);
-  const drawn = () =>
+  drawn = () =>
     root.render(
       <StrictMode>
         <BrainstyView near={met.near} />
       </StrictMode>,
     );
-  onLook((look) => {
-    wear(look);
-    drawn();
-  });
   drawn();
 }
