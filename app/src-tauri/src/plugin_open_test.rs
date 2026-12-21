@@ -354,6 +354,8 @@ fn plugins_must_never_be_kept_in_the_cache_which_a_restore_empties_whole() {
         .collect();
     sources.push(src.join("answers").join("plugins.rs"));
     sources.push(src.join("answers").join("directory.rs"));
+    sources.push(src.join("answers").join("document_types.rs"));
+    sources.push(src.join("viewing").join("plugin_window.rs"));
     sources.push(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../crates/tisty-cli/src/mcp/plugin_guides.rs"),

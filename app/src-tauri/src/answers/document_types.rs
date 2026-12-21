@@ -142,7 +142,10 @@ fn rows(state: &State, mut declared: BTreeMap<String, Declaring>) -> Vec<TypeRow
 pub(crate) fn read(session: &Session, now: Timestamp) -> DocumentTypes {
     let community = session.config.plugins_community.unwrap_or(false);
     DocumentTypes {
-        types: rows(&session.state, declared(session.paths.cache(), community)),
+        types: rows(
+            &session.state,
+            declared(&session.paths.plugins(), community),
+        ),
         from: (now < POLICY_FROM).then(|| POLICY_FROM.to_string()),
         behind: behind(session),
     }

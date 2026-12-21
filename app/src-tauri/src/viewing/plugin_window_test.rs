@@ -3,7 +3,8 @@ use tisty_core::api::documents::policy::{self, Plugins, Policy};
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, Said};
 use tisty_plugin::contributes::{Block, Contributes};
 use tisty_plugin::manifest::Reach;
-use tisty_plugin::record::Grant;
+use tisty_plugin::package::Package;
+use tisty_plugin::record::{Grant, PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
@@ -238,4 +239,70 @@ fn a_type_kept_to_its_own_plugin_takes_words_from_that_plugin_and_from_no_other(
     assert!(open_to_plugins(root.path(), &state, &file, "kanban").is_ok());
     let other = open_to_plugins(root.path(), &state, &file, "other").unwrap_err();
     assert_eq!(other.code.to_string(), "blockKept");
+}
+
+fn session_with(record: &mut Installed) -> (tempfile::TempDir, Mutex<Session>) {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    std::fs::create_dir_all(paths.docs()).unwrap();
+    let files = std::collections::BTreeMap::from([(
+        "manifest.json".to_owned(),
+        br#"{"id":"probe","name":"Probe","version":"1.0.0","api":"1.0.0","description":"A chart.",
+            "author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/probe",
+            "license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[],"contributes":{}}"#
+            .to_vec(),
+    )]);
+    record.print = Package::from_contents(files.clone()).unwrap().print();
+    let folder = paths.plugins().join(PACKAGES).join("probe");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("manifest.json"), &files["manifest.json"]).unwrap();
+    written(&paths, record);
+    (tmp, Mutex::new(Session::at(paths).unwrap()))
+}
+
+fn written(paths: &tisty_core::Paths, record: &Installed) {
+    let records = paths.plugins().join(RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    std::fs::write(
+        records.join("probe.json"),
+        serde_json::to_vec(record).unwrap(),
+    )
+    .unwrap();
+}
+
+fn fenced() -> Fenced {
+    Fenced {
+        paper: Paper {
+            id: String::new(),
+            file: "a".into(),
+            title: String::new(),
+            place: String::new(),
+        },
+        place: Place { at: 0, nth: 0 },
+        was: String::new(),
+        language: "probe:chart".into(),
+        plugin: "probe".into(),
+    }
+}
+
+#[test]
+fn a_block_finds_its_plugin_where_plugins_are_kept() {
+    let (_tmp, session) = session_with(&mut record(&["ui.blocks"]));
+
+    assert_eq!(open_one(&session, "probe").unwrap().id, "probe");
+    assert!(open_one(&session, "other").is_err());
+}
+
+#[test]
+fn a_grant_taken_back_on_disk_stops_a_window_already_open() {
+    let mut one = record(&["ui.blocks", WRITE]);
+    let (_tmp, session) = session_with(&mut one);
+    let approved = Approved::default();
+    assert!(approved.open(one.clone()));
+
+    assert!(may_write(granted_now(&session, &approved, &fenced()), true).is_ok());
+    one.granted.retain(|grant| grant.id != WRITE);
+    written(&held(&session).paths, &one);
+    assert!(may_write(granted_now(&session, &approved, &fenced()), true).is_err());
+    assert!(may_write(granted_now(&session, &approved, &fenced()), false).is_ok());
 }
