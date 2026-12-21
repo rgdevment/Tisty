@@ -36,22 +36,15 @@ The same rules as for people. The person you work for answers for what you send.
 ```sh
 npm ci
 bash scripts/sidecar.sh   # nothing compiles without this binary
-npm run check             # stops at the first failure
+npm run check             # CONTRIBUTING.md lists what it leaves out
 ```
-
-[What it leaves out](CONTRIBUTING.md#build-and-check) depends on what you
-touched. The window builds on Windows and macOS, not on Linux.
 
 ## Refused here
 
-- Text a person reads outside `locales/`, or Spanish that is not neutral, with
-  «tú».
+- Text a person reads outside `locales/`, or Spanish not neutral with «tú».
 - `println!`, `unwrap()`, `expect()` or a panic in `tisty-core`.
 - `cfg(windows)`, or any question about the system, outside `platform/`.
 - A colour, type size or corner outside [the scale](CONTRIBUTING.md#the-look).
-- What [Tisty leaves out](CONTRIBUTING.md#what-tisty-leaves-out), unless its
-  issue agreed to it.
 - Generated, never edited by hand: `contracts/dist/`
-  (`node contracts/generate.mjs`), `api.d.ts`, `rules.json` and `seal.js` in
-  `templates/plugin/tisty/` (`node scripts/plugin-kit.mjs`), and the
-  `THIRD-PARTY-*.md` notices (`npm run notices`).
+  (`node contracts/generate.mjs`), the kit in `templates/plugin/tisty/`
+  (`node scripts/plugin-kit.mjs`), `THIRD-PARTY-*.md` (`npm run notices`).

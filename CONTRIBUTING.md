@@ -130,10 +130,10 @@ The rest informs, and a maintainer reads it with you: CodeQL, the translation
 check, the stores of earlier releases, and a comment that asks you to leave out
 mentions of tools. A new advisory in a dependency is a warning.
 
-Three things wait for `main`. **The tests on macOS and iOS** run once the change
-lands there, so if you have a Mac, say what you tried on it. **SonarCloud** also
-reads `main`. **Mutation testing** goes through the whole code on Mondays and
-Thursdays.
+**The tests on macOS and SonarCloud** run on `main` today, and soon on pull
+requests too. Until then, if you have a Mac, say what you tried on it. **iOS**
+also waits for `main`, and **mutation testing** goes through the whole code on
+Mondays and Thursdays.
 
 ## Style and tests
 
