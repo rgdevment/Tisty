@@ -1,13 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
+import { onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
-import { pluginsOpen } from "../api/plugins";
+import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
+import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { answered, failed, faultOf, worked } from "./health";
-import { COMMAND_METHOD, grantsOf, offered, setOpen, setRunner, useHosted } from "./host";
+import {
+  COMMAND_METHOD,
+  grantsOf,
+  offered,
+  openPlugins,
+  setOpen,
+  setRunner,
+  useHosted,
+} from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
@@ -26,11 +36,11 @@ interface Props {
   readonly groups?: () => readonly LinkGroup[];
 }
 
-// A plugin's main page runs out of sight when it answers commands, or when it hears events and has no view
+// A plugin's main page runs out of sight when it answers commands or takes what is captured, or when it hears events and has no view
 // to hear them in: one with views hears through the views the person has open. One that shares runs to be asked.
 export function inTheBack(plugin: OpenPlugin): boolean {
-  const { commands, views } = offered(plugin);
-  if (commands.length > 0 || mayShare(plugin)) return true;
+  const { commands, views, captures = [] } = offered(plugin);
+  if (commands.length > 0 || captures.length > 0 || mayShare(plugin)) return true;
   return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
@@ -42,6 +52,25 @@ interface Kept {
   // What its frame was made with: the same, and the frame stays.
   readonly made: string;
 }
+
+// A call answered in time shows the plugin works; silence or garbage counts against it.
+const tended = (plugin: string, asked: Promise<unknown>): Promise<unknown> =>
+  asked.then(
+    (value) => {
+      worked(plugin);
+      return value;
+    },
+    (error: unknown) => {
+      const fault = faultOf(error);
+      if (fault) void failed(plugin, fault);
+      else if (answered(error)) worked(plugin);
+      throw error;
+    },
+  );
+
+// Cut off without an answer: the plugin may have done what it was asked, so nobody says it did not.
+const unanswered = (error: unknown): boolean =>
+  error instanceof BridgeRefusal && (error.code === "timeout" || error.code === "stopped");
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.
 export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props) {
@@ -80,22 +109,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
       const frame = kept.get(plugin)?.frame;
       if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
       count(plugin, 1);
-      // A command answered in time shows the plugin works; silence or garbage counts against it.
-      return frame.bridge
-        .call(COMMAND_METHOD, asked)
-        .then(
-          (value) => {
-            worked(plugin);
-            return value;
-          },
-          (error: unknown) => {
-            const fault = faultOf(error);
-            if (fault) void failed(plugin, fault);
-            else if (answered(error)) worked(plugin);
-            throw error;
-          },
-        )
-        .finally(() => count(plugin, -1));
+      return tended(plugin, frame.bridge.call(COMMAND_METHOD, asked)).finally(() =>
+        count(plugin, -1),
+      );
     });
     setProviders((id) => {
       const frame = kept.get(id)?.frame;
@@ -107,6 +123,28 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
       for (const { frame } of kept.values()) frame.stop();
       kept.clear();
     };
+  }, []);
+
+  // What the person kept in a plugin's mode goes to that plugin alone, and how it ended back to the capture that waits.
+  // It is no command: it moves the window, asks or syncs nothing.
+  useEffect(() => {
+    const handed = async ({ plugin, mode, text }: CaptureHanded): Promise<CaptureEnded> => {
+      if (!openPlugins().some((one) => one.id === plugin)) return { how: "off" };
+      const running = () => frames.current.get(plugin)?.frame;
+      // Only a frame still to come is waited for: hidden in the tray, this window's timers run a minute apart, and one
+      // that is loading answers what it was sent once it can.
+      if (!running()) await started(running);
+      const frame = running();
+      if (!frame || frame.bridge.stopped) return { how: "off" };
+      return tended(plugin, frame.bridge.call(CAPTURE_METHOD, { mode, text })).then(endedAs);
+    };
+    const heard = onTold("pluginCapture", ({ payload }) => {
+      void handed(payload)
+        .catch((error: unknown): CaptureEnded => ({ how: unanswered(error) ? "slow" : "failed" }))
+        .then((ended) => pluginCaptured(payload.ticket, ended))
+        .catch(() => undefined);
+    });
+    return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
   useEffect(() => {

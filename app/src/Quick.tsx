@@ -1,6 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { onTold, tellWindows } from "./api/events";
+import { pluginCapture, pluginCaptures } from "./api/plugins";
 import { jot } from "./brainstorm";
 import { capture } from "./capturing";
 import { type Priority, type Snapshot, shortcut, snapshot } from "./core";
@@ -8,21 +9,45 @@ import { diaryWrite } from "./diary";
 import { every, turnOf } from "./examples";
 import { adopt, fill, t } from "./locales";
 import { IDEA_AT_MOST } from "./notes";
+import {
+  type CaptureMode,
+  holdWords,
+  isPluginMode,
+  letWordsGo,
+  type ModeKey,
+  modesOf,
+  unkept,
+  withUnkept,
+} from "./plugins/captures";
 import { said } from "./quadrants";
-import { saidPlainly } from "./refusal";
+import { type Refusal, saidPlainly } from "./refusal";
+import { useStored } from "./stored";
 import { tipUsed } from "./tipCalls";
 import CaptureField from "./ui/CaptureField";
+import Glyph from "./ui/Glyph";
 import QuickField from "./ui/QuickField";
 import { winksNow } from "./wink";
 
 const invited = (): string => (winksNow() ? t("taskWink") : turnOf(every(), Math.random()));
 
-type Mode = "task" | "idea" | "diary";
+type Own = "task" | "idea" | "diary";
+type Mode = Own | ModeKey;
 
-const MODES: Mode[] = ["task", "idea", "diary"];
+const MODES: readonly Own[] = ["task", "idea", "diary"];
 
-const turned = (was: Mode, back: boolean): Mode =>
-  MODES[(MODES.indexOf(was) + (back ? MODES.length - 1 : 1)) % MODES.length] ?? "task";
+const turned = (modes: readonly Mode[], was: Mode, back: boolean): Mode =>
+  modes[(modes.indexOf(was) + (back ? modes.length - 1 : 1)) % modes.length] ?? "task";
+
+// A plugin's own reason is shown under its name, and never noted down: it may repeat what was written.
+const whyNotKept = (problem: unknown, mode: CaptureMode): string => {
+  const { code, name } = (problem ?? {}) as Partial<Refusal>;
+  return code === "captureSaid"
+    ? fill("captureSaid", `${mode.name}: ${name}`)
+    : saidPlainly(problem);
+};
+
+// The marks these two have in the capture; any other icon is drawn as in the rest of the window.
+const GLYPHS: Readonly<Record<string, string>> = { pencil: "✎", leaf: "❧" };
 
 const NAMED = { task: "modeTask", idea: "modeIdea", diary: "modeDiary" } as const;
 
@@ -32,14 +57,27 @@ export default function Quick() {
   const [kept, setKept] = useState<string>();
   const [round, setRound] = useState(0);
   const [where, setWhere] = useState<Priority>("unset");
-  const [mode, setMode] = useState<Mode>("task");
+  const [chosen, setMode] = useState<Mode>("task");
+  const [added, setAdded] = useState<readonly CaptureMode[]>([]);
+  const held = useStored(unkept);
+  const plugged = withUnkept(added, held);
+  const modes: readonly Mode[] = [...MODES, ...plugged.map((one) => one.key)];
+  const modesNow = useRef(modes);
+  modesNow.current = modes;
+  // A mode whose plugin went away while it was chosen gives way to a task.
+  const mode = modes.includes(chosen) ? chosen : "task";
+  const plugin = plugged.find((one) => one.key === mode);
+  const [handing, setHanding] = useState<ReadonlySet<ModeKey>>(() => new Set());
+  const roundNow = useRef(0);
+  const finished = useRef((_said: string) => {});
   const modeNow = useRef<Mode>("task");
   modeNow.current = mode;
+  roundNow.current = round;
   const going = useRef<ReturnType<typeof setTimeout>>(null);
   const [keys, setKeys] = useState<string | null>(null);
   useEffect(() => {
     if (round < 0) return;
-    if (mode === "diary") return setKeys(null);
+    if (mode === "diary" || isPluginMode(mode)) return setKeys(null);
     shortcut(mode)
       .then(setKeys)
       .catch(() => setKeys(null));
@@ -57,7 +95,11 @@ export default function Quick() {
           setData(fresh);
           if (opened) setExample(invited());
         })
-        .catch((e) => setError(saidPlainly(e)));
+        .catch((e) => setError(saidPlainly(e)))
+        // After the language is known, so each mode is said in it. Without them, Tisty's own are still there.
+        .then(() => pluginCaptures())
+        .then((open) => setAdded(modesOf(open)))
+        .catch(() => setAdded([]));
 
     const stop = window.onFocusChanged(({ payload: focused }) => {
       if (!focused) {
@@ -99,7 +141,7 @@ export default function Quick() {
       if (e.key === "Escape") away();
       if (e.key === "Tab" && !e.ctrlKey && !e.altKey && !e.metaKey) {
         e.preventDefault();
-        setMode((was) => turned(was, e.shiftKey));
+        setMode(turned(modesNow.current, modeNow.current, e.shiftKey));
         setError(null);
       }
     };
@@ -112,6 +154,33 @@ export default function Quick() {
       globalThis.removeEventListener("keydown", leaving);
       if (going.current) clearTimeout(going.current);
     };
+  }, []);
+
+  // Held on this computer before it is handed over, and let go only once the plugin says it wrote it.
+  const hand = useCallback((to: CaptureMode, text: string): Promise<void> => {
+    if (!text.trim()) return Promise.reject({ code: "untitled" });
+    const began = roundNow.current;
+    const here = () => roundNow.current === began && modeNow.current === to.key;
+    holdWords(to, text);
+    setHanding((was) => new Set(was).add(to.key));
+    return pluginCapture(to.plugin, to.id, text)
+      .then(
+        () => {
+          letWordsGo(to.key);
+          tipUsed("quick-capture").catch(() => {});
+          if (here()) finished.current(text.trim());
+        },
+        (problem) => {
+          if (here()) setError(whyNotKept(problem, to));
+        },
+      )
+      .finally(() =>
+        setHanding((was) => {
+          const left = new Set(was);
+          left.delete(to.key);
+          return left;
+        }),
+      );
   }, []);
 
   if (!data) {
@@ -128,14 +197,42 @@ export default function Quick() {
     setKept(said);
     going.current = setTimeout(() => void getCurrentWindow().hide(), 900);
   };
+  finished.current = done;
+  const switched = (next: Mode) => {
+    setMode(next);
+    setError(null);
+  };
+  const waiting = plugged.find((one) => held[one.key] && one.key !== mode && !handing.has(one.key));
 
   return (
     <Frame>
-      {!kept && <Modes mode={mode} keys={keys} onSwitch={setMode} />}
+      {!kept && <Modes mode={mode} plugged={plugged} keys={keys} onSwitch={switched} />}
       {kept ? (
         <p className="flex items-baseline gap-2.5 text-[21px] leading-snug -tracking-[0.011em]">
           <span className="text-[13px] text-accent">✓</span> {kept}
         </p>
+      ) : plugin && handing.has(plugin.key) ? (
+        <p className="flex items-baseline gap-2.5 text-[21px] leading-snug -tracking-[0.011em]">
+          <span className="text-[13px] text-faint">…</span> {held[plugin.key]?.text.trim()}
+        </p>
+      ) : plugin ? (
+        <QuickField
+          key={`${plugin.key}-${round}`}
+          icon={GLYPHS[plugin.icon] ?? <Glyph name={plugin.icon} />}
+          hint={plugin.hint}
+          most={plugin.most}
+          start={held[plugin.key]?.text}
+          onTyped={(text) => {
+            if (!held[plugin.key]) return;
+            if (text) holdWords(plugin, text);
+            else letWordsGo(plugin.key);
+          }}
+          onKeep={(text) => {
+            setError(null);
+            return hand(plugin, text);
+          }}
+          onError={setError}
+        />
       ) : mode !== "task" ? (
         <QuickField
           key={`${mode}-${round}`}
@@ -173,15 +270,36 @@ export default function Quick() {
         />
       )}
       {error && <p className="pt-1 text-[11.5px] text-urgent">{error}</p>}
+      {!error && !kept && plugin && held[plugin.key] && !handing.has(plugin.key) && (
+        <p className="pt-1 text-[11.5px] text-soft">{t("captureHeld")}</p>
+      )}
+      {!error && !kept && !(plugin && held[plugin.key]) && waiting && (
+        <button
+          type="button"
+          onClick={() => switched(waiting.key)}
+          className="self-start truncate pt-1 text-left text-[11.5px] text-urgent hover:underline"
+        >
+          {fill("captureLeft", waiting.title)}
+        </button>
+      )}
     </Frame>
   );
 }
 
 function Modes({
   mode,
+  plugged,
   keys,
   onSwitch,
-}: Readonly<{ mode: Mode; keys: string | null; onSwitch: (mode: Mode) => void }>) {
+}: Readonly<{
+  mode: Mode;
+  plugged: readonly CaptureMode[];
+  keys: string | null;
+  onSwitch: (mode: Mode) => void;
+}>) {
+  const chosen = plugged.find((one) => one.key === mode);
+  const pill = (on: boolean) =>
+    `rounded-md px-2 py-px ${on ? "bg-accent-soft text-accent" : "text-faint hover:text-soft"}`;
   return (
     <div className="mb-2 flex items-center gap-1 px-1 text-[11.5px]">
       {MODES.map((one) => (
@@ -189,13 +307,31 @@ function Modes({
           key={one}
           type="button"
           aria-pressed={one === mode}
-          title={t("modeSwitch")}
+          title={t(plugged.length > 0 ? "modeNext" : "modeSwitch")}
           onClick={() => onSwitch(one)}
-          className={`rounded-md px-2 py-px ${one === mode ? "bg-accent-soft text-accent" : "text-faint hover:text-soft"}`}
+          className={pill(one === mode)}
         >
           {t(NAMED[one])}
         </button>
       ))}
+      {plugged.map((one) => (
+        <button
+          key={one.key}
+          type="button"
+          aria-pressed={one === chosen}
+          title={`${one.name} · ${one.to}`}
+          onClick={() => onSwitch(one.key)}
+          className={`max-w-32 shrink truncate ${pill(one === chosen)}`}
+        >
+          {one.title}
+        </button>
+      ))}
+      {/* Whose mode it is and where the words go, so none passes for one of Tisty's. */}
+      {chosen && !chosen.official && (
+        <span className="ml-auto min-w-0 truncate text-soft">
+          {chosen.name} · {chosen.to}
+        </span>
+      )}
       {keys && (
         <kbd
           title={t(mode === "idea" ? "quickIdeaKeys" : "quickKeys")}

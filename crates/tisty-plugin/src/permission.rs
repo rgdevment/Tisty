@@ -90,6 +90,8 @@ pub const TABLE: &[Rule] = &[
     rule("ui.bars", Class::Minimal, Narrowing::Nothing),
     rule("ui.blocks", Class::Minimal, Narrowing::Nothing),
     rule("ui.open", Class::Minimal, Narrowing::Nothing),
+    // Handed the words the person confirmed in its own mode of the quick capture; the keys and the field stay Tisty's.
+    rule("ui.capture", Class::Risky, Narrowing::Nothing),
     rule("sync.status", Class::Medium, Narrowing::Nothing),
     rule("sync.round", Class::Risky, Narrowing::Nothing),
     rule("sync.linked", Class::Critical, Narrowing::Nothing),

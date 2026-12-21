@@ -94,6 +94,7 @@
   "pluginCanUiBars": "Add items to the bars",
   "pluginCanUiBlocks": "Add blocks to documents",
   "pluginCanUiOpen": "Open your tasks and documents in the window",
+  "pluginCanUiCapture": "Take what you write in its mode of the quick capture",
   "pluginNoMalformed": "The package is not a plugin Tisty can read: its manifest or its files are wrong.",
   "pluginNoMissing": "Its manifest does not say {{name}}, and every plugin has to. It does not install.",
   "pluginNoLicense": "It is, or brings something, under a license Tisty does not take: {{name}}.",

@@ -85,3 +85,13 @@ fn agents_status_is_medium_takes_no_narrowing_and_changes_nothing_in_tisty() {
     assert!(!rule.optional_only);
     assert!(!rule.changes_tisty);
 }
+
+#[test]
+fn taking_what_is_captured_is_risky_takes_no_narrowing_and_is_served_elsewhere() {
+    let rule = rule_of("ui.capture").expect("ui.capture is in the table");
+
+    assert_eq!(rule.class, Class::Risky);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(!rule.changes_tisty);
+    assert!(crate::bridge::ELSEWHERE.contains(&"ui.capture"));
+}

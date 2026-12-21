@@ -94,6 +94,7 @@
   "pluginCanUiBars": "Sumar elementos a las barras",
   "pluginCanUiBlocks": "Sumar bloques a los documentos",
   "pluginCanUiOpen": "Abrir tus tareas y documentos en la ventana",
+  "pluginCanUiCapture": "Recibir lo que escribas en su modo de la captura rápida",
   "pluginNoMalformed": "El paquete no es un complemento que Tisty pueda leer: su manifiesto o sus archivos están mal.",
   "pluginNoMissing": "Su manifiesto no dice {{name}}, y todo complemento tiene que decirlo. No se instala.",
   "pluginNoLicense": "Está, o trae algo, bajo una licencia que Tisty no acepta: {{name}}.",
