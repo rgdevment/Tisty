@@ -681,9 +681,6 @@ fn planned(
             };
             Ok(Planned::Task(read, page))
         }
-        Method::TasksListRecords | Method::TasksListNotes => {
-            crate::plugin_journal::answered(state, record, method, args).map(Planned::Ready)
-        }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;
             let after = after(args)?;

@@ -180,7 +180,7 @@ fn without_the_grant_every_agents_method_is_denied() {
         for method in SIX {
             assert_eq!(
                 crate::plugin_bridge::call_until(&lent.session, record, method, &args, &|| false),
-                Err(Refused::Denied),
+                Err(Refused::Denied.into()),
                 "{method:?}"
             );
         }
