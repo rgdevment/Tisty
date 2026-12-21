@@ -67,6 +67,7 @@ export const DRAFTS = {
   "docs.write": "docs.write",
   "docs.append": "docs.write",
   "docs.create": "docs.write",
+  "docs.unflag": "docs.write",
 } as const;
 
 export function refused(error: unknown): never {

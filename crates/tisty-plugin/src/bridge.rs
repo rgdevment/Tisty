@@ -36,6 +36,7 @@ pub enum Method {
     DocsWrite,
     DocsAppend,
     DocsCreate,
+    DocsUnflag,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -72,6 +73,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.write", Method::DocsWrite),
     ("docs.append", Method::DocsAppend),
     ("docs.create", Method::DocsCreate),
+    ("docs.unflag", Method::DocsUnflag),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -156,7 +158,9 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
-            Self::DocsWrite | Self::DocsAppend | Self::DocsCreate => "docs.write",
+            Self::DocsWrite | Self::DocsAppend | Self::DocsCreate | Self::DocsUnflag => {
+                "docs.write"
+            }
         }
     }
 }
