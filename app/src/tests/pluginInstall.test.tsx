@@ -45,7 +45,7 @@ const card = (over: Partial<Card> = {}): Card => ({
   id: "acme.tidy",
   name: "Tidy Helper",
   version: "1.2.0",
-  description: null,
+  description: "Tidies the board.",
   provenance: "loose",
   official: false,
   required: [

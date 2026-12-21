@@ -27,7 +27,11 @@ fn with(edits: &[(&str, Value)]) -> Value {
 fn read_in(id: &str, documents: &[Value]) -> Result<manifest::Manifest, Refusal> {
     let bytes = json!({
         "id": id, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
-        "permissions": [], "documents": documents,
+        "description": "A board.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows"], "permissions": [], "contributes": {},
+        "documents": documents,
     });
     manifest::read(bytes.to_string().as_bytes())
 }
@@ -60,9 +64,20 @@ fn a_valid_declaration_is_read_and_its_place_defaults_to_open() {
 
 #[test]
 fn a_manifest_without_documents_declares_none() {
-    let bytes = br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0"}"#;
+    let bytes = json!({
+        "id": "kanban-board", "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
+        "description": "A board.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows"], "permissions": [], "contributes": {},
+    });
 
-    assert!(manifest::read(bytes).unwrap().documents.is_empty());
+    assert!(
+        manifest::read(bytes.to_string().as_bytes())
+            .unwrap()
+            .documents
+            .is_empty()
+    );
 }
 
 #[test]

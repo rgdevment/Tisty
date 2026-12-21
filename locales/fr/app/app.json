@@ -1351,6 +1351,7 @@
   "pieceUnread": "Écrit ainsi, il ne se lirait plus comme ce que tu as ouvert, il n'a donc pas été enregistré dans « {{name}} ». Corrige-le et il s'enregistre de nouveau",
   "blockDenied": "L'extension n'a plus la permission de modifier ce bloc, il n'a donc pas été enregistré. Tu peux la lui donner dans Réglages › Extensions",
   "blockKept": "Une extension ne peut pas modifier un bloc de ce document",
+  "pluginSettingInvalid": "Cette valeur ne convient pas à ce réglage",
   "diagramOf": "Diagramme · {{name}}",
   "diagramOpen": "Ouvrir dans la fenêtre de diagramme",
   "inPlaceFormula": "Code de la formule. Échap revient au bloc",

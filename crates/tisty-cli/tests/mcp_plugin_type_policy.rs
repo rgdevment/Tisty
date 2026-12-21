@@ -157,6 +157,10 @@ impl Served {
     fn installs(&self) {
         let manifest = json!({
             "id": PLUGIN, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
+            "description": "A board.",
+            "author": {"name": "Ana", "url": "https://example.com"},
+            "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
+            "platforms": ["windows"], "permissions": [], "contributes": {},
             "documents": [{
                 "kind": KIND,
                 "marker": {"field": "kind", "value": KIND},

@@ -84,6 +84,7 @@ pub const TABLE: &[Rule] = &[
     rule("events.hear", Class::Minimal, Narrowing::RequiredEvent),
     rule("store.own", Class::Minimal, Narrowing::Nothing),
     rule("settings.own", Class::Minimal, Narrowing::Nothing),
+    rule("libraries.bundled", Class::Minimal, Narrowing::Nothing),
     rule("ui.commands", Class::Minimal, Narrowing::Nothing),
     rule("ui.views", Class::Minimal, Narrowing::Nothing),
     rule("ui.bars", Class::Minimal, Narrowing::Nothing),

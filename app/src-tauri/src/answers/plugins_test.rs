@@ -10,12 +10,12 @@ const ID: &str = "kanban-board";
 
 fn manifest_text(id: &str, permissions: &str) -> String {
     format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{permissions}]}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}}}"#
     )
 }
 
 fn perm(id: &str, required: bool) -> String {
-    format!(r#"{{"id":"{id}","required":{required}}}"#)
+    format!(r#"{{"id":"{id}","why":"It needs it.","required":{required}}}"#)
 }
 
 fn write_package(folder: &Path, id: &str, permissions: &[String]) {
@@ -200,7 +200,7 @@ fn a_folder_with_exactly_the_most_files_is_read() {
 fn a_card_lists_the_outside_files_the_manifest_names_in_its_order() {
     let folder = tempfile::tempdir().unwrap();
     let text = format!(
-        r#"{{"id":"{ID}","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{}],"linked":["{{home}}/.claude/skills/**","{{home}}/.claude/CLAUDE.md"]}}"#,
+        r#"{{"id":"{ID}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{}],"contributes":{{}},"linked":["{{home}}/.claude/skills/**","{{home}}/.claude/CLAUDE.md"]}}"#,
         perm("linked.read", false)
     );
     std::fs::write(folder.path().join("manifest.json"), text).unwrap();
@@ -239,6 +239,10 @@ fn the_card_tells_the_types_of_document_it_declares_and_what_agents_are_held_to(
     };
     let manifest = serde_json::json!({
         "id": ID, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
+        "description": "A board.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows"], "permissions": [], "contributes": {},
         "documents": [
             one("minutes", "person", "free", "no", false),
             one("board", "plugin", "none", "no", false),
@@ -339,7 +343,8 @@ fn a_critical_permission_required_of_a_loose_package_is_over_the_ceiling() {
 fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_warned() {
     let folder = loose(&[
         perm("store.own", true),
-        r#"{"id":"network","required":false,"hosts":["api.example.com"]}"#.to_owned(),
+        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+            .to_owned(),
     ]);
     let cache = tempfile::tempdir().unwrap();
 
@@ -367,7 +372,8 @@ fn a_package_sealed_by_a_directory_this_tisty_does_not_know_is_a_seal_refusal() 
 fn a_listed_package_asking_a_risky_permission_warns_with_the_risky_class() {
     let (_folder, judged) = judged_listed(&[
         perm("store.own", true),
-        r#"{"id":"network","required":false,"hosts":["api.example.com"]}"#.to_owned(),
+        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+            .to_owned(),
     ]);
     let admission = &judged.admission;
 
@@ -385,6 +391,7 @@ fn the_warning_takes_the_highest_class_among_the_risky_and_critical() {
     let permission = |id| Permission {
         rule: rule(id),
         required: true,
+        why: "It needs it.".to_owned(),
         reach: Reach::Everything,
     };
     let asked = [
@@ -404,6 +411,7 @@ fn an_official_package_is_never_warned() {
     let permission = Permission {
         rule: rule_of("processes.run").unwrap(),
         required: true,
+        why: "It needs it.".to_owned(),
         reach: Reach::Everything,
     };
 
@@ -571,7 +579,8 @@ fn a_path_that_is_not_all_or_required_is_invalid() {
 fn a_risky_grant_whose_warning_was_not_read_is_refused() {
     let (_folder, judged) = judged_listed(&[
         perm("store.own", true),
-        r#"{"id":"network","required":false,"hosts":["api.example.com"]}"#.to_owned(),
+        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+            .to_owned(),
     ]);
     let cache = tempfile::tempdir().unwrap();
 
@@ -993,7 +1002,9 @@ fn a_plugin_installed_under_an_id_once_used_finds_an_empty_store() {
 }
 
 const LINKED_MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"linked.read","required":false}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"linked.read","why":"It needs it.","required":false}],
+    "contributes":{},
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md"]}"#;
 
 fn linked_cache() -> (tempfile::TempDir, std::path::PathBuf) {
@@ -1252,4 +1263,132 @@ fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_as
             key_of("tasks.read", &inbox)
         ]
     );
+}
+
+// Bytes deflate cannot shrink, so a file of them weighs what it holds once zipped.
+fn noise(len: usize) -> Vec<u8> {
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    (0..len)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 32) as u8
+        })
+        .collect()
+}
+
+fn looked_with(edit: impl FnOnce(&mut serde_json::Value)) -> serde_json::Value {
+    let folder = tempfile::tempdir().unwrap();
+    let mut manifest: serde_json::Value =
+        serde_json::from_str(&manifest_text(ID, &perm("store.own", true))).unwrap();
+    edit(&mut manifest);
+    std::fs::write(folder.path().join("manifest.json"), manifest.to_string()).unwrap();
+    std::fs::write(folder.path().join("app.js"), b"x").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    said(&looked_at(folder.path(), true, cache.path()).0)
+}
+
+#[test]
+fn a_folder_that_weighs_over_the_packed_limit_once_zipped_is_too_much() {
+    let folder = loose(&[perm("store.own", true)]);
+    std::fs::write(folder.path().join("big.bin"), noise(3 << 20)).unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    assert_eq!(said(&looked)["code"], "tooMuch");
+    assert!(judged.is_none());
+}
+
+#[test]
+fn a_big_folder_that_zips_small_is_still_read() {
+    let folder = loose(&[perm("store.own", true)]);
+    std::fs::write(folder.path().join("big.txt"), vec![b'a'; 5 << 20]).unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, _) = looked_at(folder.path(), true, cache.path());
+
+    assert_eq!(said(&looked)["kind"], "card");
+}
+
+#[test]
+fn a_manifest_without_a_license_is_refused_as_missing_about_the_license() {
+    let looked = looked_with(|manifest| {
+        manifest.as_object_mut().unwrap().remove("license");
+    });
+
+    assert_eq!(looked["kind"], "refused");
+    assert_eq!(looked["code"], "missing");
+    assert_eq!(looked["about"], "license");
+}
+
+#[test]
+fn a_license_a_plugin_cannot_be_under_is_refused_naming_it() {
+    let looked = looked_with(|manifest| manifest["license"] = serde_json::json!("Zlib"));
+
+    assert_eq!(looked["code"], "license");
+    assert_eq!(looked["about"], "Zlib");
+}
+
+#[test]
+fn a_library_tisty_does_not_bring_is_refused_naming_it() {
+    let looked = looked_with(|manifest| manifest["uses"] = serde_json::json!(["mermaid@11"]));
+
+    assert_eq!(looked["code"], "library");
+    assert_eq!(looked["about"], "mermaid@11");
+}
+
+#[test]
+fn the_card_of_a_plugin_that_bundles_libraries_carries_the_permission_as_minimal() {
+    let looked = looked_with(|manifest| {
+        manifest["permissions"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!(
+                {"id": "libraries.bundled", "why": "It carries them.", "required": true}
+            ));
+        manifest["bundles"] =
+            serde_json::json!([{"name": "marked", "version": "4.3.0", "license": "MIT"}]);
+    });
+
+    assert_eq!(looked["kind"], "card");
+    let bundled = looked["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["id"] == "libraries.bundled")
+        .unwrap();
+    assert_eq!(bundled["class"], "minimal");
+    assert_eq!(bundled["required"], true);
+}
+
+#[test]
+fn the_card_of_a_plugin_says_its_description() {
+    let looked = looked_with(|_| {});
+
+    assert_eq!(looked["description"], "A board.");
+}
+
+#[test]
+fn the_new_refusals_have_their_own_words() {
+    assert_eq!(
+        code(&Refused::MissingField("license".to_owned())),
+        ("missing", Some("license".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::BadLicense("Zlib".to_owned())),
+        ("license", Some("Zlib".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::UnknownLibrary("d3@7".to_owned())),
+        ("library", Some("d3@7".to_owned()))
+    );
+    for refusal in [
+        Refused::BadField("tisty"),
+        Refused::BundlesShared("mermaid".to_owned()),
+        Refused::BundlesUnasked,
+    ] {
+        assert_eq!(code(&refusal), ("malformed", None), "{refusal:?}");
+    }
 }

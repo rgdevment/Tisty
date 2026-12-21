@@ -2,7 +2,7 @@ use super::*;
 use crate::record::{Grant, PACKAGES};
 use crate::trust::Provenance;
 
-const MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0"}"#;
+const MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[],"contributes":{}}"#;
 
 fn files() -> BTreeMap<String, Vec<u8>> {
     BTreeMap::from([

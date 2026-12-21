@@ -1,4 +1,3 @@
-import "./view.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { hello, onLook } from "./bridge";
@@ -7,7 +6,7 @@ import { wear } from "./look";
 import { AGENTS, SPIN, TRAVEL } from "./ui/Brainsty";
 import BrainstyView from "./ui/BrainstyView";
 
-async function start(into: HTMLElement) {
+export async function start(into: HTMLElement) {
   const met = await hello();
   wear(met.look);
   await recalled([TRAVEL, SPIN, AGENTS]);
@@ -24,6 +23,3 @@ async function start(into: HTMLElement) {
   });
   drawn();
 }
-
-const into = document.getElementById("root");
-if (into) void start(into);

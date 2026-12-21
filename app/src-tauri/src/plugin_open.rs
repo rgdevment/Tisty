@@ -14,7 +14,7 @@ use tisty_plugin::record::{Installed, PACKAGES, RECORDS, Standing};
 use tisty_plugin::theme::{Mode, Theme};
 
 use crate::plugin_bridge::Approved;
-use crate::plugin_frame::Live;
+use crate::plugin_frame::{Live, Served};
 use crate::plugin_launch::{Launch, Spared};
 use crate::{Session, held};
 
@@ -36,6 +36,9 @@ pub struct Opened {
     // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<Painted>,
+    // The shared libraries its frames may load; the window has no use for them.
+    #[serde(skip)]
+    pub uses: Vec<String>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -112,6 +115,7 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
             .collect(),
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
+        uses: manifest.uses,
     })
 }
 
@@ -201,10 +205,13 @@ pub fn plugins_open(
     let all = let_open(all, community, &launch.spared(), &paused);
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
-    live.keep(
-        all.iter()
-            .map(|(record, _)| (record.id.clone(), cache.join(PACKAGES).join(&record.id))),
-    );
+    live.keep(all.iter().map(|(record, one)| {
+        let served = Served {
+            folder: cache.join(PACKAGES).join(&record.id),
+            uses: one.uses.clone(),
+        };
+        (record.id.clone(), served)
+    }));
     all.into_iter().map(|(_, one)| one).collect()
 }
 

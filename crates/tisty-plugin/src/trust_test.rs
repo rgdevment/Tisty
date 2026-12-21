@@ -20,7 +20,7 @@ fn certificate(root: &Root) -> Certificate {
 
 fn manifest_bytes(version: &str) -> Vec<u8> {
     format!(
-        r#"{{"id":"kanban-board","name":"Kanban","version":"{version}","api":"1.0.0","permissions":[]}}"#
+        r#"{{"id":"kanban-board","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[],"contributes":{{}}}}"#
     )
     .into_bytes()
 }

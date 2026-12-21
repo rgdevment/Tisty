@@ -1247,6 +1247,12 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   and only when Tisty itself would sync: never while you paused it, while
   offline or while a choice waits. It reaches only the place you sync
   through, and the plugin learns only whether anything moved.
+- **Its settings are yours.** With `settings.own`, a plugin declares a few
+  settings that Tisty draws in Settings › Plugins with its own controls: a
+  switch, a list of options, one line of text, a number, or one of your
+  folders in Tisty, never a place on the disk. Only you change them, and the
+  plugin only reads them. They stay on this computer, beside its own store,
+  are never synced, never written into a document, and go when you remove it.
 - **It reads only what you approved.** A plugin reads tasks and documents
   through the window, and Tisty checks each call against the lists or folders
   you approved for it. Locked and archived documents need a permission of

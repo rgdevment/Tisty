@@ -30,6 +30,7 @@ export const READS = {
   "files.thumb": "links.read",
   "platform.wsl.list": "platform.wsl",
   "sync.status": "sync.status",
+  "settings.get": "settings.own",
   "linked.list": "linked.read",
   "linked.read": "linked.read",
   "linked.status": "linked.status",

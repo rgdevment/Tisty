@@ -2013,7 +2013,9 @@ fn linked_ask_with_patterns_that_are_not_strings_is_invalid() {
 }
 
 const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"linked.status","required":false}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"linked.status","why":"It needs it.","required":false}],
+    "contributes":{},
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;
 
 fn installed_asking(paths: &Paths, approved: &[&str]) -> Installed {
@@ -2587,4 +2589,23 @@ fn a_page_under_a_hidden_type_s_document_is_hidden_with_it_and_a_visible_one_ope
         [false; 4],
         "an open parent does not open a common page"
     );
+}
+
+#[test]
+fn the_settings_are_read_only_with_settings_own_and_only_with_folders_tisty_knows() {
+    let mut state = State::default();
+    let home = folder(&mut state, None);
+    let without = holding(vec![grant("store.own", Reach::Everything)]);
+    assert!(matches!(
+        plan(&state, &without, Method::SettingsGet, &json!({})),
+        Err(Refused::Denied)
+    ));
+    let with = holding(vec![grant("settings.own", Reach::Everything)]);
+    match plan(&state, &with, Method::SettingsGet, &json!({})) {
+        Ok(Planned::Settings(record, folders)) => {
+            assert_eq!(record.id, with.id);
+            assert_eq!(folders, vec![home.to_string()]);
+        }
+        other => panic!("{other:?}"),
+    }
 }

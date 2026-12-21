@@ -1,3 +1,4 @@
+import type { SettingValue } from "./contributes";
 // Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
 // too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
 // no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
@@ -86,6 +87,15 @@ export interface Fetched {
   readonly status: number;
   readonly headers: Readonly<Record<string, string>>;
   readonly body: Body;
+}
+
+// The person's choices for this plugin, each with its default where none was made; read only, never written by it.
+// When the person changes one, the frame is told with a "settings" message and reads them again.
+export interface SettingsMethods {
+  "settings.get": {
+    args: Record<string, never>;
+    value: Readonly<Record<string, SettingValue>>;
+  };
 }
 
 // A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of

@@ -48,6 +48,10 @@
           }
         }
       }
+    },
+    {
+      "includes": ["*/tests/**"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
     }
   ],
   "linter": {
