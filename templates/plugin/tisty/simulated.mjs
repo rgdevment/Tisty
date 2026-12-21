@@ -220,8 +220,12 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   }
 };
 
+const saidOf = (error) => `What Tisty says of ${error}, in the language of the person.`;
+
 export const wired = ({ ok, value, error, data }) =>
-  ok ? { result: value } : { error: { code: RULES.refusals[error], message: error, ...(data && { data }) } };
+  ok
+    ? { result: value }
+    : { error: { code: RULES.refusals[error], message: error, data: { ...data, said: saidOf(error) } } };
 
 const within = (ms, doing) => {
   let late;

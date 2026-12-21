@@ -3424,3 +3424,23 @@ fn a_range_without_the_closed_status_names_from_or_to() {
         );
     }
 }
+
+#[test]
+fn a_document_in_reach_whose_words_are_not_here_says_so_and_one_out_of_reach_never_does() {
+    let tmp = room();
+    let mut state = State::default();
+    let here = doc(&mut state, tmp.path(), "# Notes\n", None);
+    let shut = doc(&mut state, tmp.path(), "# Shut\n", None);
+    apply(&mut state, Op::DocLock { id: shut });
+    for one in [here, shut] {
+        let file = &state.docs.get(&one).unwrap().file;
+        std::fs::remove_file(tmp.path().join(format!("{file}.md"))).unwrap();
+    }
+    let read = |id: Ulid| {
+        let args = json!({ "id": state.docs.get(&id).unwrap().file });
+        ask(&state, tmp.path(), &everything(), Method::DocsRead, args).unwrap_err()
+    };
+
+    assert_eq!(read(here).code(), "missing");
+    assert_eq!(read(shut), Refused::Denied);
+}

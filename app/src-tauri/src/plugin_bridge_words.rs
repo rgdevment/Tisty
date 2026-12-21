@@ -57,6 +57,10 @@ impl<'a> Words<'a> {
         &self.here().1
     }
 
+    pub fn coming(&self, file: &str) -> bool {
+        crate::answers::papers::still_coming(self.session, file)
+    }
+
     fn kept(&self, doc: &str) -> Result<&Kept, Refused> {
         let state = &self.here().0;
         doc_named(state, doc)

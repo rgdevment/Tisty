@@ -25,8 +25,8 @@ use tisty_plugin::sheets::may_show;
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
 use crate::plugin_bridge::{
-    Refused, admitted, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up,
-    json, linked_to, own_kinds,
+    Fault, Refused, admitted, caught_up, class_kept, doc_judged, doc_named, doc_writable,
+    folders_up, json, linked_to, own_kinds,
 };
 use crate::to_window::ToWindow;
 use crate::viewing::Stirred;

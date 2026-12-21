@@ -10,7 +10,7 @@ use super::docs::{
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData, UnfitData};
+use super::fault::{ChangedData, InvalidData, SaidData, UnfitData};
 use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
@@ -249,6 +249,19 @@ impl Made {
         self.data.insert(why.word().to_owned(), said);
     }
 
+    fn worded(&mut self) {
+        let said = self.given.subschema_for::<SaidData>().to_value();
+        for why in Refused::ALL {
+            let data = match self.data.remove(why.word()) {
+                // Only a plugin sends this one, and what a plugin refuses never brings Tisty's words.
+                Some(own) if why == Refused::Unfit => json!({ "anyOf": [own, said] }),
+                Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
+                None => said.clone(),
+            };
+            self.data.insert(why.word().to_owned(), data);
+        }
+    }
+
     fn method<C: Described>(&mut self) -> Result<(), String>
     where
         C::Value: JsonSchema,
@@ -386,6 +399,7 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
+    made.worded();
     made.method::<DocsList>()?;
     made.method::<DocsGet>()?;
     made.method::<DocsListFolders>()?;
