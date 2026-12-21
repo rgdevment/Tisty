@@ -7,6 +7,7 @@ fn block(language: &str) -> Block {
         entry: "chart.html".to_owned(),
         window: None,
         picture: None,
+        starter: None,
     }
 }
 

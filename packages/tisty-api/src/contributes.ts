@@ -29,6 +29,7 @@ export interface PluginBlock {
   readonly window?: string;
   // A page never shown, asked with `block.picture` for the block as an SVG where no page runs: on paper and in Word.
   readonly picture?: string;
+  readonly starter?: string;
 }
 
 export interface PluginChoice {

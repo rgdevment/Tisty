@@ -12,7 +12,7 @@ use crate::runs::{Here, Platform};
 use crate::trust::{Level, Provenance, Roots, listed, reviewed};
 use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide};
 
-const IDS: [&str; 2] = ["agentes", "cerebro"];
+const IDS: [&str; 2] = ["agents", "brain"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
 const CARRIED: [&str; 9] = [
     "manifest.json",
@@ -206,12 +206,12 @@ fn each_official_folder_builds_into_a_package_that_keeps_its_guides() {
 
 #[test]
 fn cerebro_is_admitted_with_a_review_and_offered_every_permission() {
-    let admission = admitted("cerebro", Seal::Review(Level::Reviewed)).unwrap();
+    let admission = admitted("brain", Seal::Review(Level::Reviewed)).unwrap();
 
     assert_eq!(admission.provenance(), Provenance::Reviewed);
     assert_eq!(
         admission.offered().len(),
-        manifest_of("cerebro").permissions.len()
+        manifest_of("brain").permissions.len()
     );
     assert!(admission.withheld().is_empty());
     assert!(admission.is_official());
@@ -219,7 +219,7 @@ fn cerebro_is_admitted_with_a_review_and_offered_every_permission() {
 
 #[test]
 fn cerebro_is_also_admitted_with_the_review_that_may_change_tisty() {
-    let admission = admitted("cerebro", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+    let admission = admitted("brain", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
 
     assert!(admission.is_official());
     assert!(admission.withheld().is_empty());
@@ -228,7 +228,7 @@ fn cerebro_is_also_admitted_with_the_review_that_may_change_tisty() {
 #[test]
 fn agentes_with_a_plain_review_is_over_the_ceiling_on_protecting_documents() {
     assert_eq!(
-        admitted("agentes", Seal::Review(Level::Reviewed)).unwrap_err(),
+        admitted("agents", Seal::Review(Level::Reviewed)).unwrap_err(),
         Refusal::OverCeiling {
             id: "docs.protect".to_owned(),
             class: Class::Critical,
@@ -239,8 +239,8 @@ fn agentes_with_a_plain_review_is_over_the_ceiling_on_protecting_documents() {
 
 #[test]
 fn agentes_with_the_review_that_may_change_tisty_is_admitted_with_every_required_permission() {
-    let admission = admitted("agentes", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
-    let wanted = manifest_of("agentes");
+    let admission = admitted("agents", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+    let wanted = manifest_of("agents");
 
     assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
     assert!(admission.is_official());
@@ -266,7 +266,7 @@ fn a_loose_or_listed_copy_of_an_official_id_is_refused() {
 
 #[test]
 fn cerebro_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
-    for one in &manifest_of("cerebro").permissions {
+    for one in &manifest_of("brain").permissions {
         assert!(one.rule.class < Class::Critical, "{}", one.rule.id);
         assert!(!one.rule.changes_tisty, "{}", one.rule.id);
     }
@@ -282,7 +282,7 @@ fn agentes_linked_access_process_running_and_guarding_the_mcp_are_critical() {
         "mcp.guard",
     ] {
         assert_eq!(
-            class_of("agentes", permission),
+            class_of("agents", permission),
             Class::Critical,
             "{permission}"
         );
@@ -298,13 +298,13 @@ fn agentes_is_the_only_official_asking_to_change_tisty() {
             .any(|one| one.rule.changes_tisty)
     };
 
-    assert!(changes("agentes"));
-    assert!(!changes("cerebro"));
+    assert!(changes("agents"));
+    assert!(!changes("brain"));
 }
 
 #[test]
 fn agentes_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
-    let wanted = manifest_of("agentes");
+    let wanted = manifest_of("agents");
     for id in ["docs.read", "docs.write"] {
         let one = wanted
             .permissions
@@ -437,7 +437,7 @@ fn each_official_package_passes_the_weight_limit() {
 
 #[test]
 fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
-    let manifest = manifest_of("cerebro");
+    let manifest = manifest_of("brain");
 
     assert!(!manifest.bundles.is_empty());
     assert!(

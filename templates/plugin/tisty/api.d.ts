@@ -31,6 +31,7 @@ export interface PluginBlock {
   readonly window?: string;
   // A page never shown, asked with `block.picture` for the block as an SVG where no page runs: on paper and in Word.
   readonly picture?: string;
+  readonly starter?: string;
 }
 
 export interface PluginChoice {
@@ -1076,6 +1077,20 @@ export interface Found<Card> {
   readonly more: boolean;
 }
 
+export interface BlockFound {
+  readonly doc: DocCard;
+  readonly language: string;
+  readonly section: string | null;
+  readonly nth: number;
+  readonly source: string;
+  readonly cut: boolean;
+}
+
+export interface BlocksFound {
+  readonly found: readonly BlockFound[];
+  readonly more: boolean;
+}
+
 export interface ReadMethods {
   "tasks.list": { args: { list?: string; after?: string }; value: Listed<TaskCard> };
   "tasks.get": { args: { id: string }; value: TaskRead };
@@ -1083,6 +1098,7 @@ export interface ReadMethods {
   "docs.read": { args: { id: string }; value: DocRead };
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
+  "docs.blocks": { args: { language?: string }; value: BlocksFound };
   "sync.status": { args: Record<string, never>; value: SyncStatus };
 }
 
