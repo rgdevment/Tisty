@@ -40,7 +40,7 @@ export default function PluginAsked({ asked, places, picked, onPick, children }:
         <span className="block text-[13px]">{canOf(asked.id)}</span>
         {reach && <span className="block text-[11.5px] text-faint">{reach}</span>}
         {asked.why && (
-          <span data-why className="mt-0.5 block break-words text-[12px] text-soft">
+          <span data-why className="mt-0.5 block break-words text-[11.5px] text-soft">
             {t("pluginWhySaid")} <q className="italic">{asked.why}</q>
           </span>
         )}
