@@ -852,11 +852,15 @@ fn hook_files(session: &Session) -> Vec<(String, String)> {
     files
 }
 
-// The runs are read with the session let go: a hook on every tool leaves thousands of lines in a month.
 #[tauri::command(async)]
 pub fn agent_hook_meters(session: tauri::State<'_, Mutex<Session>>) -> Vec<HookMeter> {
+    hook_meters(&session)
+}
+
+// The runs are read with the session let go: a hook on every tool leaves thousands of lines in a month.
+pub(crate) fn hook_meters(session: &Mutex<Session>) -> Vec<HookMeter> {
     let (cache, data, files) = {
-        let session = held(&session);
+        let session = held(session);
         (
             session.paths.cache().to_path_buf(),
             session.paths.data().to_path_buf(),

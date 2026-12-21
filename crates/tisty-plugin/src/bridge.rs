@@ -29,6 +29,12 @@ pub enum Method {
     LinkedPropose,
     LinkedResolve,
     SettingsGet,
+    AgentsState,
+    AgentsRows,
+    AgentsWaiting,
+    AgentsReaders,
+    AgentsPlan,
+    AgentsMeters,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -58,6 +64,12 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
     ("settings.get", Method::SettingsGet),
+    ("agents.state", Method::AgentsState),
+    ("agents.rows", Method::AgentsRows),
+    ("agents.waiting", Method::AgentsWaiting),
+    ("agents.readers", Method::AgentsReaders),
+    ("agents.plan", Method::AgentsPlan),
+    ("agents.meters", Method::AgentsMeters),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -126,6 +138,12 @@ impl Method {
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::AgentsState
+            | Self::AgentsRows
+            | Self::AgentsWaiting
+            | Self::AgentsReaders
+            | Self::AgentsPlan
+            | Self::AgentsMeters => "agents.read",
         }
     }
 }

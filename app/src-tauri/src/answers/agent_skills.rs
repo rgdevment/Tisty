@@ -105,12 +105,22 @@ pub fn agents_skill_plan(
     to: String,
 ) -> Answer<Vec<PlanRow>> {
     let homes = homes()?;
-    let readers = readers_here(&held(&session));
-    let name = match name_fits(&name) {
+    Ok(planned(&session, &homes, &name, from.as_deref(), &to))
+}
+
+pub(crate) fn planned(
+    session: &Mutex<Session>,
+    homes: &Homes,
+    name: &str,
+    from: Option<&str>,
+    to: &str,
+) -> Vec<PlanRow> {
+    let readers = readers_here(&held(session));
+    let name = match name_fits(name) {
         true => name,
-        false => "skill".to_string(),
+        false => "skill",
     };
-    Ok(plan(&homes, &readers, &name, from.as_deref(), &to))
+    plan(homes, &readers, name, from, to)
 }
 
 fn taken(session: &Session, name: &str, computer: Option<&DeviceId>) -> bool {
@@ -388,11 +398,14 @@ pub(crate) fn short_of_claude(session: &Session, homes: &Homes) -> Vec<Short> {
 #[tauri::command(async)]
 pub fn agents_skills_short(session: tauri::State<'_, Mutex<Session>>) -> Answer<Vec<Short>> {
     let homes = homes()?;
-    let session = held(&session);
-    if !Ledger::open(session.paths.data(), &here()).consented() {
-        return Ok(Vec::new());
+    Ok(short_here(&held(&session), &homes, &here()))
+}
+
+pub(crate) fn short_here(session: &Session, homes: &Homes, here: &str) -> Vec<Short> {
+    if !Ledger::open(session.paths.data(), here).consented() {
+        return Vec::new();
     }
-    Ok(short_of_claude(&session, &homes))
+    short_of_claude(session, homes)
 }
 
 #[tauri::command(async)]

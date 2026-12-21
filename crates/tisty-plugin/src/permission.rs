@@ -103,6 +103,7 @@ pub const TABLE: &[Rule] = &[
     rule("linked.read", Class::Critical, Narrowing::Nothing),
     rule("linked.write", Class::Critical, Narrowing::Nothing),
     rule("linked.resolve", Class::Critical, Narrowing::Nothing),
+    rule("agents.read", Class::Medium, Narrowing::Nothing),
     rule("processes.run", Class::Critical, Narrowing::Nothing),
     rule("platform.wsl", Class::Critical, Narrowing::Nothing),
     rule("editor.inside", Class::Critical, Narrowing::Nothing),

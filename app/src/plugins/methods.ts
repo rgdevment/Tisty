@@ -34,6 +34,12 @@ export const READS = {
   "linked.list": "linked.read",
   "linked.read": "linked.read",
   "linked.status": "linked.status",
+  "agents.state": "agents.read",
+  "agents.rows": "agents.read",
+  "agents.waiting": "agents.read",
+  "agents.readers": "agents.read",
+  "agents.plan": "agents.read",
+  "agents.meters": "agents.read",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
