@@ -41,7 +41,8 @@ impl Args {
 const USE: &str = "tisty-gauge run [--rounds N] [--no-sync] [--budgets FILE] [--runner NAME] [--json FILE] [--summary FILE] [--measure]
 tisty-gauge profile --data DIR --config DIR [--rounds N] [--no-sync] [--with-attachments] [--json FILE]
 tisty-gauge sow --into DIR [--open N]
-tisty-gauge photo --into FILE [--open N]";
+tisty-gauge photo --into FILE [--open N]
+tisty-gauge workspace --into DIR";
 
 fn main() -> ExitCode {
     let args = Args(std::env::args().skip(1).collect());
@@ -50,6 +51,7 @@ fn main() -> ExitCode {
         Some("profile") => profiled(&args),
         Some("sow") => sown(&args),
         Some("photo") => photographed(&args),
+        Some("workspace") => worked(&args),
         _ => Err(USE.to_string()),
     };
     match done {
@@ -156,5 +158,16 @@ fn photographed(args: &Args) -> Result<ExitCode, String> {
         photo.bytes,
         into.display()
     );
+    Ok(ExitCode::SUCCESS)
+}
+
+// Dated by the clock of the computer it runs on: a run to be compared sets that clock first.
+fn worked(args: &Args) -> Result<ExitCode, String> {
+    let into = PathBuf::from(args.value("--into").ok_or(USE)?);
+    let made = tisty_gauge::workspace::made(&into, jiff::ZonedDateTime::now().date())
+        .map_err(|e| e.to_string())?;
+    let said = serde_json::to_string_pretty(&made).map_err(|e| e.to_string())?;
+    std::fs::write(into.join("workspace.json"), &said).map_err(|e| e.to_string())?;
+    println!("{said}");
     Ok(ExitCode::SUCCESS)
 }

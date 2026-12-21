@@ -1723,3 +1723,77 @@ fn plugins_keep_their_permissions_when_another_store_takes_the_place() {
 
     assert_eq!(std::fs::read(records.join("x.json")).unwrap(), bytes);
 }
+
+fn restored_after_choosing(way: crate::config::Sync) -> Config {
+    let (_src, data) = filled("comprar pan");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::new(data.clone(), dir.path().join("config"));
+    let out = tempfile::tempdir().unwrap();
+    let file = out.path().join("tisty.zip");
+    write(&data, &file, tmp().path(), None).unwrap();
+    let mut config = Config::load_or_init(&paths).unwrap();
+    config.sync = Some(way);
+    config.save(&paths).unwrap();
+
+    read(&paths, &file).unwrap();
+
+    Config::load(&paths.config_file()).unwrap().unwrap()
+}
+
+#[test]
+fn a_computer_that_chose_to_stay_alone_stays_alone_after_a_restore() {
+    let now = restored_after_choosing(crate::config::Sync::alone());
+
+    assert_eq!(
+        now.sync,
+        Some(crate::config::Sync::alone()),
+        "nothing was shared, so there is nothing to stop and the choice stands"
+    );
+    assert!(now.welcomed(), "the welcome would be asked again");
+    assert_eq!(
+        now.once_shared(),
+        None,
+        "a computer that shared with nobody has no folder to be asked about again"
+    );
+}
+
+#[test]
+fn a_computer_that_shared_a_folder_stops_sharing_after_a_restore_and_is_still_welcomed() {
+    let now = restored_after_choosing(crate::config::Sync::Folder(std::path::PathBuf::from(
+        "shared",
+    )));
+
+    assert_eq!(now.sync, None, "it would carry the undone history back");
+    assert!(
+        now.welcomed(),
+        "the welcome would be asked again at the next start"
+    );
+}
+
+#[test]
+fn a_guide_still_on_its_way_is_not_sown_over_the_documents_a_restore_brought() {
+    let (_src, data) = filled("comprar pan");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::new(data.clone(), dir.path().join("config"));
+    let out = tempfile::tempdir().unwrap();
+    let file = out.path().join("tisty.zip");
+    write(&data, &file, tmp().path(), None).unwrap();
+    let mut config = Config::load_or_init(&paths).unwrap();
+    config.guide_sowing = Some(vec!["a3f1-0009".into()]);
+    config.save(&paths).unwrap();
+    let apart = data.join(crate::docs::SOWN_APART);
+    crate::docs::write_apart(&apart, "a3f1-0009", "# Guia").unwrap();
+    assert!(apart.exists(), "the guide was written apart");
+
+    read(&paths, &file).unwrap();
+
+    let now = Config::load(&paths.config_file()).unwrap().unwrap();
+    assert_eq!(
+        now.guide_sowing, None,
+        "the next start would finish a guide meant for documents that are gone"
+    );
+    assert!(
+        !data.join(crate::docs::SOWN_APART).exists(),
+        "its pages would be brought in over the restored documents"
+    );
+}

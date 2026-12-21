@@ -460,6 +460,10 @@ jobs:
             exit 1
           fi
 
+      - name: The official plugins go in only with their flag on
+        shell: bash
+        run: node scripts/installer-officials.mjs "$CARGO_TARGET_DIR"/release/bundle/nsis/*-setup.exe
+
       # The bundler is handed a signing command; verify every shipped exe inside the installer carries a timestamped signature.
       - name: What the installer will put on disk is signed
         if: env.HAS_PFX_BASE64 == 'true'

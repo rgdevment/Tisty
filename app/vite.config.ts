@@ -104,7 +104,11 @@ export default defineConfig(async ({ command }) => ({
   test: {
     environment: "jsdom",
     setupFiles: "./src/tests/setup.ts",
-    include: ["src/**/*.test.ts?(x)", "../packages/*/tests/**/*.test.ts?(x)"],
+    include: [
+      "src/**/*.test.ts?(x)",
+      "../packages/*/tests/**/*.test.ts?(x)",
+      "../core-plugins/*/tests/**/*.test.ts?(x)",
+    ],
     exclude: ["../packages/tisty-light-viewer/**", "**/node_modules/**"],
     env: { TZ: "UTC" },
     testTimeout: 30000,

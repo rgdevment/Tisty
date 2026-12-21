@@ -120,7 +120,7 @@ pub fn sowing(
 }
 
 fn apart(session: &Session) -> PathBuf {
-    session.paths.data().join(".sowing")
+    session.paths.data().join(docs::SOWN_APART)
 }
 
 /// What a guide cut short left: the folder it was written in, and any of its names brought in and never told to the

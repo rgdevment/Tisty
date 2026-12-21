@@ -124,7 +124,10 @@ export default function Stage() {
     fresh.current = refreshed;
   });
   useEffect(() => afterMove(() => fresh.current()), []);
-  const brainPlugged = chosen.named === "brainsty" && brainView !== undefined;
+  const brainPlugged =
+    brainView !== undefined &&
+    (chosen.named === "brainsty" ||
+      (chosen.named === "plugin" && chosen.plugin === brainView.plugin.id));
   useEffect(() => {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
   }, [brainPlugged]);
@@ -139,7 +142,7 @@ export default function Stage() {
       heading={chosen.heading}
       from={chosen.from}
     />
-  ) : chosen.named === "brainsty" && brainView ? (
+  ) : brainPlugged && brainView ? (
     <PluginStage
       plugin={brainView.plugin.id}
       view={brainView.item.id}
