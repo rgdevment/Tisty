@@ -1,0 +1,110 @@
+// The lines measure.ps1 left, as one table of medians and p95: node report.mjs <folder> [folder to compare with].
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const lines = (folder, name) => {
+  const file = join(folder, name);
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line));
+};
+
+export const middle = (all) => {
+  const sorted = [...all].sort((a, b) => a - b);
+  const half = sorted.length >> 1;
+  if (!sorted.length) return Number.NaN;
+  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+};
+
+// The nearest rank, as crates/tisty-gauge counts it: with fewer than 20 samples it is the worst of them.
+export const p95 = (all) => {
+  const sorted = [...all].sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.ceil(sorted.length * 0.95) - 1] : Number.NaN;
+};
+
+// Round 0 only warms up. A time of -1 is something that never came, and it is said, never averaged.
+const counted = (rows) => rows.filter((row) => row.round > 0);
+
+export const gathered = (folder) => {
+  const out = [];
+  const add = (group, name, unit, values) => {
+    const good = values.filter((one) => Number.isFinite(one) && one >= 0);
+    out.push({ group, name, unit, runs: good.length, lost: values.length - good.length, median: middle(good), p95: p95(good), least: Math.min(...good), most: Math.max(...good) });
+  };
+  const views = counted(lines(folder, "views.jsonl"));
+  const warm = counted(lines(folder, "warm.jsonl"));
+  if (views.length) {
+    add("start", "cold: window", "ms", views.map((row) => row.window));
+    add("start", "cold: drawn", "ms", views.map((row) => row.start.done));
+  }
+  if (warm.length) {
+    add("start", "warm: window", "ms", warm.map((row) => row.window));
+    add("start", "warm: drawn", "ms", warm.map((row) => row.start.done));
+  }
+  if (views.length) {
+    add("rest", "cpu", "% of a core", views.map((row) => row.restCpu));
+    add("rest", "working set", "MB", views.map((row) => row.rest.workingSet));
+    add("rest", "private", "MB", views.map((row) => row.rest.private));
+    add("rest", "processes", "", views.map((row) => row.rest.processes));
+  }
+  for (const id of [...new Set(views.map((row) => row.view))].sort()) {
+    const mine = views.filter((row) => row.view === id);
+    add(id, "open: first change", "ms", mine.map((row) => row.open.first));
+    add(id, "open: drawn", "ms", mine.map((row) => row.open.done));
+    add(id, "working set", "MB", mine.map((row) => row.opened.workingSet));
+    add(id, "working set over rest", "MB", mine.map((row) => Math.max(0, row.opened.workingSet - row.rest.workingSet)));
+    add(id, "private", "MB", mine.map((row) => row.opened.private));
+    add(id, "cpu while open", "% of a core", mine.map((row) => row.viewCpu));
+    add(id, "processes", "", mine.map((row) => row.opened.processes));
+  }
+  const saves = counted(lines(folder, "saves.jsonl"));
+  for (const size of [...new Set(saves.map((row) => row.size))].sort().reverse())
+    add("save", `${size} document`, "ms", saves.filter((row) => row.size === size).flatMap((row) => row.took));
+  const mcp = counted(lines(folder, "mcp.jsonl"));
+  if (mcp.length) {
+    add("mcp", "server opened", "ms", mcp.map((row) => row.opened));
+    add("mcp", "tools/list", "ms", mcp.map((row) => row.tools));
+    const calls = mcp.flatMap((row) => row.calls);
+    for (const id of [...new Set(calls.map((one) => one.id))]) {
+      const mine = calls.filter((one) => one.id === id);
+      add("mcp", id, "ms", mine.filter((one) => !one.refused).map((one) => one.took));
+      out.at(-1).lost += mine.filter((one) => one.refused).length;
+    }
+  }
+  const pulses = counted(["views", "warm", "saves", "mcp"].flatMap((name) => lines(folder, `${name}.jsonl`))).map((row) => row.pulse);
+  if (pulses.length) add("machine", "pulse", "ms", pulses);
+  if (views.length) add("machine", "time between frames", "ms", views.map((row) => row.open.step));
+  return out;
+};
+
+const said = (value) => (Number.isFinite(value) ? (value >= 100 ? value.toFixed(0) : value.toFixed(1)) : "—");
+
+export const table = (rows, before) => {
+  const was = new Map((before ?? []).map((row) => [`${row.group}/${row.name}`, row]));
+  const head = ["What", "Metric", "Median", "p95", "Range", "Runs", ...(before ? ["Median before", "Change"] : [])];
+  const body = rows.map((row) => {
+    const old = was.get(`${row.group}/${row.name}`);
+    const change = old && old.median ? `${(((row.median - old.median) / old.median) * 100).toFixed(1)} %` : "—";
+    const unit = row.unit ? ` (${row.unit})` : "";
+    const runs = row.lost ? `${row.runs} (${row.lost} lost)` : `${row.runs}`;
+    return [row.group, `${row.name}${unit}`, said(row.median), said(row.p95), `${said(row.least)}–${said(row.most)}`, runs, ...(before ? [old ? said(old.median) : "—", change] : [])];
+  });
+  return [head, head.map(() => ":--"), ...body].map((cells) => `| ${cells.join(" | ")} |`).join("\n");
+};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [now, before] = process.argv.slice(2);
+  if (!now) {
+    console.error("node report.mjs <folder> [folder to compare with]");
+    process.exit(1);
+  }
+  const rows = gathered(now);
+  if (!rows.length) {
+    console.error(`no measures in ${now}`);
+    process.exit(1);
+  }
+  console.log(table(rows, before && gathered(before)));
+}

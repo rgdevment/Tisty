@@ -32,6 +32,8 @@ pub struct Sowing {
     pub closed: usize,
     pub docs: usize,
     pub big_doc_bytes: usize,
+    /// How many earlier documents each page links to, and a task beside them; none in what CI holds to its budgets.
+    pub links: usize,
     pub seed: u64,
 }
 
@@ -42,6 +44,7 @@ impl Sowing {
             closed: open,
             docs: (open * 3 / 10).max(10),
             big_doc_bytes: 200 * 1024,
+            links: 0,
             seed: 0x7157_6A06_E202_6000,
         }
     }
@@ -228,7 +231,8 @@ impl Field<'_> {
             });
         }
         let pool = (sowing.docs * 6 / 10).max(5);
-        let wrote = |field: &mut Self, title: &str, bytes: usize, n: usize| {
+        let mut before: Vec<(String, String)> = Vec::new();
+        let mut wrote = |field: &mut Self, title: &str, bytes: usize, n: usize| {
             let mother = (n > 1 && field.rng.chance(25) && !field.closed.is_empty())
                 .then(|| *field.rng.pick(&field.closed));
             let front = mother.map_or(String::new(), |id| {
@@ -238,6 +242,9 @@ impl Field<'_> {
             let tagged: Vec<String> = (0..field.rng.range(1, 4))
                 .map(|_| format!("#tema-{}", field.rng.range(1, pool)))
                 .collect();
+            if sowing.links > 0 && !before.is_empty() {
+                body.push_str(&field.related(&before, sowing.links));
+            }
             body.push_str(&format!("\nEtiquetas: {}\n", tagged.join(" ")));
             let made = tisty_core::docs::create_by(&root, &by, &device, &body)?;
             let id = field.id();
@@ -251,6 +258,7 @@ impl Field<'_> {
                     ..DocAdd::default()
                 },
             });
+            before.push((title.to_string(), made.id.clone()));
             tisty_core::Result::Ok(made.id)
         };
         let big = wrote(self, "Documento grande", sowing.big_doc_bytes, 0)?;
@@ -261,6 +269,19 @@ impl Field<'_> {
             wrote(self, &title, bytes, n)?;
         }
         Ok((big, small))
+    }
+
+    fn related(&mut self, before: &[(String, String)], links: usize) -> String {
+        let mut said = String::from("\n## Relacionados\n\n");
+        for _ in 0..self.rng.range(1, links) {
+            let (title, file) = self.rng.pick(before);
+            said.push_str(&format!("- [{title}](tisty:doc/{file})\n"));
+        }
+        if !self.person_open.is_empty() {
+            let task = self.rng.pick(&self.person_open);
+            said.push_str(&format!("- [Tarea](tisty:task/{task})\n"));
+        }
+        said
     }
 
     fn date(&mut self) -> Option<DateSpec> {

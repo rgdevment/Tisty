@@ -11,6 +11,7 @@ fn sown_in(room: &tempfile::TempDir) -> Sown {
         closed: 10,
         docs: 12,
         big_doc_bytes: 8 * 1024,
+        links: 0,
         seed: 1,
     };
     sow(room.path(), &small, today()).unwrap()
