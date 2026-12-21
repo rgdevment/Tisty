@@ -360,10 +360,10 @@ describe("the health of a plugin that hears", () => {
 
   it("delivers to each frame of a plugin, and one leaving does not deafen the other", async () => {
     const hall = openHall(5_000, undefined, wardOf());
-    const hidden = plugin(["links"], true, 5_000, "cerebro");
-    const view = plugin(["links"], true, 5_000, "cerebro");
-    const leave = hall.join("cerebro#1", hidden.listener);
-    hall.join("cerebro#2", view.listener);
+    const hidden = plugin(["links"], true, 5_000, "brain");
+    const view = plugin(["links"], true, 5_000, "brain");
+    const leave = hall.join("brain#1", hidden.listener);
+    hall.join("brain#2", view.listener);
     hall.tell("links");
     await nap(30);
     expect(hidden.seen).toHaveLength(1);

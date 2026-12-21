@@ -25,24 +25,24 @@ fn a_call_that_works_starts_the_count_again() {
 fn an_official_that_keeps_failing_brings_back_the_copy_in_the_installer() {
     let mut health = Health::default();
     for _ in 1..FAILURES_BEFORE_STOP {
-        health.failed("agentes");
+        health.failed("agents");
     }
 
-    assert_eq!(health.failed("agentes"), Failed::BundledBack);
+    assert_eq!(health.failed("agents"), Failed::BundledBack);
 }
 
 #[test]
 fn an_official_whose_installer_copy_keeps_failing_is_stopped() {
     let mut health = Health::default();
     for _ in 1..FAILURES_BEFORE_STOP {
-        health.failed("agentes");
+        health.failed("agents");
     }
-    assert_eq!(health.failed("agentes"), Failed::BundledBack);
+    assert_eq!(health.failed("agents"), Failed::BundledBack);
     for _ in 1..FAILURES_BEFORE_STOP {
-        assert_eq!(health.failed("agentes"), Failed::Again);
+        assert_eq!(health.failed("agents"), Failed::Again);
     }
 
-    assert_eq!(health.failed("agentes"), Failed::Stopped);
+    assert_eq!(health.failed("agents"), Failed::Stopped);
 }
 
 #[test]
@@ -72,15 +72,15 @@ fn a_call_answered_in_time_starts_that_plugin_s_count_again() {
 fn a_plugin_turned_on_again_starts_with_no_failures_and_its_installer_copy_once_more() {
     let mut ward = Ward::default();
     for _ in 1..FAILURES_BEFORE_STOP {
-        ward.failed("cerebro");
+        ward.failed("brain");
     }
-    assert_eq!(ward.failed("cerebro"), Failed::BundledBack);
-    ward.forget("cerebro");
+    assert_eq!(ward.failed("brain"), Failed::BundledBack);
+    ward.forget("brain");
     for _ in 1..FAILURES_BEFORE_STOP {
-        ward.failed("cerebro");
+        ward.failed("brain");
     }
 
-    assert_eq!(ward.failed("cerebro"), Failed::BundledBack);
+    assert_eq!(ward.failed("brain"), Failed::BundledBack);
 }
 
 #[test]

@@ -763,14 +763,14 @@ fn a_community_record_is_off_while_community_is_off() {
 
 #[test]
 fn an_official_record_stays_ready_with_community_off() {
-    let kept = record("agentes", "1.0.0", Provenance::Reviewed);
+    let kept = record("agents", "1.0.0", Provenance::Reviewed);
 
     assert_eq!(standing(&kept, false, false), ("ready", None, None));
 }
 
 #[test]
 fn a_reserved_id_that_is_not_reviewed_is_not_official() {
-    let kept = record("agentes", "1.0.0", Provenance::Loose);
+    let kept = record("agents", "1.0.0", Provenance::Loose);
 
     assert_eq!(
         standing(&kept, false, false),
@@ -808,8 +808,8 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
         ("unknownPermission", Some("x.y".to_owned()))
     );
     assert_eq!(
-        code(&Refused::ReservedId("agentes".to_owned())),
-        ("reserved", Some("agentes".to_owned()))
+        code(&Refused::ReservedId("agents".to_owned())),
+        ("reserved", Some("agents".to_owned()))
     );
     assert_eq!(
         code(&Refused::ReviewedFence("mermaid")),
@@ -966,16 +966,16 @@ fn a_removed_plugin_takes_its_store_with_it_and_leaves_the_others_alone() {
 fn a_removed_official_loses_its_store_and_is_kept_away() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
-    let gone = laid(&paths, "cerebro");
+    let gone = laid(&paths, "brain");
 
     removed(&paths, &gone).unwrap();
 
-    assert!(!crate::plugin_own::file(&paths.private(), "cerebro").exists());
+    assert!(!crate::plugin_own::file(&paths.private(), "brain").exists());
     assert!(
         paths
             .plugins()
             .join(tisty_plugin::record::REMOVED)
-            .join("cerebro")
+            .join("brain")
             .exists()
     );
 }
@@ -1046,8 +1046,8 @@ fn a_plugin_whose_store_cannot_be_emptied_stays_installed() {
 fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
-    let kept = laid(&paths, "cerebro");
-    let store = crate::plugin_own::file(&paths.private(), "cerebro");
+    let kept = laid(&paths, "brain");
+    let store = crate::plugin_own::file(&paths.private(), "brain");
     std::fs::remove_file(&store).unwrap();
     std::fs::create_dir_all(store.join("held")).unwrap();
 
@@ -1057,7 +1057,7 @@ fn an_official_whose_store_cannot_be_emptied_is_not_marked_as_removed() {
         !paths
             .plugins()
             .join(tisty_plugin::record::REMOVED)
-            .join("cerebro")
+            .join("brain")
             .exists()
     );
 }
@@ -1180,7 +1180,7 @@ fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
 #[test]
 fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     let theirs = record(ID, "1.0.0", Provenance::Loose);
-    let ours = record("cerebro", "1.0.0", Provenance::Reviewed);
+    let ours = record("brain", "1.0.0", Provenance::Reviewed);
 
     assert_eq!(
         standing(&theirs, true, true),
@@ -1206,7 +1206,7 @@ fn opened_both() -> (
     let live = crate::plugin_frame::Live::default();
     for (id, provenance) in [
         ("acme-tidy", Provenance::Loose),
-        ("agentes", Provenance::Reviewed),
+        ("agents", Provenance::Reviewed),
     ] {
         assert!(approved.open(record(id, "1.0.0", provenance)));
         assert!(live.open(id, room.path().join(id)));
@@ -1221,8 +1221,8 @@ fn turning_community_off_closes_its_bridge_and_frame_at_once_and_keeps_the_offic
     assert_eq!(closed, vec!["acme-tidy".to_owned()]);
     assert!(approved.record("acme-tidy").is_none());
     assert!(live.folder("acme-tidy").is_none());
-    assert!(approved.record("agentes").is_some());
-    assert!(live.folder("agentes").is_some());
+    assert!(approved.record("agents").is_some());
+    assert!(live.folder("agents").is_some());
     assert_eq!(held(&session).config.plugins_community, Some(false));
 }
 
