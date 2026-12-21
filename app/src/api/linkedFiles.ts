@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AgentDoc,
+  AgentRow,
+  AgentsState,
   Copy,
   Drafted,
   DraftWhom,
@@ -8,7 +10,9 @@ import type {
   HookTools,
   Line,
   Meter,
+  PlanRow,
   Shadow,
+  Short,
   SkillMeter,
   SkillReader,
   Whom,
@@ -19,6 +23,8 @@ import type { Shelf } from "./documents";
 export type {
   AgentDoc,
   AgentKind,
+  AgentRow,
+  AgentsState,
   Agreeing,
   Backup,
   Copy,
@@ -34,8 +40,10 @@ export type {
   NamedDoc,
   OwnFront,
   Place,
+  PlanRow,
   Proposal,
   Said,
+  Short,
   SkillReader,
   Theirs,
   Whom,
@@ -183,25 +191,6 @@ export interface Brought {
   syncs: boolean;
 }
 
-export interface AgentRow {
-  file: string;
-  /// Outside every computer's own folder, so it is for all of them.
-  everyone: boolean;
-  kind: "rule" | "skill" | "memory" | "hook";
-  level: string;
-  name: string;
-  label: string;
-  skill: string | null;
-}
-
-export interface AgentsState {
-  folder: string | null;
-  held: number;
-  consented: boolean;
-  allOn: boolean;
-  assistants: { id: string; name: string; on: boolean }[];
-}
-
 export const agentsState = (): Promise<AgentsState> => invoke("agents_state");
 
 export const agentsLook = (): Promise<AgentsLook> => invoke("agents_look");
@@ -284,18 +273,6 @@ export const agentsWslSet = (
 
 export const agentsWslRound = (name: string, wake: boolean): Promise<InDistro> =>
   invoke("agents_wsl_round", { name, wake });
-export interface PlanRow {
-  folder: string;
-  readers: string[];
-  change: "+" | "=" | "-";
-}
-
-export interface Short {
-  name: string;
-  file: string;
-  readers: string[];
-}
-
 export const skillPlan = (name: string, from: string | null, to: Whom): Promise<PlanRow[]> =>
   invoke("agents_skill_plan", { name, from, to });
 

@@ -77,6 +77,16 @@ fn writing_a_block_back_is_medium_takes_no_narrowing_and_is_served_elsewhere() {
 }
 
 #[test]
+fn agents_status_is_medium_takes_no_narrowing_and_changes_nothing_in_tisty() {
+    let rule = rule_of("agents.read").expect("agents.read is in the table");
+
+    assert_eq!(rule.class, Class::Medium);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(!rule.optional_only);
+    assert!(!rule.changes_tisty);
+}
+
+#[test]
 fn taking_what_is_captured_is_risky_takes_no_narrowing_and_is_served_elsewhere() {
     let rule = rule_of("ui.capture").expect("ui.capture is in the table");
 
