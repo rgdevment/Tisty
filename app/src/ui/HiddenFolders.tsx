@@ -12,7 +12,7 @@ import {
   useHidden,
 } from "../hiding";
 import { fill, t } from "../locales";
-import { useHosted, viewsOf } from "../plugins/host";
+import { listedViewsOf, useHosted } from "../plugins/host";
 import { settingAt } from "../settingsRows";
 import { usePinned } from "../usePinned";
 import { Band, Line, mild } from "./Rows";
@@ -32,7 +32,7 @@ export const hiddenRows = (
 ): Row[] => {
   // A view of a plugin that is not open now stays hidden, with no row, as a folder gone does.
   const views = new Map(
-    viewsOf(plugins).map(({ plugin, item }) => [
+    listedViewsOf(plugins).map(({ plugin, item }) => [
       pluginViewKey(plugin.id, item.id),
       `${item.title} · ${plugin.name}`,
     ]),
