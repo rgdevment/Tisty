@@ -313,7 +313,7 @@ fn agentes_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
             .unwrap();
         assert_eq!(one.reach, manifest::Reach::Root(manifest::Root::Agents));
     }
-    assert!(!wanted.platforms.contains(&manifest::Platform::Linux));
+    assert!(!wanted.platforms.contains(&Platform::Linux));
 }
 
 #[test]
