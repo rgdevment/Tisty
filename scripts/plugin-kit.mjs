@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { indexOf, pageOf, typesOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
@@ -23,36 +24,62 @@ ${code.join("\n\n")}
 `;
 }
 
-function made() {
-  const src = join(API, "src");
-  const files = Object.fromEntries(readdirSync(src).map((name) => [name, readFileSync(join(src, name), "utf8")]));
-  const { license } = JSON.parse(readFileSync(join(API, "package.json"), "utf8"));
-  const told = spawnSync("cargo", ["run", "-q", "-p", "tisty-check-plugin", "--", "--rules"], {
+function told(what) {
+  const ran = spawnSync("cargo", ["run", "-q", "-p", "tisty-check-plugin", "--", what], {
     cwd: ROOT,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   });
-  if (told.status !== 0) throw new Error("tisty-check-plugin did not tell its rules");
+  if (ran.status !== 0) throw new Error(`tisty-check-plugin did not answer ${what}`);
+  return `${ran.stdout.replaceAll("\r\n", "\n").trim()}\n`;
+}
+
+function made() {
+  const src = join(API, "src");
+  const files = Object.fromEntries(readdirSync(src).map((name) => [name, readFileSync(join(src, name), "utf8")]));
+  const { license } = JSON.parse(readFileSync(join(API, "package.json"), "utf8"));
+  const said = told("--contract");
+  const contract = JSON.parse(said);
+  const contractTypes = typesOf(contract);
+  files["contract.ts"] = contractTypes;
   return {
-    "api.d.ts": typesIn(files, license),
-    "rules.json": `${told.stdout.trim()}\n`,
-    "seal.js": readFileSync(join(ROOT, "app/src-tauri/src/plugin_seal.js"), "utf8").replaceAll("\r\n", "\n"),
+    [join(API, "contract", "openrpc.json")]: said,
+    [join(src, "contract.ts")]: contractTypes,
+    [join(KIT, "api.d.ts")]: typesIn(files, license),
+    [join(KIT, "rules.json")]: told("--rules"),
+    [join(KIT, "seal.js")]: readFileSync(join(ROOT, "app/src-tauri/src/plugin_seal.js"), "utf8").replaceAll("\r\n", "\n"),
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+function writePages(folder) {
+  const contract = JSON.parse(told("--contract"));
+  const words = Object.fromEntries(
+    ["en", "es", "fr"].map((tongue) => [tongue, JSON.parse(readFileSync(join(ROOT, "locales", tongue, "app/plugins.json"), "utf8"))]),
+  );
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "index.md"), indexOf(contract));
+  for (const one of contract.methods) writeFileSync(join(folder, `${one.name}.md`), pageOf(one, contract, words));
+  console.log(`ok ${contract.methods.length} pages of the plugin API written in ${folder}`);
+}
+
+const pagesAt = process.argv.indexOf("--pages");
+if (process.argv[1] === fileURLToPath(import.meta.url) && pagesAt > 0) {
+  if (!process.argv[pagesAt + 1]) throw new Error("name the folder for the pages: node scripts/plugin-kit.mjs --pages <folder>");
+  writePages(resolve(process.argv[pagesAt + 1]));
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = made();
-  const behind = Object.entries(wanted).filter(([name, text]) => {
-    const at = join(KIT, name);
-    return !existsSync(at) || readFileSync(at, "utf8").replaceAll("\r\n", "\n") !== text;
-  });
+  const behind = Object.entries(wanted).filter(([at, text]) => !existsSync(at) || readFileSync(at, "utf8").replaceAll("\r\n", "\n") !== text);
+  const named = (at) => relative(ROOT, at).replaceAll("\\", "/");
   if (!process.argv.includes("--check")) {
-    for (const [name, text] of behind) writeFileSync(join(KIT, name), text);
-    console.log(`ok templates/plugin/tisty is up to date${behind.map(([name]) => `, ${name} written anew`).join("")}`);
+    for (const [at, text] of behind) {
+      mkdirSync(dirname(at), { recursive: true });
+      writeFileSync(at, text);
+    }
+    console.log(`ok the contract and the plugin template are up to date${behind.map(([at]) => `, ${named(at)} written anew`).join("")}`);
   } else if (behind.length > 0) {
-    for (const [name] of behind) console.error(`x  templates/plugin/tisty/${name} is behind Tisty: run node scripts/plugin-kit.mjs`);
+    for (const [at] of behind) console.error(`x  ${named(at)} is behind Tisty: run node scripts/plugin-kit.mjs`);
     process.exitCode = 1;
   } else {
-    console.log("ok what the plugin template carries of Tisty is what Tisty is now");
+    console.log("ok the contract and what the plugin template carries of Tisty are what Tisty is now");
   }
 }
