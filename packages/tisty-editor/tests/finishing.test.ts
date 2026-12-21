@@ -174,7 +174,10 @@ describe("a document finished to travel", () => {
 
   it("does not count a fence left as code among the diagrams not drawn", async () => {
     const left = '<figure class="code"><pre><code class="language-mermaid">a</code></pre></figure>';
-    const { notDrawn } = await finished(left + mermaid("graph"), drawnBy(() => null));
+    const { notDrawn } = await finished(
+      left + mermaid("graph"),
+      drawnBy(() => null),
+    );
     expect(notDrawn).toBe(1);
   });
 
