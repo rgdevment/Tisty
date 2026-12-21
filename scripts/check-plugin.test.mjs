@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { atOdds, ended, judgedBy, misplaced, named, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
+import { atOdds, ended, judgedBy, misplaced, mistyped, named, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/tisty/coverage.mjs";
 import { opened } from "../templates/plugin/tisty/pages.mjs";
 import { read } from "../templates/plugin/tisty/reading.mjs";
 import { RULES } from "../templates/plugin/tisty/rules.mjs";
-import { ANSWERS as ANSWERED, BY_NAME, simulated } from "../templates/plugin/tisty/simulated.mjs";
+import { ANSWERS as ANSWERED, BY_NAME, helloIn, simulated } from "../templates/plugin/tisty/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/tisty/testing.mjs";
 import { typesIn } from "./plugin-kit.mjs";
 
@@ -440,6 +440,31 @@ test("the simulated Tisty answers every call a plugin may make", () => {
   const left = Object.keys(RULES.methods).filter((one) => !Object.hasOwn(ANSWERED, one) && !BY_NAME.includes(one));
   assert.deepEqual(left, [], "give each an answer in ANSWERS of tisty/simulated.mjs, or name it in BY_NAME when it reads one thing by its id");
   assert.deepEqual([...Object.keys(ANSWERED), ...BY_NAME].filter((one) => !Object.hasOwn(RULES.methods, one)), []);
+});
+
+const API = readFileSync(join(ROOT, "templates/plugin/tisty/api.d.ts"), "utf8");
+const groups = [...new Set([...API.matchAll(/^export interface (\w+Methods) /gm)].map(([, name]) => name))];
+const WITH_NO_TYPE = ["ui.copy", "ui.leave", "ui.open"];
+const againstApi = (answers, hello = helloIn("en"), refusals = ["denied", "failed", "invalid", "missing", "unknown"]) =>
+  mistyped(
+    ROOT,
+    "simulated",
+    (types) => `import type { Hello, Refusal, ${groups.join(", ")} } from ${types};
+type All = ${groups.join(" & ")} & Record<${WITH_NO_TYPE.map((one) => JSON.stringify(one)).join(" | ")}, { value: null }>;
+export const answers: { readonly [M in keyof All]?: All[M]["value"] } = ${JSON.stringify(answers)};
+export const hello: Hello = ${JSON.stringify(hello)};
+export const refusals: readonly Refusal[] = ${JSON.stringify(refusals)};
+`,
+  );
+const given = Object.fromEntries(Object.entries(ANSWERED).map(([name, one]) => [name, typeof one === "function" ? one(null, { language: "x" }) : one]));
+
+test("what the simulated Tisty answers and says is what the types of the API say", () => {
+  assert.ok(groups.length > 5, groups.join());
+  assert.deepEqual(againstApi(given), []);
+  assert.match(againstApi({ ...given, "tasks.list": [] }).join("\n"), /next/);
+  assert.match(againstApi({ ...given, "sync.round": { carried: "off", more: 1 } }).join("\n"), /more/);
+  assert.match(againstApi(given, { ...helloIn("en"), look: { ...helloIn("en").look, lift: 0 } }).join("\n"), /number/);
+  assert.match(againstApi(given, helloIn("en"), ["forbidden"]).join("\n"), /forbidden/);
 });
 
 const ASKS = `window.addEventListener("message", (event) => {

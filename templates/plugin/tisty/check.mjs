@@ -107,26 +107,26 @@ export const judgedBy = (command, args = [], cwd = undefined) => (built) =>
     });
   });
 
-export function untyped(folder, manifest) {
+export const untyped = (folder, manifest) =>
+  mistyped(folder, "manifest", (types) => `import type { PluginManifest } from ${types};\nexport const manifest: PluginManifest = ${JSON.stringify(manifest, null, 2)};\n`).map((one) => `manifest.json: ${one}`);
+
+export function mistyped(folder, name, code) {
   let compiler;
   try {
     compiler = join(dirname(createRequire(join(resolve(folder), "package.json")).resolve("typescript/package.json")), "bin", "tsc");
   } catch {
-    return ["typescript is not among its devDependencies, and manifest.json is read with it"];
+    return ["typescript is not among its devDependencies, and this is read with it"];
   }
   const at = join(folder, "node_modules", ".tisty");
   mkdirSync(at, { recursive: true });
   const types = relative(at, join(HERE, "api")).replaceAll("\\", "/");
-  writeFileSync(
-    join(at, "manifest.ts"),
-    `import type { PluginManifest } from ${JSON.stringify(types)};\nexport const manifest: PluginManifest = ${JSON.stringify(manifest, null, 2)};\n`,
-  );
+  writeFileSync(join(at, `${name}.ts`), code(JSON.stringify(types)));
   const compilerOptions = { target: "ES2022", module: "ESNext", moduleResolution: "bundler", strict: true, noEmit: true, types: [] };
-  writeFileSync(join(at, "tsconfig.json"), JSON.stringify({ compilerOptions, files: ["manifest.ts"] }));
+  writeFileSync(join(at, "tsconfig.json"), JSON.stringify({ compilerOptions, files: [`${name}.ts`] }));
   const said = spawnSync(process.execPath, [compiler, "-p", at, "--pretty", "false"], { encoding: "utf8" });
   if (said.status === 0) return [];
   const lines = `${said.stdout}${said.stderr}`.trim().split(/\r?\n/);
-  return lines.filter((one) => one && !/^\s/.test(one)).map((one) => `manifest.json: ${one.replace(/^.*?error TS\d+: /, "")}`);
+  return lines.filter((one) => one && !/^\s/.test(one)).map((one) => one.replace(/^.*?error TS\d+: /, ""));
 }
 
 const UNREAD =
