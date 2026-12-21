@@ -36,7 +36,7 @@ no_prose_blocks() {
         { run = 0 }')
   if [ -n "$found" ]; then
     printf '%s\n' "$found"
-    amiss "four lines of comment is prose; that goes in planning/, not in the source"
+    amiss "four lines of comment is prose; keep the one line that says why"
   else
     went_well "no prose blocks in the code"
   fi
@@ -208,6 +208,10 @@ spanish_a_person_reads_is_neutral() {
       -o -name target -o -name node_modules -o -name mutants.out -o -name tests -o -name fixtures \) -prune \
       -o -name '*.md' -print0
   )
+  # Only the Spanish ones: French says «vos» too.
+  for one in locales/es locales/es-*; do
+    [ -d "$one" ] && docs+=("$one")
+  done
   grep -rnIiEf "$words" app/src app/src-tauri/src crates packages "${docs[@]}" \
     --include='*.ts' --include='*.tsx' --include='*.json' --include='*.rs' --include='*.toml' --include='*.md' \
     --exclude="$emoji_search_synonyms" --exclude='*_test.rs' --exclude-dir=tests --exclude-dir=fixtures \
@@ -870,6 +874,18 @@ the_mentions_check_holds() {
   fi
 }
 
+the_issue_check_holds() {
+  if ! command -v node > /dev/null; then
+    went_well "node is not here, so the issue check was not looked at"
+    return
+  fi
+  if node --test scripts/issue-first.test.mjs > /dev/null; then
+    went_well "the issue check does what its tests say"
+  else
+    amiss "scripts/issue-first.mjs does not do what scripts/issue-first.test.mjs says"
+  fi
+}
+
 the_cache_sweep_holds() {
   local py
   py=$(command -v python3 || command -v python || true)
@@ -923,6 +939,7 @@ case ${1:-} in
       case $path in
         scripts/commits.sh | scripts/commits.test.mjs | hooks/*) touched+="commits other " ;;
         scripts/mentions.mjs | scripts/mentions.test.mjs) touched+="mentions other " ;;
+        scripts/issue-first.mjs | scripts/issue-first.test.mjs) touched+="issue other " ;;
         scripts/generations.py | scripts/generations_test.py) touched+="caches other " ;;
         scripts/ci_scope.py | scripts/ci_scope_test.py) touched+="scope other " ;;
         .github/actions/tested/* | .github/workflows/ci.yml) touched+="tested other " ;;
@@ -970,6 +987,7 @@ when other the_posts_can_go_out
 when front the_winget_listing_holds
 only_when commits the_commit_check_holds
 only_when mentions the_mentions_check_holds
+only_when issue the_issue_check_holds
 only_when caches the_cache_sweep_holds
 only_when scope the_ci_scope_holds
 only_when tested the_tested_gate_holds
