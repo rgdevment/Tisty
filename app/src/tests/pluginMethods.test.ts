@@ -218,7 +218,7 @@ describe("reads", () => {
 
   it("asks for docs.write on every write of a document", () => {
     const methods = reads("notebook");
-    for (const name of ["docs.write", "docs.append", "docs.create"]) {
+    for (const name of ["docs.write", "docs.append", "docs.create", "docs.unflag"]) {
       expect(methods[name].permission).toBe("docs.write");
     }
   });

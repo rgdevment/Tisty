@@ -3,12 +3,13 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
+use crate::answers::papers::IdeaMarked;
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::Paths;
 use tisty_core::api::documents::docs::print_of_text;
 use tisty_core::api::documents::policy::{self, Plugins};
-use tisty_core::api::links::brainsty;
+use tisty_core::api::links::{brainstorm, brainsty};
 use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
@@ -383,6 +384,8 @@ pub struct DocRead {
     body: Body,
     #[serde(skip_serializing_if = "Option::is_none")]
     print: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    ideas_flagged: Vec<IdeaMarked>,
 }
 
 fn task_card(task: &Task) -> TaskCard {
@@ -623,6 +626,7 @@ pub enum Planned {
     Doc(DocCard, String),
     Search(Box<search::Asked>),
     Blocks(Box<blocks::Asked>),
+    Doc(DocCard, String, Vec<IdeaMarked>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -760,6 +764,7 @@ fn planned(
             Ok(Planned::Doc(
                 doc_card(state, record, kept),
                 kept.file.clone(),
+                kept.ideas_flagged.iter().map(IdeaMarked::of).collect(),
             ))
         }
         Method::TasksSearch | Method::DocsSearch => {
@@ -829,7 +834,9 @@ fn planned(
             Err(Refused::Unknown)
         }
         // Written by `plugin_docs`, whose every write the window is told of.
-        Method::DocsWrite | Method::DocsAppend | Method::DocsCreate => Err(Refused::Unknown),
+        Method::DocsWrite | Method::DocsAppend | Method::DocsCreate | Method::DocsUnflag => {
+            Err(Refused::Unknown)
+        }
     }
 }
 
@@ -882,14 +889,29 @@ fn finished(
             read.page = page.and_then(|file| read_body(docs, &file));
             json(&read)
         }
-        Planned::Doc(card, file) => {
+        Planned::Doc(card, file, marks) => {
             let whole =
                 tisty_session::reading::doc(docs, &file, || false).map_err(|_| Refused::Denied)?;
             let print = print_of_text(&whole);
             let body = cut(whole);
             // A part of it stands for no whole: written back, it would take the rest away.
             let print = (!body.cut).then_some(print);
-            json(&DocRead { card, body, print })
+            // A mark on an idea that is gone or was written anew marks nothing.
+            let on = match marks.is_empty() {
+                true => Vec::new(),
+                false => brainstorm::ideas_on(&body.text),
+            };
+            let still = |one: &IdeaMarked| {
+                on.iter()
+                    .any(|idea| idea.heading == one.heading && idea.text == one.text)
+            };
+            let ideas_flagged = marks.into_iter().filter(still).collect();
+            json(&DocRead {
+                card,
+                body,
+                print,
+                ideas_flagged,
+            })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
         Planned::Blocks(asked) => {

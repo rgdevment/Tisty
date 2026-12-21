@@ -6,7 +6,7 @@ use super::*;
 use tisty_core::api::documents::history;
 use tisty_core::api::documents::policy::{Declared, POLICY_FROM, Word};
 use tisty_core::api::mcp::agent::through_plugin;
-use tisty_core::event::{DocAdd, Event, FolderAdd, Signature};
+use tisty_core::event::{DocAdd, Event, Flag, FolderAdd, Idea, Signature};
 use tisty_core::{Op, Paths};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
@@ -727,27 +727,109 @@ fn the_version_before_a_plugins_write_is_kept_and_can_be_brought_back() {
 }
 
 #[test]
-fn what_the_person_had_can_be_brought_back_after_a_plugin_adds_to_the_diary_or_to_ideas() {
+fn an_entry_of_the_diary_or_of_ideas_is_signed_as_the_persons_own() {
     let room = room();
-    let diary = || room.diary(&official("diario", Reach::Diary), "A thing");
-    let ideas = || room.jot(&official("ideas", Reach::Everything), "Ideas", "An idea");
-    let adds: [&dyn Fn() -> Result<Written, Refused>; 2] = [&diary, &ideas];
-    for add in adds {
-        let said = add().unwrap().said;
-        let doc = Doc {
-            id: said["id"].as_str().unwrap().parse().unwrap(),
-            file: room.file_of(&said["id"]),
-        };
-        room.person_writes(&doc, &format!("{}\n\nmine", room.body(&doc).trim_end()));
-        let mine = room.body(&doc);
+    room.sign_as("Mario");
+    let before = room.log().len();
 
-        add().unwrap();
+    let page = room.diary(&official("diario", Reach::Diary), "A thing");
+    let sheet = room.jot(&scribe(), "Ideas", "An idea");
 
-        assert_ne!(room.body(&doc), mine);
-        let print = tisty_core::api::documents::docs::print_of_text(&mine);
-        let kept = history::read(room.paths().data(), &doc.file, &print);
-        assert_eq!(kept, Some(mine));
+    let log = room.log();
+    assert!(log[before..].iter().all(|event| event.via.is_none()));
+    assert_eq!(noted_via(&room), None);
+    let now = crate::held(&room.session);
+    for said in [page.unwrap().said, sheet.unwrap().said] {
+        let id: Ulid = said["id"].as_str().unwrap().parse().unwrap();
+        assert_eq!(now.state.docs[&id].edited_by.as_deref(), Some("Mario"));
     }
+}
+
+#[test]
+fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
+    let room = room();
+    let who = official("diario", Reach::Diary);
+    let stick = |text: &str| {
+        let args = json!({"kind": "diary", "as": "note", "text": text});
+        room.run(&who, Method::DocsAppend, args)
+    };
+
+    let page = stick("Call the plumber").unwrap().said;
+
+    let body = room.text_of(&page);
+    assert_eq!(brainstorm::ideas(&body), 1);
+    assert!(body.contains("Call the plumber"));
+    let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
+    assert_eq!(stick(&long).unwrap_err(), Refused::Invalid);
+    let on_ideas = json!({"kind": "ideas", "as": "note", "title": "Ideas", "text": "x"});
+    let refused = room.run(
+        &official("ideas", Reach::Everything),
+        Method::DocsAppend,
+        on_ideas,
+    );
+    assert_eq!(refused.unwrap_err(), Refused::Invalid);
+}
+
+#[test]
+fn an_idea_past_the_most_is_not_written_but_one_already_there_may_stay() {
+    let room = room();
+    let who = official("ideas", Reach::Everything);
+    let said = room.jot(&who, "Ideas", "An idea").unwrap().said;
+    let doc = Doc {
+        id: said["id"].as_str().unwrap().parse().unwrap(),
+        file: room.file_of(&said["id"]),
+    };
+    let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
+    let past = room.body(&doc).replace("An idea", &long);
+
+    assert_eq!(
+        room.rewrite(&who, &doc, &past).unwrap_err(),
+        Refused::Invalid
+    );
+
+    room.person_writes(&doc, &past);
+    let twice = room.body(&doc).replace("# Ideas", "# My ideas");
+    assert!(room.rewrite(&who, &doc, &twice).is_ok());
+    assert_eq!(
+        room.jot(&who, "Ideas", &long).unwrap_err(),
+        Refused::Invalid
+    );
+}
+
+#[test]
+fn a_mark_on_an_idea_is_read_with_the_document_and_lifted_by_its_words() {
+    let room = room();
+    let who = official("ideas", Reach::Everything);
+    let said = room.jot(&who, "Ideas", "An idea").unwrap().said;
+    let doc = Doc {
+        id: said["id"].as_str().unwrap().parse().unwrap(),
+        file: room.file_of(&said["id"]),
+    };
+    let idea = brainstorm::ideas_on(&room.body(&doc)).remove(0);
+    let gone = Idea {
+        heading: idea.heading.clone(),
+        text: "Not there any more".into(),
+    };
+    for one in [&idea, &gone] {
+        crate::held(&room.session)
+            .commit(Op::IdeaFlag {
+                id: doc.id,
+                idea: one.clone(),
+                d: Flag::new("Is this still so?"),
+            })
+            .unwrap();
+    }
+
+    let marks = room.read(&who, &doc)["ideasFlagged"].clone();
+    assert_eq!(marks.as_array().unwrap().len(), 1);
+    assert_eq!(marks[0]["text"], "An idea");
+    assert_eq!(marks[0]["mark"]["said"], "Is this still so?");
+
+    let lift = json!({"id": doc.id.to_string(), "heading": idea.heading, "text": idea.text});
+    let denied = room.run(&diary_only(), Method::DocsUnflag, lift.clone());
+    assert_eq!(denied.unwrap_err(), Refused::Denied);
+    room.run(&who, Method::DocsUnflag, lift).unwrap();
+    assert_eq!(room.read(&who, &doc)["ideasFlagged"], Value::Null);
 }
 
 #[test]

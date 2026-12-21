@@ -1,4 +1,5 @@
 import type { SettingValue } from "./contributes";
+import type { IdeaMarked } from "./documents";
 // Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
 // too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
 // no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
@@ -60,6 +61,8 @@ export interface DocCard {
 export interface DocRead extends DocCard {
   readonly body: Body;
   readonly print?: string;
+  // The ideas on it an assistant left a mark on, waiting for the person; absent when there are none.
+  readonly ideasFlagged?: readonly IdeaMarked[];
 }
 
 export interface DocWritten {
@@ -69,23 +72,25 @@ export interface DocWritten {
 
 // Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
 // "docs.write" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
-// "docs.append" adds it at the end of one, or of a kind: today's page of the diary, or the person's sheet of ideas as one
-// more idea of up to 140 characters, made if there is none; that kind must be within reach, and `title` names a sheet not
-// made yet.
-// "docs.create" makes one, in a folder or loose. A text is up to 500 KB. Refused as "unfit": a document that also lives
-// outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person accepts; one
-// an assistant compacted, until the person keeps that or undoes it; and a
-// text that turns a document into a diary, a sheet of ideas, an assistant's or another plugin's type, or back.
+// "docs.append" with an `id` adds it at the end of that document. With a `kind`, within reach, it adds an entry of it: words
+// or a note on today's page of the diary, or one more idea on the person's sheet, named `title` if it is not made yet. An
+// entry is the person's own word and signed as theirs; whatever else a plugin writes is signed by it.
+// "docs.create" makes a document, in a folder or loose. "docs.unflag" lifts the mark an assistant left on an idea.
+// A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
+// that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
+// accepts; one an assistant compacted, until the person keeps that or undoes it; and a text that turns a document into a
+// diary, a sheet of ideas, an assistant's or another plugin's type, or back.
 export interface DocWriteMethods {
   "docs.write": { args: { id: string; print: string; text: string }; value: DocWritten };
   "docs.append": {
     args:
       | { id: string; text: string }
-      | { kind: "diary"; text: string }
+      | { kind: "diary"; text: string; as?: "note" }
       | { kind: "ideas"; title: string; text: string };
     value: DocWritten;
   };
   "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
+  "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
 }
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.

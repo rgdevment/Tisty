@@ -60,6 +60,7 @@ pub fn call(
         Method::DocsAppend if !args["kind"].is_null() => said.added(),
         Method::DocsAppend => said.appended(),
         Method::DocsCreate => said.created(),
+        Method::DocsUnflag => said.unflagged(),
         _ => Err(Refused::Unknown),
     }?;
     // It is written already: a look back that failed is the window's next one to make, never a refusal.
@@ -157,6 +158,9 @@ impl Asked<'_> {
         {
             return Err(Refused::Unfit);
         }
+        if class == policy::IDEAS && longer(&was, &will) {
+            return Err(Refused::Invalid);
+        }
         // Taken back or stopped while it waited for its turn, nothing is written.
         if (self.stopped)() {
             return Err(Refused::Cancelled);
@@ -178,7 +182,37 @@ impl Asked<'_> {
         Ok(written(id, &file, &was, &whole, !self.keeps(class)))
     }
 
-    /// Added to today's page of the diary or to the sheet of Ideas, made if there is none, as Tisty's own window does it.
+    /// The mark an assistant left on an idea, lifted as the person lifts it from the sheet.
+    fn unflagged(&self) -> Result<Written, Refused> {
+        let id: DocId = self.text("id")?.parse().map_err(|_| Refused::Invalid)?;
+        let idea = tisty_core::event::Idea {
+            heading: self.text("heading")?.to_owned(),
+            text: self.text("text")?.to_owned(),
+        };
+        let mut now = crate::held(self.session);
+        let kept = now
+            .state
+            .papers()
+            .find(|kept| kept.id == id)
+            .filter(|kept| doc_writable(&now.state, self.record, kept))
+            .ok_or(Refused::Denied)?;
+        let root = now.paths.docs();
+        let class = policy::class_held(&root, &now.state, kept);
+        let file = kept.file.clone();
+        let whole = docs::read(&root, &file).map_err(|_| Refused::Missing)?;
+        if (self.stopped)() {
+            return Err(Refused::Cancelled);
+        }
+        now.as_plugin(&self.record.id, |now| {
+            crate::answers::brainstorming::unflagging(now, &file, idea)
+        })
+        .map_err(refused)?;
+        Ok(written(id, &file, &whole, &whole, !self.keeps(class)))
+    }
+
+    /// An entry of a kind of Tisty's, added as its own window does it: at the end of today in the diary, or one more idea on
+    /// the sheet, made if there is none. It is the person's word, so Rust signs it as theirs by the kind alone; whatever else
+    /// a plugin writes is signed by it.
     fn added(&self) -> Result<Written, Refused> {
         let class = match self.text("kind")? {
             policy::DIARY => policy::DIARY,
@@ -186,6 +220,14 @@ impl Asked<'_> {
             _ => return Err(Refused::Invalid),
         };
         let words = self.body()?;
+        let note = match text_arg(self.args, "as")? {
+            None => false,
+            Some("note") if class == policy::DIARY => true,
+            Some(_) => return Err(Refused::Invalid),
+        };
+        if (note || class == policy::IDEAS) && too_long(words) {
+            return Err(Refused::Invalid);
+        }
         let title = match text_arg(self.args, "title")? {
             Some(title)
                 if title.trim().is_empty()
@@ -207,8 +249,9 @@ impl Asked<'_> {
             return Err(Refused::Cancelled);
         }
         let root = now.paths.docs();
-        let at = jiff::ZonedDateTime::now().datetime();
-        let (file, was) = now.as_plugin(&self.record.id, |now| match class {
+        let (at, roll) = (jiff::ZonedDateTime::now().datetime(), brainstorm::roll());
+        let now = &mut *now;
+        let (file, was) = match class {
             policy::DIARY => {
                 let day = at.date();
                 let page = crate::answers::diary::opening(now, &alone, day)
@@ -216,8 +259,12 @@ impl Asked<'_> {
                     .page;
                 kept_inside(now, &page)?;
                 let was = docs::read(&root, &page).unwrap_or_default();
-                crate::answers::diary::writing(now, alone, words, day).map_err(refused)?;
-                Ok((page, was))
+                match note {
+                    true => crate::answers::diary::sticking(now, alone, words, at, roll),
+                    false => crate::answers::diary::writing(now, alone, words, day),
+                }
+                .map_err(refused)?;
+                (page, was)
             }
             _ => {
                 let known = now.brainstorm.clone();
@@ -230,13 +277,12 @@ impl Asked<'_> {
                     }
                     None => String::new(),
                 };
-                let roll = brainstorm::roll();
                 let made =
                     crate::answers::brainstorming::jotting(now, alone, words, title, at, roll)
                         .map_err(refused)?;
-                Ok((made.file, was))
+                (made.file, was)
             }
-        })?;
+        };
         let id = id_of(&now.state, &file)?;
         let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         Ok(written(id, &file, &was, &whole, !self.keeps(class)))
@@ -310,6 +356,18 @@ fn kept_inside(now: &Session, file: &str) -> Result<(), Refused> {
         true => Err(Refused::Unfit),
         false => Ok(()),
     }
+}
+
+fn too_long(idea: &str) -> bool {
+    idea.trim().chars().count() > brainstorm::IDEA_AT_MOST
+}
+
+// An idea already there past the most stays as it is: only what the plugin writes is held to it.
+fn longer(was: &str, will: &str) -> bool {
+    let had = brainstorm::ideas_on(was);
+    brainstorm::ideas_on(will)
+        .iter()
+        .any(|one| too_long(&one.text) && !had.iter().any(|old| old.text == one.text))
 }
 
 // What a terminal would obey: no document of the person's holds it.
