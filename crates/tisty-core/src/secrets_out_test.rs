@@ -262,3 +262,98 @@ fn a_header_that_nothing_reads_as_a_key_after_is_left_as_it_is_and_not_named() {
         assert!(cut.dropped.is_empty(), "{said:?}");
     }
 }
+
+#[test]
+fn a_header_followed_by_a_path_or_a_word_of_twenty_to_thirty_nine_letters_is_untouched() {
+    let path = "/etc/ssl/private/server";
+    for said in [
+        format!("{}\n{path}\nnext\n", begin()),
+        format!("{}\n{path}\n", begin()),
+        format!("{} {path}\nnext\n", begin()),
+        format!("{}\n{}\nnext\n", begin(), "abcdefghij".repeat(2)),
+        format!("{}\n{}\nnext\n", begin(), "abcdefghi".repeat(4) + "abc"),
+    ] {
+        let cut = all_cut(&said);
+
+        assert_eq!(cut.text, said);
+        assert!(cut.dropped.is_empty(), "{said:?}");
+    }
+}
+
+#[test]
+fn a_clipped_key_in_one_line_with_spaces_where_its_line_ends_were_goes_with_or_without_prose() {
+    let (one, two) = (row("MIIEvQIB"), row("ADANBgkq"));
+    for said in [
+        format!("{} {one} {two}\n", begin()),
+        format!("Here it is: {} {one} {two} and that is all\n", begin()),
+    ] {
+        let cut = all_cut(&said);
+
+        assert!(!cut.text.contains(&one[..40]), "{}", cut.text);
+        assert!(!cut.text.contains(&two[..40]), "{}", cut.text);
+        assert_eq!(cut.dropped, vec!["a private key"]);
+    }
+}
+
+#[test]
+fn a_clipped_key_with_a_blank_line_between_its_lines_goes_and_the_prose_keeps_its_blank_line() {
+    let said = format!(
+        "{}\n{}\n\n{}\n\n{}\n\nProse after it\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq"),
+        row("Zm9vYmFy")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(cut.text, "[private key removed]\n\nProse after it\n");
+    assert_eq!(cut.dropped, vec!["a private key"]);
+}
+
+#[test]
+fn a_clipped_key_written_as_code_with_each_line_quoted_and_comma_ended_goes() {
+    let said = format!(
+        "let key = [\n    \"{}\",\n    \"{}\",\n    \"{}\",\n];\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    let cut = all_cut(&said);
+
+    assert_eq!(cut.text, "let key = [\n[private key removed]\n];\n");
+    assert_eq!(cut.dropped, vec!["a private key"]);
+}
+
+#[test]
+fn a_clipped_key_written_as_code_with_each_line_quoted_and_joined_by_plus_goes() {
+    let said = format!(
+        "let key = \"\" +\n  \"{}\\n\" +\n  \"{}\\n\" +\n  \"{}\\n\";\nrun(key);\n",
+        begin(),
+        row("MIIEvQIB"),
+        row("ADANBgkq")
+    );
+
+    let cut = all_cut(&said);
+
+    assert!(!cut.text.contains(&row("MIIEvQIB")[..40]), "{}", cut.text);
+    assert!(!cut.text.contains(&row("ADANBgkq")[..40]), "{}", cut.text);
+    assert!(cut.text.contains("run(key);"));
+}
+
+#[test]
+fn a_short_last_line_right_under_a_long_one_goes_and_a_short_word_after_a_blank_line_stays() {
+    let under = format!(
+        "{}\n{}\nshortTail1234\nNext words\n",
+        begin(),
+        row("MIIEvQIB")
+    );
+    let after_blank = format!("{}\n{}\n\nshort\n", begin(), row("MIIEvQIB"));
+
+    assert_eq!(all_cut(&under).text, "[private key removed]\nNext words\n");
+    assert_eq!(
+        all_cut(&after_blank).text,
+        "[private key removed]\n\nshort\n"
+    );
+}
