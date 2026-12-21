@@ -27,6 +27,8 @@ export type CaptureEnded =
   | { readonly how: "kept" }
   | { readonly how: "refused"; readonly said: string }
   | { readonly how: "off" }
+  // No answer came: the words may be written or not.
+  | { readonly how: "slow" }
   | { readonly how: "failed" };
 
 export type ModeKey = `plugin:${string}/${string}`;

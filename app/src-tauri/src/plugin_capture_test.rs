@@ -429,6 +429,22 @@ fn no_answer_in_time_is_slow_and_a_late_one_breaks_nothing() {
 }
 
 #[test]
+fn a_plugin_cut_off_before_it_answered_is_slow_and_not_a_failure() {
+    let (captures, approved) = kept_in(&[community("alpha")]);
+
+    let answer = captures.deliver(
+        &approved,
+        "alpha",
+        "note",
+        "hi",
+        SOON,
+        answering(&captures, Ended::Slow),
+    );
+
+    assert_eq!(refused(answer), ("captureSlow", None));
+}
+
+#[test]
 fn an_answer_for_one_ticket_never_settles_another_delivery() {
     let (captures, approved) = kept_in(&[community("alpha")]);
 
@@ -481,6 +497,7 @@ fn the_window_words_of_an_ending_are_read_as_they_are_sent() {
 
     assert_eq!(read(r#"{"how":"kept"}"#), Ended::Kept);
     assert_eq!(read(r#"{"how":"off"}"#), Ended::Off);
+    assert_eq!(read(r#"{"how":"slow"}"#), Ended::Slow);
     assert_eq!(read(r#"{"how":"failed"}"#), Ended::Failed);
     assert_eq!(
         read(r#"{"how":"refused","said":"no"}"#),

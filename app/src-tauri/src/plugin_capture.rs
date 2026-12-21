@@ -65,6 +65,8 @@ pub enum Ended {
     Kept,
     Refused(String),
     Off,
+    // No answer came: the words may be written or not.
+    Slow,
     Failed,
 }
 
@@ -180,7 +182,7 @@ impl Captures {
             Ok(Ended::Failed) | Err(RecvTimeoutError::Disconnected) => {
                 Err(Refusal::of("captureFailed"))
             }
-            Err(RecvTimeoutError::Timeout) => Err(Refusal::of("captureSlow")),
+            Ok(Ended::Slow) | Err(RecvTimeoutError::Timeout) => Err(Refusal::of("captureSlow")),
         }
     }
 

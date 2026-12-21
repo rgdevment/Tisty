@@ -67,6 +67,10 @@ const tended = (plugin: string, asked: Promise<unknown>): Promise<unknown> =>
     },
   );
 
+// Cut off without an answer: the plugin may have done what it was asked, so nobody says it did not.
+const unanswered = (error: unknown): boolean =>
+  error instanceof BridgeRefusal && (error.code === "timeout" || error.code === "stopped");
+
 // The main page of each plugin with commands runs here, out of sight, and answers them.
 export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props) {
   const keep = useRef<HTMLDivElement>(null);
@@ -125,14 +129,17 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
   useEffect(() => {
     const handed = async ({ plugin, mode, text }: CaptureHanded): Promise<CaptureEnded> => {
       if (!openPlugins().some((one) => one.id === plugin)) return { how: "off" };
-      await started(() => frames.current.get(plugin)?.frame);
-      const frame = frames.current.get(plugin)?.frame;
+      const running = () => frames.current.get(plugin)?.frame;
+      // Only a frame still to come is waited for: hidden in the tray, this window's timers run a minute apart, and one
+      // that is loading answers what it was sent once it can.
+      if (!running()) await started(running);
+      const frame = running();
       if (!frame || frame.bridge.stopped) return { how: "off" };
       return tended(plugin, frame.bridge.call(CAPTURE_METHOD, { mode, text })).then(endedAs);
     };
     const heard = onTold("pluginCapture", ({ payload }) => {
       void handed(payload)
-        .catch((): CaptureEnded => ({ how: "failed" }))
+        .catch((error: unknown): CaptureEnded => ({ how: unanswered(error) ? "slow" : "failed" }))
         .then((ended) => pluginCaptured(payload.ticket, ended))
         .catch(() => undefined);
     });

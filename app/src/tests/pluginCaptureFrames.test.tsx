@@ -42,6 +42,7 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { pluginCaptured, pluginFailed } from "../api/plugins";
+import { BridgeRefusal } from "../plugins/bridge";
 import { setOpen } from "../plugins/host";
 import PluginHost, { inTheBack } from "../plugins/PluginHost";
 
@@ -124,6 +125,32 @@ describe("a plugin that takes what is captured", () => {
 
     expect(said).toHaveBeenCalledWith("ticket-3", { how: "failed" });
     expect(said).toHaveBeenCalledWith("ticket-4", { how: "failed" });
+  });
+
+  it("says no answer came, never that it failed, when the plugin is cut off before it answers", async () => {
+    await hosting([plugin("notebook")]);
+    const call = framesOf("notebook")[0].call;
+
+    call.mockRejectedValueOnce(new BridgeRefusal("timeout"));
+    await handOver("notebook", "note", "hi", "ticket-8");
+    call.mockRejectedValueOnce(new BridgeRefusal("stopped"));
+    await handOver("notebook", "note", "hi", "ticket-9");
+
+    expect(said).toHaveBeenCalledWith("ticket-8", { how: "slow" });
+    expect(said).toHaveBeenCalledWith("ticket-9", { how: "slow" });
+  });
+
+  it("needs no timer once the frame runs, as a hidden window holds its timers back", async () => {
+    await hosting([plugin("notebook")]);
+    vi.useFakeTimers();
+    try {
+      await act(async () =>
+        heard.told.pluginCapture?.(handed("notebook", "note", "hi", "ticket-10")),
+      );
+      expect(said).toHaveBeenCalledWith("ticket-10", { how: "kept" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("tells the capture it is off when the plugin is not open", async () => {
