@@ -8,7 +8,11 @@ use tisty_plugin::libraries::{self, Library, SHARED};
 pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
-const SEAL: &str = include_str!("plugin_seal.js");
+// One script, since a plugin of Tauri's puts only one in the frames: what is sealed out, then the keys that are Tisty's own.
+const SEAL: &str = concat!(
+    include_str!("plugin_seal.js"),
+    include_str!("plugin_keys.js")
+);
 const LONGEST_PATH: usize = 512;
 // Among the installer's resources, a folder for each library Tisty brings.
 const LIBRARIES: &str = "resources/libraries";

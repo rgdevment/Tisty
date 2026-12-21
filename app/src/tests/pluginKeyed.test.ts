@@ -1,0 +1,310 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
+import { inTheRepo } from "./repo";
+
+const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
+
+type Win = Window & typeof globalThis;
+
+// Nothing here can press a real key, so the one question only an engine answers is asked of this set instead.
+const TRUSTED = "event.isTrusted";
+const pressedOnes = new WeakSet<Event>();
+
+// As the engine hands a key the person pressed; the same event sent again by a script is no longer one.
+const press = (win: Win, on: Element, init: KeyboardEventInit) => {
+  const event = new win.KeyboardEvent("keydown", {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...init,
+  });
+  pressedOnes.add(event);
+  on.dispatchEvent(event);
+  pressedOnes.delete(event);
+  return event;
+};
+
+const runs = (self: object, script = SCRIPT.replace(TRUSTED, "self.trusts(event)")) =>
+  new Function("self", script)(self);
+
+interface Port {
+  onmessage: ((event: { data: unknown }) => void) | null;
+  readonly said: unknown[];
+}
+
+// jsdom gives no opaque origin nor a port between frames, so both are stood in for; the events and the page are its own.
+const framed = (origin = "null", protocol = "http:") => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const win = frame.contentWindow as unknown as Win;
+  // jsdom knows no editable element, and every engine has this before a page runs.
+  Object.defineProperty(win.HTMLElement.prototype, "isContentEditable", {
+    configurable: true,
+    get(this: Element) {
+      return this.hasAttribute("contenteditable");
+    },
+  });
+  const said: unknown[] = [];
+  const port1 = { onmessage: null, said } as unknown as Port;
+  const parent = { postMessage: vi.fn() };
+  const self = {
+    origin,
+    location: { protocol },
+    parent,
+    KeyboardEvent: win.KeyboardEvent,
+    MessageEvent: win.MessageEvent,
+    HTMLElement: win.HTMLElement,
+    Element: win.Element,
+    Event: win.Event,
+    MessagePort: {
+      prototype: {
+        postMessage(this: Port, one: unknown) {
+          this.said.push(one);
+        },
+      },
+    },
+    MessageChannel: function made() {
+      return { port1, port2: "port2" };
+    },
+    addEventListener: win.addEventListener.bind(win),
+    trusts: (event: Event) => pressedOnes.has(event),
+  };
+  runs(self);
+  const tell = (list: unknown) =>
+    port1.onmessage?.(new win.MessageEvent("message", { data: list }) as never);
+  return { frame, win, body: win.document.body, said, parent, self, tell };
+};
+
+const CTRL = { ctrlKey: true };
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+describe("the keys in a plugin's frame", () => {
+  let one: ReturnType<typeof framed>;
+  beforeEach(() => {
+    one = framed();
+    one.tell(told());
+  });
+
+  it("asks the engine itself, once, whether a key was pressed", () => {
+    expect(SCRIPT.split(TRUSTED)).toHaveLength(2);
+    const heard = vi.fn();
+    runs({ ...one.self, addEventListener: heard }, SCRIPT);
+    const [kind, hears, first] = heard.mock.calls[0];
+    expect([kind, first]).toEqual(["keydown", true]);
+    const made = new one.win.KeyboardEvent("keydown", { key: "n", code: "KeyN", ...CTRL });
+    hears(made);
+    expect(one.said).toEqual([]);
+  });
+
+  it("sends its own port to the window, before anything else can speak", () => {
+    expect(one.parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, "*", ["port2"]);
+  });
+
+  it("takes its turn to speak even when the rest of it cannot run, so the plugin never does", () => {
+    const { self } = framed();
+    const parent = { postMessage: vi.fn() };
+    const addEventListener = vi.fn();
+    const broken = { ...self, parent, addEventListener, KeyboardEvent: function none() {} };
+    expect(() => runs(broken)).toThrow();
+    expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, "*", ["port2"]);
+    expect(addEventListener).not.toHaveBeenCalled();
+  });
+
+  it("stays out of the app's own pages and of a frame that has no address", () => {
+    expect(framed("http://tauri.localhost").parent.postMessage).not.toHaveBeenCalled();
+    expect(framed("null", "about:").parent.postMessage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["palette", { key: "p", code: "KeyP", ...CTRL }],
+    ["actions", { key: "P", code: "KeyP", shiftKey: true, ...CTRL }],
+    ["find", { key: "k", code: "KeyK", ...CTRL }],
+    ["newDoc", { key: "n", code: "KeyN", ...CTRL }],
+    ["fold", { key: "b", code: "KeyB", ...CTRL }],
+    ["shortcuts", { key: "/", code: "Digit7", shiftKey: true, ...CTRL }],
+    ["help", { key: "F1", code: "F1" }],
+    ["palette", { key: "з", code: "KeyP", ...CTRL }],
+    ["help", { key: "F1", code: "F1", shiftKey: true }],
+  ])("tells the window of %s, and the plugin never hears it", (name, init) => {
+    const heard = vi.fn();
+    one.win.addEventListener("keydown", heard, true);
+    const event = press(one.win, one.body, init);
+    expect(one.said).toEqual([name]);
+    expect(event.defaultPrevented).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a letter alone", { key: "p", code: "KeyP" }],
+    ["another command", { key: "s", code: "KeyS", ...CTRL }],
+    ["a new document with Shift", { key: "N", code: "KeyN", shiftKey: true, ...CTRL }],
+    ["AltGr", { key: "k", code: "KeyK", altKey: true, ...CTRL }],
+    ["a word being composed", { key: "k", code: "KeyK", isComposing: true, ...CTRL }],
+    ["a letter where others print a sign", { key: "ظ", code: "Slash", ...CTRL }],
+    ["F1 with Ctrl", { key: "F1", code: "F1", ...CTRL }],
+    ["a letter of another key in Latin", { key: "ş", code: "KeyP", ...CTRL }],
+  ])("leaves %s to the plugin and tells nothing", (_, init) => {
+    const heard = vi.fn();
+    one.win.addEventListener("keydown", heard);
+    const event = press(one.win, one.body, init);
+    expect(one.said).toEqual([]);
+    expect(event.defaultPrevented).toBe(false);
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
+  it("tells a key held down once, and keeps the engine from acting on the rest", () => {
+    const init = { key: "n", code: "KeyN", ...CTRL };
+    press(one.win, one.body, init);
+    const again = press(one.win, one.body, { ...init, repeat: true });
+    expect(one.said).toEqual(["newDoc"]);
+    expect(again.defaultPrevented).toBe(true);
+  });
+
+  it("leaves the words being written their own keys", () => {
+    const field = one.win.document.createElement("textarea");
+    const rich = one.win.document.createElement("div");
+    rich.setAttribute("contenteditable", "true");
+    one.body.append(field, rich);
+    press(one.win, field, { key: "b", code: "KeyB", ...CTRL });
+    press(one.win, field, { key: "/", code: "Slash", ...CTRL });
+    press(one.win, rich, { key: "b", code: "KeyB", ...CTRL });
+    press(one.win, rich, { key: "k", code: "KeyK", ...CTRL });
+    expect(one.said).toEqual([]);
+    press(one.win, field, { key: "k", code: "KeyK", ...CTRL });
+    press(one.win, rich, { key: "p", code: "KeyP", ...CTRL });
+    expect(one.said).toEqual(["find", "palette"]);
+  });
+
+  it("is not fooled by a key the plugin makes, nor by one it kept", () => {
+    const init = { key: "n", code: "KeyN", ...CTRL };
+    one.body.dispatchEvent(new one.win.KeyboardEvent("keydown", { ...init, bubbles: true }));
+    expect(one.said).toEqual([]);
+    const kept = press(one.win, one.body, { key: "x", code: "KeyX" });
+    one.body.dispatchEvent(kept);
+    expect(one.said).toEqual([]);
+  });
+
+  it("reads the key pressed, whatever the plugin made of the page's own parts", () => {
+    const { win } = one;
+    const lie = (of: object, name: string, value: unknown) =>
+      Object.defineProperty(of, name, { configurable: true, get: () => value });
+    lie(win.KeyboardEvent.prototype, "key", "n");
+    lie(win.KeyboardEvent.prototype, "code", "KeyN");
+    lie(win.KeyboardEvent.prototype, "ctrlKey", true);
+    press(win, one.body, { key: "x", code: "KeyX" });
+    expect(one.said).toEqual([]);
+    const spied = vi.fn();
+    one.self.MessagePort.prototype.postMessage = spied;
+    win.Event.prototype.stopImmediatePropagation = spied;
+    press(win, one.body, { key: "k", code: "KeyK", ...CTRL });
+    expect(one.said).toEqual(["find"]);
+    expect(spied).not.toHaveBeenCalled();
+  });
+});
+
+describe("the window that hears a plugin's frame", () => {
+  const met = () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const drop = hearsKeys(frame);
+    const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
+    const say = (data: unknown, ports: unknown[], source: unknown = frame.contentWindow) => {
+      const event = new MessageEvent("message", { data });
+      Object.defineProperties(event, { source: { value: source }, ports: { value: ports } });
+      window.dispatchEvent(event);
+    };
+    const heard = vi.fn();
+    window.addEventListener("keydown", heard);
+    const focused = (yes: boolean) =>
+      vi.spyOn(document, "activeElement", "get").mockReturnValue(yes ? frame : document.body);
+    focused(true);
+    const inFront = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    return {
+      inFront,
+      frame,
+      port,
+      say,
+      heard,
+      focused,
+      drop: () => {
+        drop();
+        window.removeEventListener("keydown", heard);
+      },
+    };
+  };
+
+  it("tells the frame its own closed list and presses each one in the window", () => {
+    const { port, say, heard, drop } = met();
+    say(KEYS_SAID, [port]);
+    expect(port.postMessage).toHaveBeenCalledExactlyOnceWith(told());
+    for (const { name } of SHORTCUTS) port.onmessage?.({ data: name });
+    const keys = heard.mock.calls.map(([event]) => event as KeyboardEvent);
+    expect(keys.map((one) => `${one.ctrlKey ? "^" : ""}${one.key}`)).toEqual([
+      "^p",
+      "^P",
+      "^k",
+      "^n",
+      "^b",
+      "^/",
+      "F1",
+    ]);
+    // The help on the shortcuts asks where the key was pressed, and answers only on an element.
+    expect(keys.every((one) => one.target === document.body)).toBe(true);
+    drop();
+  });
+
+  it("does nothing with a name that is not in the list, nor with a key told whole", () => {
+    const { port, say, heard, drop } = met();
+    say(KEYS_SAID, [port]);
+    for (const data of ["quit", "", null, 7, { name: "palette" }, { key: "Delete" }, ["palette"]])
+      port.onmessage?.({ data });
+    expect(heard).not.toHaveBeenCalled();
+    drop();
+  });
+
+  it("takes the first message of the frame and never a second", () => {
+    const { port, say, drop } = met();
+    say(KEYS_SAID, [port]);
+    const forged = { postMessage: vi.fn(), onmessage: null };
+    say(KEYS_SAID, [forged]);
+    expect(forged.postMessage).not.toHaveBeenCalled();
+    expect(forged.onmessage).toBeNull();
+    drop();
+  });
+
+  it("hears no port at all from a frame whose first message was another", () => {
+    const { port, say, drop } = met();
+    say("hi", []);
+    say(KEYS_SAID, [port]);
+    expect(port.postMessage).not.toHaveBeenCalled();
+    drop();
+  });
+
+  it("does not take another frame's port for this one's", () => {
+    const { port, say, drop } = met();
+    const other = document.createElement("iframe");
+    document.body.append(other);
+    say(KEYS_SAID, [{ postMessage: vi.fn() }], other.contentWindow);
+    say(KEYS_SAID, [port]);
+    expect(port.postMessage).toHaveBeenCalledOnce();
+    drop();
+  });
+
+  it("presses nothing for a frame the person is not in, nor for one let go", () => {
+    const { port, say, heard, focused, inFront, drop } = met();
+    say(KEYS_SAID, [port]);
+    inFront.mockReturnValue(false);
+    port.onmessage?.({ data: "palette" });
+    inFront.mockReturnValue(true);
+    focused(false);
+    port.onmessage?.({ data: "palette" });
+    expect(heard).not.toHaveBeenCalled();
+    drop();
+    expect(port.close).toHaveBeenCalled();
+  });
+});

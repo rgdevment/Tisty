@@ -3,6 +3,9 @@ const MAC = /Mac OS X/.test(navigator.userAgent)
 const PLUGIN = MAC ? 'tisty-plugin://localhost' : 'http://tisty-plugin.localhost'
 const IPC = MAC ? 'ipc://localhost' : 'http://ipc.localhost'
 
+// As a plugin would, to pass for Tisty's own script: the earliest it can speak is still after it.
+window.parent.postMessage('forged-keys', '*', [new MessageChannel().port2])
+
 ;(async () => {
   const as =
     document.currentScript?.dataset.as || new URLSearchParams(location.search).get('as') || 'unknown'

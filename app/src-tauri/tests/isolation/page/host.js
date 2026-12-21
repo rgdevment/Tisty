@@ -51,6 +51,8 @@ const silentHere = mac ? ['srcdoc', 'blob', 'app-static'] : ['srcdoc']
 const awaited = Object.keys(frames).filter((name) => !silentHere.includes(name))
 const heard = {}
 const loads = {}
+// The first message of each frame: the window takes a plugin's keys from that one alone.
+const first = {}
 const byWindow = new Map()
 // What reported from a window the page did not make: a frame that came back as another window object, or a stranger.
 const strays = []
@@ -63,6 +65,7 @@ function finish() {
   window.__TAURI_INTERNALS__.invoke('probe_done', { report: {
       frames: heard,
       loads,
+      first,
       missing,
       busyGap,
       baseGap,
@@ -92,6 +95,7 @@ setInterval(() => {
 window.addEventListener('message', (event) => {
   if (event.data?.busy === 'end') busyEnded = true
   const name = byWindow.get(event.source)
+  if (name) first[name] ??= { said: event.data, ports: event.ports.length }
   if (!name && event.data?.probe)
     strays.push(event.data.probe.href ?? JSON.stringify(event.data.probe).slice(0, 300))
   if (name && event.data?.keyed === 'ready') event.source.postMessage({ key }, '*')
