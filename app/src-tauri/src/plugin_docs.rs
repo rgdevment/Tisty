@@ -179,12 +179,14 @@ impl Asked<'_> {
                 &mut now,
                 alone,
                 file.clone(),
-                will.clone(),
+                will,
                 None,
                 Some(print),
             )
             .map_err(refused)?;
-            return Ok(written(id, &file, &was, &will, false));
+            // A body that only changed its line endings is not written, so what the disk says is what is answered.
+            let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
+            return Ok(written(id, &file, &was, &whole, false));
         }
         let whole = now.as_plugin(&self.record.id, |now| {
             let made = docs::rewrite(&alone, &now.writer(), &file, &will, &print)
