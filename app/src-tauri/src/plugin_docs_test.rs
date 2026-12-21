@@ -731,7 +731,7 @@ fn an_entry_of_the_diary_or_of_ideas_is_signed_as_the_persons_own() {
     room.sign_as("Mario");
     let before = room.log().len();
 
-    let page = room.diary(&official("diario", Reach::Diary), "A thing");
+    let page = room.diary(&official("diary", Reach::Diary), "A thing");
     let sheet = room.jot(&scribe(), "Ideas", "An idea");
 
     let log = room.log();
@@ -747,7 +747,7 @@ fn an_entry_of_the_diary_or_of_ideas_is_signed_as_the_persons_own() {
 #[test]
 fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     let room = room();
-    let who = official("diario", Reach::Diary);
+    let who = official("diary", Reach::Diary);
     let stick = |text: &str| {
         let args = json!({"kind": "diary", "as": "note", "text": text});
         room.run(&who, Method::DocsAppend, args)
@@ -927,7 +927,7 @@ fn append_by_id_adds_to_the_end_of_the_document() {
 #[test]
 fn append_to_the_diary_makes_the_book_and_the_page_and_adds_to_the_day() {
     let room = room();
-    let who = official("diario", Reach::Everything);
+    let who = official("diary", Reach::Everything);
     let who = Installed {
         granted: vec![grant("docs.write", Reach::Diary)],
         ..who
@@ -1209,7 +1209,7 @@ fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
     let cases: [(Installed, &str, bool); 7] = [
         (
             Installed {
-                id: "diario".into(),
+                id: "diary".into(),
                 provenance: Provenance::Reviewed,
                 ..diary.clone()
             },
@@ -1226,8 +1226,8 @@ fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
             "diary",
             false,
         ),
-        (ideas_for("diario"), "ideas", false),
-        (ideas_for("diario"), "plain", true),
+        (ideas_for("diary"), "ideas", false),
+        (ideas_for("diary"), "plain", true),
         (diary, "diary", true),
         (scribe(), "ideas", true),
     ];
@@ -1247,7 +1247,7 @@ fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
 fn a_community_plugin_that_borrows_an_official_name_is_told() {
     let room = room();
     let who = Installed {
-        id: "diario".into(),
+        id: "diary".into(),
         ..diary_only()
     };
 
@@ -1257,7 +1257,7 @@ fn a_community_plugin_that_borrows_an_official_name_is_told() {
 #[test]
 fn a_rewrite_and_a_create_are_always_told() {
     let room = room();
-    let who = official("diario", Reach::Everything);
+    let who = official("diary", Reach::Everything);
     let doc = room.doc(OLD);
 
     assert!(room.rewrite(&who, &doc, "# Notes\n\nnew").unwrap().told);
@@ -1267,7 +1267,7 @@ fn a_rewrite_and_a_create_are_always_told() {
 #[test]
 fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
     let room = room();
-    let mut who = official("diario", Reach::Diary);
+    let mut who = official("diary", Reach::Diary);
     who.granted.push(grant("docs.read", Reach::Diary));
     who.declared.push(grant("docs.read", Reach::Diary));
     let page = room.diary(&who, "A thing").unwrap().said["id"].clone();
@@ -1290,7 +1290,7 @@ fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
 #[test]
 fn an_append_by_a_kind_that_is_not_one_tisty_declares_is_invalid() {
     let room = room();
-    let who = official("diario", Reach::Everything);
+    let who = official("diary", Reach::Everything);
 
     for kind in ["doc", "calendar", "scribe/note", ""] {
         let args = json!({"kind": kind, "title": "T", "text": "x"});
@@ -1374,7 +1374,7 @@ fn what_a_community_plugin_writes_there_is_its_own_and_keeps_only_the_persons_wo
 fn a_month_of_the_diary_only_takes_entries_even_from_the_official() {
     let room = room();
     let who = {
-        let mut one = official("diario", Reach::Diary);
+        let mut one = official("diary", Reach::Diary);
         one.granted.push(grant("docs.read", Reach::Diary));
         one
     };
