@@ -10,6 +10,8 @@ fn what_is_compiled_in_reads_and_holds_together() {
         (None, None) => assert!(super::roots().is_none() && super::list().is_none()),
         (Some(roots), Some(list)) => {
             assert!(keys::opened(&list, &roots).is_ok(), "no root signed it");
+            let weight = serde_json::to_vec(&list).unwrap().len();
+            assert!(weight <= keys::LIST_AT_MOST, "the feed has no room for it");
         }
         _ => panic!("the roots and the list go in together"),
     }

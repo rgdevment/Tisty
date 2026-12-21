@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::sealed::{Broken, Key, Sealed, worded};
 
 const KEYS: &str = "tisty.plugin.keys.v1";
-pub const LIST_AT_MOST: usize = 14 << 10;
+pub const LIST_AT_MOST: usize = 12 << 10;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -95,6 +95,32 @@ impl Keyring {
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Carried {
+    #[serde(default)]
+    plugin_keys: Option<Sealed>,
+}
+
+pub fn from_feed(home: &Path, said: &str) -> bool {
+    taken_from(home, said, &mut Keyring::at(home))
+}
+
+fn taken_from(home: &Path, said: &str, keyring: &mut Keyring) -> bool {
+    let Ok(Carried {
+        plugin_keys: Some(list),
+    }) = serde_json::from_str(said)
+    else {
+        return false;
+    };
+    let newer = keyring.roots.as_ref().and_then(|roots| {
+        keys::newer(keyring.keys.as_ref(), &list, roots)
+            .ok()
+            .flatten()
+    });
+    newer.is_some_and(|keys| keyring.take(home, keys, &list).is_ok())
+}
+
 #[cfg(test)]
 #[path = "plugin_keys_test.rs"]
 mod tests;
