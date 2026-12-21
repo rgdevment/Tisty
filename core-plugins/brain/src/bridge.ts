@@ -6,6 +6,15 @@ const CALL_TIMEOUT_MS = 10_000;
 type Methods = LinkMethods & StoreMethods;
 type Heard = (look: Look) => void;
 
+export class Refused extends Error {
+  readonly said?: string;
+
+  constructor(why: string, said: unknown) {
+    super(why);
+    if (typeof said === "string" && said) this.said = said;
+  }
+}
+
 let asked = 0;
 const waiting = new Map<number, { done: (value: unknown) => void; refuse: (why: Error) => void }>();
 const lookers = new Set<Heard>();
@@ -54,8 +63,8 @@ function heard(event: MessageEvent) {
   if (!pending) return;
   waiting.delete(id);
   if ("result" in said) return pending.done(said.result);
-  const why = isRecord(said.error) ? String(said.error.message) : "failed";
-  pending.refuse(new Error(why));
+  const { message, data } = isRecord(said.error) ? said.error : { message: "failed" };
+  pending.refuse(new Refused(String(message), isRecord(data) ? data.said : undefined));
 }
 
 // The host says hello once, on load, with the only port this frame gets: listen before anything else runs.

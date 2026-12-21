@@ -38,7 +38,7 @@ describe("the view as it starts", () => {
     );
 
     const started = start(document.createElement("div"));
-    await vi.waitFor(() => expect(held).toHaveLength(3));
+    await vi.waitFor(() => expect(held).toHaveLength(4));
     expect(theme()).toBe("light");
     heard?.(look(true));
     await act(async () => {
