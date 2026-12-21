@@ -1,16 +1,16 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deflateRawSync } from "node:zlib";
+import { mapsOf } from "./coverage.mjs";
 import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { opened } from "./pages.mjs";
-import { RULES } from "./rules.mjs";
+import { ADDS, added, read, real } from "./reading.mjs";
+import { idle, KINDS, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
-// The one structure every plugin's repository has. guide.md is only for one that asks for mcp.guide.
 const FILES = ["manifest.json", "package.json", "package-lock.json", "src/index.ts", "LICENSE", "README.md"];
 const FOLDERS = ["src", "locales", "tests"];
 
@@ -21,14 +21,13 @@ export function misplaced(folder) {
   return [
     ...FILES.filter((name) => !is(name, "isFile")).map((name) => `${name} is missing`),
     ...FOLDERS.filter((name) => !is(name, "isDirectory")).map((name) => `${name}/ is missing`),
-    ...(is("tests", "isDirectory") && !holds("tests", /\.test\.[cm]?[jt]sx?$/) ? ["tests/ has no *.test.ts"] : []),
+    ...(is("tests", "isDirectory") ? KINDS.filter((kind) => testsIn(folder, kind).length === 0).map((kind) => `tests/${kind}/ has no *.test.ts`) : []),
     ...(is("locales", "isDirectory") && !holds("locales", /^en\.json$/)
       ? ["locales/ has no en.json, the language Tisty falls back to"]
       : []),
   ];
 }
 
-// The two files that say what the plugin is, which npm and Tisty read apart.
 export function atOdds(manifest, npm) {
   const wrong = ["version", "license"]
     .filter((field) => manifest[field] !== npm[field])
@@ -41,19 +40,12 @@ export function atOdds(manifest, npm) {
 
 const QUOTED = /(["'`])([a-z]+(?:\.[a-z]+)+)\1/g;
 
-/** The methods of Tisty's a built package names, whichever quotes its build left. */
 export const named = (codes, methods) =>
   new Set(codes.flatMap((code) => [...code.matchAll(QUOTED)].map(([, , name]) => name)).filter((name) => Object.hasOwn(methods, name)));
 
-// Each is only for what it adds to the window, and nothing is added without its own.
-const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "settings.own": "settings" };
-// Tisty leaves out of what it tells a kind that came later, when a plugin adds none.
-const added = (contributes, kind) => contributes[kind] ?? [];
-// Reading links names tasks and documents only within these two, so they are used with no call of their own.
 const REACHES = ["tasks.read", "docs.read"];
 const LINKS = "links.read";
 
-/** What the package calls against what its manifest asks for, both ways. */
 export function unmatched(told, calls) {
   const asked = new Set(told.permissions.map((one) => one.id));
   const wrong = [];
@@ -78,17 +70,16 @@ export function unmatched(told, calls) {
   return wrong;
 }
 
-// Windows finds npm only through its shell; the arguments are this script's own, so one line is safe to hand it.
-const run = (cwd, command, args) => {
+const run = (cwd, command, args, more = {}) => {
+  const env = { ...process.env, ...more };
   console.log(`   ${[command, ...args].join(" ")}`);
   const said =
     process.platform === "win32"
-      ? spawnSync([command, ...args].join(" "), { cwd, stdio: "inherit", shell: true })
-      : spawnSync(command, args, { cwd, stdio: "inherit" });
+      ? spawnSync([command, ...args].join(" "), { cwd, env, stdio: "inherit", shell: true })
+      : spawnSync(command, args, { cwd, env, stdio: "inherit" });
   return said.status === 0;
 };
 
-/** Builds with package/ out of the way, so an old one never stands for what this build leaves; it comes back if none is left. */
 export function rebuilt(folder, build) {
   const [built, before] = [join(folder, "package"), join(folder, "package.before")];
   rmSync(before, { recursive: true, force: true });
@@ -103,7 +94,6 @@ export function rebuilt(folder, build) {
   return { done, left };
 }
 
-/** Asks `tisty-check-plugin`, which is Tisty's own reading of a package and refuses what installing it would. */
 export const judgedBy = (command, args = [], cwd = undefined) => (built) =>
   new Promise((done, failed) => {
     const asked = spawn(command, [...args, built], { cwd });
@@ -117,95 +107,26 @@ export const judgedBy = (command, args = [], cwd = undefined) => (built) =>
     });
   });
 
-const filesIn = (root) =>
-  readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((one) => !one.isDirectory())
-    .map((one) => relative(root, join(one.parentPath, one.name)).replaceAll("\\", "/"))
-    .sort();
+export const untyped = (folder, manifest) =>
+  mistyped(folder, "manifest", (types) => `import type { PluginManifest } from ${types};\nexport const manifest: PluginManifest = ${JSON.stringify(manifest, null, 2)};\n`).map((one) => `manifest.json: ${one}`);
 
-const SERVED = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
-const MAIN = "index.html";
-// What a file of a zip takes beside its own bytes: two headers with its name in each, and one closing record.
-const zipped = (name, bytes) => deflateRawSync(bytes).length + 76 + 2 * Buffer.byteLength(name);
-const CLOSING = 22;
-
-/** What can be told of a built package from Tisty's rules alone, in the words `tisty-check-plugin` tells it. */
-export function read(built) {
-  const refused = [];
-  const names = filesIn(built);
-  for (const name of names) {
-    if (lstatSync(join(built, name)).isSymbolicLink()) refused.push(`${name} is a link, and a plugin carries only files`);
-    if (RULES.seals.includes(name)) refused.push(`the package carries ${name}, which only Tisty adds`);
-  }
-  if (refused.length > 0) return { refused };
-  const { limits } = RULES;
-  const bytes = new Map(names.map((name) => [name, readFileSync(join(built, name))]));
-  const total = [...bytes.values()].reduce((sum, one) => sum + one.length, 0);
-  const weight = CLOSING + [...bytes].reduce((sum, [name, one]) => sum + zipped(name, one), 0);
-  const said = JSON.parse(bytes.get("manifest.json").toString("utf8"));
-  if (weight > limits.packed_bytes) refused.push(`the package weighs ${weight} bytes zipped, over the ${limits.packed_bytes} it may`);
-  if (total > limits.total_bytes) refused.push(`the package holds ${total} bytes, over the ${limits.total_bytes} it may`);
-  if (names.length > limits.files) refused.push(`the package has ${names.length} files, over the ${limits.files} it may`);
-  for (const [name, one] of bytes) if (one.length > limits.file_bytes) refused.push(`${name} is over ${limits.file_bytes} bytes`);
-  if (RULES.reserved.includes(said.id)) refused.push(`the id "${said.id}" belongs to a plugin of Tisty`);
-
-  const asks = new Set(said.permissions.map((one) => one.id));
-  const known = new Map(RULES.permissions.map((one) => [one.id, one]));
-  for (const id of asks) if (!known.has(id)) refused.push(`Tisty has no permission called "${id}"`);
-  const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
-  const entries = new Set([
-    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
-    ...contributes.views.map((one) => one.entry),
-    ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
-  ]);
-  for (const [id, kind] of Object.entries(ADDS)) {
-    if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
-  }
-  if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
-    refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
-  }
-  for (const entry of entries) if (!bytes.has(entry)) refused.push(`the package has no ${entry}, which Tisty opens`);
-  if (refused.length > 0) return { refused };
-
-  const ending = (name) => (name.includes(".") ? name.slice(name.lastIndexOf(".") + 1).toLowerCase() : "");
-  const headers = (name) => ({ ...RULES.headers, "Content-Type": RULES.kinds[ending(name)] ?? RULES.kinds[""] });
-  return {
-    told: {
-      id: said.id,
-      version: said.version,
-      license: said.license,
-      weight,
-      most: limits.packed_bytes,
-      permissions: said.permissions.map(({ id, required }) => ({ id, required, class: known.get(id).class, not_yet: known.get(id).not_yet })),
-      contributes,
-      entries: [...entries].sort(),
-      headers: Object.fromEntries(names.filter((name) => name.split("/").every((one) => SERVED.test(one))).map((name) => [name, headers(name)])),
-      methods: RULES.methods,
-    },
-  };
-}
-
-/** The manifest held to its type in Tisty's API: every field it must have, and none it does not know. */
-export function untyped(folder, manifest) {
+export function mistyped(folder, name, code) {
   let compiler;
   try {
     compiler = join(dirname(createRequire(join(resolve(folder), "package.json")).resolve("typescript/package.json")), "bin", "tsc");
   } catch {
-    return ["typescript is not among its devDependencies, and manifest.json is read with it"];
+    return ["typescript is not among its devDependencies, and this is read with it"];
   }
   const at = join(folder, "node_modules", ".tisty");
   mkdirSync(at, { recursive: true });
   const types = relative(at, join(HERE, "api")).replaceAll("\\", "/");
-  writeFileSync(
-    join(at, "manifest.ts"),
-    `import type { PluginManifest } from ${JSON.stringify(types)};\nexport const manifest: PluginManifest = ${JSON.stringify(manifest, null, 2)};\n`,
-  );
+  writeFileSync(join(at, `${name}.ts`), code(JSON.stringify(types)));
   const compilerOptions = { target: "ES2022", module: "ESNext", moduleResolution: "bundler", strict: true, noEmit: true, types: [] };
-  writeFileSync(join(at, "tsconfig.json"), JSON.stringify({ compilerOptions, files: ["manifest.ts"] }));
+  writeFileSync(join(at, "tsconfig.json"), JSON.stringify({ compilerOptions, files: [`${name}.ts`] }));
   const said = spawnSync(process.execPath, [compiler, "-p", at, "--pretty", "false"], { encoding: "utf8" });
   if (said.status === 0) return [];
   const lines = `${said.stdout}${said.stderr}`.trim().split(/\r?\n/);
-  return lines.filter((one) => one && !/^\s/.test(one)).map((one) => `manifest.json: ${one.replace(/^.*?error TS\d+: /, "")}`);
+  return lines.filter((one) => one && !/^\s/.test(one)).map((one) => one.replace(/^.*?error TS\d+: /, ""));
 }
 
 const UNREAD =
@@ -213,7 +134,6 @@ const UNREAD =
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
-/** Runs every check on a plugin's folder. `judge` is Tisty's own reading; without it, what only it can tell is said as not checked. */
 export async function checked(folder, judge = null) {
   const failed = [];
   const unchecked = [];
@@ -233,16 +153,16 @@ export async function checked(folder, judge = null) {
     ...amissIn(id, npm, lock, sourcesOf(folder, id), manifest.uses),
   ]);
 
-  const passes = (name, args) => step(name, run(folder, "npm", args) ? [] : [`npm ${args.join(" ")} failed`]);
+  const passes = (name, args, env) => step(name, run(folder, "npm", args, env) ? [] : [`npm ${args.join(" ")} failed`]);
   if (!passes("it installs, with no install script run", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"])) return { failed, unchecked };
   if (npm.scripts?.types && !passes("its types hold", ["run", "types"])) return { failed, unchecked };
   if (!step("manifest.json has every field it must, and none Tisty does not know", untyped(folder, manifest))) return { failed, unchecked };
-  const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"]));
+  const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"], { TISTY_MAPS: "1" }));
   if (!done) return { failed, unchecked };
   if (!step("its build leaves package/", left ? [] : ["package/manifest.json is missing"])) return { failed, unchecked };
-  if (!passes("its tests pass", ["test"])) return { failed, unchecked };
 
   const built = join(folder, "package");
+  const maps = mapsOf(built);
   const stale = ["manifest.json", "LICENSE"].filter(
     (name) => !existsSync(join(built, name)) || !readFileSync(join(built, name)).equals(readFileSync(join(folder, name))),
   );
@@ -265,14 +185,23 @@ export async function checked(folder, judge = null) {
   const codes = Object.keys(told.headers)
     .filter((path) => /\.(?:m?js|html)$/.test(path))
     .map((path) => readFileSync(join(built, path), "utf8"));
-  step("it asks for what it uses, and uses what it asks for", unmatched(told, named(codes, told.methods)));
+  const calls = named(codes, told.methods);
+  step("it asks for what it uses, and uses what it asks for", unmatched(told, calls));
   console.log("     A method whose name is put together while it runs is not seen here. This checks quality; what protects a person is Tisty, which refuses every call without its permission.");
+
+  const tests = tested(folder);
+  if (step("its unit, integration and e2e tests pass", tests.failed)) {
+    step("each kind of test runs the plugin", idle(tests));
+    step("its integration tests see each call answered, and denied", oneWay(calls, told.methods, tests.seen));
+    const { wrong, told: ran = [] } = thin(folder, built, maps, tests);
+    step("its tests run enough of its code", wrong);
+    for (const one of ran) console.log(`     ${one}`);
+  }
 
   step("each of its pages opens in Tisty's isolation, with no error, and answers", await opened(built, told));
   return { failed, unchecked };
 }
 
-/** The last line, and the exit code: what was not checked is never told as passed. */
 export function ended({ failed, unchecked }) {
   if (failed.length > 0) return { said: `x  ${failed.length} to fix`, code: 1 };
   if (unchecked.length === 0) return { said: "ok the plugin is ready", code: 0 };
@@ -288,8 +217,7 @@ export async function told(folder, judge) {
   process.exitCode = code;
 }
 
-// Node resolves a linked folder in the address of this file and not in what it was asked to run. Only native knows a short name.
-if (process.argv[1] && realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))) {
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--binary");
   const binary = at < 0 ? null : args.splice(at, 2)[1];
