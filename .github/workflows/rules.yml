@@ -122,6 +122,13 @@ jobs:
           "$RUNNER_TEMP/actionlint"
           zizmor --offline --min-severity medium .github
 
+      - name: What an outside pull request must pass does what its tests say
+        if: >-
+          needs.changes.outputs.workflows == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
+        run: node --test scripts/outside-checks.test.mjs
+
       - name: No action pinned here has a known vulnerability
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:

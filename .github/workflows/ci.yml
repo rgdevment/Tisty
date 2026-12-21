@@ -41,6 +41,7 @@ jobs:
       deps_rust: ${{ steps.look.outputs.deps_rust }}
       deps_npm: ${{ steps.look.outputs.deps_npm }}
       template: ${{ steps.look.outputs.template }}
+      outside: ${{ github.event_name == 'pull_request' && github.event.pull_request.author_association != 'OWNER' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -129,11 +130,13 @@ jobs:
           TISTY_FLAGS: -brainsty_plugin,-agents_plugin
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
 
-  # A macOS runner can keep a pull request waiting for hours, so macOS runs on main and by hand, and the release requires it.
+  # A macOS runner can keep a pull request waiting for hours, so the owner's own leave macOS to main, where the release requires it.
   test-mac:
     name: test / macos-latest
     needs: changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.rust_os == 'true'
+    if: >-
+      (github.event_name != 'pull_request' || needs.changes.outputs.outside == 'true')
+      && needs.changes.outputs.rust_os == 'true'
     runs-on: macos-latest
     timeout-minutes: 45
     env:
@@ -265,11 +268,13 @@ jobs:
       - run: cargo check --workspace --exclude tisty-gui --exclude tisty-mobile --exclude tisty-reminders --exclude tisty-keystore --target aarch64-linux-android
 
   # The same shell for the iPhone and its simulator: the crates take the phone's branch there too, not Linux's.
-  # A macOS runner can keep a pull request waiting for hours, so this runs on main and by hand.
+  # A macOS runner can keep a pull request waiting for hours, so the owner's own leave this to main.
   crates-on-ios:
     name: check / ios
     needs: changes
-    if: github.event_name != 'pull_request' && needs.changes.outputs.rust == 'true'
+    if: >-
+      (github.event_name != 'pull_request' || needs.changes.outputs.outside == 'true')
+      && needs.changes.outputs.rust == 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -350,6 +355,7 @@ jobs:
       - name: Every part of the tests passed, or the branch never touched what it tests
         env:
           EVENT: ${{ github.event_name }}
+          OUTSIDE: ${{ needs.changes.outputs.outside }}
           LOOKED: ${{ needs.changes.result }}
           RUST: ${{ needs.changes.outputs.rust }}
           RUST_OS: ${{ needs.changes.outputs.rust_os }}
@@ -369,7 +375,7 @@ jobs:
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           [ "$RESULT" = "success" ] || { [ "$RUST_OS" = "false" ] && [ "$RESULT" = "skipped" ]; } \
             || { echo "::error::the OS tests ended as $RESULT"; exit 1; }
-          if [ "$EVENT" = "pull_request" ]; then
+          if [ "$EVENT" = "pull_request" ] && [ "$OUTSIDE" != "true" ]; then
             [ "$ON_MAC" = "skipped" ] || [ "$ON_MAC" = "success" ] \
               || { echo "::error::the macOS tests ended as $ON_MAC"; exit 1; }
           else
@@ -380,7 +386,7 @@ jobs:
             || { echo "::error::the Linux crate tests ended as $ON_LINUX"; exit 1; }
           [ "$ON_ANDROID" = "success" ] || { [ "$RUST" = "false" ] && [ "$ON_ANDROID" = "skipped" ]; } \
             || { echo "::error::the Android crate check ended as $ON_ANDROID"; exit 1; }
-          if [ "$EVENT" = "pull_request" ]; then
+          if [ "$EVENT" = "pull_request" ] && [ "$OUTSIDE" != "true" ]; then
             [ "$ON_IOS" = "skipped" ] || [ "$ON_IOS" = "success" ] \
               || { echo "::error::the iOS crate check ended as $ON_IOS"; exit 1; }
           else
@@ -588,12 +594,12 @@ jobs:
         run: node --test app/scripts/engines/gauged.test.mjs scripts/native-baseline/report.test.mjs scripts/native-baseline/only-in-a-vm.test.mjs
 
   # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
-  # A macOS runner can keep a pull request waiting for hours, so macOS runs on main and by hand, and the release requires it.
+  # A macOS runner can keep a pull request waiting for hours, so the owner's own leave macOS to main, where the release requires it.
   engines-mac:
     name: the page in WebKit and Chromium / ${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
     needs: changes
     if: >-
-      github.event_name != 'pull_request'
+      (github.event_name != 'pull_request' || needs.changes.outputs.outside == 'true')
       && (needs.changes.outputs.engines == 'true' || needs.changes.outputs.window_native == 'true')
     runs-on: macos-latest
     timeout-minutes: 20
@@ -658,6 +664,7 @@ jobs:
       - name: Every part ran in both engines, or the branch never touched the window
         env:
           EVENT: ${{ github.event_name }}
+          OUTSIDE: ${{ needs.changes.outputs.outside }}
           LOOKED: ${{ needs.changes.result }}
           ENGINES: ${{ needs.changes.outputs.engines }}
           NATIVE: ${{ needs.changes.outputs.window_native }}
@@ -667,7 +674,7 @@ jobs:
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           [ "$RESULT" = "success" ] || { [ "$ENGINES" = "false" ] && [ "$RESULT" = "skipped" ]; } \
             || { echo "::error::the page in WebKit and Chromium ended as $RESULT"; exit 1; }
-          if [ "$EVENT" = "pull_request" ]; then
+          if [ "$EVENT" = "pull_request" ] && [ "$OUTSIDE" != "true" ]; then
             [ "$MAC" = "skipped" ] || [ "$MAC" = "success" ] \
               || { echo "::error::the page in WebKit and Chromium on macOS ended as $MAC"; exit 1; }
             [ "$MAC" = "success" ] || echo "::notice::macOS runs once this lands on main, and the release requires it"
@@ -1102,7 +1109,7 @@ jobs:
       - run: node --test scripts/check-plugin.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 
-  # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for.
+  # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for; the owner's own pull requests leave macOS to main.
   plugin-template-away:
     name: the plugin template on its own / ${{ matrix.os }}
     needs: changes
@@ -1112,7 +1119,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON((github.event_name != 'pull_request' || needs.changes.outputs.outside == 'true') && '["windows-latest", "macos-latest"]' || '["windows-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1193,14 +1200,14 @@ jobs:
           fi
 
   # Sonar judges main against the last version, not the last push: a run that measures only part of the code reads the rest as uncovered.
-  # Measured on main to avoid duplicating unit runs on every pull request; dependency bumps change none of our lines.
+  # Measured on main and on a pull request from outside, not on the owner's own, to avoid duplicating unit runs; dependency bumps change none of our lines.
   # Each part measures a slice of the tests and sonar joins the reports, so no job waits for the whole.
   coverage-crates:
     name: coverage / crates ${{ matrix.part }}
     needs: changes
     if: >-
-      github.event_name == 'push'
-      && github.actor != 'dependabot[bot]'
+      ((github.event_name == 'push' && github.actor != 'dependabot[bot]')
+      || (needs.changes.outputs.outside == 'true' && github.event.pull_request.user.login != 'dependabot[bot]'))
       && (needs.changes.outputs.rust == 'true' || needs.changes.outputs.window == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -1215,6 +1222,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - uses: ./.github/actions/toolchain
@@ -1248,14 +1256,14 @@ jobs:
         with:
           name: coverage-crates-${{ matrix.index }}
           path: lcov-rust-${{ matrix.index }}.info
-          retention-days: 1
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 1 }}
 
   coverage-window:
     name: coverage / window ${{ matrix.part }}
     needs: changes
     if: >-
-      github.event_name == 'push'
-      && github.actor != 'dependabot[bot]'
+      ((github.event_name == 'push' && github.actor != 'dependabot[bot]')
+      || (needs.changes.outputs.outside == 'true' && github.event.pull_request.user.login != 'dependabot[bot]'))
       && (needs.changes.outputs.rust == 'true' || needs.changes.outputs.window == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -1270,6 +1278,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -1306,7 +1315,7 @@ jobs:
             lcov-app-${{ matrix.index }}.info
             lcov-viewer.info
           if-no-files-found: error
-          retention-days: 1
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 1 }}
 
   sonar:
     name: sonarcloud
