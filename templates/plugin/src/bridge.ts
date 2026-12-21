@@ -59,7 +59,7 @@ const opened = new Promise<MessagePort>((done) => {
   window.addEventListener("message", (event: MessageEvent) => {
     const hello = event.data as Hello | undefined;
     const port = event.ports[0];
-    if (event.source !== window.parent || hello?.kind !== "hello" || hello.tisty !== 1 || !port)
+    if (event.source !== window.top || hello?.kind !== "hello" || hello.tisty !== 1 || !port)
       return;
     port.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (!isRecord(data)) return;
