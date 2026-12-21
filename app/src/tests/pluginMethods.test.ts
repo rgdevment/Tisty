@@ -60,7 +60,7 @@ describe("reads", () => {
 
   it("asks tasks.journal for the records and the notes of a task", () => {
     const methods = reads("kanban-board");
-    for (const name of ["tasks.records", "tasks.notes"] as const) {
+    for (const name of ["tasks.listRecords", "tasks.listNotes"] as const) {
       expect(READS[name]).toBe("tasks.journal");
       expect(methods[name].permission).toBe("tasks.journal");
     }

@@ -108,18 +108,12 @@ export interface TaskNote extends Written {
   readonly replacedBy: string | null;
 }
 
-// 50 at a time, newest first, each cut past 10,000 characters. While `next` is not null there are older ones: send it
-// back as `before`.
-export interface TaskNotes {
-  readonly items: readonly TaskNote[];
-  readonly next: string | null;
-}
-
 // What was written on a task, under tasks.journal and tasks.read both, each within its lists. A secret Tisty knows by its
-// shape comes cut out, and a task the person put out of sight is refused.
+// shape comes cut out, and a task the person put out of sight is refused. Notes come 50 at a time, newest first, each cut
+// past 10,000 characters; records come all at once.
 export interface JournalMethods {
-  "tasks.records": { args: { id: string }; value: TaskRecord[] };
-  "tasks.notes": { args: { id: string; before?: string }; value: TaskNotes };
+  "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
+  "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
 }
 
 export interface ReadMethods {

@@ -695,7 +695,7 @@ fn planned(
             };
             Ok(Planned::Task(read, page))
         }
-        Method::TasksRecords | Method::TasksNotes => {
+        Method::TasksListRecords | Method::TasksListNotes => {
             crate::plugin_journal::answered(state, record, method, args).map(Planned::Ready)
         }
         Method::DocsList => {

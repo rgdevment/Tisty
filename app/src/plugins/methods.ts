@@ -36,8 +36,8 @@ export const READS = {
   "linked.list": "linked.read",
   "linked.read": "linked.read",
   "linked.status": "linked.status",
-  "tasks.records": "tasks.journal",
-  "tasks.notes": "tasks.journal",
+  "tasks.listRecords": "tasks.journal",
+  "tasks.listNotes": "tasks.journal",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.

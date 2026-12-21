@@ -587,8 +587,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::SettingsGet,
         Method::TasksSearch,
         Method::DocsSearch,
-        Method::TasksRecords,
-        Method::TasksNotes,
+        Method::TasksListRecords,
+        Method::TasksListNotes,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -835,12 +835,15 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
 #[test]
 fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothing() {
     for (name, method) in [
-        ("tasks.records", Method::TasksRecords),
-        ("tasks.notes", Method::TasksNotes),
+        ("tasks.listRecords", Method::TasksListRecords),
+        ("tasks.listNotes", Method::TasksListNotes),
     ] {
         assert_eq!(Method::named(name), Some(method));
         assert!(METHODS.iter().any(|(one, _)| *one == name));
         assert_eq!(method.permission(), "tasks.journal");
+    }
+    for name in ["tasks.records", "tasks.notes"] {
+        assert_eq!(Method::named(name), None, "{name}");
     }
     assert!(!NOT_YET.contains(&"tasks.journal"));
     assert!(!ELSEWHERE.contains(&"tasks.journal"));

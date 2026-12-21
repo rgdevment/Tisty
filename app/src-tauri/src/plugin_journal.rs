@@ -60,8 +60,8 @@ struct NoteCard {
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-struct Notes {
-    items: Vec<NoteCard>,
+struct Page<Card> {
+    items: Vec<Card>,
     next: Option<String>,
 }
 
@@ -73,21 +73,20 @@ pub fn answered(
 ) -> Result<Value, Refused> {
     let task = task_of(state, record, args)?;
     match method {
-        Method::TasksRecords => {
-            let cards: Vec<RecordCard> = task
-                .records
-                .iter()
-                .map(|one| record_card(state, one))
-                .collect();
-            json(&cards)
+        Method::TasksListRecords => {
+            let cards = task.records.iter().map(|one| record_card(state, one));
+            json(&Page::<RecordCard> {
+                items: cards.collect(),
+                next: None,
+            })
         }
-        Method::TasksNotes => json(&notes(state, task, text_arg(args, "before")?)?),
+        Method::TasksListNotes => json(&notes(state, task, text_arg(args, "after")?)?),
         _ => Err(Refused::Unknown),
     }
 }
 
 fn task_of<'a>(state: &'a State, record: &Installed, args: &Value) -> Result<&'a Task, Refused> {
-    let id: TaskId = text_arg(args, "id")?
+    let id: TaskId = text_arg(args, "task")?
         .ok_or(Refused::Invalid)?
         .parse()
         .map_err(|_| Refused::Invalid)?;
@@ -103,19 +102,19 @@ fn task_of<'a>(state: &'a State, record: &Installed, args: &Value) -> Result<&'a
         .ok_or(Refused::Denied)
 }
 
-fn notes(state: &State, task: &Task, before: Option<&str>) -> Result<Notes, Refused> {
+fn notes(state: &State, task: &Task, after: Option<&str>) -> Result<Page<NoteCard>, Refused> {
     let kept: Vec<&LogEntry> = task.journal().collect();
-    let upto = match before {
+    let upto = match after {
         None => kept.len(),
         Some(said) => {
             let id: LogId = said.parse().map_err(|_| Refused::Invalid)?;
             let at = kept.iter().position(|one| one.id == id);
-            at.ok_or(Refused::Missing)?
+            at.ok_or(Refused::Invalid)?
         }
     };
     let from = upto.saturating_sub(NOTES_AT_ONCE);
     let page = &kept[from..upto];
-    Ok(Notes {
+    Ok(Page {
         items: page
             .iter()
             .rev()

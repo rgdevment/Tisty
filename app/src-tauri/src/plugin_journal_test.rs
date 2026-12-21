@@ -140,16 +140,18 @@ fn reading(journal: Reach, read: Reach) -> Installed {
 }
 
 fn notes_of(state: &State, task: TaskId, extra: Value) -> Result<Value, Refused> {
-    let mut args = json!({"id": task.to_string()});
+    let mut args = json!({"task": task.to_string()});
     if let (Some(into), Some(from)) = (args.as_object_mut(), extra.as_object()) {
         into.extend(from.clone());
     }
-    answered(state, &reader(), Method::TasksNotes, &args)
+    answered(state, &reader(), Method::TasksListNotes, &args)
 }
 
 fn records_of(state: &State, task: TaskId) -> Value {
-    let args = json!({"id": task.to_string()});
-    answered(state, &reader(), Method::TasksRecords, &args).unwrap()
+    let args = json!({"task": task.to_string()});
+    let page = answered(state, &reader(), Method::TasksListRecords, &args).unwrap();
+    assert_eq!(page["next"], Value::Null);
+    page
 }
 
 fn bodies(page: &Value) -> Vec<String> {
@@ -191,7 +193,7 @@ fn a_task_of_a_person_is_read_by_a_plugin_holding_both_permissions() {
     let page = notes_of(&state, mine, json!({})).unwrap();
 
     assert_eq!(bodies(&page), vec!["called the landlord"]);
-    assert_eq!(records_of(&state, mine), json!([]));
+    assert_eq!(records_of(&state, mine), json!({"items": [], "next": null}));
 }
 
 #[test]
@@ -214,14 +216,17 @@ fn a_done_task_is_read() {
         bodies(&notes_of(&state, done, json!({})).unwrap()),
         vec!["closing words"]
     );
-    assert_eq!(records_of(&state, done).as_array().unwrap().len(), 1);
+    assert_eq!(
+        records_of(&state, done)["items"].as_array().unwrap().len(),
+        1
+    );
 }
 
 #[test]
 fn without_either_permission_both_methods_are_denied() {
     let mut state = seated();
     let mine = task(&mut state, "pay the rent", None);
-    let args = json!({"id": mine.to_string()});
+    let args = json!({"task": mine.to_string()});
     let only_read = holding(vec![grant("tasks.read", Reach::Everything, None)]);
     let only_journal = holding(vec![grant(PERMISSION, Reach::Everything, None)]);
     let neither = holding(Vec::new());
@@ -231,7 +236,7 @@ fn without_either_permission_both_methods_are_denied() {
         ("journal", &only_journal),
         ("neither", &neither),
     ] {
-        for method in [Method::TasksRecords, Method::TasksNotes] {
+        for method in [Method::TasksListRecords, Method::TasksListNotes] {
             assert_eq!(
                 answered(&state, record, method, &args),
                 Err(Refused::Denied),
@@ -247,7 +252,7 @@ fn a_task_outside_the_list_of_either_permission_is_denied() {
     let home = list(&mut state, "Home");
     let work = list(&mut state, "Work");
     let inside = task(&mut state, "inside", Some(home));
-    let args = json!({"id": inside.to_string()});
+    let args = json!({"task": inside.to_string()});
     let at = |list: ListId| Reach::List(list.to_string());
 
     for (record, reached) in [
@@ -259,7 +264,7 @@ fn a_task_outside_the_list_of_either_permission_is_denied() {
         (reading(at(home), at(work)), false),
         (reading(at(work), at(home)), false),
     ] {
-        for method in [Method::TasksRecords, Method::TasksNotes] {
+        for method in [Method::TasksListRecords, Method::TasksListNotes] {
             let said = answered(&state, &record, method, &args);
             match reached {
                 true => assert!(said.is_ok(), "{method:?}"),
@@ -274,7 +279,7 @@ fn a_task_in_no_list_is_denied_to_a_permission_kept_to_one_list() {
     let mut state = seated();
     let home = list(&mut state, "Home");
     let loose = task(&mut state, "loose", None);
-    let args = json!({"id": loose.to_string()});
+    let args = json!({"task": loose.to_string()});
     let at = Reach::List(home.to_string());
 
     for record in [
@@ -282,7 +287,7 @@ fn a_task_in_no_list_is_denied_to_a_permission_kept_to_one_list() {
         reading(Reach::Everything, at),
     ] {
         assert_eq!(
-            answered(&state, &record, Method::TasksNotes, &args),
+            answered(&state, &record, Method::TasksListNotes, &args),
             Err(Refused::Denied)
         );
     }
@@ -304,8 +309,8 @@ fn the_list_the_person_chose_narrows_the_journal_alone() {
         answered(
             &state,
             &record,
-            Method::TasksNotes,
-            &json!({"id": id.to_string()}),
+            Method::TasksListNotes,
+            &json!({"task": id.to_string()}),
         )
     };
 
@@ -322,8 +327,8 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
     put(&mut state, &person(), None, Op::TaskDrop { id: dropped });
 
     for id in [hidden, dropped, Ulid::generate()] {
-        for method in [Method::TasksRecords, Method::TasksNotes] {
-            let args = json!({"id": id.to_string()});
+        for method in [Method::TasksListRecords, Method::TasksListNotes] {
+            let args = json!({"task": id.to_string()});
             assert_eq!(
                 answered(&state, &reader(), method, &args),
                 Err(Refused::Denied),
@@ -340,13 +345,13 @@ fn a_missing_id_or_one_that_is_no_ulid_is_invalid() {
 
     for args in [
         json!({}),
-        json!({"id": null}),
-        json!({"id": ""}),
-        json!({"id": "not-a-ulid"}),
-        json!({"id": 5}),
-        json!({"id": ["a"]}),
+        json!({"task": null}),
+        json!({"task": ""}),
+        json!({"task": "not-a-ulid"}),
+        json!({"task": 5}),
+        json!({"task": ["a"]}),
     ] {
-        for method in [Method::TasksRecords, Method::TasksNotes] {
+        for method in [Method::TasksListRecords, Method::TasksListNotes] {
             assert_eq!(
                 answered(&state, &reader(), method, &args),
                 Err(Refused::Invalid),
@@ -366,7 +371,7 @@ fn a_method_that_is_not_the_journal_is_unknown_here() {
             &state,
             &reader(),
             Method::TasksGet,
-            &json!({"id": mine.to_string()})
+            &json!({"task": mine.to_string()})
         ),
         Err(Refused::Unknown)
     );
@@ -393,7 +398,7 @@ fn a_record_is_given_with_every_field() {
 
     assert_eq!(
         cards,
-        json!([{
+        json!({"next": null, "items": [{
             "id": id.to_string(),
             "kind": "pr",
             "stage": "merged",
@@ -407,7 +412,7 @@ fn a_record_is_given_with_every_field() {
             "by": "person",
             "client": null,
             "step": step.to_string(),
-        }])
+        }]})
     );
 }
 
@@ -421,11 +426,11 @@ fn a_pull_request_with_no_url_is_a_branch_and_says_so_by_its_null_url() {
 
     let cards = records_of(&state, mine);
 
-    assert_eq!(cards[0]["kind"], "pr");
-    assert_eq!(cards[0]["url"], Value::Null);
-    assert_eq!(cards[0]["branch"], "feat/journal");
-    assert_eq!(cards[0]["step"], Value::Null);
-    assert_eq!(cards[0]["why"], Value::Null);
+    assert_eq!(cards["items"][0]["kind"], "pr");
+    assert_eq!(cards["items"][0]["url"], Value::Null);
+    assert_eq!(cards["items"][0]["branch"], "feat/journal");
+    assert_eq!(cards["items"][0]["step"], Value::Null);
+    assert_eq!(cards["items"][0]["why"], Value::Null);
 }
 
 #[test]
@@ -448,7 +453,7 @@ fn records_come_in_the_order_they_were_filed() {
 
     let cards = records_of(&state, mine);
 
-    let seen: Vec<(String, String)> = cards
+    let seen: Vec<(String, String)> = cards["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -525,7 +530,7 @@ fn exactly_fifty_notes_are_one_page_with_no_next() {
 }
 
 #[test]
-fn fifty_one_and_a_hundred_twenty_notes_page_through_before_until_next_is_null() {
+fn fifty_one_and_a_hundred_twenty_notes_page_through_after_until_next_is_null() {
     for (count, pages) in [
         (51, vec![50, 1]),
         (120, vec![50, 50, 20]),
@@ -535,18 +540,18 @@ fn fifty_one_and_a_hundred_twenty_notes_page_through_before_until_next_is_null()
         let (mine, ids) = task_with_notes(&mut state, count);
         let mut seen: Vec<String> = Vec::new();
         let mut sizes = Vec::new();
-        let mut before: Option<String> = None;
+        let mut after: Option<String> = None;
 
         loop {
-            let extra = match &before {
-                Some(id) => json!({"before": id}),
+            let extra = match &after {
+                Some(id) => json!({"after": id}),
                 None => json!({}),
             };
             let page = notes_of(&state, mine, extra).unwrap();
             sizes.push(page["items"].as_array().unwrap().len());
             seen.extend(item_ids(&page));
             match page["next"].as_str() {
-                Some(next) => before = Some(next.to_owned()),
+                Some(next) => after = Some(next.to_owned()),
                 None => break,
             }
         }
@@ -559,43 +564,35 @@ fn fifty_one_and_a_hundred_twenty_notes_page_through_before_until_next_is_null()
 }
 
 #[test]
-fn a_before_that_names_no_note_is_missing_and_one_that_is_no_ulid_is_invalid() {
+fn an_after_that_names_no_note_or_is_no_ulid_is_invalid() {
     let mut state = seated();
     let (mine, _) = task_with_notes(&mut state, 3);
     let other = task(&mut state, "other", None);
     let elsewhere = note(&mut state, other, "elsewhere");
     let blank = note(&mut state, mine, "  ");
 
-    for before in [
-        Ulid::generate().to_string(),
-        elsewhere.to_string(),
-        blank.to_string(),
+    for after in [
+        json!(Ulid::generate().to_string()),
+        json!(elsewhere.to_string()),
+        json!(blank.to_string()),
+        json!("not-a-ulid"),
+        json!(""),
+        json!(7),
     ] {
         assert_eq!(
-            notes_of(&state, mine, json!({"before": before})),
-            Err(Refused::Missing),
-            "{before}"
-        );
-    }
-    for before in ["not-a-ulid", ""] {
-        assert_eq!(
-            notes_of(&state, mine, json!({"before": before})),
+            notes_of(&state, mine, json!({"after": after})),
             Err(Refused::Invalid),
-            "{before}"
+            "{after}"
         );
     }
-    assert_eq!(
-        notes_of(&state, mine, json!({"before": 7})),
-        Err(Refused::Invalid)
-    );
 }
 
 #[test]
-fn a_before_on_the_oldest_note_gives_an_empty_page_with_no_next() {
+fn an_after_on_the_oldest_note_gives_an_empty_page_with_no_next() {
     let mut state = seated();
     let (mine, ids) = task_with_notes(&mut state, 3);
 
-    let page = notes_of(&state, mine, json!({"before": ids[0]})).unwrap();
+    let page = notes_of(&state, mine, json!({"after": ids[0]})).unwrap();
 
     assert_eq!(page, json!({"items": [], "next": null}));
 }
@@ -653,8 +650,8 @@ fn the_person_is_told_by_person_with_no_client_even_with_a_via() {
 
     assert_eq!(page["items"][0]["by"], "person");
     assert_eq!(page["items"][0]["client"], Value::Null);
-    assert_eq!(cards[0]["by"], "person");
-    assert_eq!(cards[0]["client"], Value::Null);
+    assert_eq!(cards["items"][0]["by"], "person");
+    assert_eq!(cards["items"][0]["client"], Value::Null);
 }
 
 #[test]
@@ -676,8 +673,8 @@ fn an_assistant_is_told_by_agent_with_the_client_it_spoke_through() {
 
     assert_eq!(page["items"][0]["by"], "agent");
     assert_eq!(page["items"][0]["client"], "Claude Code");
-    assert_eq!(cards[0]["by"], "agent");
-    assert_eq!(cards[0]["client"], "Claude Code");
+    assert_eq!(cards["items"][0]["by"], "agent");
+    assert_eq!(cards["items"][0]["client"], "Claude Code");
 }
 
 #[test]
@@ -693,8 +690,8 @@ fn an_assistant_with_no_via_has_no_client() {
 
     assert_eq!(page["items"][0]["by"], "agent");
     assert_eq!(page["items"][0]["client"], Value::Null);
-    assert_eq!(cards[0]["by"], "agent");
-    assert_eq!(cards[0]["client"], Value::Null);
+    assert_eq!(cards["items"][0]["by"], "agent");
+    assert_eq!(cards["items"][0]["client"], Value::Null);
 }
 
 #[test]
@@ -711,8 +708,8 @@ fn a_plugin_is_told_by_plugin_with_its_own_id_as_client() {
 
     assert_eq!(page["items"][0]["by"], "plugin");
     assert_eq!(page["items"][0]["client"], "kanban-board");
-    assert_eq!(cards[0]["by"], "plugin");
-    assert_eq!(cards[0]["client"], "kanban-board");
+    assert_eq!(cards["items"][0]["by"], "plugin");
+    assert_eq!(cards["items"][0]["client"], "kanban-board");
 }
 
 #[test]
@@ -785,7 +782,7 @@ fn a_key_in_a_record_title_why_and_link_comes_out_cut() {
     let cards = records_of(&state, mine);
 
     all_of_it_gone(&cards.to_string());
-    assert_eq!(cards[0]["kind"], "pr");
+    assert_eq!(cards["items"][0]["kind"], "pr");
 }
 
 #[test]
@@ -842,7 +839,7 @@ fn a_link_to_a_hidden_task_in_a_record_loses_its_title() {
 
     let cards = records_of(&state, mine);
 
-    let why = cards[0]["why"].as_str().unwrap();
+    let why = cards["items"][0]["why"].as_str().unwrap();
     assert!(!why.contains("Surprise"), "{why}");
     assert!(why.contains("a task out of sight"), "{why}");
 }
@@ -874,7 +871,7 @@ fn told_in_a_why(text: &str) -> String {
     let mut d = pr("done");
     d.why = Some(text.to_owned());
     record_as(&mut state, mine, &person(), None, d);
-    records_of(&state, mine)[0]["why"]
+    records_of(&state, mine)["items"][0]["why"]
         .as_str()
         .unwrap()
         .to_owned()
@@ -955,7 +952,7 @@ fn an_assistant_that_has_left_still_signs_its_notes_and_records_as_before() {
     let page = notes_of(&state, mine, json!({})).unwrap();
     let cards = records_of(&state, mine);
 
-    for told in [&page["items"], &cards] {
+    for told in [&page["items"], &cards["items"]] {
         let (newest, oldest) = match told[0]["client"] == "kanban-board" {
             true => (&told[0], &told[1]),
             false => (&told[1], &told[0]),
