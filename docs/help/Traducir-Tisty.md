@@ -11,6 +11,7 @@ Puedes hacerlo todo en el navegador, con el editor web de GitHub. No hace falta 
 | | |
 | :-- | :-- |
 | **Qué necesitas** | Una cuenta gratis de GitHub y un navegador |
+| **Qué haces primero** | Abrir un issue que diga qué idioma empiezas |
 | **Qué copias** | La carpeta `locales/en`, como `locales/` y el código de tu idioma |
 | **Qué cambias primero** | El nombre del idioma, en `meta.json` |
 | **Qué dejas como está** | Los nombres de la izquierda, y lo que va entre llaves dobles, como `{{name}}` |
@@ -68,18 +69,25 @@ Escríbelas en minúsculas.
 
 ## Paso a paso, en el navegador
 
-### 1. Haz tu copia de Tisty
+### 1. Abre un issue
 
 1. Inicia sesión en [github.com](https://github.com). Si no tienes cuenta, crea una. Es gratis.
-2. Abre [Tisty en GitHub](https://github.com/rgdevment/Tisty) y elige **Fork**, arriba a la derecha.
-3. Elige **Create fork**. Es tu copia, y no cambia nada en Tisty.
+2. Llena [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml) para un idioma nuevo, o [Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml) para un texto que se lee mal.
+3. Guarda el número que aparece junto al título, como `#123`. Lo necesitas en el paso 7.
 
-### 2. Abre el editor web
+No hace falta esperar una respuesta.
+
+### 2. Haz tu copia de Tisty
+
+1. Abre [Tisty en GitHub](https://github.com/rgdevment/Tisty) y elige **Fork**, arriba a la derecha.
+2. Elige **Create fork**. Es tu copia, y no cambia nada en Tisty.
+
+### 3. Abre el editor web
 
 1. En tu copia, presiona la tecla `.`. Se abre el editor web de GitHub, con los archivos a la izquierda.
 2. Abre la carpeta `locales`.
 
-### 3. Copia la carpeta en inglés
+### 4. Copia la carpeta en inglés
 
 1. Haz clic derecho en la carpeta `en` y elige **Copy**.
 2. Haz clic derecho en la carpeta `locales` y elige **Paste**. Aparece una carpeta llamada `en copy`.
@@ -97,30 +105,28 @@ Si no sabes el código de tu idioma, búscalo como «ISO 639» con el nombre de 
 Una variante regional, como `es-CL`, solo necesita lo que cambia respecto de `es`.
 Cada archivo tiene que estar de todos modos, aunque un archivo que no cambias puede quedar solo con `{}`.
 
-### 4. Traduce
+### 5. Traduce
 
 1. Abre `meta.json` y escribe el nombre de tu idioma como lo escriben quienes lo hablan: `{ "name": "Deutsch" }`.
 2. Abre los archivos de `app` y `shell`, y traduce el texto a la derecha de cada línea.
 
-Lo que escribes queda en este navegador hasta el paso 5. No hace falta terminar: puedes enviar lo que tienes y seguir otro día.
+Lo que escribes queda en este navegador hasta el paso 6. No hace falta terminar: puedes enviar lo que tienes y seguir otro día.
 
-### 5. Envía tus cambios a tu copia
+### 6. Envía tus cambios a tu copia
 
 1. A la izquierda, elige **Source Control**, el ícono de tres puntos unidos por líneas.
-2. En el cuadro del mensaje, escribe una línea como esta, en inglés: `feat(i18n): translate Tisty into German`. Tisty solo acepta esa forma: un tipo, dos puntos y lo que cambió.
+2. En el cuadro del mensaje, escribe en inglés qué hiciste, por ejemplo `feat(i18n): translate Tisty into German`.
 3. Elige **Commit & Push**.
 
-Si la línea queda con otra forma, dilo en el pull request. Quien mantiene Tisty lo corrige.
-
-### 6. Abre el pull request
+### 7. Abre el pull request
 
 1. Vuelve a tu copia en github.com y elige **Contribute › Open pull request**.
-2. En el título, escribe la misma línea de antes.
-3. El cuadro de abajo trae títulos en inglés. Bajo **What it changes**, di qué tradujiste y qué dejaste en inglés. Bajo **How it was tested**, di si lo viste en Tisty.
+2. En el título, escribe una línea como `feat(i18n): translate Tisty into German`. Tisty solo acepta esa forma: un tipo, dos puntos y lo que cambió.
+3. El cuadro de abajo trae títulos en inglés. Bajo **What it changes**, di qué tradujiste y qué dejaste en inglés. Bajo **Why**, pon el número de tu issue después de `Closes #`, como en `Closes #123`. Bajo **How it was tested**, di si lo viste en Tisty.
 4. Deja marcado **Allow edits by maintainers**. Así, quien mantiene Tisty puede corregir un detalle sin preguntarte.
 5. Elige **Create pull request**.
 
-### 7. Firma el CLA la primera vez
+### 8. Firma el CLA la primera vez
 
 La primera vez, un bot te pide firmar el CLA, el acuerdo que deja entrar tu trabajo a Tisty. Responde en el pull request con esta línea exacta:
 
@@ -128,12 +134,12 @@ La primera vez, un bot te pide firmar el CLA, el acuerdo que deja entrar tu trab
 I have read the CLA Document and I hereby sign the CLA
 ```
 
-Lo haces una sola vez. Qué significa está en [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#the-cla), en inglés.
+Lo haces una sola vez. Qué significa está en [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#license-and-cla), en inglés.
 
 ## Si las revisiones encuentran algo
 
 Cuando abres el pull request, GitHub revisa tu carpeta.
-En tu primer pull request, las revisiones pueden esperar a que quien mantiene Tisty las deje correr. Es normal.
+Las revisiones esperan a que quien mantiene Tisty las deje correr, cada vez que envías algo. Es normal.
 Si algo falta o sobra, la revisión te lo dice en palabras simples, con el archivo y la línea. Por ejemplo:
 - Un archivo que falta.
 - Un nombre de la izquierda que el inglés no tiene.
@@ -142,7 +148,7 @@ Si algo falta o sobra, la revisión te lo dice en palabras simples, con el archi
 Para corregirlo:
 
 1. Abre otra vez tu copia en el editor web, con la tecla `.`.
-2. Corrige la línea y envíala como en el paso 5.
+2. Corrige la línea y envíala como en el paso 6.
 
 El pull request recoge el cambio solo.
 
@@ -151,7 +157,7 @@ El pull request recoge el cambio solo.
 Tus archivos entran a Tisty cuando se compila. Por eso no los ves en el Tisty que instalaste.
 
 - **Si no programas:** dilo en el pull request. Quien mantiene Tisty lo compila y te cuenta lo que vio.
-- **Si programas:** [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#translations), en inglés, dice cómo compilarlo y verlo.
+- **Si programas:** [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#build-and-check), en inglés, dice cómo compilarlo y verlo.
 
 Una vez compilado, tu idioma aparece en **Configuración › Aspecto y ventana › Idioma**, con el nombre que escribiste en `meta.json`.
 
@@ -163,7 +169,7 @@ Las páginas de ayuda, como esta, y la guía dentro de la app están solo en ing
 
 Hay dos formularios, que puedes llenar en inglés o en español:
 
-- [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml): di qué idioma empiezas, para que nadie lo haga dos veces, o pide ayuda con GitHub. Es opcional: puedes abrir el pull request de una vez.
+- [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml): di qué idioma empiezas, para que nadie lo haga dos veces, o pide ayuda con GitHub.
 - [Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml): un texto que se lee mal en un idioma que Tisty ya tiene, si prefieres señalarlo en vez de cambiarlo tú.
 
 Si participas, sigues el [código de conducta](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md). Está en inglés.

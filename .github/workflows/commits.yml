@@ -59,7 +59,17 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/commits.sh "$BASE..$HEAD"
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        # GitHub's web editor names each commit by itself, and the squash throws those names away.
+        run: |
+          if [ "$FORK" = "true" ]; then
+            files=$(git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD")
+            if [ -n "$files" ] && ! grep -qv '^locales/' <<< "$files"; then
+              echo "a translation from a fork: only its title is checked"
+              exit 0
+            fi
+          fi
+          bash scripts/commits.sh "$BASE..$HEAD"
 
       # The squash keeps the pull request's title and throws every subject above away, so this
       # is the only one that reaches main. GitHub appends the number, and it counts.

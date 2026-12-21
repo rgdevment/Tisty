@@ -17,17 +17,23 @@ locales/
 
 ## Three ways, the same pull request
 
-Choose the one that suits you. Any of them is fine, and all three end in the
-same pull request, checked the same way.
+Open a [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml)
+issue first and keep its number: every pull request starts from one, and it
+tells others which language you are doing. For a text that reads wrong, use
+[Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml).
+
+Then choose the way that suits you. Any of them is fine, and all three end in
+the same pull request, checked the same way.
 
 | Way | What you need | Good for |
 | :-- | :-- | :-- |
-| [A pull request on GitHub](../CONTRIBUTING.md#translations) | git, as for any change | Anyone who already works with git |
+| [A pull request on GitHub](../CONTRIBUTING.md#before-you-open-a-pull-request) | git, as for any change | Anyone who already works with git |
 | [github.dev](#in-the-browser-with-githubdev) | A browser | Translating without installing anything |
 | [`npm run translate`](#on-your-computer-with-npm-run-translate) | A clone, Node.js and any editor | Seeing mistakes as you save |
 
-The first time, a bot asks you to sign the [CLA](../CONTRIBUTING.md#the-cla)
-on the pull request, with a comment. You only do it once.
+The first time, a bot asks you to sign the
+[CLA](../CONTRIBUTING.md#license-and-cla) on the pull request, with a comment.
+You only do it once.
 
 ## A GitHub account
 
@@ -64,11 +70,12 @@ github.dev is GitHub's editor, in the browser. Nothing to install.
    your code. If the folder already exists, open it and go on.
 4. Translate, and save each file.
 5. Choose the branch name at the bottom left, then **Create new branch**, and
-   name it after your language, such as `translate-de`.
+   name it after your language, such as `feat/translate-german`.
 6. In **Source Control**, on the left, write a line like
    `feat(i18n): translate Tisty into German` and choose **Commit & Push**.
 7. Back on your copy on github.com, choose your branch, then
-   **Contribute › Open pull request**.
+   **Contribute › Open pull request**. Its title is a line like the one above,
+   and its description says `Closes #123`, with your issue's number.
 
 [Translate Tisty](../docs/help/Translate-Tisty.md) walks through it in more
 detail, for anyone new to git.
@@ -88,8 +95,9 @@ folder already exists, it changes nothing in it.
 
 Then it stays open and checks the folder each time you save, in any editor:
 a broken `{{name}}` or a missing comma shows with the file and the line. Stop
-it with Ctrl+C. When you are done, commit on a branch and open the pull request
-as usual.
+it with Ctrl+C. When you are done, commit on a branch such as
+`feat/translate-german` and open the pull request, with `Closes #123` in its
+description.
 
 ## The rules
 
