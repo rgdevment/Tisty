@@ -132,6 +132,7 @@
   "pluginBlockNow": "Ahora",
   "pluginBlockProposed": "Propuesto",
   "pluginBlockRefuse": "Dejarlo como está",
+  "pluginBlockUnsaved": "Sin guardar",
   "pluginBlockAccept": "Aceptar el cambio",
   "pluginBlockWritten": "{{name}} cambió un bloque de «{{other}}». Lo tienes en el historial del documento.",
   "pluginWrote_one": "{{name}} cambió una tarea",

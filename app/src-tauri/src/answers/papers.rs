@@ -921,7 +921,7 @@ pub struct Compaction {
     via: Option<String>,
 }
 
-#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Marked {
     at: String,
@@ -946,22 +946,12 @@ impl Marked {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IdeaMarked {
-    pub(crate) heading: String,
-    pub(crate) text: String,
+    heading: String,
+    text: String,
     mark: Marked,
-}
-
-impl IdeaMarked {
-    pub(crate) fn of(one: &tisty_core::model::FlaggedIdea) -> Self {
-        Self {
-            heading: one.idea.heading.clone(),
-            text: one.idea.text.clone(),
-            mark: Marked::of(&one.mark),
-        }
-    }
 }
 
 #[tauri::command(async)]
@@ -1071,7 +1061,15 @@ fn gathered(session: &Session) -> Vec<Filed> {
             page_of: kept.page_of.map(|up| up.to_string()),
             tags: kept.tags.iter().map(|one| one.to_string()).collect(),
             flagged: kept.flagged.as_ref().map(Marked::of),
-            ideas_flagged: kept.ideas_flagged.iter().map(IdeaMarked::of).collect(),
+            ideas_flagged: kept
+                .ideas_flagged
+                .iter()
+                .map(|one| IdeaMarked {
+                    heading: one.idea.heading.clone(),
+                    text: one.idea.text.clone(),
+                    mark: Marked::of(&one.mark),
+                })
+                .collect(),
             compacted: kept.compacted.as_ref().map(|done| Compaction {
                 at: done.at.to_string(),
                 via: done.via.clone(),

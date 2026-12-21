@@ -221,9 +221,14 @@ pub(crate) fn holds_back<R: Runtime>(app: &tauri::AppHandle<R>) -> bool {
     let Some(views) = app.try_state::<Views>() else {
         return false;
     };
-    let Some(window) =
-        viewing::first_unsaved(&views).and_then(|label| app.get_webview_window(&label))
-    else {
+    let Some(label) = viewing::first_unsaved(&views) else {
+        return false;
+    };
+    #[cfg(tisty_flag = "plugins")]
+    if viewing::plugin_unsaved::asks_first(app, &label, viewing::plugin_unsaved::Leaving::Tisty) {
+        return true;
+    }
+    let Some(window) = app.get_webview_window(&label) else {
         return false;
     };
     brought(&window);

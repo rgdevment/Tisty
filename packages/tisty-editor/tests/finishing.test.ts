@@ -1,5 +1,5 @@
 import { checkHtml } from "@tisty/contracts";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { finished } from "../src/finishing";
 import { flattened } from "../src/flattening";
 
@@ -198,6 +198,168 @@ describe("a document finished to travel", () => {
       finished(mermaid("graph"), () => Promise.reject(new Error(NOT_DRAWN))),
     ).rejects.toThrow(NOT_DRAWN);
     expect(document.body.children).toHaveLength(0);
+  });
+});
+
+const CODE = (language: string, source: string) =>
+  `<figure class="code"><pre><code class="language-${language}">${source}</code></pre></figure>`;
+const plugged = (svg: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect x="1" y="2" width="3" height="4"></rect><text x="1" y="1">${svg}</text></svg>`;
+const looksOf =
+  (light: string | null, dark: string | null = light) =>
+  () =>
+    light && dark ? { light, dark } : null;
+
+describe("a plugin's block in a document finished to travel", () => {
+  it("is a figure with both looks, flattened and named apart, where the sandboxed iframe goes after", async () => {
+    const { html, notDrawn } = await finished(
+      CODE("charts", "a=1") + CODE("charts", "a=2"),
+      drawnBy(() => null),
+      looksOf(plugged("Hola")),
+    );
+    const page = new DOMParser().parseFromString(html, "text/html");
+    expect(notDrawn).toBe(0);
+    const figures = page.querySelectorAll("figure.diagram");
+    expect(figures).toHaveLength(2);
+    expect(page.querySelector("figure.code")).toBeNull();
+    for (const figure of figures) {
+      const looks = [...figure.querySelectorAll(":scope > svg")];
+      expect(looks.map((one) => one.getAttribute("data-theme"))).toEqual(["light", "dark"]);
+      expect(figure.textContent).toContain("Hola");
+    }
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(document.body.children).toHaveLength(0);
+    expect(checkHtml(html)).toEqual([]);
+  });
+
+  it("asks what each fence is by its language and its words", async () => {
+    const asked: { language: string; source: string }[] = [];
+    await finished(
+      CODE("charts", "a &lt; b") + CODE("rust", "fn a() {}"),
+      drawnBy(DRAWING),
+      ({ language, source }) => {
+        asked.push({ language, source });
+        return undefined;
+      },
+    );
+    expect(asked).toEqual([
+      { language: "charts", source: "a < b" },
+      { language: "rust", source: "fn a() {}" },
+    ]);
+  });
+
+  it("leaves as code, and counts, a fence whose plugin was asked and gave no look", async () => {
+    const { html, notDrawn } = await finished(CODE("charts", "a=1"), drawnBy(DRAWING), () => null);
+    expect(notDrawn).toBe(1);
+    expect(html).toContain("a=1");
+    expect(html).not.toContain("<svg");
+    expect(checkHtml(html)).toEqual([]);
+  });
+
+  it("leaves as code, and counts, a fence with one look that holds no drawing", async () => {
+    const { html, notDrawn } = await finished(CODE("charts", "a=1"), drawnBy(DRAWING), () => ({
+      light: plugged("x"),
+      dark: "<p>no</p>",
+    }));
+    expect(notDrawn).toBe(1);
+    expect(html).toContain("a=1");
+    expect(html).not.toContain("<svg");
+  });
+
+  it("leaves as code and does not count a fence no plugin here draws", async () => {
+    const { html, notDrawn } = await finished(
+      CODE("charts", "a=1"),
+      drawnBy(DRAWING),
+      () => undefined,
+    );
+    expect(notDrawn).toBe(0);
+    expect(html).toContain("a=1");
+    expect(html).toContain("language-charts");
+  });
+
+  it("takes the diagram language off a mermaid fence left as code by a silent plugin too", async () => {
+    const { html, notDrawn } = await finished(
+      CODE("mermaid", "graph TD"),
+      drawnBy(DRAWING),
+      () => null,
+    );
+    expect(notDrawn).toBe(1);
+    expect(html).not.toContain("language-mermaid");
+    expect(html).toContain("graph TD");
+    expect(checkHtml(html)).toEqual([]);
+  });
+
+  it("shares the diagrams the window draws and the blocks a plugin draws in one page", async () => {
+    const { html, notDrawn } = await finished(
+      mermaid("graph") + CODE("charts", "a=1") + CODE("rust", "fn a() {}"),
+      drawnBy(DRAWING),
+      (one) =>
+        one.language === "charts" ? { light: plugged("a"), dark: plugged("b") } : undefined,
+    );
+    const page = new DOMParser().parseFromString(html, "text/html");
+    expect(notDrawn).toBe(0);
+    expect(page.querySelectorAll("figure.diagram")).toHaveLength(2);
+    expect(page.querySelectorAll("figure.code")).toHaveLength(1);
+    const ids = [...page.querySelectorAll("[id]")].map((one) => one.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(checkHtml(html)).toEqual([]);
+  });
+
+  it("names the drawings of two blocks that say the same apart", async () => {
+    const clipped = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><clipPath id="c"><rect width="4" height="4"></rect></clipPath><rect style="clip-path:url(#c)" width="9" height="9"></rect></svg>`;
+    const { html } = await finished(
+      CODE("charts", "same") + CODE("charts", "same"),
+      drawnBy(DRAWING),
+      () => ({ light: clipped, dark: clipped }),
+    );
+    const page = new DOMParser().parseFromString(html, "text/html");
+    const ids = [...page.querySelectorAll("[id]")].map((one) => one.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("never lets out what a plugin's drawing holds that runs or reaches out", async () => {
+    const hostile = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 50" onload="alert(1)"><script>alert(1)</script><style>rect{fill:url(https://evil.example/x)}</style><defs><g id="s"><rect width="1" height="1"></rect></g></defs><use href="#s"></use><use xlink:href="https://evil.example/a.svg#x"></use><image href="https://evil.example/a.png" width="9" height="9"></image><image xlink:href="data:image/png;base64,AAAA"></image><foreignObject width="9" height="9"><div onclick="alert(1)"><img src="https://evil.example/p.png"><iframe src="https://evil.example"></iframe></div></foreignObject><rect onclick="alert(1)" onmouseover="alert(1)" width="2" height="2"></rect><text>visible</text></svg>`;
+    const { html, notDrawn } = await finished(CODE("charts", "a=1"), drawnBy(DRAWING), () => ({
+      light: hostile,
+      dark: hostile,
+    }));
+    expect(notDrawn).toBe(0);
+    expect(html).toContain("visible");
+    for (const gone of [
+      "<script",
+      "alert",
+      "onload",
+      "onclick",
+      "onmouseover",
+      "<image",
+      "<use",
+      "foreignObject",
+      "foreignobject",
+      "<style",
+      "<iframe",
+      "<img",
+      "evil.example",
+      "href",
+    ]) {
+      expect(html, gone).not.toContain(gone);
+    }
+    expect(checkHtml(html)).toEqual([]);
+  });
+
+  it("does not run what a plugin's drawing holds while it is laid out", async () => {
+    (globalThis as { ran?: boolean }).ran = false;
+    const trap = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><script>parent.ran=true</script><image href="x" onerror="parent.ran=true"></image><rect onload="parent.ran=true" width="1" height="1"></rect></svg>`;
+    await finished(CODE("charts", "a"), drawnBy(DRAWING), () => ({ light: trap, dark: trap }));
+    expect((globalThis as { ran?: boolean }).ran).toBe(false);
+  });
+
+  it("leaves a document with no fence alone and asks no plugin", async () => {
+    const asked = vi.fn(() => undefined);
+    const { html, notDrawn } = await finished("<p>hola</p>", drawnBy(DRAWING), asked);
+    expect(asked).not.toHaveBeenCalled();
+    expect(notDrawn).toBe(0);
+    expect(html).toBe("<p>hola</p>");
   });
 });
 

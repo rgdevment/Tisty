@@ -6,6 +6,11 @@ export type Finished = { readonly html: string; readonly notDrawn: number };
 
 type Draw = (source: string, dark: boolean) => Promise<string | null>;
 
+export type Fenced = (block: {
+  readonly language: string;
+  readonly source: string;
+}) => { readonly light: string; readonly dark: string } | null | undefined;
+
 // The set is heavy, so it comes only for a page that names an icon, as it does for the window.
 const iconsIn = async (page: Document) => {
   const named = [...page.querySelectorAll<HTMLElement>("span.ico[data-ico]")];
@@ -40,10 +45,23 @@ const flat = async (
   room: HTMLElement,
 ) => {
   const drawn = await draw(source, dark);
-  if (!drawn) return null;
+  return drawn ? flatIn(room, drawn, prefix) : null;
+};
+
+const flatIn = (room: HTMLElement, drawn: string, prefix: string) => {
   room.innerHTML = drawn;
   const live = room.querySelector("svg");
   return live ? flattened(live, prefix) : null;
+};
+
+const bothLooks = (page: Document, light: string, dark: string) => {
+  const held = page.createElement("template");
+  held.innerHTML = light + dark;
+  // A drawing can hold others, as icons, so only the two at the top are the two looks.
+  const [one, other] = held.content.children;
+  one.setAttribute("data-theme", "light");
+  other.setAttribute("data-theme", "dark");
+  return [one, other];
 };
 
 const asCode = (page: Document, source: string) => {
@@ -84,16 +102,58 @@ const diagramsIn = async (page: Document, draw: Draw) => {
         figure.replaceWith(asCode(page, source));
         continue;
       }
-      const held = page.createElement("template");
-      held.innerHTML = light + dark;
-      // A drawing can hold others, as icons, so only the two at the top are the two looks.
-      const [one, other] = held.content.children;
-      one.setAttribute("data-theme", "light");
-      other.setAttribute("data-theme", "dark");
-      figure.replaceChildren(one, other);
+      figure.replaceChildren(...bothLooks(page, light, dark));
     }
   } finally {
     room.remove();
+  }
+  return notDrawn;
+};
+
+const languageOf = (code: Element) =>
+  [...code.classList].find((one) => one.startsWith("language-"))?.slice("language-".length) ?? "";
+
+export const fencesIn = (page: ParentNode) =>
+  [...page.querySelectorAll("figure.code > pre > code[class*='language-']")].map((code) => ({
+    figure: code.closest("figure") as Element,
+    language: languageOf(code),
+    source: code.textContent ?? "",
+  }));
+
+const apart = () => {
+  const held = document.createElement("iframe");
+  held.setAttribute("sandbox", "allow-same-origin");
+  held.setAttribute("aria-hidden", "true");
+  held.style.cssText = "position:absolute;left:-99999px;top:0;width:1600px;visibility:hidden";
+  document.body.append(held);
+  return held;
+};
+
+const fencesDrawn = (page: Document, fenced: Fenced) => {
+  const wanted = fencesIn(page).flatMap((one) => {
+    const looks = fenced(one);
+    return looks === undefined ? [] : [{ ...one, looks }];
+  });
+  if (!wanted.length) return 0;
+  const held = apart();
+  let notDrawn = 0;
+  try {
+    const room = held.contentDocument?.body;
+    for (const [at, { figure, language, source, looks }] of wanted.entries()) {
+      const named = `b${nameOf(`${language}\n${source}`)}-${at}`;
+      const light = room && looks && flatIn(room, looks.light, `${named}-l`);
+      const dark = light && flatIn(room, looks.dark, `${named}-d`);
+      if (!light || !dark) {
+        notDrawn += 1;
+        continue;
+      }
+      const drawn = page.createElement("figure");
+      drawn.className = "diagram";
+      drawn.append(...bothLooks(page, light, dark));
+      figure.replaceWith(drawn);
+    }
+  } finally {
+    held.remove();
   }
   return notDrawn;
 };
@@ -108,11 +168,15 @@ const undrawnIn = (page: Document) => {
 };
 
 /** What only a window can do to a document before it travels: colours its code, draws its icons and its diagrams, and leaves nothing to work out. Rust gives it the references in place and looks at the result again before sealing. */
-export const finished = async (html: string, draw: Draw = drawing): Promise<Finished> => {
+export const finished = async (
+  html: string,
+  draw: Draw = drawing,
+  fenced: Fenced = () => undefined,
+): Promise<Finished> => {
   const page = new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html");
   await coloredAll(page);
-  undrawnIn(page);
   await iconsIn(page);
-  const notDrawn = await diagramsIn(page, draw);
+  const notDrawn = (await diagramsIn(page, draw)) + fencesDrawn(page, fenced);
+  undrawnIn(page);
   return { html: page.body.innerHTML, notDrawn };
 };
