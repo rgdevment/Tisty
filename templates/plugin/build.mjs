@@ -1,9 +1,10 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
-const here = dirname(fileURLToPath(import.meta.url));
+// Vite knows each file by its long name, and Windows may hand this folder over by a short one, like RUNNER~1.
+const here = realpathSync.native(dirname(fileURLToPath(import.meta.url)));
 const out = join(here, "package");
 
 // Each page Tisty opens: index.html hears the commands and is never shown, view.html is the view.

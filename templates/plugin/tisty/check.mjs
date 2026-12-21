@@ -283,8 +283,8 @@ export async function told(folder, judge) {
   process.exitCode = code;
 }
 
-// Node resolves a linked folder in the address of this file and not in what it was asked to run.
-if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+// Node resolves a linked folder in the address of this file and not in what it was asked to run. Only native knows a short name.
+if (process.argv[1] && realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--binary");
   const binary = at < 0 ? null : args.splice(at, 2)[1];
