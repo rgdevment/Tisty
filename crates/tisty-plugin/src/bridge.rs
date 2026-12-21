@@ -1,4 +1,4 @@
-use crate::manifest::Reach;
+use crate::manifest::{Reach, Root};
 use crate::record::{Grant, Installed};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -162,6 +162,8 @@ pub enum Target<'a> {
     },
     Doc {
         folders: &'a [String],
+        /// The folder of Tisty's own it is in, wherever the person's folders put it below that one.
+        root: Option<Root>,
         held_back: bool,
         kind: Kind,
     },
@@ -193,6 +195,7 @@ pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool
                 ..
             },
         ) => false,
+        (_, Reach::Root(asked), Target::Doc { root, .. }) => root == Some(*asked),
         (Some(chosen), _, Target::Task { list: Some(at) }) => chosen == at,
         (Some(chosen), _, Target::Doc { folders, .. }) => folders.contains(chosen),
         (Some(_), _, _) => false,
@@ -220,6 +223,14 @@ pub fn holds(record: &Installed, permission: &str) -> bool {
         .granted
         .iter()
         .any(|grant| grant.id == permission && record.within_ceiling(grant))
+}
+
+/// Whether a permission was granted over a folder of Tisty's own, so only then is one looked for.
+pub fn reaches_root(record: &Installed, permission: &str) -> bool {
+    record
+        .granted
+        .iter()
+        .any(|grant| grant.id == permission && matches!(grant.reach, Reach::Root(_)))
 }
 
 pub fn holds_linked(record: &Installed) -> bool {

@@ -104,11 +104,6 @@ impl Served {
             .to_owned()
     }
 
-    // Where the served tisty keeps it, as TISTY_CACHE says.
-    fn cache(&self) -> std::path::PathBuf {
-        self.home.path().join("cache")
-    }
-
     fn community(&self, on: bool) {
         let mut config = Config::load_or_init(&self.paths()).unwrap();
         config.plugins_community = Some(on);
@@ -116,11 +111,14 @@ impl Served {
     }
 
     fn package_dir(&self) -> std::path::PathBuf {
-        self.cache().join(PACKAGES).join(PLUGIN)
+        self.paths().plugins().join(PACKAGES).join(PLUGIN)
     }
 
     fn record_file(&self) -> std::path::PathBuf {
-        self.cache().join(RECORDS).join(format!("{PLUGIN}.json"))
+        self.paths()
+            .plugins()
+            .join(RECORDS)
+            .join(format!("{PLUGIN}.json"))
     }
 
     // Installs the plugin the way the window leaves it, with the switch for community plugins on.
@@ -421,7 +419,7 @@ mod on {
         rules_hold_until(|served| {
             let mut marks = tisty_plugin::health::Marks::default();
             marks.stop(PLUGIN, tisty_plugin::health::Fault::Silent);
-            let at = served.cache().join(tisty_plugin::health::HEALTH);
+            let at = served.paths().plugins().join(tisty_plugin::health::HEALTH);
             std::fs::write(at, marks.written()).unwrap();
         });
     }

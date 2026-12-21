@@ -9,6 +9,7 @@ export type Reach =
   | "diary"
   | { list: string }
   | { folder: string }
+  | { root: "agents" }
   | { hosts: string[] }
   | { event: string };
 

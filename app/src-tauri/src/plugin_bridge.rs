@@ -12,7 +12,10 @@ use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, holds_linked, reaches, unlocks};
+use tisty_plugin::bridge::{
+    Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
+};
+use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 
 use crate::{Session, held};
@@ -420,10 +423,18 @@ fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) 
         permission,
         Target::Doc {
             folders: &folders,
+            root: reaches_root(record, permission)
+                .then(|| own_root(state, kept))
+                .flatten(),
             held_back: state.shut(kept.id) || state.held_away(kept),
             kind: kind_for(state, &record.id, kept),
         },
     )
+}
+
+// Asked each time of the folders as they stand: a folder someone names AGENTS is not one, and the ids are this computer's.
+fn own_root(state: &State, kept: &Kept) -> Option<Root> {
+    tisty_core::api::syncing::agents::holds(state, kept).then_some(Root::Agents)
 }
 
 fn doc_card(kept: &Kept) -> DocCard {

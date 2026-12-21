@@ -237,9 +237,9 @@ const fn provenance_name(provenance: Provenance) -> &'static str {
     }
 }
 
-// The diary is a reach of its own, never a folder the person picks.
+// The diary and a folder of Tisty's own are reaches of their own, never a folder the person picks.
 fn chosen_as(id: &str, reach: &Reach) -> Option<&'static str> {
-    if *reach == Reach::Diary {
+    if matches!(reach, Reach::Diary | Reach::Root(_)) {
         return None;
     }
     match rule_of(id)?.narrowing {
