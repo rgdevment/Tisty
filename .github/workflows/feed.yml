@@ -239,6 +239,14 @@ jobs:
           fi
           exit "$failed"
 
+      - name: The feed carries the newest list of plugin keys
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o plugin-keys.json \
+            "https://raw.githubusercontent.com/${{ github.repository }}/manifest/release-manifest.json?at=$(date +%s)"
+          node scripts/feed-plugin-keys.mjs --late plugin-keys.json crates/tisty-plugin/keys/list.json
+
       # cloud.json and its signature are the maintainer's signed word, put there by hand; the rest is the release's.
       - name: The branch holds only the feed
         if: ${{ !cancelled() }}

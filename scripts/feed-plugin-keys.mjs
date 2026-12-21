@@ -28,6 +28,17 @@ export const carrying = (manifest, list) => {
   return said;
 };
 
+export const only = (text, list) => {
+  const manifest = JSON.parse(text);
+  const was = manifest.pluginKeys ?? null;
+  if (serialOf(list) <= serialOf(was)) throw new Error(`the feed carries the list ${serialOf(was)}, and this one is ${serialOf(list)}`);
+  const without = (said) => carrying(JSON.parse(said), null);
+  if (carrying(manifest, was) !== text) throw new Error("the manifest is not written as a release writes it, so more than the list would change");
+  const said = carrying(manifest, list);
+  if (without(said) !== without(text)) throw new Error("more than the list would change");
+  return said;
+};
+
 export const fits = (manifest, list) => {
   const weight = Buffer.byteLength(carrying(manifest, list)) + NEXT_VERSION_MAY_ADD;
   if (weight > FEED_AT_MOST) throw new Error(`the manifest would weigh up to ${weight} bytes, and it may weigh ${FEED_AT_MOST}`);
@@ -42,6 +53,17 @@ const main = (args) => {
     const [manifest, ...lists] = files.map(read);
     if (lists.length === 0) throw new Error("name the manifest, and at least one list");
     for (const one of [manifest.pluginKeys ?? null, ...lists]) console.log(`the list of keys ${fits(manifest, one) || "of nobody yet"} fits`);
+    return;
+  }
+  if (at === "--late") {
+    const [here, there] = [serialOf(read(files[0]).pluginKeys), serialOf(read(files[1]))];
+    if (there > here) throw new Error(`the feed carries the list of keys ${here || "of nobody"}, and the newest is ${there}`);
+    console.log(`the feed carries the newest list of keys: ${here || "none yet"}`);
+    return;
+  }
+  if (at === "--only") {
+    writeFileSync(files[0], only(readFileSync(files[0], "utf8"), read(files[1])));
+    console.log(`the feed carries the list of keys ${serialOf(read(files[1]))}`);
     return;
   }
   const manifest = read(at);

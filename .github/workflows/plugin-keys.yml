@@ -1,0 +1,105 @@
+name: Plugin keys
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MINISIGN_VERSION: "0.12"
+  MINISIGN_SHA256: 9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73
+  MINISIGN2_VERSION: "2.0.1"
+  MINISIGN2_SHA256: a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d
+
+jobs:
+  held:
+    name: the list answers to a root
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: What the app was built with holds together
+        run: cargo test -p tisty-plugin compiled
+
+  feed:
+    name: the feed carries it
+    needs: held
+    environment: feed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: release-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true # zizmor: ignore[artipacked] this job pushes the manifest branch
+
+      - name: Install pinned minisign, 0.12 and 2
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          took() {
+            local version="$1" sum="$2" name="$3" room="$RUNNER_TEMP/$3"
+            mkdir -p "$room"
+            curl -fsSL --retry 3 -o "$room.tar.gz" \
+              "https://github.com/jedisct1/minisign/releases/download/${version}/minisign-${version}-linux.tar.gz"
+            echo "${sum}  $room.tar.gz" | sha256sum --check --strict
+            tar xzf "$room.tar.gz" -C "$room" minisign-linux/x86_64/minisign
+            install -m 0755 "$room/minisign-linux/x86_64/minisign" "$HOME/.local/bin/$name"
+          }
+          took "$MINISIGN_VERSION" "$MINISIGN_SHA256" minisign
+          took "$MINISIGN2_VERSION" "$MINISIGN2_SHA256" minisign2
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Put the list in and sign the manifest again
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
+          FEED_KEY: ${{ vars.FEED_KEY }}
+          FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
+          FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
+          FEED_PQ_KEY: ${{ vars.FEED_PQ_KEY }}
+        run: |
+          cp scripts/feed-plugin-keys.mjs crates/tisty-plugin/keys/list.json "$RUNNER_TEMP/"
+          one=release-manifest.json
+          git fetch origin manifest --depth 1
+          git checkout -B manifest FETCH_HEAD
+
+          minisign -V -P "$FEED_KEY" -m "$one" -x "$one.sig" >/dev/null
+          minisign2 -V -P "$FEED_PQ_KEY" -m "$one" -x "$one.minisig2" >/dev/null
+
+          if node "$RUNNER_TEMP/feed-plugin-keys.mjs" --late "$one" "$RUNNER_TEMP/list.json"; then
+            echo "nothing to do"
+            exit 0
+          fi
+          rest() { jq -c 'del(.pluginKeys)' "$one" | sha256sum; }
+          was=$(rest)
+          node "$RUNNER_TEMP/feed-plugin-keys.mjs" --only "$one" "$RUNNER_TEMP/list.json"
+          if [ "$(rest)" != "$was" ]; then
+            echo "::error::more than the list of keys changed, so nothing is signed"
+            exit 1
+          fi
+
+          key="$RUNNER_TEMP/feed.key" pq="$RUNNER_TEMP/feed-pq.key"
+          trap 'rm -f "$key" "$pq"' EXIT
+          printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+          printf '%s\n' "$FEED_PQ_SIGNING_KEY" > "$pq"
+          printf '%s\n' "$FEED_SIGNING_PASSWORD" |
+            minisign -S -s "$key" -m "$one" -x "$one.sig" -t "file:$one tisty feed plugin keys"
+          printf '%s\n' "$FEED_PQ_SIGNING_PASSWORD" |
+            minisign2 -S -s "$pq" -m "$one" -x "$one.minisig2" -t "file:$one tisty feed plugin keys"
+          minisign -V -P "$FEED_KEY" -m "$one" -x "$one.sig" >/dev/null
+          minisign2 -V -P "$FEED_PQ_KEY" -m "$one" -x "$one.minisig2" >/dev/null
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$one" "$one.sig" "$one.minisig2"
+          git commit -m "chore: list of plugin keys in the release manifest"
+          git push origin manifest

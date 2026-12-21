@@ -108,3 +108,14 @@ unless the one there is newer. That file keeps every copy up to date, so the
 list never gets in its way: a release checks that it fits before anything is
 published, and a copy that finds none, or one that does not hold, updates all the
 same and goes on with the last good one.
+
+To hand out a new one between two versions, as after a leak:
+
+1. Sign the new list with a root, away from any server.
+2. Merge it as `crates/tisty-plugin/keys/list.json`.
+3. Run the `Plugin keys` workflow on `main`. It checks that a root signed the
+   list and that it is newer, puts it in the manifest, sees that nothing else in
+   there changed and signs it again. The `feed` environment has to let `main` in.
+
+The daily `Feed` workflow turns red while `main` holds a list the feed does not.
+Copies take it with their next look for a version, at most once a day.

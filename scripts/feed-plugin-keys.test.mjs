@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carrying, FEED_AT_MOST, fits, LIST_AT_MOST, newest, serialOf } from "./feed-plugin-keys.mjs";
+import { carrying, FEED_AT_MOST, fits, LIST_AT_MOST, newest, only, serialOf } from "./feed-plugin-keys.mjs";
 
 const SAMPLES = JSON.parse(
   readFileSync(new URL("../crates/tisty-plugin/src/samples_test.json", import.meta.url), "utf8"),
@@ -80,6 +80,38 @@ test("run on a file it writes it, and a failure leaves the file as it was", () =
     assert.equal(run().status, 1);
     assert.equal(run("--fits").status, 1);
     assert.equal(readFileSync(at, "utf8"), kept);
+  } finally {
+    rmSync(room, { recursive: true, force: true });
+  }
+});
+test("only the list changes, and only for a newer one", () => {
+  const written = (manifest) => `${JSON.stringify(manifest, null, 2)}\n`;
+  const bare = written(MANIFEST);
+  for (const before of [bare, only(bare, first)]) {
+    const after = only(before, rotated);
+    const { pluginKeys, ...rest } = JSON.parse(after);
+    assert.deepEqual(pluginKeys, rotated);
+    assert.equal(written(rest), bare);
+    assert.ok(after.startsWith(bare.slice(0, bare.lastIndexOf("\n}"))));
+  }
+  for (const list of [rotated, first, null]) assert.throws(() => only(only(bare, rotated), list), /carries the list 2/);
+  assert.throws(() => only(JSON.stringify(MANIFEST), first), /not written as a release writes it/);
+  assert.throws(() => only(bare, { ...rotated, signature: "x".repeat(LIST_AT_MOST) }), /it may weigh/);
+});
+test("what jq writes is what the manifest is read back as", { skip: spawnSync("jq", ["--version"]).status !== 0 }, () => {
+  const { stdout } = spawnSync("jq", ["."], { input: JSON.stringify(MANIFEST), encoding: "utf8" });
+  assert.deepEqual(JSON.parse(only(stdout.replaceAll("\r\n", "\n"), first)).pluginKeys, first);
+});
+test("run to look for a late one, it fails only while the feed is behind", () => {
+  const room = mkdtempSync(join(tmpdir(), "feed-"));
+  try {
+    const [at, list] = [join(room, "release-manifest.json"), join(room, "list.json")];
+    writeFileSync(at, `${JSON.stringify(MANIFEST, null, 2)}\n`);
+    writeFileSync(list, "null");
+    const run = (mode) => spawnSync(process.execPath, [SCRIPT, mode, at, list]).status;
+    assert.equal(run("--late"), 0);
+    writeFileSync(list, JSON.stringify(rotated));
+    assert.deepEqual(["--late", "--only", "--late", "--only"].map(run), [1, 0, 0, 1]);
   } finally {
     rmSync(room, { recursive: true, force: true });
   }
