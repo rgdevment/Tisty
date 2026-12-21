@@ -19,13 +19,21 @@ const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], se
 // A ui permission the person did not grant turns its kind off, whatever the manifest says.
 export function offered(plugin: OpenPlugin): Contributes {
   const has = (permission: string) => plugin.granted.includes(permission);
-  const { commands, views, bars, blocks, settings = [] } = plugin.contributes ?? NOTHING;
+  const {
+    commands,
+    views,
+    bars,
+    blocks,
+    settings = [],
+    captures = [],
+  } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
     views: has("ui.views") ? views : [],
     bars: has("ui.bars") && has("ui.commands") ? bars : [],
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
+    captures: has("ui.capture") ? captures : [],
   };
 }
 
@@ -43,6 +51,7 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
     ...plugin,
     name: word((one) => one.name, plugin.name),
     contributes: {
+      ...plugin.contributes,
       commands: commands.map((one) => ({
         ...one,
         title: word((l) => l.commands?.[one.id], one.title),

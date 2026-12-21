@@ -495,6 +495,7 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             command: "count".to_owned(),
         }],
         blocks: vec![],
+        captures: vec![],
         settings: vec![crate::settings::Setting {
             id: "days".to_owned(),
             title: "Days".to_owned(),

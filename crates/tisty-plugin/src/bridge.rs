@@ -102,6 +102,8 @@ pub const ELSEWHERE: &[&str] = &[
     "mcp.guide",
     "blocks.write",
     "share.provider",
+    // Judged where the capture hands the words over, before any frame sees them.
+    crate::capture::PERMISSION,
     // Opens no call: it only tells the person what the package brings.
     "libraries.bundled",
 ];

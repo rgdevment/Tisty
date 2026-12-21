@@ -3,10 +3,11 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
+use crate::capture::{self, Capture, SaidCapture};
 use crate::manifest::{Permission, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
 
-// The page that answers a plugin's commands and bar items: it runs behind the window, never shown.
+// The page that answers a plugin's commands and bar items, and takes what is captured in its modes: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
 
 const MOST_COMMANDS: usize = 30;
@@ -19,7 +20,7 @@ const LONGEST_ENTRY: usize = 200;
 
 pub const ICONS: &[&str] = &[
     "puzzle", "grid", "list", "chart", "calendar", "star", "bolt", "book", "layout", "code",
-    "table", "kanban", "flag", "tag", "clock", "map", "bell",
+    "table", "kanban", "flag", "tag", "clock", "map", "bell", "pencil", "leaf",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -77,6 +78,8 @@ pub struct Contributes {
     pub blocks: Vec<Block>,
     #[serde(default)]
     pub settings: Vec<Setting>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub captures: Vec<Capture>,
 }
 
 impl Contributes {
@@ -86,10 +89,11 @@ impl Contributes {
             && self.bars.is_empty()
             && self.blocks.is_empty()
             && self.settings.is_empty()
+            && self.captures.is_empty()
     }
 
     pub fn entries(&self) -> BTreeSet<&str> {
-        let main = (!self.commands.is_empty()).then_some(MAIN_ENTRY);
+        let main = (!self.commands.is_empty() || !self.captures.is_empty()).then_some(MAIN_ENTRY);
         main.into_iter()
             .chain(self.views.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
@@ -112,6 +116,8 @@ pub(crate) struct SaidContributes {
     blocks: Vec<SaidBlock>,
     #[serde(default)]
     settings: Vec<SaidSetting>,
+    #[serde(default)]
+    captures: Vec<SaidCapture>,
 }
 
 #[derive(Deserialize)]
@@ -168,7 +174,9 @@ pub(crate) fn read(
     asked("ui.bars", "bars", !said.bars.is_empty())?;
     asked("ui.blocks", "blocks", !said.blocks.is_empty())?;
     asked(settings::PERMISSION, "settings", !said.settings.is_empty())?;
+    asked(capture::PERMISSION, "captures", !said.captures.is_empty())?;
     let settings = settings::read(said.settings)?;
+    let captures = capture::read(said.captures)?;
 
     let commands = keyed(said.commands, "commands", MOST_COMMANDS, |one| {
         let title = title(one.title, "commands", &one.id)?;
@@ -244,6 +252,7 @@ pub(crate) fn read(
         bars,
         blocks,
         settings,
+        captures,
     })
 }
 

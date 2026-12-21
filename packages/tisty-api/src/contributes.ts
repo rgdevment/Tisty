@@ -55,6 +55,18 @@ export type PluginSetting = {
   | { readonly type: "folder" }
 );
 
+// A mode of the quick capture, beside Tisty's own, under ui.capture. The window, its keys and the field are Tisty's:
+// the plugin hears nothing until the person keeps the words, and then only those kept in its own mode, sent to its main
+// page as a `capture` call. `to` tells the person where they go. `most` holds them to that many characters.
+export interface PluginCapture {
+  readonly id: string;
+  readonly title: string;
+  readonly icon: string;
+  readonly hint: string;
+  readonly to: string;
+  readonly most?: number;
+}
+
 export type SettingValue = boolean | string | number | null;
 
 export interface Contributes {
@@ -63,12 +75,19 @@ export interface Contributes {
   readonly bars: readonly PluginBarItem[];
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
+  readonly captures?: readonly PluginCapture[];
 }
 
 export interface PluginSettingWords {
   readonly title?: string;
   readonly hint?: string;
   readonly options?: Readonly<Record<string, string>>;
+}
+
+export interface PluginCaptureWords {
+  readonly title?: string;
+  readonly hint?: string;
+  readonly to?: string;
 }
 
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
@@ -81,6 +100,7 @@ export interface PluginLocale {
   // Keyed by the block's language, which is how a block is named.
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
+  readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }
@@ -111,3 +131,14 @@ export interface CommandAsked {
   readonly doc?: string;
   readonly task?: string;
 }
+
+// What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
+// they are kept, so answer once they are written. An error, a refusal or no answer leaves them in the capture, and the
+// person may send them again: the same words can arrive twice, never be lost.
+export interface CaptureAsked {
+  readonly mode: string;
+  readonly text: string;
+}
+
+// `refused` is why they were not kept, on one line of up to 200 characters, shown under the plugin's name.
+export type CaptureAnswer = null | { readonly refused: string };

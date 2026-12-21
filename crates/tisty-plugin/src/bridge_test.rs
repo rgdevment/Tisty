@@ -307,6 +307,17 @@ fn events_guides_and_sharing_wait_no_longer() {
 }
 
 #[test]
+fn taking_what_is_captured_is_judged_elsewhere_and_not_a_call_of_the_bridge() {
+    assert!(ELSEWHERE.contains(&"ui.capture"));
+    assert!(!NOT_YET.contains(&"ui.capture"));
+    assert!(
+        METHODS
+            .iter()
+            .all(|(_, method)| method.permission() != "ui.capture")
+    );
+}
+
+#[test]
 fn a_permission_is_not_both_served_and_waiting() {
     for (_, method) in METHODS {
         assert!(!NOT_YET.contains(&method.permission()));
