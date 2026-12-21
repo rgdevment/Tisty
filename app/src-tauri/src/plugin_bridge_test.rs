@@ -3012,3 +3012,23 @@ fn a_list_goes_on_from_an_id_that_is_gone_and_refuses_what_is_no_id() {
         assert_eq!(go_on(method, "not an id"), Err(Refused::Invalid));
     }
 }
+
+#[test]
+fn a_document_in_reach_whose_words_are_not_here_says_so_and_one_out_of_reach_never_does() {
+    let tmp = room();
+    let mut state = State::default();
+    let here = doc(&mut state, tmp.path(), "# Notes\n", None);
+    let shut = doc(&mut state, tmp.path(), "# Shut\n", None);
+    apply(&mut state, Op::DocLock { id: shut });
+    for one in [here, shut] {
+        let file = &state.docs.get(&one).unwrap().file;
+        std::fs::remove_file(tmp.path().join(format!("{file}.md"))).unwrap();
+    }
+    let read = |id: Ulid| {
+        let args = json!({ "id": id.to_string() });
+        ask(&state, tmp.path(), &everything(), Method::DocsRead, args).unwrap_err()
+    };
+
+    assert_eq!(read(here).code(), "missing");
+    assert_eq!(read(shut), Refused::Denied);
+}

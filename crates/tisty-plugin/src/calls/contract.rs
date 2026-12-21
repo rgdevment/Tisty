@@ -77,9 +77,10 @@ impl Refused {
         Self::Changed,
         Self::Lacks(Lacks::system(Ask::Never)),
         Self::Lacks(Lacks::nowhere("platform.wsl")),
+        Self::Behind,
     ];
 
-    pub fn number(self) -> i32 {
+    pub fn number(&self) -> i32 {
         match self {
             Self::Unknown => -32601,
             Self::Invalid => -32602,
@@ -99,6 +100,8 @@ impl Refused {
                 By::System => 12,
                 By::Nowhere => 13,
             },
+            Self::Behind => 14,
+            Self::Told(refused, _) => refused.number(),
         }
     }
 }

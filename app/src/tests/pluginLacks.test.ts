@@ -9,6 +9,7 @@ vi.mock("../api/plugins", () => ({
 }));
 
 import { pluginCall, pluginStanding } from "../api/plugins";
+import { t } from "../locales";
 import { BridgeRefusal, type Methods, openBridge, type Wiring } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
 import { asksPermissions, CHECK_METHOD } from "../plugins/permissions";
@@ -57,6 +58,7 @@ describe("a call refused for a permission", () => {
       ok: false,
       error: "denied",
       lacks: { by: "person", permission: "linked.read", ask },
+      said: expect.any(String),
     });
     expect(call).not.toHaveBeenCalled();
   });
@@ -87,6 +89,7 @@ describe("a call refused for a permission", () => {
       id: 1,
       ok: false,
       error: "denied",
+      said: t("pluginSaidDenied"),
     });
   });
 
@@ -95,7 +98,13 @@ describe("a call refused for a permission", () => {
     async (error) => {
       call.mockRejectedValue(error);
       const said = await heard(wired(reads("p"), ["linked.read"]), "linked.list");
-      expect(said).toEqual({ kind: "reply", id: 1, ok: false, error: "failed" });
+      expect(said).toEqual({
+        kind: "reply",
+        id: 1,
+        ok: false,
+        error: "failed",
+        said: t("pluginSaidFailed"),
+      });
     },
   );
 });

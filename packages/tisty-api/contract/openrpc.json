@@ -9,6 +9,10 @@
         "code": 12,
         "message": "barred"
       },
+      "behind": {
+        "code": 14,
+        "message": "behind"
+      },
       "busy": {
         "code": 2,
         "message": "busy"

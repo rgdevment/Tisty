@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::*;
 
-const ALL: [Refused; 15] = [
+const ALL: [Refused; 16] = [
     Refused::Unknown,
     Refused::Denied,
     Refused::Invalid,
@@ -18,6 +18,7 @@ const ALL: [Refused; 15] = [
     Refused::Full,
     Refused::Failed,
     Refused::Closed,
+    Refused::Behind,
     Refused::Lacks(Lacks::system(Ask::Now)),
     Refused::Lacks(Lacks::nowhere("platform.wsl")),
 ];

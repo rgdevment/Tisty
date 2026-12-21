@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "../locales";
 import {
   type Bridge,
   BridgeRefusal,
@@ -239,7 +240,13 @@ describe("the bridge answering the plugin", () => {
         },
       },
     });
-    expect(await call(1, "boom")).toEqual({ kind: "reply", id: 1, ok: false, error: "failed" });
+    expect(await call(1, "boom")).toEqual({
+      kind: "reply",
+      id: 1,
+      ok: false,
+      error: "failed",
+      said: t("pluginSaidFailed"),
+    });
     expect(JSON.stringify(seen)).not.toContain("secret");
   });
 
@@ -269,6 +276,7 @@ describe("the bridge answering the plugin", () => {
       id: 1,
       ok: false,
       error: "full",
+      said: t("pluginSaidFull"),
     });
   });
 

@@ -48,6 +48,8 @@ pub mod process;
 pub mod proposed;
 #[path = "plugin_bridge_search.rs"]
 mod search;
+#[path = "plugin_bridge_why.rs"]
+pub mod why;
 #[path = "plugin_bridge_words.rs"]
 mod words;
 
@@ -498,10 +500,9 @@ fn cut_from(whole: &str, from: usize) -> (Body, Option<String>) {
     (body, next)
 }
 
-fn read_body(docs: &Path, file: &str) -> Option<Body> {
-    tisty_session::reading::doc(docs, file, || false)
-        .ok()
-        .map(cut)
+fn read_whole(docs: &Path, file: &str, words: Option<&Words<'_>>) -> Result<String, Refused> {
+    let coming = || words.is_some_and(|words| words.coming(file));
+    tisty_session::reading::doc(docs, file, coming).map_err(why::told)
 }
 
 pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
@@ -846,13 +847,11 @@ fn finished(
     match planned {
         Planned::Ready(value) => Ok(value),
         Planned::Task(mut read, page) => {
-            read.page = page.and_then(|file| read_body(docs, &file));
+            read.page = page.and_then(|file| read_whole(docs, &file, words).ok().map(cut));
             json(&read)
         }
         Planned::Doc(card, file, from) => {
-            let whole =
-                tisty_session::reading::doc(docs, &file, || false).map_err(|_| Refused::Denied)?;
-            let (body, next) = cut_from(&whole, from);
+            let (body, next) = cut_from(&read_whole(docs, &file, words)?, from);
             json(&DocRead { card, body, next })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
@@ -1002,7 +1001,7 @@ fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
         (session.stale(), session.paths.clone(), session.writes())
     };
     if stale {
-        let fresh = crate::session::projected(&paths, writes).map_err(|_| Refused::Failed)?;
+        let fresh = crate::session::projected(&paths, writes).map_err(why::failed)?;
         held(session).adopt(fresh);
     }
     Ok(())
@@ -1081,17 +1080,18 @@ pub async fn plugin_call(
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        call_until(&session, &record, method, &args, &stopped).map_err(|why| match why {
-            Refused::Cancelled if !ticket.stopped() => {
-                lacks::taken_back(approved.record(&record.id).as_ref(), method)
-            }
-            other => other,
-        })
+        call_until(&session, &record, method, &args, &stopped)
+            .map_err(|why| match why {
+                Refused::Cancelled if !ticket.stopped() => {
+                    lacks::taken_back(approved.record(&record.id).as_ref(), method)
+                }
+                other => other,
+            })
+            .map_err(|why| Said::to(&record, why))
     })
     .await
     // A call that broke is a failure, never a stop: only a cancel the window asked for says cancelled.
     .map_err(|_| Refused::Failed)?
-    .map_err(Said::from)
 }
 
 #[tauri::command]

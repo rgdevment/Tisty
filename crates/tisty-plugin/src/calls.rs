@@ -12,7 +12,7 @@ pub mod tasks;
 pub mod ui;
 
 pub use held::{Day, Few, Id, Mark, Text, plain};
-pub use refused::{Ask, By, FOLDERS, Lacks, Refused};
+pub use refused::{Ask, By, FOLDERS, Lacks, Refused, Why};
 
 pub trait Call: DeserializeOwned {
     const NAME: &'static str;

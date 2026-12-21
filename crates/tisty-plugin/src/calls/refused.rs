@@ -51,7 +51,14 @@ impl Lacks {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Why {
+    pub code: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refused {
     Unknown,
     Denied,
@@ -66,15 +73,17 @@ pub enum Refused {
     Full,
     Failed,
     Closed,
+    Behind,
     Lacks(Lacks),
+    Told(&'static Refused, Why),
 }
 
 impl Refused {
-    pub fn code(self) -> String {
+    pub fn code(&self) -> String {
         self.word().to_owned()
     }
 
-    pub fn word(self) -> &'static str {
+    pub fn word(&self) -> &'static str {
         match self {
             Self::Unknown => "unknown",
             Self::Denied => "denied",
@@ -89,7 +98,9 @@ impl Refused {
             Self::Full => "full",
             Self::Failed => "failed",
             Self::Closed => "closed",
+            Self::Behind => "behind",
             Self::Lacks(lacks) => lacks.code(),
+            Self::Told(refused, _) => refused.word(),
         }
     }
 }

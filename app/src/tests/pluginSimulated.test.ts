@@ -97,7 +97,11 @@ describe("the simulated Tisty of the plugin template", () => {
     ["words that are not JSON, for a call Tisty does not have", "tasks.burn", "{"],
     ["what is not text", "tasks.list", { id: 1 }],
   ])("answers %s as the bridge does", async (_, method, args) => {
-    expect(await simulated(method, args)).toEqual(await real(method, args));
+    const told = (reply: unknown) => {
+      const { said, ...rest } = reply as { said?: string };
+      return { ...rest, said: typeof said };
+    };
+    expect(told(await simulated(method, args))).toEqual(told(await real(method, args)));
   });
 
   it("holds a frame and greets it as the window does", () => {

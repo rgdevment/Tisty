@@ -2,6 +2,7 @@ import type { Lacks } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
+import type { Why } from "./saying";
 import { told } from "./wrote";
 
 // Rust's own words: a busy or stopped call is not a failure of the plugin.
@@ -17,6 +18,7 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "too-big",
   "unfit",
   "changed",
+  "behind",
   "barred",
   "absent",
 ];
@@ -83,6 +85,7 @@ export const WRITES = {
 interface Lacking {
   readonly code: string;
   readonly lacks?: Lacks;
+  readonly why?: Why;
 }
 
 export function refused(error: unknown): never {
@@ -90,7 +93,7 @@ export function refused(error: unknown): never {
   const said: Lacking =
     typeof error === "object" && error !== null ? (error as Lacking) : { code: String(error) };
   const code = SAID_BY_TISTY.find((one) => one === said.code);
-  throw code ? new BridgeRefusal(code, said.lacks) : new BridgeRefusal("failed");
+  throw code ? new BridgeRefusal(code, said.lacks, said.why) : new BridgeRefusal("failed");
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {

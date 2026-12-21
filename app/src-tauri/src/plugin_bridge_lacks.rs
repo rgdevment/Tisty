@@ -5,11 +5,13 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use tisty_plugin::bridge::{LINKED, Method, holds, holds_linked};
+use tisty_plugin::calls::Why;
 pub use tisty_plugin::calls::{Ask, By, Lacks};
 use tisty_plugin::record::Installed;
 use tisty_plugin::targets::{self, Bases};
 
 use super::Refused;
+use super::why::may_know;
 use crate::platform::{Current, Distros, FolderGuard, Guard};
 use crate::wiring::places::Os;
 
@@ -18,8 +20,21 @@ const ASKED: &str = "folders-asked.json";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum Said {
-    Code(String),
+    Code(&'static str),
     Lacking { code: &'static str, lacks: Lacks },
+    Told { code: &'static str, why: Why },
+}
+
+impl Said {
+    pub fn to(record: &Installed, why: Refused) -> Self {
+        match why {
+            Refused::Told(near, why) if may_know(record, &why) => Self::Told {
+                code: near.word(),
+                why,
+            },
+            other => other.into(),
+        }
+    }
 }
 
 impl From<Refused> for Said {
@@ -29,7 +44,7 @@ impl From<Refused> for Said {
                 code: lacks.code(),
                 lacks,
             },
-            other => Self::Code(other.code()),
+            other => Self::Code(other.word()),
         }
     }
 }
