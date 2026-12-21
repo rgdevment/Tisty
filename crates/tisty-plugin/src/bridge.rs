@@ -90,6 +90,7 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.size", "ui.blocks"),
     ("block.open", "ui.blocks"),
     ("block.propose", "ui.blocks"),
+    ("block.hold", "ui.blocks"),
     ("block.write", "blocks.write"),
 ];
 

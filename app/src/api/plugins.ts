@@ -101,6 +101,7 @@ export type BlockAsked =
       language: string;
     }
   | { kind: "write"; now: string }
-  | { kind: "accept"; now: string };
+  | { kind: "accept"; now: string }
+  | { kind: "unsaved"; unsaved: boolean };
 
 export const pluginBlock = (asked: BlockAsked): Promise<void> => invoke("plugin_block", { asked });

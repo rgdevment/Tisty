@@ -152,11 +152,6 @@
       "not_yet": false
     },
     {
-      "id": "agents.read",
-      "class": "medium",
-      "not_yet": false
-    },
-    {
       "id": "processes.run",
       "class": "critical",
       "not_yet": false
@@ -183,23 +178,8 @@
     }
   ],
   "methods": {
-    "agents.meters": [
-      "agents.read"
-    ],
-    "agents.plan": [
-      "agents.read"
-    ],
-    "agents.readers": [
-      "agents.read"
-    ],
-    "agents.rows": [
-      "agents.read"
-    ],
-    "agents.state": [
-      "agents.read"
-    ],
-    "agents.waiting": [
-      "agents.read"
+    "block.hold": [
+      "ui.blocks"
     ],
     "block.open": [
       "ui.blocks"
