@@ -9,12 +9,15 @@ use tisty_core::Paths;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainsty;
 use tisty_core::api::tasks::task_docs;
-use tisty_core::model::{DocId, FolderId, Kept};
+use tisty_core::model::{FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
 };
+use tisty_plugin::calls::docs::DocsRead;
+pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
+pub use tisty_plugin::calls::{MOST_RUNNING_EACH, Refused};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 use ulid::Ulid;
@@ -53,10 +56,8 @@ pub fn linked_approved(record: &Installed) -> Vec<Approval> {
 
 // In one answer; what is left out is said with `next`, never dropped in silence.
 pub const MOST_ITEMS: usize = 500;
-const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
 // Provisional until measured on a VM with the five officials loaded.
-pub const MOST_RUNNING_EACH: usize = 4;
 pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
 const MOST_EARLY: usize = 64;
@@ -166,44 +167,6 @@ impl Approved {
             .unwrap_or_else(PoisonError::into_inner)
             .get(id)
             .cloned()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refused {
-    Unknown,
-    Denied,
-    Invalid,
-    Busy,
-    Cancelled,
-    Unapproved,
-    Missing,
-    TooBig,
-    Unfit,
-    Changed,
-    Full,
-    Failed,
-    Closed,
-}
-
-impl Refused {
-    fn code(self) -> String {
-        match self {
-            Self::Unknown => "unknown",
-            Self::Denied => "denied",
-            Self::Invalid => "invalid",
-            Self::Busy => "busy",
-            Self::Cancelled => "cancelled",
-            Self::Unapproved => "unapproved",
-            Self::Missing => "missing",
-            Self::TooBig => "too-big",
-            Self::Unfit => "unfit",
-            Self::Changed => "changed",
-            Self::Full => "full",
-            Self::Failed => "failed",
-            Self::Closed => "closed",
-        }
-        .to_owned()
     }
 }
 
@@ -351,29 +314,6 @@ pub struct TaskRead {
     description: Option<String>,
     steps: Vec<StepCard>,
     page: Option<Body>,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocCard {
-    id: String,
-    title: Option<String>,
-    folder: Option<String>,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct Body {
-    text: String,
-    cut: bool,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocRead {
-    #[serde(flatten)]
-    card: DocCard,
-    body: Body,
 }
 
 fn task_card(task: &Task) -> TaskCard {
@@ -713,13 +653,10 @@ fn planned(
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
-            let id: DocId = text_arg(args, "id")?
-                .ok_or(Refused::Invalid)?
-                .parse()
-                .map_err(|_| Refused::Invalid)?;
+            let DocsRead { id } = tisty_plugin::calls::read(args)?;
             let kept = state
                 .papers()
-                .find(|kept| kept.id == id)
+                .find(|kept| kept.id == id.0)
                 .filter(|kept| doc_reached(state, record, kept))
                 .ok_or(Refused::Denied)?;
             Ok(Planned::Doc(doc_card(kept), kept.file.clone()))

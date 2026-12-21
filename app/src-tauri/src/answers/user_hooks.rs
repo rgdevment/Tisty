@@ -857,7 +857,6 @@ pub fn agent_hook_meters(session: tauri::State<'_, Mutex<Session>>) -> Vec<HookM
     hook_meters(&session)
 }
 
-// The runs are read with the session let go: a hook on every tool leaves thousands of lines in a month.
 pub(crate) fn hook_meters(session: &Mutex<Session>) -> Vec<HookMeter> {
     let (cache, data, files) = {
         let session = held(session);
