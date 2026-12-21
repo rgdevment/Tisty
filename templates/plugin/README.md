@@ -24,7 +24,8 @@ not need Tisty's code or Rust.
    wrote. Approve them.
 3. Your view is in the sidebar, and your command in the palette.
 
-After a change, build again and install the folder again.
+After a change, build again, remove the plugin in Settings › Plugins and install
+the folder again. Removing it deletes what it saved, not your tasks or documents.
 
 From a folder Tisty takes only minimal and medium permissions. A plugin that asks
 for a risky or a critical one as required installs once Tisty has reviewed it;
@@ -62,10 +63,11 @@ known vulnerabilities in your lockfile with OSV-Scanner.
 
 **What it does not see:**
 
-- What only Tisty's own program reads: among others, how long each text is,
-  addresses, versions, icons, colours, what each permission is narrowed to,
-  locales, guides and document types. It says so at the end, and never tells it
-  as passed. Tisty reads it all when you install the folder.
+- What only Tisty's own program reads: among others, how the files are
+  named, how long each text is, addresses, versions, icons, colours, what each
+  permission is narrowed to, locales, guides and document types. It says so at the
+  end, and never tells it as passed. Tisty reads it all when you install the
+  folder.
 - A method whose name is put together while it runs: `call("tasks.list")` counts
   and `call("tasks." + what)` does not.
 

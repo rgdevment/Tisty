@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,7 +45,7 @@ const QUOTED = /(["'`])([a-z]+(?:\.[a-z]+)+)\1/g;
 export const named = (codes, methods) =>
   new Set(codes.flatMap((code) => [...code.matchAll(QUOTED)].map(([, , name]) => name)).filter((name) => Object.hasOwn(methods, name)));
 
-// Each is only for what it adds to the window: Tisty already refuses one added without it.
+// Each is only for what it adds to the window, and nothing is added without its own.
 const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "settings.own": "settings" };
 // Reading links names tasks and documents only within these two, so they are used with no call of their own.
 const REACHES = ["tasks.read", "docs.read"];
@@ -156,6 +156,12 @@ export function read(built) {
     ...contributes.views.map((one) => one.entry),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
   ]);
+  for (const [id, kind] of Object.entries(ADDS)) {
+    if (contributes[kind].length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
+  }
+  if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
+    refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
+  }
   for (const entry of entries) if (!bytes.has(entry)) refused.push(`the package has no ${entry}, which Tisty opens`);
   if (refused.length > 0) return { refused };
 
@@ -201,7 +207,7 @@ export function untyped(folder, manifest) {
 }
 
 const UNREAD =
-  "Tisty's own reading of the package, which is stricter: among others, how long each text is, addresses, versions, icons and colours, what each permission is narrowed to, locales, guides and document types";
+  "Tisty's own reading of the package, which is stricter: among others, how its files are named, how long each text is, addresses, versions, icons and colours, what each permission is narrowed to, locales, guides and document types";
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
@@ -277,12 +283,13 @@ export async function told(folder, judge) {
   process.exitCode = code;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Node resolves a linked folder in the address of this file and not in what it was asked to run.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--binary");
   const binary = at < 0 ? null : args.splice(at, 2)[1];
   const folder = args[0] ?? ".";
-  if ((at >= 0 && !binary) || !existsSync(folder)) {
+  if ((at >= 0 && !(binary && existsSync(binary))) || !existsSync(folder)) {
     console.error("node tisty/check.mjs [the plugin's folder] [--binary <a built tisty-check-plugin>]");
     process.exit(2);
   }
