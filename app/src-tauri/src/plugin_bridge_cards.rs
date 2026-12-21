@@ -5,6 +5,7 @@ use tisty_core::api::syncing::agents;
 use tisty_core::model::{DateSpec, Folder, FolderId, Kept, ListId, Priority};
 use tisty_core::{State, Status, Task};
 use tisty_plugin::bridge::{Kind, Seen, Target, reaches, reaches_root};
+use tisty_plugin::calls::Day;
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
@@ -59,8 +60,11 @@ pub fn when(spec: &DateSpec) -> String {
     at.strftime("%Y-%m-%dT%H:%M").to_string()
 }
 
-pub fn day_said(said: &str) -> Result<Date, Refused> {
-    Date::strptime("%Y-%m-%d", said).map_err(|_| Refused::Invalid)
+fn day_said(said: &str) -> Result<Date, Refused> {
+    match Day::read(said) {
+        Some(Day::Whole(day)) => Ok(day),
+        _ => Err(Refused::Invalid),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,35 +102,7 @@ impl Standing {
     }
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocMore {
-    file: String,
-    kind: String,
-    tags: Vec<String>,
-    lang: Option<String>,
-    made: Option<String>,
-    wrote: Option<String>,
-    locked: bool,
-    archived: bool,
-    flagged: bool,
-}
-
-pub fn doc_more(state: &State, record: &Installed, kept: &Kept) -> DocMore {
-    DocMore {
-        file: kept.file.clone(),
-        kind: kind(state, record, kept),
-        tags: kept.tags.iter().map(ToString::to_string).collect(),
-        lang: kept.lang.clone(),
-        made: kept.made.map(|at| at.to_string()),
-        wrote: kept.wrote.map(|at| at.to_string()),
-        locked: state.shut(kept.id),
-        archived: state.held_away(kept),
-        flagged: kept.flagged.is_some(),
-    }
-}
-
-fn kind(state: &State, record: &Installed, kept: &Kept) -> String {
+pub fn kind(state: &State, record: &Installed, kept: &Kept) -> String {
     let own = || {
         let mark = format!("{}/", record.id);
         let kinds = kept.kinds.iter().flatten();

@@ -15,6 +15,10 @@ use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
 };
+use tisty_plugin::calls::Mark;
+use tisty_plugin::calls::docs::DocsRead;
+pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
+pub use tisty_plugin::calls::{MOST_RUNNING_EACH, Refused};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 use ulid::Ulid;
@@ -55,10 +59,8 @@ pub fn linked_approved(record: &Installed) -> Vec<Approval> {
 
 // In one answer; what is left out is said with `next`, never dropped in silence.
 pub const MOST_ITEMS: usize = 500;
-const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
 // Provisional until measured on a VM with the five officials loaded.
-pub const MOST_RUNNING_EACH: usize = 4;
 pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
 const MOST_EARLY: usize = 64;
@@ -168,44 +170,6 @@ impl Approved {
             .unwrap_or_else(PoisonError::into_inner)
             .get(id)
             .cloned()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refused {
-    Unknown,
-    Denied,
-    Invalid,
-    Busy,
-    Cancelled,
-    Unapproved,
-    Missing,
-    TooBig,
-    Unfit,
-    Changed,
-    Full,
-    Failed,
-    Closed,
-}
-
-impl Refused {
-    fn code(self) -> String {
-        match self {
-            Self::Unknown => "unknown",
-            Self::Denied => "denied",
-            Self::Invalid => "invalid",
-            Self::Busy => "busy",
-            Self::Cancelled => "cancelled",
-            Self::Unapproved => "unapproved",
-            Self::Missing => "missing",
-            Self::TooBig => "too-big",
-            Self::Unfit => "unfit",
-            Self::Changed => "changed",
-            Self::Full => "full",
-            Self::Failed => "failed",
-            Self::Closed => "closed",
-        }
-        .to_owned()
     }
 }
 
@@ -363,32 +327,6 @@ pub struct TaskRead {
     page: Option<Body>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocCard {
-    id: String,
-    title: Option<String>,
-    folder: Option<String>,
-    #[serde(flatten)]
-    more: cards::DocMore,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct Body {
-    text: String,
-    cut: bool,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocRead {
-    #[serde(flatten)]
-    card: DocCard,
-    body: Body,
-    next: Option<usize>,
-}
-
 fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
     TaskCard {
         id: task.id.to_string(),
@@ -526,7 +464,15 @@ fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
         id: kept.id.to_string(),
         title: kept.title.clone(),
         folder: kept.folder.map(|folder| folder.to_string()),
-        more: cards::doc_more(state, record, kept),
+        file: kept.file.clone(),
+        kind: cards::kind(state, record, kept),
+        tags: kept.tags.iter().map(ToString::to_string).collect(),
+        lang: kept.lang.clone(),
+        made: kept.made.map(|at| at.to_string()),
+        wrote: kept.wrote.map(|at| at.to_string()),
+        locked: state.shut(kept.id),
+        archived: state.held_away(kept),
+        flagged: kept.flagged.is_some(),
     }
 }
 
@@ -540,13 +486,13 @@ fn cut(text: String) -> Body {
     }
 }
 
-fn cut_from(whole: &str, from: usize) -> (Body, Option<usize>) {
+fn cut_from(whole: &str, from: usize) -> (Body, Option<String>) {
     let start = whole
         .char_indices()
         .nth(from)
         .map_or(whole.len(), |(at, _)| at);
     let body = cut(whole[start..].to_owned());
-    let next = body.cut.then_some(from + LONGEST_BODY);
+    let next = body.cut.then(|| Mark(from + LONGEST_BODY).to_string());
     (body, next)
 }
 
@@ -751,15 +697,9 @@ fn planned(
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
-            let asked = text_arg(args, "id")?.ok_or(Refused::Invalid)?;
+            let DocsRead { id: asked, after } = tisty_plugin::calls::read(args)?;
+            let asked = asked.as_str();
             let id = asked.parse::<DocId>().ok();
-            let from = match &args["from"] {
-                Value::Null => 0,
-                said => said
-                    .as_u64()
-                    .and_then(|said| usize::try_from(said).ok())
-                    .ok_or(Refused::Invalid)?,
-            };
             let kept = state
                 .papers()
                 .find(|kept| Some(kept.id) == id || kept.file == asked)
@@ -768,7 +708,7 @@ fn planned(
             Ok(Planned::Doc(
                 doc_card(state, record, kept),
                 kept.file.clone(),
-                from,
+                after.map_or(0, |after| after.0),
             ))
         }
         Method::TasksSearch | Method::DocsSearch => {

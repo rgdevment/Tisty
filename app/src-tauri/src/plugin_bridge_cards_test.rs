@@ -734,20 +734,19 @@ fn a_long_body_is_walked_with_from_and_next_back_to_exactly_the_whole_text() {
     let record = reader("read-walk");
 
     let mut told = String::new();
-    let mut from = json!(0);
+    let mut after = Value::Null;
     let mut steps = 0;
     loop {
-        let args = json!({"id": id.to_string(), "from": from});
+        let args = json!({"id": id.to_string(), "after": after});
         let said = ask(&state, tmp.path(), &record, Method::DocsRead, args).unwrap();
         let text = said["body"]["text"].as_str().unwrap();
         assert!(text.chars().count() <= 200_000);
         told.push_str(text);
         steps += 1;
-        match said["next"].as_u64() {
+        match said["next"].as_str() {
             Some(next) => {
                 assert_eq!(said["body"]["cut"], true);
-                assert_eq!(next as usize, told.chars().count());
-                from = json!(next);
+                after = json!(next);
             }
             None => {
                 assert_eq!(said["body"]["cut"], false);
@@ -758,29 +757,30 @@ fn a_long_body_is_walked_with_from_and_next_back_to_exactly_the_whole_text() {
     assert_eq!(steps, 2);
     assert_eq!(told, whole);
     let first = read(&state, tmp.path(), &record, &id.to_string()).unwrap();
-    assert_eq!(first["next"], 200_000);
+    assert_eq!(first["next"], "200000");
 }
 
 #[test]
-fn from_past_the_end_gives_no_text_and_no_next_and_a_bad_from_is_invalid() {
+fn after_the_end_gives_no_text_and_no_next_and_a_bad_after_is_invalid() {
     let tmp = room();
     let mut state = State::default();
     let id = doc(&mut state, tmp.path(), "short");
     let record = reader("read-past");
-    let from_at = |from: Value| {
-        let args = json!({"id": id.to_string(), "from": from});
+    let read_after = |after: Value| {
+        let args = json!({"id": id.to_string(), "after": after});
         ask(&state, tmp.path(), &record, Method::DocsRead, args)
     };
 
-    for from in [json!(5), json!(6), json!(1_000_000)] {
-        let said = from_at(from).unwrap();
+    for after in [json!("5"), json!("6"), json!("1000000")] {
+        let said = read_after(after).unwrap();
         assert_eq!(said["body"]["text"], "");
         assert_eq!(said["body"]["cut"], false);
         assert_eq!(said["next"], Value::Null);
     }
-    assert_eq!(from_at(json!(2)).unwrap()["body"]["text"], "ort");
-    for from in [json!(-1), json!("2"), json!(1.5), json!(true), json!([1])] {
-        assert_eq!(from_at(from.clone()), Err(Refused::Invalid), "{from}");
+    assert_eq!(read_after(json!("2")).unwrap()["body"]["text"], "ort");
+    for after in [json!(2), json!("-1"), json!("x"), json!(true), json!(["1"])] {
+        let said = read_after(after.clone());
+        assert_eq!(said, Err(Refused::Invalid), "{after}");
     }
 }
 
