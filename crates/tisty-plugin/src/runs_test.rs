@@ -75,6 +75,18 @@ fn a_pre_release_counts_as_its_release() {
 }
 
 #[test]
+fn a_range_that_names_a_pre_release_holds_it() {
+    for range in ["=1.61.0-rc.1", "<=1.61.0-rc.1", ">=1.61.0-rc.1"] {
+        assert_eq!(
+            running(range).fits(&here("1.61.0-rc.1", None)),
+            Ok(()),
+            "{range}"
+        );
+    }
+    assert!(running("<1.61.0").fits(&here("1.61.0-rc.1", None)).is_err());
+}
+
+#[test]
 fn an_unstamped_build_is_held_to_no_range() {
     assert_eq!(running(">=9.0.0").fits(&here("0.1.0", None)), Ok(()));
     assert!(running(">=9.0.0").fits(&here("0.1.1", None)).is_err());

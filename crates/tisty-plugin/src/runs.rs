@@ -104,7 +104,11 @@ impl Stated {
             return Err(Refusal::OtherSystem(named.join(", ")));
         }
         match &self.tisty {
-            Some(asked) if here.version != UNSTAMPED && !asked.matches(&released(here)) => {
+            Some(asked)
+                if here.version != UNSTAMPED
+                    && !asked.matches(&here.version)
+                    && !asked.matches(&released(here)) =>
+            {
                 Err(Refusal::OtherTisty(asked.to_string()))
             }
             _ => Ok(()),
