@@ -415,6 +415,11 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
         let seen = &frames[frame];
         assert_eq!(seen["origin"], "null", "{frame} kept an origin of its own");
         assert_eq!(
+            report["first"][frame],
+            serde_json::json!({ "said": "tisty-keys", "ports": 1 }),
+            "{frame} spoke before Tisty's own script, so it could press the window's shortcuts"
+        );
+        assert_eq!(
             seen["rtc"], "sealed",
             "{frame} can build a WebRTC peer: {seen}"
         );

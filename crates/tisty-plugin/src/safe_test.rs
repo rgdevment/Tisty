@@ -127,10 +127,10 @@ fn a_crash_after_every_plugin_loaded_names_no_suspect() {
 fn an_official_that_brings_tisty_down_comes_back_from_the_installer_without_safe_mode() {
     let mut launches = Launches::default();
     launches.begin(true);
-    launches.loading("agentes");
+    launches.loading("agents");
 
     assert_eq!(launches.begin(true), Start::WithPlugins);
-    assert_eq!(launches.take_restore().as_deref(), Some("agentes"));
+    assert_eq!(launches.take_restore().as_deref(), Some("agents"));
     assert_eq!(launches.take_restore(), None);
     assert!(launches.without().is_empty());
 }
@@ -140,15 +140,15 @@ fn an_official_whose_installer_copy_also_falls_is_left_out_instead_of_looping() 
     let mut launches = Launches::default();
     for _ in 0..3 {
         launches.begin(true);
-        launches.loading("agentes");
+        launches.loading("agents");
     }
 
     assert_eq!(launches.begin(true), Start::WithPlugins);
-    assert_eq!(launches.without(), ["agentes"]);
+    assert_eq!(launches.without(), ["agents"]);
     assert_eq!(launches.safe(), None);
 
     launches.opened();
-    assert_eq!(launches.without(), ["agentes"]);
+    assert_eq!(launches.without(), ["agents"]);
     launches.resume();
     assert!(launches.without().is_empty());
 }
@@ -157,17 +157,17 @@ fn an_official_whose_installer_copy_also_falls_is_left_out_instead_of_looping() 
 fn a_good_start_lets_an_official_be_restored_again_later() {
     let mut launches = Launches::default();
     launches.begin(true);
-    launches.loading("agentes");
+    launches.loading("agents");
     launches.begin(true);
     launches.opened();
-    launches.loading("agentes");
+    launches.loading("agents");
     launches.begin(true);
-    launches.loading("agentes");
+    launches.loading("agents");
 
     launches.begin(true);
 
     assert!(launches.without().is_empty());
-    assert_eq!(launches.take_restore().as_deref(), Some("agentes"));
+    assert_eq!(launches.take_restore().as_deref(), Some("agents"));
 }
 
 #[test]
@@ -176,10 +176,10 @@ fn an_official_crash_is_seen_even_in_safe_mode() {
     crash(&mut launches, "kanban");
     crash(&mut launches, "kanban");
     launches.begin(true);
-    launches.loading("cerebro");
+    launches.loading("brain");
 
     assert!(matches!(launches.begin(true), Start::Safe(_)));
-    assert_eq!(launches.take_restore().as_deref(), Some("cerebro"));
+    assert_eq!(launches.take_restore().as_deref(), Some("brain"));
 }
 
 #[test]
@@ -208,21 +208,21 @@ fn only_the_plugin_the_crash_was_laid_on_is_failed() {
 fn an_official_that_crashed_twice_ends_without_and_is_failed() {
     let mut launches = Launches::default();
     for _ in 0..3 {
-        crash(&mut launches, "agentes");
+        crash(&mut launches, "agents");
     }
     launches.begin(true);
 
-    assert_eq!(launches.without(), ["agentes"]);
-    assert!(launches.failed("agentes"));
+    assert_eq!(launches.without(), ["agents"]);
+    assert!(launches.failed("agents"));
 }
 
 #[test]
 fn an_official_that_crashed_once_is_not_failed() {
     let mut launches = Launches::default();
-    crash(&mut launches, "agentes");
+    crash(&mut launches, "agents");
     launches.begin(true);
 
-    assert!(!launches.failed("agentes"));
+    assert!(!launches.failed("agents"));
 }
 
 #[test]

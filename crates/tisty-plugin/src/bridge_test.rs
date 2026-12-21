@@ -64,6 +64,7 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::DocsRead.permission(), "docs.read");
     assert_eq!(Method::TasksSearch.permission(), "tasks.read");
     assert_eq!(Method::DocsSearch.permission(), "docs.read");
+    assert_eq!(Method::DocsBlocks.permission(), "docs.read");
     assert_eq!(Method::LinksNetwork.permission(), "links.read");
     assert_eq!(Method::LinksCard.permission(), "links.read");
 }
@@ -585,8 +586,15 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedResolve,
         Method::ProcessesRun,
         Method::SettingsGet,
+        Method::AgentsState,
+        Method::AgentsRows,
+        Method::AgentsWaiting,
+        Method::AgentsReaders,
+        Method::AgentsPlan,
+        Method::AgentsMeters,
         Method::TasksSearch,
         Method::DocsSearch,
+        Method::DocsBlocks,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -836,6 +844,35 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
         Method::named("sync.round").is_none(),
         "no bridge method sets a round out"
     );
+}
+
+const AGENTS: [(&str, Method); 6] = [
+    ("agents.state", Method::AgentsState),
+    ("agents.rows", Method::AgentsRows),
+    ("agents.waiting", Method::AgentsWaiting),
+    ("agents.readers", Method::AgentsReaders),
+    ("agents.plan", Method::AgentsPlan),
+    ("agents.meters", Method::AgentsMeters),
+];
+
+#[test]
+fn the_agents_methods_are_named_served_and_ask_for_agents_status() {
+    for (name, method) in AGENTS {
+        assert_eq!(Method::named(name), Some(method), "{name}");
+        assert!(METHODS.iter().any(|(served, _)| *served == name), "{name}");
+        assert_eq!(method.permission(), "agents.read", "{name}");
+    }
+    assert!(!NOT_YET.contains(&"agents.read"));
+    assert!(!ELSEWHERE.contains(&"agents.read"));
+}
+
+#[test]
+fn agents_status_is_held_only_when_granted_and_opens_no_linked_door() {
+    let one = holding(vec![grant("agents.read", Reach::Everything)]);
+
+    assert!(holds(&one, "agents.read"));
+    assert!(!holds(&holding(Vec::new()), "agents.read"));
+    assert!(!holds_linked(&one));
 }
 
 #[test]

@@ -17,6 +17,8 @@ use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
 #[cfg(tisty_flag = "plugins")]
+pub(crate) mod plugin_unsaved;
+#[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_window;
 
 const OPENS: [&str; 5] = ["md", "markdown", "txt", "ics", "ical"];
@@ -110,6 +112,8 @@ pub struct Views {
     calendars: Mutex<Vec<PathBuf>>,
     task_owed: Mutex<Option<String>>,
     unsaved: Mutex<std::collections::HashSet<String>>,
+    #[cfg(tisty_flag = "plugins")]
+    asking: Mutex<HashMap<String, plugin_unsaved::Leaving>>,
     pub(crate) waiting_pieces: Mutex<HashMap<String, Vec<String>>>,
     edits_owed: Mutex<Vec<String>>,
     docs_owed: Mutex<Vec<String>>,
@@ -627,7 +631,7 @@ pub fn heard(app: &AppHandle, argv: &[String], cwd: Option<&Path>) -> bool {
     any || tasked || papers
 }
 
-fn lang_of(app: &AppHandle) -> &'static str {
+fn lang_of<R: tauri::Runtime>(app: &AppHandle<R>) -> &'static str {
     app.try_state::<Mutex<Session>>()
         .map(|session| crate::native::lang(held(&session).locale.as_deref()))
         .unwrap_or_else(crate::native::own_lang)
@@ -715,6 +719,12 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
             let gone = app.clone();
             let named = label.clone();
             window.on_window_event(move |event| {
+                #[cfg(tisty_flag = "plugins")]
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                    && plugin_unsaved::asks_first(&gone, &named, plugin_unsaved::Leaving::Window)
+                {
+                    api.prevent_close();
+                }
                 if !matches!(event, tauri::WindowEvent::Destroyed) {
                     return;
                 }
@@ -723,6 +733,8 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
                     held.remove(&named);
                 }
                 mark_unsaved(&views, &named, false);
+                #[cfg(tisty_flag = "plugins")]
+                plugin_unsaved::asked(&views, &named);
                 if let Ok(mut held) = views.waiting_pieces.lock() {
                     held.remove(&named);
                 }
@@ -799,6 +811,11 @@ pub(crate) fn mark_unsaved(views: &Views, label: &str, unsaved: bool) {
             held.remove(label);
         }
     }
+}
+
+#[cfg(tisty_flag = "plugins")]
+fn is_unsaved(views: &Views, label: &str) -> bool {
+    views.unsaved.lock().is_ok_and(|held| held.contains(label))
 }
 
 pub(crate) fn first_unsaved(views: &Views) -> Option<String> {

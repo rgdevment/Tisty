@@ -9,12 +9,15 @@ use tisty_core::Paths;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainsty;
 use tisty_core::api::tasks::task_docs;
-use tisty_core::model::{DocId, FolderId, Kept};
+use tisty_core::model::{FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, LINKED, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
 };
+use tisty_plugin::calls::docs::DocsRead;
+pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
+pub use tisty_plugin::calls::{MOST_RUNNING_EACH, Refused};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 use ulid::Ulid;
@@ -23,6 +26,8 @@ use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
 mod asked;
+#[path = "plugin_bridge_blocks.rs"]
+mod blocks;
 #[path = "plugin_bridge_files.rs"]
 mod files;
 #[path = "plugin_bridge_led.rs"]
@@ -51,10 +56,8 @@ pub fn linked_approved(record: &Installed) -> Vec<Approval> {
 
 // In one answer; what is left out is said with `next`, never dropped in silence.
 pub const MOST_ITEMS: usize = 500;
-const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
 // Provisional until measured on a VM with the five officials loaded.
-pub const MOST_RUNNING_EACH: usize = 4;
 pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
 const MOST_EARLY: usize = 64;
@@ -167,44 +170,6 @@ impl Approved {
             .unwrap_or_else(PoisonError::into_inner)
             .get(id)
             .cloned()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refused {
-    Unknown,
-    Denied,
-    Invalid,
-    Busy,
-    Cancelled,
-    Unapproved,
-    Missing,
-    TooBig,
-    Unfit,
-    Changed,
-    Full,
-    Failed,
-    Closed,
-}
-
-impl Refused {
-    fn code(self) -> String {
-        match self {
-            Self::Unknown => "unknown",
-            Self::Denied => "denied",
-            Self::Invalid => "invalid",
-            Self::Busy => "busy",
-            Self::Cancelled => "cancelled",
-            Self::Unapproved => "unapproved",
-            Self::Missing => "missing",
-            Self::TooBig => "too-big",
-            Self::Unfit => "unfit",
-            Self::Changed => "changed",
-            Self::Full => "full",
-            Self::Failed => "failed",
-            Self::Closed => "closed",
-        }
-        .to_owned()
     }
 }
 
@@ -354,29 +319,6 @@ pub struct TaskRead {
     page: Option<Body>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocCard {
-    id: String,
-    title: Option<String>,
-    folder: Option<String>,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct Body {
-    pub text: String,
-    pub cut: bool,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocRead {
-    #[serde(flatten)]
-    card: DocCard,
-    body: Body,
-}
-
 fn task_card(task: &Task) -> TaskCard {
     TaskCard {
         id: task.id.to_string(),
@@ -468,7 +410,7 @@ pub(crate) fn kept_from_plugins(
         || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
-fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+pub(crate) fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
     doc_within(state, record, kept, "docs.read")
 }
 
@@ -521,7 +463,7 @@ fn read_body(docs: &Path, file: &str) -> Option<Body> {
         .map(cut)
 }
 
-fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
+pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
     match &args[key] {
         Value::Null => Ok(None),
         Value::String(said) => Ok(Some(said)),
@@ -529,7 +471,7 @@ fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> 
     }
 }
 
-fn json<T: Serialize>(value: &T) -> Result<Value, Refused> {
+pub(crate) fn json<T: Serialize>(value: &T) -> Result<Value, Refused> {
     serde_json::to_value(value).map_err(|_| Refused::Invalid)
 }
 
@@ -592,6 +534,7 @@ pub enum Planned {
     Task(TaskRead, Option<String>),
     Doc(DocCard, String),
     Search(Box<search::Asked>),
+    Blocks(Box<blocks::Asked>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -725,13 +668,10 @@ fn planned(
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
-            let id: DocId = text_arg(args, "id")?
-                .ok_or(Refused::Invalid)?
-                .parse()
-                .map_err(|_| Refused::Invalid)?;
+            let DocsRead { id } = tisty_plugin::calls::read(args)?;
             let kept = state
                 .papers()
-                .find(|kept| kept.id == id)
+                .find(|kept| kept.id == id.0)
                 .filter(|kept| doc_reached(state, record, kept))
                 .ok_or(Refused::Denied)?;
             Ok(Planned::Doc(doc_card(kept), kept.file.clone()))
@@ -739,6 +679,10 @@ fn planned(
         Method::TasksSearch | Method::DocsSearch => {
             let asked = search::asked(state, record, method, args, stopped)?;
             Ok(Planned::Search(Box::new(asked)))
+        }
+        Method::DocsBlocks => {
+            let asked = blocks::asked(state, record, args, stopped)?;
+            Ok(Planned::Blocks(Box::new(asked)))
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
@@ -795,6 +739,12 @@ fn planned(
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
         // Told from the session's settings and places, which a plan on the state does not hold.
         Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
+        Method::AgentsState
+        | Method::AgentsRows
+        | Method::AgentsWaiting
+        | Method::AgentsReaders
+        | Method::AgentsPlan
+        | Method::AgentsMeters => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -855,6 +805,11 @@ fn finished(
             json(&DocRead { card, body })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
+        Planned::Blocks(asked) => {
+            let drawer = words.and_then(Words::drawer);
+            let paths = brain.ok_or(Refused::Failed)?;
+            blocks::found(*asked, paths, drawer.as_deref(), stopped)
+        }
         Planned::Network(asked) => drawn(asked, brain, stopped),
         Planned::Card(sight, id) => {
             let today = jiff::ZonedDateTime::now().date();
@@ -1011,8 +966,11 @@ pub fn call_until(
     if files::answers(method) {
         return files::call(session, record, method, args, stopped);
     }
+    if crate::plugin_agents::answers(method) {
+        return crate::plugin_agents::call(session, record, method, args, stopped);
+    }
     // Held until the answer is made, whichever way this ends.
-    let _turn = match search::answers(method) {
+    let _turn = match search::paced(method) {
         true => Some(search::turn(&record.id, method, std::time::Instant::now())?),
         false => None,
     };

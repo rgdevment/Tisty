@@ -37,7 +37,7 @@ vi.mock("../plugins/frame", () => ({
   },
 }));
 
-import { blockPictures, pictured, pictureKey } from "../plugins/pictures";
+import { blockLooks, blockPictures, pictured, pictureKey } from "../plugins/pictures";
 
 const plugin = (id: string, picture?: string, granted = ["ui.blocks"]): OpenPlugin => ({
   id,
@@ -88,8 +88,8 @@ describe("the blocks a plugin draws for where no page runs", () => {
     expect(mounts).toHaveLength(1);
     expect(mounts[0].plugin).toEqual({ id: "charts", entry: "picture.html" });
     expect(mounts[0].asked).toEqual([
-      { language: "charts", source: "a", width: 640 },
-      { language: "charts", source: "b", width: 640 },
+      { language: "charts", source: "a", width: 640, dark: false },
+      { language: "charts", source: "b", width: 640, dark: false },
     ]);
     expect([...found.keys()]).toEqual(["charts\na", "charts\nb"]);
     expect(found.get(pictureKey({ language: "charts", source: "a" }))?.title).toBe("Title charts");
@@ -161,6 +161,94 @@ describe("the blocks a plugin draws for where no page runs", () => {
     );
     expect([...found.keys()]).toEqual(["maps\na"]);
     expect(document.body.children).toHaveLength(0);
+  });
+});
+
+describe("the two looks of a block", () => {
+  const block = (source: string) => ({ language: "charts", source });
+
+  it("tells the plugin which look it asks, and paints the dark room dark without light colours", async () => {
+    answers.charts = async () => ({ svg: svg() });
+    const rooms: { theme: string | undefined; css: string }[] = [];
+    const asking = [false, true].map((dark) =>
+      blockPictures([block("a")], 600, [plugin("charts", "p.html")], dark),
+    );
+    for (const { look } of mounts)
+      rooms.push({ theme: look.dataset.theme, css: look.style.cssText });
+    await Promise.all(asking);
+
+    expect(mounts.map((one) => one.asked[0].dark)).toEqual([false, true]);
+    expect(rooms[0].theme).toBeUndefined();
+    expect(rooms[1].theme).toBe("dark");
+    expect(rooms[1].css).not.toContain("--tisty-");
+    expect(rooms[1].css).toContain("opacity: 0");
+  });
+
+  it("asks the light look unless told dark", async () => {
+    answers.charts = async () => ({ svg: svg() });
+    await blockPictures([block("a")], 600, [plugin("charts", "p.html")]);
+    expect(mounts[0].asked[0].dark).toBe(false);
+  });
+
+  it("answers per block with both looks, each from its own call", async () => {
+    answers.charts = async ({ source, dark }) => ({
+      svg: svg(`<text>${source}${dark ? "-dark" : "-light"}</text>`),
+    });
+    const looks = await blockLooks([block("a"), block("b")], 740, [plugin("charts", "p.html")]);
+
+    expect(mounts).toHaveLength(2);
+    const a = looks(block("a"));
+    expect(a?.light).toContain("a-light");
+    expect(a?.dark).toContain("a-dark");
+    expect(looks(block("b"))?.dark).toContain("b-dark");
+    expect(document.body.children).toHaveLength(0);
+  });
+
+  it("asks both looks at once, so a silent plugin holds no longer than for one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 0 });
+    answers.charts = async (_, within) => {
+      vi.setSystemTime(Date.now() + within);
+      throw new BridgeRefusal("timeout");
+    };
+    const asking = blockLooks([block("a")], 740, [plugin("charts", "p.html")]);
+    expect(mounts).toHaveLength(2);
+    const looks = await asking;
+    expect(looks(block("a"))).toBeNull();
+  });
+
+  it("answers null for a block whose plugin was asked and gave one look only", async () => {
+    answers.charts = async ({ dark }) => {
+      if (dark) throw new BridgeRefusal("failed");
+      return { svg: svg() };
+    };
+    const looks = await blockLooks([block("a")], 740, [plugin("charts", "p.html")]);
+    expect(looks(block("a"))).toBeNull();
+  });
+
+  it("answers null when the plugin gives a drawing that is not one", async () => {
+    answers.charts = async () => ({ svg: "<p>no</p>" });
+    const looks = await blockLooks([block("a")], 740, [plugin("charts", "p.html")]);
+    expect(looks(block("a"))).toBeNull();
+  });
+
+  it("answers undefined for a language no plugin here draws, a plugin with no picture page, and no words", async () => {
+    answers.charts = async () => ({ svg: svg() });
+    const open = [plugin("charts", "p.html"), plugin("maps")];
+    const looks = await blockLooks(
+      [{ language: "rust", source: "fn" }, { language: "maps", source: "m" }, block(" \n")],
+      740,
+      open,
+    );
+    expect(looks({ language: "rust", source: "fn" })).toBeUndefined();
+    expect(looks({ language: "unknown", source: "x" })).toBeUndefined();
+    expect(looks(block(" \n"))).toBeUndefined();
+    expect(looks({ language: "maps", source: "m" })).toBeUndefined();
+  });
+
+  it("asks nothing and answers undefined for everything when no plugin is open", async () => {
+    const looks = await blockLooks([block("a")], 740, []);
+    expect(mounts).toHaveLength(0);
+    expect(looks(block("a"))).toBeUndefined();
   });
 });
 

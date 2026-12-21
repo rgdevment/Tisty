@@ -7,7 +7,7 @@
   },
   "overrides": [
     {
-      "includes": ["cerebro/src/**"],
+      "includes": ["brain/src/**"],
       "linter": {
         "rules": {
           "style": {

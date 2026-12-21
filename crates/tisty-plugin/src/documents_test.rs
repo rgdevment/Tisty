@@ -197,7 +197,7 @@ fn an_official_id_declaring_diary_is_refused_too() {
     let diary = with(&[("/kind", json!("diary"))]);
 
     assert!(matches!(
-        read_in("diario", &[diary]),
+        read_in("diary", &[diary]),
         Err(Refusal::BadContribution { .. })
     ));
 }

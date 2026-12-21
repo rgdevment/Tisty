@@ -39,6 +39,9 @@ pub enum BlockAsked {
     Accept {
         now: String,
     },
+    Unsaved {
+        unsaved: bool,
+    },
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -185,6 +188,11 @@ pub fn plugin_block(
             let fenced = fenced_in(&views, &window)?;
             may_write(granted_now(&session, &approved, &fenced), false)?;
             write(&app, &window, &session, &views, fenced, &now)
+        }
+        BlockAsked::Unsaved { unsaved } => {
+            fenced_in(&views, &window)?;
+            viewing::mark_unsaved(&views, window.label(), unsaved);
+            Ok(())
         }
     }
 }

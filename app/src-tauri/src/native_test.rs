@@ -29,3 +29,21 @@ fn text_falls_back_and_fills_variables() {
         "3 recordatorios mientras no estabas"
     );
 }
+
+#[test]
+fn the_question_about_unsaved_words_is_said_in_every_language_with_the_name_filled() {
+    for lang in ["en", "es", "fr"] {
+        for key in ["pluginUnsavedClose", "pluginUnsavedQuit"] {
+            let asked = with(lang, key, &[("name", "Charts")]);
+            assert!(asked.contains("Charts"), "{lang} {key}: {asked}");
+            assert!(!asked.contains("{{"), "{lang} {key}: {asked}");
+        }
+        for key in [
+            "pluginUnsavedCloseYes",
+            "pluginUnsavedQuitYes",
+            "pluginUnsavedStay",
+        ] {
+            assert!(!text(lang, key).is_empty(), "{lang} {key}");
+        }
+    }
+}

@@ -111,7 +111,7 @@ export const barOf = (plugins: readonly OpenPlugin[], where: BarPlace): Shown<Pl
 export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =>
   plugins.flatMap((plugin) => offered(plugin).blocks.map((item) => ({ plugin, item })));
 
-export const BRAIN_PLUGIN = "cerebro";
+export const BRAIN_PLUGIN = "brain";
 
 // Until the brain plugin does all the native brain view does, its view stays out of sight.
 export const BRAIN_VIEW_READY: boolean = true;
