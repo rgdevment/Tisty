@@ -304,6 +304,21 @@ const markdownIn = (dir) =>
 // The pages as they stand: the versions each one had before are kept beside them, in `history/`, with the same words.
 export const livePages = (home) => markdownIn(join(kept(home), "docs"));
 
+// A page with no title and no words yet, as Ctrl+N opens it: what it says while empty is drawn, never written.
+const blank = () => document.querySelector(".page")?.innerText.trim() === "";
+
+// Ctrl+N writes the document to the disk before the window turns to it, and until then the page on screen still takes the
+// keys: a case goes on once the disk holds one more page and the window shows it, blank.
+export const newPage = async (browser, home) => {
+  const before = livePages(home).length;
+  await browser.keys(["Control", "n"]);
+  await browser.waitUntil(
+    async () => livePages(home).length > before && (await inSheet(browser, () => browser.execute(blank)).catch(() => false)),
+    { timeout: SLOW, timeoutMsg: "Ctrl+N never showed a new blank page" },
+  );
+  await browser.pause(2000);
+};
+
 const readable = (file) => {
   try {
     return readFileSync(file, "utf8");
