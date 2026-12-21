@@ -3790,6 +3790,61 @@ export const CASES = [
     },
     want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
   },
+  // The same keys with Enter's drawing late: after the arrow, after every letter, and whenever a slow core answers.
+  ...Object.entries({
+    AfterTheArrow: ({ drawingsHeld, oneDrawingLet, press, typed }) =>
+      drawingsHeld(async () => {
+        await press("Enter");
+        await press("ArrowDown");
+        await oneDrawingLet();
+        await typed("Fuera");
+      }),
+    AfterTheLetters: ({ drawingsHeld, press, typed }) =>
+      drawingsHeld(async () => {
+        await press("Enter");
+        await press("ArrowDown");
+        await typed("Fuera");
+      }),
+    FromASlowCore: ({ coreSlowed, press, typed }) =>
+      coreSlowed(SLOW_CORE_MS, async () => {
+        await press("Enter");
+        await press("ArrowDown");
+        await typed("Fuera");
+      }),
+  }).map(([when, keys]) => ({
+    name: `enterThenDownInAFoldAtTheEndLeavesItWithItsDrawing${when}`,
+    doc: LAST_FOLD,
+    run: async (hands) => {
+      await foldOpenedAt(hands.frame, hands.clickAt, "dentro");
+      await keys(hands);
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  })),
+  {
+    name: "enterTwiceInAFoldAtTheEndLeavesItWithALateDrawing",
+    doc: LAST_FOLD,
+    run: async ({ clickAt, press, typed, frame, drawingsHeld }) => {
+      await foldOpenedAt(frame, clickAt, "dentro");
+      await drawingsHeld(async () => {
+        await press("Enter", 2);
+        await typed("Fuera");
+      });
+    },
+    want: /^# Repro\n\n:::details Resumen\n\ndentro\n\n:::\n\nFuera\n?$/,
+  },
+  {
+    name: "wordsChosenBehindALateDrawingAreTheOnesTypedOver",
+    doc: "# T\n\nuno\n",
+    run: async ({ clickAt, press, typed, drawingsHeld }) => {
+      await clickAt("uno");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("Shift+ArrowLeft");
+        await typed("Z");
+      });
+    },
+    want: "# T\n\nunoZ\n",
+  },
   {
     name: "downOnTheNameOfAShutFoldAtTheEndLeavesIt",
     doc: LAST_FOLD,

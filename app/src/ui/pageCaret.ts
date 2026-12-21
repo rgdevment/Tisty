@@ -128,6 +128,12 @@ export const caretOn = (writer: Writer) => {
     return { from: across(Math.min(from, to)), to: across(Math.max(from, to)) };
   };
 
+  // Where a place of the page falls in the words written since it was drawn.
+  const placeNow = (byte: number) => {
+    const older = writer.laidFrom ?? hands.text();
+    return carriedAcross(older, hands.text())(unitFrom(writer.reckoned, older, byte));
+  };
+
   const shownAt = (at: number): AbstractRange | null => {
     const text = hands.text();
     if (blankAt(text, at)) return null;
@@ -600,6 +606,7 @@ export const caretOn = (writer: Writer) => {
 
   return {
     chosen,
+    placeNow,
     spanOfRange,
     shownAt,
     standing,

@@ -18,6 +18,7 @@ import type { Act } from "./pageMoving";
 import { nativeOn } from "./pageNative";
 import { elementOf, inCode, onSheet, opened, shownWords, undressed } from "./pageNodes";
 import { sectionCarryOn, sectionChoiceOn } from "./pageSectionChoice";
+import { steppingOn } from "./pageStepping";
 import { linkList, linkMatch, tagList, tagMatch } from "./pageTags";
 import { composingKey, type Hands, writerOf } from "./pageWriter";
 import { unformattable } from "./quickly";
@@ -151,6 +152,11 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
   const drawn = (laid?: readonly Element[]) => {
     writer.whole = false;
     if (!laid) opened(page);
+    const { stood } = writer;
+    writer.stood = null;
+    const lost = !elementOf(page.getSelection()?.anchorNode)?.closest(".page [data-at]");
+    if (!laid && lost && writer.kept === null && stood?.text === hands.text())
+      writer.kept = { node: page.body, offset: -1, at: stood.at };
     laying.landed(caret.caretLaid, caretInSight);
     // A whole drawing older than the words lays no caret, and writing the sheet anew took its focus.
     if (writer.laidFrom !== null) caret.writable();
@@ -160,20 +166,40 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     choosing.shown();
     inPlace.relaid();
     input.caughtUp();
-    keys.drawn();
+    stepping.drawn();
   };
 
   const native = nativeOn(writer, caret, laying, () => {
     offerLists();
     beside.besideLine();
   });
-  const input = inputOn(writer, caret, laying, history, formats, begun, native);
+  const stepping = steppingOn(writer, caret);
+  const input = inputOn(writer, caret, laying, history, formats, begun, native, stepping);
   const choosing = choosingOn(writer, caret, laying, beside, begun);
   const inPlace = inPlaceOn(writer, caret, choosing, history.rewrite);
   caret.typedInto(inPlace.typedInto);
-  const keys = keysOn(writer, caret, laying, history, formats, beside, lists, choosing, begun);
+  const keys = keysOn(
+    writer,
+    caret,
+    laying,
+    history,
+    formats,
+    beside,
+    lists,
+    choosing,
+    begun,
+    stepping,
+  );
+  stepping.actsBy({
+    key: input.keyBehind,
+    // The browser tells of the caret it moved once it rests, and the keys behind the step may not wait for it.
+    stepped: () => {
+      keys.edgeLaid();
+      keys.noted();
+    },
+  });
   const chooser = (event: KeyboardEvent) => {
-    if (!onSheet(page, event)) return;
+    if (!onSheet(page, event) || keys.waits(event)) return;
     const acted = inPlace.entered(event) || inPlace.walked(event) || choosing.keyed(event);
     if (acted) event.stopImmediatePropagation();
   };
@@ -184,6 +210,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     const key = "key" in event ? String(event.key) : null;
     const deleting = key === "Backspace" || key === "Delete";
     input.pressed(deleting && "repeat" in event && Boolean(event.repeat));
+    if (key === null) stepping.letGo();
     if (key === null || !BESIDE_BEHIND.has(key)) input.behindLeft();
   };
   const walked = (step: () => void) => {
@@ -195,6 +222,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
   const fromHost =
     <Asked extends unknown[], Answer>(act: (...asked: Asked) => Answer) =>
     (...asked: Asked) => {
+      stepping.letGo();
       input.behindDropped();
       return act(...asked);
     };
@@ -214,6 +242,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     page.querySelector<HTMLElement>(".page")?.focus({ preventScroll: true });
     if (at !== null) caret.placeAt(at);
   };
+  page.addEventListener("keydown", keys.heldBehind, true);
   page.addEventListener("mousedown", leaving, true);
   page.addEventListener("focusout", leaving, true);
   page.addEventListener("keydown", strayed, true);
@@ -310,6 +339,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
   page.addEventListener("copy", clipped);
   page.addEventListener("cut", clipped);
   const away = () => {
+    stepping.letGo();
     input.behindDropped();
     hands.settle?.();
   };
@@ -358,6 +388,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       };
     }),
     stop: () => {
+      stepping.letGo();
       input.behindDropped();
       clearTimeout(settling);
       inPlace.stop();
@@ -400,6 +431,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       page.removeEventListener("keydown", keys.moved);
       page.removeEventListener("beforeinput", input.asked);
       page.removeEventListener("input", native.written);
+      page.removeEventListener("keydown", keys.heldBehind, true);
       page.removeEventListener("keydown", strayed, true);
       page.removeEventListener("mousedown", leaving, true);
       page.removeEventListener("focusout", leaving, true);

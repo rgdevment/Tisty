@@ -31,6 +31,7 @@ import type { Native } from "./pageNative";
 import { atGhost, elementOf, inCode, onSheet, unwritable, WHOLE } from "./pageNodes";
 import { pastingOn } from "./pagePasting";
 import { placeOf } from "./pagePlaces";
+import type { KeyBehind, Stepping } from "./pageStepping";
 import { typingOn } from "./pageTyping";
 import { mendOf, wholeReach } from "./pageWholes";
 import { composingKey, type Kept, type Writer } from "./pageWriter";
@@ -110,6 +111,7 @@ export const inputOn = (
   formats: Formats,
   begun: Begun,
   native: Native,
+  stepping: Stepping,
 ) => {
   const { page, hands } = writer;
   const putting = puttingOn(writer, laying);
@@ -379,6 +381,11 @@ export const inputOn = (
 
   const asked = (event: InputEvent) => {
     if (!onSheet(page, event) || event.isComposing || COMPOSED.has(event.inputType)) return;
+    const { inputType, data } = event;
+    // Words that come with no key, as dictated ones, wait behind a step as the typed ones do.
+    if (inputType === "insertText" && data && stepping.held(inputType, data))
+      return event.preventDefault();
+    stepping.letGo();
     // Plain words in plain spans the browser writes itself; the page reads them back once it has.
     if (native.taken(event)) return;
     event.preventDefault();
@@ -394,6 +401,14 @@ export const inputOn = (
     const pasted = event.inputType.startsWith("insertFromPaste");
     const carried = pasted ? pasting.givenOr(event.dataTransfer) : event.dataTransfer;
     keyTaken(lineKind(event.inputType), named, event.data, carried);
+  };
+
+  // A key that waited behind a step, taken now as it would have been.
+  const keyBehind = ({ kind, data }: KeyBehind) => {
+    if (!kind.startsWith("delete")) return keyTaken(lineKind(kind), undefined, data, null);
+    const standing = caret.standing();
+    if (deleting.unplaced(kind, standing)) return behind.hold(kind, true);
+    if (!deleting.keyedDelete(kind, standing)) inputTaken(kind, undefined, null, null, standing);
   };
 
   const markHeld = (event: KeyboardEvent) => {
@@ -453,6 +468,7 @@ export const inputOn = (
     clipboardHeld: pasting.clipboardHeld,
     plainAsked: pasting.plainAsked,
     plainNext: pasting.plainNext,
+    keyBehind,
     markHeld,
     printedHeld,
     lineBroken,
