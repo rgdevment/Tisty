@@ -530,13 +530,16 @@ fn own_root(state: &State, kept: &Kept) -> Option<Root> {
 
 fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
     let above = kept.page_of.and_then(|up| state.docs.get(&up));
+    let reached = above.filter(|up| doc_reached(state, record, up));
+    card_under(kept, reached.map(|up| up.id))
+}
+
+fn card_under(kept: &Kept, above: Option<DocId>) -> DocCard {
     DocCard {
         id: kept.id.to_string(),
         title: kept.title.clone(),
         folder: kept.folder.map(|folder| folder.to_string()),
-        page_of: above
-            .filter(|up| doc_reached(state, record, up))
-            .map(|up| up.id.to_string()),
+        page_of: above.map(|up| up.to_string()),
     }
 }
 
@@ -625,7 +628,6 @@ pub struct Drawn {
 pub enum Planned {
     Ready(Value),
     Task(TaskRead, Option<String>),
-    Doc(DocCard, String),
     Search(Box<search::Asked>),
     Blocks(Box<blocks::Asked>),
     Doc(DocCard, String, Vec<IdeaMarked>),
