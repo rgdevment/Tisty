@@ -242,6 +242,27 @@ fn paused_of(settled: &[(&'static str, Result<Settled, String>)]) -> Vec<&'stati
         .collect()
 }
 
+fn in_force(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<Opened> {
+    let mut all: Vec<(Installed, Opened)> = listed(cache)
+        .into_iter()
+        .filter(|(record, _)| approved.record(&record.id).is_some())
+        .collect();
+    drawn_by_one(cache, &mut all, drawer, |_| false);
+    all.into_iter().map(|(_, one)| one).collect()
+}
+
+#[tauri::command(async)]
+pub fn plugins_in_force(
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, Approved>,
+) -> Vec<Opened> {
+    let (cache, drawer) = {
+        let now = held(&session);
+        (now.paths.plugins(), now.config.plugins_mermaid.clone())
+    };
+    in_force(&cache, &approved, drawer.as_deref())
+}
+
 #[tauri::command(async)]
 pub fn plugins_open(
     app: tauri::AppHandle,
