@@ -22,6 +22,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
                 entry: "block.html".into(),
                 window: window.map(str::to_owned),
                 picture: None,
+                starter: None,
             }],
             ..Contributes::default()
         },
