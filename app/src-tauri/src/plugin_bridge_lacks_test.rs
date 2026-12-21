@@ -1,0 +1,373 @@
+use std::collections::BTreeMap;
+
+use serde_json::json;
+use tisty_plugin::manifest::Reach;
+use tisty_plugin::record::Grant;
+use tisty_plugin::targets::Case;
+use tisty_plugin::trust::Provenance;
+
+use super::testing::{MAC, barring, letting, missing, open, refusal, untouched};
+use super::*;
+
+const NOTES: &str = "{home}/Documents/notes/**";
+const SKILLS: &str = "{home}/.claude/skills/**";
+
+fn grant(id: &str) -> Grant {
+    Grant {
+        id: id.to_owned(),
+        required: false,
+        reach: Reach::Everything,
+        within: None,
+    }
+}
+
+fn record(declared: &[&str], granted: &[&str], linked: &[&str]) -> Installed {
+    Installed {
+        id: "kanban-board".to_owned(),
+        name: "Kanban".to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1.0.0".to_owned(),
+        print: "abc".to_owned(),
+        provenance: Provenance::Reviewed,
+        declared: declared.iter().map(|one| grant(one)).collect(),
+        granted: granted.iter().map(|one| grant(one)).collect(),
+        guides: BTreeMap::new(),
+        linked: linked.iter().map(|one| (*one).to_owned()).collect(),
+        stated: Default::default(),
+    }
+}
+
+fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
+    let env = |_: &str| None;
+    run(&Bases {
+        home: Some(home),
+        wsl: &[],
+        env: &env,
+        case: Case::Kept,
+    })
+}
+
+fn system(ask: Ask) -> Lacks {
+    Lacks::system(ask)
+}
+
+#[test]
+fn a_refusal_with_nothing_lacking_reaches_the_window_as_its_code_alone() {
+    for (why, code) in [
+        (Refused::Denied, "denied"),
+        (Refused::Busy, "busy"),
+        (Refused::TooBig, "too-big"),
+    ] {
+        assert_eq!(serde_json::to_value(Said::from(why)).unwrap(), json!(code));
+    }
+}
+
+#[test]
+fn what_is_lacking_goes_beside_the_code() {
+    let told = |lacks| serde_json::to_value(Said::from(Refused::Lacks(lacks))).unwrap();
+    assert_eq!(
+        told(system(Ask::Now)),
+        json!({
+            "code": "barred",
+            "lacks": { "by": "system", "permission": "folders", "ask": "now" },
+        })
+    );
+    let off = person(&record(&["linked.read"], &[], &[]), Method::LinkedRead).unwrap();
+    assert_eq!(
+        told(off),
+        json!({
+            "code": "denied",
+            "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" },
+        })
+    );
+    let none = nowhere_on(Method::WslList, Os::Macos).unwrap();
+    assert_eq!(
+        told(none),
+        json!({
+            "code": "absent",
+            "lacks": { "by": "nowhere", "permission": "platform.wsl", "ask": "never" },
+        })
+    );
+}
+
+#[test]
+fn a_permission_turned_off_is_in_settings_and_one_never_asked_for_is_not() {
+    let off = record(&["tasks.read"], &[], &[]);
+    assert_eq!(
+        person(&off, Method::TasksList).map(|one| one.ask),
+        Some(Ask::Settings)
+    );
+    assert_eq!(
+        person(&off, Method::DocsList).map(|one| one.ask),
+        Some(Ask::Never)
+    );
+}
+
+#[test]
+fn a_permission_above_the_ceiling_can_never_be_given() {
+    let mut loose = record(&["linked.read"], &["linked.read"], &[]);
+    loose.provenance = Provenance::Loose;
+    assert_eq!(
+        person(&loose, Method::LinkedRead).map(|one| one.ask),
+        Some(Ask::Never)
+    );
+}
+
+#[test]
+fn a_granted_permission_lacks_nothing_whatever_its_reach() {
+    let mut narrow = record(&["tasks.read"], &["tasks.read"], &[]);
+    narrow.granted[0].reach = Reach::List("one".to_owned());
+    assert_eq!(person(&narrow, Method::TasksGet), None);
+}
+
+#[test]
+fn any_linked_permission_opens_the_ask_for_files() {
+    let reads = record(&["linked.read"], &["linked.read"], &[]);
+    assert_eq!(person(&reads, Method::LinkedAsk), None);
+    let off = record(&["linked.read"], &[], &[]);
+    assert_eq!(
+        person(&off, Method::LinkedAsk).map(|one| one.ask),
+        Some(Ask::Settings)
+    );
+}
+
+#[test]
+fn wsl_is_there_on_windows_alone() {
+    assert_eq!(nowhere_on(Method::WslList, Os::Windows), None);
+    assert!(nowhere_on(Method::WslList, Os::Macos).is_some());
+    assert_eq!(nowhere_on(Method::LinkedRead, Os::Macos), None);
+}
+
+#[test]
+fn a_call_cut_off_says_what_was_taken_back() {
+    let now = record(&["linked.read"], &[], &[]);
+    assert!(matches!(
+        taken_back(Some(&now), Method::LinkedRead),
+        Refused::Lacks(Lacks {
+            by: By::Person,
+            ask: Ask::Settings,
+            ..
+        })
+    ));
+    let without_the_file = record(&["linked.read"], &["linked.read"], &[]);
+    assert_eq!(
+        taken_back(Some(&without_the_file), Method::LinkedRead),
+        Refused::Unapproved
+    );
+    let narrowed = record(&["tasks.read"], &["tasks.read"], &[]);
+    assert_eq!(
+        taken_back(Some(&narrowed), Method::TasksList),
+        Refused::Denied
+    );
+    assert_eq!(taken_back(None, Method::TasksList), Refused::Denied);
+}
+
+#[test]
+fn each_folder_with_a_yes_of_its_own_is_told_apart() {
+    let home = Path::new("/Users/ana");
+    let of = |at: &str| guarded(MAC, Some(home), Path::new(at));
+    assert_eq!(
+        of("/Users/ana/Documents/notes/a.md"),
+        Some(home.join("Documents"))
+    );
+    assert_eq!(of("/Users/ana/Documents"), Some(home.join("Documents")));
+    // The disk of a Mac folds case, and so does its yes.
+    assert_eq!(
+        of("/Users/ana/documents/a.md"),
+        Some(home.join("Documents"))
+    );
+    assert_eq!(
+        of("/Users/ana/Library/CloudStorage/Dropbox/a/b.md"),
+        Some(home.join("Library").join("CloudStorage").join("Dropbox"))
+    );
+    assert_eq!(of("/Users/ana/Library/CloudStorage"), None);
+    assert_eq!(of("/Users/ana/Documentos/a.md"), None);
+    assert_eq!(of("/Users/ana/.claude/skills/a.md"), None);
+    assert_eq!(
+        of("/Volumes/Disk/a/b.md"),
+        Some(Path::new("/Volumes").join("Disk"))
+    );
+    assert_eq!(of("/Volumes"), None);
+}
+
+#[test]
+fn a_home_on_a_drive_is_still_the_home() {
+    let home = Path::new("/Volumes/Work/ana");
+    assert_eq!(
+        guarded(MAC, Some(home), &home.join(".claude/a.md")),
+        None,
+        "its own folders bring up no question"
+    );
+    assert_eq!(
+        guarded(MAC, Some(home), &home.join("Documents/a.md")),
+        Some(home.join("Documents"))
+    );
+}
+
+#[test]
+fn a_folder_never_asked_for_is_told_without_a_look() {
+    let room = tempfile::tempdir().unwrap();
+    let home = Path::new("/Users/ana");
+    assert_eq!(
+        untouched(room.path()).lacking(Some(home), &home.join("Documents/a.md")),
+        Some(system(Ask::Now))
+    );
+}
+
+#[test]
+fn once_asked_for_a_folder_is_told_as_it_stands_today() {
+    let room = tempfile::tempdir().unwrap();
+    let home = Path::new("/Users/ana");
+    let at = home.join("Documents/a.md");
+
+    barring(room.path()).knock(Some(home), [at.clone()]);
+
+    assert_eq!(
+        barring(room.path()).lacking(Some(home), &at),
+        Some(system(Ask::Settings)),
+        "a no is changed only in the system's settings"
+    );
+    assert_eq!(letting(room.path()).lacking(Some(home), &at), None);
+    assert_eq!(
+        letting(room.path()).lacking(Some(home), Path::new("/Volumes/Disk/a.md")),
+        Some(system(Ask::Now)),
+        "the yes to one folder is not a yes to another"
+    );
+}
+
+#[test]
+fn a_folder_that_is_not_there_brought_up_no_question() {
+    let room = tempfile::tempdir().unwrap();
+    let home = Path::new("/Users/ana");
+    let at = home.join("Documents/a.md");
+
+    missing(room.path()).knock(Some(home), [at.clone()]);
+
+    assert_eq!(
+        untouched(room.path()).lacking(Some(home), &at),
+        Some(system(Ask::Now))
+    );
+}
+
+#[test]
+fn what_was_asked_on_another_computer_says_nothing_here() {
+    let room = tempfile::tempdir().unwrap();
+    let home = Path::new("/Users/ana");
+    let asked = Asked {
+        machine: "another".to_owned(),
+        folders: BTreeSet::from([home.join("Documents")]),
+    };
+    std::fs::write(room.path().join(ASKED), serde_json::to_vec(&asked).unwrap()).unwrap();
+
+    assert_eq!(
+        untouched(room.path()).lacking(Some(home), &home.join("Documents/a.md")),
+        Some(system(Ask::Now))
+    );
+}
+
+#[test]
+fn nothing_is_knocked_at_where_the_system_asks_nothing() {
+    let room = tempfile::tempdir().unwrap();
+    let home = Path::new("/Users/ana");
+    letting(room.path()).knock(Some(home), [home.join(".claude/a.md")]);
+    open().knock(Some(home), [home.join("Documents/a.md")]);
+    assert!(!room.path().join(ASKED).exists());
+}
+
+#[test]
+fn only_the_privacy_refusal_in_a_guarded_folder_sends_to_settings() {
+    let room = tempfile::tempdir().unwrap();
+    let home = Path::new("/Users/ana");
+    let mac = letting(room.path());
+    let said = |at: &str, why: Error| mac.refused(Some(home), &home.join(at), &why);
+
+    assert_eq!(
+        said("Documents/a.md", refusal(MAC.refuses_with)),
+        Some(system(Ask::Settings))
+    );
+    assert_eq!(
+        said("Documents/a.md", ErrorKind::PermissionDenied.into()),
+        Some(system(Ask::Never)),
+        "closed by its own permissions"
+    );
+    assert_eq!(
+        said(".claude/a.md", ErrorKind::PermissionDenied.into()),
+        Some(system(Ask::Never))
+    );
+    assert_eq!(said("Documents/a.md", ErrorKind::NotFound.into()), None);
+}
+
+#[test]
+fn the_standing_of_a_method_looks_first_at_the_system_and_the_person() {
+    let room = tempfile::tempdir().unwrap();
+    let doors = untouched(room.path());
+    let one = record(&["linked.read", "tasks.read"], &["tasks.read"], &[NOTES]);
+    let told = |method| {
+        bases(Path::new("/Users/ana"), |bases| {
+            standing(&one, method, None, &doors, bases)
+        })
+    };
+    assert_eq!(told(Method::TasksList), Ok(None));
+    assert_eq!(
+        told(Method::LinkedRead).unwrap().map(|one| one.by),
+        Some(By::Person)
+    );
+}
+
+#[test]
+fn the_standing_of_one_file_is_that_of_its_folder() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path();
+    let doors = untouched(home);
+    let one = record(&["linked.read"], &["linked.read"], &[NOTES]);
+    let told = |path| {
+        bases(home, |bases| {
+            standing(&one, Method::LinkedRead, Some(path), &doors, bases)
+        })
+    };
+    assert_eq!(
+        told("{home}/Documents/notes/a.md"),
+        Ok(Some(system(Ask::Now)))
+    );
+    assert_eq!(
+        told("{home}/Documents/else/a.md"),
+        Err(Refused::Unapproved),
+        "a name the person did not approve tells nothing of its folder"
+    );
+    assert_eq!(told("no such name"), Err(Refused::Invalid));
+}
+
+#[test]
+fn with_no_file_named_one_place_within_reach_is_enough() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path();
+    let told = |linked: &[&str]| {
+        let one = record(&["linked.read"], &["linked.read"], linked);
+        bases(home, |bases| {
+            standing(&one, Method::LinkedList, None, &letting(room.path()), bases)
+        })
+    };
+    assert_eq!(told(&[NOTES, SKILLS]), Ok(None));
+    assert_eq!(told(&[NOTES]), Ok(Some(system(Ask::Now))));
+    assert_eq!(
+        told(&[]),
+        Ok(None),
+        "with none approved there is nothing barred"
+    );
+}
+
+#[test]
+fn a_yes_to_every_cloud_knocks_at_each_one() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path();
+    let clouds = home.join("Library").join("CloudStorage");
+    std::fs::create_dir_all(clouds.join("Dropbox")).unwrap();
+    std::fs::create_dir_all(clouds.join("OneDrive")).unwrap();
+    let doors = letting(home);
+
+    doors.knock(Some(home), [clouds.clone()]);
+
+    assert_eq!(doors.unasked(Some(home), &clouds.join("Dropbox")), None);
+    assert_eq!(doors.unasked(Some(home), &clouds.join("OneDrive")), None);
+    assert!(doors.unasked(Some(home), &clouds.join("Box")).is_some());
+}

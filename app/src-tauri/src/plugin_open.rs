@@ -30,6 +30,8 @@ pub struct Opened {
     pub name: String,
     pub contributes: Contributes,
     pub granted: Vec<String>,
+    // What the person could still turn on in Settings.
+    pub off: Vec<String>,
     // What the window shows of the plugin, by language; it falls back to `en`, then to `name` and the titles.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub locales: Locales,
@@ -132,6 +134,7 @@ fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
         name: record.name.clone(),
         contributes: manifest.contributes,
         granted,
+        off: record.off().iter().map(|one| one.id.clone()).collect(),
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
         uses: manifest.uses,

@@ -6,5 +6,6 @@ export interface WslDistro {
 }
 
 export interface PlatformMethods {
+  // Refused as "absent" where there is no WSL to speak of, never told as an empty list.
   "platform.wsl.list": { args: Record<string, never>; value: WslDistro[] };
 }

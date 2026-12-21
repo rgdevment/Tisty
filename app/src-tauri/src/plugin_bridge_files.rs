@@ -10,6 +10,7 @@ use tisty_envelope::pictures;
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
+use super::lacks::Doors;
 use super::{Refused, json, sight, text_arg};
 use crate::finding::{FileFacts, changed_at, where_it_lies};
 use crate::{Session, held};
@@ -59,8 +60,33 @@ pub fn call(
             bytes,
             changed: changed_at(&id, data, shared.as_deref()),
         }),
-        _ => json(&thumb(&id, data, shared.as_deref())),
+        _ => {
+            let made = thumb(&id, data, shared.as_deref());
+            match made
+                .is_none()
+                .then(|| kept_out(&id, &paths, shared.as_deref()))
+            {
+                Some(Some(lacks)) => Err(Refused::Lacks(lacks)),
+                _ => json(&made),
+            }
+        }
     }
+}
+
+// The file is only in the folder Tisty syncs through, and the system does not let it in there: no picture is not the
+// same as none to show. Tisty reads that folder on its own, so looking brings up no question a plugin caused.
+fn kept_out(
+    id: &str,
+    paths: &tisty_core::Paths,
+    shared: Option<&Path>,
+) -> Option<super::lacks::Lacks> {
+    if where_it_lies(id, paths.data(), None).is_some() {
+        return None;
+    }
+    let shared = shared?;
+    let why = std::fs::read_dir(shared).err()?;
+    let home = tisty_platform::Folders::home(&tisty_platform::Current);
+    Doors::here(&paths.private()).refused(home.as_deref(), shared, &why)
 }
 
 // Made anew from its pixels, so only what it shows reaches the frame; a hole a cloud left is never fetched.

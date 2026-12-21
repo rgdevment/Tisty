@@ -27,6 +27,8 @@ mod asked;
 mod blocks;
 #[path = "plugin_bridge_files.rs"]
 mod files;
+#[path = "plugin_bridge_lacks.rs"]
+mod lacks;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
@@ -46,6 +48,7 @@ mod words;
 use words::Words;
 
 pub use asked::Approval;
+use lacks::{Doors, Lacks, Said};
 
 pub fn linked_approved(record: &Installed) -> Vec<Approval> {
     linked::with_bases_here(|bases| asked::approved(record, bases))
@@ -184,6 +187,7 @@ pub enum Refused {
     Full,
     Failed,
     Closed,
+    Lacks(Lacks),
 }
 
 impl Refused {
@@ -202,6 +206,7 @@ impl Refused {
             Self::Full => "full",
             Self::Failed => "failed",
             Self::Closed => "closed",
+            Self::Lacks(lacks) => lacks.code(),
         }
         .to_owned()
     }
@@ -878,12 +883,18 @@ fn finished(
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
         Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),
-        Planned::LinkedList(approved) => json(&linked::with_bases_here(|bases| {
-            linked::listed(&approved, bases, stopped)
-        })),
-        Planned::LinkedRead(approved, path) => json(&linked::with_bases_here(|bases| {
-            linked::read(&approved, &path, bases)
-        })?),
+        Planned::LinkedList(approved) => {
+            let doors = Doors::here(&brain.ok_or(Refused::Failed)?.private());
+            json(&linked::with_bases_here(|bases| {
+                linked::listed(&approved, bases, &doors, stopped)
+            })?)
+        }
+        Planned::LinkedRead(approved, path) => {
+            let doors = Doors::here(&brain.ok_or(Refused::Failed)?.private());
+            json(&linked::with_bases_here(|bases| {
+                linked::read(&approved, &path, bases, &doors)
+            })?)
+        }
         // The window alone gets this answer: it shows the places to the person and tells the plugin only the names.
         Planned::LinkedAsk(record, patterns) => {
             let paths = brain.ok_or(Refused::Failed)?;
@@ -911,6 +922,7 @@ fn finished(
                 approved: &approved,
                 said: path.as_deref(),
                 want: &want,
+                doors: &Doors::here(&paths.private()),
             };
             json(&linked::with_bases_here(|bases| {
                 led::status(&folder, &book, &asked, bases, stopped)
@@ -1042,23 +1054,62 @@ pub async fn plugin_call(
     call: String,
     method: String,
     args: Value,
-) -> Result<Value, String> {
+) -> Result<Value, Said> {
     use tauri::Manager;
-    let record = approved.record(&id).ok_or_else(|| Refused::Denied.code())?;
-    let method = Method::named(&method).ok_or_else(|| Refused::Unknown.code())?;
-    let ticket = calls.begin(&id, &call).map_err(Refused::code)?;
+    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let method = Method::named(&method).ok_or(Refused::Unknown)?;
+    if let Some(lacks) = lacks::nowhere(method).or_else(|| lacks::person(&record, method)) {
+        return Err(Refused::Lacks(lacks).into());
+    }
+    let ticket = calls.begin(&id, &call)?;
     // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Mutex<Session>>();
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        call_until(&session, &record, method, &args, &stopped)
+        call_until(&session, &record, method, &args, &stopped).map_err(|why| match why {
+            Refused::Cancelled if !ticket.stopped() => {
+                lacks::taken_back(approved.record(&record.id).as_ref(), method)
+            }
+            other => other,
+        })
     })
     .await
     // A call that broke is a failure, never a stop: only a cancel the window asked for says cancelled.
-    .map_err(|_| "failed".to_owned())?
-    .map_err(Refused::code)
+    .map_err(|_| Refused::Failed)?
+    .map_err(Said::from)
+}
+
+/// What a call of that method would lack now, for a plugin to know before it offers it. It needs no permission: it
+/// tells of the plugin's own alone.
+#[tauri::command]
+pub async fn plugin_standing(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    method: String,
+    path: Option<String>,
+) -> Result<Option<Lacks>, Said> {
+    use tauri::Manager;
+    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let method = Method::named(&method).ok_or(Refused::Unknown)?;
+    let said = tauri::async_runtime::spawn_blocking(move || {
+        let private = held(&app.state::<Mutex<Session>>()).paths.private();
+        let doors = Doors::here(&private);
+        linked::with_bases_here(|bases| {
+            lacks::standing(&record, method, path.as_deref(), &doors, bases)
+        })
+    });
+    Ok(said.await.map_err(|_| Refused::Failed)??)
+}
+
+/// The person just said yes to those names: the system asks them now, beside that yes, and never later on its own.
+pub fn knocked(private: &Path, patterns: &[String]) {
+    linked::with_bases_here(|bases| {
+        let places = tisty_plugin::targets::starts(patterns, bases);
+        Doors::here(private).knock(bases.home, places.into_iter().map(|(_, at)| at));
+    });
 }
 
 #[tauri::command]

@@ -10,6 +10,8 @@ pub use contracts::chimes::Chimes;
 pub use contracts::command_reach::CommandReach;
 pub use contracts::distros::Distros;
 pub use contracts::file_stamp::FileStamp;
+#[cfg(tisty_flag = "plugins")]
+pub use contracts::folder_guard::{FolderGuard, Guard};
 pub use contracts::global_shortcut::GlobalShortcut;
 pub use contracts::lifecycle::Lifecycle;
 pub use contracts::links::Links;

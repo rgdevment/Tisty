@@ -244,6 +244,7 @@
     "network.fetch": [
       "network"
     ],
+    "permissions.status": [],
     "platform.wsl.list": [
       "platform.wsl"
     ],

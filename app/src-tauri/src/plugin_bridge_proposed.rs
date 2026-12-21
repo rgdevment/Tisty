@@ -11,6 +11,7 @@ use tisty_plugin::manifest::hidden_or_reordering;
 use tisty_plugin::record::Installed;
 use tisty_plugin::targets::{self, Bases};
 
+use super::lacks::Doors;
 use super::led::{self, Book};
 use super::linked::{linked_on_the_way, with_bases_here};
 use super::words::Words;
@@ -253,6 +254,11 @@ fn worked_out(
 ) -> Result<Change, Refused> {
     let (folder, book) = book(words)?;
     let (base, at) = placed(words.record(), &asked, bases)?;
+    // Told of the folder, never of the file: what is wrong with that one stays in the same word as anything else.
+    let within = at.parent().unwrap_or(&at);
+    if let Some(lacks) = Doors::here(&words.paths().private()).lacking(bases.home, within) {
+        return Err(Refused::Lacks(lacks));
+    }
     let led = book.doc(&at).is_some();
     let doc = match &asked.wish {
         Wish::Write { doc } => Some(doc.clone()),

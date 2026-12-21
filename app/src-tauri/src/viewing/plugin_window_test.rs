@@ -29,6 +29,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
         granted: granted.iter().map(|one| (*one).to_owned()).collect(),
         locales: Default::default(),
         draws_mermaid: false,
+        off: Vec::new(),
         hears: Vec::new(),
         theme: None,
         uses: Vec::new(),
