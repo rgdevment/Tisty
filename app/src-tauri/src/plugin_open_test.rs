@@ -852,3 +852,91 @@ fn a_plugin_that_does_not_draw_it_sends_no_draws_mermaid_field() {
     assert!(said[1].get("drawsMermaid").is_none(), "{said:?}");
     assert_eq!(said[0]["drawsMermaid"], true);
 }
+
+fn forced(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<String> {
+    in_force(cache, approved, drawer)
+        .into_iter()
+        .map(|one| one.id)
+        .collect()
+}
+
+#[test]
+fn only_the_plugins_the_main_window_has_open_are_in_force() {
+    let tmp = tempfile::tempdir().unwrap();
+    let kept = install(tmp.path(), "kanban-board");
+    install(tmp.path(), "kanban-other");
+    let approved = Approved::default();
+    assert!(forced(tmp.path(), &approved, None).is_empty());
+
+    assert!(approved.open(kept));
+
+    assert_eq!(forced(tmp.path(), &approved, None), ["kanban-board"]);
+}
+
+#[test]
+fn a_plugin_closed_in_the_main_window_is_no_longer_in_force() {
+    let tmp = tempfile::tempdir().unwrap();
+    let record = install(tmp.path(), "kanban-board");
+    let approved = Approved::default();
+    assert!(approved.open(record));
+    approved.close("kanban-board");
+
+    assert!(forced(tmp.path(), &approved, None).is_empty());
+}
+
+#[test]
+fn what_is_in_force_leaves_the_mermaid_fence_to_its_one_drawer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let approved = Approved::default();
+    for record in [
+        install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed),
+        install_drawing(tmp.path(), "diagrams-b", Provenance::Reviewed),
+    ] {
+        assert!(approved.open(record));
+    }
+    let blocks = |chosen: Option<&str>| -> Vec<(String, usize)> {
+        in_force(tmp.path(), &approved, chosen)
+            .into_iter()
+            .map(|one| (one.id, one.contributes.blocks.len()))
+            .collect()
+    };
+
+    assert_eq!(
+        blocks(None),
+        [("diagrams-a".into(), 0), ("diagrams-b".into(), 0)]
+    );
+    assert_eq!(
+        blocks(Some("diagrams-b")),
+        [("diagrams-a".into(), 0), ("diagrams-b".into(), 2)]
+    );
+}
+
+#[test]
+fn working_out_what_is_in_force_writes_nothing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let record = install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
+    let approved = Approved::default();
+    assert!(approved.open(record));
+    let before = listing(tmp.path());
+
+    forced(tmp.path(), &approved, Some("diagrams-a"));
+
+    assert_eq!(listing(tmp.path()), before);
+}
+
+fn listing(root: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
+    let mut all = Vec::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(folder) = pending.pop() {
+        for entry in std::fs::read_dir(folder).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                all.push((path.clone(), std::fs::read(path).unwrap()));
+            }
+        }
+    }
+    all.sort();
+    all
+}

@@ -156,6 +156,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
         #[cfg(tisty_flag = "plugins")]
+        plugin_open::plugins_in_force,
+        #[cfg(tisty_flag = "plugins")]
         viewing::plugin_window::plugin_block,
         #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_open,

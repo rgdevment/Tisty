@@ -54,11 +54,27 @@ describe("a plugin's block on paper", () => {
     expect((drawn.asked[0] as { width: number }).width).toBeGreaterThan(300);
   });
 
-  it("stays as its code on a web page, and asks the plugin nothing", async () => {
-    drawn.html = FENCE("charts", "a=1");
+  it("is an image 740 wide on a web page, with no height held and nothing of the plugin's markup", async () => {
+    drawn.html = `${FENCE("charts", "a=1")}${FENCE("rust", "fn a() {}")}`;
+    const made = read(await webPage(["x"], "x"));
+    const image = made.querySelector("figure.plugin-block img");
+
+    expect(drawn.asked).toHaveLength(1);
+    expect((drawn.asked[0] as { width: number }).width).toBe(740);
+    expect(decodeURIComponent(image?.getAttribute("src") ?? "")).toContain('"a=1"');
+    expect(image?.getAttribute("alt")).toBe("Chart");
+    expect(image?.getAttribute("style")).toContain("max-width:100%");
+    expect(image?.getAttribute("style")).not.toContain("max-height");
+    expect(made.querySelector("svg script")).toBeNull();
+    expect(made.querySelectorAll("figure.code")).toHaveLength(1);
+    expect(made.querySelector("figure.code")?.textContent).toContain("fn a() {}");
+  });
+
+  it("stays as its code on a web page when the plugin draws nothing", async () => {
+    drawn.html = FENCE("other", "a=1");
     const made = read(await webPage(["x"], "x"));
     expect(made.querySelector("figure.code code")?.textContent).toBe("a=1");
-    expect(drawn.asked).toEqual([]);
+    expect(made.querySelector("figure.plugin-block")).toBeNull();
   });
 });
 

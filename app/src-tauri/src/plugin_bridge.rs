@@ -3,7 +3,6 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
-use crate::answers::papers::IdeaMarked;
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::Paths;
@@ -11,12 +10,15 @@ use tisty_core::api::documents::docs::print_of_text;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::{brainstorm, brainsty};
 use tisty_core::api::tasks::task_docs;
-use tisty_core::model::{DocId, FolderId, Kept};
+use tisty_core::model::{DocId, FlaggedIdea, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
 };
+pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
+use tisty_plugin::calls::docs::{DocsRead, IdeaMark, MarkedIdea};
+pub use tisty_plugin::calls::{MOST_RUNNING_EACH, Refused};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 use ulid::Ulid;
@@ -56,10 +58,8 @@ pub fn linked_approved(record: &Installed) -> Vec<Approval> {
 
 // In one answer; what is left out is said with `next`, never dropped in silence.
 pub const MOST_ITEMS: usize = 500;
-const LONGEST_BODY: usize = 200_000;
 // Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
 // Provisional until measured on a VM with the five officials loaded.
-pub const MOST_RUNNING_EACH: usize = 4;
 pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
 const MOST_EARLY: usize = 64;
@@ -169,48 +169,6 @@ impl Approved {
             .unwrap_or_else(PoisonError::into_inner)
             .get(id)
             .cloned()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refused {
-    Unknown,
-    Denied,
-    Invalid,
-    Busy,
-    Cancelled,
-    Unapproved,
-    Missing,
-    TooBig,
-    Unfit,
-    Changed,
-    Full,
-    Failed,
-    Closed,
-    Locked,
-    Behind,
-}
-
-impl Refused {
-    fn code(self) -> String {
-        match self {
-            Self::Unknown => "unknown",
-            Self::Denied => "denied",
-            Self::Invalid => "invalid",
-            Self::Busy => "busy",
-            Self::Cancelled => "cancelled",
-            Self::Unapproved => "unapproved",
-            Self::Missing => "missing",
-            Self::TooBig => "too-big",
-            Self::Unfit => "unfit",
-            Self::Changed => "changed",
-            Self::Full => "full",
-            Self::Failed => "failed",
-            Self::Closed => "closed",
-            Self::Locked => "locked",
-            Self::Behind => "behind",
-        }
-        .to_owned()
     }
 }
 
@@ -360,34 +318,6 @@ pub struct TaskRead {
     page: Option<Body>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocCard {
-    id: String,
-    title: Option<String>,
-    folder: Option<String>,
-    page_of: Option<String>,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct Body {
-    text: String,
-    cut: bool,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct DocRead {
-    #[serde(flatten)]
-    card: DocCard,
-    body: Body,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    print: Option<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    ideas_flagged: Vec<IdeaMarked>,
-}
-
 fn task_card(task: &Task) -> TaskCard {
     TaskCard {
         id: task.id.to_string(),
@@ -534,6 +464,20 @@ fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
     card_under(kept, reached.map(|up| up.id))
 }
 
+fn idea_marked(one: &FlaggedIdea) -> MarkedIdea {
+    MarkedIdea {
+        heading: one.idea.heading.clone(),
+        text: one.idea.text.clone(),
+        mark: IdeaMark {
+            at: one.mark.at.to_string(),
+            said: one.mark.body.clone(),
+            via: one.mark.via.clone(),
+            reason: one.mark.reason.clone(),
+            instead: one.mark.instead.clone(),
+        },
+    }
+}
+
 fn card_under(kept: &Kept, above: Option<DocId>) -> DocCard {
     DocCard {
         id: kept.id.to_string(),
@@ -630,7 +574,7 @@ pub enum Planned {
     Task(TaskRead, Option<String>),
     Search(Box<search::Asked>),
     Blocks(Box<blocks::Asked>),
-    Doc(DocCard, String, Vec<IdeaMarked>),
+    Doc(DocCard, String, Vec<MarkedIdea>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -756,19 +700,16 @@ fn planned(
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
-            let id: DocId = text_arg(args, "id")?
-                .ok_or(Refused::Invalid)?
-                .parse()
-                .map_err(|_| Refused::Invalid)?;
+            let DocsRead { id } = tisty_plugin::calls::read(args)?;
             let kept = state
                 .papers()
-                .find(|kept| kept.id == id)
+                .find(|kept| kept.id == id.0)
                 .filter(|kept| doc_reached(state, record, kept))
                 .ok_or(Refused::Denied)?;
             Ok(Planned::Doc(
                 doc_card(state, record, kept),
                 kept.file.clone(),
-                kept.ideas_flagged.iter().map(IdeaMarked::of).collect(),
+                kept.ideas_flagged.iter().map(idea_marked).collect(),
             ))
         }
         Method::TasksSearch | Method::DocsSearch => {
@@ -904,7 +845,7 @@ fn finished(
                 true => Vec::new(),
                 false => brainstorm::ideas_on(&body.text),
             };
-            let still = |one: &IdeaMarked| {
+            let still = |one: &MarkedIdea| {
                 on.iter()
                     .any(|idea| idea.heading == one.heading && idea.text == one.text)
             };
