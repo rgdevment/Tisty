@@ -7,6 +7,7 @@ import type { Caret, Standing } from "./pageCaret";
 import { deletingOn } from "./pageDeleting";
 import { type Carried, carriedOver, heldWords, landedAt } from "./pageDragging";
 import { pastFeeds, type Span } from "./pageEdits";
+import { fencedAt } from "./pageFences";
 import type { Formats } from "./pageFormats";
 import type { PageHistory } from "./pageHistory";
 import {
@@ -318,8 +319,10 @@ export const inputOn = (
     if (kind === "insertReplacementText") return putting.putOver(one, typed, literal, mend);
     if (kind === "insertParagraph" || kind === "insertLineBreak")
       return typing.lineParted(kind, text, one, range, coded, mend);
+    // A paste may come before the drawing that shows a fence as code, so the words say whether it lands in one.
+    const pastedInCode = literal || (one.from === one.to && fencedAt(text, one.from));
     if (kind === "insertFromPaste" || kind === "insertFromDrop")
-      return pasting.pasted(one, carried, literal, mend);
+      return pasting.pasted(one, carried, pastedInCode, mend);
     if (kind.startsWith("delete")) {
       const how = { joining: joining !== null, spread, literal, mend };
       return deleting.deleted(kind, text, one, how);
