@@ -246,12 +246,22 @@ pub fn admit(
     roots: Roots<'_>,
     revoked: &[Revocation],
 ) -> Result<Admission, Refusal> {
+    admit_on(package, roots, revoked, &Here::now())
+}
+
+/// As `admit`, for a Tisty and a system other than these: a plugin is checked on one it may not run on.
+pub fn admit_on(
+    package: &Package,
+    roots: Roots<'_>,
+    revoked: &[Revocation],
+    here: &Here,
+) -> Result<Admission, Refusal> {
     let manifest = manifest::read(package.manifest())?;
     let provenance = trust::vouched(&manifest, package, roots, revoked)?;
     if RESERVED_IDS.contains(&manifest.id.as_str()) && provenance < Provenance::Reviewed {
         return Err(Refusal::ReservedId(manifest.id));
     }
-    Stated::of(&manifest).fits(&Here::now())?;
+    Stated::of(&manifest).fits(here)?;
     let guides = guides(&manifest, package)?;
     let locales = locale::read(&manifest, package)?;
     if let Some(missing) = manifest
