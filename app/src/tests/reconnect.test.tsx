@@ -623,7 +623,8 @@ describe("the two places a phrase is typed", () => {
     expect(await screen.findByRole("button", { name: t("phraseTypeOpen") })).toBeTruthy();
     expect(await screen.findByRole("button", { name: t("enterButton") })).toBeTruthy();
     expect(screen.getByText(t("phraseTypeWhat"))).toBeTruthy();
-    expect(screen.getByText(t("phraseTypeOther"))).toBeTruthy();
+    // The encryption card says the cloud is locked one render after its own button shows.
+    expect(await screen.findByText(t("phraseTypeOther"))).toBeTruthy();
   });
 
   it("name no other place once the cloud opens here", async () => {
