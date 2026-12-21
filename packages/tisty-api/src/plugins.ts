@@ -93,7 +93,8 @@ export interface BlockFound {
 }
 
 // The blocks of the languages the plugin's manifest declares, or of the one named, under docs.read and ui.blocks; a
-// language that is not its own is refused "denied". Never from an archived document, and from a locked one only with
+// language that is not its own is refused "denied". `mermaid` and `mmd` are its own only while it draws them, and each
+// is told by the name it is written with. Never from an archived document, and from a locked one only with
 // docs.locked. Up to 200 blocks or 400,000 characters in all, at the pace of the searches.
 export interface BlocksFound {
   readonly found: readonly BlockFound[];

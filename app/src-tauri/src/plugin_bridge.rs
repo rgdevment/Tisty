@@ -824,7 +824,11 @@ fn finished(
             json(&DocRead { card, body })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
-        Planned::Blocks(asked) => blocks::found(*asked, brain.ok_or(Refused::Failed)?, stopped),
+        Planned::Blocks(asked) => {
+            let drawer = words.and_then(Words::drawer);
+            let paths = brain.ok_or(Refused::Failed)?;
+            blocks::found(*asked, paths, drawer.as_deref(), stopped)
+        }
         Planned::Network(asked) => drawn(asked, brain, stopped),
         Planned::Card(sight, id) => {
             let today = jiff::ZonedDateTime::now().date();

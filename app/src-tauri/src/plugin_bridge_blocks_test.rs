@@ -172,7 +172,18 @@ fn found_in(
     record: &Installed,
     args: Value,
 ) -> Result<Value, Refused> {
-    found(asked(state, record, &args, &|| false)?, paths, &|| false)
+    drawn_by(state, paths, record, None, args)
+}
+
+fn drawn_by(
+    state: &State,
+    paths: &Paths,
+    record: &Installed,
+    drawer: Option<&str>,
+    args: Value,
+) -> Result<Value, Refused> {
+    let asked = asked(state, record, &args, &|| false)?;
+    found(asked, paths, drawer, &|| false)
 }
 
 fn sources(said: &Value) -> Vec<(String, u64, String)> {
@@ -539,6 +550,36 @@ fn the_languages_are_those_of_the_approved_manifest_and_a_language_not_declared_
     assert_eq!(sources(&one).len(), 1);
     assert_eq!(one["found"][0]["language"], "demo:x");
     assert_eq!(undeclared.err(), Some(Refused::Denied));
+}
+
+#[test]
+fn the_mermaid_blocks_are_found_only_by_the_reviewed_plugin_that_draws_them() {
+    let tmp = room();
+    let paths = paths_in(tmp.path());
+    let mut state = State::default();
+    doc(
+        &mut state,
+        &paths.docs(),
+        "# N\n\n```mermaid\nlong\n```\n\n```mmd\nshort\n```\n\n```draws\nown\n```\n",
+    );
+    let loose = install(&paths, "draws", &["draws", "mermaid"]);
+    let reviewed = Installed {
+        provenance: Provenance::Reviewed,
+        ..loose.clone()
+    };
+    let told = |record: &Installed, drawer| {
+        let all = drawn_by(&state, &paths, record, drawer, json!({})).unwrap();
+        let languages: Vec<String> = sources(&all).into_iter().map(|one| one.0).collect();
+        languages
+    };
+
+    assert_eq!(told(&reviewed, Some("draws")), ["mermaid", "mmd", "draws"]);
+    assert_eq!(told(&reviewed, Some("another")), ["draws"]);
+    assert_eq!(told(&reviewed, None), ["draws"]);
+    assert_eq!(told(&loose, Some("draws")), ["draws"]);
+    let named = json!({"language": "mermaid"});
+    let refused = drawn_by(&state, &paths, &reviewed, Some("another"), named);
+    assert_eq!(refused.err(), Some(Refused::Denied));
 }
 
 #[test]

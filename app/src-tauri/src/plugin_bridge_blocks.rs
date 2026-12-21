@@ -68,16 +68,15 @@ pub fn asked(
     })
 }
 
-pub fn found(asked: Asked, paths: &Paths, stopped: &dyn Fn() -> bool) -> Result<Value, Refused> {
+pub fn found(
+    asked: Asked,
+    paths: &Paths,
+    drawer: Option<&str>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Value, Refused> {
     // The languages come from the package the person approved, never from what the call says.
-    let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &asked.record)
+    let mut languages = crate::plugin_open::languages_of(&paths.plugins(), &asked.record, drawer)
         .ok_or(Refused::Failed)?;
-    let mut languages: Vec<String> = manifest
-        .contributes
-        .blocks
-        .into_iter()
-        .map(|one| one.language)
-        .collect();
     if let Some(wanted) = &asked.language {
         languages.retain(|one| one == wanted);
         if languages.is_empty() {

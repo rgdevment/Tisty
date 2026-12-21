@@ -2328,6 +2328,170 @@ fn a_torn_tail_a_writer_still_holds_is_left_to_the_writer() {
     assert!(matches!(read_all(tmp.path()), Err(Error::TornTail { .. })));
 }
 
+/// A writer caught halfway through its last line, holding the lock: what is left to write, and the lock.
+fn halfway(root: &Path) -> (PathBuf, Vec<u8>, File) {
+    let mut store = Store::open(root, DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("first")).unwrap();
+    store.append(a_task("second")).unwrap();
+    drop(store);
+    let dir = root.join("dev_a");
+    let whole = std::fs::read(dir.join(ACTIVE)).unwrap();
+    let (written, left) = whole.split_at(whole.len() - 40);
+    let writer = File::create(dir.join(LOCK)).unwrap();
+    writer.try_lock().unwrap();
+    std::fs::write(dir.join(ACTIVE), written).unwrap();
+    (dir, left.to_vec(), writer)
+}
+
+fn goes_on(dir: &Path, left: &[u8]) {
+    let mut live = OpenOptions::new()
+        .append(true)
+        .open(dir.join(ACTIVE))
+        .unwrap();
+    live.write_all(left).unwrap();
+}
+
+#[test]
+fn a_line_its_writer_finishes_after_it_was_read_in_half_is_read_whole() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, left, writer) = halfway(tmp.path());
+    crate::cache::step_in("cut", move || {
+        goes_on(&dir, &left);
+        writer.unlock().unwrap();
+    });
+
+    assert_eq!(read_all(tmp.path()).unwrap().len(), 2);
+}
+
+#[test]
+fn a_line_still_being_written_is_waited_for_and_read_whole() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, left, writer) = halfway(tmp.path());
+    crate::cache::step_in("locked", move || {
+        goes_on(&dir, &left);
+        writer.unlock().unwrap();
+    });
+
+    assert_eq!(read_all(tmp.path()).unwrap().len(), 2);
+}
+
+#[test]
+fn a_cache_catching_up_on_a_line_in_half_takes_it_whole_and_only_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("zero")).unwrap();
+    drop(store);
+    crate::cache::project(tmp.path(), cache.path()).unwrap();
+    let (dir, left, writer) = halfway(tmp.path());
+    crate::cache::step_in("cut", move || {
+        goes_on(&dir, &left);
+        writer.unlock().unwrap();
+    });
+
+    let (seen, how) = crate::cache::project_telling(tmp.path(), cache.path()).unwrap();
+    assert_eq!(how, crate::cache::Read::CaughtUp);
+    let whole = crate::State::replay(&read_all(tmp.path()).unwrap());
+    assert_eq!(seen.tasks.len(), 3);
+    assert_eq!(seen.tasks, whole.tasks);
+    let (again, how) = crate::cache::project_telling(tmp.path(), cache.path()).unwrap();
+    assert_eq!(how, crate::cache::Read::Fresh, "it was read past its print");
+    assert_eq!(again.tasks, whole.tasks);
+
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("fourth")).unwrap();
+    let (after, how) = crate::cache::project_telling(tmp.path(), cache.path()).unwrap();
+    assert_eq!(how, crate::cache::Read::CaughtUp);
+    assert_eq!(
+        after.tasks,
+        crate::State::replay(&read_all(tmp.path()).unwrap()).tasks
+    );
+}
+
+#[test]
+fn a_half_line_whose_log_cannot_be_looked_at_again_is_still_damage() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, _, writer) = halfway(tmp.path());
+    crate::cache::step_in("cut", move || {
+        writer.unlock().unwrap();
+        std::fs::rename(dir.join(ACTIVE), dir.join("away")).unwrap();
+    });
+
+    assert!(matches!(
+        read_all(tmp.path()),
+        Err(Error::MalformedEvent { line: 2, .. })
+    ));
+}
+
+#[test]
+fn a_lock_let_go_as_the_wait_runs_out_is_still_taken() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join(LOCK);
+    let holder = File::create(&at).unwrap();
+    holder.try_lock().unwrap();
+    crate::cache::step_in("locked", move || holder.unlock().unwrap());
+
+    assert!(waited(&File::open(&at).unwrap(), std::time::Instant::now()).unwrap());
+}
+
+#[test]
+fn a_half_line_another_process_sets_aside_meanwhile_is_not_damage() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, _, writer) = halfway(tmp.path());
+    crate::cache::step_in("cut", move || {
+        writer.unlock().unwrap();
+        assert_eq!(tend(&dir), Tended::SetAside);
+    });
+
+    assert_eq!(read_all(tmp.path()).unwrap().len(), 1);
+}
+
+#[test]
+fn a_whole_event_given_its_newline_back_meanwhile_is_kept() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("first")).unwrap();
+    store.append(a_task("second")).unwrap();
+    drop(store);
+    let dir = tmp.path().join("dev_a");
+    cut_short(&dir.join(ACTIVE), 1);
+    crate::cache::step_in("cut", move || {
+        assert_eq!(tend(&dir), Tended::Whole);
+        assert!(ends_whole(&dir.join(ACTIVE)));
+    });
+
+    assert_eq!(read_all(tmp.path()).unwrap().len(), 2);
+}
+
+#[test]
+fn tending_a_line_still_being_written_waits_for_it_and_sets_nothing_aside() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, left, writer) = halfway(tmp.path());
+    let at = dir.clone();
+    crate::cache::step_in("locked", move || {
+        goes_on(&at, &left);
+        writer.unlock().unwrap();
+    });
+
+    assert_eq!(tend(&dir), Tended::Whole);
+    assert_eq!(read_all(tmp.path()).unwrap().len(), 2);
+    assert!(!dir.join(ACTIVE).with_extension(TORN).exists());
+}
+
+#[test]
+fn a_line_its_writer_left_in_half_is_damage_once_the_lock_is_let_go() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (dir, _, writer) = halfway(tmp.path());
+    let cut = std::fs::read(dir.join(ACTIVE)).unwrap();
+    crate::cache::step_in("cut", move || writer.unlock().unwrap());
+
+    assert!(matches!(
+        read_all(tmp.path()),
+        Err(Error::MalformedEvent { line: 2, .. })
+    ));
+    assert_eq!(std::fs::read(dir.join(ACTIVE)).unwrap(), cut);
+}
+
 #[test]
 fn only_the_unfinished_last_line_of_the_live_segment_reads_as_still_arriving() {
     let tmp = tempfile::tempdir().unwrap();

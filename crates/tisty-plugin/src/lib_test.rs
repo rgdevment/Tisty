@@ -595,3 +595,77 @@ fn a_plugin_that_lists_this_system_among_others_is_admitted() {
     assert!(admitted_on(&format!(r#""{this}""#)).is_ok());
     assert!(admitted_on(&format!(r#""{other}","{this}""#)).is_ok());
 }
+
+fn drawing(id: &str, language: &str) -> Vec<u8> {
+    let manifest = String::from_utf8(manifest_bytes(id, &one("ui.blocks", true))).unwrap();
+    manifest
+        .replace(
+            r#""contributes":{}"#,
+            &format!(
+                r#""contributes":{{"blocks":[{{"language":"{language}","title":"Chart","entry":"chart.html"}}]}}"#
+            ),
+        )
+        .into_bytes()
+}
+
+fn admitted_drawing(id: &str, language: &str, seal: Seal) -> Result<Admission, Refusal> {
+    let manifest = drawing(id, language);
+    admitted_guided(
+        id,
+        &[one("ui.blocks", true)],
+        &[("manifest.json", &manifest), ("chart.html", b"<p>x</p>")],
+        seal,
+    )
+}
+
+#[test]
+fn a_loose_or_listed_plugin_claiming_the_mermaid_fence_is_refused_for_it() {
+    for seal in [Seal::None, Seal::Listing] {
+        assert_eq!(
+            admitted_drawing("kanban-board", "mermaid", seal).map(|one| one.provenance()),
+            Err(Refusal::ReviewedFence("mermaid"))
+        );
+    }
+}
+
+#[test]
+fn a_reviewed_plugin_claiming_the_mermaid_fence_is_admitted() {
+    for level in [Level::Reviewed, Level::ReviewedToChangeTisty] {
+        let admission = admitted_drawing("kanban-board", "mermaid", Seal::Review(level)).unwrap();
+        assert!(admission.provenance() >= Provenance::Reviewed);
+        assert_eq!(admission.manifest().contributes.blocks.len(), 1);
+    }
+}
+
+#[test]
+fn a_plugin_whose_own_id_is_mermaid_is_under_the_same_rule() {
+    assert_eq!(
+        admitted_drawing("mermaid", "mermaid", Seal::Listing).map(|one| one.provenance()),
+        Err(Refusal::ReviewedFence("mermaid"))
+    );
+    assert!(admitted_drawing("mermaid", "mermaid", Seal::Review(Level::Reviewed)).is_ok());
+}
+
+#[test]
+fn the_fences_tisty_keeps_are_refused_to_a_plugin_whatever_its_review_or_id() {
+    for language in ["mmd", "widget", "math"] {
+        for id in ["kanban-board", language] {
+            assert!(
+                matches!(
+                    manifest::read(&drawing(id, language)),
+                    Err(Refusal::BadContribution { .. })
+                ),
+                "{id} {language}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_update_without_the_review_its_older_version_had_is_refused_by_admit() {
+    assert!(admitted_drawing("kanban-board", "mermaid", Seal::Review(Level::Reviewed)).is_ok());
+    assert_eq!(
+        admitted_drawing("kanban-board", "mermaid", Seal::None).map(|one| one.provenance()),
+        Err(Refusal::ReviewedFence("mermaid"))
+    );
+}

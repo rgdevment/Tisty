@@ -1,9 +1,9 @@
-import type { OpenPlugin } from "tisty-api";
-import { placeCopied, placeOf } from "../ui/pagePlaces";
+import type { OpenPlugin, PluginBlock } from "tisty-api";
+import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
-import { blocksOf, grantsOf, openPlugins } from "./host";
+import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
 import { opens } from "./opening";
 
@@ -28,6 +28,18 @@ const languages = (plugins: readonly OpenPlugin[]) =>
 type Written = { readonly language: string; readonly source: string };
 
 const written = new WeakMap<Element, Written>();
+
+type Lent = {
+  readonly by: string;
+  readonly stopped: () => boolean;
+  readonly undrawn: () => void;
+};
+
+const lentTo = new WeakMap<Element, Lent>();
+
+// Another plugin, another version of it or another page of its own draws the block otherwise.
+const drawerOf = ({ plugin, item }: Shown<PluginBlock>) =>
+  JSON.stringify([plugin.id, plugin.print ?? "", item.entry, item.window ?? ""]);
 
 export const blockSourceOf = (drawn: Element): Written | undefined => written.get(drawn);
 
@@ -124,15 +136,36 @@ export function pluginBlocks(
     mounted.frame.className = "plugin-block-frame";
     mounted.frame.title = item.title;
     mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;
-    return [
-      {
-        retheme: () => {},
-        shade: () => {},
-        drop: () => {
-          here = false;
-          mounted.stop();
-        },
+    const drop = () => {
+      here = false;
+      mounted.stop();
+    };
+    lentTo.set(drawn, {
+      by: drawerOf(shown),
+      stopped: () => mounted.bridge.stopped,
+      undrawn: () => {
+        drop();
+        placeTakenBack(figure, drawn);
+        drawn.replaceWith(figure);
       },
-    ];
+    });
+    return [{ retheme: () => {}, shade: () => {}, drop }];
   });
+}
+
+// The plugins open changed under a page already drawn: a block whose plugin is gone, or is another now, reads as
+// its code again, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands,
+// unless its frame stopped, as when a plugin that failed is put back.
+export function pluginBlocksAgain(
+  page: Document,
+  plugins = openPlugins(),
+  onOpen?: BlockOpener,
+): Lending[] {
+  const known = languages(plugins);
+  for (const drawn of page.querySelectorAll("figure.plugin-block")) {
+    const lent = lentTo.get(drawn);
+    const now = known.get(written.get(drawn)?.language ?? "");
+    if (lent && (!now || drawerOf(now) !== lent.by || lent.stopped())) lent.undrawn();
+  }
+  return pluginBlocks(page, plugins, onOpen);
 }

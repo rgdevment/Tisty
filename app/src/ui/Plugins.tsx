@@ -7,6 +7,7 @@ import {
   type Card as Looked,
   type PausedUpdate,
   type Places,
+  pluginDrawsMermaid,
   pluginForget,
   pluginGrant,
   pluginLook,
@@ -27,6 +28,7 @@ import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { canOf, FROM_WORD, mustPick, refusedAs, troubleOf, warningFor } from "../plugins/keeping";
 import { withdraws } from "../plugins/linkedAsking";
+import MermaidPicker from "../plugins/MermaidPicker";
 import { sure } from "../sure";
 import Card, { type Word } from "./Card";
 import Modal from "./Modal";
@@ -257,6 +259,11 @@ export default function Plugins({ tell, fail }: Props) {
         {listed && listed.plugins.length === 0 && (
           <p className="mt-3 text-[13px] text-faint">{t("pluginsNone")}</p>
         )}
+        <MermaidPicker
+          plugins={opened}
+          working={working}
+          onPick={(id) => doing("plugins", pluginDrawsMermaid(id).then(reopened))}
+        />
         <ul className="mt-2">
           {listed?.plugins.map(spoken).map((row) => (
             <Plugin

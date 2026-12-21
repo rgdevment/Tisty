@@ -392,14 +392,21 @@ fn a_bar_where_other_than_doc_or_tasks_does_not_parse() {
 
 #[test]
 fn a_block_language_is_the_plugin_id_or_its_id_a_colon_and_a_name() {
-    for language in ["kanban-board", "kanban-board:chart", "kanban-board:a-1"] {
+    for language in [
+        "kanban-board",
+        "kanban-board:chart",
+        "kanban-board:a-1",
+        "mermaid",
+    ] {
         assert!(read_all(&block(language)).is_ok(), "{language}");
     }
     for language in [
         "other-plugin",
         "other-plugin:chart",
         "python",
-        "mermaid",
+        "mmd",
+        "widget",
+        "math",
         "mermaid:chart",
         "kanban-board:",
         "kanban-board:Bad",
@@ -712,5 +719,12 @@ fn a_block_starter_with_control_bidi_or_zero_width_characters_is_refused() {
         '\u{0}', '\u{7}', '\u{1b}', '\r', '\u{7f}', '\u{202e}', '\u{2066}', '\u{200b}', '\u{feff}',
     ] {
         bad_one(read_all(&block_with_starter(&format!("a{odd}b"))), "blocks");
+    }
+}
+
+#[test]
+fn a_block_named_mmd_widget_or_math_is_refused_for_every_plugin() {
+    for language in ["mmd", "widget", "math"] {
+        bad_one(read_all(&block(language)), "blocks");
     }
 }

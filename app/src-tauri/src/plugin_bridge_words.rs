@@ -48,6 +48,11 @@ impl<'a> Words<'a> {
         })
     }
 
+    /// The plugin that draws the mermaid fences now.
+    pub fn drawer(&self) -> Option<String> {
+        held(self.session).config.plugins_mermaid.clone()
+    }
+
     pub fn paths(&self) -> &Paths {
         &self.here().1
     }

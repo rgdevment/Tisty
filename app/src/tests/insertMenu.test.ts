@@ -252,6 +252,26 @@ describe("the plugin blocks in the Insert menu", () => {
     );
   });
 
+  it("offer once the diagram a plugin draws under both of its names", () => {
+    const block = { title: "Diagram", entry: "ui/block.html" };
+    const drawing = charts();
+    setOpen([
+      {
+        ...drawing,
+        contributes: {
+          ...drawing.contributes,
+          blocks: [
+            { ...block, language: "mermaid" },
+            { ...block, language: "mmd" },
+          ],
+        },
+      },
+    ]);
+
+    const added = rows().filter((one) => one.key.startsWith("plugin "));
+    expect(added.map((one) => one.key)).toEqual(["plugin mermaid"]);
+  });
+
   it("leave the 21 rows when no plugin is open or none may draw blocks", () => {
     expect(rows()).toHaveLength(21);
     setOpen([{ ...charts(), granted: [] }]);
