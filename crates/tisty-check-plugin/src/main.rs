@@ -19,6 +19,16 @@ use tisty_plugin::trust::{Level, Roots, reviewed};
 use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, license, manifest};
 use tisty_share_proto::identity::{Root, ShareKey};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum From {
+    Community,
+    Tisty,
+}
+
+const OFFICIAL: &str = "--official";
+const RULES: &str = "--rules";
+const CONTRACT: &str = "--contract";
+
 // Stands for the plugin's own address, which only whoever serves it knows.
 const OWN: &str = "{own}";
 
@@ -150,7 +160,7 @@ fn gather(root: &Path, at: &Path, into: &mut BTreeMap<String, Vec<u8>>) -> Resul
 
 // Judged as if Tisty had reviewed it, with a key made up here: whether a risky permission is worth a review is a
 // person's call, and everything else is refused as it would be at install.
-fn admitted(contents: &BTreeMap<String, Vec<u8>>) -> Result<Admission, String> {
+fn admitted(contents: &BTreeMap<String, Vec<u8>>, from: From) -> Result<Admission, String> {
     for seal in [REVIEW, LISTING] {
         if contents.contains_key(seal) {
             return Err(format!("the package carries {seal}, which only Tisty adds"));
@@ -158,12 +168,19 @@ fn admitted(contents: &BTreeMap<String, Vec<u8>>) -> Result<Admission, String> {
     }
     let bare = Package::from_contents(contents.clone()).map_err(|e| e.to_string())?;
     let said = manifest::read(bare.manifest()).map_err(|e| e.to_string())?;
-    if RESERVED_IDS.contains(&said.id.as_str()) {
-        return Err(format!("the id {:?} belongs to a plugin of Tisty", said.id));
-    }
+    let level = match (from, RESERVED_IDS.contains(&said.id.as_str())) {
+        (From::Community, false) => Level::Reviewed,
+        (From::Tisty, true) => Level::ReviewedToChangeTisty,
+        (From::Community, true) => {
+            return Err(format!("the id {:?} belongs to a plugin of Tisty", said.id));
+        }
+        (From::Tisty, false) => {
+            return Err(format!("the id {:?} is not one of Tisty's own", said.id));
+        }
+    };
     let (root, share) = (Root::from_bytes(&[1; 32]), ShareKey::from_bytes(&[2; 32]));
     let certificate = root.certify(&share.public(), Timestamp::UNIX_EPOCH);
-    let seal = reviewed(&share, &certificate, Level::Reviewed, &said, &bare)
+    let seal = reviewed(&share, &certificate, level, &said, &bare)
         .ok_or("the package could not be sealed to be judged")?;
     let mut sealed = contents.clone();
     sealed.insert(
@@ -219,11 +236,11 @@ fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<
     }
 }
 
-fn told(built: &Path) -> Result<Told, String> {
+fn told(built: &Path, from: From) -> Result<Told, String> {
     let mut contents = BTreeMap::new();
     gather(built, built, &mut contents)?;
     let weight = weighed(&contents, LIMITS).map_err(|e| e.to_string())?;
-    let admission = admitted(&contents)?;
+    let admission = admitted(&contents, from)?;
     let said = admission.manifest();
     let policy = frame::policy(OWN);
     Ok(Told {
@@ -257,16 +274,23 @@ fn told(built: &Path) -> Result<Told, String> {
 }
 
 fn main() -> ExitCode {
-    let said = match std::env::args().nth(1).as_deref() {
-        None => {
-            eprintln!("name the built package: tisty-check-plugin <folder>, --rules or --contract");
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let judged = |built: &str, from| {
+        told(Path::new(built), from)
+            .and_then(|it| serde_json::to_string(&it).map_err(|e| e.to_string()))
+    };
+    let said = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        [RULES] => serde_json::to_string_pretty(&rules()).map_err(|e| e.to_string()),
+        [CONTRACT] => calls::contract::openrpc()
+            .and_then(|it| serde_json::to_string_pretty(&it).map_err(|e| e.to_string())),
+        [built] if built != OFFICIAL => judged(built, From::Community),
+        [built, OFFICIAL] | [OFFICIAL, built] if built != OFFICIAL => judged(built, From::Tisty),
+        _ => {
+            eprintln!(
+                "name the built package: tisty-check-plugin <folder> [{OFFICIAL}], {RULES} or {CONTRACT}"
+            );
             return ExitCode::from(2);
         }
-        Some("--rules") => serde_json::to_string_pretty(&rules()).map_err(|e| e.to_string()),
-        Some("--contract") => calls::contract::openrpc()
-            .and_then(|it| serde_json::to_string_pretty(&it).map_err(|e| e.to_string())),
-        Some(built) => told(Path::new(built))
-            .and_then(|it| serde_json::to_string(&it).map_err(|e| e.to_string())),
     };
     match said {
         Ok(said) => {
