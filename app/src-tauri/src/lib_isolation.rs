@@ -93,7 +93,13 @@ fn served(
     let (policy, file) = match path.split_once('/') {
         Some(("strict", file)) => (STRICT, file),
         Some(("open", file)) => (OPEN, file),
-        _ => return crate::plugin_frame::serve(live, request),
+        _ => {
+            return crate::plugin_frame::serve(
+                live,
+                &crate::plugin_frame::Shelf::default(),
+                request,
+            );
+        }
     };
     let (body, kind): (&[u8], &str) = match file {
         "frame.html" => (

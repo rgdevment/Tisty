@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use sha2::{Digest, Sha256};
 
 use crate::Refusal;
+use crate::libraries::SEGMENT;
 
 pub const MANIFEST: &str = "manifest.json";
 pub const REVIEW: &str = "review.json";
@@ -54,6 +55,10 @@ impl Package {
             if !well_placed(path)
                 || path.eq_ignore_ascii_case(REVIEW)
                 || path.eq_ignore_ascii_case(LISTING)
+                || path
+                    .split('/')
+                    .next()
+                    .is_some_and(|top| top.eq_ignore_ascii_case(SEGMENT))
             {
                 return Err(Refusal::BadPath(path.clone()));
             }

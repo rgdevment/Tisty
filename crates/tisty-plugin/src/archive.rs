@@ -1,11 +1,16 @@
 use std::collections::BTreeMap;
-use std::io::{Cursor, Read};
+use std::io::{Cursor, Read, Write};
+
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipWriter};
 
 use crate::Refusal;
 use crate::package::Package;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
+    /// The package as it travels, compressed. A shared library is not in it, so it never counts.
+    pub packed_bytes: u64,
     pub files: usize,
     pub file_bytes: u64,
     pub total_bytes: u64,
@@ -13,6 +18,7 @@ pub struct Limits {
 }
 
 pub const LIMITS: Limits = Limits {
+    packed_bytes: 2 << 20,
     files: 2_000,
     file_bytes: 32 << 20,
     total_bytes: 128 << 20,
@@ -27,6 +33,14 @@ const END_OF_DIRECTORY_LEN: usize = 22;
 const LONGEST_COMMENT: usize = u16::MAX as usize;
 
 pub fn unzip(bytes: &[u8], limits: Limits) -> Result<Package, Refusal> {
+    Package::from_contents(contents(bytes, limits)?)
+}
+
+// What an install writes to disk: the files as they were judged, kept with the package made of them.
+pub fn contents(bytes: &[u8], limits: Limits) -> Result<BTreeMap<String, Vec<u8>>, Refusal> {
+    if bytes.len() as u64 > limits.packed_bytes {
+        return Err(Refusal::ArchiveTooBig("package"));
+    }
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
         .map_err(|why| Refusal::ArchiveUnreadable(why.to_string()))?;
     if archive.len() > limits.files {
@@ -77,7 +91,28 @@ pub fn unzip(bytes: &[u8], limits: Limits) -> Result<Package, Refusal> {
             return Err(Refusal::SamePath(name));
         }
     }
-    Package::from_contents(contents)
+    Ok(contents)
+}
+
+/// The same limit for a package that comes as a folder: what it would weigh once zipped.
+pub fn weighed(contents: &BTreeMap<String, Vec<u8>>, limits: Limits) -> Result<u64, Refusal> {
+    let unreadable = |why: String| Refusal::ArchiveUnreadable(why);
+    let mut packed = ZipWriter::new(Cursor::new(Vec::new()));
+    let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    for (path, bytes) in contents {
+        packed
+            .start_file(path.as_str(), deflated)
+            .map_err(|why| unreadable(why.to_string()))?;
+        packed
+            .write_all(bytes)
+            .map_err(|why| unreadable(why.to_string()))?;
+    }
+    let packed = packed.finish().map_err(|why| unreadable(why.to_string()))?;
+    let weight = packed.get_ref().len() as u64;
+    if weight > limits.packed_bytes {
+        return Err(Refusal::ArchiveTooBig("package"));
+    }
+    Ok(weight)
 }
 
 // The reader keeps the last of two entries with one name, while another tool may show the first.

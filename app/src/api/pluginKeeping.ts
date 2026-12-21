@@ -34,7 +34,7 @@ export interface Card {
   id: string;
   name: string;
   version: string;
-  description: string | null;
+  description: string;
   provenance: Provenance;
   official: boolean;
   required: Asked[];
@@ -144,6 +144,33 @@ export const pluginsCommunity = (on: boolean): Promise<readonly string[]> =>
 export const pluginPlaces = (): Promise<Places> => invoke("plugin_places");
 
 export const pluginForget = (): Promise<void> => invoke("plugin_forget");
+
+export interface Shelved {
+  id: string;
+  name: string;
+  version: string;
+  description: string | null;
+  tags: string[];
+  permissions: { id: string; required: boolean; class: Class }[];
+  installed: string | null;
+  official: boolean;
+}
+
+export type ShelfStanding = "ready" | "empty" | "noDirectory";
+
+export interface Shelf {
+  standing: ShelfStanding;
+  community: boolean;
+  issued: number | null;
+  entries: Shelved[];
+}
+
+export const directoryOpen = (): Promise<Shelf> => invoke("directory_open");
+
+export const directoryRefresh = (): Promise<Shelf> => invoke("directory_refresh");
+
+export const directoryInstall = (id: string): Promise<Looked> =>
+  invoke("directory_install", { id });
 
 export interface Away {
   id: string;

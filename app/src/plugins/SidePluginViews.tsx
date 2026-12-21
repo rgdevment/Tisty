@@ -2,7 +2,7 @@ import type { PluginView } from "tisty-api";
 import { pluginViewKey, useHidden } from "../hiding";
 import Glyph from "../ui/Glyph";
 import type { Chosen } from "../views";
-import { type Shown, useHosted, viewsOf } from "./host";
+import { listedViewsOf, type Shown, useHosted } from "./host";
 
 type At = { x: number; y: number };
 
@@ -30,7 +30,7 @@ const menuOn = (asked: ((at: At) => void) | undefined) =>
 
 export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false }: Props) {
   const hidden = useHidden();
-  const views = viewsOf(useHosted().plugins).filter(
+  const views = listedViewsOf(useHosted().plugins).filter(
     ({ plugin, item }) => !hidden.includes(pluginViewKey(plugin.id, item.id)),
   );
   if (views.length === 0) return null;

@@ -10,7 +10,8 @@ use tisty_plugin::trust::Provenance;
 use super::*;
 
 const VIEW_MANIFEST: &str = r#"{"id":"ID","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"ui.views","required":true}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"ui.views","why":"It needs it.","required":true}],
     "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}]}}"#;
 
 fn manifest_for(id: &str) -> Vec<u8> {
@@ -335,6 +336,7 @@ fn plugins_must_never_be_kept_in_the_cache_which_a_restore_empties_whole() {
         })
         .collect();
     sources.push(src.join("answers").join("plugins.rs"));
+    sources.push(src.join("answers").join("directory.rs"));
     sources.push(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../crates/tisty-cli/src/mcp/plugin_guides.rs"),
@@ -353,7 +355,8 @@ fn plugins_must_never_be_kept_in_the_cache_which_a_restore_empties_whole() {
 }
 
 const THEMED_MANIFEST: &str = r##"{"id":"ID","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"ui.views","required":true}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"ui.views","why":"It needs it.","required":true}],
     "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}]},
     "theme":{
       "light":{"bg":"#FBF7F0","panel":"#f6f0e6","rail":"#f3ecdf","desk":"#ece3d3","sheet":"#fffdf8",

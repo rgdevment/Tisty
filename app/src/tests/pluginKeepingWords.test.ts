@@ -51,6 +51,33 @@ describe("the words a plugin permission is told in", () => {
     expect(canOf("tasks.read")).toBe("Leer tus tareas");
   });
 
+  it("says what bringing libraries lets a plugin do, in English and in Spanish", () => {
+    expect(canOf("libraries.bundled")).toBe(
+      "Bring third-party libraries, each with its own license",
+    );
+
+    adopt("es");
+
+    expect(canOf("libraries.bundled")).toBe(
+      "Traer librerías de terceros, cada una con su propia licencia",
+    );
+  });
+
+  it("names the field a manifest left out", () => {
+    expect(refusedAs("missing", "license")).toBe(
+      "Its manifest does not say license, and every plugin has to. It does not install.",
+    );
+  });
+
+  it("names the license and the library it does not take", () => {
+    expect(refusedAs("license", "Zlib")).toBe(
+      "It is, or brings something, under a license Tisty does not take: Zlib.",
+    );
+    expect(refusedAs("library", "mermaid@11")).toBe(
+      "It needs a library this Tisty does not bring: mermaid@11.",
+    );
+  });
+
   it("gives the id back when it does not know the permission", () => {
     expect(canOf("brand.new")).toBe("brand.new");
   });

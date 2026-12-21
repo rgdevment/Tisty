@@ -935,6 +935,22 @@ fn a_real_network_never_shows_a_node_outside_the_reach_and_keeps_the_tag_of_one_
     assert!(!named.contains(&plans.as_str()));
 }
 
+#[test]
+fn a_real_network_starts_beside_what_was_touched_last_among_what_the_plugin_sees() {
+    let tmp = room();
+    let (paths, state, reached, _, _, home) = lived_in(tmp.path());
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("tasks.read", Reach::List(home.to_string())),
+    ]);
+
+    let got = answer_in(&state, &paths, &record, Method::LinksNetwork, &json!({})).unwrap();
+
+    let near =
+        usize::try_from(got["near"].as_u64().expect("a network starts near a node")).unwrap();
+    assert_eq!(got["nodes"][near]["id"], reached.to_string());
+}
+
 struct Walled {
     paths: Paths,
     state: State,
@@ -1997,7 +2013,9 @@ fn linked_ask_with_patterns_that_are_not_strings_is_invalid() {
 }
 
 const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "permissions":[{"id":"linked.status","required":false}],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "permissions":[{"id":"linked.status","why":"It needs it.","required":false}],
+    "contributes":{},
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;
 
 fn installed_asking(paths: &Paths, approved: &[&str]) -> Installed {

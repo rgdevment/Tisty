@@ -29,7 +29,7 @@ const changed = (cwd) => {
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL("../../plugins/", import.meta.url));
+  const root = fileURLToPath(new URL("../../core-plugins/", import.meta.url));
   const wrong = [];
   for (const id of built(root)) {
     const at = join(root, id);
@@ -43,7 +43,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     } else if (changed(at)) {
       spawnSync("git", ["status", "--short", "--", "package"], { cwd: at, stdio: "inherit" });
       wrong.push(
-        `plugins/${id}/package is not what its code builds: run npm run build in plugins/${id} and commit the package, then sign it again. If two builds of the same code differ, the build is not deterministic and its review cannot hold.`,
+        `core-plugins/${id}/package is not what its code builds: run npm run build in core-plugins/${id} and commit the package, then sign it again. If two builds of the same code differ, the build is not deterministic and its review cannot hold.`,
       );
     }
   }

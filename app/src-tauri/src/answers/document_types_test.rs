@@ -65,6 +65,10 @@ fn installs_titled(
     }
     let manifest = json!({
         "id": ID, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
+        "description": "A board.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows"], "permissions": [], "contributes": {},
         "documents": [one],
     });
     let mut files = BTreeMap::from([(
