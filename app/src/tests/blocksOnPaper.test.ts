@@ -1,6 +1,12 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const drawn = vi.hoisted(() => ({ html: "", asked: [] as unknown[] }));
+const drawn = vi.hoisted(() => ({
+  html: "",
+  asked: [] as unknown[],
+  said: {} as { letters?: number; whole?: boolean },
+}));
 
 vi.mock("../featureFlags", async (original) => ({
   ...(await original<typeof import("../featureFlags")>()),
@@ -19,7 +25,11 @@ vi.mock("../plugins/pictures", async (original) => ({
         .filter((one) => one.language === "charts")
         .map((one) => [
           `${one.language}\n${one.source}`,
-          { svg: `<svg xmlns="x"><script>"${one.source}"</script></svg>`, title: "Chart" },
+          {
+            svg: `<svg xmlns="x"><script>"${one.source}"</script></svg>`,
+            title: "Chart",
+            ...drawn.said,
+          },
         ]),
     );
   },
@@ -34,6 +44,7 @@ const read = (made: string) => new DOMParser().parseFromString(made, "text/html"
 
 beforeEach(() => {
   drawn.asked = [];
+  drawn.said = {};
 });
 
 describe("a plugin's block on paper", () => {
@@ -63,11 +74,101 @@ describe("a plugin's block on paper", () => {
     expect((drawn.asked[0] as { width: number }).width).toBe(740);
     expect(decodeURIComponent(image?.getAttribute("src") ?? "")).toContain('"a=1"');
     expect(image?.getAttribute("alt")).toBe("Chart");
+    expect(image?.getAttribute("style")).toContain("width:auto");
     expect(image?.getAttribute("style")).toContain("max-width:100%");
-    expect(image?.getAttribute("style")).not.toContain("max-height");
+    expect(image?.getAttribute("style")).toContain("max-height:none");
+    for (const said of ["padding:0", "border:0", "background:none"])
+      expect(image?.getAttribute("style")).toContain(said);
+    expect(image?.parentElement?.style.overflowX).toBe("");
     expect(made.querySelector("svg script")).toBeNull();
     expect(made.querySelectorAll("figure.code")).toHaveLength(1);
     expect(made.querySelector("figure.code")?.textContent).toContain("fn a() {}");
+  });
+
+  it("is as wide in the page's letters as the plugin says, within its room, on paper", async () => {
+    drawn.said = { letters: 24 };
+    drawn.html = FENCE("charts", "a=1");
+    const made = read(await webPage(["x"], "x", { leaf: "a4" }));
+    const style = made.querySelector("figure.plugin-block img")?.getAttribute("style");
+
+    expect(style).toContain("width:24em;");
+    expect(style).toContain("max-width:100%");
+    expect(style).toContain("max-height:none");
+    expect(made.querySelector("figure.plugin-block")?.getAttribute("style") ?? "").not.toContain(
+      "overflow",
+    );
+  });
+
+  it("keeps a height cap on paper only for a picture that does not say its letters", async () => {
+    drawn.html = FENCE("charts", "a=1");
+    const made = read(await webPage(["x"], "x", { leaf: "a4" }));
+    const style = made.querySelector("figure.plugin-block img")?.getAttribute("style");
+
+    expect(style).toMatch(/max-height:\s*\d+(\.\d+)?px/);
+  });
+
+  it("is as wide as the plugin says on a web page, and the figure scrolls across what does not fit", async () => {
+    drawn.said = { letters: 24 };
+    drawn.html = FENCE("charts", "a=1");
+    const made = read(await webPage(["x"], "x"));
+    const figure = made.querySelector<HTMLElement>("figure.plugin-block");
+    const style = figure?.querySelector("img")?.getAttribute("style");
+
+    expect(style).toContain("width:24em;");
+    expect(style).toContain("max-width:none");
+    expect(style).toContain("max-height:none");
+    expect(figure?.style.overflowX).toBe("auto");
+  });
+
+  it("fits a narrower room without scrolling on a web page when the plugin says it is seen whole", async () => {
+    drawn.said = { letters: 24, whole: true };
+    drawn.html = FENCE("charts", "a=1");
+    const made = read(await webPage(["x"], "x"));
+    const figure = made.querySelector<HTMLElement>("figure.plugin-block");
+    const style = figure?.querySelector("img")?.getAttribute("style");
+
+    expect(style).toContain("width:24em;");
+    expect(style).toContain("max-width:100%");
+    expect(figure?.style.overflowX).toBe("");
+  });
+
+  it("answers by itself every frame and limit the page's sheet puts on a photo, on paper and on the web", async () => {
+    const sheet = readFileSync(
+      resolve(process.cwd(), "../packages/tisty-sheet/src/page.css"),
+      "utf8",
+    );
+    const photo = /^img \{([^}]*)\}/m.exec(sheet)?.[1] ?? "";
+    const set = [...photo.matchAll(/^\s*([a-z-]+):/gm)].map(([, name]) => name);
+    expect(set).toEqual(expect.arrayContaining(["max-height", "padding", "border", "background"]));
+    drawn.said = { letters: 13 };
+    drawn.html = FENCE("charts", "a=1");
+
+    for (const leaf of [{ leaf: "a4" } as const, undefined]) {
+      const made = read(await webPage(["x"], "x", leaf));
+      const style = made.querySelector("figure.plugin-block img")?.getAttribute("style") ?? "";
+      const said = new Map(style.split(";").map((one) => one.split(":") as [string, string]));
+      for (const name of set.filter((one) => one !== "box-sizing"))
+        expect(said.has(name), `${name} is left to the sheet`).toBe(true);
+      for (const [name, value] of [
+        ["max-height", "none"],
+        ["padding", "0"],
+        ["border", "0"],
+        ["border-radius", "0"],
+        ["background", "none"],
+      ])
+        expect(said.get(name)).toBe(value);
+    }
+  });
+
+  it("leaves the document's own pictures as the sheet draws them", async () => {
+    const own = '<img src="data:image/png;base64,AA==" alt="mine">';
+    drawn.html = `${own}${FENCE("charts", "a=1")}`;
+    for (const leaf of [{ leaf: "a4" } as const, undefined]) {
+      const made = read(await webPage(["x"], "x", leaf));
+      const mine = made.querySelector('img[alt="mine"]');
+      expect(mine?.hasAttribute("style")).toBe(false);
+      expect(mine?.closest("figure.plugin-block")).toBeNull();
+    }
   });
 
   it("stays as its code on a web page when the plugin draws nothing", async () => {
@@ -92,6 +193,24 @@ describe("a plugin's block in Word", () => {
       { source, png: "diagram" },
       { language: "charts", source, png: "block" },
     ]);
+  });
+
+  it("takes the drawing at the size its SVG says, whatever letters or whole it came with", async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="80"/>';
+    const seen: string[] = [];
+    const out = await drawingsForWord(["x"], {
+      drawn: async () => FENCE("charts", "a"),
+      draw: async () => null,
+      pictures: async () =>
+        new Map([["charts\na", { svg, title: "Chart", letters: 24, whole: true }]]),
+      shot: async (said) => {
+        seen.push(said);
+        return "block";
+      },
+    });
+
+    expect(seen).toEqual([svg]);
+    expect(out).toEqual([{ language: "charts", source: "a", png: "block" }]);
   });
 
   it("leaves as its code what could not be drawn, without losing the diagrams", async () => {

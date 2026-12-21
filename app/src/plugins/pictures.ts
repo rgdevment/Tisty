@@ -13,6 +13,7 @@ const LONGEST = 900_000;
 // On its longest side: past what a sheet or a Word page shows, and what a canvas draws at twice its size.
 const LARGEST = 2_000;
 const HIGH = 900;
+const MOST_LETTERS = 2_000;
 
 const COSTLIEST = 200_000;
 
@@ -26,6 +27,8 @@ const PIXELS = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/;
 export interface Picture {
   readonly svg: string;
   readonly title: string;
+  readonly letters?: number;
+  readonly whole?: boolean;
 }
 
 type Pictured = {
@@ -108,6 +111,13 @@ export const pictured = (said: unknown): string | null => {
   return new XMLSerializer().serializeToString(root);
 };
 
+const measuredIn = (said: unknown): Pick<Picture, "letters" | "whole"> => {
+  const { letters, whole } = said as { letters?: unknown; whole?: unknown };
+  return typeof letters === "number" && letters > 0 && letters <= MOST_LETTERS
+    ? { letters, whole: whole === true }
+    : {};
+};
+
 const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
   new Map(
     blocksOf(plugins).flatMap(({ plugin, item }) =>
@@ -153,8 +163,9 @@ const drawnBy = async (
       if (left <= 0) return;
       const about: BlockPictureAsked = { language, source, width, dark };
       try {
-        const svg = pictured(await bridge.call(BLOCK_PICTURE, about, left));
-        if (svg) found.set(pictureKey({ language, source }), { svg, title });
+        const said = await bridge.call(BLOCK_PICTURE, about, left);
+        const svg = pictured(said);
+        if (svg) found.set(pictureKey({ language, source }), { svg, title, ...measuredIn(said) });
       } catch (error) {
         // A page that says no to one block may still draw the next; one that is silent will not.
         if ((error as { code?: unknown } | null)?.code !== "failed") return;
