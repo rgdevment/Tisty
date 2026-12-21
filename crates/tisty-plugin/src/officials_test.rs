@@ -5,12 +5,13 @@ use jiff::Timestamp;
 use tisty_share_proto::identity::{Root, ShareKey};
 
 use crate::archive::{LIMITS, weighed};
+use crate::bridge::{Kind, Target, reaches};
 use crate::manifest::{self, Manifest};
 use crate::package::{LISTING, Package, REVIEW};
 use crate::permission::Class;
 use crate::runs::{Here, Platform};
 use crate::trust::{Level, Provenance, Roots, listed, reviewed};
-use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide};
+use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide, install};
 
 const IDS: [&str; 2] = ["agents", "brain"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
@@ -128,16 +129,6 @@ fn admitted(id: &str, seal: Seal) -> Result<Admission, Refusal> {
     )
 }
 
-fn class_of(id: &str, permission: &str) -> Class {
-    manifest_of(id)
-        .permissions
-        .iter()
-        .find(|one| one.rule.id == permission)
-        .unwrap()
-        .rule
-        .class
-}
-
 #[test]
 fn each_official_manifest_reads_under_its_own_reserved_id() {
     for id in IDS {
@@ -226,29 +217,42 @@ fn cerebro_is_also_admitted_with_the_review_that_may_change_tisty() {
 }
 
 #[test]
-fn agentes_with_a_plain_review_is_over_the_ceiling_on_protecting_documents() {
-    assert_eq!(
-        admitted("agents", Seal::Review(Level::Reviewed)).unwrap_err(),
-        Refusal::OverCeiling {
-            id: "docs.protect".to_owned(),
-            class: Class::Critical,
-            provenance: Provenance::Reviewed,
-        }
-    );
-}
-
-#[test]
-fn agentes_with_the_review_that_may_change_tisty_is_admitted_with_every_required_permission() {
-    let admission = admitted("agents", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+fn agents_is_admitted_with_a_plain_review_and_offered_every_permission() {
+    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
     let wanted = manifest_of("agents");
 
-    assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
+    assert_eq!(admission.provenance(), Provenance::Reviewed);
     assert!(admission.is_official());
+    assert!(admission.withheld().is_empty());
     assert_eq!(admission.offered().len(), wanted.permissions.len());
     assert_eq!(
         admission.required().count(),
         wanted.permissions.iter().filter(|one| one.required).count()
     );
+}
+
+#[test]
+fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
+    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
+    let record = install::choose(&admission, install::Path::RequiredOnly, false, &[])
+        .unwrap()
+        .expect("the installer's copy is installed");
+
+    let doc = |root| Target::Doc {
+        folders: &[],
+        root,
+        held_back: false,
+        kind: Kind::DOC,
+    };
+    for permission in ["docs.read", "docs.write"] {
+        let grant = record.granted.iter().find(|one| one.id == permission);
+        assert_eq!(grant.and_then(|one| one.within.clone()), None);
+        assert!(
+            reaches(&record, permission, doc(Some(manifest::Root::Agents))),
+            "{permission}"
+        );
+        assert!(!reaches(&record, permission, doc(None)), "{permission}");
+    }
 }
 
 #[test]
@@ -273,37 +277,35 @@ fn cerebro_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
 }
 
 #[test]
-fn agentes_linked_access_process_running_and_guarding_the_mcp_are_critical() {
-    for permission in [
-        "linked.read",
-        "linked.write",
-        "linked.resolve",
-        "processes.run",
-        "mcp.guard",
-    ] {
-        assert_eq!(
-            class_of("agents", permission),
-            Class::Critical,
-            "{permission}"
+fn agents_leaves_the_files_outside_tisty_the_scripts_and_the_door_to_the_core() {
+    let wanted = manifest_of("agents");
+
+    assert!(wanted.linked.is_empty());
+    for one in &wanted.permissions {
+        let id = one.rule.id;
+        assert!(
+            !id.starts_with("linked.")
+                && !["processes.run", "mcp.guard", "docs.protect"].contains(&id),
+            "{id}"
         );
     }
 }
 
 #[test]
-fn agentes_is_the_only_official_asking_to_change_tisty() {
-    let changes = |id: &str| {
-        manifest_of(id)
-            .permissions
-            .iter()
-            .any(|one| one.rule.changes_tisty)
-    };
-
-    assert!(changes("agents"));
-    assert!(!changes("brain"));
+fn no_official_asks_to_change_tisty() {
+    for id in IDS {
+        assert!(
+            manifest_of(id)
+                .permissions
+                .iter()
+                .all(|one| !one.rule.changes_tisty),
+            "{id}"
+        );
+    }
 }
 
 #[test]
-fn agentes_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
+fn agents_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
     let wanted = manifest_of("agents");
     for id in ["docs.read", "docs.write"] {
         let one = wanted

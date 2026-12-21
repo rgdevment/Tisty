@@ -90,6 +90,23 @@ describe("reads", () => {
     expect(reads("kanban-board")["linked.status"].permission).toBe("linked.status");
   });
 
+  it.each(["state", "rows", "waiting", "readers", "plan", "meters"])(
+    "asks agents.read for agents.%s",
+    (name) => {
+      expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
+      expect(reads("kanban-board")[`agents.${name}`].permission).toBe("agents.read");
+    },
+  );
+
+  it("forwards an agents call with its args and returns the answer", async () => {
+    call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
+    const args = { name: "pdf", to: "global" };
+    await expect(reads("kanban-board")["agents.plan"].run(args)).resolves.toEqual([
+      { folder: "~/.claude/skills", readers: [], change: "+" },
+    ]);
+    expect(call).toHaveBeenCalledWith("kanban-board", "agents.plan", args, expect.any(String));
+  });
+
   it.each(["unapproved", "missing", "too-big"])(
     "turns a linked %s rejection into its refusal, never a failure",
     async (code) => {
