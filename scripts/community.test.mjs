@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { load } from "js-yaml";
 import { aboutPlugins, amiss, compared, look, proposing, reviewed, risk, round, whyAPerson } from "./community.mjs";
 
 const RULES = {
@@ -251,6 +253,25 @@ test("one that waits for a moderator asks GitHub for little, as it is asked agai
   const shared = hub.asked.filter((path) => /commits\/main$|moderators|tisty\.commit|pulls\?/.test(path)).length;
   assert.equal(shared, 4);
   assert.ok(hub.asked.length - shared <= 8, hub.asked.join("\n"));
+});
+
+const WORKFLOWS = new URL("../.github/workflows/", import.meta.url);
+const written = (name) => readFileSync(new URL(name, WORKFLOWS), "utf8");
+
+test("nothing runs while the switch is off, and what runs with it on is only for this folder", () => {
+  const { on, permissions, jobs } = load(written("community-plugins.yml"));
+  assert.deepEqual(Object.keys(on).sort(), ["pull_request_target", "schedule", "workflow_dispatch"]);
+  assert.deepEqual(on.pull_request_target.paths, ["community-plugins/**"]);
+  assert.deepEqual(permissions, {});
+  for (const [name, job] of Object.entries(jobs)) {
+    assert.ok(!job.if.includes("||"), name);
+    assert.ok(job.if.split("&&").map((one) => one.trim()).includes("vars.COMMUNITY_PLUGINS == 'on'"), name);
+  }
+});
+
+test("no other workflow knows of it, so none does anything else for it", () => {
+  const others = readdirSync(WORKFLOWS).filter((one) => one !== "community-plugins.yml" && /COMMUNITY_PLUGINS|community\.mjs|community-plugins/.test(written(one)));
+  assert.deepEqual(others, []);
 });
 
 test("as it is opened, a proposal is told all that is wrong with it at once", () => {

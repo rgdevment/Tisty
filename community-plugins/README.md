@@ -60,10 +60,12 @@ It stops being offered, and is not removed from the computers that have it.
 `scripts/community.mjs` reads each pull request through GitHub's API and never
 checks one out.
 
+Nothing of it runs until the repository has a variable `COMMUNITY_PLUGINS` with
+the value `on`.
+
 - `look <number>` says whether it is written as it has to be, as it is opened.
 - `round`, every fifteen minutes, leaves the state on each one and merges what
-  passed, held to the commit it read. It does nothing until the repository has a
-  variable `COMMUNITY_PLUGINS` with the value `on` and `main` has
+  passed, held to the commit it read. It also waits for `main` to have
   `PLUGIN_TERMS.md`. That file proves no signature: `cla.yml` has to ask for
   those terms on these pull requests before this is turned on. Today it asks for
   the CLA.
