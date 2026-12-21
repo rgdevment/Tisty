@@ -181,13 +181,20 @@ report will never be dismissed for being inconvenient.
   another approved host. Of the files outside Tisty a manifest names behind
   `linked`, a plugin reads only those you approved on this computer, judged
   again in Rust when read, never through a link, never past a document's size
-  and never with a secret inside. It writes none by itself: it names a
+  and never with a secret inside. It writes none of them by itself: it names a
   document, Rust works out the bytes, and only your yes in Tisty's own dialog,
   over the change you were shown, writes them, judged again at that moment. No
   name may cover a whole home or an app's whole folder, nor a script, a
   program or any other file that says what runs, wherever it sits, nor
   anything in a folder such as `.git`, `hooks` or `bin`, nor a credential, a
-  private key or a folder like `.ssh`. Each read is weighed in Rust against
+  private key or a folder like `.ssh`. A script a plugin asks to run behind
+  `processes.run` is the exception to all of this: it runs outside the frame
+  with your own permissions, so it reaches what you do. That is why the dialog
+  shows it whole and for every run, why Tisty refuses one with a line end the
+  dialog would not show as one, or with a secret inside, and why no yes is kept.
+  On Windows every run is held in a job that ends with Tisty, however it ends; on
+  a Mac by its process group, which a child can leave and a crash of Tisty does
+  not end. Each read is weighed in Rust against
   what Tisty loaded, never against what the call claims, and only within the
   lists and folders you approved; the diary is never inside a wider reach, the
   root included, but only its own. No seal and no permission reaches what you

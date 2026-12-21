@@ -136,3 +136,28 @@ fn the_refusals_are_worded_the_way_the_window_reads_them() {
     assert_eq!(Refused::Busy.code(), "busy");
     assert_eq!(Refused::Cancelled.code(), "cancelled");
 }
+
+#[test]
+fn a_call_stopped_before_it_arrives_never_begins() {
+    let calls = Calls::default();
+    calls.cancel("acme", "one");
+
+    assert_eq!(calls.begin("acme", "one").err(), Some(Refused::Cancelled));
+    assert!(calls.begin("acme", "two").is_ok());
+    assert!(calls.begin("other", "one").is_ok());
+    assert_eq!(calls.running(), 0);
+}
+
+#[test]
+fn the_stops_that_came_early_are_kept_up_to_a_number() {
+    let calls = Calls::default();
+    for one in 0..=MOST_EARLY {
+        calls.cancel("acme", &format!("call-{one}"));
+    }
+
+    assert!(calls.begin("acme", "call-0").is_ok());
+    assert_eq!(
+        calls.begin("acme", "call-1").err(),
+        Some(Refused::Cancelled)
+    );
+}

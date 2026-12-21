@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin, SettingValue } from "tisty-api";
+import type { OpenPlugin, ProcessRan, SettingValue } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 
 export type { Body, DocCard, DocRead, StepCard, TaskCard, TaskRead } from "tisty-api";
@@ -54,6 +54,13 @@ export const pluginLinkedApproved = (id: string): Promise<readonly LinkedApprova
 
 export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void> =>
   invoke("plugin_linked_withdraw", { id, pattern });
+
+// The yes to the script that ticket showed, which runs now; `call` names the run, so the window can stop it.
+export const pluginProcessYes = (
+  id: string,
+  ticket: string,
+  call: string,
+): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
 
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
