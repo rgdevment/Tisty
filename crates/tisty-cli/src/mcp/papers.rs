@@ -286,6 +286,9 @@ pub(super) fn named_anew(
     let Some(up) = docs::book_to_relabel(state, page, &title) else {
         return String::new();
     };
+    if super::guards::plugin_kinds::not_shut(paths, &up.file).is_err() {
+        return String::new();
+    }
     let Ok(Some(now)) = docs::relabel_page(
         &paths.docs(),
         &crate::mcp::writing(paths),

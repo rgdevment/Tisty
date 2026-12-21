@@ -512,6 +512,51 @@ mod on {
     }
 
     #[test]
+    fn a_document_shut_with_its_plugin_takes_no_line_for_a_page_no_order_and_no_language() {
+        let served = Served::new();
+        served.installs(&[declared("person", "free", "yes", false)]);
+        let book = served.person().writes_doc(&marked(BODY));
+        let page = |title: &str| {
+            let made = served.call(
+                "doc_create",
+                json!({ "body": format!("# {title}\n\nuno\n"), "page_of": &book }),
+            );
+            assert!(!refused(&made), "{made}");
+            made["structuredContent"]["doc"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        };
+        let (first, second) = (page("Primera"), page("Segunda"));
+        let loose = served
+            .person()
+            .writes_doc("---\nlang: es\n---\n\n# Suelta\n\nuno\n");
+        a_byte_more(&served);
+        let was = served.body(&book);
+        assert!(was.contains(&first) && was.contains(&second), "{was}");
+
+        shut_out(&served.call(
+            "doc_create",
+            json!({ "body": "# Tercera\n\nuno\n", "page_of": &book }),
+        ));
+        shut_out(&served.call(
+            "doc_organize",
+            json!({ "action": "add_page", "docs": [&loose], "parent": &book }),
+        ));
+        shut_out(&served.call(
+            "doc_organize",
+            json!({ "action": "reorder_pages", "order": [&second, &first], "parent": &book }),
+        ));
+        shut_out(&served.call(
+            "doc_organize",
+            json!({ "action": "link_translation", "docs": [&book], "parent": &loose, "lang": "en" }),
+        ));
+        let renamed = served.rewrites(&first, "# Otro nombre\n\nuno\n");
+        assert!(!refused(&renamed), "{renamed}");
+        assert_eq!(served.body(&book), was);
+    }
+
+    #[test]
     fn documents_shut_with_their_plugin_open_once_its_record_is_gone_or_its_package_is_back() {
         for package_back in [true, false] {
             let served = Served::new();

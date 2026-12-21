@@ -159,6 +159,24 @@ pub(super) fn refuses(paths: &Paths, kept: &Kept, name: &str, args: &Value) -> b
     })
 }
 
+pub(in crate::mcp) fn not_shut(paths: &Paths, file: &str) -> Result<(), Refused> {
+    if !cfg!(tisty_flag = "plugins") {
+        return Ok(());
+    }
+    let Ok(body) = docs::read(&paths.docs(), file) else {
+        return Ok(());
+    };
+    match ruled_in(paths, &body)
+        .into_iter()
+        .find_map(|one| match one {
+            Ruled::Shut(id) => Some(shut(&id)),
+            Ruled::Declared(_) => None,
+        }) {
+        Some(why) => Err(Refused::Tool(why)),
+        None => Ok(()),
+    }
+}
+
 /// Keeps a document to what its type lets agents write. Tisty's own types are ruled before, and win.
 pub(super) fn kept_to_its_type(
     paths: &Paths,

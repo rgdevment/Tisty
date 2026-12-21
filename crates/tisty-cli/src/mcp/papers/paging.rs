@@ -129,6 +129,7 @@ pub(in crate::mcp) fn page_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
                      it. Ask the person to unlock it first."
                 )));
             }
+            super::super::guards::plugin_kinds::not_shut(paths, &up.file)?;
             Some(up.id)
         }
     };
