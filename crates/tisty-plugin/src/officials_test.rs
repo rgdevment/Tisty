@@ -217,23 +217,16 @@ fn cerebro_is_also_admitted_with_the_review_that_may_change_tisty() {
 }
 
 #[test]
-fn agents_is_admitted_with_a_plain_review_and_offered_every_permission() {
-    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
-    let wanted = manifest_of("agents");
-
-    assert_eq!(admission.provenance(), Provenance::Reviewed);
-    assert!(admission.is_official());
-    assert!(admission.withheld().is_empty());
-    assert_eq!(admission.offered().len(), wanted.permissions.len());
-    assert_eq!(
-        admission.required().count(),
-        wanted.permissions.iter().filter(|one| one.required).count()
-    );
-}
-
-#[test]
-fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
-    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
+fn agents_waits_for_docs_write_and_then_reaches_the_agents_folder_with_nothing_chosen() {
+    let admission = admitted("agents", Seal::Review(Level::Reviewed));
+    if !crate::bridge::served("docs.write") {
+        assert_eq!(
+            admission.unwrap_err(),
+            Refusal::NotYet("docs.write".to_owned())
+        );
+        return;
+    }
+    let admission = admission.unwrap();
     let record = install::choose(&admission, install::Path::RequiredOnly, false, &[])
         .unwrap()
         .expect("the installer's copy is installed");
@@ -368,10 +361,9 @@ fn each_view_an_official_contributes_is_a_file_its_package_holds() {
 fn each_official_names_itself_and_titles_all_it_adds_in_every_language_tisty_speaks() {
     for id in IDS {
         let manifest = manifest_of(id);
-        let admission = admitted(id, Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+        let locales = crate::locale::read(&manifest, &package(id, Seal::None)).unwrap();
         for tongue in crate::guide::TONGUES {
-            let said = admission
-                .locales()
+            let said = locales
                 .get(*tongue)
                 .unwrap_or_else(|| panic!("{id} has no locales/{tongue}.json"));
             assert!(said.name.is_some(), "{id}/{tongue}: name");
@@ -409,8 +401,8 @@ fn each_official_names_itself_and_titles_all_it_adds_in_every_language_tisty_spe
 fn the_english_words_of_each_official_are_its_manifest_s_own() {
     for id in IDS {
         let manifest = manifest_of(id);
-        let admission = admitted(id, Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
-        let en = &admission.locales()[crate::locale::FALLBACK];
+        let locales = crate::locale::read(&manifest, &package(id, Seal::None)).unwrap();
+        let en = &locales[crate::locale::FALLBACK];
         assert_eq!(en.name.as_deref(), Some(manifest.name.as_str()), "{id}");
         assert_eq!(
             en.description.as_deref(),

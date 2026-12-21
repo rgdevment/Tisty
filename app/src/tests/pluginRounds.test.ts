@@ -1,30 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Footing } from "../footing";
+
+vi.mock("../api/plugins", () => ({
+  pluginCall: vi.fn(),
+  pluginRound: vi.fn(),
+  pluginRoundHeld: vi.fn(),
+}));
+
+import { pluginRound, pluginRoundHeld } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
-  forgetRounds,
-  ROUND_EVERY_MS,
   ROUND_METHOD,
-  ROUNDS_A_DAY,
   type RoundCarried,
   roundForAPlugin,
   rounds,
   setRounder,
 } from "../plugins/rounds";
 
-let clock = 1_000_000;
 let acting = true;
-const now = () => clock;
+const counted = vi.mocked(pluginRound);
+const back = vi.mocked(pluginRoundHeld);
 const rounder = vi.fn(() => Promise.resolve<RoundCarried>("both"));
 
-const asked = (plugin: string, args: unknown = {}) =>
-  rounds(plugin, () => acting, now)[ROUND_METHOD].run(args, new AbortController().signal);
+const asked = (args: unknown = {}) =>
+  rounds("kanban-board", () => acting)[ROUND_METHOD].run(args, new AbortController().signal);
 
 beforeEach(() => {
-  rounder.mockClear();
+  rounder.mockReset().mockResolvedValue("both");
+  counted.mockReset().mockResolvedValue(undefined);
+  back.mockReset().mockResolvedValue(undefined);
   acting = true;
-  clock = 1_000_000;
-  forgetRounds();
   setRounder(rounder);
 });
 afterEach(() => setRounder(null));
@@ -34,64 +39,48 @@ describe("sync.round", () => {
     expect(rounds("kanban-board", () => true)[ROUND_METHOD].permission).toBe("sync.round");
   });
 
-  it("sets out the window's round and tells only how it ended", async () => {
-    expect(await asked("kanban-board")).toEqual({ carried: "both" });
+  it("is counted in Rust before it sets out, and tells only how it ended", async () => {
+    counted.mockImplementation(() => {
+      expect(rounder).not.toHaveBeenCalled();
+      return Promise.resolve();
+    });
+
+    expect(await asked()).toEqual({ carried: "both" });
+    expect(counted).toHaveBeenCalledExactlyOnceWith("kanban-board");
     expect(rounder).toHaveBeenCalledOnce();
+    expect(back).not.toHaveBeenCalled();
   });
 
-  it("says off when the window keeps no place to sync", async () => {
-    setRounder(null);
-    expect(await asked("kanban-board")).toEqual({ carried: "off" });
-  });
-
-  it("does not count a round held back against the day", async () => {
-    clock = 0;
-    rounder.mockResolvedValue("held");
-    for (let one = 0; one < ROUNDS_A_DAY + 5; one++) {
-      expect(await asked("kanban-board")).toEqual({ carried: "held" });
-      clock += ROUND_EVERY_MS;
+  it("sets out nothing when Rust says it is too soon or past the day's", async () => {
+    for (const code of ["busy", "full", "denied"] as const) {
+      counted.mockRejectedValueOnce(code);
+      await expect(asked()).rejects.toEqual(new BridgeRefusal(code));
     }
-    rounder.mockResolvedValue("both");
-    expect(await asked("kanban-board")).toEqual({ carried: "both" });
+    expect(rounder).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
   });
 
-  it("sets out at most one round a minute for each plugin", async () => {
-    await asked("kanban-board");
-    clock += ROUND_EVERY_MS - 1;
-    await expect(asked("kanban-board")).rejects.toEqual(new BridgeRefusal("busy"));
-    expect(await asked("weather-board")).toEqual({ carried: "both" });
-    clock += 1;
-    expect(await asked("kanban-board")).toEqual({ carried: "both" });
-    expect(rounder).toHaveBeenCalledTimes(3);
+  it("gives back a round held back or with no place to go, and still answers", async () => {
+    rounder.mockResolvedValue("held");
+    back.mockRejectedValueOnce(new Error("gone"));
+    expect(await asked()).toEqual({ carried: "held" });
+    setRounder(null);
+    expect(await asked()).toEqual({ carried: "off" });
+    expect(back).toHaveBeenCalledTimes(2);
   });
 
   it("takes nothing but an empty ask", async () => {
     for (const bad of [{ way: "push" }, [], "now", 1]) {
-      await expect(asked("kanban-board", bad)).rejects.toEqual(new BridgeRefusal("invalid"));
+      await expect(asked(bad)).rejects.toEqual(new BridgeRefusal("invalid"));
     }
-    expect(await asked("kanban-board", null)).toEqual({ carried: "both" });
-    expect(rounder).toHaveBeenCalledOnce();
+    expect(counted).not.toHaveBeenCalled();
+    expect(await asked(null)).toEqual({ carried: "both" });
   });
 
   it("sets out nothing while the plugin does not act for the person", async () => {
     acting = false;
-    await expect(asked("kanban-board")).rejects.toEqual(new BridgeRefusal("denied"));
-    expect(rounder).not.toHaveBeenCalled();
-    acting = true;
-    expect(await asked("kanban-board")).toEqual({ carried: "both" });
-  });
-
-  it("sets out at most its rounds for the day, and again the next day", async () => {
-    clock = 0;
-    for (let one = 0; one < ROUNDS_A_DAY; one++) {
-      await asked("kanban-board");
-      clock += ROUND_EVERY_MS;
-    }
-    await expect(asked("kanban-board")).rejects.toEqual(new BridgeRefusal("full"));
-    expect(await asked("weather-board")).toEqual({ carried: "both" });
-    clock = 24 * 60 * 60_000;
-    expect(await asked("kanban-board")).toEqual({ carried: "both" });
-    expect(rounder).toHaveBeenCalledTimes(ROUNDS_A_DAY + 2);
+    await expect(asked()).rejects.toEqual(new BridgeRefusal("denied"));
+    expect(counted).not.toHaveBeenCalled();
   });
 });
 

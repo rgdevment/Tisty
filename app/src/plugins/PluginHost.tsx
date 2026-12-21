@@ -19,12 +19,14 @@ import {
   useHosted,
 } from "./host";
 import { answersKeys } from "./keyed";
+import { lookAgain } from "./lacking";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { type Found, opens, setOpener, withinReach } from "./opening";
 import PluginWrote from "./PluginWrote";
+import { setToPlugins } from "./permissions";
 import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
@@ -35,6 +37,7 @@ interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
   readonly onOpen?: (asked: OpenAsked) => Found | undefined;
   readonly groups?: () => readonly LinkGroup[];
+  readonly onPlugins?: () => void;
 }
 
 // A plugin's main page runs out of sight when it answers commands or takes what is captured, or when it hears events and has no view
@@ -74,19 +77,26 @@ const unanswered = (error: unknown): boolean =>
   error instanceof BridgeRefusal && (error.code === "timeout" || error.code === "stopped");
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.
-export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props) {
+export default function PluginHost({ load = pluginsOpen, onOpen, groups, onPlugins }: Props) {
   const keep = useRef<HTMLDivElement>(null);
   const opened = useRef(onOpen);
   opened.current = onOpen;
   const grouped = useRef(groups);
   grouped.current = groups;
+  const paged = useRef(onPlugins);
+  paged.current = onPlugins;
 
   useEffect(() => {
     answersKeys(true);
     setOpener((asked) => opened.current?.(asked));
     setGroups(() => grouped.current?.() ?? []);
+    setToPlugins(() => paged.current?.());
+    const again = () => void lookAgain();
+    window.addEventListener("focus", again);
     return () => {
       answersKeys(false);
+      window.removeEventListener("focus", again);
+      setToPlugins(null);
       setOpener(null);
       setGroups(null);
     };
@@ -219,6 +229,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
           },
           grants: grantsOf(plugin),
           off: plugin.off,
+          acting: commanded,
         },
       );
       frames.current.set(plugin.id, { frame, made });

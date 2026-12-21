@@ -38,6 +38,7 @@ import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
 import PluginPaused from "./PluginPaused";
 import PluginSettings from "./PluginSettings";
+import PluginSystem from "./PluginSystem";
 import { Knob, mild, risky, strong } from "./Rows";
 
 interface Props {
@@ -310,6 +311,11 @@ export default function Plugins({ tell, fail }: Props) {
                   )
                 }
               />
+              <PluginSystem
+                id={row.id}
+                listed={listed}
+                onFailed={(problem) => fail({ card: "plugins", text: troubleOf(problem) })}
+              />
             </Plugin>
           ))}
         </ul>
@@ -401,6 +407,18 @@ function Plugin({
               {refusedAs(row.why, row.about)}
             </span>
           )}
+          {row.standing === "short" && !paused && (
+            <span role="status" className="mt-1 block text-[11.5px] text-hue-amber">
+              <span className="font-semibold">{t("pluginPaused")}</span> ·{" "}
+              {fill(
+                "pluginShortWhy",
+                row.off
+                  .filter((one) => one.required)
+                  .map((one) => canOf(one.id))
+                  .join(" · "),
+              )}
+            </span>
+          )}
           {row.failed && (
             <span role="status" className="mt-1 block text-[11.5px] text-urgent">
               <span className="font-semibold">{t("pluginFailed")}</span> · {t("pluginFailedWhy")}
@@ -443,16 +461,13 @@ function Plugin({
           <ul>
             {row.granted.map((asked) => (
               <PluginAsked key={asked.key} asked={asked} places={places}>
-                {asked.required ? (
-                  <span className="shrink-0 text-[11.5px] text-faint">{t("pluginRequired")}</span>
-                ) : (
-                  <Knob
-                    on
-                    label={canOf(asked.id)}
-                    disabled={working}
-                    onPress={() => onTurn(asked, false)}
-                  />
-                )}
+                <Needed asked={asked} />
+                <Knob
+                  on
+                  label={canOf(asked.id)}
+                  disabled={working}
+                  onPress={() => onTurn(asked, false)}
+                />
               </PluginAsked>
             ))}
           </ul>
@@ -464,6 +479,7 @@ function Plugin({
           <ul>
             {row.off.map((asked) => (
               <PluginAsked key={asked.key} asked={asked}>
+                <Needed asked={asked} />
                 <Knob
                   on={false}
                   label={canOf(asked.id)}
@@ -478,6 +494,11 @@ function Plugin({
       {children}
     </li>
   );
+}
+
+function Needed({ asked }: { asked: Asked }) {
+  if (!asked.required) return null;
+  return <span className="shrink-0 text-[11.5px] text-faint">{t("pluginRequired")}</span>;
 }
 
 interface AllowingProps {

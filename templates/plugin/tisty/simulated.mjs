@@ -35,6 +35,7 @@ export const ANSWERS = {
   "tasks.steps": TASK,
   "tasks.note": TASK,
   "permissions.check": { lacks: null },
+  "permissions.ask": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },

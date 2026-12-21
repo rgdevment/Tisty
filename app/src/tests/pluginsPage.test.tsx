@@ -521,12 +521,32 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
   });
 
-  it("gives no switch to a permission the plugin needs", async () => {
+  it("takes back a permission the plugin needs as any other", async () => {
     await mount(listing([row({ granted: [asking("tasks.read", { required: true })] })]));
 
     const mine = plugin("acme.tidy");
     expect(mine.getByText(t("pluginRequired"))).toBeTruthy();
-    expect(mine.queryByRole("switch", { name: "Read your tasks" })).toBeNull();
+    await userEvent.click(mine.getByRole("switch", { name: "Read your tasks" }));
+
+    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
+    expect(called("plugin_grant")[0].args).toMatchObject({ on: false });
+  });
+
+  it("says which permission a plugin waits for, and only of those it needs", async () => {
+    await mount(
+      listing([
+        row({
+          standing: "short",
+          off: [asking("tasks.read", { required: true }), asking("docs.read")],
+        }),
+      ]),
+    );
+
+    const mine = plugin("acme.tidy");
+    expect(mine.getByRole("status").textContent).toContain(
+      fill("pluginShortWhy", "Read your tasks"),
+    );
+    expect(mine.getByRole("switch", { name: "Read your tasks" })).toBeTruthy();
   });
 
   it("looks at the folder chosen and opens the install dialog for a plugin it can read", async () => {
@@ -543,7 +563,7 @@ describe("Settings > Plugins", () => {
       required: [],
       optional: [],
       withheld: [],
-      warnedAll: null,
+      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],
@@ -571,7 +591,7 @@ describe("Settings > Plugins", () => {
       required: [],
       optional: [],
       withheld: [],
-      warnedAll: null,
+      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],
@@ -611,7 +631,7 @@ describe("Settings > Plugins", () => {
       required: [asking("tasks.read")],
       optional: [],
       withheld: [],
-      warnedAll: null,
+      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],

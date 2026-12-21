@@ -43,6 +43,13 @@ pub fn shut_on_top(book: &Path) -> Doors {
     })
 }
 
+pub fn shut_inside(book: &Path) -> Doors {
+    doors(Some(MAC), book, |at| match at.ends_with("shut") {
+        true => Err(ErrorKind::PermissionDenied.into()),
+        false => Ok(()),
+    })
+}
+
 pub fn untouched(book: &Path) -> Doors {
     doors(Some(MAC), book, |at| {
         panic!("{} was looked into", at.display())
