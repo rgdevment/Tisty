@@ -13,6 +13,7 @@ use ulid::Ulid;
 
 use crate::plugin_bridge::Refused;
 use crate::plugin_bridge::cards::when;
+use crate::plugin_bridge::why::failed;
 
 pub const PERMISSION: &str = "tasks.write";
 pub const LONGEST_NOTE: usize = 10_000;
@@ -325,7 +326,7 @@ pub fn written(
     agent: &DeviceId,
     record: &Installed,
     planned: Planned,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     let said = serde_json::to_value(TaskWritten {
         id: planned.task.to_string(),
     })
@@ -335,14 +336,12 @@ pub fn written(
     }
     let key = tisty_core::signing::mine(paths, agent);
     let mut store = Store::open(paths.store(), agent.clone())
-        .map_err(|_| Refused::Failed)?
+        .map_err(failed)?
         .signing_with(key)
         .speaking_through(Some(tisty_core::api::mcp::agent::through_plugin(
             &record.id,
         )));
-    store
-        .write_batch(planned.ops)
-        .map_err(|_| Refused::Failed)?;
+    store.write_batch(planned.ops).map_err(failed)?;
     tisty_core::api::syncing::stirring::stir(paths);
     Ok(said)
 }

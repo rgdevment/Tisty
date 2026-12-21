@@ -1,4 +1,4 @@
-import type { Lacks } from "tisty-api";
+import type { Lacks, Refusal } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({
@@ -12,6 +12,7 @@ import { pluginCall, pluginStanding } from "../api/plugins";
 import { BridgeRefusal, type Methods, openBridge, type Wiring } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
 import { asksPermissions, CHECK_METHOD } from "../plugins/permissions";
+import { wordsOf } from "../plugins/saying";
 
 const call = vi.mocked(pluginCall);
 const standing = vi.mocked(pluginStanding);
@@ -36,10 +37,14 @@ const wired = (methods: Methods, granted: readonly string[], off?: readonly stri
 });
 
 const answered = (result: unknown) => ({ jsonrpc: "2.0", id: 1, result });
-const failed = (code: number, message: string, data?: unknown) => ({
+const failed = (code: number, message: Refusal, data?: object) => ({
   jsonrpc: "2.0",
   id: 1,
-  error: data === undefined ? { code, message } : { code, message, data },
+  error: {
+    code,
+    message,
+    data: { ...data, said: wordsOf(message, (data as { lacks?: Lacks } | undefined)?.lacks) },
+  },
 });
 
 const inWindow: Methods = { "sync.round": { permission: "sync.round", run: async () => null } };

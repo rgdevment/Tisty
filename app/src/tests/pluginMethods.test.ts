@@ -14,6 +14,7 @@ vi.mock("../api/plugins", () => ({
 }));
 
 import { pluginCall, pluginCancel } from "../api/plugins";
+import { t } from "../locales";
 import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, granted, openBridge, type Refusal } from "../plugins/bridge";
 import { setGroups } from "../plugins/linksSeen";
@@ -225,7 +226,11 @@ describe("reads", () => {
     expect(seen[0]).toEqual({
       jsonrpc: "2.0",
       id: 1,
-      error: { code: -32602, message: "invalid", data: { field: "id" } },
+      error: {
+        code: -32602,
+        message: "invalid",
+        data: { field: "id", said: t("pluginSaidInvalid") },
+      },
     });
     bridge.stop();
     channel.port1.close();

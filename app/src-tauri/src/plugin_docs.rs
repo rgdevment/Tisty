@@ -16,8 +16,8 @@ use tisty_plugin::record::Installed;
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
 use crate::plugin_bridge::{
-    Refused, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up, linked_to,
-    own_kinds, text_arg,
+    Fault, Refused, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up,
+    linked_to, own_kinds, text_arg,
 };
 use crate::to_window::ToWindow;
 use crate::viewing::Stirred;
@@ -45,12 +45,12 @@ pub fn call(
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Written, Refused> {
+) -> Result<Written, Fault> {
     if !holds(record, PERMISSION) {
-        return Err(Refused::Denied);
+        return Err(Refused::Denied.into());
     }
     if !only_known(method, args) {
-        return Err(Refused::Invalid);
+        return Err(Refused::Invalid.into());
     }
     caught_up(session)?;
     let said = Asked {

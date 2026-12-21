@@ -580,6 +580,19 @@
           }
         ]
       },
+      "SaidData": {
+        "description": "What comes with every refusal.",
+        "properties": {
+          "said": {
+            "description": "Tisty's own words for it, in the person's language, to be shown as they are. Decide on the message, never on these: they change with the language and from one version to another.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "said"
+        ],
+        "type": "object"
+      },
       "TaskChange": {
         "description": "One task that changed.",
         "properties": {
@@ -1236,16 +1249,120 @@
   "openrpc": "1.3.2",
   "x-tisty-error-data": {
     "absent": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LacksData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
     },
     "barred": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LacksData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "behind": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "busy": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "changed": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "closed": {
+      "$ref": "#/components/schemas/SaidData"
     },
     "denied": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LacksData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "failed": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "full": {
+      "$ref": "#/components/schemas/SaidData"
     },
     "invalid": {
-      "$ref": "#/components/schemas/InvalidData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/InvalidData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "locked": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "malformed": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "missing": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "stopped": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "timeout": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "too-big": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unapproved": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unfit": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unknown": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unreadable": {
+      "$ref": "#/components/schemas/SaidData"
     }
   },
   "x-tisty-errors": {

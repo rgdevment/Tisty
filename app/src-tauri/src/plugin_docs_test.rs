@@ -152,7 +152,7 @@ impl Room {
     }
 
     fn run(&self, who: &Installed, method: Method, args: Value) -> Result<Written, Refused> {
-        call(&self.session, who, method, &args, &|| false)
+        call(&self.session, who, method, &args, &|| false).map_err(|fault| fault.why)
     }
 
     fn rewrite(&self, who: &Installed, doc: &Doc, text: &str) -> Result<Written, Refused> {

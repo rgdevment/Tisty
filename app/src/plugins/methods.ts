@@ -1,8 +1,8 @@
-import type { RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
+import type { Reason } from "./saying";
 import { told } from "./wrote";
 
 export const READS = {
@@ -75,7 +75,7 @@ export const DRAFTS = {
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
 
-type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalData] };
+type Said = { code: number; message: unknown; data?: object; reason?: Reason };
 
 const isSaid = (error: unknown): error is Said =>
   typeof error === "object" && typeof (error as Said | null)?.code === "number";
@@ -83,7 +83,7 @@ const isSaid = (error: unknown): error is Said =>
 export function refusalOf(error: unknown): BridgeRefusal {
   if (isRefusal(error)) return new BridgeRefusal(error);
   if (!isSaid(error) || !isRefusal(error.message)) return new BridgeRefusal("failed");
-  return new BridgeRefusal(error.message, { data: error.data });
+  return new BridgeRefusal(error.message, { data: error.data, reason: error.reason });
 }
 
 export function refused(error: unknown): never {

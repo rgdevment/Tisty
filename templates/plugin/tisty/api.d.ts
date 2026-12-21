@@ -276,6 +276,15 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** What comes with every refusal. */
+export interface SaidData {
+  /**
+   * Tisty's own words for it, in the person's language, to be shown as they are. Decide on the
+   * message, never on these: they change with the language and from one version to another.
+   */
+  readonly said: string;
+}
+
 /** One task that changed. */
 export interface TaskChange {
   /** What became of it. */
@@ -339,10 +348,26 @@ export type UiOpenArgs =
     };
 
 export interface RefusalData {
-  readonly absent: LacksData;
-  readonly barred: LacksData;
-  readonly denied: LacksData;
-  readonly invalid: InvalidData;
+  readonly absent: (LacksData & SaidData) | SaidData;
+  readonly barred: (LacksData & SaidData) | SaidData;
+  readonly behind: SaidData;
+  readonly busy: SaidData;
+  readonly changed: SaidData;
+  readonly closed: SaidData;
+  readonly denied: (LacksData & SaidData) | SaidData;
+  readonly failed: SaidData;
+  readonly full: SaidData;
+  readonly invalid: (InvalidData & SaidData) | SaidData;
+  readonly locked: SaidData;
+  readonly malformed: SaidData;
+  readonly missing: SaidData;
+  readonly stopped: SaidData;
+  readonly timeout: SaidData;
+  readonly "too-big": SaidData;
+  readonly unapproved: SaidData;
+  readonly unfit: SaidData;
+  readonly unknown: SaidData;
+  readonly unreadable: SaidData;
 }
 
 export interface TistyMethods {
