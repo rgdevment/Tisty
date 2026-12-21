@@ -3,5 +3,5 @@
 pub use crate::{brainstorm, brainsty, links, refs};
 
 pub mod search {
-    pub use crate::search::{Asked, Carded, Found, Order, Walked, search};
+    pub use crate::search::{Asked, Carded, Found, Listed, Order, Walked, search};
 }

@@ -29,6 +29,8 @@ pub enum Method {
     LinkedPropose,
     LinkedResolve,
     SettingsGet,
+    TasksSearch,
+    DocsSearch,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -58,6 +60,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
     ("settings.get", Method::SettingsGet),
+    ("tasks.search", Method::TasksSearch),
+    ("docs.search", Method::DocsSearch),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -107,8 +111,8 @@ impl Method {
 
     pub fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet => "tasks.read",
-            Self::DocsList | Self::DocsRead => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
+            Self::DocsList | Self::DocsRead | Self::DocsSearch => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"

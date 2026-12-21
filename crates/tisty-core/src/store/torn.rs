@@ -1,8 +1,8 @@
 use std::fs::{File, OpenOptions};
-use std::io::Write;
+use std::io::{BufRead, BufReader, Seek, SeekFrom, Write};
 use std::path::Path;
 
-use super::{ACTIVE, LOCK, Stamped, TORN, write_atomic};
+use super::{ACTIVE, Alone, LOCK, NEWLINE, RETURN, Stamped, TORN, in_turn, write_atomic};
 use crate::witness::{self, Fact, channel};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -66,10 +66,10 @@ pub fn tend(device_dir: &Path) -> Tended {
     if ends_whole(&active) {
         return Tended::Whole;
     }
-    let _guard = match held(device_dir) {
-        Ok(guard) => guard,
-        Err(std::fs::TryLockError::WouldBlock) => return Tended::Busy,
-        Err(std::fs::TryLockError::Error(_)) => return Tended::Stuck,
+    let _guard = match in_turn(device_dir) {
+        Ok(Some(held)) => Alone(held.lock),
+        Ok(None) => return Tended::Busy,
+        Err(_) => return Tended::Stuck,
     };
     match mended(&active) {
         Mended::SetAside => Tended::SetAside,
@@ -78,7 +78,7 @@ pub fn tend(device_dir: &Path) -> Tended {
     }
 }
 
-fn held(device_dir: &Path) -> Result<super::Alone, std::fs::TryLockError> {
+fn held(device_dir: &Path) -> Result<Alone, std::fs::TryLockError> {
     let guard = OpenOptions::new()
         .create(true)
         .write(true)
@@ -86,7 +86,7 @@ fn held(device_dir: &Path) -> Result<super::Alone, std::fs::TryLockError> {
         .open(device_dir.join(LOCK))
         .map_err(std::fs::TryLockError::Error)?;
     guard.try_lock()?;
-    Ok(super::Alone(guard))
+    Ok(Alone(guard))
 }
 
 /// Paid by every store opened, so a torn log alone waits its turn, never cutting ahead of a queued writer.
@@ -100,22 +100,128 @@ pub(super) fn mend(dir: &Path) {
     }
 }
 
+/// A log that cannot be looked at is taken as whole: there is nothing in it to mend.
 pub(super) fn ends_whole(path: &Path) -> bool {
-    use std::io::{Read, Seek};
+    ends_in_newline(path).unwrap_or(true)
+}
 
-    let Ok(mut file) = File::open(path) else {
-        return true;
-    };
-    let Ok(weighs) = file.metadata().map(|m| m.len()) else {
-        return true;
-    };
+fn ends_in_newline(path: &Path) -> std::io::Result<bool> {
+    use std::io::Read;
+
+    let mut file = File::open(path)?;
+    let weighs = file.metadata()?.len();
     if weighs == 0 {
-        return true;
+        return Ok(true);
     }
     let mut last = [0u8; 1];
-    file.seek(std::io::SeekFrom::Start(weighs - 1))
-        .and_then(|_| file.read_exact(&mut last))
-        .map_or(true, |()| last[0] == b'\n')
+    file.seek(SeekFrom::Start(weighs - 1))?;
+    file.read_exact(&mut last)?;
+    Ok(last[0] == NEWLINE)
+}
+
+/// Who a last line read without its newline is waiting on.
+enum Writer {
+    /// The lock is held here, so what the line reads as now is all it will ever say.
+    Through {
+        _held: Alone,
+    },
+    Busy,
+    Absent,
+}
+
+fn writer_of(path: &Path) -> Writer {
+    let live = path.file_name().is_some_and(|n| n == ACTIVE);
+    // Only a folder written on this machine has a lock: a copy elsewhere is not given one.
+    let Some(dir) = path.parent().filter(|dir| live && dir.join(LOCK).is_file()) else {
+        return Writer::Absent;
+    };
+    match in_turn(dir) {
+        Ok(Some(held)) => Writer::Through {
+            _held: Alone(held.lock),
+        },
+        Ok(None) => Writer::Busy,
+        Err(_) => Writer::Absent,
+    }
+}
+
+/// A segment read line by line. A last line met without its newline is read again once its writer is through,
+/// so a write caught halfway is neither an error nor taken for damage.
+pub(super) struct Reading<'a> {
+    path: &'a Path,
+    file: BufReader<File>,
+    starts: u64,
+    cut: bool,
+    writer: Option<Writer>,
+}
+
+impl<'a> Reading<'a> {
+    pub(super) fn from(path: &'a Path, from: u64) -> std::io::Result<Self> {
+        let mut file = BufReader::new(File::open(path)?);
+        crate::counting::opened();
+        if from > 0 {
+            file.seek(SeekFrom::Start(from))?;
+        }
+        Ok(Self {
+            path,
+            file,
+            starts: from,
+            cut: false,
+            writer: None,
+        })
+    }
+
+    pub(super) fn line(&mut self) -> std::io::Result<Option<Vec<u8>>> {
+        let mut raw = self.taken()?;
+        if cut(&raw) && self.writer.is_none() {
+            crate::cache::seam("cut");
+            self.writer = Some(writer_of(self.path));
+            if self.through() {
+                self.file.seek(SeekFrom::Start(self.starts))?;
+                raw = self.taken()?;
+            }
+        }
+        if raw.is_empty() || (cut(&raw) && self.through() && self.set_aside(&raw)) {
+            return Ok(None);
+        }
+        self.starts += raw.len() as u64;
+        self.cut = cut(&raw);
+        if raw.last() == Some(&NEWLINE) {
+            raw.pop();
+        }
+        if raw.last() == Some(&RETURN) {
+            raw.pop();
+        }
+        Ok(Some(raw))
+    }
+
+    pub(super) fn reached(&self) -> u64 {
+        self.starts
+    }
+
+    /// Whether the line just read has no end yet because its writer still holds the lock.
+    pub(super) fn still_arriving(&self) -> bool {
+        self.cut && matches!(self.writer, Some(Writer::Busy))
+    }
+
+    fn taken(&mut self) -> std::io::Result<Vec<u8>> {
+        let mut raw = Vec::new();
+        self.file.read_until(NEWLINE, &mut raw)?;
+        Ok(raw)
+    }
+
+    fn through(&self) -> bool {
+        matches!(self.writer, Some(Writer::Through { .. }))
+    }
+
+    /// Another process set this tail aside meanwhile, by the measure `mended` takes: it never became a change.
+    fn set_aside(&self, tail: &[u8]) -> bool {
+        matches!(ends_in_newline(self.path), Ok(true))
+            && serde_json::from_slice::<Stamped>(tail).is_err()
+    }
+}
+
+fn cut(raw: &[u8]) -> bool {
+    raw.last().is_some_and(|last| *last != NEWLINE)
 }
 
 pub(super) enum Mended {
