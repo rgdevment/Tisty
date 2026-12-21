@@ -383,8 +383,12 @@ export const caretOn = (writer: Writer) => {
 
   // A page drawn from older words has their places, so it only shows the caret: the next key goes by what is kept.
   const caretShownOn = (older: string, at: number) => {
-    const spot = spotOf(page, older, carriedAcross(hands.text(), older)(at));
-    if (spot && !unwritable(spot[0])) caretLaidOn(page, spot[0], spot[1]);
+    const stood = carriedAcross(hands.text(), older)(at);
+    const spot = spotOf(page, older, stood);
+    if (spot && !unwritable(spot[0])) return caretLaidOn(page, spot[0], spot[1]);
+    // A line those words did not have yet gets a stand-in, or the next key would be taken for one on the sheet's first block.
+    const line = ghostAt(page, older, stood);
+    if (line) caretLaidOn(page, line, 0);
   };
 
   const caretLaid = () => {

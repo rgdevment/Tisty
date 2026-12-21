@@ -4,15 +4,16 @@ import { type PageWriting, writtenOn } from "../ui/pageWriting";
 const WIDGET = "```widget\n<b>42</b>\n```";
 
 // The sheet as the core draws it for `lead` written over the widget, with the places those words have.
-const sheetOf = (lead: string) => {
+const sheetOf = (lead: string, below = "Abajo") => {
   const at = lead ? lead.length + 2 : 0;
   const end = at + WIDGET.length;
   const line = lead
     ? `<p data-at="0-${lead.length}"><span data-src="0-${lead.length}">${lead}</span></p>`
     : "";
+  const words = `${end + 2}-${end + 2 + below.length}`;
   return (
     `${line}<figure class="widget" data-at="${at}-${end}" contenteditable="false"><iframe></iframe></figure>` +
-    `<p data-at="${end + 2}-${end + 7}"><span data-src="${end + 2}-${end + 7}">Abajo</span></p>`
+    `<p data-at="${words}"><span data-src="${words}">${below}</span></p>`
   );
 };
 
@@ -25,7 +26,7 @@ afterEach(() => {
 });
 
 const opened = (lead: string) => {
-  let text = `${lead}\n\n${WIDGET}\n\nAbajo\n`;
+  let text = `${lead ? `${lead}\n\n` : ""}${WIDGET}\n\nAbajo\n`;
   const redrawn: string[] = [];
   document.body.innerHTML = `<article class="page">${sheetOf(lead)}</article>`;
   writing = writtenOn(document, {
@@ -61,8 +62,8 @@ const typed = (said: string) => {
     );
 };
 
-const landed = (lead: string) => {
-  sheet().innerHTML = sheetOf(lead);
+const landed = (lead: string, below?: string) => {
+  sheet().innerHTML = sheetOf(lead, below);
   writing?.drawn();
 };
 
@@ -93,5 +94,20 @@ describe("a whole sheet that lands behind the letters typed over a widget", () =
     landed("Sigu");
     expect(document.getSelection()?.anchorNode?.textContent).toBe("Sigu");
     expect(document.getSelection()?.anchorOffset).toBe(4);
+  });
+
+  it("keeps a line begun over a widget in one piece when the sheet that lands has no such line yet", async () => {
+    const page = opened("");
+    typed("s");
+    await expect.poll(() => page.redrawn.length).toBe(1);
+    writing?.begin(0, "", sheet());
+    typed("Si");
+    landed("", "Abajos");
+    const line = document.querySelector("[data-ghost]");
+    expect(line).not.toBeNull();
+    expect(sheet().firstElementChild).toBe(line);
+    expect(document.getSelection()?.anchorNode).toBe(line);
+    typed("gue");
+    expect(page.text()).toBe(`Sigue\n\n${WIDGET}\n\nAbajos\n`);
   });
 });
