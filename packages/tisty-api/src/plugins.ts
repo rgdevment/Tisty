@@ -1,3 +1,4 @@
+import type { Body, DocRead, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
 import type { Lacks } from "./permissions";
 
@@ -34,11 +35,6 @@ export interface Refused {
 }
 
 // What a plugin's reads give back: only what its approved reach lets it see.
-export interface Body {
-  readonly text: string;
-  readonly cut: boolean;
-}
-
 export interface TaskCard {
   readonly id: string;
   readonly title: string;
@@ -58,15 +54,7 @@ export interface TaskRead extends TaskCard {
   readonly page: Body | null;
 }
 
-export interface DocCard {
-  readonly id: string;
-  readonly title: string | null;
-  readonly folder: string | null;
-}
-
-export interface DocRead extends DocCard {
-  readonly body: Body;
-}
+export type DocCard = Omit<DocRead, "body">;
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -111,7 +99,7 @@ export interface ReadMethods {
   "tasks.list": { args: { list?: string; after?: string }; value: Listed<TaskCard> };
   "tasks.get": { args: { id: string }; value: TaskRead };
   "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
-  "docs.read": { args: { id: string }; value: DocRead };
+  "docs.read": TistyMethods["docs.read"];
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
   "docs.blocks": { args: { language?: string }; value: BlocksFound };
@@ -174,10 +162,7 @@ export interface NetworkMethods {
 // "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
 // A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
 export interface WriteMethods {
-  "tasks.create": {
-    args: { title: string; list?: string; steps?: string[] };
-    value: { id: string };
-  };
+  "tasks.create": TistyMethods["tasks.create"];
   "tasks.update": {
     args: {
       id: string;
@@ -230,32 +215,6 @@ export interface BlockPictureAsked extends BlockSource {
 // Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
 export interface BlockPicture {
   readonly svg: string;
-}
-
-// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
-// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
-// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
-// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
-export interface WriteMethods {
-  "tasks.create": {
-    args: { title: string; list?: string; steps?: string[] };
-    value: { id: string };
-  };
-  "tasks.update": {
-    args: {
-      id: string;
-      title?: string;
-      day?: string | null;
-      deadline?: string | null;
-      list?: string;
-    };
-    value: { id: string };
-  };
-  "tasks.steps": {
-    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
-    value: { id: string };
-  };
-  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
 }
 
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,

@@ -1,31 +1,25 @@
-use serde_json::{Value, json};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 use tisty_core::event::{LogAdd, StepAdd, StepRef, TaskAdd, TaskMove, TaskPatch};
 use tisty_core::model::{DateSpec, ListId, StepId};
 use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
 use tisty_plugin::bridge::{Method, Target, reaches};
+pub use tisty_plugin::calls::tasks::{LONGEST_ID, LONGEST_STEP, LONGEST_TITLE, MOST_STEPS};
+use tisty_plugin::calls::tasks::{TaskWritten, TasksCreate};
+use tisty_plugin::calls::{Text, plain};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
 use crate::plugin_bridge::Refused;
 
 pub const PERMISSION: &str = "tasks.write";
-pub const LONGEST_TITLE: usize = 500;
-pub const LONGEST_STEP: usize = 500;
-pub const MOST_STEPS: usize = 50;
 pub const LONGEST_NOTE: usize = 10_000;
-const LONGEST_ID: usize = 64;
 
 #[derive(Debug)]
 pub struct Planned {
     pub task: TaskId,
     pub ops: Vec<Op>,
-}
-
-// What the MCP turns away too: the log is printed in terminals, and a control character would drive one.
-fn plain(said: &str) -> bool {
-    !said
-        .chars()
-        .any(|c| c.is_control() && c != '\n' && c != '\t')
 }
 
 fn text<'a>(args: &'a Value, key: &str, longest: usize) -> Result<Option<&'a str>, Refused> {
@@ -79,7 +73,15 @@ fn reached(record: &Installed, list: Option<ListId>) -> bool {
 }
 
 fn list_of(state: &State, record: &Installed, args: &Value) -> Result<Option<ListId>, Refused> {
-    let Some(said) = text(args, "list", LONGEST_ID)? else {
+    list_named(state, record, text(args, "list", LONGEST_ID)?)
+}
+
+fn list_named(
+    state: &State,
+    record: &Installed,
+    said: Option<&str>,
+) -> Result<Option<ListId>, Refused> {
+    let Some(said) = said else {
         return Ok(None);
     };
     let id: ListId = said.parse().map_err(|_| Refused::Invalid)?;
@@ -143,8 +145,8 @@ fn steps_after(task: TaskId, mut order: String, texts: Vec<String>) -> Vec<Op> {
 }
 
 fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, Refused> {
-    let title = text(args, "title", LONGEST_TITLE)?.ok_or(Refused::Invalid)?;
-    let list = match list_of(state, record, args)? {
+    let TasksCreate { title, list, steps } = tisty_plugin::calls::read(args)?;
+    let list = match list_named(state, record, list.as_ref().map(Text::as_str))? {
         Some(list) => Some(list),
         None if reached(record, None) => None,
         None => return Err(Refused::Invalid),
@@ -154,13 +156,13 @@ fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, R
         id: task,
         d: TaskAdd {
             list,
-            ..TaskAdd::new(title, state.next_task_order())
+            ..TaskAdd::new(title.as_str(), state.next_task_order())
         },
     }];
     ops.extend(steps_after(
         task,
         tisty_core::order::first(),
-        many(args, "steps")?,
+        steps.into_iter().map(Text::into_string).collect(),
     ));
     Ok(Planned { task, ops })
 }
@@ -290,7 +292,10 @@ pub fn written(
         .write_batch(planned.ops)
         .map_err(|_| Refused::Failed)?;
     tisty_core::api::syncing::stirring::stir(paths);
-    Ok(json!({ "id": planned.task.to_string() }))
+    serde_json::to_value(TaskWritten {
+        id: planned.task.to_string(),
+    })
+    .map_err(|_| Refused::Failed)
 }
 
 #[cfg(test)]

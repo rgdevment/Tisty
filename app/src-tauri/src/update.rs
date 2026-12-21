@@ -348,7 +348,6 @@ pub fn feed_pq_keys() -> Vec<&'static str> {
     .collect()
 }
 
-/// The keys a feed file may answer to: SLH-DSA in `.minisig2` first, then Ed25519 in `.sig`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Trust<'a> {
     pub pq: Vec<&'a str>,
@@ -672,17 +671,17 @@ fn read_signed(get: Get, url: &str, trust: &Trust, wanted: impl Fn(&[u8]) -> boo
         let Some(said) = get(&format!("{url}{past}")) else {
             return found;
         };
-        let mut offered = false;
-        let vouched = trust.signatures().any(|(suffix, keys)| {
-            get(&format!("{url}{suffix}{past}")).is_some_and(|signature| {
-                offered = true;
-                trusted(&said, &signature, keys, named(url))
+        let held: Vec<Option<bool>> = trust
+            .signatures()
+            .map(|(suffix, keys)| {
+                get(&format!("{url}{suffix}{past}"))
+                    .map(|signature| trusted(&said, &signature, keys, named(url)))
             })
-        });
-        if !vouched {
-            if !offered {
-                return found;
-            }
+            .collect();
+        if held.iter().all(Option::is_none) {
+            return found;
+        }
+        if held.iter().any(|one| *one != Some(true)) {
             found = Signed::Unsigned;
         } else if wanted(&said) {
             return Signed::Said(said);

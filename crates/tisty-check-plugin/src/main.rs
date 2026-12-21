@@ -7,6 +7,7 @@ use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::bridge::{FREE, LINKED, METHODS, NOT_YET, WINDOW_METHODS};
+use tisty_plugin::calls;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::{LISTING, Package, REVIEW};
@@ -251,10 +252,12 @@ fn told(built: &Path) -> Result<Told, String> {
 fn main() -> ExitCode {
     let said = match std::env::args().nth(1).as_deref() {
         None => {
-            eprintln!("name the built package: tisty-check-plugin <folder>, or --rules");
+            eprintln!("name the built package: tisty-check-plugin <folder>, --rules or --contract");
             return ExitCode::from(2);
         }
         Some("--rules") => serde_json::to_string_pretty(&rules()).map_err(|e| e.to_string()),
+        Some("--contract") => calls::contract::openrpc()
+            .and_then(|it| serde_json::to_string_pretty(&it).map_err(|e| e.to_string())),
         Some(built) => told(Path::new(built))
             .and_then(|it| serde_json::to_string(&it).map_err(|e| e.to_string())),
     };

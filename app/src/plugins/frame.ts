@@ -4,6 +4,7 @@ import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
+import { hearsKeys } from "./keyed";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 import { asksStanding } from "./permissions";
 import {
@@ -55,6 +56,7 @@ export function mountPlugin(
   let unpinged = () => {};
   let deaf = () => {};
   let unsettled = () => {};
+  let unkeyed = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksStanding(plugin.id, wiring) },
@@ -64,6 +66,7 @@ export function mountPlugin(
       unpinged();
       deaf();
       unsettled();
+      unkeyed();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -105,6 +108,7 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
+  unkeyed = hearsKeys(frame);
   frame.src = address;
   into.append(frame);
   mounted = {

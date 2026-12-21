@@ -124,10 +124,11 @@ CI runs the test suite on Windows and macOS. Path separators, line
 endings, case sensitivity and file locking only diverge at runtime, so a green
 build on one platform proves very little.
 
-The SonarCloud analysis needs a token that a pull request from a fork, or one
-Dependabot opens, is never given. For those the job is skipped and GitHub shows
-it as passed; every other check still runs, and the analysis runs on `main`
-once the change is merged, which is where a finding is read.
+A pull request from outside must pass on macOS and in SonarCloud before it is
+merged. `Sonar quality gate` stays pending until CI passes, then reads your code
+and the coverage CI measured, and asks for tests on 80 % of the lines you add.
+Dependabot's pull requests skip SonarCloud, and `main` is analysed after every
+merge.
 
 **Opening the pull request.** Push the branch to your fork, which it does not
 track yet (`git push -u origin fix/what-it-fixes`), and open the pull request

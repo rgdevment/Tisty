@@ -5,6 +5,7 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use tisty_plugin::bridge::{LINKED, Method, holds, holds_linked};
+pub use tisty_plugin::calls::{Ask, By, Lacks};
 use tisty_plugin::record::Installed;
 use tisty_plugin::targets::{self, Bases};
 
@@ -12,49 +13,7 @@ use super::Refused;
 use crate::platform::{Current, Distros, FolderGuard, Guard};
 use crate::wiring::places::Os;
 
-pub const FOLDERS: &str = "folders";
 const ASKED: &str = "folders-asked.json";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum By {
-    Person,
-    System,
-    Nowhere,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Ask {
-    Now,
-    Settings,
-    Never,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct Lacks {
-    pub by: By,
-    pub permission: &'static str,
-    pub ask: Ask,
-}
-
-impl Lacks {
-    pub const fn code(self) -> &'static str {
-        match self.by {
-            By::Person => "denied",
-            By::System => "barred",
-            By::Nowhere => "absent",
-        }
-    }
-
-    const fn system(ask: Ask) -> Self {
-        Self {
-            by: By::System,
-            permission: FOLDERS,
-            ask,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
