@@ -63,7 +63,6 @@ export const WRITES = {
   "tasks.note": "tasks.write",
 } as const;
 
-// Rust says a code alone or, when a permission is what is missing, the code beside what it is.
 interface Lacking {
   readonly code: string;
   readonly lacks?: Lacks;

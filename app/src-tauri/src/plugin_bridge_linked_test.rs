@@ -544,7 +544,6 @@ fn a_list_short_of_a_barred_place_says_which() {
         case: Case::Kept,
     };
 
-    // The unguarded folder is looked into for real; only the guarded one is never touched.
     let found = listed(&both, &here, &letting(home.path()), &|| false).unwrap();
 
     assert_eq!(paths(&found), ["{home}/.claude/skills/a.md"]);
@@ -633,4 +632,25 @@ fn a_walk_never_enters_a_guarded_folder_nobody_was_asked_for() {
     });
 
     assert!(matches!(found, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+}
+
+#[test]
+fn what_is_behind_a_link_is_not_looked_into_to_tell_whether_it_is_open() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "Documents/skills/a.md", b"a");
+    if !link(
+        &home.path().join("Documents/skills"),
+        &home.path().join(".claude/skills"),
+    ) {
+        return;
+    }
+    let doors = untouched(home.path());
+    let skills = home.path().join(".claude/skills");
+
+    assert_eq!(doors.lacking(Some(home.path()), &skills), None);
+    assert_eq!(doors.lacking(Some(home.path()), &skills.join("a.md")), None);
+    let found = bases(home.path(), |bases| {
+        listed(&approved(), bases, &doors, &|| false)
+    });
+    assert!(found.unwrap().files.is_empty());
 }

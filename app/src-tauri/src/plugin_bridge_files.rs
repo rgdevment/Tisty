@@ -73,8 +73,6 @@ pub fn call(
     }
 }
 
-// The file is only in the folder Tisty syncs through, and the system does not let it in there: no picture is not the
-// same as none to show. Tisty reads that folder on its own, so looking brings up no question a plugin caused.
 fn kept_out(
     id: &str,
     paths: &tisty_core::Paths,

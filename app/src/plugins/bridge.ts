@@ -34,7 +34,6 @@ export type Waiting = <T>(asked: Promise<T>) => Promise<T>;
 
 export interface Method {
   permission: string;
-  // It tells a plugin of itself alone, so no permission is asked of it.
   free?: true;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
@@ -49,7 +48,6 @@ export type Methods = Readonly<Record<string, Method>>;
 export interface Wiring {
   methods: Methods;
   grants: Grants;
-  // What the person left off and can turn on, to tell a plugin whether a permission it lacks can still come.
   off?: readonly string[];
   timeoutMs?: number;
   mostPending?: number;

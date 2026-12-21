@@ -19,7 +19,6 @@ export const callToken = (): string =>
 export const pluginCall = (id: string, method: string, args: unknown, call: string = callToken()) =>
   invoke<unknown>("plugin_call", { id, call, method, args: args ?? null });
 
-// What a call of that method would lack now; null when nothing. It makes no call and brings up no question.
 export const pluginStanding = (id: string, method: string, path?: string): Promise<Lacks | null> =>
   invoke("plugin_standing", { id, method, path: path ?? null });
 

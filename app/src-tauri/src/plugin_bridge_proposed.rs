@@ -254,7 +254,6 @@ fn worked_out(
 ) -> Result<Change, Refused> {
     let (folder, book) = book(words)?;
     let (base, at) = placed(words.record(), &asked, bases)?;
-    // Told of the folder, never of the file: what is wrong with that one stays in the same word as anything else.
     let within = at.parent().unwrap_or(&at);
     if let Some(lacks) = Doors::here(&words.paths().private()).lacking(bases.home, within) {
         return Err(Refused::Lacks(lacks));

@@ -985,7 +985,6 @@ pub fn plugin_grant(
 }
 
 // The window asks once the person said yes; what may be approved comes from the package on disk, never from the call.
-// Off the window's thread: the system may ask the person before it answers.
 #[tauri::command(async)]
 pub fn plugin_linked_approve(
     id: String,
@@ -995,7 +994,6 @@ pub fn plugin_linked_approve(
 ) -> Answer<()> {
     // One stopped while the person was answering is given nothing.
     approved.record(&id).ok_or_else(|| Refusal::of("gone"))?;
-    // Held while its record is written, as every other change of one is, and let go before the system asks.
     let now = held(&session);
     let paths = now.paths.clone();
     approved.renew(approved_linked(&paths.plugins(), &id, &patterns)?);

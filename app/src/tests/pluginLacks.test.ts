@@ -19,7 +19,6 @@ const open: MessagePort[] = [];
 
 const FOLDERS: Lacks = { by: "system", permission: "folders", ask: "now" };
 
-// What a frame reads on its port when it asks for that method.
 function heard(wiring: Wiring, method: string, args: unknown = {}): Promise<unknown> {
   const channel = new MessageChannel();
   open.push(channel.port1, channel.port2);

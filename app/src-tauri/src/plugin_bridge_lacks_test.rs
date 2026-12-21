@@ -6,7 +6,7 @@ use tisty_plugin::record::Grant;
 use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
-use super::testing::{MAC, barring, letting, missing, open, refusal, untouched};
+use super::testing::{MAC, barring, letting, missing, open, refusal, shut_on_top, untouched};
 use super::*;
 
 const NOTES: &str = "{home}/Documents/notes/**";
@@ -171,7 +171,6 @@ fn each_folder_with_a_yes_of_its_own_is_told_apart() {
         Some(home.join("Documents"))
     );
     assert_eq!(of("/Users/ana/Documents"), Some(home.join("Documents")));
-    // The disk of a Mac folds case, and so does its yes.
     assert_eq!(
         of("/Users/ana/documents/a.md"),
         Some(home.join("Documents"))
@@ -245,8 +244,10 @@ fn a_folder_that_is_not_there_brought_up_no_question() {
 
     assert_eq!(
         untouched(room.path()).lacking(Some(home), &at),
-        Some(system(Ask::Now))
+        Some(system(Ask::Now)),
+        "once it is there it is still to be asked for"
     );
+    assert_eq!(missing(room.path()).lacking(Some(home), &at), None);
 }
 
 #[test]
@@ -370,4 +371,16 @@ fn a_yes_to_every_cloud_knocks_at_each_one() {
     assert_eq!(doors.unasked(Some(home), &clouds.join("Dropbox")), None);
     assert_eq!(doors.unasked(Some(home), &clouds.join("OneDrive")), None);
     assert!(doors.unasked(Some(home), &clouds.join("Box")).is_some());
+}
+
+#[test]
+fn a_place_let_in_is_open_though_the_top_of_its_folder_cannot_be_listed() {
+    let room = tempfile::tempdir().unwrap();
+    let home = Path::new("/Users/ana");
+    let doors = shut_on_top(room.path());
+    let notes = home.join("Documents/notes");
+
+    doors.knock(Some(home), [notes.clone()]);
+
+    assert_eq!(doors.lacking(Some(home), &notes), None);
 }

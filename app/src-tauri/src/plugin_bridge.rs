@@ -901,7 +901,13 @@ fn finished(
             let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
                 .ok_or(Refused::Failed)?;
             json(&linked::with_bases_here(|bases| {
-                asked::targets(&manifest.linked, &record.linked, patterns.as_deref(), bases)
+                asked::targets(
+                    &manifest.linked,
+                    &record.linked,
+                    patterns.as_deref(),
+                    bases,
+                    &Doors::here(&paths.private()),
+                )
             })?)
         }
         // The window alone gets this too: the plugin learns how it ended, never what the file held.
@@ -1081,12 +1087,11 @@ pub async fn plugin_call(
     .map_err(Said::from)
 }
 
-/// What a call of that method would lack now, for a plugin to know before it offers it. It needs no permission: it
-/// tells of the plugin's own alone.
 #[tauri::command]
 pub async fn plugin_standing(
     app: tauri::AppHandle,
     approved: tauri::State<'_, Approved>,
+    calls: tauri::State<'_, Calls>,
     id: String,
     method: String,
     path: Option<String>,
@@ -1094,7 +1099,9 @@ pub async fn plugin_standing(
     use tauri::Manager;
     let record = approved.record(&id).ok_or(Refused::Denied)?;
     let method = Method::named(&method).ok_or(Refused::Unknown)?;
+    let ticket = calls.begin(&id, &ulid::Ulid::generate().to_string())?;
     let said = tauri::async_runtime::spawn_blocking(move || {
+        let _place = ticket;
         let private = held(&app.state::<Mutex<Session>>()).paths.private();
         let doors = Doors::here(&private);
         linked::with_bases_here(|bases| {
@@ -1104,7 +1111,6 @@ pub async fn plugin_standing(
     Ok(said.await.map_err(|_| Refused::Failed)??)
 }
 
-/// The person just said yes to those names: the system asks them now, beside that yes, and never later on its own.
 pub fn knocked(private: &Path, patterns: &[String]) {
     linked::with_bases_here(|bases| {
         let places = tisty_plugin::targets::starts(patterns, bases);

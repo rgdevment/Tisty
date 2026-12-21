@@ -14,8 +14,6 @@ function asked(args: unknown): { method: string; path?: string } {
   return path === undefined ? { method } : { method, path };
 }
 
-// The window knows its own methods and Rust all the rest. Rust speaks first, as it also knows the system; a method
-// it has not heard of is the window's, whose only condition is the person's yes.
 export function asksStanding(
   plugin: string,
   { methods, grants, off }: Pick<Wiring, "methods" | "grants" | "off">,

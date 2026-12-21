@@ -30,7 +30,6 @@ pub struct LinkedText {
 pub struct LinkedList {
     pub files: Vec<LinkedFile>,
     pub crowded: bool,
-    /// The approved names the system kept something of from Tisty, so a short list is never taken for a whole one.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub barred: Vec<String>,
 }
@@ -65,7 +64,6 @@ pub fn linked_on_the_way(root: &Path, at: &Path, bases: &Bases<'_>) -> bool {
             .any(is_link)
 }
 
-/// Fails only when the system let Tisty into none of them: with some, the list says which it is short of.
 pub fn listed(
     approved: &[String],
     bases: &Bases<'_>,
@@ -132,7 +130,6 @@ struct Walk<'a> {
 }
 
 impl Walk<'_> {
-    // Gone or in use, it is only not there; kept from Tisty by the system, it is said.
     fn missed(&mut self, at: &Path, why: &std::io::Error) -> bool {
         self.kept_out
             .extend(self.doors.refused(self.bases.home, at, why));

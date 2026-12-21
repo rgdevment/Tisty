@@ -194,7 +194,6 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
         (*name, opens)
     });
     let shown = WINDOW_METHODS.iter().map(|(name, own)| (*name, vec![*own]));
-    // Opened by nothing, for nothing closes them.
     let free = FREE.iter().map(|name| (*name, vec![]));
     bridged.chain(shown).chain(free).collect()
 }

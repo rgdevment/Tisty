@@ -30,7 +30,6 @@ pub struct Opened {
     pub name: String,
     pub contributes: Contributes,
     pub granted: Vec<String>,
-    // What the person could still turn on in Settings.
     pub off: Vec<String>,
     // What the window shows of the plugin, by language; it falls back to `en`, then to `name` and the titles.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]

@@ -81,7 +81,6 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.write", "blocks.write"),
 ];
 
-// What any plugin may call with no permission at all, as it tells of its own permissions alone.
 pub const FREE: &[&str] = &["permissions.status"];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
