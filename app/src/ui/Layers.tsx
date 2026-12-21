@@ -14,6 +14,7 @@ import {
   viewWelcomed,
 } from "../core";
 import { useDesk } from "../desk";
+import type { Start } from "../diagrams";
 import { type Fleeting, useFleeting } from "../fleeting";
 import { fill, locale, t } from "../locales";
 import { offerMoved, saidPlainly } from "../refusal";
@@ -97,6 +98,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
     makingDiagram,
     menu,
     newDiagram,
+    newFromPlugin,
     note,
     openDoc,
     opening,
@@ -311,10 +313,13 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
 
       {makingDiagram && (
         <DiagramMaking
+          create={makingDiagram.create?.item}
           onClose={() => setMakingDiagram(null)}
           onMake={(name, kind) => {
             setMakingDiagram(null);
-            void newDiagram(name, kind, makingDiagram.into);
+            const { create, into } = makingDiagram;
+            if (create) void newFromPlugin(name, create, kind, into);
+            else void newDiagram(name, kind as Start, into);
           }}
         />
       )}

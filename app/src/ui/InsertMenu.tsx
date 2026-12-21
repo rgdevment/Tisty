@@ -1,6 +1,7 @@
 import { type Asked, pressed, SLASHED, type Slashed } from "tisty-editor/edit";
 import { saidInEach, soughtBy, t, type Word } from "../locales";
-import { blocksOf, openPlugins } from "../plugins/host";
+import { askedAs, MERMAID } from "../plugins/creating";
+import { blocksOf, createsOf, openPlugins } from "../plugins/host";
 import type { Choice } from "./Menu";
 
 /** What the page asking for the menu holds and allows, which decides the rows it is offered. */
@@ -199,15 +200,26 @@ const rowOf = (entry: Entry, asked: InsertAsked): Choice | null => {
 const SHORT_NAME = "mmd";
 
 const pluginRows = (asked: InsertAsked): Choice[] => {
-  const offered = blocksOf(openPlugins()).filter(({ item }) => item.language !== SHORT_NAME);
+  const creates = createsOf(openPlugins());
+  const offered = blocksOf(openPlugins()).filter(
+    ({ item }) =>
+      item.language !== SHORT_NAME &&
+      !(item.language === MERMAID && creates.some((one) => one.item.language === MERMAID)),
+  );
   return offered.map(({ plugin, item }) => {
+    const create = creates.find(
+      (one) => one.plugin.id === plugin.id && one.item.language === item.language,
+    );
     const block = `\`\`\`${item.language}\n${item.starter ?? ""}\n\`\`\``;
     const one: Slashed = {
       key: "rule",
       label: "codeBlock",
       hint: "",
       icon: "layout",
-      put: { block, at: block.length },
+      put:
+        create && asked.kinds.includes("diagram")
+          ? { ask: askedAs(create), block: true }
+          : { block, at: block.length },
     };
     return {
       key: `plugin ${item.language}`,

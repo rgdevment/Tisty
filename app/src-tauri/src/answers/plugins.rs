@@ -189,6 +189,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         | Refused::GuideMissing
         | Refused::GuideUnasked
         | Refused::BadGuide { .. }
+        | Refused::BadStart { .. }
         | Refused::ContributionUnasked { .. }
         | Refused::TooManyContributions { .. }
         | Refused::BadContribution { .. }

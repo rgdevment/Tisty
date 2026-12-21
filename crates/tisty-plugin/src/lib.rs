@@ -6,6 +6,7 @@ pub mod bundled;
 pub mod calls;
 pub mod capture;
 pub mod contributes;
+pub mod create;
 pub mod directory;
 pub mod documents;
 pub mod fences;
@@ -166,6 +167,8 @@ pub enum Refusal {
     GuideMissing,
     #[error("the package carries a guide and does not ask for mcp.guide")]
     GuideUnasked,
+    #[error("{file} cannot be what a new block starts from: {why}")]
+    BadStart { file: String, why: &'static str },
     #[error("{file} cannot be a guide: {why}")]
     BadGuide { file: String, why: &'static str },
     #[error("{file} cannot be read as the plugin's words: {why}")]
@@ -266,6 +269,7 @@ pub fn admit_on(
     }
     let guides = guides(&manifest, package)?;
     let locales = locale::read(&manifest, package)?;
+    create::judged(&manifest, package)?;
     if let Some(missing) = manifest
         .contributes
         .entries()
