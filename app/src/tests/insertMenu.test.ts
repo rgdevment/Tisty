@@ -1,6 +1,8 @@
+import type { OpenPlugin } from "tisty-api";
 import type { Asked } from "tisty-editor/edit";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "../locales";
+import { setOpen } from "../plugins/host";
 import { type InsertAsked, insertChoices } from "../ui/InsertMenu";
 import type { Choice } from "../ui/Menu";
 
@@ -172,5 +174,107 @@ describe("the search words of a renamed row", () => {
 
     expect(file?.label).toBe(t("insertPicture"));
     expect(file?.words).toContain(t("attachFile"));
+  });
+});
+
+describe("the plugin blocks in the Insert menu", () => {
+  const charts = (starter?: string): OpenPlugin => ({
+    id: "charts",
+    name: "Charts",
+    granted: ["ui.blocks"],
+    contributes: {
+      commands: [],
+      views: [],
+      bars: [],
+      blocks: [
+        {
+          language: "charts",
+          title: "Bar chart",
+          entry: "ui/block.html",
+          ...(starter && { starter }),
+        },
+        { language: "charts:pie", title: "Pie chart", entry: "ui/pie.html" },
+      ],
+    },
+  });
+
+  afterEach(() => setOpen(null));
+
+  it("come at the end of the Insert group, and the four groups stay single runs", () => {
+    setOpen([charts()]);
+    const all = rows();
+    const groups = all.map((one) => one.group);
+    const insert = all.filter((one) => one.group === t("insertGroupInsert"));
+
+    expect(all).toHaveLength(23);
+    expect(insert.slice(-2).map((one) => one.key)).toEqual(["plugin charts", "plugin charts:pie"]);
+    expect(groups.filter((one, at) => one !== groups[at - 1])).toHaveLength(4);
+    expect([...new Set(groups)]).toEqual([
+      t("insertGroupText"),
+      t("insertGroupLists"),
+      t("insertGroupInsert"),
+      t("insertGroupLink"),
+    ]);
+  });
+
+  it("are labelled by the block's title and marked by the plugin's name", () => {
+    setOpen([charts()]);
+    const one = rows().find((row) => row.key === "plugin charts");
+
+    expect(one?.label).toBe("Bar chart");
+    expect(one?.mark).toBe("Charts");
+  });
+
+  it("pick a fence holding the starter, and leave the cursor on a line under it", () => {
+    setOpen([charts("a: 1\nb: 2")]);
+    const pick = vi.fn();
+    rows({ pick })
+      .find((row) => row.key === "plugin charts")
+      ?.onPick?.();
+
+    expect(pick).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "rule",
+        put: { block: "```charts\na: 1\nb: 2\n```", at: 23 },
+      }),
+    );
+  });
+
+  it("pick an empty line inside the fence when the block has no starter", () => {
+    setOpen([charts()]);
+    const pick = vi.fn();
+    rows({ pick })
+      .find((row) => row.key === "plugin charts:pie")
+      ?.onPick?.();
+
+    expect(pick).toHaveBeenCalledWith(
+      expect.objectContaining({ put: { block: "```charts:pie\n\n```", at: 18 } }),
+    );
+  });
+
+  it("offer once the diagram a plugin draws under both of its names", () => {
+    const block = { title: "Diagram", entry: "ui/block.html" };
+    const drawing = charts();
+    setOpen([
+      {
+        ...drawing,
+        contributes: {
+          ...drawing.contributes,
+          blocks: [
+            { ...block, language: "mermaid" },
+            { ...block, language: "mmd" },
+          ],
+        },
+      },
+    ]);
+
+    const added = rows().filter((one) => one.key.startsWith("plugin "));
+    expect(added.map((one) => one.key)).toEqual(["plugin mermaid"]);
+  });
+
+  it("leave the 21 rows when no plugin is open or none may draw blocks", () => {
+    expect(rows()).toHaveLength(21);
+    setOpen([{ ...charts(), granted: [] }]);
+    expect(rows()).toHaveLength(21);
   });
 });

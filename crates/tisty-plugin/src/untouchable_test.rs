@@ -55,7 +55,7 @@ fn everything() -> Vec<&'static str> {
 fn no_approved_surface_is_ever_changeable_whatever_the_provenance_and_grants() {
     let all = everything();
     for provenance in PROVENANCES {
-        for id in ["agentes", "kanban-board"] {
+        for id in ["agents", "kanban-board"] {
             let installed = record(id, provenance, &all);
             for approved in APPROVED {
                 assert!(
@@ -207,7 +207,7 @@ fn the_linked_dialogs_are_approved_surfaces_no_seal_or_grant_changes() {
     ] {
         assert!(APPROVED.contains(&one), "{one:?}");
         for provenance in PROVENANCES {
-            let installed = record("agentes", provenance, &all);
+            let installed = record("agents", provenance, &all);
             assert!(
                 !may_change(&installed, SERVED, Part::Approved(one)),
                 "{one:?} changeable at {provenance:?}"

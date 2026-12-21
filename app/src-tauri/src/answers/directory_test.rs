@@ -270,7 +270,7 @@ fn shelf_of(community: bool) -> serde_json::Value {
     let cache = tempfile::tempdir().unwrap();
     let made = Directory {
         issued: 5,
-        entries: vec![entry_named("agentes"), entry_named("kanban-board")],
+        entries: vec![entry_named("agents"), entry_named("kanban-board")],
     };
     serde_json::to_value(shelf("ready", Some(&made), community, cache.path())).unwrap()
 }
@@ -288,7 +288,7 @@ fn ids(shelf: &serde_json::Value) -> Vec<&str> {
 fn with_the_community_off_only_the_officials_are_offered() {
     let shown = shelf_of(false);
 
-    assert_eq!(ids(&shown), ["agentes"]);
+    assert_eq!(ids(&shown), ["agents"]);
     assert_eq!(shown["community"], false);
 }
 
@@ -296,7 +296,7 @@ fn with_the_community_off_only_the_officials_are_offered() {
 fn with_the_community_on_everything_is_offered() {
     let shown = shelf_of(true);
 
-    assert_eq!(ids(&shown), ["agentes", "kanban-board"]);
+    assert_eq!(ids(&shown), ["agents", "kanban-board"]);
     assert_eq!(shown["community"], true);
 }
 

@@ -2533,7 +2533,7 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
     let approved = Approved::default();
     for one in [
         named("zeta-board", Provenance::Loose),
-        named("agentes", Provenance::Reviewed),
+        named("agents", Provenance::Reviewed),
         named("alpha-board", Provenance::Listed),
     ] {
         assert!(approved.open(one));
@@ -2544,18 +2544,18 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
     );
     assert!(approved.record("zeta-board").is_none());
     assert!(approved.record("alpha-board").is_none());
-    assert!(approved.record("agentes").is_some());
+    assert!(approved.record("agents").is_some());
     assert!(approved.close_community().is_empty());
 }
 
 #[test]
 fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
     let approved = Approved::default();
-    assert!(approved.open(named("agentes", Provenance::Loose)));
-    assert!(approved.open(named("cerebro", Provenance::Reviewed)));
-    assert_eq!(approved.close_community(), vec!["agentes".to_owned()]);
-    assert!(approved.record("agentes").is_none());
-    assert!(approved.record("cerebro").is_some());
+    assert!(approved.open(named("agents", Provenance::Loose)));
+    assert!(approved.open(named("brain", Provenance::Reviewed)));
+    assert_eq!(approved.close_community(), vec!["agents".to_owned()]);
+    assert!(approved.record("agents").is_none());
+    assert!(approved.record("brain").is_some());
 }
 
 fn marked_doc(state: &mut State, docs: &Path, kinds: Option<&[&str]>) -> Ulid {

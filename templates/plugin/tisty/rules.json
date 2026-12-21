@@ -193,6 +193,9 @@
     "block.write": [
       "blocks.write"
     ],
+    "docs.blocks": [
+      "docs.read"
+    ],
     "docs.list": [
       "docs.read"
     ],
@@ -318,11 +321,11 @@
   ],
   "reserved": [
     "tisty",
-    "agentes",
-    "cerebro",
-    "diario",
+    "agents",
+    "brain",
+    "diary",
     "ideas",
-    "diagramas"
+    "diagrams"
   ],
   "seals": [
     "review.json",

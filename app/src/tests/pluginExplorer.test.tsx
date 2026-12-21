@@ -157,7 +157,7 @@ describe("The plugin explorer", () => {
 
   it("offers the officials first and says the rest needs the community on", async () => {
     await mount(
-      shelf([entry({ id: "agentes", name: "Agentes", official: true, tags: [] })], "ready", false),
+      shelf([entry({ id: "agents", name: "Agentes", official: true, tags: [] })], "ready", false),
     );
 
     expect(await screen.findByText("Agentes")).toBeTruthy();
@@ -166,7 +166,7 @@ describe("The plugin explorer", () => {
   });
 
   it("separates the officials from the community's", async () => {
-    await mount(shelf([entry({ id: "agentes", name: "Agentes", official: true }), entry()]));
+    await mount(shelf([entry({ id: "agents", name: "Agentes", official: true }), entry()]));
 
     expect(await screen.findByText(t("explorerOfficial"))).toBeTruthy();
     expect(screen.getByText(t("explorerCommunity"))).toBeTruthy();
