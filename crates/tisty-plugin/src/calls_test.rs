@@ -1,18 +1,20 @@
 use std::collections::BTreeSet;
 
+use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::docs::DocsRead;
+use super::docs::{DocsRead, LONGEST_DOC_ID};
 use super::tasks::{LONGEST_STEP, LONGEST_TITLE, MOST_STEPS, TasksCreate};
 use super::*;
 
 const ULID: &str = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
+const DOC: &str = "4nnctnme-0354";
 
-fn task(args: Value) -> Result<TasksCreate, Refused> {
+fn task(args: Value) -> Result<TasksCreate, Fault> {
     read::<TasksCreate>(&args)
 }
 
-fn titled(title: &str) -> Result<TasksCreate, Refused> {
+fn titled(title: &str) -> Result<TasksCreate, Fault> {
     task(json!({ "title": title }))
 }
 
@@ -89,21 +91,25 @@ fn a_task_title_that_is_a_number_or_missing_is_invalid() {
 }
 
 #[test]
-fn a_task_list_and_steps_left_out_or_null_read_as_absent() {
-    for args in [
-        json!({ "title": "a" }),
-        json!({ "title": "a", "list": null, "steps": null }),
-    ] {
-        let made = task(args).unwrap();
-        assert!(made.list.is_none());
-        assert!(steps_of(made).is_empty());
+fn a_task_list_and_steps_left_out_read_as_absent() {
+    let made = task(json!({ "title": "a" })).unwrap();
+    assert!(made.list.0.is_none());
+    assert!(steps_of(made).is_empty());
+}
+
+#[test]
+fn null_for_an_optional_argument_is_refused_and_names_it() {
+    for field in ["list", "steps"] {
+        let mut args = json!({ "title": "a" });
+        args[field] = Value::Null;
+        assert_eq!(task(args).unwrap_err(), invalid_at(field));
     }
 }
 
 #[test]
 fn a_task_keeps_its_list_and_its_steps_in_order() {
     let made = task(json!({ "title": "a", "list": " work ", "steps": [" one ", "two"] })).unwrap();
-    assert_eq!(made.list.as_ref().map(Text::as_str), Some("work"));
+    assert_eq!(made.list.0.as_ref().map(Text::as_str), Some("work"));
     assert_eq!(steps_of(made), ["one", "two"]);
 }
 
@@ -131,64 +137,173 @@ fn a_task_step_that_is_empty_or_over_the_limit_is_invalid() {
     assert!(task(json!({ "title": "a", "steps": ["a".repeat(LONGEST_STEP)] })).is_ok());
 }
 
-#[test]
-fn a_task_with_an_unknown_field_is_still_read_for_now() {
-    let made = task(json!({ "title": "a", "colour": "red" })).unwrap();
-    assert_eq!(made.title.as_str(), "a");
+fn invalid_at(field: &str) -> Fault {
+    Fault::with(Refused::Invalid, json!({ "field": field }))
 }
 
 #[test]
-fn a_document_id_that_is_a_ulid_passes() {
-    assert!(read::<DocsRead>(&json!({ "id": ULID })).is_ok());
+fn an_invalid_call_names_the_argument_that_is_wrong() {
+    for (args, field) in [
+        (json!({}), "title"),
+        (json!({ "steps": ["one"] }), "title"),
+        (json!({ "title": "a", "colour": "red" }), "colour"),
+        (json!({ "title": 7 }), "title"),
+        (json!({ "title": "  " }), "title"),
+        (json!({ "title": "a", "list": 7 }), "list"),
+        (json!({ "title": "a", "steps": ["ok", "  "] }), "steps"),
+        (json!({ "title": "a", "steps": ["ok", 7] }), "steps"),
+        (json!({ "title": "a", "steps": "one" }), "steps"),
+    ] {
+        assert_eq!(task(args.clone()).unwrap_err(), invalid_at(field), "{args}");
+    }
 }
 
 #[test]
-fn a_document_id_that_is_missing_or_not_one_is_invalid() {
+fn arguments_that_are_not_an_object_name_no_argument() {
+    for args in [json!(["a"]), json!("a"), json!(7), Value::Null] {
+        assert_eq!(
+            read::<TasksCreate>(&args).unwrap_err(),
+            Fault::from(Refused::Invalid)
+        );
+    }
+}
+
+#[test]
+fn an_unknown_argument_of_a_document_read_is_refused() {
+    assert_eq!(
+        read::<DocsRead>(&json!({ "id": DOC, "colour": "red" })).unwrap_err(),
+        invalid_at("colour")
+    );
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn ui_open_refuses_an_unknown_argument_two_targets_and_a_null_folder() {
+    use super::ui::UiOpen;
+
+    assert!(read::<UiOpen>(&json!({ "file": "files/a.pdf" })).is_ok());
+    assert!(read::<UiOpen>(&json!({ "file": "files/a.pdf", "folder": true })).is_ok());
+    for args in [
+        json!({ "tag": "home", "colour": "red" }),
+        json!({ "task": ULID, "doc": DOC }),
+        json!({ "file": "files/a.pdf", "folder": null }),
+        json!({}),
+    ] {
+        assert_eq!(
+            read::<UiOpen>(&args).unwrap_err(),
+            Refused::Invalid,
+            "{args}"
+        );
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct Patch {
+    #[serde(default)]
+    due: Change<u8>,
+}
+
+impl Call for Patch {
+    const NAME: &'static str = "test.patch";
+    type Value = ();
+}
+
+#[test]
+fn a_change_left_out_keeps_null_clears_and_a_value_sets() {
+    for (args, change) in [
+        (json!({}), Change::Keep),
+        (json!({ "due": null }), Change::Clear),
+        (json!({ "due": 3 }), Change::Set(3)),
+    ] {
+        assert_eq!(read::<Patch>(&args).unwrap().due, change);
+    }
+    assert_eq!(
+        read::<Patch>(&json!({ "due": "soon" })).unwrap_err(),
+        invalid_at("due")
+    );
+}
+
+#[test]
+fn a_fault_is_told_as_its_number_and_word_with_data_only_when_it_has_some() {
+    assert_eq!(
+        serde_json::to_value(Fault::from(Refused::Denied)).unwrap(),
+        json!({ "code": 1, "message": "denied" })
+    );
+    assert_eq!(
+        serde_json::to_value(invalid_at("title")).unwrap(),
+        json!({ "code": -32602, "message": "invalid", "data": { "field": "title" } })
+    );
+}
+
+#[test]
+fn a_fault_equals_a_refusal_by_why_alone() {
+    assert_eq!(invalid_at("title"), Refused::Invalid);
+    assert_ne!(invalid_at("title"), Fault::from(Refused::Invalid));
+    assert_ne!(invalid_at("title"), Refused::Denied);
+}
+
+#[test]
+fn a_document_id_is_any_name_within_the_limit() {
+    for id in [DOC, ULID, "not-an-id"] {
+        let read = read::<DocsRead>(&json!({ "id": id })).unwrap();
+        assert_eq!(read.id.as_str(), id);
+    }
+    let longest = "a".repeat(LONGEST_DOC_ID);
+    assert!(read::<DocsRead>(&json!({ "id": longest })).is_ok());
+}
+
+#[test]
+fn a_document_id_that_is_missing_empty_too_long_or_not_text_is_invalid() {
     for args in [
         json!({}),
         json!({ "id": null }),
         json!({ "id": 7 }),
-        json!({ "id": "not-an-id" }),
         json!({ "id": "" }),
-        json!({ "id": format!(" {ULID} ") }),
-        json!({ "id": format!("{ULID}0") }),
+        json!({ "id": "  " }),
+        json!({ "id": "a".repeat(LONGEST_DOC_ID + 1) }),
     ] {
-        assert_eq!(read::<DocsRead>(&args).unwrap_err(), Refused::Invalid);
+        assert_eq!(read::<DocsRead>(&args).unwrap_err(), invalid_at("id"));
     }
 }
 
-#[test]
-fn every_refusal_has_its_own_code_word() {
-    let all = [
-        Refused::Unknown,
-        Refused::Denied,
-        Refused::Invalid,
-        Refused::Busy,
-        Refused::Cancelled,
-        Refused::Unapproved,
-        Refused::Missing,
-        Refused::TooBig,
-        Refused::Unfit,
-        Refused::Changed,
-        Refused::Full,
-        Refused::Failed,
-        Refused::Closed,
-    ];
-    let codes: BTreeSet<&str> = all.iter().map(|one| one.word()).collect();
-    assert_eq!(codes.len(), all.len());
-    assert!(codes.iter().all(|code| !code.is_empty()));
-}
+const REFUSALS: [(Refused, &str, i32); 20] = [
+    (Refused::Unreadable, "unreadable", -32700),
+    (Refused::Malformed, "malformed", -32600),
+    (Refused::Unknown, "unknown", -32601),
+    (Refused::Invalid, "invalid", -32602),
+    (Refused::Failed, "failed", -32603),
+    (Refused::Denied, "denied", 1),
+    (Refused::Busy, "busy", 2),
+    (Refused::Cancelled, "timeout", 3),
+    (Refused::Stopped, "stopped", 4),
+    (Refused::Closed, "closed", 5),
+    (Refused::Full, "full", 6),
+    (Refused::Unapproved, "unapproved", 7),
+    (Refused::Missing, "missing", 8),
+    (Refused::TooBig, "too-big", 9),
+    (Refused::Unfit, "unfit", 10),
+    (Refused::Changed, "changed", 11),
+    (Refused::Locked, "locked", 12),
+    (Refused::Behind, "behind", 13),
+    (Refused::Barred, "barred", 14),
+    (Refused::Absent, "absent", 15),
+];
 
 #[test]
-fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
-    for said in ["01JH2Z8Q4W3N7RV5KX0M9TCDEF", "01jh2z8q4w3n7rv5kx0m9tcdef"] {
-        assert!(read::<docs::DocsRead>(&serde_json::json!({ "id": said })).is_ok());
+fn every_refusal_keeps_its_own_word_and_number() {
+    for (why, word, number) in REFUSALS {
+        assert_eq!((why.word(), why.number()), (word, number));
+        assert_eq!(why.code(), word);
     }
-    for letter in ["I", "L", "O", "U"] {
-        let said = format!("01JH2Z8Q4W3N7RV5KX0M9TCDE{letter}");
-        assert_eq!(
-            read::<docs::DocsRead>(&serde_json::json!({ "id": said })).err(),
-            Some(Refused::Invalid)
-        );
-    }
+    let words: BTreeSet<&str> = REFUSALS.iter().map(|(_, word, _)| *word).collect();
+    let numbers: BTreeSet<i32> = REFUSALS.iter().map(|(.., number)| *number).collect();
+    assert_eq!(words.len(), REFUSALS.len());
+    assert_eq!(numbers.len(), REFUSALS.len());
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn the_pinned_table_holds_every_refusal() {
+    let pinned: Vec<Refused> = REFUSALS.iter().map(|(why, ..)| *why).collect();
+    assert_eq!(Refused::ALL, pinned.as_slice());
 }

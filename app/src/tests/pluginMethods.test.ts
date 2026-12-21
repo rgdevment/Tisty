@@ -14,7 +14,7 @@ vi.mock("../api/plugins", () => ({
 }));
 
 import { pluginCall, pluginCancel } from "../api/plugins";
-import { BridgeRefusal } from "../plugins/bridge";
+import { BridgeRefusal, granted, openBridge } from "../plugins/bridge";
 import { setGroups } from "../plugins/linksSeen";
 import { KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
@@ -132,7 +132,7 @@ describe("reads", () => {
   });
 
   it("turns a call Rust stopped into a timeout, never a failure", async () => {
-    call.mockRejectedValue("cancelled");
+    call.mockRejectedValue({ code: 3, message: "timeout" });
     const error = await reads("p")
       ["docs.list"].run({})
       .catch((e: unknown) => e);
@@ -167,6 +167,30 @@ describe("reads", () => {
     await reads("p")["docs.list"].run({}, halt.signal);
     halt.abort();
     expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it("hands the plugin the data Rust sends with a refusal", async () => {
+    call.mockRejectedValue({ code: -32602, message: "invalid", data: { field: "id" } });
+    const channel = new MessageChannel();
+    const seen: unknown[] = [];
+    channel.port2.onmessage = (event) => seen.push(JSON.parse(event.data));
+    const grant = [{ permission: "tasks.read" }];
+    const bridge = openBridge(channel.port1, {
+      methods: reads("p"),
+      grants: granted(grant, grant),
+    });
+    channel.port2.postMessage(
+      JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks.get", params: { id: "x" } }),
+    );
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]).toEqual({
+      jsonrpc: "2.0",
+      id: 1,
+      error: { code: -32602, message: "invalid", data: { field: "id" } },
+    });
+    bridge.stop();
+    channel.port1.close();
+    channel.port2.close();
   });
 
   it.each([["boom"], [new Error("denied")], [null], [42]])(

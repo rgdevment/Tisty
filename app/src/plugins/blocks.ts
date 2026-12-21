@@ -128,7 +128,7 @@ export function pluginBlocks(
       };
     const mounted = mountPlugin(
       drawn,
-      { id: plugin.id, entry: item.entry },
+      { id: plugin.id, page: "block", entry: item.entry },
       { methods, grants: grantsOf(plugin) },
       page.documentElement,
     );

@@ -15,17 +15,17 @@ macro_rules! refusals {
                     $(Self::$name => $word,)*
                 }
             }
-        }
-
-        #[cfg(feature = "contract")]
-        impl Refused {
-            pub const ALL: &'static [Self] = &[$(Self::$name,)*];
 
             pub fn number(self) -> i32 {
                 match self {
                     $(Self::$name => $number,)*
                 }
             }
+        }
+
+        #[cfg(feature = "contract")]
+        impl Refused {
+            pub const ALL: &'static [Self] = &[$(Self::$name,)*];
 
             pub fn when(self) -> &'static str {
                 match self {
@@ -37,12 +37,15 @@ macro_rules! refusals {
 }
 
 refusals! {
+    Unreadable = -32700, "unreadable", "The message is not JSON, or weighs more than fits. Tisty lets the page go.";
+    Malformed = -32600, "malformed", "The message is JSON, but no call: it has no method, or no id that serves.";
     Unknown = -32601, "unknown", "Tisty has no such method.";
     Invalid = -32602, "invalid", "The arguments are not what the method takes.";
     Failed = -32603, "failed", "Tisty could not do it.";
     Denied = 1, "denied", "The plugin lacks the permission, or what it asks for is out of its reach.";
     Busy = 2, "busy", "Too many calls of the plugin are running, or it asks again too soon.";
-    Cancelled = 3, "cancelled", "The window let the call go.";
+    Cancelled = 3, "timeout", "The call took longer than its limit.";
+    Stopped = 4, "stopped", "The page that called was let go before the answer came.";
     Closed = 5, "closed", "The person turned assistants off in Settings, Agents, so no plugin writes tasks either.";
     Full = 6, "full", "What the plugin may keep, or do in a day, is at its limit.";
     Unapproved = 7, "unapproved", "The person has not approved that file outside Tisty.";
@@ -50,4 +53,8 @@ refusals! {
     TooBig = 9, "too-big", "It is larger than Tisty takes.";
     Unfit = 10, "unfit", "What it names may not take that change.";
     Changed = 11, "changed", "It changed meanwhile, so nothing was written over it.";
+    Locked = 12, "locked", "It is locked or put away.";
+    Behind = 13, "behind", "Another computer may hold something newer.";
+    Barred = 14, "barred", "The system does not let Tisty through.";
+    Absent = 15, "absent", "This system has no such thing.";
 }

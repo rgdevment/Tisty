@@ -1,6 +1,18 @@
 {
   "components": {
     "errors": {
+      "absent": {
+        "code": 15,
+        "message": "absent"
+      },
+      "barred": {
+        "code": 14,
+        "message": "barred"
+      },
+      "behind": {
+        "code": 13,
+        "message": "behind"
+      },
       "busy": {
         "code": 2,
         "message": "busy"
@@ -29,6 +41,14 @@
         "code": -32602,
         "message": "invalid"
       },
+      "locked": {
+        "code": 12,
+        "message": "locked"
+      },
+      "malformed": {
+        "code": -32600,
+        "message": "malformed"
+      },
       "missing": {
         "code": 8,
         "message": "missing"
@@ -56,9 +76,43 @@
       "unknown": {
         "code": -32601,
         "message": "unknown"
+      },
+      "unreadable": {
+        "code": -32700,
+        "message": "unreadable"
       }
     },
     "schemas": {
+      "Became": {
+        "description": "What became of a task, by how it stood and how it stands.",
+        "oneOf": [
+          {
+            "const": "created",
+            "description": "A task the plugin may read is there now.",
+            "type": "string"
+          },
+          {
+            "const": "changed",
+            "description": "Something of it changed: read it again.",
+            "type": "string"
+          },
+          {
+            "const": "closed",
+            "description": "It was closed as done.",
+            "type": "string"
+          },
+          {
+            "const": "reopened",
+            "description": "It is open again.",
+            "type": "string"
+          },
+          {
+            "const": "removed",
+            "description": "It was deleted, hidden or dropped, or left what the plugin may read; never which.",
+            "type": "string"
+          }
+        ]
+      },
       "Body": {
         "description": "Words that may be cut.",
         "properties": {
@@ -97,7 +151,7 @@
             ]
           },
           "id": {
-            "description": "The id of the document.",
+            "description": "The id of the document, the same the links and the other calls name it by.",
             "type": "string"
           },
           "title": {
@@ -117,10 +171,12 @@
         "type": "object"
       },
       "DocsReadArgs": {
+        "additionalProperties": false,
         "properties": {
           "id": {
             "description": "The id of the document, as docs.list gives it.",
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "maxLength": 200,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -129,9 +185,81 @@
         ],
         "type": "object"
       },
+      "EventKind": {
+        "description": "What a plugin may hear of.",
+        "oneOf": [
+          {
+            "const": "tasks",
+            "description": "Tasks, their steps, notes and records, and the lists.",
+            "type": "string"
+          },
+          {
+            "const": "docs",
+            "description": "Documents and folders.",
+            "type": "string"
+          },
+          {
+            "const": "links",
+            "description": "What links what.",
+            "type": "string"
+          },
+          {
+            "const": "sync",
+            "description": "A round of the sync brought something.",
+            "type": "string"
+          }
+        ]
+      },
+      "EventsChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The tasks that changed, of those the plugin may read. Empty for any other kind.",
+            "items": {
+              "$ref": "#/components/schemas/TaskChange"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind",
+            "description": "What kind of thing changed."
+          },
+          "more": {
+            "description": "Whether more changed than is named: read again what you show.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "items",
+          "more"
+        ],
+        "type": "object"
+      },
+      "InvalidData": {
+        "description": "What comes with an invalid call.",
+        "properties": {
+          "field": {
+            "description": "The argument that is missing, unknown, or not what the method takes.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "type": "object"
+      },
       "Refusal": {
         "description": "Why a call was refused. None of them counts against the plugin.",
         "oneOf": [
+          {
+            "const": "unreadable",
+            "description": "The message is not JSON, or weighs more than fits. Tisty lets the page go."
+          },
+          {
+            "const": "malformed",
+            "description": "The message is JSON, but no call: it has no method, or no id that serves."
+          },
           {
             "const": "unknown",
             "description": "Tisty has no such method."
@@ -155,6 +283,10 @@
           {
             "const": "timeout",
             "description": "The call took longer than its limit."
+          },
+          {
+            "const": "stopped",
+            "description": "The page that called was let go before the answer came."
           },
           {
             "const": "closed",
@@ -185,10 +317,44 @@
             "description": "It changed meanwhile, so nothing was written over it."
           },
           {
-            "const": "stopped",
-            "description": "The page that called was let go before the answer came."
+            "const": "locked",
+            "description": "It is locked or put away."
+          },
+          {
+            "const": "behind",
+            "description": "Another computer may hold something newer."
+          },
+          {
+            "const": "barred",
+            "description": "The system does not let Tisty through."
+          },
+          {
+            "const": "absent",
+            "description": "This system has no such thing."
           }
         ]
+      },
+      "TaskChange": {
+        "description": "One task that changed.",
+        "properties": {
+          "change": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Became"
+              }
+            ],
+            "description": "What became of it."
+          },
+          "id": {
+            "description": "The id of the task.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "change"
+        ],
+        "type": "object"
       },
       "TaskWritten": {
         "description": "The task that was written.",
@@ -204,6 +370,7 @@
         "type": "object"
       },
       "TasksCreateArgs": {
+        "additionalProperties": false,
         "properties": {
           "list": {
             "description": "The id of the list it goes in. Left out, the task goes in no list.",
@@ -328,7 +495,7 @@
           "params": [
             {
               "name": "id",
-              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+              "value": "4nnctnme-0354"
             }
           ],
           "result": {
@@ -339,7 +506,7 @@
                 "text": "# Trip to Valdivia\n\nThe bus leaves at nine.\n"
               },
               "folder": null,
-              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+              "id": "4nnctnme-0354",
               "title": "Trip to Valdivia"
             }
           }
@@ -353,7 +520,8 @@
           "name": "id",
           "required": true,
           "schema": {
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "maxLength": 200,
+            "minLength": 1,
             "type": "string"
           }
         }
@@ -391,6 +559,123 @@
           {
             "id": "docs.read",
             "reach": "folder",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. While the page has not answered one, the next ones of its kind are told together.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "A task was closed",
+          "params": [
+            {
+              "name": "items",
+              "value": [
+                {
+                  "change": "closed",
+                  "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+                }
+              ]
+            },
+            {
+              "name": "kind",
+              "value": "tasks"
+            },
+            {
+              "name": "more",
+              "value": false
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "Some document changed",
+          "params": [
+            {
+              "name": "items",
+              "value": []
+            },
+            {
+              "name": "kind",
+              "value": "docs"
+            },
+            {
+              "name": "more",
+              "value": true
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "events.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The tasks that changed, of those the plugin may read. Empty for any other kind.",
+          "name": "items",
+          "required": true,
+          "schema": {
+            "items": {
+              "$ref": "#/components/schemas/TaskChange"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "description": "What kind of thing changed.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/EventKind"
+          }
+        },
+        {
+          "description": "Whether more changed than is named: read again what you show.",
+          "name": "more",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the plugin that something changed, here or on another computer.",
+      "tags": [
+        {
+          "name": "events"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/EventsChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "events.hear",
+            "reach": "event",
             "risk": "minimal"
           }
         ]
@@ -643,7 +928,11 @@
     }
   ],
   "openrpc": "1.3.2",
-  "x-tisty-error-data": {},
+  "x-tisty-error-data": {
+    "invalid": {
+      "$ref": "#/components/schemas/InvalidData"
+    }
+  },
   "x-tisty-errors": {
     "busy": "Too many calls of the plugin are running, or it asks again too soon.",
     "denied": "The plugin lacks the permission, or what it asks for is out of its reach.",

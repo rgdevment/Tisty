@@ -1,0 +1,69 @@
+use serde::Serialize;
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(
+        rename = "ListOf{T}",
+        description = "One page of a list that can be read to its end."
+    )
+)]
+pub struct Listed<T> {
+    #[cfg_attr(feature = "contract", schemars(description = "What this page holds."))]
+    pub items: Vec<T>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "What to send back as after for the page that follows, or null when this is the last."
+        )
+    )]
+    pub next: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(
+        rename = "SomeOf{T}",
+        description = "What fits of a list that is not read to its end."
+    )
+)]
+pub struct Partly<T> {
+    #[cfg_attr(feature = "contract", schemars(description = "What fits."))]
+    pub items: Vec<T>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Whether there was more than fits; never how much.")
+    )]
+    pub more: bool,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What the person said when Tisty asked them.")
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum Answer {
+    Done,
+    Declined,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "How a question to the person ended.")
+)]
+pub struct Answered {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Done when they said yes and it was done; declined when they said no, which is no error."
+        )
+    )]
+    pub answer: Answer,
+}

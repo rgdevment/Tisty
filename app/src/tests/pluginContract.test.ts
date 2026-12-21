@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
-import { refused, SAID_BY_TISTY } from "../plugins/methods";
+import { refused } from "../plugins/methods";
 import { askedOf } from "../plugins/opening";
 
 vi.mock("../api/plugins", () => ({
@@ -14,12 +15,16 @@ vi.mock("../api/plugins", () => ({
 interface Method {
   name: string;
   examples: { name: string; params: { name: string; value: unknown }[] }[];
+  "x-implemented-by": string[];
   "x-tisty-limits": { timeoutMs: number };
 }
 
 const CONTRACT = JSON.parse(
   readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
-) as { methods: Method[]; components: { errors: Record<string, unknown> } };
+) as {
+  methods: Method[];
+  components: { errors: Record<string, { code: number; message: string }> };
+};
 
 const OPEN = CONTRACT.methods.find((one) => one.name === "ui.open") as Method;
 const ID = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
@@ -52,8 +57,10 @@ describe("the plugin API contract against the window", () => {
     expect(askedOf({ task: ID, colour: "red" })).toBeUndefined();
   });
 
-  it("tells the same wait the bridge keeps for every method", () => {
-    for (const method of CONTRACT.methods) {
+  it("tells the same wait the bridge keeps for every method Tisty or the window answers", () => {
+    const answered = CONTRACT.methods.filter((one) => !one["x-implemented-by"].includes("plugin"));
+    expect(answered.length).toBeGreaterThan(0);
+    for (const method of answered) {
       expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(CALL_TIMEOUT_MS);
     }
   });
@@ -68,28 +75,41 @@ function thrownBy(error: unknown): unknown {
 }
 
 describe("the refusals of the contract against the window", () => {
-  it("passes through every published word but the ones the window tells itself", () => {
-    const published = Object.keys(CONTRACT.components.errors).filter(
-      (word) => !["failed", "timeout", "stopped"].includes(word),
+  it("numbers every word as the contract does, and no other", () => {
+    const published = Object.fromEntries(
+      Object.entries(CONTRACT.components.errors).map(([word, { code }]) => [word, code]),
     );
-    expect([...SAID_BY_TISTY].sort()).toEqual(published.sort());
+    expect(NUMBERS).toEqual(published);
   });
 
   it("tells a call Rust cancelled as a timeout", () => {
-    expect(thrownBy("cancelled")).toBeInstanceOf(BridgeRefusal);
-    expect(thrownBy("cancelled")).toMatchObject({ code: "timeout" });
+    expect(thrownBy({ code: 3, message: "timeout" })).toBeInstanceOf(BridgeRefusal);
+    expect(thrownBy({ code: 3, message: "timeout" })).toMatchObject({ code: "timeout" });
   });
 
   it("tells a word it does not know as failed", () => {
-    expect(thrownBy("surprise")).toBeInstanceOf(BridgeRefusal);
-    expect(thrownBy("surprise")).toMatchObject({ code: "failed" });
+    for (const said of ["surprise", "cancelled", { code: 1, message: "surprise" }, {}]) {
+      expect(thrownBy(said)).toBeInstanceOf(BridgeRefusal);
+      expect(thrownBy(said)).toMatchObject({ code: "failed" });
+    }
   });
 
-  it("keeps every word Tisty says as it is", () => {
-    expect(SAID_BY_TISTY.length).toBeGreaterThan(0);
-    for (const word of SAID_BY_TISTY) {
-      expect(thrownBy(word), word).toBeInstanceOf(BridgeRefusal);
-      expect(thrownBy(word), word).toMatchObject({ code: word });
+  it("does not take a name every object has for a word", () => {
+    for (const word of ["toString", "constructor", "__proto__"]) {
+      expect(thrownBy(word)).toMatchObject({ code: "failed" });
     }
+  });
+
+  it("keeps every word Tisty says as it is, bare or numbered", () => {
+    for (const [word, code] of Object.entries(NUMBERS)) {
+      expect(thrownBy(word), word).toMatchObject({ code: word });
+      expect(thrownBy({ code, message: word }), word).toMatchObject({ code: word });
+    }
+  });
+
+  it("keeps the data Rust sends with a word, and adds none when it sends none", () => {
+    const data = { field: "id" };
+    expect(thrownBy({ code: -32602, message: "invalid", data })).toMatchObject({ data });
+    expect(thrownBy({ code: -32602, message: "invalid" })).toHaveProperty("data", undefined);
   });
 });

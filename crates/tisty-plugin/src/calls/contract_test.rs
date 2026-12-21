@@ -1,18 +1,22 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::bridge::METHODS;
+use crate::bridge::{METHODS, PLUGIN_METHODS};
 
 const UNDECLARED: &[&str] = &[
+    "block.decided",
     "block.open",
+    "block.picture",
     "block.propose",
     "block.read",
     "block.size",
     "block.write",
+    "capture",
+    "command",
     "docs.blocks",
     "docs.list",
     "docs.search",
@@ -26,10 +30,17 @@ const UNDECLARED: &[&str] = &[
     "linked.status",
     "links.card",
     "links.network",
+    "look",
     "network.fetch",
+    "ping",
     "platform.wsl.list",
     "processes.run",
+    "settings",
     "settings.get",
+    "share.renew",
+    "share.send",
+    "share.status",
+    "share.stop",
     "store.delete",
     "store.get",
     "store.keys",
@@ -147,6 +158,7 @@ fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
         .iter()
         .map(|(name, _)| *name)
         .chain(WINDOW_METHODS.iter().map(|(name, _)| *name))
+        .chain(PLUGIN_METHODS.iter().map(|(name, _)| *name))
         .collect();
     let missing: BTreeSet<&str> = served.difference(&declared).copied().collect();
     let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
@@ -171,8 +183,9 @@ fn every_declared_method_is_known_to_the_bridge() {
     let names = declared_names(&document);
     assert!(!names.is_empty());
     for name in names {
-        let known =
-            Method::named(name).is_some() || WINDOW_METHODS.iter().any(|(one, _)| *one == name);
+        let known = Method::named(name).is_some()
+            || WINDOW_METHODS.iter().any(|(one, _)| *one == name)
+            || PLUGIN_METHODS.iter().any(|(one, _)| *one == name);
         assert!(known, "{name}");
     }
 }
@@ -187,6 +200,12 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
             None => {
                 WINDOW_METHODS
                     .iter()
+                    .map(|(one, id)| (*one, *id))
+                    .chain(
+                        PLUGIN_METHODS
+                            .iter()
+                            .filter_map(|(one, id)| id.map(|id| (*one, id))),
+                    )
                     .find(|(one, _)| *one == name)
                     .unwrap()
                     .1
@@ -202,16 +221,14 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
 
 #[test]
 fn every_published_number_of_a_refusal_is_distinct() {
-    let every = every_error();
-    let numbers: BTreeSet<i32> = every.iter().map(|one| one.number).collect();
-    assert_eq!(numbers.len(), every.len());
+    let numbers: BTreeSet<i32> = Refused::ALL.iter().map(|one| one.number()).collect();
+    assert_eq!(numbers.len(), Refused::ALL.len());
 }
 
 #[test]
 fn every_published_word_of_a_refusal_is_distinct() {
-    let every = every_error();
-    let words: BTreeSet<&str> = every.iter().map(|one| one.word).collect();
-    assert_eq!(words.len(), every.len());
+    let words: BTreeSet<&str> = Refused::ALL.iter().map(|one| one.word()).collect();
+    assert_eq!(words.len(), Refused::ALL.len());
 }
 
 #[test]
@@ -231,6 +248,12 @@ fn every_published_word_keeps_its_number() {
         ("too-big", 9),
         ("unfit", 10),
         ("changed", 11),
+        ("unreadable", -32700),
+        ("malformed", -32600),
+        ("locked", 12),
+        ("behind", 13),
+        ("barred", 14),
+        ("absent", 15),
     ]);
     let document = document();
     let published: BTreeMap<&str, i64> = document["components"]["errors"]
@@ -245,7 +268,7 @@ fn every_published_word_keeps_its_number() {
 #[test]
 fn cancelled_is_never_published() {
     let document = document();
-    assert!(every_error().iter().all(|one| one.word != "cancelled"));
+    assert!(Refused::ALL.iter().all(|one| one.word() != "cancelled"));
     let components = &document["components"];
     assert!(components["errors"].get("cancelled").is_none());
     let shapes = components["schemas"]["Refusal"]["oneOf"]
@@ -294,8 +317,21 @@ struct Extra {
 }
 
 #[test]
-fn no_refusal_carries_data_yet() {
-    assert_eq!(document()["x-tisty-error-data"], json!({}));
+fn only_an_invalid_call_carries_data_and_it_names_a_field() {
+    let document = document();
+    let data = document["x-tisty-error-data"].as_object().unwrap();
+    assert_eq!(data.keys().collect::<Vec<_>>(), ["invalid"]);
+    let reference = data["invalid"]["$ref"].as_str().unwrap();
+    let name = reference.strip_prefix("#/components/schemas/").unwrap();
+    let shape = &document["components"]["schemas"][name];
+    assert_eq!(shape["properties"]["field"]["type"], "string");
+}
+
+#[test]
+fn events_changed_is_declared_as_answered_by_the_plugin() {
+    let told = method_of(&document(), "events.changed");
+    assert_eq!(told["x-implemented-by"], json!(["plugin"]));
+    assert_eq!(told["x-tisty-permissions"]["of"][0]["id"], "events.hear");
 }
 
 fn carried_under(why: Refused, word: &str) {
@@ -330,12 +366,10 @@ fn the_standard_refusals_keep_their_json_rpc_numbers() {
 fn the_errors_published_are_the_told_ones_with_their_numbers() {
     let document = document();
     let errors = document["components"]["errors"].as_object().unwrap();
-    let every = every_error();
-    assert_eq!(errors.len(), every.len());
-    assert_eq!(every.len(), Refused::ALL.len() + 1);
-    for one in every {
-        assert_eq!(errors[one.word]["code"], one.number);
-        assert_eq!(errors[one.word]["message"], one.word);
+    assert_eq!(errors.len(), Refused::ALL.len());
+    for one in Refused::ALL {
+        assert_eq!(errors[one.word()]["code"], one.number());
+        assert_eq!(errors[one.word()]["message"], one.word());
     }
     for word in document["x-tisty-errors"].as_object().unwrap().keys() {
         assert!(errors.contains_key(word), "{word}");

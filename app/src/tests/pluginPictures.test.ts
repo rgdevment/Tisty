@@ -85,7 +85,11 @@ describe("the blocks a plugin draws for where no page runs", () => {
     const found = await asking;
 
     expect(mounts).toHaveLength(1);
-    expect(mounts[0].plugin).toEqual({ id: "charts", entry: "picture.html" });
+    expect(mounts[0].plugin).toEqual({
+      id: "charts",
+      page: "block-picture",
+      entry: "picture.html",
+    });
     expect(mounts[0].asked).toEqual([
       { language: "charts", source: "a", width: 640, dark: false },
       { language: "charts", source: "b", width: 640, dark: false },

@@ -1,23 +1,9 @@
+import type { RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
+import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
 import { told } from "./wrote";
-
-// Rust's own words: a busy or stopped call is not a failure of the plugin.
-export const SAID_BY_TISTY: readonly Refusal[] = [
-  "unknown",
-  "denied",
-  "invalid",
-  "busy",
-  "full",
-  "closed",
-  "unapproved",
-  "missing",
-  "too-big",
-  "unfit",
-  "changed",
-];
-const STOPPED_IN_RUST = "cancelled";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -60,10 +46,18 @@ export const WRITES = {
   "tasks.note": "tasks.write",
 } as const;
 
+const isRefusal = (word: unknown): word is Refusal =>
+  typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
+
+type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalData] };
+
+const isSaid = (error: unknown): error is Said =>
+  typeof error === "object" && typeof (error as Said | null)?.code === "number";
+
 export function refused(error: unknown): never {
-  if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
-  const code = SAID_BY_TISTY.find((one) => one === error);
-  throw new BridgeRefusal(code ?? "failed");
+  if (isRefusal(error)) throw new BridgeRefusal(error);
+  if (!isSaid(error) || !isRefusal(error.message)) throw new BridgeRefusal("failed");
+  throw new BridgeRefusal(error.message, { data: error.data });
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {

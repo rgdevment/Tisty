@@ -1,17 +1,19 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, Id};
+use super::{Call, Text};
 
 pub const LONGEST_BODY: usize = 200_000;
+pub const LONGEST_DOC_ID: usize = 200;
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
 pub struct DocsRead {
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The id of the document, as docs.list gives it.")
     )]
-    pub id: Id,
+    pub id: Text<LONGEST_DOC_ID>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -23,7 +25,9 @@ pub struct DocsRead {
 pub struct DocCard {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The id of the document.")
+        schemars(
+            description = "The id of the document, the same the links and the other calls name it by."
+        )
     )]
     pub id: String,
     #[cfg_attr(
@@ -106,10 +110,10 @@ mod told {
         fn examples() -> Vec<Example<DocRead>> {
             vec![Example {
                 name: "A short note",
-                args: json!({ "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF" }),
+                args: json!({ "id": "4nnctnme-0354" }),
                 value: DocRead {
                     card: DocCard {
-                        id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
+                        id: "4nnctnme-0354".to_owned(),
                         title: Some("Trip to Valdivia".to_owned()),
                         folder: None,
                     },

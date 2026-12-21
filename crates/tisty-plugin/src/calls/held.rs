@@ -54,7 +54,7 @@ impl<T, const MOST: usize> IntoIterator for Few<T, MOST> {
 
 impl<'de, T: Deserialize<'de>, const MOST: usize> Deserialize<'de> for Few<T, MOST> {
     fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
-        let all = Option::<Vec<T>>::deserialize(from)?.unwrap_or_default();
+        let all = Vec::<T>::deserialize(from)?;
         if all.len() > MOST {
             return Err(D::Error::custom("many"));
         }

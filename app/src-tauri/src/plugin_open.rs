@@ -183,7 +183,7 @@ fn drawn_by_one(
     }
 }
 
-fn heard(record: &Installed) -> Vec<String> {
+pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
         .iter()

@@ -7,7 +7,7 @@ use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
 use tisty_plugin::bridge::{Method, Target, reaches};
 pub use tisty_plugin::calls::tasks::{LONGEST_ID, LONGEST_STEP, LONGEST_TITLE, MOST_STEPS};
 use tisty_plugin::calls::tasks::{TaskWritten, TasksCreate};
-use tisty_plugin::calls::{Text, plain};
+use tisty_plugin::calls::{Fault, Text, plain};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
@@ -144,12 +144,12 @@ fn steps_after(task: TaskId, mut order: String, texts: Vec<String>) -> Vec<Op> {
         .collect()
 }
 
-fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, Refused> {
+fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, Fault> {
     let TasksCreate { title, list, steps } = tisty_plugin::calls::read(args)?;
-    let list = match list_named(state, record, list.as_ref().map(Text::as_str))? {
+    let list = match list_named(state, record, list.0.as_ref().map(Text::as_str))? {
         Some(list) => Some(list),
         None if reached(record, None) => None,
-        None => return Err(Refused::Invalid),
+        None => return Err(Refused::Invalid.into()),
     };
     let task = Ulid::generate();
     let mut ops = vec![Op::TaskAdd {
@@ -252,17 +252,17 @@ pub fn planned(
     agent: Option<&DeviceId>,
     method: Method,
     args: &Value,
-) -> Result<Planned, Refused> {
+) -> Result<Planned, Fault> {
     let agent = agent.ok_or(Refused::Closed)?;
     let planned = match method {
-        Method::TasksCreate => created(state, record, args),
-        Method::TasksUpdate => updated(state, record, args),
-        Method::TasksSteps => stepped(state, record, args),
-        Method::TasksNote => noted(state, record, args),
-        _ => Err(Refused::Unknown),
-    }?;
+        Method::TasksCreate => created(state, record, args)?,
+        Method::TasksUpdate => updated(state, record, args)?,
+        Method::TasksSteps => stepped(state, record, args)?,
+        Method::TasksNote => noted(state, record, args)?,
+        _ => return Err(Refused::Unknown.into()),
+    };
     if planned.ops.is_empty() {
-        return Err(Refused::Invalid);
+        return Err(Refused::Invalid.into());
     }
     // The same door the MCP is held to decides, so a plugin never has more than an assistant.
     if !planned.ops.iter().all(|op| {
@@ -270,7 +270,7 @@ pub fn planned(
             && only_notes_on_the_persons(state, op)
             && waits_as_said(state, op)
     }) {
-        return Err(Refused::Denied);
+        return Err(Refused::Denied.into());
     }
     Ok(planned)
 }

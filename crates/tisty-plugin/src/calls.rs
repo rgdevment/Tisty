@@ -2,16 +2,26 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+mod answers;
+mod asked;
+pub mod changes;
 #[cfg(feature = "contract")]
 pub mod contract;
 pub mod docs;
+#[cfg(feature = "contract")]
+pub mod events;
+pub mod fault;
 mod held;
+mod maybe;
 mod refused;
 pub mod tasks;
 #[cfg(feature = "contract")]
 pub mod ui;
 
+pub use answers::{Answer, Answered, Listed, Partly};
+pub use fault::Fault;
 pub use held::{Few, Id, Text, plain};
+pub use maybe::{Change, Maybe};
 pub use refused::Refused;
 
 pub trait Call: DeserializeOwned {
@@ -22,11 +32,9 @@ pub trait Call: DeserializeOwned {
 pub const LONGEST_WAIT_MS: u64 = 10_000;
 pub const MOST_RUNNING_EACH: usize = 4;
 
-pub fn read<C: Call>(args: &Value) -> Result<C, Refused> {
-    if !args.is_object() {
-        return Err(Refused::Invalid);
-    }
-    C::deserialize(args).map_err(|_| Refused::Invalid)
+pub fn read<C: Call>(args: &Value) -> Result<C, Fault> {
+    let args = args.as_object().ok_or(Refused::Invalid)?;
+    Ok(C::deserialize(asked::Asked::of(args))?)
 }
 
 #[cfg(test)]

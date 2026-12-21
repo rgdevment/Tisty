@@ -6,12 +6,12 @@ use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
 use tisty_core::api::documents::history;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Ledger};
-use tisty_core::model::{DocId, Kept};
+use tisty_core::model::Kept;
 use tisty_core::{Paths, State};
 use tisty_markdown::front;
 use tisty_plugin::record::Installed;
 
-use super::{Refused, doc_reached, doc_writable};
+use super::{Refused, doc_named, doc_reached, doc_writable};
 use crate::answers::agents_gate::gated_on;
 use crate::answers::papers::{book_of, named_anew, writable};
 use crate::answers::weaving::ended_as;
@@ -57,11 +57,8 @@ impl<'a> Words<'a> {
     }
 
     fn kept(&self, doc: &str) -> Result<&Kept, Refused> {
-        let id: DocId = doc.parse().map_err(|_| Refused::Invalid)?;
         let state = &self.here().0;
-        state
-            .papers()
-            .find(|kept| kept.id == id)
+        doc_named(state, doc)
             .filter(|kept| doc_reached(state, self.record, kept))
             .ok_or(Refused::Denied)
     }

@@ -99,7 +99,7 @@ describe("pluginBlocks", () => {
     expect(drawn.getAttribute("data-at")).toBe("3-20");
     expect(drawn.dataset.language).toBe("chart");
     expect(blockSourceOf(drawn)).toEqual({ language: "chart", source: "a < b" });
-    expect(mounts[0].plugin).toEqual({ id: "charts", entry: "ui/block.html" });
+    expect(mounts[0].plugin).toEqual({ id: "charts", page: "block", entry: "ui/block.html" });
     expect(mounts[0].look).toBe(doc.documentElement);
     expect(mounts[0].into).toBe(drawn);
     expect(mounts[0].frame.ownerDocument).toBe(doc);

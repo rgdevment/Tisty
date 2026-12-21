@@ -122,7 +122,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
     const frame = mountPlugin(
       room.current,
-      { id: plugin.id, entry: shown.window },
+      { id: plugin.id, page: "block-window", entry: shown.window },
       { methods, grants: grantsOf(plugin) },
     );
     frame.frame.className = "h-full w-full border-0";

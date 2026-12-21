@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, Few, Text};
+use super::{Call, Few, Maybe, Text};
 
 pub const LONGEST_TITLE: usize = 500;
 pub const LONGEST_STEP: usize = 500;
@@ -9,19 +9,21 @@ pub const LONGEST_ID: usize = 64;
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
 pub struct TasksCreate {
     #[cfg_attr(
         feature = "contract",
         schemars(description = "What the task says, with no control characters.")
     )]
     pub title: Text<LONGEST_TITLE>,
+    #[serde(default)]
     #[cfg_attr(
         feature = "contract",
         schemars(
             description = "The id of the list it goes in. Left out, the task goes in no list."
         )
     )]
-    pub list: Option<Text<LONGEST_ID>>,
+    pub list: Maybe<Text<LONGEST_ID>>,
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",

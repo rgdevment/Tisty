@@ -2,6 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/** What became of a task, by how it stood and how it stands. */
+export type Became =
+  /** A task the plugin may read is there now. */
+  | "created"
+  /** Something of it changed: read it again. */
+  | "changed"
+  /** It was closed as done. */
+  | "closed"
+  /** It is open again. */
+  | "reopened"
+  /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
+  | "removed";
+
 /** Words that may be cut. */
 export interface Body {
   /** Whether there was more than fits. */
@@ -16,7 +29,7 @@ export interface DocRead {
   readonly body: Body;
   /** The id of the folder it is in, or null when it is loose. */
   readonly folder: string | null;
-  /** The id of the document. */
+  /** The id of the document, the same the links and the other calls name it by. */
   readonly id: string;
   /** Its title, or null when it has none. */
   readonly title: string | null;
@@ -27,8 +40,38 @@ export interface DocsReadArgs {
   readonly id: string;
 }
 
+/** What a plugin may hear of. */
+export type EventKind =
+  /** Tasks, their steps, notes and records, and the lists. */
+  | "tasks"
+  /** Documents and folders. */
+  | "docs"
+  /** What links what. */
+  | "links"
+  /** A round of the sync brought something. */
+  | "sync";
+
+export interface EventsChangedArgs {
+  /** The tasks that changed, of those the plugin may read. Empty for any other kind. */
+  readonly items: readonly TaskChange[];
+  /** What kind of thing changed. */
+  readonly kind: EventKind;
+  /** Whether more changed than is named: read again what you show. */
+  readonly more: boolean;
+}
+
+/** What comes with an invalid call. */
+export interface InvalidData {
+  /** The argument that is missing, unknown, or not what the method takes. */
+  readonly field: string;
+}
+
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
+  /** The message is not JSON, or weighs more than fits. Tisty lets the page go. */
+  | "unreadable"
+  /** The message is JSON, but no call: it has no method, or no id that serves. */
+  | "malformed"
   /** Tisty has no such method. */
   | "unknown"
   /** The arguments are not what the method takes. */
@@ -41,6 +84,8 @@ export type Refusal =
   | "busy"
   /** The call took longer than its limit. */
   | "timeout"
+  /** The page that called was let go before the answer came. */
+  | "stopped"
   /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
   | "closed"
   /** What the plugin may keep, or do in a day, is at its limit. */
@@ -55,8 +100,22 @@ export type Refusal =
   | "unfit"
   /** It changed meanwhile, so nothing was written over it. */
   | "changed"
-  /** The page that called was let go before the answer came. */
-  | "stopped";
+  /** It is locked or put away. */
+  | "locked"
+  /** Another computer may hold something newer. */
+  | "behind"
+  /** The system does not let Tisty through. */
+  | "barred"
+  /** This system has no such thing. */
+  | "absent";
+
+/** One task that changed. */
+export interface TaskChange {
+  /** What became of it. */
+  readonly change: Became;
+  /** The id of the task. */
+  readonly id: string;
+}
 
 /** The task that was written. */
 export interface TaskWritten {
@@ -108,6 +167,10 @@ export type UiOpenArgs =
       readonly tag?: never;
     };
 
+export interface RefusalData {
+  readonly invalid: InvalidData;
+}
+
 export interface TistyMethods {
   /**
    * Reads one document the plugin reaches. A locked or archived document is read only with
@@ -125,6 +188,16 @@ export interface TistyMethods {
    * Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+}
+
+export interface PluginMethods {
+  /**
+   * Tells the plugin that something changed, here or on another computer. It says how things ended,
+   * not each step, and only while a page of the plugin is open: read once when it opens. While the
+   * page has not answered one, the next ones of its kind are told together. Permission
+   * `events.hear` (minimal). Since 1.0.
+   */
+  "events.changed": { args: EventsChangedArgs; value: null };
 }
 
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
@@ -780,9 +853,14 @@ export interface Look {
   readonly language: string;
 }
 
+export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet";
+
 export interface Hello {
   readonly tisty: number;
   readonly kind: "hello";
+  readonly api: string;
+  readonly page: PageKind;
+  readonly permissions: readonly string[];
   readonly look: Look;
   // The task, document or tag a view was opened to show, as links.* names it.
   readonly near?: string;

@@ -8,7 +8,6 @@ import type { Found } from "./opening";
 
 type Hands = Pick<Desk, "papers" | "openDoc" | "setChosen" | "opening" | "setError" | "choose">;
 
-// A doc is named by its docs.list id or by the file its links name; Rust reads it by the first.
 export const finderOf =
   (desk: Hands) =>
   (asked: OpenAsked): Found | undefined => {
@@ -29,10 +28,10 @@ export const finderOf =
     }
     const id = asked.task;
     if (id === undefined) {
-      const doc = desk.papers.docs.find((one) => one.id === asked.doc || one.file === asked.doc);
+      const doc = desk.papers.docs.find((one) => one.file === asked.doc);
       return (
         doc && {
-          read: ["docs.read", doc.id],
+          read: ["docs.read", doc.file],
           open: () => desk.openDoc(doc.file),
           address: () => docAddress(doc.file),
         }

@@ -175,7 +175,7 @@ impl Room {
 }
 
 pub(super) fn writes(doc: &Doc, path: &str) -> Value {
-    json!({"path": path, "doc": doc.id})
+    json!({"path": path, "doc": doc.file})
 }
 
 pub(super) fn removes(path: &str) -> Value {
@@ -342,7 +342,10 @@ fn a_document_that_does_not_exist_is_denied() {
 
     assert_eq!(room.look(&who, &args), Err(Refused::Denied));
     let args = json!({"path": A, "doc": "not-a-doc"});
-    assert_eq!(room.look(&who, &args), Err(Refused::Invalid));
+    assert_eq!(room.look(&who, &args), Err(Refused::Denied));
+    let kept = room.doc("# Voice\n\nhello");
+    let args = json!({"path": A, "doc": kept.id});
+    assert_eq!(room.look(&who, &args), Err(Refused::Denied));
 }
 
 #[test]
@@ -365,7 +368,7 @@ fn a_new_file_is_made_with_the_body_and_one_trailing_newline_and_noted_in_the_bo
     );
     let book = room.book(&who);
     assert!(book.doc(&room.at("a.md")).is_some());
-    assert_eq!(book.doc(&room.at("a.md")), Some(doc.id.as_str()));
+    assert_eq!(book.doc(&room.at("a.md")), Some(doc.file.as_str()));
 }
 
 #[test]
@@ -436,7 +439,7 @@ fn the_same_bytes_not_in_the_book_are_asked_for_and_only_noted() {
     assert_eq!(room.book(&who).doc(&at), None);
 
     room.write(&who, &ticket(looked)).unwrap();
-    assert_eq!(room.book(&who).doc(&at), Some(doc.id.as_str()));
+    assert_eq!(room.book(&who).doc(&at), Some(doc.file.as_str()));
     assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\nhello\n");
     assert!(files::kept(&room.folder(&who), &at).is_empty());
     assert_eq!(room.look(&who, &writes(&doc, A)), Ok(Looked::Settled));
@@ -514,7 +517,7 @@ fn the_same_bytes_already_in_the_book_are_noted_again() {
 
     assert_eq!(
         room.book(&who).doc(&room.at("a.md")),
-        Some(second.id.as_str())
+        Some(second.file.as_str())
     );
 }
 
@@ -1044,7 +1047,7 @@ fn the_same_file_in_another_case_keeps_one_entry_and_its_copies() {
     let book: Value = serde_json::from_slice(&book).unwrap();
     assert_eq!(book["files"].as_object().unwrap().len(), 1);
     assert_eq!(files::kept(&room.folder(&who), &at).len(), 2);
-    assert_eq!(room.book(&who).doc(&at), Some(doc.id.as_str()));
+    assert_eq!(room.book(&who).doc(&at), Some(doc.file.as_str()));
 }
 
 #[test]

@@ -81,6 +81,21 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.write", "blocks.write"),
 ];
 
+pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
+    ("ping", None),
+    ("look", None),
+    ("settings", Some("settings.own")),
+    ("command", Some("ui.commands")),
+    ("capture", Some("ui.capture")),
+    ("events.changed", Some("events.hear")),
+    ("block.decided", Some("ui.blocks")),
+    ("block.picture", Some("ui.blocks")),
+    ("share.send", Some("share.provider")),
+    ("share.renew", Some("share.provider")),
+    ("share.stop", Some("share.provider")),
+    ("share.status", Some("share.provider")),
+];
+
 // Any of them may ask the person for the files it needs: none does anything before that yes.
 pub const LINKED: &[&str] = &[
     "linked.status",

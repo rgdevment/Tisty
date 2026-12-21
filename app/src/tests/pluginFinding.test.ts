@@ -46,17 +46,16 @@ describe("finderOf", () => {
     expect(found?.address).toBeUndefined();
   });
 
-  it("finds a doc by its id and reads it by that id", () => {
+  it("finds a doc by its file and reads it by that file", () => {
     const { desk, find } = finder();
-    const found = find({ doc: "d2" });
-    expect(found?.read).toEqual(["docs.read", "d2"]);
+    const found = find({ doc: "dev_b-3" });
+    expect(found?.read).toEqual(["docs.read", "dev_b-3"]);
     found?.open();
     expect(desk.openDoc).toHaveBeenCalledWith("dev_b-3");
   });
 
-  it("finds a doc by its file and reads it by its id", () => {
-    const { find } = finder();
-    expect(find({ doc: "dev_a-12" })?.read).toEqual(["docs.read", "d1"]);
+  it("does not take a doc's inner id for its name", () => {
+    expect(finder().find({ doc: "d2" })).toBeUndefined();
   });
 
   it("finds nothing for a doc it does not know", () => {
@@ -64,7 +63,7 @@ describe("finderOf", () => {
   });
 
   it("gives a doc the address of its file", async () => {
-    const found = finder().find({ doc: "d1" });
+    const found = finder().find({ doc: "dev_a-12" });
     await expect(found?.address?.()).resolves.toBe("tisty://doc?file=x");
     expect(docAddress).toHaveBeenCalledWith("dev_a-12");
   });

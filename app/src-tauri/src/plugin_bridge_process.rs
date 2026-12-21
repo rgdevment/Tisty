@@ -14,7 +14,7 @@ use tisty_plugin::bridge::Method;
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
-use super::{Approved, Calls, Refused, admitted, text_arg};
+use super::{Approved, Calls, Fault, Refused, admitted, text_arg};
 use crate::platform::{Current, Tether};
 use crate::{Session, held};
 
@@ -239,20 +239,19 @@ pub async fn plugin_process_yes(
     id: String,
     ticket: String,
     call: String,
-) -> Result<Ran, String> {
+) -> Result<Ran, Fault> {
     use tauri::Manager;
-    let record = approved.record(&id).ok_or_else(|| Refused::Denied.code())?;
-    let place = calls.begin(&id, &call).map_err(Refused::code)?;
+    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let place = calls.begin(&id, &call)?;
     tauri::async_runtime::spawn_blocking(move || {
         let scratch = held(&app.state::<Mutex<Session>>()).paths.plugin_runs();
         let open = app.state::<Approved>();
         // Whatever ends the call ends what it runs: the window stopping it, the plugin gone or its permission taken back.
         let stopped = || place.stopped() || !open.stands(&record, Method::ProcessesRun);
-        run(&record, &ticket, &scratch, &stopped)
+        Ok(run(&record, &ticket, &scratch, &stopped)?)
     })
     .await
-    .map_err(|_| "failed".to_owned())?
-    .map_err(Refused::code)
+    .map_err(|_| Refused::Failed)?
 }
 
 #[cfg(test)]

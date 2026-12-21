@@ -1,4 +1,5 @@
-import type { Refusal } from "tisty-api";
+import type { Refusal, RefusalData } from "tisty-api";
+import { NUMBERS } from "./api";
 
 export const BRIDGE_VERSION = 1;
 export const CALL_TIMEOUT_MS = 10_000;
@@ -6,18 +7,31 @@ export const MOST_PENDING = 32;
 export const MOST_PER_SECOND = 200;
 const LONGEST_METHOD = 64;
 const LARGEST_MESSAGE = 1_000_000;
+const JSON_RPC = "2.0";
 
 export type { Refusal };
 
 // What a plugin fails at, as Rust's health counts it: never what Tisty refused it.
 export type Fault = "silent" | "unreadable" | "flooded" | "navigated";
 
+export interface Theirs {
+  readonly message: string;
+  readonly data?: unknown;
+}
+
 export class BridgeRefusal extends Error {
   readonly code: Refusal;
+  readonly data?: RefusalData[keyof RefusalData];
+  readonly theirs?: Theirs;
 
-  constructor(code: Refusal) {
+  constructor(
+    code: Refusal,
+    told: { data?: RefusalData[keyof RefusalData] | undefined; theirs?: Theirs | undefined } = {},
+  ) {
     super(code);
     this.code = code;
+    if (told.data !== undefined) this.data = told.data;
+    if (told.theirs !== undefined) this.theirs = told.theirs;
   }
 }
 
@@ -60,7 +74,19 @@ export interface Bridge {
   readonly heard: boolean;
 }
 
-type Reply = { ok: true; value: unknown } | { ok: false; error: Refusal };
+interface RpcError {
+  readonly code: number;
+  readonly message: Refusal;
+  readonly data?: unknown;
+}
+
+const refusal = (message: Refusal, data?: unknown): RpcError =>
+  data === undefined
+    ? { code: NUMBERS[message], message }
+    : { code: NUMBERS[message], message, data };
+
+const refusedAs = (error: unknown): RpcError =>
+  error instanceof BridgeRefusal ? refusal(error.code, error.data) : refusal("failed");
 
 function narrowed(declared?: readonly string[], approved?: readonly string[]) {
   if (!declared) return approved;
@@ -86,21 +112,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-class Flooded extends Error {}
-
-function encoded(value: unknown): string {
-  const text = JSON.stringify(value ?? null);
-  if (text === undefined || text.length > LARGEST_MESSAGE) throw new BridgeRefusal("invalid");
+function written(message: Record<string, unknown>): string {
+  const text = JSON.stringify({ jsonrpc: JSON_RPC, ...message });
+  if (text.length > LARGEST_MESSAGE) throw new BridgeRefusal("too-big");
   return text;
 }
 
-// What the plugin sends is JSON text, so its size is known before anything walks it.
-function decoded(text: unknown): unknown {
-  if (text === undefined) return null;
-  if (typeof text !== "string") throw new BridgeRefusal("invalid");
-  if (text.length > LARGEST_MESSAGE) throw new Flooded();
-  return JSON.parse(text);
+function read(text: unknown): { said: unknown } | undefined {
+  if (typeof text !== "string" || text.length > LARGEST_MESSAGE) return undefined;
+  try {
+    return { said: JSON.parse(text) };
+  } catch {
+    return undefined;
+  }
 }
+
+function theirsOf(error: unknown): Theirs | undefined {
+  if (!isRecord(error) || typeof error.message !== "string") return undefined;
+  return error.data === undefined
+    ? { message: error.message }
+    : { message: error.message, data: error.data };
+}
+
+const usable = (id: unknown): id is number =>
+  typeof id === "number" && Number.isSafeInteger(id) && id >= 0;
 
 function allowed(method: Method, grant: Grant | undefined, args: unknown) {
   if (!grant) return false;
@@ -142,21 +177,24 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   let stopped = false;
   let heard = false;
 
-  const send = (message: unknown) => {
-    if (!stopped) port.postMessage(message);
+  const send = (text: string) => {
+    if (!stopped) port.postMessage(text);
   };
 
+  const refuse = (id: number | null, error: RpcError) => send(written({ id, error }));
+
   const outcome = async (
+    id: number,
     work: Promise<unknown>,
     halt: AbortController,
     patient?: true,
-  ): Promise<Reply> => {
+  ): Promise<string> => {
     try {
-      const value = await (patient ? work : cutOff(work, timeoutMs));
-      return { ok: true, value: encoded(value) };
+      const result = await (patient ? work : cutOff(work, timeoutMs));
+      return written({ id, result: result ?? null });
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
-      return { ok: false, error: error instanceof BridgeRefusal ? error.code : "failed" };
+      return written({ id, error: refusedAs(error) });
     }
   };
 
@@ -174,61 +212,47 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     }
   };
 
-  const answer = async (data: Record<string, unknown>) => {
-    const id = data.id;
-    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0 || unanswered.has(id)) return;
-    const reply = (said: Reply) => {
-      unanswered.delete(id);
-      send({ kind: "reply", id, ...said });
-    };
+  const answer = async (asked: Record<string, unknown>) => {
+    const { id, method: name, params = {} } = asked;
+    if (!usable(id) || typeof name !== "string")
+      return refuse(usable(id) ? id : null, refusal("malformed"));
+    if (unanswered.has(id)) return;
     unanswered.add(id);
-    if (running >= mostPending) return reply({ ok: false, error: "busy" });
-    const name = data.method;
-    if (typeof name !== "string" || name.length > LONGEST_METHOD)
-      return reply({ ok: false, error: "invalid" });
-    const method = Object.prototype.hasOwnProperty.call(wiring.methods, name)
-      ? wiring.methods[name]
-      : undefined;
-    if (!method) return reply({ ok: false, error: "unknown" });
-    let args: unknown;
-    try {
-      args = decoded(data.args);
-    } catch (error) {
-      if (error instanceof Flooded) return end("unreadable");
-      return reply({ ok: false, error: "invalid" });
-    }
-    if (!allowed(method, wiring.grants.get(method.permission), args))
-      return reply({ ok: false, error: "denied" });
+    const reply = (text: string) => {
+      unanswered.delete(id);
+      send(text);
+    };
+    const no = (why: Refusal, data?: unknown) => reply(written({ id, error: refusal(why, data) }));
+    if (running >= mostPending) return no("busy");
+    const method =
+      name.length <= LONGEST_METHOD && Object.prototype.hasOwnProperty.call(wiring.methods, name)
+        ? wiring.methods[name]
+        : undefined;
+    if (!method) return no("unknown");
+    if (!isRecord(params)) return no("invalid");
+    if (!allowed(method, wiring.grants.get(method.permission), params)) return no("denied");
     running += 1;
     const halt = new AbortController();
     halting.add(halt);
-    const work = Promise.resolve().then(() => method.run(args, halt.signal, onPerson));
-    // A run that outlives its time limit keeps its slot until it really ends.
+    const work = Promise.resolve().then(() => method.run(params, halt.signal, onPerson));
     const release = () => {
       running -= 1;
       halting.delete(halt);
     };
     work.then(release, release);
-    reply(await outcome(work, halt, method.patient));
+    reply(await outcome(id, work, halt, method.patient));
   };
 
-  const settle = (data: Record<string, unknown>) => {
-    const id = data.id;
-    if (typeof id !== "number") return;
-    const pending = waiting.get(id);
-    if (!pending) return;
+  const settle = ({ id, ...said }: Record<string, unknown>): boolean => {
+    const pending = usable(id) ? waiting.get(id) : undefined;
+    if (!pending || !usable(id)) return false;
     waiting.delete(id);
     clearTimeout(pending.timer);
-    if (data.ok !== true) return pending.refuse(new BridgeRefusal("failed"));
-    try {
-      pending.done(decoded(data.value));
-    } catch (error) {
-      if (error instanceof Flooded) {
-        pending.refuse(new BridgeRefusal("stopped"));
-        return end("unreadable");
-      }
-      pending.refuse(new BridgeRefusal("invalid"));
-    }
+    if ("error" in said)
+      pending.refuse(new BridgeRefusal("failed", { theirs: theirsOf(said.error) }));
+    else if ("result" in said) pending.done(said.result);
+    else pending.refuse(new BridgeRefusal("invalid"));
+    return true;
   };
 
   const flooding = () => {
@@ -245,9 +269,16 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     if (stopped) return;
     if (flooding()) return end("flooded");
     heard = true;
-    if (!isRecord(event.data)) return;
-    if (event.data.kind === "call") void answer(event.data);
-    else if (event.data.kind === "reply") settle(event.data);
+    const got = read(event.data);
+    if (!got) {
+      refuse(null, refusal("unreadable"));
+      return end("unreadable");
+    }
+    const { said } = got;
+    if (!isRecord(said) || said.jsonrpc !== JSON_RPC) return refuse(null, refusal("malformed"));
+    if ("method" in said) return void answer(said);
+    if (!settle(said) && !("result" in said) && !("error" in said))
+      refuse(usable(said.id) ? said.id : null, refusal("malformed"));
   };
 
   const bridge: Bridge = {
@@ -260,14 +291,14 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     call(method, args, withinMs = timeoutMs) {
       if (stopped) return Promise.reject(new BridgeRefusal("stopped"));
       if (waiting.size >= mostPending) return Promise.reject(new BridgeRefusal("busy"));
-      let body: string;
+      asked += 1;
+      const id = asked;
+      let text: string;
       try {
-        body = encoded(args);
+        text = written({ id, method, params: args ?? {} });
       } catch (error) {
         return Promise.reject(error);
       }
-      asked += 1;
-      const id = asked;
       return new Promise((done, refuse) => {
         const late = () => {
           if (withPerson > 0) return void held.add(restart);
@@ -279,7 +310,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
           if (pending) pending.timer = setTimeout(late, withinMs);
         };
         waiting.set(id, { done, refuse, timer: setTimeout(late, withinMs) });
-        send({ kind: "call", id, method, args: body });
+        send(text);
       });
     },
     stop() {

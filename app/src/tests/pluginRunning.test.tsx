@@ -352,7 +352,7 @@ describe("a plugin asks to run a script", () => {
       ["missing", "missing"],
       ["denied", "denied"],
       ["failed", "failed"],
-      ["cancelled", "timeout"],
+      [{ code: 3, message: "timeout" }, "timeout"],
       ["something odd", "failed"],
     ]) {
       call.mockResolvedValue(looked());

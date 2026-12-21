@@ -1,5 +1,6 @@
-import type { Hello } from "tisty-api";
+import type { Hello, PageKind } from "tisty-api";
 import { platform } from "tisty-platform";
+import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
@@ -37,7 +38,13 @@ let frames = 0;
 
 export function mountPlugin(
   into: HTMLElement,
-  plugin: { id: string; entry?: string; hears?: readonly string[]; near?: string },
+  plugin: {
+    id: string;
+    page: PageKind;
+    entry?: string;
+    hears?: readonly string[];
+    near?: string;
+  },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
 ): PluginFrame {
@@ -100,6 +107,9 @@ export function mountPlugin(
     const hello: Hello = {
       tisty: BRIDGE_VERSION,
       kind: "hello",
+      api: API_VERSION,
+      page: plugin.page,
+      permissions: [...wiring.grants.keys()],
       look: lookNow(lookFrom),
       ...(plugin.near === undefined ? {} : { near: plugin.near }),
     };
