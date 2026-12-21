@@ -314,6 +314,42 @@ fn a_note_and_an_updated_description_lose_their_keys() {
 }
 
 #[test]
+fn a_note_with_a_clipped_private_key_is_kept_without_the_key() {
+    let served = Served::new();
+    let made = served.from("Tarea con clave", "https://example.com/a");
+    let task = id(&made);
+    let begin = format!("{}BEGIN PRIVATE KEY{}", "-".repeat(5), "-".repeat(5));
+    let rows = ["MIIEvQIB", "ADANBgkq"].map(|word| format!("{}Qz09+/=a", word.repeat(8)));
+    let body = format!(
+        "Clave del servidor:\n{begin}\n{}\n{}\nLuego reinicié el servicio",
+        rows[0], rows[1]
+    );
+
+    let noted = served.call(
+        "task_note",
+        json!({ "action": "add", "task": &task, "body": body }),
+    );
+
+    assert_ne!(noted["isError"], true, "{noted}");
+    assert!(text(&noted).contains("A secret was taken out"), "{noted}");
+    let read = served.call(
+        "workspace_read",
+        json!({ "task": &task, "full": true, "notes": 0 }),
+    );
+    let read = read.to_string();
+    assert!(read.contains("[private key removed]"), "{read}");
+    assert!(read.contains("Luego reinicié el servicio"), "{read}");
+    assert!(read.contains("Clave del servidor"), "{read}");
+    for part in &rows {
+        assert!(!read.contains(part.as_str()), "la llave se filtró");
+        assert!(
+            !served.everything_said().contains(part.as_str()),
+            "la llave se filtró"
+        );
+    }
+}
+
+#[test]
 fn what_only_looks_like_a_secret_is_written_as_it_came() {
     let served = Served::new();
     let description = "Ver https://example.com/api?code=200&key=value&session=fall y \

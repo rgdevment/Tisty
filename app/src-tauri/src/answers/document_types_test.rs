@@ -91,7 +91,7 @@ fn installs_titled(
         linked: Vec::new(),
         stated: tisty_plugin::runs::Stated::default(),
     };
-    let cache = session.paths.cache();
+    let cache = session.paths.plugins();
     let folder = cache.join(PACKAGES).join(ID);
     std::fs::create_dir_all(&folder).unwrap();
     for (path, bytes) in &files {
@@ -267,7 +267,7 @@ fn a_type_decided_stays_listed_and_changeable_once_its_plugin_is_gone() {
     std::fs::remove_file(
         session
             .paths
-            .cache()
+            .plugins()
             .join(RECORDS)
             .join(format!("{ID}.json")),
     )
@@ -346,7 +346,7 @@ fn a_type_whose_plugin_is_gone_has_no_title_and_no_titles() {
     std::fs::remove_file(
         session
             .paths
-            .cache()
+            .plugins()
             .join(RECORDS)
             .join(format!("{ID}.json")),
     )
