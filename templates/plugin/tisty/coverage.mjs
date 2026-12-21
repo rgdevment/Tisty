@@ -1,7 +1,7 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { filesIn } from "./reading.mjs";
+import { filesIn, real } from "./reading.mjs";
 
 const DIGITS = new Map([..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"].map((one, at) => [one, at]));
 
@@ -105,12 +105,12 @@ function inNode(folder, name, node) {
 
 /** What Node ran of src/, from the files it leaves in NODE_V8_COVERAGE. */
 export function ranInNode(folder, seen) {
-  const root = realpathSync.native(folder);
+  const root = real(folder);
   const all = new Map();
   for (const name of existsSync(seen) ? readdirSync(seen) : []) {
     for (const { url, functions } of JSON.parse(readFileSync(join(seen, name), "utf8")).result) {
       if (!url.startsWith("file:") || !existsSync(fileURLToPath(url))) continue;
-      const at = relative(root, realpathSync.native(fileURLToPath(url))).replaceAll("\\", "/");
+      const at = relative(root, real(fileURLToPath(url))).replaceAll("\\", "/");
       if (at.startsWith("src/")) all.set(at, [...(all.get(at) ?? []), functions]);
     }
   }

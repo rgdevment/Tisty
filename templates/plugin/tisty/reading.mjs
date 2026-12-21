@@ -1,10 +1,19 @@
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, relative } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { RULES } from "./rules.mjs";
 
 // Each is only for what it adds to the window, and nothing is added without its own.
 export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "settings.own": "settings" };
+
+/** The one path of a file, whatever link or short name it was reached by. Some drives of memory have no native answer. */
+export function real(path) {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return realpathSync(path);
+  }
+}
 
 export const filesIn = (root) =>
   readdirSync(root, { recursive: true, withFileTypes: true })

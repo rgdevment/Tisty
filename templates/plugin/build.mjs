@@ -3,9 +3,19 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
-// Vite knows each file by its long name, and Windows may hand this folder over by a short one, like RUNNER~1.
-const here = realpathSync.native(dirname(fileURLToPath(import.meta.url)));
+const here = longNamed(dirname(fileURLToPath(import.meta.url)));
 const out = join(here, "package");
+
+// Vite knows each file by its long name, and Windows may hand this folder over by a short one, like RUNNER~1. On a
+// drive of the network or of memory it keeps the drive's letter, as Vite does.
+function longNamed(path) {
+  try {
+    const real = realpathSync.native(path);
+    return real.startsWith("\\\\") ? path : real;
+  } catch {
+    return path;
+  }
+}
 
 // Each page Tisty opens: index.html hears the commands and is never shown, view.html is the view.
 const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));

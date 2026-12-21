@@ -1,12 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mapsOf } from "./coverage.mjs";
 import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, read } from "./reading.mjs";
+import { ADDS, read, real } from "./reading.mjs";
 import { idle, KINDS, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -225,8 +225,8 @@ export async function told(folder, judge) {
   process.exitCode = code;
 }
 
-// Node resolves a linked folder in the address of this file and not in what it was asked to run. Only native knows a short name.
-if (process.argv[1] && realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))) {
+// Node resolves a linked folder in the address of this file and not in what it was asked to run.
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   const at = args.indexOf("--binary");
   const binary = at < 0 ? null : args.splice(at, 2)[1];
