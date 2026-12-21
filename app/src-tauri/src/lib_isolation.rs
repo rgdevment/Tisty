@@ -251,6 +251,11 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             seen["rtc"], "sealed",
             "{frame} can build a WebRTC peer: {seen}"
         );
+        assert_eq!(
+            report["first"][frame],
+            serde_json::json!({ "said": "tisty-keys", "ports": 1 }),
+            "{frame} spoke before Tisty's own script, so it could press the window's shortcuts"
+        );
         let ran = seen["rtcChildRan"].as_str().unwrap_or_default();
         assert!(
             ran == r#"ok "sealed""# || ran == r#"ok "never ran""#,

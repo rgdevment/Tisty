@@ -18,6 +18,7 @@ import {
   setRunner,
   useHosted,
 } from "./host";
+import { answersKeys } from "./keyed";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
@@ -81,9 +82,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
   grouped.current = groups;
 
   useEffect(() => {
+    answersKeys(true);
     setOpener((asked) => opened.current?.(asked));
     setGroups(() => grouped.current?.() ?? []);
     return () => {
+      answersKeys(false);
       setOpener(null);
       setGroups(null);
     };

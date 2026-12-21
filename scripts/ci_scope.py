@@ -33,7 +33,7 @@ FLAGS = (
 NON_CI_WORKFLOWS = re.compile(
     r"^\.github/workflows/("
     r"advisories|android|caches|cla|cla-recheck|codeql|commits|contracts|contributors|"
-    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|posts|"
+    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|outside-sonar|posts|"
     r"release|rules|stryker-dry-run|versions|warm-release-cache"
     r")\.yml$"
 )
@@ -99,6 +99,14 @@ TEMPLATE_PREFIXES = (
     "scripts/check-plugin",
     "scripts/plugin-kit.mjs",
     "scripts/plugin-away.mjs",
+    "scripts/plugin-contract",
+    "scripts/contract-apart",
+    "scripts/fixtures/openrpc/",
+    "locales/en/app/plugins.json",
+    "locales/es/app/plugins.json",
+    "locales/fr/app/plugins.json",
+    "crates/tisty-cli/Cargo.toml",
+    "app/src-tauri/Cargo.toml",
     "crates/tisty-plugin/",
     "crates/tisty-check-plugin/",
     "packages/tisty-api/",

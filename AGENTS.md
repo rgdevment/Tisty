@@ -46,5 +46,5 @@ npm run check             # CONTRIBUTING.md lists what it leaves out
 - `cfg(windows)`, or any question about the system, outside `platform/`.
 - A colour, type size or corner outside [the scale](CONTRIBUTING.md#the-look).
 - Generated, never edited by hand: `contracts/dist/`
-  (`node contracts/generate.mjs`), the kit in `templates/plugin/tisty/`
+  (`node contracts/generate.mjs`), the plugin API's contract and template kit
   (`node scripts/plugin-kit.mjs`), `THIRD-PARTY-*.md` (`npm run notices`).

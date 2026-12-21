@@ -381,6 +381,12 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["rust"])
         self.assertFalse(scope["window"])
 
+    def test_outside_sonar_workflow_only_sets_workflows(self) -> None:
+        scope, unclassified = ci_scope.classify([".github/workflows/outside-sonar.yml"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["workflows"])
+        self.assertFalse(scope["rust"])
+
     def test_android_workflow_only_sets_workflows(self) -> None:
         scope, unclassified = ci_scope.classify([".github/workflows/android.yml"], "pull_request")
         self.assertEqual(unclassified, [])
@@ -411,6 +417,11 @@ class ClassifyTest(unittest.TestCase):
     def test_what_the_plugin_template_is_made_of_runs_its_check(self) -> None:
         for path in (
             "templates/plugin/manifest.json",
+            "scripts/plugin-contract.mjs",
+            "scripts/contract-apart.mjs",
+            "scripts/fixtures/openrpc/openrpc-1.3.json",
+            "locales/es/app/plugins.json",
+            "app/src-tauri/Cargo.toml",
             "scripts/check-plugin.mjs",
             "scripts/plugin-kit.mjs",
             "scripts/plugin-away.mjs",

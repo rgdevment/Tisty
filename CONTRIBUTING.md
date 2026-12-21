@@ -123,17 +123,20 @@ CI runs only what your change reaches. These block the merge:
   [Commits, branches and titles](#commits-branches-and-titles) says.
 - **The house rules** and **the third-party notices**.
 - **`CI / gate`**, which sums up the build, the lints and the tests: on Windows
-  the whole workspace, the installer and the window driven like a person; on
-  Linux the crates, the page in WebKit and Chromium, and the Android build.
+  and macOS the whole workspace, with the installer and the window driven like a
+  person on Windows; on Linux the crates, the page in WebKit and Chromium, and
+  the Android build.
+- **`Sonar quality gate`**, pending until CI passes. SonarCloud then reads your
+  code and the coverage CI measured, and asks for tests on 80 % of the lines you
+  add.
 
 The rest informs, and a maintainer reads it with you: CodeQL, the translation
 check, the stores of earlier releases, and a comment that asks you to leave out
 mentions of tools. A new advisory in a dependency is a warning.
 
-**The tests on macOS and SonarCloud** run on `main` today, and soon on pull
-requests too. Until then, if you have a Mac, say what you tried on it. **iOS**
-also waits for `main`, and **mutation testing** goes through the whole code on
-Mondays and Thursdays.
+The maintainer's own pull requests leave macOS and SonarCloud to `main`, and
+Dependabot's skip SonarCloud. **Mutation testing** runs on no pull request: it
+goes through the whole code on Mondays and Thursdays.
 
 ## Style and tests
 
