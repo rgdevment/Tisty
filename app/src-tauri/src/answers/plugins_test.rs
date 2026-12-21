@@ -1194,8 +1194,21 @@ fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
 }
 
 fn zip_of(folder: &Path) -> (tempfile::TempDir, PathBuf) {
+    zip_under(folder, "", &[])
+}
+
+fn zip_under(folder: &Path, top: &str, beside: &[&str]) -> (tempfile::TempDir, PathBuf) {
     let contents = read_folder(folder).unwrap().unwrap();
-    let files: Vec<(&str, Vec<u8>)> = contents
+    let named: Vec<(String, Vec<u8>)> = contents
+        .into_iter()
+        .map(|(name, bytes)| (format!("{top}{name}"), bytes))
+        .chain(
+            beside
+                .iter()
+                .map(|name| ((*name).to_owned(), b"x".to_vec())),
+        )
+        .collect();
+    let files: Vec<(&str, Vec<u8>)> = named
         .iter()
         .map(|(name, bytes)| (name.as_str(), bytes.clone()))
         .collect();
@@ -1225,6 +1238,44 @@ fn a_zip_is_judged_like_its_folder_and_installs_from_the_bytes_that_were_judged(
         std::fs::read(cache.path().join(PACKAGES).join(ID).join("app.js")).unwrap(),
         b"x"
     );
+}
+
+#[test]
+fn a_zip_made_of_the_folder_itself_is_the_same_package() {
+    let folder = loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+    let (by_folder, _) = looked_at(folder.path(), true, cache.path());
+    let finder = [
+        "__MACOSX/kanban/._app.js",
+        "__MACOSX/._kanban",
+        "kanban/.DS_Store",
+    ];
+
+    for beside in [&[][..], &finder[..]] {
+        let (_room, at) = zip_under(folder.path(), "kanban/", beside);
+        let (looked, _) = looked_at(&at, true, cache.path());
+        assert_eq!(said(&looked), said(&by_folder), "{beside:?}");
+    }
+    let (_room, at) = zip_under(folder.path(), "", &finder[..2]);
+    let (looked, _) = looked_at(&at, true, cache.path());
+    assert_eq!(said(&looked), said(&by_folder));
+}
+
+#[test]
+fn a_zip_with_more_than_one_thing_at_its_top_or_its_manifest_further_down_is_no_package() {
+    let folder = loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+
+    for (top, beside) in [
+        ("kanban/", &["other/app.js"][..]),
+        ("kanban/", &["notes.txt"][..]),
+        ("release/kanban/", &[][..]),
+    ] {
+        let (_room, at) = zip_under(folder.path(), top, beside);
+        let (looked, judged) = looked_at(&at, true, cache.path());
+        assert_eq!(said(&looked)["code"], "malformed", "{top} {beside:?}");
+        assert!(judged.is_none());
+    }
 }
 
 #[test]

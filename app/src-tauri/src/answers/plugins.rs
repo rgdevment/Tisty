@@ -408,7 +408,34 @@ fn read_zip(at: &Path) -> std::io::Result<Result<BTreeMap<String, Vec<u8>>, Refu
     std::fs::File::open(at)?
         .take(LIMITS.packed_bytes + 1)
         .read_to_end(&mut bytes)?;
-    Ok(archive::contents(&bytes, LIMITS))
+    Ok(archive::contents(&bytes, LIMITS).map(unwrapped))
+}
+
+fn unwrapped(mut contents: BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
+    use tisty_plugin::package::MANIFEST;
+    contents.retain(|path, _| {
+        !path.starts_with("__MACOSX/") && path.rsplit('/').next() != Some(".DS_Store")
+    });
+    if contents.contains_key(MANIFEST) {
+        return contents;
+    }
+    let Some(top) = contents
+        .keys()
+        .next()
+        .and_then(|path| path.split_once('/'))
+        .map(|(top, _)| format!("{top}/"))
+    else {
+        return contents;
+    };
+    if !contents.contains_key(&format!("{top}{MANIFEST}"))
+        || !contents.keys().all(|path| path.starts_with(&top))
+    {
+        return contents;
+    }
+    contents
+        .into_iter()
+        .map(|(path, bytes)| (path[top.len()..].to_owned(), bytes))
+        .collect()
 }
 
 fn looked_at(at: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
