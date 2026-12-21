@@ -515,6 +515,7 @@ fn laid_down(
     judged: &Judged,
 ) -> std::io::Result<()> {
     crate::plugin_own::forget(private, &record.id)?;
+    crate::plugin_settings::forget(private, &record.id)?;
     written(cache, record, judged)
 }
 
@@ -815,6 +816,7 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
 fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = &paths.plugins();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
+    crate::plugin_settings::forget(&paths.private(), &record.id)?;
     crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
     // An official the installer carries would come back at the next start unless its removal is kept.
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {

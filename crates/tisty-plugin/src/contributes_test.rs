@@ -486,6 +486,17 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             command: "count".to_owned(),
         }],
         blocks: vec![],
+        settings: vec![crate::settings::Setting {
+            id: "days".to_owned(),
+            title: "Days".to_owned(),
+            hint: None,
+            kind: crate::settings::Kind::Number {
+                min: 1,
+                max: 30,
+                step: 1,
+                default: 7,
+            },
+        }],
     };
     let written = serde_json::to_string(&contributes).unwrap();
 

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin, SettingValue } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 
 export type { Body, DocCard, DocRead, StepCard, TaskCard, TaskRead } from "tisty-api";
@@ -17,6 +17,18 @@ export const callToken = (): string =>
 // `call` names this one call, so the window can stop it in Rust once it stops waiting.
 export const pluginCall = (id: string, method: string, args: unknown, call: string = callToken()) =>
   invoke<unknown>("plugin_call", { id, call, method, args: args ?? null });
+
+export type SettingsHeld = Readonly<Record<string, SettingValue>>;
+
+// The person's choices: only the window writes them, and Rust takes only what the plugin's schema takes.
+export const pluginSettings = (id: string): Promise<SettingsHeld> =>
+  invoke("plugin_settings", { id });
+
+export const pluginSettingSet = (
+  id: string,
+  setting: string,
+  value: SettingValue,
+): Promise<SettingsHeld> => invoke("plugin_setting_set", { id, setting, value });
 
 export const pluginCancel = (id: string, call: string): Promise<void> =>
   invoke("plugin_cancel", { id, call });

@@ -3,7 +3,9 @@ use crate::{
     linking, news, pieces, quick_keys, sealing, spelling, viewing,
 };
 #[cfg(tisty_flag = "plugins")]
-use crate::{plugin_bridge, plugin_events, plugin_health, plugin_launch, plugin_open};
+use crate::{
+    plugin_bridge, plugin_events, plugin_health, plugin_launch, plugin_open, plugin_settings,
+};
 
 // Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
 #[allow(clippy::too_many_lines)]
@@ -88,6 +90,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_events::plugins_hear,
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_call,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_settings::plugin_settings,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_settings::plugin_setting_set,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_look,
         #[cfg(tisty_flag = "plugins")]

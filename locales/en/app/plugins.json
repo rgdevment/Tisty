@@ -184,6 +184,8 @@
   "pluginPausedAllow": "Allow and update",
   "pluginPausedDone": "{{name}} is up to date and open again.",
   "pluginApproved": "Files outside Tisty you allowed",
+  "pluginSettings": "Its settings",
+  "pluginSettingFolderNone": "No folder",
   "pluginApprovedTake": "Take back",
   "pluginApprovedTaken": "{{name}} no longer has that permission.",
   "pluginApprovedInside": "Taking this back alone changes nothing: it is inside {{name}}, which you also allowed.",

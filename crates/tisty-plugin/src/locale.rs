@@ -15,6 +15,7 @@ const LONGEST_LOCALE: usize = 16 * 1024;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
 const LONGEST_TITLE: usize = 60;
+const LONGEST_HINT: usize = 200;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -35,6 +36,19 @@ pub struct Said {
     // A type of document is named by its kind.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub documents: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub settings: BTreeMap<String, SaidSetting>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SaidSetting {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, String>,
 }
 
 pub type Locales = BTreeMap<String, Said>;
@@ -73,6 +87,46 @@ fn titled<'a>(
         if !fits(title, LONGEST_TITLE) {
             return Err(bad(
                 "a title is empty, too long or carries control characters",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn worded(
+    file: &str,
+    said: &BTreeMap<String, SaidSetting>,
+    declared: &[crate::settings::Setting],
+) -> Result<(), Refusal> {
+    let bad = |why| Refusal::BadLocale {
+        file: file.to_owned(),
+        why,
+    };
+    for (id, words) in said {
+        let setting = declared
+            .iter()
+            .find(|one| &one.id == id)
+            .ok_or(bad("it words a setting the manifest does not add"))?;
+        let options: Vec<&str> = match &setting.kind {
+            crate::settings::Kind::Choice { options, .. } => {
+                options.iter().map(|one| one.id.as_str()).collect()
+            }
+            _ => Vec::new(),
+        };
+        let fine = words
+            .title
+            .as_deref()
+            .is_none_or(|one| fits(one, LONGEST_TITLE))
+            && words
+                .hint
+                .as_deref()
+                .is_none_or(|one| fits(one, LONGEST_HINT))
+            && words.options.iter().all(|(option, title)| {
+                options.contains(&option.as_str()) && fits(title, LONGEST_TITLE)
+            });
+        if !fine {
+            return Err(bad(
+                "a setting's words are empty, too long, carry control characters or name an option it does not offer",
             ));
         }
     }
@@ -127,6 +181,7 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
         &said.blocks,
         adds.blocks.iter().map(|one| one.language.as_str()),
     )?;
+    worded(file, &said.settings, &adds.settings)?;
     titled(
         file,
         &said.documents,

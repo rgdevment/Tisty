@@ -15,6 +15,7 @@ pub mod package;
 pub mod permission;
 pub mod record;
 pub mod safe;
+pub mod settings;
 pub mod share;
 pub mod targets;
 pub mod theme;

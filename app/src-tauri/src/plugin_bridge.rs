@@ -523,6 +523,7 @@ pub enum Planned {
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
+    Settings(Box<Installed>, Vec<String>),
     Distros,
     Fetch(net::Asked),
     LinkedList(Vec<String>),
@@ -686,6 +687,13 @@ fn planned(
             let asked = crate::plugin_own::asked(record, method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
+        Method::SettingsGet => {
+            crate::plugin_settings::asked(record)?;
+            Ok(Planned::Settings(
+                Box::new(record.clone()),
+                crate::plugin_settings::folders_of(state),
+            ))
+        }
         Method::WslList => match holds(record, method.permission()) {
             true => Ok(Planned::Distros),
             false => Err(Refused::Denied),
@@ -764,6 +772,17 @@ fn finished(
         Planned::Own(id, asked) => {
             let paths = brain.ok_or(Refused::Failed)?;
             crate::plugin_own::answered(&paths.private(), &id, asked)
+        }
+        Planned::Settings(record, folders) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &record)
+                .ok_or(Refused::Failed)?;
+            json(&crate::plugin_settings::held_for(
+                &paths.private(),
+                &record.id,
+                &manifest.contributes.settings,
+                &folders,
+            ))
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
         Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),

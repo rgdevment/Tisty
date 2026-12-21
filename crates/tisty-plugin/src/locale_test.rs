@@ -338,6 +338,36 @@ fn a_block_is_titled_by_the_language_its_fences_are_written_in() {
 }
 
 #[test]
+fn a_setting_is_worded_only_as_its_manifest_declares_it() {
+    let manifest = manifest::read(
+        br#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
+        "permissions":[{"id":"settings.own","required":true}],
+        "contributes":{"settings":[{"id":"columns","type":"choice","title":"Columns",
+        "options":[{"id":"three","title":"Three"}]},{"id":"compact","type":"toggle","title":"Compact"}]}}"#,
+    )
+    .unwrap();
+    let said = one(
+        "locales/es.json",
+        r#"{"settings":{"columns":{"title":"Columnas","hint":"Cuántas","options":{"three":"Tres"}}}}"#.as_bytes(),
+        &manifest,
+    )
+    .unwrap();
+    assert_eq!(said.settings["columns"].options["three"], "Tres");
+    for bad in [
+        r#"{"settings":{"nobody":{"title":"Nadie"}}}"#,
+        r#"{"settings":{"columns":{"options":{"seven":"Siete"}}}}"#,
+        r#"{"settings":{"compact":{"options":{"three":"Tres"}}}}"#,
+        r#"{"settings":{"columns":{"title":""}}}"#,
+        r#"{"settings":{"columns":{"label":"x"}}}"#,
+    ] {
+        assert!(
+            one("locales/es.json", bad.as_bytes(), &manifest).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
 fn a_title_for_a_declared_document_kind_is_read() {
     let admission = admitted(&[(
         "locales/es.json",

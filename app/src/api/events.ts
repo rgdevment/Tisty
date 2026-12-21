@@ -47,6 +47,7 @@ export interface Told {
   bringing: Bringing;
   brought: unknown;
   blockWritten: { via: string; title: string };
+  pluginSettings: string;
   calendar: null;
   carried: string;
   carrying: Afoot;

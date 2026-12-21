@@ -28,6 +28,7 @@ pub enum Method {
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
+    SettingsGet,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -56,6 +57,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
+    ("settings.get", Method::SettingsGet),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -84,7 +86,7 @@ pub const IN_WINDOW: &[&str] = &[
 // that judges the grant itself.
 pub const ELSEWHERE: &[&str] = &["events.hear", "mcp.guide", "blocks.write", "share.provider"];
 
-pub const NOT_YET: &[&str] = &["docs.write", "settings.own", "share.folio", "mcp.tools"];
+pub const NOT_YET: &[&str] = &["docs.write", "share.folio", "mcp.tools"];
 
 impl Method {
     pub fn named(said: &str) -> Option<Self> {
@@ -116,6 +118,7 @@ impl Method {
             Self::LinkedStatus | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
+            Self::SettingsGet => crate::settings::PERMISSION,
         }
     }
 }
