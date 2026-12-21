@@ -455,6 +455,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsRead,
         Method::LinksNetwork,
         Method::LinksCard,
+        Method::FilesFacts,
+        Method::FilesThumb,
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,

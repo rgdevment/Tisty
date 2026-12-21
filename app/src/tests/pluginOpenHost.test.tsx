@@ -11,6 +11,8 @@ const calls = new Map<string, ReturnType<typeof vi.fn>>();
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),
+  pluginCancel: vi.fn(async () => undefined),
+  callToken: () => "token",
   pluginWorked: vi.fn(async () => undefined),
   pluginFailed: vi.fn(async () => "again"),
 }));
@@ -110,5 +112,33 @@ describe("PluginHost ui.open", () => {
     });
     await open()?.run({ task: "t1" });
     expect(opened).not.toHaveBeenCalled();
+  });
+});
+
+describe("PluginHost groups", () => {
+  const linked: OpenPlugin = { ...one, granted: ["ui.commands", "links.read"] };
+  const network = () => wirings.get("with-commands")?.methods["links.network"];
+
+  it("gives a links.network answer the groups the prop says, and none after it unmounts", async () => {
+    const { pluginCall } = await import("../api/plugins");
+    const answer = { nodes: [{ id: "n", group: "f1" }], edges: [] };
+    vi.mocked(pluginCall).mockResolvedValue(answer);
+    let now = [{ id: "f1", name: "Work" }];
+    const shown = render(<PluginHost load={() => Promise.resolve([linked])} groups={() => now} />);
+    await waitFor(() => expect(network()).toBeDefined());
+
+    await expect(network()?.run({})).resolves.toEqual({
+      ...answer,
+      groups: [{ id: "f1", name: "Work" }],
+    });
+    now = [{ id: "f1", name: "Renamed" }];
+    await expect(network()?.run({})).resolves.toMatchObject({
+      groups: [{ id: "f1", name: "Renamed" }],
+    });
+
+    const run = network()?.run;
+    shown.unmount();
+    await expect(run?.({})).resolves.toEqual({ ...answer, groups: [] });
+    vi.mocked(pluginCall).mockResolvedValue({});
   });
 });

@@ -1,11 +1,89 @@
+@import "tailwindcss";
+
+@source "./";
+
+@theme inline {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-small:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Small", "Segoe UI", system-ui, sans-serif;
+
+  --color-bg: var(--tisty-bg);
+  --color-panel: var(--tisty-panel);
+  --color-sheet: var(--tisty-sheet);
+  --color-ink: var(--tisty-ink);
+  --color-soft: var(--tisty-soft);
+  --color-faint: var(--tisty-faint);
+  --color-line: var(--tisty-line);
+  --color-hair: var(--tisty-hair);
+  --color-hover: var(--tisty-hover);
+  --color-active: var(--tisty-active);
+  --color-accent: var(--tisty-accent);
+  --color-accent-soft: var(--tisty-accent-soft);
+  --color-hue-red: var(--tisty-hue-red);
+  --color-hue-orange: var(--tisty-hue-orange);
+  --color-hue-amber: var(--tisty-hue-amber);
+  --color-hue-green: var(--tisty-hue-green);
+  --color-hue-teal: var(--tisty-hue-teal);
+  --color-hue-blue: var(--tisty-hue-blue);
+  --color-hue-indigo: var(--tisty-hue-indigo);
+  --color-hue-purple: var(--tisty-hue-purple);
+  --color-hue-pink: var(--tisty-hue-pink);
+  --color-hue-brown: var(--tisty-hue-brown);
+  --color-hue-gray: var(--tisty-hue-gray);
+  --color-hue-coral: var(--tisty-hue-coral);
+  --color-urgent: var(--tisty-urgent);
+  --shadow-lift: var(--tisty-lift);
+}
+
 html,
 body,
-#graph {
+#root {
   height: 100%;
   margin: 0;
 }
 
+#root {
+  display: grid;
+}
+
+html,
 body {
   background: transparent;
+}
+
+body {
+  color: var(--tisty-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
   overflow: hidden;
+}
+
+[class*="text-[9px]"],
+[class*="text-[10.5px]"],
+[class*="text-[11.5px]"] {
+  font-family: var(--font-small);
+}
+
+.scroller {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.scroller:hover {
+  scrollbar-color: var(--tisty-line) transparent;
+}
+
+.glyph {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph .solid {
+  fill: currentColor;
+  stroke: none;
 }

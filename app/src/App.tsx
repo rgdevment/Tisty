@@ -1,5 +1,6 @@
 import { movedOnceSure } from "./agentsMoving";
 import { folderShown, inAgents } from "./agentsSync";
+import { brainGroups } from "./brainGroups";
 import { chosenWidth, railed, useBreadth } from "./breadth";
 import { docAway, docFile, type Filed, folderFile } from "./core";
 import { DeskActsProvider, DeskProvider, deskOf, useDeskActsHeld } from "./desk";
@@ -53,7 +54,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const { data, error } = held;
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
-  // While the brain plugin draws its own view, the built-in one steps aside: one Brain, not two.
+  // Brainsty's entry stays while either the built-in view or the brain plugin draws it.
   const brainPlugged = drawsTheBrain(useHosted().plugins);
   if (!data || !shown) {
     return (
@@ -189,7 +190,12 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           <News />
           {AGENTS_PLUGIN && <AgentsKeeper />}
           {AGENTS_PLUGIN && <AgentsDropping />}
-          {PLUGINS && <PluginHost onOpen={findAsked} />}
+          {PLUGINS && (
+            <PluginHost
+              onOpen={findAsked}
+              groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
+            />
+          )}
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />
@@ -232,7 +238,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             onPage={(doc, pageOf) => hangIt(doc, pageOf)}
             onDiary={toDiary}
             onIdeas={toIdeas}
-            onBrainsty={BRAINSTY_PLUGIN && !brainPlugged ? openNetwork : undefined}
+            onBrainsty={BRAINSTY_PLUGIN || brainPlugged ? openNetwork : undefined}
             onDiaryMenu={diaryMenu}
             onIdeasMenu={ideasMenu}
             onAgentsMenu={agentsMenu}

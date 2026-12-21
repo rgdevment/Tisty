@@ -19,6 +19,8 @@ use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
 mod asked;
+#[path = "plugin_bridge_files.rs"]
+mod files;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
@@ -605,9 +607,13 @@ fn planned(
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
+            let sight = sight(state, record);
+            // As the person's own view does, it starts beside what was touched last, among what the plugin sees.
+            let unseen: HashSet<String> = sight.known.difference(&sight.shown).cloned().collect();
+            let touched = brainsty::touched_last(state, &unseen);
             Ok(Planned::Network(Drawn {
-                sight: sight(state, record),
-                near: near.into_iter().collect(),
+                sight,
+                near: near.into_iter().chain(touched).collect(),
                 dates: brainsty::dates(state),
             }))
         }
@@ -652,8 +658,8 @@ fn planned(
             false => Err(Refused::Denied),
         },
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
-        // Told from the session's settings, which a plan on the state does not hold.
-        Method::SyncStatus => Err(Refused::Unknown),
+        // Told from the session's settings and places, which a plan on the state does not hold.
+        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -843,6 +849,9 @@ pub fn call_until(
     if method == Method::SyncStatus {
         let said = sync_status(&held(session), record)?;
         return json(&said);
+    }
+    if files::answers(method) {
+        return files::call(session, record, method, args, stopped);
     }
     let writes = method.permission() == crate::plugin_tasks::PERMISSION;
     if writes {

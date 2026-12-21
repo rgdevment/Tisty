@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { agentsTree, folderShown, isAgentsFolder } from "../agentsSync";
+import { brainGroups } from "../brainGroups";
 import { taskStepMarked } from "../citing";
 import { discard, patch, sow } from "../core";
 import { seeing, useDesk } from "../desk";
 import { PICK_UP_AND_RELAY } from "../featureFlags";
-import { AGENTS_HUE } from "../folders";
 import { useRounds } from "../freshness";
 import { cameFrom as helpFrom } from "../guide/help";
 import { fill } from "../locales";
@@ -95,18 +94,9 @@ export default function Stage() {
   // A tip or a kept place that asks for the brain lands on the plugin's view while it draws one.
   const brainView = brainViewOf(useHosted().plugins);
   const rounds = useRounds(carried);
-  const agentsFolders = useMemo(() => agentsTree(papers.folders), [papers.folders]);
   const groups = useMemo(
-    () => [
-      ...papers.folders.map((one) => ({
-        ...one,
-        name: folderShown(one),
-        color: isAgentsFolder(one) ? AGENTS_HUE : one.color,
-        agents: agentsFolders.has(one.id),
-      })),
-      ...(data.every ?? data.lists),
-    ],
-    [papers.folders, data.every, data.lists, agentsFolders],
+    () => brainGroups(papers.folders, data.every ?? data.lists),
+    [papers.folders, data.every, data.lists],
   );
   const refreshed = () => {
     load();
@@ -134,7 +124,10 @@ export default function Stage() {
     fresh.current = refreshed;
   });
   useEffect(() => afterMove(() => fresh.current()), []);
-  const brainPlugged = chosen.named === "brainsty" && brainView !== undefined;
+  const brainPlugged =
+    brainView !== undefined &&
+    (chosen.named === "brainsty" ||
+      (chosen.named === "plugin" && chosen.plugin === brainView.plugin.id));
   useEffect(() => {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
   }, [brainPlugged]);
@@ -149,7 +142,7 @@ export default function Stage() {
       heading={chosen.heading}
       from={chosen.from}
     />
-  ) : chosen.named === "brainsty" && brainView ? (
+  ) : brainPlugged && brainView ? (
     <PluginStage
       plugin={brainView.plugin.id}
       view={brainView.item.id}
