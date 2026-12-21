@@ -359,7 +359,13 @@ pub(crate) fn within(paths: &Paths, from: &Path, at_most: u64) -> Result<Restore
     config.agent_vouched = None;
     config.synced_at = None;
     config.heard_at = None;
-    config.sync = None;
+    // Sharing stops; a computer that shared with nobody stays as it chose to be.
+    config.sync = was
+        .sync
+        .clone()
+        .filter(|way| *way == crate::config::Sync::alone());
+    // A guide still on its way was for the documents this copy replaces.
+    config.guide_sowing = None;
     config.restored_at = Some(jiff::Timestamp::now());
     // Remembered by the stamp above, so it comes after it; choosing nobody on purpose clears it.
     config.remember_shared(match &was.sync {
@@ -398,6 +404,7 @@ pub(crate) fn within(paths: &Paths, from: &Path, at_most: u64) -> Result<Restore
     let _ = std::fs::remove_dir_all(&staged);
     let _ = std::fs::remove_dir_all(&old);
     let _ = std::fs::remove_dir_all(paths.cache());
+    let _ = std::fs::remove_dir_all(data.join(crate::docs::SOWN_APART));
     if store::secret_kept(paths).is_none() {
         witness::warn(
             channel::BACKUP,

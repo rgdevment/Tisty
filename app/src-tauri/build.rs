@@ -1,5 +1,9 @@
+#[path = "build/officials.rs"]
+mod officials;
+
 fn main() {
-    tisty_flags::emit();
+    let flags = tisty_flags::emit();
+    officials_staged(flags.iter().any(|one| one.name == "plugins" && one.on));
     tisty_locales::emit(&["native"]);
     println!("cargo:rustc-env=TISTY_BUILD={}", build_id());
     println!("cargo:rerun-if-env-changed=GITHUB_SHA");
@@ -8,6 +12,19 @@ fn main() {
         println!("cargo:rerun-if-changed={watched}");
     }
     tauri_build::build()
+}
+
+// Before `tauri_build`, which copies what `tauri.conf.json` names, as the bundler does after it.
+fn officials_staged(on: bool) {
+    let plugins = std::path::Path::new("../../core-plugins");
+    let ids = officials::staged(plugins, std::path::Path::new("officials"), on)
+        .unwrap_or_else(|why| panic!("\nthe officials could not be laid down: {why}\n"));
+    println!("cargo:rerun-if-changed=build/officials.rs");
+    for id in ids {
+        for one in ["package", "review.json"] {
+            println!("cargo:rerun-if-changed=../../core-plugins/{id}/{one}");
+        }
+    }
 }
 
 // A key that is not a minisign SLH-DSA public key would leave the copy believing only Ed25519.

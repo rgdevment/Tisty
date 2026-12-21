@@ -8,8 +8,9 @@ use crate::archive::{LIMITS, weighed};
 use crate::manifest::{self, Manifest};
 use crate::package::{LISTING, Package, REVIEW};
 use crate::permission::Class;
+use crate::runs::{Here, Platform};
 use crate::trust::{Level, Provenance, Roots, listed, reviewed};
-use crate::{Admission, RESERVED_IDS, Refusal, admit, api, guide};
+use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide};
 
 const IDS: [&str; 2] = ["agentes", "cerebro"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
@@ -106,15 +107,24 @@ fn package(id: &str, seal: Seal) -> Package {
     Package::from_contents(all).unwrap()
 }
 
+// Not every plugin of Tisty is for the system these tests run on, as Linux, and what they check is not the system.
+fn windows() -> Here {
+    Here {
+        system: Some(Platform::Windows),
+        ..Here::now()
+    }
+}
+
 fn admitted(id: &str, seal: Seal) -> Result<Admission, Refusal> {
     let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
-    admit(
+    admit_on(
         &package(id, seal),
         Roots {
             maker: &maker,
             directory: &directory,
         },
         &[],
+        &windows(),
     )
 }
 
@@ -422,7 +432,14 @@ fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
             .iter()
             .any(|one| one.rule.id == crate::libraries::PERMISSION && one.required)
     );
-    assert!(manifest.bundles.iter().all(|one| !one.modified));
+    // Its build sews the globe into sigma's own shaders, so no copy of Tisty's could stand in for it.
+    let modified: Vec<&str> = manifest
+        .bundles
+        .iter()
+        .filter(|one| one.modified)
+        .map(|one| one.name.as_str())
+        .collect();
+    assert_eq!(modified, ["sigma"]);
 }
 
 fn probe_contents() -> BTreeMap<String, Vec<u8>> {
@@ -448,13 +465,14 @@ fn the_probe_of_the_end_to_end_checks_is_admitted_under_the_seal_its_permissions
     all.insert(LISTING.to_owned(), serde_json::to_vec(&seal).unwrap());
     let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
 
-    let admission = admit(
+    let admission = admit_on(
         &Package::from_contents(all).unwrap(),
         Roots {
             maker: &maker,
             directory: &directory,
         },
         &[],
+        &windows(),
     );
 
     assert!(admission.is_ok(), "{admission:?}");

@@ -1013,3 +1013,29 @@ skill_use = false",
     assert!(written.contains("skill_use = false"), "{written}");
     assert!(!written.contains("turn_hooks"), "{written}");
 }
+
+#[test]
+fn a_new_config_has_not_been_welcomed_and_one_with_a_way_chosen_has() {
+    assert!(!bare().welcomed(), "nobody has answered the welcome yet");
+
+    for way in [Sync::alone(), Sync::folder("shared")] {
+        let mut chosen = bare();
+        chosen.sync = Some(way);
+        assert!(
+            chosen.welcomed(),
+            "choosing a way, even to stay alone, answers the welcome"
+        );
+    }
+}
+
+#[test]
+fn a_config_with_only_the_restore_stamp_counts_as_welcomed() {
+    let mut restored = bare();
+    restored.restored_at = Some(jiff::Timestamp::now());
+
+    assert_eq!(restored.sync, None);
+    assert!(
+        restored.welcomed(),
+        "a restore leaves no way chosen on purpose, and the welcome would come back"
+    );
+}

@@ -585,7 +585,7 @@ jobs:
         run: node app/scripts/engines-tick.mjs
       - name: The budgets' own tests
         if: success() || failure()
-        run: node --test app/scripts/engines/gauged.test.mjs
+        run: node --test app/scripts/engines/gauged.test.mjs scripts/native-baseline/report.test.mjs scripts/native-baseline/only-in-a-vm.test.mjs
 
   # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
   # A macOS runner can keep a pull request waiting for hours, so macOS runs on main and by hand, and the release requires it.
@@ -834,6 +834,11 @@ jobs:
       - name: Bundle the installer
         working-directory: app
         run: npx tauri build --bundles nsis
+      - name: The official plugins go in only with their flag on
+        shell: bash
+        run: |
+          node --test scripts/installer-officials.test.mjs
+          node scripts/installer-officials.mjs "$CARGO_TARGET_DIR"/release/bundle/nsis/*-setup.exe
       - name: Install it, use it as a person and an assistant do, and uninstall it
         shell: pwsh
         run: |

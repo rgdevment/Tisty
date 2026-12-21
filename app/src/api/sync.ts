@@ -44,7 +44,10 @@ export interface Carrying {
   chosen?: string;
   keeper?: Keeper;
   keptBy?: string;
+  /** A way was chosen, staying on this computer included. */
   asked: boolean;
+  /** The welcome was never answered here; a restore, which leaves no way chosen, does not bring it back. */
+  greets: boolean;
   last?: string;
   heard?: string;
   open: number;

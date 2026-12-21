@@ -519,7 +519,7 @@ pub fn told_of_edits(app: &AppHandle, argv: &[String]) -> bool {
     let any = !links.is_empty();
     let welcomed = app
         .try_state::<Mutex<Session>>()
-        .is_some_and(|session| held(&session).config.sync.is_some());
+        .is_some_and(|session| held(&session).config.welcomed());
     for link in links {
         if welcomed {
             crate::answers::folio_receiving::bring_apart(app, link);
@@ -905,7 +905,7 @@ pub fn view_import(
         return Err(Refusal::of("notAllowed"));
     };
     // A first copy would make the store look used before the welcome has said where the copies go.
-    if held(&*session_of(&app)?).config.sync.is_none() {
+    if !held(&*session_of(&app)?).config.welcomed() {
         views.owe_edit(window.label());
         crate::tray::surface(&app);
         return Ok(None);

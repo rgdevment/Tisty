@@ -1,7 +1,10 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
 import { build } from "vite";
+import { globeShaders } from "./src/ui/brainsty/globeShader.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "package");
@@ -25,6 +28,8 @@ await build({
   base: "./",
   logLevel: "warn",
   configFile: false,
+  plugins: [react(), tailwindcss(), globeShaders({ mustSew: true })],
+  worker: { format: "iife" },
   build: {
     outDir: out,
     emptyOutDir: true,
@@ -59,4 +64,5 @@ const notices = bundled.map(({ path, name, version }) => {
   const text = readFileSync(join(here, path, licence), "utf8").replace(/\r\n/g, "\n").trim();
   return `${name} ${version}\n\n${text}\n`;
 });
-writeFileSync(join(out, "NOTICES.txt"), notices.join("\n---\n\n"));
+const copied = readFileSync(join(here, "icons-notice.txt"), "utf8").replace(/\r\n/g, "\n");
+writeFileSync(join(out, "NOTICES.txt"), [...notices, copied].join("\n---\n\n"));

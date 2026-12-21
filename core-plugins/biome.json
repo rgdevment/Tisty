@@ -23,7 +23,12 @@
                       "!../**",
                       "!graphology",
                       "!graphology-layout-forceatlas2",
-                      "!sigma"
+                      "!react",
+                      "!react/**",
+                      "!react-dom",
+                      "!react-dom/**",
+                      "!sigma",
+                      "!sigma/**"
                     ],
                     "message": "Cerebro takes only tisty-api, its own files and the packages its package.json names."
                   },
@@ -43,6 +48,10 @@
           }
         }
       }
+    },
+    {
+      "includes": ["*/tests/**"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
     }
   ],
   "linter": {
