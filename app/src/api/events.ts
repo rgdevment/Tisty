@@ -56,6 +56,7 @@ export interface Told {
   door: { door: string; again: boolean };
   ending: number;
   freeing: Freeing;
+  guideReady: string;
   help: null;
   keeping: null;
   "paste-plainly": null;
