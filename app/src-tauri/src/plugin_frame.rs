@@ -3,11 +3,15 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
 use tauri::http::{Method, Request, Response, StatusCode};
+use tisty_plugin::frame;
 use tisty_plugin::libraries::{self, Library, SHARED};
 pub use tisty_plugin::manifest::id_well_formed;
 
 pub const SCHEME: &str = "tisty-plugin";
-const SEAL: &str = include_str!("plugin_seal.js");
+const SEAL: &str = concat!(
+    include_str!("plugin_seal.js"),
+    include_str!("plugin_keys.js")
+);
 const LONGEST_PATH: usize = 512;
 // Among the installer's resources, a folder for each library Tisty brings.
 const LIBRARIES: &str = "resources/libraries";
@@ -89,18 +93,7 @@ pub fn origin() -> String {
 }
 
 pub fn policy(id: &str) -> String {
-    let own = format!("{}/{id}/", origin());
-    format!(
-        "default-src 'none'; script-src {own} 'wasm-unsafe-eval'; worker-src blob:; style-src {own} 'unsafe-inline'; img-src {own} data: blob:; font-src {own}; media-src {own} blob:; connect-src {own}; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; webrtc 'block'; sandbox allow-scripts"
-    )
-}
-
-fn segment_well_formed(segment: &str) -> bool {
-    !segment.is_empty()
-        && !segment.starts_with('.')
-        && segment
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    frame::policy(&format!("{}/{id}/", origin()))
 }
 
 fn inner(path: &str) -> Option<(String, Vec<String>)> {
@@ -114,35 +107,10 @@ fn inner(path: &str) -> Option<(String, Vec<String>)> {
     }
     let file = if file.is_empty() { "index.html" } else { file };
     let segments: Vec<String> = file.split('/').map(str::to_string).collect();
-    if !segments.iter().all(|one| segment_well_formed(one)) {
+    if !segments.iter().all(|one| frame::segment_well_formed(one)) {
         return None;
     }
     Some((id.to_string(), segments))
-}
-
-fn kind(file: &Path) -> &'static str {
-    match file
-        .extension()
-        .and_then(|one| one.to_str())
-        .map(str::to_ascii_lowercase)
-        .as_deref()
-    {
-        Some("html") => "text/html; charset=utf-8",
-        Some("js" | "mjs") => "text/javascript; charset=utf-8",
-        Some("css") => "text/css; charset=utf-8",
-        Some("json") => "application/json",
-        Some("wasm") => "application/wasm",
-        Some("svg") => "image/svg+xml",
-        Some("png") => "image/png",
-        Some("jpg" | "jpeg") => "image/jpeg",
-        Some("gif") => "image/gif",
-        Some("webp") => "image/webp",
-        Some("woff") => "font/woff",
-        Some("woff2") => "font/woff2",
-        Some("ttf") => "font/ttf",
-        Some("txt" | "md") => "text/plain; charset=utf-8",
-        _ => "application/octet-stream",
-    }
 }
 
 fn refused(status: StatusCode) -> Response<Vec<u8>> {
@@ -201,13 +169,11 @@ pub fn serve(live: &Live, shelf: &Shelf, request: &Request<Vec<u8>>) -> Response
 }
 
 fn answered(id: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
-    Response::builder()
-        .header("Content-Type", kind(file))
-        .header("Content-Security-Policy", policy(id))
-        .header("Access-Control-Allow-Origin", "*")
-        .header("X-Content-Type-Options", "nosniff")
-        .header("Referrer-Policy", "no-referrer")
-        .header("Cache-Control", "no-store")
+    frame::headers(&policy(id), file)
+        .into_iter()
+        .fold(Response::builder(), |reply, (name, value)| {
+            reply.header(name, value)
+        })
         .body(body)
         .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
 }

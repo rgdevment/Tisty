@@ -599,7 +599,7 @@ fn docs_read_cuts_a_body_past_the_longest() {
 }
 
 #[test]
-fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_bad_id_invalid() {
+fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_invalid() {
     let tmp = room();
     let mut state = State::default();
     let top = folder(&mut state, None);
@@ -627,7 +627,17 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_bad_id_invalid() {
         ),
         Err(Refused::Denied)
     );
-    for args in [json!({}), json!({"id": "nope"}), json!({"id": 1})] {
+    assert_eq!(
+        ask(
+            &state,
+            tmp.path(),
+            &everything(),
+            Method::DocsRead,
+            json!({"id": "nope"})
+        ),
+        Err(Refused::Denied)
+    );
+    for args in [json!({}), json!({"id": 1}), json!({"id": null})] {
         assert_eq!(
             ask(&state, tmp.path(), &everything(), Method::DocsRead, args),
             Err(Refused::Invalid)
@@ -2533,7 +2543,7 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
     let approved = Approved::default();
     for one in [
         named("zeta-board", Provenance::Loose),
-        named("agentes", Provenance::Reviewed),
+        named("agents", Provenance::Reviewed),
         named("alpha-board", Provenance::Listed),
     ] {
         assert!(approved.open(one));
@@ -2544,18 +2554,18 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
     );
     assert!(approved.record("zeta-board").is_none());
     assert!(approved.record("alpha-board").is_none());
-    assert!(approved.record("agentes").is_some());
+    assert!(approved.record("agents").is_some());
     assert!(approved.close_community().is_empty());
 }
 
 #[test]
 fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
     let approved = Approved::default();
-    assert!(approved.open(named("agentes", Provenance::Loose)));
-    assert!(approved.open(named("cerebro", Provenance::Reviewed)));
-    assert_eq!(approved.close_community(), vec!["agentes".to_owned()]);
-    assert!(approved.record("agentes").is_none());
-    assert!(approved.record("cerebro").is_some());
+    assert!(approved.open(named("agents", Provenance::Loose)));
+    assert!(approved.open(named("brain", Provenance::Reviewed)));
+    assert_eq!(approved.close_community(), vec!["agents".to_owned()]);
+    assert!(approved.record("agents").is_none());
+    assert!(approved.record("brain").is_some());
 }
 
 fn marked_doc(state: &mut State, docs: &Path, kinds: Option<&[&str]>) -> Ulid {

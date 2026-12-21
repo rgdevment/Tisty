@@ -177,7 +177,7 @@ fn required_only_with_just_a_risky_optional_needs_no_warning() {
 #[test]
 fn an_official_plugin_installs_critical_permissions_without_the_warning() {
     let a = perm("sync.linked", true);
-    let admission = admitted("agentes", "1.0.0", &[&a], Seal::Review);
+    let admission = admitted("agents", "1.0.0", &[&a], Seal::Review);
     assert!(admission.is_official());
 
     let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
@@ -230,7 +230,7 @@ fn a_third_party_plugin_reviewed_to_change_tisty_still_needs_the_critical_warnin
 #[test]
 fn an_official_plugin_reviewed_to_change_tisty_installs_critical_permissions_without_the_warning() {
     let a = perm("sync.linked", true);
-    let admission = admitted("agentes", "1.0.0", &[&a], Seal::ReviewedToChangeTisty);
+    let admission = admitted("agents", "1.0.0", &[&a], Seal::ReviewedToChangeTisty);
     assert!(admission.is_official());
 
     let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();

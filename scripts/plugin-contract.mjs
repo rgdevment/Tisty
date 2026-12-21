@@ -1,0 +1,182 @@
+const HEAD = "// Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.";
+const LONGEST_LINE = 100;
+const LONGEST_PROSE = 80;
+
+const refName = (ref) => ref.split("/").at(-1);
+
+const wrapped = (text, most) => {
+  const lines = [];
+  for (const word of text.split(" ")) {
+    const last = lines.at(-1);
+    if (last !== undefined && `${last} ${word}`.length <= most) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+};
+
+const comment = (text, pad = "") => {
+  if (!text) return "";
+  const one = `${pad}/** ${text} */`;
+  if (one.length <= LONGEST_LINE) return `${one}\n`;
+  const lines = wrapped(text, LONGEST_LINE - pad.length - 3);
+  return `${pad}/**\n${lines.map((line) => `${pad} * ${line}\n`).join("")}${pad} */\n`;
+};
+
+const PLAIN = { string: "string", integer: "number", number: "number", boolean: "boolean", null: "null" };
+
+export function typeOf(schema, at) {
+  if (schema.$ref) return refName(schema.$ref);
+  if (schema.allOf?.length === 1) return typeOf(schema.allOf[0], at);
+  if (schema.enum) return schema.enum.map((one) => JSON.stringify(one)).join(" | ");
+  if (schema.const !== undefined) return JSON.stringify(schema.const);
+  const union = schema.anyOf ?? schema.oneOf;
+  if (union) return union.map((one) => typeOf(one, at)).join(" | ");
+  const kinds = [schema.type].flat();
+  return kinds
+    .map((kind) => {
+      if (kind === "array" && schema.items) {
+        const inner = typeOf(schema.items, at);
+        return `readonly ${/ /.test(inner) ? `(${inner})` : inner}[]`;
+      }
+      if (!PLAIN[kind]) throw new Error(`${at} has a type this does not write: ${JSON.stringify(schema)}`);
+      return PLAIN[kind];
+    })
+    .join(" | ");
+}
+
+const shapesOf = (schema) => schema.anyOf ?? schema.oneOf;
+
+function named(schema) {
+  const required = new Set(schema.required ?? []);
+  return Object.entries(schema.properties ?? {})
+    .map(([name, one]) => ({ name, one, needed: required.has(name) }))
+    .sort((a, b) => Number(b.needed) - Number(a.needed));
+}
+
+function fields(schema, at, pad, absent = []) {
+  const said = named(schema).map(
+    ({ name, one, needed }) =>
+      `${comment(one.description, pad)}${pad}readonly ${name}${needed ? "" : "?"}: ${typeOf(one, `${at}.${name}`)};\n`,
+  );
+  return [...said, ...absent.map((name) => `${pad}readonly ${name}?: never;\n`)].join("");
+}
+
+function declared(name, schema) {
+  const text = comment(schema.description);
+  const shapes = shapesOf(schema);
+  if (!shapes) {
+    if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
+    return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
+  }
+  const every = [...new Set(shapes.flatMap((one) => Object.keys(one.properties ?? {})))];
+  const each = shapes.map((one) => {
+    const absent = every.filter((field) => !(field in (one.properties ?? {})));
+    return `  | {\n${fields(one, name, "      ", absent)}    }`;
+  });
+  return `${text}export type ${name} =\n${each.join("\n")};\n`;
+}
+
+const permissionsOf = (method) => {
+  const { needs, of } = method["x-tisty-permissions"];
+  if (of.length === 0) return "No permission.";
+  const each = of.map(({ id, risk }) => `\`${id}\` (${risk})`).join(needs === "any" ? " or " : " and ");
+  return `Permission ${each}.`;
+};
+
+export function typesOf(contract) {
+  const types = Object.entries(contract.components.schemas)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([name, schema]) => declared(name, schema));
+  const methods = contract.methods.map((one) => {
+    const said = `${one.summary} ${one.description} ${permissionsOf(one)} Since ${one["x-tisty-since"]}.`;
+    const value = typeOf(one.result.schema, one.name);
+    return `${comment(said, "  ")}  "${one.name}": { args: ${refName(one["x-tisty-args"].$ref)}; value: ${value} };\n`;
+  });
+  return `${HEAD}\n${types.join("\n")}\nexport interface TistyMethods {\n${methods.join("")}}\n`;
+}
+
+const cell = (text) => String(text).replaceAll("|", "\\|");
+
+const table = (head, rows) =>
+  [`| ${head.join(" | ")} |`, `| ${head.map(() => ":--").join(" | ")} |`, ...rows.map((row) => `| ${row.map(cell).join(" | ")} |`)].join("\n");
+
+const limitOf = (schema) => {
+  if (schema.maxLength !== undefined) return `${schema.minLength ?? 0} to ${schema.maxLength.toLocaleString("en")} characters`;
+  if (schema.maxItems !== undefined) {
+    const each = schema.items?.maxLength ? `, each ${limitOf(schema.items)}` : "";
+    return `up to ${schema.maxItems.toLocaleString("en")}${each}`;
+  }
+  return "";
+};
+
+function answered(schema, contract, before = "") {
+  const ref = schema.$ref ?? schema.allOf?.[0]?.$ref;
+  const whole = ref ? contract.components.schemas[refName(ref)] : schema;
+  return named(whole).flatMap(({ name, one }) => {
+    const at = `${before}${name}`;
+    const inner = answered(one, contract, `${at}.`);
+    const type = inner.length > 0 ? "object" : typeOf(one, at);
+    return [[`\`${at}\``, `\`${type}\``, one.description], ...inner];
+  });
+}
+
+const LANGUAGES = { en: "English", es: "Español", fr: "Français" };
+
+export function indexOf(contract) {
+  const methods = contract.methods.map((one) => [`[\`${one.name}\`](${one.name}.md)`, one.summary]);
+  const parts = [`# ${contract.info.title}`, wrapped(contract.info.description, LONGEST_PROSE).join("\n"), table(["Method", "What it does"], methods)];
+  return `${parts.join("\n\n")}\n`;
+}
+
+export function pageOf(method, contract, words) {
+  const capital = (said) => said[0].toUpperCase() + said.slice(1);
+  const permissions = method["x-tisty-permissions"].of.flatMap(({ id, risk }) =>
+    Object.entries(LANGUAGES).map(([tongue, name]) => {
+      const can = words[tongue]?.[`pluginCan${id.split(".").map(capital).join("")}`];
+      const risky = words[tongue]?.[`pluginClass${capital(risk)}`];
+      if (!can || !risky) throw new Error(`${id} has no words in ${tongue}`);
+      return [`\`${id}\``, name, can, risky];
+    }),
+  );
+  const limits = Object.entries(method["x-tisty-limits"]).map(([name, most]) => [`\`${name}\``, most.toLocaleString("en")]);
+  const args = contract.components.schemas[refName(method["x-tisty-args"].$ref)];
+  const shapes = shapesOf(args) ?? [args];
+  const asked = shapes.flatMap((shape) =>
+    named(shape).map(({ name, one, needed }) => [
+      `\`${name}\``,
+      `\`${typeOf(one, name)}\``,
+      needed ? "yes" : "no",
+      limitOf(one),
+      one.description,
+    ]),
+  );
+  const answer = answered(method.result.schema, contract);
+  const one = method.examples[0];
+  const call = Object.fromEntries(one.params.map(({ name, value }) => [name, value]));
+  const parts = [
+    `# ${method.name}`,
+    wrapped(`${method.summary} ${method.description}`, LONGEST_PROSE).join("\n"),
+    `${permissionsOf(method)} Since API ${method["x-tisty-since"]}.`,
+    table(["Permission", "Language", "What the person reads", "Risk"], permissions),
+    "## Arguments",
+    ...(shapes.length > 1 ? ["One of these shapes, never two at once."] : []),
+    table(["Name", "Type", "Required", "Limit", "What it is"], asked),
+    "## Answer",
+    ...(answer.length > 0 ? [table(["Name", "Type", "What it is"], answer)] : ["Nothing: it answers `null`."]),
+    "## Errors",
+    table(
+      ["Error", "Code", "When"],
+      Object.entries({ ...contract["x-tisty-errors"], ...method["x-tisty-errors"] }).map(([word, when]) => [
+        `\`${word}\``,
+        contract.components.errors[word].code,
+        when,
+      ]),
+    ),
+    "## Limits",
+    table(["Limit", "Most"], limits),
+    "## Example",
+    `${"```"}ts\n${answer.length > 0 ? `const ${method.result.name} = ` : ""}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,
+    ...(answer.length > 0 ? ["It answers:", `${"```"}json\n${JSON.stringify(one.result.value, null, 2)}\n${"```"}`] : []),
+  ];
+  return `${parts.join("\n\n")}\n`;
+}

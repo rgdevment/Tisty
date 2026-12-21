@@ -64,6 +64,9 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::DocsRead.permission(), "docs.read");
     assert_eq!(Method::TasksSearch.permission(), "tasks.read");
     assert_eq!(Method::DocsSearch.permission(), "docs.read");
+    assert_eq!(Method::TasksListLists.permission(), "tasks.read");
+    assert_eq!(Method::DocsListFolders.permission(), "docs.read");
+    assert_eq!(Method::DocsBlocks.permission(), "docs.read");
     assert_eq!(Method::LinksNetwork.permission(), "links.read");
     assert_eq!(Method::LinksCard.permission(), "links.read");
 }
@@ -587,6 +590,9 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::SettingsGet,
         Method::TasksSearch,
         Method::DocsSearch,
+        Method::TasksListLists,
+        Method::DocsListFolders,
+        Method::DocsBlocks,
         Method::TasksListRecords,
         Method::TasksListNotes,
     ];
@@ -830,6 +836,25 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
         Method::named("sync.round").is_none(),
         "no bridge method sets a round out"
     );
+}
+
+#[test]
+fn every_window_method_is_opened_by_a_permission_of_the_table() {
+    for (name, own) in WINDOW_METHODS {
+        assert!(
+            TABLE.iter().any(|rule| rule.id == *own),
+            "{name} needs {own}"
+        );
+    }
+}
+
+#[test]
+fn no_window_method_repeats_a_name_of_tisty() {
+    let mut seen = std::collections::BTreeSet::new();
+    for (name, _) in WINDOW_METHODS {
+        assert!(METHODS.iter().all(|(one, _)| one != name), "{name}");
+        assert!(seen.insert(*name), "{name} is listed twice");
+    }
 }
 
 #[test]

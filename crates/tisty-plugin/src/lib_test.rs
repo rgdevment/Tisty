@@ -296,14 +296,7 @@ fn the_offered_permissions_keep_the_manifest_order() {
 
 #[test]
 fn an_official_id_is_admitted_only_with_a_review() {
-    for id in [
-        "agentes",
-        "cerebro",
-        "tisty",
-        "diario",
-        "ideas",
-        "diagramas",
-    ] {
+    for id in ["agents", "brain", "tisty", "diary", "ideas", "diagrams"] {
         for seal in [Seal::None, Seal::Listing] {
             assert_eq!(
                 admitted_as(id, &[], seal).map(|one| one.provenance()),
@@ -594,6 +587,34 @@ fn a_plugin_that_lists_this_system_among_others_is_admitted() {
 
     assert!(admitted_on(&format!(r#""{this}""#)).is_ok());
     assert!(admitted_on(&format!(r#""{other}","{this}""#)).is_ok());
+}
+
+#[test]
+fn a_plugin_is_judged_for_the_system_it_is_given() {
+    let mut all = contents("kanban-board", "");
+    let said = String::from_utf8(manifest_bytes("kanban-board", ""))
+        .unwrap()
+        .replace(
+            r#""platforms":["windows","macos","linux"]"#,
+            r#""platforms":["macos"]"#,
+        );
+    all.insert("manifest.json".to_owned(), said.into_bytes());
+    let package = Package::from_contents(all).unwrap();
+    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
+    let roots = || Roots {
+        maker: &maker,
+        directory: &directory,
+    };
+    let on = |system| Here {
+        system: Some(system),
+        ..Here::now()
+    };
+
+    assert!(admit_on(&package, roots(), &[], &on(runs::Platform::Macos)).is_ok());
+    assert_eq!(
+        admit_on(&package, roots(), &[], &on(runs::Platform::Linux)).map(|one| one.provenance()),
+        Err(Refusal::OtherSystem("macOS".to_owned()))
+    );
 }
 
 fn drawing(id: &str, language: &str) -> Vec<u8> {

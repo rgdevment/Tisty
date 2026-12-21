@@ -160,7 +160,18 @@ pub fn diagrams_everywhere(session: tauri::State<'_, Mutex<Session>>) -> Answer<
         .collect())
 }
 
-// A diagram is named by the heading it sits under; the document's own title says nothing new.
+/// The heading a piece sits under; the document's own title says nothing new.
+pub(crate) fn section_over(
+    heads: &[tisty_markdown::Head],
+    at: usize,
+    title: &str,
+) -> Option<String> {
+    heads
+        .iter()
+        .rfind(|head| head.at.start < at && head.said != title)
+        .map(|head| head.said.clone())
+}
+
 fn found_in(file: &str, title: &str, body: &str) -> Vec<Found> {
     let heads = tisty_markdown::outline(&tisty_markdown::read(body));
     diagrams::diagrams(body)
@@ -169,11 +180,7 @@ fn found_in(file: &str, title: &str, body: &str) -> Vec<Found> {
         .map(|(nth, one)| Found {
             file: file.to_string(),
             title: title.to_string(),
-            section: heads
-                .iter()
-                .rfind(|head| head.at.start < one.at.start && head.said != title)
-                .map(|head| head.said.clone())
-                .unwrap_or_default(),
+            section: section_over(&heads, one.at.start, title).unwrap_or_default(),
             nth,
             source: one.source,
         })
@@ -214,9 +221,14 @@ pub(crate) fn holds_back<R: Runtime>(app: &tauri::AppHandle<R>) -> bool {
     let Some(views) = app.try_state::<Views>() else {
         return false;
     };
-    let Some(window) =
-        viewing::first_unsaved(&views).and_then(|label| app.get_webview_window(&label))
-    else {
+    let Some(label) = viewing::first_unsaved(&views) else {
+        return false;
+    };
+    #[cfg(tisty_flag = "plugins")]
+    if viewing::plugin_unsaved::asks_first(app, &label, viewing::plugin_unsaved::Leaving::Tisty) {
+        return true;
+    }
+    let Some(window) = app.get_webview_window(&label) else {
         return false;
     };
     brought(&window);
