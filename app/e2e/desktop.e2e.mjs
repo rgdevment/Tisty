@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { after, afterEach, before, describe, it } from "node:test";
 import * as real from "./session.mjs";
-import { profile, SLOW, starting } from "./session.mjs";
+import { newPage, profile, SLOW, starting } from "./session.mjs";
 
 const home = profile();
 let app;
@@ -59,9 +59,7 @@ describe("the desktop app, as a person uses it", { concurrency: false }, () => {
   });
 
   it("creates a document and writes in it", async () => {
-    await app.browser.keys(["Control", "n"]);
-    await (await app.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
-    await app.browser.pause(2000);
+    await newPage(app.browser, home.home);
     await app.browser.keys([..."Notas de prueba", "Enter", ..."Primer parrafo escrito"]);
     await written("Notas de prueba");
     await written("Primer parrafo escrito");

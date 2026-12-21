@@ -82,15 +82,15 @@ pub fn let_in(
     id: &str,
     served: &[(u64, u64)],
     community: bool,
-) -> Option<(Installed, Manifest)> {
+) -> Option<(Installed, Manifest, Package)> {
     let record = record(cache, id)?;
     let stopped = std::fs::read(cache.join(HEALTH))
         .is_ok_and(|bytes| Marks::read(&bytes).stopped(id).is_some());
     if stopped || !record.is_let_in(served, community) {
         return None;
     }
-    let (manifest, _) = package(cache, &record)?;
-    Some((record, manifest))
+    let (manifest, package) = package(cache, &record)?;
+    Some((record, manifest, package))
 }
 
 #[cfg(test)]

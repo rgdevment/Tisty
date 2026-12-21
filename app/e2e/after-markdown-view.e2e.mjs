@@ -1,7 +1,7 @@
 // T19-03: a key typed right after Ctrl+E, with no click, used to land before the title's "#" or glued to the end of a block.
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { driving, keyed, pressed, SLOW, savedMarkdown, seen, sheet, welcomed, written } from "./session.mjs";
+import { driving, keyed, newPage, pressed, savedMarkdown, seen, welcomed, written } from "./session.mjs";
 
 const run = driving("after-markdown-view");
 const TITLE = "Vuelta de la vista";
@@ -18,15 +18,8 @@ const toggled = async () => {
   await run.browser.pause(1000);
 };
 const lines = (text) => text.split(/\r?\n/);
-// The page left is still shown, its frame with it, until the new one lands: its words leaving tell the new page came.
-const anew = async (was) => {
-  await run.browser.keys(["Control", "n"]);
-  await run.browser.waitUntil(async () => !(await sheet(run.browser).catch(() => was)).includes(was), {
-    timeout: SLOW,
-    timeoutMsg: `the new page never took the place of the one holding "${was}"`,
-  });
-  await run.browser.pause(2000);
-};
+// The page left is still shown, its frame with it, until the new one lands.
+const anew = () => newPage(run.browser, run.home);
 
 describe("keys typed right after leaving the Markdown view", { concurrency: false }, () => {
   before(run.open);
@@ -35,9 +28,7 @@ describe("keys typed right after leaving the Markdown view", { concurrency: fals
 
   it("writes a document with a title and saves it", async () => {
     await welcomed(run.browser);
-    await run.browser.keys(["Control", "n"]);
-    await (await run.browser.$("iframe")).waitForDisplayed();
-    await run.browser.pause(2000);
+    await newPage(run.browser, run.home);
     await keyed(run.browser, TITLE);
     await keyed(run.browser, ["Enter"]);
     await keyed(run.browser, FIRST);
@@ -69,7 +60,7 @@ describe("keys typed right after leaving the Markdown view", { concurrency: fals
 
   // The paste is checked on its own, so a clipboard that refused it fails here and is never taken for the bug.
   it("pastes a whole document in the Markdown view of a new page", async () => {
-    await anew(FIRST);
+    await anew();
     await toggled();
     await run.browser.execute((words) => navigator.clipboard.writeText(words), `# Pegado entero\n\nTexto pegado\n\n${LAST}`);
     await run.browser.keys(["Control", "v"]);
@@ -88,7 +79,7 @@ describe("keys typed right after leaving the Markdown view", { concurrency: fals
   for (const [at, { name, block, last }] of ENDED.entries()) {
     it(`writes after ${name} that ends the words pasted in the Markdown view`, async () => {
       const marker = `Bloque ${name}`;
-      await anew(at === 0 ? LAST : `Bloque ${ENDED[at - 1].name}`);
+      await anew();
       await toggled();
       await run.browser.execute((words) => navigator.clipboard.writeText(words), `# ${marker}\n\n${block}`);
       await run.browser.keys(["Control", "v"]);

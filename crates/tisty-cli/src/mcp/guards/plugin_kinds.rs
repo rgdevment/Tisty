@@ -35,7 +35,7 @@ fn declared(paths: &Paths, kind: &str) -> Option<Declared> {
     }
     let (id, _) = kind.split_once('/')?;
     let community = crate::mcp::plugin_guides::community_on(paths);
-    let (record, manifest) = approved::let_in(paths.cache(), id, SERVED, community)?;
+    let (record, manifest, _) = approved::let_in(paths.cache(), id, SERVED, community)?;
     let is = manifest
         .documents
         .into_iter()

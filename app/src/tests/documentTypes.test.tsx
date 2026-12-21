@@ -33,6 +33,8 @@ const COMMON: Rules = {
 
 const row = (over: Partial<TypeRow>): TypeRow => ({
   kind: "kanban-board/minutes",
+  title: null,
+  titles: {},
   plugin: "Kanban",
   proposed: null,
   decided: false,
@@ -206,5 +208,51 @@ describe("the types of document in Settings", () => {
     await userEvent.click(screen.getByRole("button", { name: t("cancel") }));
 
     expect(asked("document_type_decide")).toEqual([]);
+  });
+
+  it("shows the plugin's title with the kind in small type under it", async () => {
+    await shown(told([row({ title: "Minutes" })]));
+
+    expect(screen.getByText("Minutes")).toBeTruthy();
+    expect(screen.getByText("kanban-board/minutes")).toBeTruthy();
+  });
+
+  it("shows only the kind when the type has no title", async () => {
+    await shown(told([row({})]));
+
+    expect(screen.getByText("kanban-board/minutes")).toBeTruthy();
+    expect(screen.queryByText("Minutes")).toBeNull();
+  });
+
+  it("takes the title of the spoken language over the English one and the manifest's", async () => {
+    adopt("es");
+    await shown(told([row({ title: "Minutes", titles: { en: "Minutes EN", es: "Actas" } })]));
+
+    expect(screen.getByText("Actas")).toBeTruthy();
+    expect(screen.queryByText("Minutes EN")).toBeNull();
+    expect(screen.queryByText("Minutes")).toBeNull();
+  });
+
+  it("still shows the true kind under a title that poses as another type", async () => {
+    for (const posing of ["kanban-board/board", "Diario"]) {
+      const { unmount } = render(<span />);
+      unmount();
+      await shown(told([row({ title: posing })]));
+
+      expect(screen.getByText(posing)).toBeTruthy();
+      expect(screen.getByText("kanban-board/minutes")).toBeTruthy();
+      document.body.innerHTML = "";
+    }
+  });
+
+  it("shows the same title and kind in the dialog and names the button with both", async () => {
+    await shown(told([row({ title: "Minutes" })]));
+    const name = `${t("docTypeDecide")} Minutes (kanban-board/minutes)`;
+
+    await opened(name);
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Minutes")).toBeTruthy();
+    expect(within(dialog).getByText("kanban-board/minutes")).toBeTruthy();
   });
 });

@@ -33,6 +33,9 @@ pub struct Said {
     // A block has no id of its own: it is named by the language its fences are written in.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub blocks: BTreeMap<String, String>,
+    // A type of document is named by its kind.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub documents: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub settings: BTreeMap<String, SaidSetting>,
 }
@@ -179,6 +182,11 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
         adds.blocks.iter().map(|one| one.language.as_str()),
     )?;
     worded(file, &said.settings, &adds.settings)?;
+    titled(
+        file,
+        &said.documents,
+        manifest.documents.iter().map(|one| one.kind.as_str()),
+    )?;
     Ok(said)
 }
 

@@ -283,14 +283,18 @@ pub(crate) fn bad(kind: &'static str, key: &str, why: &'static str) -> Refusal {
     }
 }
 
-fn title(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
-    let fine = !said.trim().is_empty()
+/// Whether a title a plugin gives may be shown in Tisty's window: short, on one line, and hiding or reordering nothing.
+pub(crate) fn title_fits(said: &str) -> bool {
+    !said.trim().is_empty()
         && said.trim() == said
         && said.chars().count() <= LONGEST_TITLE
         && !said
             .chars()
-            .any(|c| c.is_control() || hidden_or_reordering(c));
-    if fine {
+            .any(|c| c.is_control() || hidden_or_reordering(c))
+}
+
+pub(crate) fn title(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
+    if title_fits(&said) {
         Ok(said)
     } else {
         Err(bad(

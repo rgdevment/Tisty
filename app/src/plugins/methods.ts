@@ -1,5 +1,6 @@
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
+import { seen } from "./linksSeen";
 import { told } from "./wrote";
 
 // Rust's own words: a busy or stopped call is not a failure of the plugin.
@@ -68,7 +69,7 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
     .then((value) => {
       const task = name in WRITES ? (value as { id?: unknown } | null)?.id : undefined;
       if (typeof task === "string") told(plugin, task);
-      return value;
+      return seen(name, value);
     }, refused)
     .finally(() => signal?.removeEventListener("abort", stop));
 }

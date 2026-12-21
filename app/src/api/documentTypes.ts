@@ -14,6 +14,9 @@ export interface Rules {
 
 export interface TypeRow {
   kind: string;
+  /** What its plugin calls it in the manifest; by language in `titles`. Never in the log. */
+  title: string | null;
+  titles: Record<string, string>;
   /** None while nobody here declares it: its plugin is off, stopped, changed, removed or never was. */
   plugin: string | null;
   proposed: Partial<Rules> | null;
