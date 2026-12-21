@@ -106,6 +106,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     }
 }
 
@@ -2013,7 +2014,7 @@ fn linked_ask_with_patterns_that_are_not_strings_is_invalid() {
 }
 
 const ASKING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
     "permissions":[{"id":"linked.status","why":"It needs it.","required":false}],
     "contributes":{},
     "linked":["{home}/.claude/skills/**","{home}/.claude/CLAUDE.md","{wsl}/.codex/skills/*"]}"#;

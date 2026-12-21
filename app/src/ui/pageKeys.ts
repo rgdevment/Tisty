@@ -45,6 +45,7 @@ import {
   scrolledAround,
   shownWords,
   unseenLetter,
+  unwritable,
   WHOLE,
   WRITABLE,
 } from "./pageNodes";
@@ -62,7 +63,7 @@ import {
   startIn,
   startOf,
 } from "./pageSpots";
-import { steppingOn } from "./pageStepping";
+import type { Step, Stepping } from "./pageStepping";
 import { composingKey, keptUnlaid, type Writer } from "./pageWriter";
 import { blanksFrom } from "./tails";
 
@@ -105,6 +106,21 @@ const LABELS = ".page > :is(h1, h2, h3, h4, h5, h6)";
 
 const HELD_ALONE = new Set(["Control", "Meta", "Shift", "Alt"]);
 
+const LINE_END = "lineboundary";
+
+const STILL = new Set([...HELD_ALONE, "AltGraph", "CapsLock", "Fn"]);
+
+// The keys that wait behind a step, by the input each asks for; the last ones ask for none and act by themselves.
+const KEY_KINDS: Record<string, string | null> = {
+  Enter: "insertParagraph",
+  "shift Enter": "insertLineBreak",
+  Backspace: "deleteContentBackward",
+  Delete: "deleteContentForward",
+  Escape: null,
+  Tab: null,
+  "shift Tab": null,
+};
+
 const FOCUS_KEPT =
   ".page .check, .page input[type=checkbox], .page [contenteditable='false'] a[href^='#']";
 
@@ -118,10 +134,10 @@ export const keysOn = (
   tags: { readonly hide: () => void },
   choosing: Choosing,
   begun: Begun,
+  stepping: Stepping,
 ) => {
   const { page, hands } = writer;
   const { put } = laying;
-  const stepping = steppingOn(writer, caret);
 
   // The block a key leaves: code, a quote or a callout at the page's root, or whatever holds code at the root.
   const blockLeft = (node: Node | null | undefined): Element | null => {
@@ -649,6 +665,7 @@ export const keysOn = (
   };
 
   const keyed = (event: KeyboardEvent) => {
+    if (event === stepTaken) return;
     // WebKit ends a composition before the key that ends it, which comes with keyCode 229 and no isComposing.
     if (composingKey(event)) return;
     // The Markdown view lays its own editor over the drawn blocks, which stay hidden under it: its keys are its own.
@@ -688,7 +705,6 @@ export const keysOn = (
     if (event.key === "ArrowDown" && plain && !event.defaultPrevented) return downOut(event);
     const walked = caretWalk(event) === "letter" && !event.shiftKey;
     if (walked || sideArrow(event) || sideReach(event)) {
-      if (event === stepTaken) return;
       const arrow = event.key === "ArrowRight" ? "ArrowRight" : "ArrowLeft";
       const way: Way = walked ? (letterOf(event) === "f" ? "forward" : "backward") : arrow;
       const across = acrossBreak(way, event.shiftKey);
@@ -773,6 +789,10 @@ export const keysOn = (
     beside.besideLine();
     const range = caret.chosen();
     const sheet = page.querySelector(".page");
+    const late = writer.kept === null && (writer.whole || writer.laidFrom !== null);
+    const inWords = range?.collapsed && !unwritable(range.startContainer);
+    const at = late && inWords ? caret.caretSpan()?.from : undefined;
+    writer.stood = at === undefined ? null : { at, text: hands.text() };
     if (range && !range.collapsed && sheet?.contains(range.startContainer)) {
       writer.lastChosen = caret.spanOfRange(range);
       writer.lastRange = page.getSelection()?.getRangeAt(0).cloneRange() ?? null;
@@ -822,6 +842,55 @@ export const keysOn = (
     return letterOf(event) === "f" ? "forward" : "backward";
   };
 
+  const BY_WALK = { letter: "character", line: "line", start: LINE_END, end: LINE_END } as const;
+
+  // What a key asks of the caret, told as the browser would take it. One to another page has no such name.
+  const stepOf = (event: KeyboardEvent): Step | null => {
+    if (composingKey(event) || event.defaultPrevented) return null;
+    const { key, code, ctrlKey, metaKey, altKey, shiftKey: reaching } = event;
+    const step = (way: Step["way"], by: Step["by"]): Step => ({
+      key: { key, code, ctrlKey, metaKey, altKey, shiftKey: reaching },
+      way,
+      by,
+      reaching,
+    });
+    const walk = caretWalk(event);
+    if (walk) return step("fne".includes(letterOf(event)) ? "forward" : "backward", BY_WALK[walk]);
+    const edge = lineKey(event) ?? edgeWalk(event);
+    if (edge) return step(edge.toStart ? "backward" : "forward", LINE_END);
+    if (ctrlKey || metaKey || altKey) return null;
+    if (key === "ArrowUp" || key === "ArrowDown")
+      return step(key === "ArrowUp" ? "backward" : "forward", "line");
+    if (key === "ArrowLeft" || key === "ArrowRight")
+      return step(key === "ArrowLeft" ? "left" : "right", "character");
+    if (key !== "Home" && key !== "End") return null;
+    return step(key === "Home" ? "backward" : "forward", LINE_END);
+  };
+
+  // Behind a step that waits for the page, the keys that write wait too; any other key reads the page as it stands.
+  const heldBehind = (event: KeyboardEvent) => {
+    // A sheet written anew loses the focus to the body, and what is typed meanwhile waits all the same.
+    const loose = event.target === page.body || event.target === page.documentElement;
+    const waits = stepping.waiting() || stepping.opening();
+    if (!waits || STILL.has(event.key) || !(loose || onSheet(page, event))) return;
+    const step = stepOf(event);
+    if (step && !stepping.opening()) return;
+    const altered = event.ctrlKey || event.metaKey || event.altKey;
+    const written = [...event.key].length === 1 && (!altered || event.getModifierState("AltGraph"));
+    const kind = altered ? undefined : KEY_KINDS[`${event.shiftKey ? "shift " : ""}${event.key}`];
+    const { key, code, shiftKey } = event;
+    const asked = written ? "insertText" : kind;
+    const typed = asked !== undefined && {
+      kind: asked,
+      data: written ? key : null,
+      key: { key, code, shiftKey },
+    };
+    const one = step ?? typed;
+    if (composingKey(event) || !one || !stepping.held(one)) return stepping.letGo();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+
   // A field or the Markdown view writes its own words, and chosen blocks walk as blocks, so their arrows are their own.
   const walksAlone = (event: Event) =>
     Boolean((event.target as Element | null)?.closest?.(`${FIELDS}, .cm-editor`)) ||
@@ -834,11 +903,10 @@ export const keysOn = (
     if (key !== null && edgeOfBegun(held)) return;
     const letterWalk = key !== null && !held.isComposing && caretWalk(held) === "letter";
     const way = sideWay(held, letterWalk);
+    const step = key !== null && stepping.due() && !walksAlone(event) ? stepOf(held) : null;
     const stepped =
-      way !== null &&
-      (blankStepped(way === "left" || way === "backward") ||
-        (!walksAlone(event) &&
-          stepping.taken({ key: { key: held.key, code: held.code, ctrlKey: held.ctrlKey }, way })));
+      (way !== null && !stepping.waiting() && blankStepped(way === "left" || way === "backward")) ||
+      (step !== null && stepping.taken(step));
     if (stepped) {
       stepTaken = event;
       held.preventDefault();
@@ -855,8 +923,8 @@ export const keysOn = (
     const menuAsked = key === null && menuClick(event as MouseEvent);
     if (menuAsked && onOwnLine(event.target as Node | null)) return;
     const across = key !== null && !walked && Boolean(held.ctrlKey || held.metaKey);
-    if (key === null || /^(ArrowUp|ArrowDown|Page)/.test(key) || across || walked === "line")
-      writer.leftFrom = caret.blockStart();
+    const line = key === null || /^(ArrowUp|ArrowDown|Page)/.test(key);
+    if (!stepped && (line || across || walked === "line")) writer.leftFrom = caret.blockStart();
     if (!stepped) writer.kept = null;
     writer.pending = null;
     writer.carried = null;
@@ -875,6 +943,7 @@ export const keysOn = (
     edgeClicked,
     edgeLetGo,
     choseAll,
-    drawn: stepping.drawn,
+    heldBehind,
+    waits: (event: KeyboardEvent) => event === stepTaken,
   };
 };

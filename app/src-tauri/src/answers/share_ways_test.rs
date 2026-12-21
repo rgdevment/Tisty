@@ -145,6 +145,7 @@ fn only_the_open_plugins_approved_to_share_and_to_reach_a_host_are_offered_by_id
         granted,
         guides: std::collections::BTreeMap::new(),
         linked: Vec::new(),
+        stated: tisty_plugin::runs::Stated::default(),
     };
     let ways = offered_by(&[
         record("z-sender", vec![shares(), reaches()]),

@@ -236,6 +236,8 @@ export type Writer = {
   composedAt: number;
   compositionsEnded: number;
   leftFrom: string | null | undefined;
+  /** Where the browser moved the caret while a drawing was on its way, and in which words; a sheet written anew loses it. */
+  stood: { readonly at: number; readonly text: string } | null;
   reckoned: Reckoned | null;
   /** The words the page is drawn from while a change waits to be laid; null once it shows the words. */
   laidFrom: string | null;
@@ -276,6 +278,7 @@ const writerFor = (page: Document, hands: Hands): Writer => ({
   composedAt: Number.NEGATIVE_INFINITY,
   compositionsEnded: 0,
   leftFrom: undefined,
+  stood: null,
   reckoned: null,
   laidFrom: null,
 });

@@ -17,7 +17,7 @@ fn share() -> ShareKey {
 
 fn manifest_bytes(id: &str, permissions: &str) -> Vec<u8> {
     format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}}}"#
     )
     .into_bytes()
 }
@@ -499,7 +499,7 @@ fn a_package_built_from_parts_cannot_carry_a_guide() {
 }
 
 const OPENING: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+    "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
     "permissions":[{"id":"ui.commands","why":"It needs it.","required":true},{"id":"ui.views","why":"It needs it.","required":true}],
     "contributes":{"commands":[{"id":"go","title":"Go"}],
     "views":[{"id":"board","title":"Board","icon":"kanban","entry":"ui/board.html"}]}}"#;
@@ -544,6 +544,56 @@ fn a_package_with_every_entry_the_manifest_opens_is_admitted() {
 
     assert_eq!(admission.provenance(), Provenance::Loose);
     assert_eq!(ids(admission.offered.iter()), ["ui.commands", "ui.views"]);
+}
+
+fn admitted_on(systems: &str) -> Result<Admission, Refusal> {
+    let mut all = contents("kanban-board", "");
+    let said = String::from_utf8(manifest_bytes("kanban-board", ""))
+        .unwrap()
+        .replace(
+            r#""platforms":["windows","macos","linux"]"#,
+            &format!(r#""platforms":[{systems}]"#),
+        );
+    all.insert("manifest.json".to_owned(), said.into_bytes());
+    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
+    admit(
+        &Package::from_contents(all).unwrap(),
+        Roots {
+            maker: &maker,
+            directory: &directory,
+        },
+        &[],
+    )
+}
+
+#[test]
+fn a_plugin_for_another_system_only_is_refused() {
+    let other = ["windows", "macos", "linux"]
+        .into_iter()
+        .find(|one| *one != std::env::consts::OS)
+        .unwrap();
+    let shown = match other {
+        "windows" => "Windows",
+        "macos" => "macOS",
+        _ => "Linux",
+    };
+
+    assert_eq!(
+        admitted_on(&format!(r#""{other}""#)).map(|one| one.provenance()),
+        Err(Refusal::OtherSystem(shown.to_owned()))
+    );
+}
+
+#[test]
+fn a_plugin_that_lists_this_system_among_others_is_admitted() {
+    let this = std::env::consts::OS;
+    let other = ["windows", "macos", "linux"]
+        .into_iter()
+        .find(|one| *one != this)
+        .unwrap();
+
+    assert!(admitted_on(&format!(r#""{this}""#)).is_ok());
+    assert!(admitted_on(&format!(r#""{other}","{this}""#)).is_ok());
 }
 
 fn drawing(id: &str, language: &str) -> Vec<u8> {

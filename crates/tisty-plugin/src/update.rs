@@ -2,6 +2,7 @@ use semver::Version;
 
 use crate::install::{Path, warned_about};
 use crate::record::{Grant, Installed};
+use crate::runs::Stated;
 use crate::{Admission, Refusal};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +63,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
             .filter(|one| manifest.linked.contains(one))
             .cloned()
             .collect(),
+        stated: Stated::of(manifest),
     };
     if asks.is_empty() {
         Ok(Update::Ready(record))

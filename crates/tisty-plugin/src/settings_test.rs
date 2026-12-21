@@ -8,7 +8,7 @@ const ASKED: &str = r#"{"id":"settings.own","why":"It needs it.","required":true
 fn manifest_with(permissions: &str, settings: &str) -> Result<manifest::Manifest, Refusal> {
     let bytes = format!(
         r#"{{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0",
-        "description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+        "description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
         "permissions":[{permissions}],"contributes":{{"settings":[{settings}]}}}}"#
     );
     manifest::read(bytes.as_bytes())
