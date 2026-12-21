@@ -39,9 +39,8 @@ function Clear-FileCache {
   }
 }
 
-function Start-Tisty([switch]$Cold, [double]$Quiet = 3000) {
-  if ($Cold) { Clear-FileCache }
-  $one = [Probe]::Launch("$app\tisty-gui.exe", $Quiet, 60000)
+function Start-Tisty {
+  $one = [Probe]::Launch("$app\tisty-gui.exe", 3000, 60000)
   $script:window = [Probe]::Window($one.Process, 900)
   [Probe]::SetForegroundWindow($script:window) | Out-Null
   $one

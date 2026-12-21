@@ -1,6 +1,6 @@
 # One phase of the baseline, a line of JSON per run in %TVM_OUT%. Round 0 is the warm-up: written down, never counted.
 param(
-  [Parameter(Mandatory)][ValidateSet('views', 'warm', 'saves', 'mcp')][string]$Phase,
+  [Parameter(Mandatory)][ValidateSet('cold', 'warm', 'views', 'saves', 'mcp')][string]$Phase,
   [int]$First = 0, [int]$Rounds = 13,
   # Only one view, to look into it: a baseline takes all of them.
   [string]$Only
@@ -60,8 +60,7 @@ function Measure-Views {
       if ($Only -and $view.id -ne $Only) { continue }
       Restore-State
       $row = [ordered]@{ round = $round; view = $view.id; pulse = [Probe]::Pulse() }
-      $one = Start-Tisty -Cold
-      $row.window = $one.Window; $row.start = Get-Drawn $one.Drawn
+      $one = Start-Tisty
       Start-Sleep -Seconds 10
       $row.restCpu = [Probe]::Busy($one.Process, 10000)
       $row.rest = Get-Weight $one.Process
@@ -75,13 +74,14 @@ function Measure-Views {
   }
 }
 
-function Measure-Warm {
+function Measure-Starts($file, [switch]$Cold) {
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
     Restore-State
     $row = [ordered]@{ round = $round; pulse = [Probe]::Pulse() }
+    if ($Cold) { Clear-FileCache; $row.disk = [Probe]::Disk("$room\disk.bin") }
     $one = Start-Tisty
     $row.window = $one.Window; $row.start = Get-Drawn $one.Drawn
-    Add-Result 'warm.jsonl' $row
+    Add-Result $file $row
   }
 }
 
@@ -134,6 +134,8 @@ function Measure-Mcp {
     $row = [ordered]@{ round = $round; pulse = [Probe]::Pulse(); opened = $door.Opened; tools = $door.Ask('tools/list', '{}'); calls = @() }
     for ($n = 0; $n -lt 5; $n++) {
       foreach ($call in $views.mcp) {
+        # Tisty takes few proposals at a time until the person answers them, so those go once a round.
+        if ($call.once -and $n -gt 0) { continue }
         $words = ($call.arguments | ConvertTo-Json -Compress -Depth 8).Replace('{diary}', $page).Replace('{book}', $made.diary)
         $words = $words.Replace('{ideas}', $made.ideasSheet).Replace('{plain}', $made.smallDoc).Replace('{rule}', $rule).Replace('{n}', "$round-$n")
         $took = $door.Ask('tools/call', "{`"name`":`"$($call.tool)`",`"arguments`":$words}")
@@ -148,8 +150,9 @@ function Measure-Mcp {
 }
 
 switch ($Phase) {
+  'cold' { Measure-Starts 'cold.jsonl' -Cold }
+  'warm' { Measure-Starts 'warm.jsonl' }
   'views' { Measure-Views }
-  'warm' { Measure-Warm }
   'saves' { Measure-Saves }
   'mcp' { Measure-Mcp }
 }

@@ -12,13 +12,13 @@ kept in the raw lines as round 0 and never counted.
 
 | Metric | How it is taken | Runs |
 | :-- | :-- | :-- |
-| Cold start | The process launched with Windows' file cache emptied, to its window on the screen and to 95 % of its content drawn | 48: 12 rounds of 4 launches |
-| Warm start | The same with the files in the cache | 12 |
+| Cold start | The process launched with Windows' file cache emptied, to its window on the screen and to 95 % of its content drawn | 40 |
+| Warm start | The same with the files in the cache | 40 |
 | Memory | Working set and private bytes of `tisty-gui.exe` and every process under it, at rest and 5 s after a view opens | 48 at rest, 12 a view |
 | Opening a view | From the click on its entry to the first change in the content, and to its content drawn; the first opening of that launch | 12 a view |
 | CPU | Processor time of all those processes, as a share of one core: 10 s at rest on Tasks, 5 s with a view open | 48 at rest, 12 a view |
 | Saving a document | From one key to the `.md` changed on the disk, in a short document (2 KB) and a large one (200 KB) | 144 a size |
-| MCP | `tisty mcp` over stdio with the app open: the server up to its first answer, then each tool that touches the diary, Ideas and AGENTS, from the line sent to the line back | 12 servers, 60 calls a tool |
+| MCP | `tisty mcp` over stdio with the app open: the server up to its first answer, then each tool that touches the diary, Ideas and AGENTS, from the line sent to the line back | 12 servers, 60 calls a tool, 12 for a proposal |
 
 The four views are Settings › Agents, with the assistants' files already brought
 into AGENTS and kept in step; today's page of the Diary; the Ideas sheet; and the
@@ -49,7 +49,8 @@ is the worst of them: read the p95 where there are 48 runs or more.
 - **Order.** The four views take turns going first. Every launch starts from the
   same kept state of `.tisty` and of the WebView.
 - **The machine.** Before each run the same hashing work is timed as «pulse»: if
-  it differs between two passes, the machine did, not Tisty.
+  it differs between two passes, the machine did, not Tisty. Before each cold
+  start a thousand reads of 4 KB tell how the disk is, for the same reason.
 
 The VM has no GPU and no network. Figures for drawing, the brain view above all,
 compare one pass with another and are not what a person's computer shows.
@@ -89,7 +90,8 @@ and copy it into the VM as `C:\baseline\in`. There, in this order:
 1. `setup.ps1`, elevated: the clock.
 2. `purge.ps1`, elevated and left running: it empties the file cache when asked.
 3. `prepare.ps1`: installs, makes the workspace, keeps the state.
-4. `measure.ps1 -Phase views`, then `warm`, `saves` and `mcp`. `-First` and
+4. `measure.ps1 -Phase cold -Rounds 41`, `warm` with as many, and `views`,
+   `saves` and `mcp` with their 13. `-First` and
    `-Rounds` split a phase in parts, whose lines add up in the same file.
 5. `node report.mjs <results> [earlier results]`.
 

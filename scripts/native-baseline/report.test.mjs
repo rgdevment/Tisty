@@ -7,7 +7,7 @@ import { gathered, middle, p95, table } from "./report.mjs";
 
 const drawn = (done) => ({ first: done / 2, done, step: 10, frames: 9, still: true });
 const weight = (workingSet) => ({ workingSet, private: workingSet, main: 1, processes: 6 });
-const view = (round, id, done) => ({ round, view: id, pulse: 80, window: 500, start: drawn(900), restCpu: 1, rest: weight(300), open: drawn(done), viewCpu: 2, opened: weight(350) });
+const view = (round, id, done) => ({ round, view: id, pulse: 80, restCpu: 1, rest: weight(300), open: drawn(done), viewCpu: 2, opened: weight(350) });
 
 const inRoom = (files, work) => {
   const room = mkdtempSync(join(tmpdir(), "native-baseline-"));
@@ -60,4 +60,11 @@ test("a view that kept moving is not compared in silence with one that stopped",
   assert.match(table(before), /open: drawn \(ms\), still moving/);
   assert.match(table(now, before), /-50\.0 % \(one kept moving and the other stopped: not the same rule\)/);
   assert.doesNotMatch(table(before, before), /not the same rule/);
+});
+
+test("cold and warm starts are told apart, with the disk beside the cold ones", () => {
+  const start = (round, done) => ({ round, pulse: 80, disk: 90, window: done / 2, start: drawn(done) });
+  const rows = inRoom({ "cold.jsonl": [start(0, 9000), start(1, 1500)], "warm.jsonl": [start(1, 700)] }, gathered);
+  const median = (name) => rows.find((row) => row.name === name)?.median;
+  assert.deepEqual([median("cold: drawn"), median("warm: drawn"), median("disk before a cold start")], [1500, 700, 90]);
 });

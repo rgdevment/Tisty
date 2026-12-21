@@ -35,14 +35,11 @@ export const gathered = (folder) => {
     out.push({ group, name, unit, runs: good.length, lost: values.length - good.length, median: middle(good), p95: p95(good), least: Math.min(...good), most: Math.max(...good), moving });
   };
   const views = counted(lines(folder, "views.jsonl"));
-  const warm = counted(lines(folder, "warm.jsonl"));
-  if (views.length) {
-    add("start", "cold: window", "ms", views.map((row) => row.window));
-    add("start", "cold: drawn", "ms", views.map((row) => row.start.done));
-  }
-  if (warm.length) {
-    add("start", "warm: window", "ms", warm.map((row) => row.window));
-    add("start", "warm: drawn", "ms", warm.map((row) => row.start.done));
+  for (const kind of ["cold", "warm"]) {
+    const starts = counted(lines(folder, `${kind}.jsonl`));
+    if (!starts.length) continue;
+    add("start", `${kind}: window`, "ms", starts.map((row) => row.window));
+    add("start", `${kind}: drawn`, "ms", starts.map((row) => row.start.done));
   }
   if (views.length) {
     add("rest", "cpu", "% of a core", views.map((row) => row.restCpu));
@@ -74,8 +71,10 @@ export const gathered = (folder) => {
       out.at(-1).lost += mine.filter((one) => one.refused).length;
     }
   }
-  const pulses = counted(["views", "warm", "saves", "mcp"].flatMap((name) => lines(folder, `${name}.jsonl`))).map((row) => row.pulse);
+  const pulses = counted(["cold", "warm", "views", "saves", "mcp"].flatMap((name) => lines(folder, `${name}.jsonl`))).map((row) => row.pulse);
   if (pulses.length) add("machine", "pulse", "ms", pulses);
+  const disk = counted(lines(folder, "cold.jsonl")).map((row) => row.disk);
+  if (disk.length) add("machine", "disk before a cold start", "ms", disk);
   if (views.length) add("machine", "time between frames", "ms", views.map((row) => row.open.step));
   return out;
 };

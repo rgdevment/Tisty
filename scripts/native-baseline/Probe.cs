@@ -268,6 +268,18 @@ public static class Probe {
     return -1;
   }
 
+  // A thousand reads of 4 KB all over a file that is not in the cache: how the disk is, before a start is blamed on the app.
+  public static double Disk(string file) {
+    byte[] room = new byte[4096];
+    Random where = new Random(1);
+    using (FileStream one = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.RandomAccess)) {
+      long pages = one.Length / 4096;
+      double from = Now();
+      for (int i = 0; i < 1000; i++) { one.Position = (long)(where.NextDouble() * pages) * 4096; one.Read(room, 0, 4096); }
+      return Now() - from;
+    }
+  }
+
   // ---- the processes
 
   // The app and everything under it: the WebView's browser, renderers, GPU and utilities, with any a plugin adds.
@@ -285,9 +297,21 @@ public static class Probe {
     List<int> all = new List<int> { root };
     for (int i = 0; i < all.Count; i++) {
       List<int> list;
-      if (under.TryGetValue(all[i], out list)) foreach (int one in list) if (!all.Contains(one)) all.Add(one);
+      if (!under.TryGetValue(all[i], out list)) continue;
+      long born = Born(all[i]);
+      // Windows gives a number again once its process is gone, and a child keeps the number of a parent long gone:
+      // only one born after its parent is its child.
+      foreach (int one in list) if (!all.Contains(one) && Born(one) >= born) all.Add(one);
     }
     return all;
+  }
+
+  // Zero for a process that is gone or that the system keeps to itself, which is never the app's.
+  static long Born(int id) {
+    try { using (Process one = Process.GetProcessById(id)) return one.StartTime.Ticks; }
+    catch (ArgumentException) { return 0; }
+    catch (InvalidOperationException) { return 0; }
+    catch (System.ComponentModel.Win32Exception) { return 0; }
   }
 
   public class Weight { public double WorkingSet, Private, Main; public int Processes; }

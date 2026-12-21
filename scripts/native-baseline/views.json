@@ -31,6 +31,7 @@
     { "id": "agents: read a rule", "tool": "workspace_read", "arguments": { "doc": "{rule}" } },
     {
       "id": "agents: propose a rule",
+      "once": true,
       "tool": "doc_create",
       "arguments": { "body": "# Medida {n}\n\nUna regla de medida.\n", "agent": { "kind": "rule", "for": "here", "name": "medida-{n}", "assistant": "claude" } }
     },
