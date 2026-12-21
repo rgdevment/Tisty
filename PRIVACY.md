@@ -1259,7 +1259,10 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   their own. Your diary stays out of every reach, the whole store and the
   folder that holds it included, unless you approve the diary itself. The
   links between tasks and documents show it only what those reads already
-  reach.
+  reach. The same reads let it search, with Tisty's own search and among those
+  alone: a task is found by its title, description, steps and page, never by its
+  notes or tags, which the plugin does not read. It is never told that anything
+  else matched.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole

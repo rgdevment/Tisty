@@ -300,3 +300,70 @@ fn the_agent_puts_the_document_named_by_its_title_before_one_found_only_in_its_t
     let ids: Vec<&str> = found.papers.iter().map(|one| one.id.as_str()).collect();
     assert_eq!(ids, ["b", "a"]);
 }
+
+fn listed_ids(files: &[&str], root: &Path, stopped: &dyn Fn() -> bool) -> Vec<String> {
+    let files = files.iter().map(|one| (*one).to_owned()).collect();
+    let mut corpus = Corpus::default();
+    let mut pages = Listed {
+        root,
+        corpus: &mut corpus,
+        files: &files,
+        stopped,
+    };
+    let seen = pages.sightings("alpha", usize::MAX, &|_| true);
+    seen.into_iter().map(|one| one.id).collect()
+}
+
+#[test]
+fn listed_pages_find_only_the_files_listed_and_pass_over_one_with_no_file() {
+    let room = tempfile::tempdir().unwrap();
+    for file in ["dev_a-1", "dev_a-2"] {
+        std::fs::write(room.path().join(format!("{file}.md")), "# Alpha\n").unwrap();
+    }
+
+    let seen = listed_ids(&["dev_a-1", "dev_a-9"], room.path(), &|| false);
+
+    assert_eq!(seen, ["dev_a-1"]);
+}
+
+#[test]
+fn listed_pages_give_nothing_once_told_to_stop() {
+    let room = tempfile::tempdir().unwrap();
+    std::fs::write(room.path().join("dev_a-1.md"), "# Alpha\n").unwrap();
+
+    assert!(listed_ids(&["dev_a-1"], room.path(), &|| true).is_empty());
+}
+
+struct Counted(Shelf, usize);
+
+impl Pages for Counted {
+    fn sightings(
+        &mut self,
+        query: &str,
+        most: usize,
+        wanted: &dyn Fn(&str) -> bool,
+    ) -> Vec<Sighting> {
+        self.1 += 1;
+        self.0.sightings(query, most, wanted)
+    }
+}
+
+#[test]
+fn asked_for_every_word_a_search_that_finds_none_reads_the_pages_once() {
+    let one = |id: &str, title: &str| Sighting {
+        id: id.into(),
+        title: title.into(),
+        line: String::new(),
+    };
+    let state = State::default();
+    let mut pages = Counted(Shelf(vec![one("a", "alpha"), one("b", "beta")]), 0);
+
+    let found = search(
+        &state,
+        &mut pages,
+        &open_asking("alpha beta", Order::Whole, 40),
+    );
+
+    assert!(found.papers.is_empty());
+    assert_eq!(pages.1, 1);
+}
