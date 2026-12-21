@@ -26,6 +26,7 @@ import Cheer from "./Cheer";
 import Closing from "./Closing";
 import DiagramMaking from "./DiagramMaking";
 import GoingWith from "./GoingWith";
+import GuideReady from "./GuideReady";
 import ListNaming from "./ListNaming";
 import Menu, { type Choice } from "./Menu";
 import Naming from "./Naming";
@@ -276,6 +277,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
 
       <Passing settling={settling} error={Boolean(error)} note={note} afoot={afoot} />
       <Raised />
+      <GuideReady onReady={lookPapers} onOpen={openDoc} />
 
       {leaving && (
         <Closing onDismiss={() => setLeaving(false)} onError={(e) => setError(saidPlainly(e))} />
