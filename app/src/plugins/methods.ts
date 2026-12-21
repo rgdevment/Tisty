@@ -62,7 +62,6 @@ export const WRITES = {
   "tasks.note": "tasks.write",
 } as const;
 
-// Written by Tisty in Rust over the documents within reach; Rust itself tells the window which the person hears of.
 export const DRAFTS = {
   "docs.write": "docs.write",
   "docs.append": "docs.write",

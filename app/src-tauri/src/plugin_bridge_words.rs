@@ -174,8 +174,6 @@ impl<'a> Words<'a> {
 }
 
 // The lines that say what a document is, and so who reaches it, change only by the person's own hand: the diary's,
-// the Ideas sheet's, a plugin's type and the ideas it holds. A change that would put or take away one is refused whole.
-// A day of the diary and the sheet itself are where ideas come and go, so there they say nothing.
 pub fn class_kept(was: &str, will: &str, holds_ideas: bool) -> bool {
     let marks = |body: &str| {
         let ideas = !holds_ideas && brainstorm::ideas(body) > 0;
@@ -200,7 +198,6 @@ fn kinds(body: &str) -> Vec<String> {
     kinds
 }
 
-/// Whether a new document says it is nothing but plain, or of the types of the plugin that makes it.
 pub fn own_kinds(body: &str, plugin: &str) -> bool {
     let plain = !front::diary(body) && !front::brainstorm(body) && brainstorm::ideas(body) == 0;
     let own = |kind: &String| kind.split_once('/').is_some_and(|(id, _)| id == plugin);

@@ -67,7 +67,6 @@ function One({ wrote, name, onOpen }: { wrote: Wrote; name: string } & Props) {
   );
 }
 
-// Tisty, not the plugin, tells the person a plugin changed their tasks or documents.
 export default function PluginWrote({ onOpen }: Props) {
   const wrote = useWrote();
   const { plugins } = useHosted();

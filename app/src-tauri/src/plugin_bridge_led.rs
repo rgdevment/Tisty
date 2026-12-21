@@ -60,7 +60,6 @@ pub fn folder(private: &Path, plugin: &str) -> PathBuf {
     private.join(FOLDER).join(plugin)
 }
 
-/// Whether any plugin wrote a file outside Tisty here from this document.
 pub fn names(private: &Path, here: &str, doc: &str) -> bool {
     let Ok(plugins) = std::fs::read_dir(private.join(FOLDER)) else {
         return false;

@@ -10,6 +10,7 @@ use tisty_core::api::links::brainstorm;
 use tisty_core::api::syncing::agents;
 use tisty_core::model::{DocId, FolderId, Kept};
 use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches};
+use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
 use crate::answers::laying::held_alone;
@@ -26,7 +27,6 @@ pub const PERMISSION: &str = "docs.write";
 
 const TITLE_AT_MOST: usize = 200;
 
-/// What a write left behind: what the plugin is told, the page the window reads again, and whether the person hears of it.
 #[derive(Debug)]
 pub struct Written {
     pub said: Value,
@@ -64,19 +64,16 @@ pub fn call(
         Method::DocsUnflag => said.unflagged(),
         _ => Err(Refused::Unknown),
     }?;
-    // It is written already: a look back that failed is the window's next one to make, never a refusal.
     let _ = caught_up(session);
     Ok(written)
 }
 
-/// A document a plugin changed, for the window to tell the person of.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Told {
     pub plugin: String,
     pub doc: String,
 }
 
-/// The open page is read again at once, and Tisty, not the plugin, says who changed it.
 pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Value {
     let _ = ToWindow::Stirred(Some(written.stirred)).to(app, "main");
     if written.told {
@@ -138,11 +135,9 @@ impl Asked<'_> {
             .find(|kept| kept.id == id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
             .ok_or(Refused::Denied)?;
-        // What reaches a file outside Tisty, an assistant's or a linked one, changes only by a proposal the person sees.
         if agents::owns(&root, &now.state, kept) || linked_to(&now.paths, id) {
             return Err(Refused::Unfit);
         }
-        // A compaction waits for the person to keep it or undo it, and only one step back is kept: this one would take it.
         if kept.compacted.is_some() {
             return Err(Refused::Unfit);
         }
@@ -155,7 +150,6 @@ impl Asked<'_> {
             return Err(Refused::TooBig);
         }
         let declared = kinds::declared(class);
-        // A type its declaration says is never rewritten only takes entries.
         if declared.is_some_and(|one| one.write.rewrite == Rewrite::No) {
             return Err(Refused::Unfit);
         }
@@ -169,7 +163,6 @@ impl Asked<'_> {
         if most.is_some_and(|most| longer(&was, &will, most)) {
             return Err(Refused::Invalid);
         }
-        // Taken back or stopped while it waited for its turn, nothing is written.
         if (self.stopped)() {
             return Err(Refused::Cancelled);
         }
@@ -184,7 +177,6 @@ impl Asked<'_> {
                 Some(print),
             )
             .map_err(refused)?;
-            // A body that only changed its line endings is not written, so what the disk says is what is answered.
             let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
             return Ok(written(id, &file, &was, &whole, false));
         }
@@ -204,7 +196,6 @@ impl Asked<'_> {
         Ok(written(id, &file, &was, &whole, true))
     }
 
-    /// The mark an assistant left on an idea, lifted as the person lifts it from the sheet.
     fn unflagged(&self) -> Result<Written, Refused> {
         let id: DocId = self.text("id")?.parse().map_err(|_| Refused::Invalid)?;
         let idea = tisty_core::event::Idea {
@@ -235,7 +226,6 @@ impl Asked<'_> {
         Ok(written(id, &file, &whole, &whole, !persons))
     }
 
-    /// One more entry of a type, the way its declaration says it is written and signed: under today, or after the last one.
     fn added(&self) -> Result<Written, Refused> {
         let declared = kinds::declared(self.text("kind")?).ok_or(Refused::Invalid)?;
         let class = declared.kind.as_str();
@@ -266,7 +256,6 @@ impl Asked<'_> {
                 return Err(Refused::Invalid);
             }
             Some(title) => title.trim(),
-            // Asked for even when the sheet is there, so no plugin finds out by leaving it out.
             None if !dated => return Err(Refused::Invalid),
             None => "",
         };
@@ -332,6 +321,9 @@ impl Asked<'_> {
         let folders = folders_up(&now.state, folder);
         let target = Target::Doc {
             folders: &folders,
+            root: folder
+                .filter(|at| agents::holds_folder(&now.state, *at))
+                .map(|_| Root::Agents),
             held_back: false,
             kind: Kind::DOC,
         };
@@ -355,8 +347,6 @@ impl Asked<'_> {
         Ok(written(id, &made.id, "", &docs::settled(seed), true))
     }
 
-    // In a type whose entries are the person's own word, what an official writes is what they just did on its sheet: signed
-    // as theirs, kept as Tisty's own page keeps it, and told to nobody. The plugin has no say in it.
     fn persons(&self, class: &str) -> bool {
         self.record.is_official() && kinds::declared(class).is_some_and(|one| one.write.persons)
     }
@@ -389,7 +379,6 @@ fn too_long(entry: &str, most: usize) -> bool {
     entry.trim().chars().count() > most
 }
 
-// An idea already there past the most stays as it is: only what the plugin writes is held to it.
 fn longer(was: &str, will: &str, most: usize) -> bool {
     let had = brainstorm::ideas_on(was);
     brainstorm::ideas_on(will)
@@ -397,15 +386,12 @@ fn longer(was: &str, will: &str, most: usize) -> bool {
         .any(|one| too_long(&one.text, most) && !had.iter().any(|old| old.text == one.text))
 }
 
-// What a terminal would obey: no document of the person's holds it.
 fn plain(said: &str) -> bool {
     !said
         .chars()
         .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
 }
 
-// Where one of the type already is, each must be within reach there; before the first, the person's policy says.
-// A locked one is no secret to who was let into its class: the write itself says so.
 fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
     let of_class = |kept: &&Kept| kept.page_of.is_none() && class_of(state, kept) == class;
     let mut there = state.papers().filter(of_class).peekable();
@@ -423,6 +409,7 @@ fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
     };
     let target = Target::Doc {
         folders: &[],
+        root: None,
         held_back: false,
         kind,
     };

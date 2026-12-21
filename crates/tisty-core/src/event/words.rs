@@ -104,7 +104,6 @@ impl Handing {
 }
 
 impl Op {
-    /// As a hand that is not the person's writes it: without their alias on it, and approving nothing for them.
     pub fn unsigned(mut self) -> Self {
         let said = match &mut self {
             Self::DocAdd { d, .. } => {

@@ -417,18 +417,15 @@ impl Session {
         })
     }
 
-    /// The person at the window: no assistant's client answers for what it writes, but a plugin does for its own.
     pub fn writer(&self) -> history::Writer<'_> {
         history::Writer::now(self.paths.data(), self.store.via())
     }
 
-    /// What runs here is written by that plugin: signed by it, never with the person's alias, and approving nothing.
     #[cfg(tisty_flag = "plugins")]
     pub fn as_plugin<T>(&mut self, plugin: &str, run: impl FnOnce(&mut Self) -> T) -> T {
         let was = self
             .store
             .speaks_through(Some(tisty_core::api::mcp::agent::through_plugin(plugin)));
-        // Its name never outlives it: the next write is the person's own.
         let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(self)));
         self.store.speaks_through(was);
         done.unwrap_or_else(|broke| std::panic::resume_unwind(broke))
