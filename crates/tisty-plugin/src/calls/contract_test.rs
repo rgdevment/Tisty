@@ -8,6 +8,12 @@ use super::*;
 use crate::bridge::{METHODS, PLUGIN_METHODS};
 
 const UNDECLARED: &[&str] = &[
+    "agents.meters",
+    "agents.plan",
+    "agents.readers",
+    "agents.rows",
+    "agents.state",
+    "agents.waiting",
     "block.decided",
     "block.hold",
     "block.open",

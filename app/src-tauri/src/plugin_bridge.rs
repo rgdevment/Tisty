@@ -423,7 +423,7 @@ fn doc_named<'a>(state: &'a State, id: &str) -> Option<&'a Kept> {
     state.papers().find(|kept| kept.file == id)
 }
 
-fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
+pub(crate) fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
     doc_within(state, record, kept, "docs.read")
 }
 
@@ -789,6 +789,12 @@ fn planned(
         Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => {
             Err(Refused::Unknown.into())
         }
+        Method::AgentsState
+        | Method::AgentsRows
+        | Method::AgentsWaiting
+        | Method::AgentsReaders
+        | Method::AgentsPlan
+        | Method::AgentsMeters => Err(Refused::Unknown.into()),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown.into())
         }
@@ -1005,6 +1011,11 @@ pub fn call_until(
     }
     if files::answers(method) {
         return Ok(files::call(session, record, method, args, stopped)?);
+    }
+    if crate::plugin_agents::answers(method) {
+        return Ok(crate::plugin_agents::call(
+            session, record, method, args, stopped,
+        )?);
     }
     // Held until the answer is made, whichever way this ends.
     let _turn = match search::paced(method) {

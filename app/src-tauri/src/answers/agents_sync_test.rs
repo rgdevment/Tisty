@@ -22,7 +22,7 @@ pub(crate) struct Room {
     pub(crate) session: Session,
     // Last, so it drops last: the session holds the store's files open, and Windows refuses to
     // delete a folder with a file still open in it.
-    _tmp: tempfile::TempDir,
+    pub(crate) _tmp: tempfile::TempDir,
 }
 
 pub(crate) fn put(at: &Path, said: &str) {
