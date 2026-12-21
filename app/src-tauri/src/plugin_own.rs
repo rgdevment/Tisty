@@ -2,9 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 use serde_json::{Value, json};
-use tisty_plugin::bridge::{Method, holds};
-use tisty_plugin::own::{Kept, Own, PERMISSION, STORE};
-use tisty_plugin::record::Installed;
+use tisty_plugin::bridge::Method;
+use tisty_plugin::own::{Kept, Own, STORE};
 
 use crate::plugin_bridge::Refused;
 
@@ -26,11 +25,8 @@ fn key(args: &Value) -> Result<String, Refused> {
         .ok_or(Refused::Invalid)
 }
 
-// Decided before anything is read: who may, and what was asked, from the call alone.
-pub fn asked(record: &Installed, method: Method, args: &Value) -> Result<Asked, Refused> {
-    if !holds(record, PERMISSION) {
-        return Err(Refused::Denied);
-    }
+// Decided before anything is read, from the call alone.
+pub fn asked(method: Method, args: &Value) -> Result<Asked, Refused> {
     match method {
         Method::StoreGet => key(args).map(Asked::Get),
         Method::StoreSet => {

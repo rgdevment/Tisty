@@ -130,7 +130,7 @@ fn room() -> tempfile::TempDir {
 }
 
 fn ids(value: &Value) -> Vec<String> {
-    let mut out: Vec<String> = value
+    let mut out: Vec<String> = value["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -198,6 +198,37 @@ fn tasks_list_brings_only_open_tasks_in_reach() {
 }
 
 #[test]
+fn a_task_put_out_of_sight_is_neither_listed_nor_read_nor_shown_and_nor_is_its_page() {
+    let tmp = room();
+    let mut state = State::default();
+    let seen = task(&mut state, "Seen", None);
+    let hidden = task(&mut state, "Hidden", None);
+    let page = doc_with(&mut state, tmp.path(), "page", None, None, Some(hidden));
+    apply(&mut state, Op::TaskHide { id: hidden });
+    let record = everything();
+
+    let all = ask(&state, tmp.path(), &record, Method::TasksList, json!({})).unwrap();
+    assert_eq!(ids(&all), vec![seen.to_string()]);
+
+    let read = |method, id: Ulid| {
+        ask(
+            &state,
+            tmp.path(),
+            &record,
+            method,
+            json!({"id": id.to_string()}),
+        )
+    };
+    assert!(read(Method::TasksGet, seen).is_ok());
+    assert_eq!(read(Method::TasksGet, hidden), Err(Refused::Denied));
+    assert_eq!(read(Method::DocsRead, page), Err(Refused::Denied));
+
+    let sight = sight(&state, &record);
+    assert!(!sight.shows(&hidden.to_string()));
+    assert!(!sight.shows(&seen_file(&state, page)));
+}
+
+#[test]
 fn tasks_list_narrows_to_the_list_asked_for() {
     let tmp = room();
     let mut state = State::default();
@@ -215,9 +246,9 @@ fn tasks_list_narrows_to_the_list_asked_for() {
     )
     .unwrap();
     assert_eq!(ids(&found), vec![in_home.to_string()]);
-    assert_eq!(found[0]["title"], "Home");
-    assert_eq!(found[0]["done"], false);
-    assert_eq!(found[0]["list"], home.to_string());
+    assert_eq!(found["items"][0]["title"], "Home");
+    assert_eq!(found["items"][0]["done"], false);
+    assert_eq!(found["items"][0]["list"], home.to_string());
 }
 
 #[test]
@@ -237,7 +268,7 @@ fn asking_for_a_list_outside_the_reach_brings_nothing() {
         json!({"list": work.to_string()}),
     )
     .unwrap();
-    assert!(found.as_array().unwrap().is_empty());
+    assert!(found["items"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -499,7 +530,7 @@ fn a_doc_in_an_archived_folder_is_hidden_without_docs_locked() {
         json!({}),
     )
     .unwrap();
-    assert!(listed.as_array().unwrap().is_empty());
+    assert!(listed["items"].as_array().unwrap().is_empty());
     assert_eq!(
         ask(
             &state,
@@ -2713,5 +2744,144 @@ fn the_settings_are_read_only_with_settings_own_and_only_with_folders_tisty_know
             assert_eq!(folders, vec![home.to_string()]);
         }
         other => panic!("{other:?}"),
+    }
+}
+
+// Every permission in the table but the one named, each approved whole, for a plugin whose seal allows them all.
+fn all_but(left_out: &str) -> Installed {
+    let granted = tisty_plugin::permission::TABLE
+        .iter()
+        .filter(|rule| rule.id != left_out)
+        .map(|rule| grant(rule.id, Reach::Everything))
+        .collect();
+    let mut record = holding(granted);
+    record.provenance = Provenance::ReviewedToChangeTisty;
+    record
+}
+
+#[test]
+fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let ask =
+        |record: &Installed, method| call_until(&session, record, method, &json!({}), &|| false);
+    for (name, method) in tisty_plugin::bridge::METHODS {
+        // Any linked permission opens it, which its own test holds.
+        if *method != Method::LinkedAsk {
+            assert_eq!(
+                ask(&all_but(method.permission()), *method),
+                Err(Refused::Denied),
+                "{name} answered without {}",
+                method.permission()
+            );
+        }
+        assert_ne!(
+            ask(&all_but("none"), *method),
+            Err(Refused::Denied),
+            "{name} is denied with {} approved",
+            method.permission()
+        );
+    }
+}
+
+#[test]
+fn a_permission_the_seal_does_not_allow_admits_no_method() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let mut record = all_but("none");
+    record.provenance = Provenance::Loose;
+    for (name, method) in tisty_plugin::bridge::METHODS {
+        let rule = tisty_plugin::permission::rule_of(method.permission()).unwrap();
+        if record.provenance.allows(rule) {
+            continue;
+        }
+        assert_eq!(
+            call_until(&session, &record, *method, &json!({}), &|| false),
+            Err(Refused::Denied),
+            "{name}"
+        );
+    }
+}
+
+fn many_tasks(how_many: usize) -> (State, Vec<String>) {
+    let mut state = State::default();
+    let mut all = Vec::new();
+    for at in 0..how_many {
+        let id = Ulid::generate();
+        let d = tisty_core::event::TaskAdd::new(format!("task {at}"), "a0");
+        apply(&mut state, Op::TaskAdd { id, d });
+        all.push(id.to_string());
+    }
+    (state, sorted(all))
+}
+
+#[test]
+fn a_list_past_the_limit_says_so_and_goes_on_until_each_came_once() {
+    let (state, all) = many_tasks(MOST_ITEMS * 2 + 3);
+    let mut seen = Vec::new();
+    let mut after = Value::Null;
+    let mut rounds = 0;
+    loop {
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            json!({"after": after}),
+        )
+        .unwrap();
+        rounds += 1;
+        seen.extend(ids(&said));
+        after = said["next"].clone();
+        if after.is_null() {
+            break;
+        }
+        assert_eq!(ids(&said).len(), MOST_ITEMS);
+    }
+    assert_eq!(rounds, 3);
+    assert_eq!(seen, all);
+}
+
+#[test]
+fn a_list_that_fits_whole_says_nothing_follows() {
+    for how_many in [0, 1, MOST_ITEMS] {
+        let (state, all) = many_tasks(how_many);
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            json!({}),
+        )
+        .unwrap();
+        assert_eq!(ids(&said), all);
+        assert_eq!(said["next"], Value::Null, "{how_many}");
+    }
+}
+
+#[test]
+fn a_list_goes_on_from_an_id_that_is_gone_and_refuses_what_is_no_id() {
+    let (mut state, all) = many_tasks(3);
+    apply(
+        &mut state,
+        Op::TaskDelete {
+            id: all[1].parse().unwrap(),
+        },
+    );
+    let go_on = |method, after: &str| {
+        ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            method,
+            json!({"after": after}),
+        )
+    };
+    assert_eq!(
+        ids(&go_on(Method::TasksList, &all[1]).unwrap()),
+        all[2..].to_vec()
+    );
+    for method in [Method::TasksList, Method::DocsList] {
+        assert_eq!(go_on(method, "not an id"), Err(Refused::Invalid));
     }
 }
