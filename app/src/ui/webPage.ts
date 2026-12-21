@@ -183,6 +183,9 @@ const widgetsOnPaper = (page: Document): OnPaper[] =>
     return [{ figure, drawn, frame }];
   });
 
+const PRINTED_FROM_WEB =
+  "<style>@media print{figure.plugin-block{overflow:visible!important}figure.plugin-block>img{max-width:100%!important}}</style>";
+
 const blocksDrawn = async (page: Document, across: number, highest?: number) => {
   const blocks = Array.from(
     page.querySelectorAll("figure.code > pre > code[class*='language-']"),
@@ -214,6 +217,8 @@ const blocksDrawn = async (page: Document, across: number, highest?: number) => 
     drawn.append(image);
     figure.replaceWith(drawn);
   }
+  if (highest === undefined && page.querySelector("figure.plugin-block"))
+    page.head.insertAdjacentHTML("beforeend", PRINTED_FROM_WEB);
 };
 
 // The page laid out here at the paper's width, so each widget is measured in the very box it prints in.
