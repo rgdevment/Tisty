@@ -28,6 +28,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
         locales: Default::default(),
         hears: Vec::new(),
         theme: None,
+        uses: Vec::new(),
     }
 }
 

@@ -45,5 +45,5 @@ packages/tisty-share-web/wasm/
 contracts/dist/rust/target/
 contracts/dist/rust/Cargo.lock
 
-# Written and removed by the test of plugins/biome.json.
-plugins/_probe-*/
+# Written and removed by the test of core-plugins/biome.json.
+core-plugins/_probe-*/

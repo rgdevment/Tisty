@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { amiss, amissIn, importsIn } from "./plugin-deps.mjs";
+import { readFileSync } from "node:fs";
+import { amiss, amissIn, importsIn, LICENCES, unsaid } from "./plugin-deps.mjs";
 
 const manifest = (extra = {}) => ({
   name: "tisty-plugin-demo",
@@ -22,7 +23,7 @@ const lock = (packages = {}) => ({
   },
 });
 
-const fine = [["demo/src/main.ts", `import Sigma from "sigma";\nimport type { Network } from "tisty-api";\nimport { call } from "./bridge";`]];
+const fine = [["demo/src/index.ts", `import Sigma from "sigma";\nimport type { Network } from "tisty-api";\nimport { call } from "./bridge";`]];
 
 test("imports are read from static, re-exported, dynamic and bare forms", () => {
   assert.deepEqual(
@@ -68,15 +69,15 @@ test("a build tool is not bundled, so its install script and licence are not ask
 
 test("an import its package.json does not name is refused, scoped or not", () => {
   for (const from of ["graphology", "@scope/thing", "@scope/thing/deep", "sigmas"]) {
-    const wrong = amissIn("demo", manifest(), lock(), [["demo/src/main.ts", `import x from "${from}";`]]);
+    const wrong = amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import x from "${from}";`]]);
     assert.equal(wrong.length, 1, from);
   }
-  assert.deepEqual(amissIn("demo", manifest(), lock(), [["demo/src/main.ts", `import x from "sigma/rendering";`]]), []);
+  assert.deepEqual(amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import x from "sigma/rendering";`]]), []);
 });
 
 test("a relative import that climbs out of the plugin's own folder is refused", () => {
   for (const from of ["../../app/src/core", "../../../packages/tisty-api/src/x", "../../other/src/a"]) {
-    const wrong = amissIn("demo", manifest(), lock(), [["demo/src/main.ts", `import x from "${from}";`]]);
+    const wrong = amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import x from "${from}";`]]);
     assert.equal(wrong.length, 1, from);
   }
   assert.deepEqual(amissIn("demo", manifest(), lock(), [["demo/src/deep/a.ts", `import x from "../b";`]]), []);
@@ -89,10 +90,10 @@ test("only folders with a package.json are checked", () => {
     writeFileSync(join(root, "plain", "manifest.json"), "{}");
     mkdirSync(join(root, "coded", "src"), { recursive: true });
     writeFileSync(join(root, "coded", "package.json"), JSON.stringify(manifest()));
-    writeFileSync(join(root, "coded", "src", "main.ts"), `import x from "left-pad";`);
+    writeFileSync(join(root, "coded", "src", "index.ts"), `import x from "left-pad";`);
     assert.deepEqual(amiss(root), [
       "coded: has no package-lock.json",
-      "coded: coded/src/main.ts imports left-pad, which package.json does not name",
+      "coded: coded/src/index.ts imports left-pad, which package.json does not name",
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -100,7 +101,7 @@ test("only folders with a package.json are checked", () => {
 });
 
 test("a build tool named only in devDependencies cannot be imported by the bundled source", () => {
-  const wrong = amissIn("demo", manifest(), lock(), [["demo/src/main.ts", `import { defineConfig } from "vite";`]]);
+  const wrong = amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import { defineConfig } from "vite";`]]);
   assert.equal(wrong.length, 1);
 });
 
@@ -110,4 +111,111 @@ test("a multi-line import is read through to its source", () => {
 
 test("a root with no folder yet checks nothing", () => {
   assert.deepEqual(amiss(join(tmpdir(), "plugin-deps-not-there")), []);
+});
+
+const rustList = (name) => {
+  const text = readFileSync(new URL("../../crates/tisty-plugin/src/license.rs", import.meta.url), "utf8");
+  const body = text.match(new RegExp(`const ${name}: &\\[&str\\] = &\\[([^\\]]*)\\]`))[1];
+  return [...body.matchAll(/"([^"]+)"/g)].map(([, one]) => one);
+};
+
+test("the licences are the ones Rust lists plus the six endings of the GNU three", () => {
+  const listed = rustList("LICENSES");
+  const gnu = rustList("GNU");
+  assert.deepEqual(gnu, ["LGPL-3.0", "GPL-3.0", "AGPL-3.0"]);
+  const endings = gnu.flatMap((one) => [`${one}-only`, `${one}-or-later`]);
+  assert.equal(endings.length, 6);
+  assert.deepEqual([...LICENCES].sort(), [...listed, ...endings].sort());
+  for (const refused of ["0BSD", "Zlib", "Unlicense", "CC0-1.0", "GPL-2.0-only", "MIT-only"]) {
+    assert.equal(LICENCES.has(refused), false, refused);
+  }
+});
+
+const plugin = (extra = {}) => ({ permissions: [{ id: "mcp.guide" }], bundles: [], ...extra });
+const sealed = (packages = {}) => ({ packages: { "": {}, ...packages } });
+
+test("a guide is asked for with mcp.guide and the other way round", () => {
+  assert.deepEqual(unsaid("demo", plugin(), ["manifest.json", "guide.md"], sealed()), []);
+  assert.equal(unsaid("demo", plugin(), ["manifest.json"], sealed()).length, 1);
+  assert.equal(unsaid("demo", plugin({ permissions: [] }), ["manifest.json", "guide.md"], sealed()).length, 1);
+  assert.deepEqual(unsaid("demo", plugin({ permissions: [] }), ["manifest.json"], sealed()), []);
+});
+
+test("a guide in one language alone is not the base guide", () => {
+  const wrong = unsaid("demo", plugin(), ["manifest.json", "guide.en.md"], sealed());
+  assert.equal(wrong.length, 1);
+  assert.match(wrong[0], /no guide\.md/);
+  assert.deepEqual(unsaid("demo", plugin(), ["manifest.json", "guide.md", "guide.en.md"], sealed()), []);
+  assert.equal(unsaid("demo", plugin({ permissions: [] }), ["guide.en.md"], sealed()).length, 1);
+});
+
+const bundled = (extra = {}) => ({ version: "4.0.6", license: "MIT", ...extra });
+const files = ["manifest.json", "guide.md"];
+
+test("a bundled package the manifest does not declare is refused", () => {
+  const wrong = unsaid("demo", plugin(), files, sealed({ "node_modules/sigma": bundled() }));
+  assert.deepEqual(wrong, ["demo: bundles sigma 4.0.6 (MIT), which manifest.json does not declare"]);
+});
+
+test("a declared library the package does not bundle is refused", () => {
+  const declared = plugin({ bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] });
+  assert.deepEqual(unsaid("demo", declared, files, sealed()), [
+    "demo: declares sigma 4.0.6 (MIT), which it does not bundle",
+  ]);
+});
+
+test("a declared library with another version or licence than the lockfile is refused twice over", () => {
+  for (const said of [{ version: "4.0.7" }, { license: "ISC" }]) {
+    const declared = plugin({ bundles: [{ name: "sigma", version: "4.0.6", license: "MIT", ...said }] });
+    assert.equal(unsaid("demo", declared, files, sealed({ "node_modules/sigma": bundled() })).length, 2);
+  }
+});
+
+test("a library declared as the lockfile has it passes, scoped or nested", () => {
+  const declared = plugin({
+    bundles: [
+      { name: "sigma", version: "4.0.6", license: "MIT" },
+      { name: "@scope/pack", version: "1.0.0", license: "ISC" },
+    ],
+  });
+  const lockfile = sealed({
+    "node_modules/sigma": bundled(),
+    "node_modules/sigma/node_modules/@scope/pack": bundled({ version: "1.0.0", license: "ISC" }),
+  });
+  assert.deepEqual(unsaid("demo", declared, files, lockfile), []);
+});
+
+test("a build tool and a link are not what the plugin bundles", () => {
+  const lockfile = sealed({
+    "node_modules/vite": bundled({ dev: true }),
+    "node_modules/tisty-api": { link: true },
+  });
+  assert.deepEqual(unsaid("demo", plugin(), files, lockfile), []);
+});
+
+test("a shared library named in uses may be imported without being in dependencies", () => {
+  const source = [["demo/src/index.ts", `import mermaid from "mermaid";\nimport x from "other";`]];
+  const wrong = amissIn("demo", manifest(), lock(), source, ["mermaid@11"]);
+  assert.deepEqual(wrong, ["demo: demo/src/index.ts imports other, which package.json does not name"]);
+  assert.equal(amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import m from "mermaid";`]]).length, 1);
+  const scoped = [["demo/src/index.ts", `import m from "@scope/lib/deep";`]];
+  assert.deepEqual(amissIn("demo", manifest(), lock(), scoped, ["@scope/lib@2"]), []);
+});
+
+test("a folder with only a manifest.json is checked for what it says of its package", () => {
+  const root = mkdtempSync(join(tmpdir(), "plugin-deps-"));
+  try {
+    mkdirSync(join(root, "plain"));
+    writeFileSync(join(root, "plain", "manifest.json"), JSON.stringify({ permissions: [{ id: "mcp.guide" }] }));
+    assert.deepEqual(amiss(root), ["plain: asks for mcp.guide and has no guide.md"]);
+    writeFileSync(join(root, "plain", "guide.md"), "# Guide");
+    assert.deepEqual(amiss(root), []);
+    writeFileSync(join(root, "plain", "manifest.json"), JSON.stringify({ bundles: [{ name: "x", version: "1.0.0", license: "MIT" }] }));
+    assert.deepEqual(amiss(root), [
+      "plain: has a guide and does not ask for mcp.guide",
+      "plain: declares x 1.0.0 (MIT), which it does not bundle",
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

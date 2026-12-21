@@ -16,7 +16,7 @@ fn maker() -> String {
 
 fn contents(version: &str, code: &str) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
-        r#"{{"id":"cerebro","name":"Brain","version":"{version}","api":"1.0.0","permissions":[{{"id":"links.read","required":true}},{{"id":"docs.locked","required":false}}]}}"#
+        r#"{{"id":"cerebro","name":"Brain","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{{"id":"links.read","why":"It needs it.","required":true}},{{"id":"docs.locked","why":"It needs it.","required":false}}],"contributes":{{}}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
@@ -188,7 +188,7 @@ fn a_newer_copy_that_requires_a_new_permission_pauses_instead_of_updating() {
     let mut all = contents("1.1.0", "b");
     all.insert(
         "manifest.json".to_owned(),
-        br#"{"id":"cerebro","name":"Brain","version":"1.1.0","api":"1.0.0","permissions":[{"id":"links.read","required":true},{"id":"docs.read","required":true}]}"#.to_vec(),
+        br#"{"id":"cerebro","name":"Brain","version":"1.1.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{"id":"links.read","why":"It needs it.","required":true},{"id":"docs.read","why":"It needs it.","required":true}],"contributes":{}}"#.to_vec(),
     );
     let bare = Package::from_contents(all.clone()).unwrap();
     let parsed = manifest::read(bare.manifest()).unwrap();

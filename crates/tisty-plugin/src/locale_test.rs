@@ -10,7 +10,8 @@ use crate::trust::{Level, Roots, reviewed};
 use crate::{Admission, admit};
 
 const MANIFEST: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
-"permissions":[{"id":"ui.views","required":true},{"id":"ui.commands","required":true}],
+"description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+"permissions":[{"id":"ui.views","why":"It needs it.","required":true},{"id":"ui.commands","why":"It needs it.","required":true}],
 "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}],
 "commands":[{"id":"sort","title":"Sort"}]},
 "documents":[{"kind":"kanban-board/minutes","marker":{"field":"kind","value":"kanban-board/minutes"},
@@ -182,7 +183,8 @@ fn file_of_and_is_locale_agree_for_each_language() {
 }
 
 const WITH_BAR: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
-"permissions":[{"id":"ui.bars","required":true},{"id":"ui.commands","required":true}],
+"description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+"permissions":[{"id":"ui.bars","why":"It needs it.","required":true},{"id":"ui.commands","why":"It needs it.","required":true}],
 "contributes":{"commands":[{"id":"sort","title":"Sort"}],
 "bars":[{"id":"go","title":"Go","where":"doc","command":"sort"}]}}"#;
 
@@ -311,7 +313,8 @@ fn a_package_built_from_parts_cannot_carry_a_locale_it_did_not_read() {
 #[test]
 fn a_block_is_titled_by_the_language_its_fences_are_written_in() {
     let manifest = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
-"permissions":[{"id":"ui.blocks","required":true}],
+"description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+"permissions":[{"id":"ui.blocks","why":"It needs it.","required":true}],
 "contributes":{"blocks":[{"language":"kanban-board:lane","title":"Lane","entry":"lane.html"}]}}"#;
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.as_bytes().to_vec());

@@ -11,10 +11,15 @@ fn carried() -> PathBuf {
     let room = tempfile::tempdir().unwrap().keep();
     let into = room.join("cerebro");
     let mut contents = BTreeMap::new();
-    read(&repo.join("plugins/cerebro/package"), "", &mut contents).unwrap();
+    read(
+        &repo.join("core-plugins/cerebro/package"),
+        "",
+        &mut contents,
+    )
+    .unwrap();
     contents.insert(
         "review.json".to_owned(),
-        std::fs::read(repo.join("plugins/cerebro/review.json")).unwrap(),
+        std::fs::read(repo.join("core-plugins/cerebro/review.json")).unwrap(),
     );
     for (name, bytes) in &contents {
         let file = into.join(name);
@@ -129,11 +134,11 @@ fn the_installer_carries_the_package_and_its_review_where_the_app_reads_them() {
 
     for id in OFFICIALS {
         assert_eq!(
-            resources[format!("../../plugins/{id}/package")],
+            resources[format!("../../core-plugins/{id}/package")],
             format!("{CARRIED}/{id}")
         );
         assert_eq!(
-            resources[format!("../../plugins/{id}/review.json")],
+            resources[format!("../../core-plugins/{id}/review.json")],
             format!("{CARRIED}/{id}/review.json")
         );
     }

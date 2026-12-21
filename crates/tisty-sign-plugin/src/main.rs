@@ -6,6 +6,7 @@ use jiff::Timestamp;
 use tisty_core::Paths;
 use tisty_core::config::Config;
 use tisty_core::guide_seal::MAKER_ROOT;
+use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::manifest;
 use tisty_plugin::package::{Package, REVIEW};
 use tisty_plugin::trust::{Level, Review, reviewed};
@@ -17,7 +18,7 @@ const TEST_ROOT_SEED: [u8; 32] = [0x54; 32];
 const TEST_SHARE_SEED: [u8; 32] = [0x55; 32];
 
 fn plugin_dir(id: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../plugins/{id}"))
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../core-plugins/{id}"))
 }
 
 fn gather(root: &Path, at: &Path, into: &mut BTreeMap<String, Vec<u8>>) -> Result<(), String> {
@@ -64,6 +65,7 @@ pub fn review_of(id: &str, key: &ShareKey, certificate: &Certificate) -> Result<
     let built = plugin_dir(id).join("package");
     let mut contents = BTreeMap::new();
     gather(&built, &built, &mut contents)?;
+    weighed(&contents, LIMITS).map_err(|e| format!("{id}: {e}"))?;
     let package = Package::from_contents(contents).map_err(|e| format!("{id}: {e}"))?;
     let manifest = manifest::read(package.manifest()).map_err(|e| format!("{id}: {e}"))?;
     reviewed(key, certificate, Level::Reviewed, &manifest, &package)

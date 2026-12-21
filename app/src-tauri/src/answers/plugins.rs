@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
@@ -56,7 +57,7 @@ pub struct Card {
     pub id: String,
     pub name: String,
     pub version: String,
-    pub description: Option<String>,
+    pub description: String,
     pub provenance: &'static str,
     pub official: bool,
     pub required: Vec<Asked>,
@@ -137,6 +138,9 @@ pub struct Listed {
 /// Every refusal of the core lands on a word the window has a text for: a new one does not build until it does.
 pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
     match refused {
+        Refused::MissingField(field) => ("missing", Some(field.clone())),
+        Refused::BadLicense(license) => ("license", Some(license.clone())),
+        Refused::UnknownLibrary(library) => ("library", Some(library.clone())),
         Refused::NoManifest
         | Refused::BadPath(_)
         | Refused::SamePath(_)
@@ -146,6 +150,9 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         | Refused::BadName(_)
         | Refused::BadDescription
         | Refused::BadVersion(_)
+        | Refused::BadField(_)
+        | Refused::BundlesShared(_)
+        | Refused::BundlesUnasked
         | Refused::ApiUnreadable(_)
         | Refused::MustBeOptional(_)
         | Refused::Unfitting { .. }
@@ -369,6 +376,9 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         Ok(None) => return spoken("tooMuch"),
         Err(_) => return spoken("unreadable"),
     };
+    if let Err(why) = weighed(&contents, LIMITS) {
+        return refused(&why);
+    }
     let package = match Package::from_contents(contents) {
         Ok(package) => package,
         Err(why) => return refused(&why),

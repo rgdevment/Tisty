@@ -1,10 +1,32 @@
 use super::*;
+use serde_json::{Value, json};
 
 fn with(head: &str, permissions: &str) -> Vec<u8> {
-    format!(r#"{{{head}"permissions":[{permissions}]}}"#).into_bytes()
+    format!(r#"{{{head}"permissions":[{permissions}],"contributes":{{}}}}"#).into_bytes()
 }
 
-const HEAD: &str = r#""id":"kanban-board","name":"Kanban","version":"1.2.3","api":"1.0.0","#;
+macro_rules! identity {
+    () => {
+        r#""id":"kanban-board","name":"Kanban","version":"1.2.3","api":"1.0.0","#
+    };
+}
+
+macro_rules! description {
+    () => {
+        r#""description":"A board.","#
+    };
+}
+
+macro_rules! rest {
+    () => {
+        r#""author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"#
+    };
+}
+
+const DESCRIPTION: &str = description!();
+const IDENTITY: &str = identity!();
+const REST: &str = rest!();
+const HEAD: &str = concat!(identity!(), description!(), rest!());
 
 fn perms(permissions: &str) -> Result<Manifest, Refusal> {
     read(&with(HEAD, permissions))
@@ -12,7 +34,9 @@ fn perms(permissions: &str) -> Result<Manifest, Refusal> {
 
 fn head(id: &str, name: &str, version: &str, api: &str) -> Vec<u8> {
     with(
-        &format!(r#""id":"{id}","name":"{name}","version":"{version}","api":"{api}","#),
+        &format!(
+            r#""id":"{id}","name":"{name}","version":"{version}","api":"{api}",{DESCRIPTION}{REST}"#
+        ),
         "",
     )
 }
@@ -28,18 +52,32 @@ fn unfitting(id: &str, field: &'static str) -> Refusal {
 fn a_valid_manifest_parses() {
     let manifest = read(
         br#"{"id":"kanban-board","name":"Kanban","version":"1.2.3","api":"1.0.5",
-        "description":"A board.","permissions":[
-        {"id":"tasks.read","required":true,"list":"Work"},
-        {"id":"network","required":false,"hosts":["b.com","a.com"]},
-        {"id":"events.hear","required":true,"on":"docs"}]}"#,
+        "description":"A board.","author":{"name":"Ana","url":"https://example.com/ana"},
+        "repository":"https://example.com/kanban","license":"Apache-2.0","tisty":">=1.0.0, <2.0.0",
+        "platforms":["linux","windows"],"contributes":{},"permissions":[
+        {"id":"tasks.read","why":"To show your tasks.","required":true,"list":"Work"},
+        {"id":"network","why":"It needs it.","required":false,"hosts":["b.com","a.com"]},
+        {"id":"events.hear","why":"It needs it.","required":true,"on":"docs"}]}"#,
     )
     .unwrap();
 
     assert_eq!(manifest.id, "kanban-board");
     assert_eq!(manifest.version, Version::new(1, 2, 3));
     assert_eq!(manifest.api, Version::new(1, 0, 5));
-    assert_eq!(manifest.description.as_deref(), Some("A board."));
+    assert_eq!(manifest.description, "A board.");
+    assert_eq!(manifest.author.name, "Ana");
+    assert_eq!(manifest.author.url, "https://example.com/ana");
+    assert_eq!(manifest.repository, "https://example.com/kanban");
+    assert_eq!(manifest.license, "Apache-2.0");
+    assert_eq!(
+        manifest.tisty,
+        VersionReq::parse(">=1.0.0, <2.0.0").unwrap()
+    );
+    assert_eq!(manifest.platforms, [Platform::Linux, Platform::Windows]);
+    assert!(manifest.uses.is_empty());
+    assert!(manifest.bundles.is_empty());
     assert_eq!(manifest.permissions.len(), 3);
+    assert_eq!(manifest.permissions[0].why, "To show your tasks.");
     assert_eq!(
         manifest.permissions[0].reach,
         Reach::List("Work".to_owned())
@@ -55,7 +93,7 @@ fn a_valid_manifest_parses() {
 }
 
 #[test]
-fn a_manifest_without_permissions_parses() {
+fn a_manifest_with_an_empty_list_of_permissions_parses() {
     let manifest = read(&head("abc", "Name", "0.1.0", "1.0.0")).unwrap();
 
     assert!(manifest.permissions.is_empty());
@@ -64,7 +102,7 @@ fn a_manifest_without_permissions_parses() {
 #[test]
 fn a_field_tisty_does_not_know_is_unreadable() {
     for extra in [r#""styles":"x.css""#, r#""theme":{"styles":"x.css"}"#] {
-        let bytes = format!(r#"{{{HEAD}{extra},"permissions":[]}}"#);
+        let bytes = format!(r#"{{{HEAD}{extra},"permissions":[],"contributes":{{}}}}"#);
         assert!(
             matches!(read(bytes.as_bytes()), Err(Refusal::Unreadable(_))),
             "{extra}"
@@ -74,8 +112,9 @@ fn a_field_tisty_does_not_know_is_unreadable() {
 
 #[test]
 fn a_manifest_with_a_valid_theme_carries_it() {
-    let bytes =
-        format!(r##"{{{HEAD}"theme":{{"dark":{{"hover":"#ffffff0b"}}}},"permissions":[]}}"##);
+    let bytes = format!(
+        r##"{{{HEAD}"theme":{{"dark":{{"hover":"#ffffff0b"}}}},"permissions":[],"contributes":{{}}}}"##
+    );
 
     let manifest = read(bytes.as_bytes()).unwrap();
 
@@ -95,15 +134,16 @@ fn a_manifest_without_a_theme_has_none() {
 
 #[test]
 fn a_manifest_with_an_empty_theme_is_refused() {
-    let bytes = format!(r#"{{{HEAD}"theme":{{}},"permissions":[]}}"#);
+    let bytes = format!(r#"{{{HEAD}"theme":{{}},"permissions":[],"contributes":{{}}}}"#);
 
     assert_eq!(read(bytes.as_bytes()), Err(Refusal::EmptyTheme));
 }
 
 #[test]
 fn a_theme_that_fails_its_rules_refuses_the_manifest() {
-    let bytes =
-        format!(r##"{{{HEAD}"theme":{{"light":{{"brand":"#ffffff"}}}},"permissions":[]}}"##);
+    let bytes = format!(
+        r##"{{{HEAD}"theme":{{"light":{{"brand":"#ffffff"}}}},"permissions":[],"contributes":{{}}}}"##
+    );
 
     assert_eq!(
         read(bytes.as_bytes()),
@@ -114,7 +154,7 @@ fn a_theme_that_fails_its_rules_refuses_the_manifest() {
 #[test]
 fn a_field_a_permission_does_not_know_is_unreadable() {
     assert!(matches!(
-        perms(r#"{"id":"store.own","required":true,"extra":1}"#),
+        perms(r#"{"id":"store.own","why":"It needs it.","required":true,"extra":1}"#),
         Err(Refusal::Unreadable(_))
     ));
 }
@@ -127,7 +167,7 @@ fn bytes_that_are_not_json_are_unreadable() {
 #[test]
 fn a_permission_tisty_does_not_have_is_unknown() {
     assert_eq!(
-        perms(r#"{"id":"tasks.delete","required":true}"#),
+        perms(r#"{"id":"tasks.delete","why":"It needs it.","required":true}"#),
         Err(Refusal::UnknownPermission("tasks.delete".to_owned()))
     );
 }
@@ -135,7 +175,9 @@ fn a_permission_tisty_does_not_have_is_unknown() {
 #[test]
 fn a_class_that_differs_from_the_table_is_refused() {
     assert_eq!(
-        perms(r#"{"id":"network","required":true,"class":"minimal","hosts":["x.com"]}"#),
+        perms(
+            r#"{"id":"network","why":"It needs it.","required":true,"class":"minimal","hosts":["x.com"]}"#
+        ),
         Err(Refusal::WrongClass {
             id: "network".to_owned(),
             declared: "minimal".to_owned(),
@@ -147,7 +189,7 @@ fn a_class_that_differs_from_the_table_is_refused() {
 #[test]
 fn a_class_word_that_does_not_exist_is_refused() {
     assert!(matches!(
-        perms(r#"{"id":"store.own","required":true,"class":"opcional"}"#),
+        perms(r#"{"id":"store.own","why":"It needs it.","required":true,"class":"opcional"}"#),
         Err(Refusal::WrongClass { declared, .. }) if declared == "opcional"
     ));
 }
@@ -155,7 +197,7 @@ fn a_class_word_that_does_not_exist_is_refused() {
 #[test]
 fn a_class_that_matches_the_table_is_accepted() {
     let manifest =
-        perms(r#"{"id":"network","required":true,"class":"risky","hosts":["x.com"]}"#).unwrap();
+        perms(r#"{"id":"network","why":"It needs it.","required":true,"class":"risky","hosts":["x.com"]}"#).unwrap();
 
     assert_eq!(manifest.permissions[0].rule.class, Class::Risky);
 }
@@ -171,10 +213,10 @@ fn a_permission_without_required_is_unreadable() {
 #[test]
 fn locked_docs_cannot_be_required_but_can_be_optional() {
     assert_eq!(
-        perms(r#"{"id":"docs.locked","required":true}"#),
+        perms(r#"{"id":"docs.locked","why":"It needs it.","required":true}"#),
         Err(Refusal::MustBeOptional("docs.locked".to_owned()))
     );
-    assert!(perms(r#"{"id":"docs.locked","required":false}"#).is_ok());
+    assert!(perms(r#"{"id":"docs.locked","why":"It needs it.","required":false}"#).is_ok());
 }
 
 #[test]
@@ -245,7 +287,9 @@ fn a_name_over_sixty_characters_is_refused() {
 #[test]
 fn a_description_that_is_empty_or_too_long_is_refused() {
     for description in ["", &"d".repeat(301)] {
-        let bytes = format!(r#"{{{HEAD}"description":"{description}","permissions":[]}}"#);
+        let bytes = format!(
+            r#"{{{IDENTITY}"description":"{description}",{REST}"permissions":[],"contributes":{{}}}}"#
+        );
         assert_eq!(read(bytes.as_bytes()), Err(Refusal::BadDescription));
     }
 }
@@ -271,11 +315,11 @@ fn an_api_major_tisty_does_not_serve_is_refused() {
 #[test]
 fn network_needs_hosts() {
     assert_eq!(
-        perms(r#"{"id":"network","required":true}"#),
+        perms(r#"{"id":"network","why":"It needs it.","required":true}"#),
         Err(unfitting("network", "hosts"))
     );
     assert_eq!(
-        perms(r#"{"id":"network","required":true,"hosts":[]}"#),
+        perms(r#"{"id":"network","why":"It needs it.","required":true,"hosts":[]}"#),
         Err(unfitting("network", "hosts"))
     );
 }
@@ -295,7 +339,9 @@ fn a_host_that_is_not_a_plain_lowercase_name_is_refused() {
         "a-.com",
         "a..com",
     ] {
-        let one = format!(r#"{{"id":"network","required":true,"hosts":["{host}"]}}"#);
+        let one = format!(
+            r#"{{"id":"network","why":"It needs it.","required":true,"hosts":["{host}"]}}"#
+        );
         assert_eq!(
             perms(&one),
             Err(Refusal::BadHost(host.to_owned())),
@@ -307,7 +353,9 @@ fn a_host_that_is_not_a_plain_lowercase_name_is_refused() {
 #[test]
 fn a_repeated_host_is_refused() {
     assert_eq!(
-        perms(r#"{"id":"network","required":true,"hosts":["x.com","y.com","x.com"]}"#),
+        perms(
+            r#"{"id":"network","why":"It needs it.","required":true,"hosts":["x.com","y.com","x.com"]}"#
+        ),
         Err(Refusal::BadHost("x.com".to_owned()))
     );
 }
@@ -315,15 +363,15 @@ fn a_repeated_host_is_refused() {
 #[test]
 fn a_narrowing_the_permission_does_not_take_is_unfitting() {
     assert_eq!(
-        perms(r#"{"id":"docs.read","required":true,"list":"Work"}"#),
+        perms(r#"{"id":"docs.read","why":"It needs it.","required":true,"list":"Work"}"#),
         Err(unfitting("docs.read", "list"))
     );
     assert_eq!(
-        perms(r#"{"id":"tasks.read","required":true,"folder":"Work"}"#),
+        perms(r#"{"id":"tasks.read","why":"It needs it.","required":true,"folder":"Work"}"#),
         Err(unfitting("tasks.read", "folder"))
     );
     assert_eq!(
-        perms(r#"{"id":"store.own","required":true,"hosts":["x.com"]}"#),
+        perms(r#"{"id":"store.own","why":"It needs it.","required":true,"hosts":["x.com"]}"#),
         Err(unfitting("store.own", "hosts"))
     );
 }
@@ -331,11 +379,11 @@ fn a_narrowing_the_permission_does_not_take_is_unfitting() {
 #[test]
 fn a_list_or_folder_that_is_empty_is_unfitting() {
     assert_eq!(
-        perms(r#"{"id":"tasks.read","required":true,"list":""}"#),
+        perms(r#"{"id":"tasks.read","why":"It needs it.","required":true,"list":""}"#),
         Err(unfitting("tasks.read", "list"))
     );
     assert_eq!(
-        perms(r#"{"id":"docs.read","required":true,"folder":" x"}"#),
+        perms(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":" x"}"#),
         Err(unfitting("docs.read", "folder"))
     );
 }
@@ -343,25 +391,29 @@ fn a_list_or_folder_that_is_empty_is_unfitting() {
 #[test]
 fn hearing_events_needs_a_known_event() {
     assert_eq!(
-        perms(r#"{"id":"events.hear","required":true}"#),
+        perms(r#"{"id":"events.hear","why":"It needs it.","required":true}"#),
         Err(unfitting("events.hear", "on"))
     );
     assert_eq!(
-        perms(r#"{"id":"events.hear","required":true,"on":"mail"}"#),
+        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"on":"mail"}"#),
         Err(unfitting("events.hear", "on"))
     );
-    assert!(perms(r#"{"id":"events.hear","required":true,"on":"sync"}"#).is_ok());
+    assert!(
+        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"on":"sync"}"#).is_ok()
+    );
 }
 
 #[test]
 fn the_same_permission_twice_is_refused() {
     assert_eq!(
-        perms(r#"{"id":"store.own","required":true},{"id":"store.own","required":false}"#),
+        perms(
+            r#"{"id":"store.own","why":"It needs it.","required":true},{"id":"store.own","why":"It needs it.","required":false}"#
+        ),
         Err(Refusal::Repeated("store.own".to_owned()))
     );
     assert_eq!(
         perms(
-            r#"{"id":"tasks.read","required":true,"list":"A"},{"id":"tasks.read","required":true,"list":"A"}"#
+            r#"{"id":"tasks.read","why":"It needs it.","required":true,"list":"A"},{"id":"tasks.read","why":"It needs it.","required":true,"list":"A"}"#
         ),
         Err(Refusal::Repeated("tasks.read".to_owned()))
     );
@@ -370,7 +422,7 @@ fn the_same_permission_twice_is_refused() {
 #[test]
 fn the_same_permission_on_two_different_lists_is_fine() {
     let manifest = perms(
-        r#"{"id":"tasks.read","required":true,"list":"A"},{"id":"tasks.read","required":true,"list":"B"}"#,
+        r#"{"id":"tasks.read","why":"It needs it.","required":true,"list":"A"},{"id":"tasks.read","why":"It needs it.","required":true,"list":"B"}"#,
     )
     .unwrap();
 
@@ -381,7 +433,7 @@ fn the_same_permission_on_two_different_lists_is_fine() {
 fn network_twice_with_different_hosts_is_refused() {
     assert_eq!(
         perms(
-            r#"{"id":"network","required":true,"hosts":["a.com"]},{"id":"network","required":false,"hosts":["b.com"]}"#
+            r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]},{"id":"network","why":"It needs it.","required":false,"hosts":["b.com"]}"#
         ),
         Err(Refusal::Repeated("network".to_owned()))
     );
@@ -394,7 +446,7 @@ fn reach_of(permission: &str) -> Reach {
 #[test]
 fn the_folder_named_diary_on_docs_read_reads_as_the_diary_reach() {
     assert_eq!(
-        reach_of(r#"{"id":"docs.read","required":true,"folder":"diary"}"#),
+        reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"diary"}"#),
         Reach::Diary
     );
 }
@@ -402,20 +454,23 @@ fn the_folder_named_diary_on_docs_read_reads_as_the_diary_reach() {
 #[test]
 fn any_other_folder_on_docs_read_stays_a_folder_reach() {
     assert_eq!(
-        reach_of(r#"{"id":"docs.read","required":true,"folder":"Diary"}"#),
+        reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"Diary"}"#),
         Reach::Folder("Diary".to_owned())
     );
     assert_eq!(
-        reach_of(r#"{"id":"docs.read","required":true,"folder":"work"}"#),
+        reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"work"}"#),
         Reach::Folder("work".to_owned())
     );
 }
 
 fn linked_manifest(permissions: &str, linked: &str) -> Result<Manifest, Refusal> {
-    read(format!(r#"{{{HEAD}"permissions":[{permissions}],"linked":{linked}}}"#).as_bytes())
+    read(
+        format!(r#"{{{HEAD}"permissions":[{permissions}],"contributes":{{}},"linked":{linked}}}"#)
+            .as_bytes(),
+    )
 }
 
-const LINKED_READ: &str = r#"{"id":"linked.read","required":true}"#;
+const LINKED_READ: &str = r#"{"id":"linked.read","why":"It needs it.","required":true}"#;
 
 #[test]
 fn a_linked_permission_without_linked_targets_is_refused() {
@@ -432,7 +487,7 @@ fn a_linked_permission_with_an_empty_linked_list_is_refused() {
 
 #[test]
 fn the_first_linked_permission_is_the_one_named_when_linked_is_missing() {
-    let both = r#"{"id":"linked.status","required":true},{"id":"linked.write","required":true}"#;
+    let both = r#"{"id":"linked.status","why":"It needs it.","required":true},{"id":"linked.write","why":"It needs it.","required":true}"#;
 
     assert_eq!(perms(both), Err(unfitting("linked.status", "linked")));
 }
@@ -441,7 +496,7 @@ fn the_first_linked_permission_is_the_one_named_when_linked_is_missing() {
 fn linked_targets_without_a_linked_permission_are_refused() {
     assert_eq!(
         linked_manifest(
-            r#"{"id":"tasks.read","required":true}"#,
+            r#"{"id":"tasks.read","why":"It needs it.","required":true}"#,
             r#"["{home}/.claude/skills/**"]"#
         ),
         Err(unfitting("linked", "linked"))
@@ -487,4 +542,288 @@ fn a_good_linked_list_is_read_into_the_manifest() {
 #[test]
 fn a_manifest_without_linked_has_no_targets() {
     assert!(perms("").unwrap().linked.is_empty());
+}
+
+fn complete() -> Value {
+    let bytes = with(
+        HEAD,
+        r#"{"id":"store.own","why":"It needs it.","required":true}"#,
+    );
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+fn without(at: &str) -> Result<Manifest, Refusal> {
+    let mut manifest = complete();
+    let (parent, key) = at.rsplit_once('/').unwrap_or(("", at));
+    let parent = if parent.is_empty() {
+        &mut manifest
+    } else {
+        manifest.pointer_mut(parent).unwrap()
+    };
+    parent.as_object_mut().unwrap().remove(key);
+    read(manifest.to_string().as_bytes())
+}
+
+fn set(at: &str, value: Value) -> Result<Manifest, Refusal> {
+    let mut manifest = complete();
+    *manifest.pointer_mut(at).unwrap() = value;
+    read(manifest.to_string().as_bytes())
+}
+
+fn missing(field: &str) -> Refusal {
+    Refusal::MissingField(field.to_owned())
+}
+
+#[test]
+fn a_complete_manifest_reads() {
+    assert!(read(complete().to_string().as_bytes()).is_ok());
+}
+
+#[test]
+fn each_required_field_missing_is_refused_naming_it() {
+    for field in [
+        "id",
+        "name",
+        "version",
+        "api",
+        "description",
+        "author",
+        "repository",
+        "license",
+        "tisty",
+        "platforms",
+        "permissions",
+        "contributes",
+    ] {
+        assert_eq!(
+            without(&format!("/{field}")),
+            Err(missing(field)),
+            "{field}"
+        );
+    }
+}
+
+#[test]
+fn each_required_field_set_to_null_is_refused_naming_it() {
+    for field in [
+        "id",
+        "name",
+        "version",
+        "api",
+        "description",
+        "author",
+        "repository",
+        "license",
+        "tisty",
+        "platforms",
+        "permissions",
+        "contributes",
+    ] {
+        assert_eq!(
+            set(&format!("/{field}"), Value::Null),
+            Err(missing(field)),
+            "{field}"
+        );
+    }
+}
+
+#[test]
+fn the_name_and_the_url_of_the_author_are_each_required() {
+    for field in ["name", "url"] {
+        let named = format!("author.{field}");
+        assert_eq!(
+            without(&format!("/author/{field}")),
+            Err(missing(&named)),
+            "{named}"
+        );
+        assert_eq!(
+            set(&format!("/author/{field}"), Value::Null),
+            Err(missing(&named)),
+            "{named}"
+        );
+    }
+}
+
+#[test]
+fn an_author_with_a_field_tisty_does_not_know_is_unreadable() {
+    assert!(matches!(
+        set(
+            "/author",
+            json!({"name": "Ana", "url": "https://example.com", "email": "a@b.c"})
+        ),
+        Err(Refusal::Unreadable(_))
+    ));
+}
+
+#[test]
+fn a_permission_without_its_why_is_refused_naming_the_permission() {
+    assert_eq!(
+        without("/permissions/0/why"),
+        Err(missing("why (store.own)"))
+    );
+    assert_eq!(
+        set("/permissions/0/why", Value::Null),
+        Err(missing("why (store.own)"))
+    );
+}
+
+#[test]
+fn a_why_that_is_empty_padded_or_too_long_is_refused() {
+    for why in ["", " ", " x", "x ", &"w".repeat(201), "a\u{7}b"] {
+        assert_eq!(
+            set("/permissions/0/why", json!(why)),
+            Err(Refusal::BadField("why")),
+            "{why:?}"
+        );
+    }
+    assert!(set("/permissions/0/why", json!("w".repeat(200))).is_ok());
+}
+
+#[test]
+fn an_author_name_that_is_empty_or_too_long_is_refused() {
+    for name in ["", " ", "Ana ", &"n".repeat(61)] {
+        assert_eq!(
+            set("/author/name", json!(name)),
+            Err(Refusal::BadField("author.name")),
+            "{name:?}"
+        );
+    }
+}
+
+#[test]
+fn an_address_that_is_not_a_plain_https_page_is_refused() {
+    let cases = [
+        "http://example.com",
+        "ftp://example.com",
+        "example.com",
+        "//example.com",
+        "https://",
+        "https:///path",
+        "https://user@example.com",
+        "https://user:pass@example.com",
+        "https://example.com:8080",
+        "https://exa mple.com",
+        "https://example.com/a b",
+        "https://example.com/\"",
+        "https://localhost",
+        "https://127.0.0.1",
+        "https://Example.com",
+        "https://example",
+        "https://-a.example.com",
+        "https://a..example.com",
+    ];
+    for (at, field) in [("/author/url", "author.url"), ("/repository", "repository")] {
+        for address in cases {
+            assert_eq!(
+                set(at, json!(address)),
+                Err(Refusal::BadField(field)),
+                "{at} {address}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_address_over_three_hundred_characters_is_refused() {
+    let long = format!("https://example.com/{}", "a".repeat(300));
+
+    assert_eq!(
+        set("/repository", json!(long)),
+        Err(Refusal::BadField("repository"))
+    );
+}
+
+#[test]
+fn an_address_with_a_path_a_query_and_a_fragment_is_accepted() {
+    for address in [
+        "https://example.com",
+        "https://example.com/",
+        "https://github.com/ana/kanban",
+        "https://sub.example.com/a?b=c#d",
+        "https://example.com?x=1",
+    ] {
+        assert!(set("/repository", json!(address)).is_ok(), "{address}");
+        assert!(set("/author/url", json!(address)).is_ok(), "{address}");
+    }
+}
+
+#[test]
+fn a_tisty_range_that_is_not_one_is_refused() {
+    for range in ["", "nope", ">=", "1.x.y", ">=1.0.0 <"] {
+        assert_eq!(
+            set("/tisty", json!(range)),
+            Err(Refusal::BadField("tisty")),
+            "{range:?}"
+        );
+    }
+}
+
+#[test]
+fn a_tisty_range_is_kept_as_said() {
+    for range in ["*", ">=1.0.0", "^1.2", ">=1.0.0, <2.0.0", "1"] {
+        let manifest = set("/tisty", json!(range)).unwrap();
+
+        assert_eq!(manifest.tisty, VersionReq::parse(range).unwrap(), "{range}");
+    }
+}
+
+#[test]
+fn platforms_that_are_empty_unknown_or_repeated_are_refused() {
+    for platforms in [
+        json!([]),
+        json!(["bsd"]),
+        json!(["Windows"]),
+        json!([""]),
+        json!(["windows", "windows"]),
+        json!(["linux", "macos", "linux"]),
+        json!("windows"),
+    ] {
+        let got = set("/platforms", platforms.clone());
+
+        match platforms {
+            Value::String(_) => assert!(matches!(got, Err(Refusal::Unreadable(_)))),
+            _ => assert_eq!(got, Err(Refusal::BadField("platforms")), "{platforms}"),
+        }
+    }
+}
+
+#[test]
+fn the_three_platforms_are_read_in_the_order_said() {
+    let manifest = set("/platforms", json!(["macos", "linux", "windows"])).unwrap();
+
+    assert_eq!(
+        manifest.platforms,
+        [Platform::Macos, Platform::Linux, Platform::Windows]
+    );
+}
+
+#[test]
+fn a_license_tisty_cannot_carry_is_refused() {
+    assert_eq!(
+        set("/license", json!("GPL-2.0-only")),
+        Err(Refusal::BadLicense("GPL-2.0-only".to_owned()))
+    );
+    assert!(set("/license", json!("AGPL-3.0-only")).is_ok());
+}
+
+#[test]
+fn a_manifest_with_linked_a_theme_and_documents_still_reads_them() {
+    let mut all = complete();
+    all["permissions"] = json!([
+        {"id": "linked.read", "why": "It needs it.", "required": true}
+    ]);
+    all["linked"] = json!(["{home}/.claude/skills/**"]);
+    all["theme"] = json!({"dark": {"hover": "#ffffff0b"}});
+    all["documents"] = json!([{
+        "kind": "kanban-board/minutes",
+        "marker": {"field": "kind", "value": "kanban-board/minutes"},
+        "made_by": "person",
+        "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": false},
+    }]);
+
+    let read = read(all.to_string().as_bytes()).unwrap();
+
+    assert_eq!(read.linked, ["{home}/.claude/skills/**"]);
+    assert!(read.theme.is_some());
+    assert_eq!(read.documents.len(), 1);
 }

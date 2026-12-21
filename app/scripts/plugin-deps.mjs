@@ -2,20 +2,15 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Licences a plugin may bundle and still ship under the AGPL. Build tools stay out of the bundle and install with --ignore-scripts.
+// Tisty's own list, in Rust: the licences a plugin and what it bundles may be under. Build tools stay out of the bundle and install with --ignore-scripts.
+const RULED = readFileSync(new URL("../../crates/tisty-plugin/src/license.rs", import.meta.url), "utf8");
+const listed = (name) =>
+  [...(RULED.match(new RegExp(`const ${name}: &\\[&str\\] = &\\[([^\\]]*)\\]`))?.[1] ?? "").matchAll(/"([^"]+)"/g)].map(
+    ([, one]) => one,
+  );
 export const LICENCES = new Set([
-  "MIT",
-  "ISC",
-  "BSD-2-Clause",
-  "BSD-3-Clause",
-  "0BSD",
-  "Apache-2.0",
-  "MPL-2.0",
-  "Zlib",
-  "Unlicense",
-  "CC0-1.0",
-  "AGPL-3.0-only",
-  "AGPL-3.0-or-later",
+  ...listed("LICENSES"),
+  ...listed("GNU").flatMap((one) => [`${one}-only`, `${one}-or-later`]),
 ]);
 
 const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall", "prepare"];
@@ -39,7 +34,29 @@ const bare = (from) => {
   return from.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 };
 
-export function amissIn(name, manifest, lock, sources) {
+const inBundle = (lock) =>
+  Object.entries(lock?.packages ?? {}).filter(([at, one]) => at && !one.dev && !one.link);
+
+const packageAt = (at) => at.replace(/^.*node_modules\//, "");
+
+// What the plugin's manifest.json says of its package against what is there: Tisty reads only the first.
+export function unsaid(name, plugin, files, lock) {
+  const wrong = [];
+  const said = (why) => wrong.push(`${name}: ${why}`);
+  const guided = (plugin.permissions ?? []).some((one) => one.id === "mcp.guide");
+  if (guided && !files.includes("guide.md")) said("asks for mcp.guide and has no guide.md");
+  if (!guided && files.some((one) => /^guide(\.[a-z]+)?\.md$/.test(one))) {
+    said("has a guide and does not ask for mcp.guide");
+  }
+  const written = (one) => `${one.name} ${one.version} (${one.license ?? "no licence"})`;
+  const carried = new Set(inBundle(lock).map(([at, one]) => written({ ...one, name: packageAt(at) })));
+  const declared = new Set((plugin.bundles ?? []).map(written));
+  for (const one of carried) if (!declared.has(one)) said(`bundles ${one}, which manifest.json does not declare`);
+  for (const one of declared) if (!carried.has(one)) said(`declares ${one}, which it does not bundle`);
+  return wrong;
+}
+
+export function amissIn(name, manifest, lock, sources, uses = []) {
   const wrong = [];
   const said = (why) => wrong.push(`${name}: ${why}`);
   const scripts = manifest.scripts ?? {};
@@ -53,14 +70,13 @@ export function amissIn(name, manifest, lock, sources) {
     }
   }
   if (!lock) said("has no package-lock.json");
-  for (const [at, one] of Object.entries(lock?.packages ?? {})) {
-    if (!at) continue;
-    if (one.dev || one.link) continue;
+  for (const [at, one] of inBundle(lock)) {
     if (one.hasInstallScript) said(`${at} runs an install script`);
     if (!LICENCES.has(one.license)) {
       said(`${at} is under ${one.license ?? "no licence"}, which a plugin cannot bundle`);
     }
   }
+  const shared = uses.map((one) => one.slice(0, one.lastIndexOf("@")));
   for (const [file, code] of sources) {
     for (const from of importsIn(code)) {
       if (from === OWN_API) continue;
@@ -70,35 +86,40 @@ export function amissIn(name, manifest, lock, sources) {
         if (!landed.startsWith(`${name}/`)) said(`${file} imports ${from}, outside its own folder`);
         continue;
       }
-      if (!Object.hasOwn(deps, bare(from))) said(`${file} imports ${from}, which package.json does not name`);
+      if (!Object.hasOwn(deps, bare(from)) && !shared.includes(bare(from))) said(`${file} imports ${from}, which package.json does not name`);
     }
   }
   return wrong;
 }
 
+const jsonAt = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null);
+
 export function amiss(root) {
   if (!existsSync(root)) return [];
   return readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, "package.json")))
-    .flatMap((entry) => {
-      const own = join(root, entry.name);
-      const manifest = JSON.parse(readFileSync(join(own, "package.json"), "utf8"));
-      const lockAt = join(own, "package-lock.json");
-      const lock = existsSync(lockAt) ? JSON.parse(readFileSync(lockAt, "utf8")) : null;
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name }) => {
+      const own = join(root, name);
+      const plugin = jsonAt(join(own, "manifest.json"));
+      const manifest = jsonAt(join(own, "package.json"));
+      const lock = jsonAt(join(own, "package-lock.json"));
       const sources = filesOf(join(own, "src")).map((at) => [
         relative(root, at).split(sep).join("/"),
         readFileSync(at, "utf8"),
       ]);
-      return amissIn(entry.name, manifest, lock, sources);
+      return [
+        ...(plugin ? unsaid(name, plugin, readdirSync(own), lock) : []),
+        ...(manifest ? amissIn(name, manifest, lock, sources, plugin?.uses) : []),
+      ];
     });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL("../../plugins/", import.meta.url));
+  const root = fileURLToPath(new URL("../../core-plugins/", import.meta.url));
   const wrong = amiss(root);
   if (wrong.length > 0) {
     for (const one of wrong) console.error(`x  ${one}`);
     process.exit(1);
   }
-  console.log("ok each plugin takes only what its package.json names, under licences that fit the AGPL");
+  console.log("ok each plugin takes only what its package.json names, under licences that fit the AGPL, and declares them and its guide");
 }

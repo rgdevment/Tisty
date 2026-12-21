@@ -1,0 +1,38 @@
+use crate::Refusal;
+
+// What a plugin, and each library it bundles, may be under: the licences that fit the AGPL Tisty is under.
+// `app/scripts/plugin-deps.mjs` reads this very list, so it stays one name a line.
+pub const LICENSES: &[&str] = &[
+    "MIT",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "MPL-2.0",
+    "LGPL-3.0",
+    "GPL-3.0",
+    "AGPL-3.0",
+];
+
+const GNU: &[&str] = &["LGPL-3.0", "GPL-3.0", "AGPL-3.0"];
+
+// SPDX now writes the GNU ones with their ending, and each is still the version the list names.
+pub fn fits(said: &str) -> bool {
+    LICENSES.contains(&said)
+        || ["-only", "-or-later"].iter().any(|ending| {
+            said.strip_suffix(ending)
+                .is_some_and(|bare| GNU.contains(&bare))
+        })
+}
+
+pub fn read(said: String) -> Result<String, Refusal> {
+    if fits(&said) {
+        Ok(said)
+    } else {
+        Err(Refusal::BadLicense(said))
+    }
+}
+
+#[cfg(test)]
+#[path = "license_test.rs"]
+mod tests;

@@ -1,0 +1,71 @@
+import type {
+  PluginBarItem,
+  PluginBlock,
+  PluginCommand,
+  PluginTheme,
+  PluginView,
+} from "./contributes";
+
+// The licences a plugin and each library it bundles may be under, as SPDX writes them.
+export type PluginLicense =
+  | "MIT"
+  | "ISC"
+  | "BSD-2-Clause"
+  | "BSD-3-Clause"
+  | "Apache-2.0"
+  | "MPL-2.0"
+  | `${"LGPL" | "GPL" | "AGPL"}-3.0${"" | "-only" | "-or-later"}`;
+
+export type PluginPlatform = "windows" | "macos" | "linux";
+
+export interface PluginPermission {
+  readonly id: string;
+  readonly required: boolean;
+  // Why the plugin needs it, in up to 200 characters.
+  readonly why: string;
+  readonly class?: "minimal" | "medium" | "risky" | "critical";
+  readonly list?: string;
+  readonly folder?: string;
+  readonly hosts?: readonly string[];
+  readonly on?: "tasks" | "docs" | "links" | "sync";
+}
+
+// A production library the package carries: each one in its lockfile, never a devDependency.
+export interface BundledLibrary {
+  readonly name: string;
+  readonly version: string;
+  readonly license: PluginLicense;
+  // Changed by the plugin's own build. Only then may it be one Tisty brings, which is otherwise declared in `uses`.
+  readonly modified?: boolean;
+}
+
+// The `manifest.json` of a plugin. One that leaves out a field without a `?` is refused, and so is a field not here.
+// The package it comes in is at most 2 MB zipped; a shared library is not in it, so it never counts.
+export interface PluginManifest {
+  readonly id: string;
+  readonly name: string;
+  readonly version: string;
+  readonly description: string;
+  readonly author: { readonly name: string; readonly url: string };
+  readonly repository: string;
+  readonly license: PluginLicense;
+  // The versions of Tisty it runs on; two bounds are parted by a comma: ">=1.60.0, <3.0.0".
+  readonly tisty: string;
+  readonly api: string;
+  readonly platforms: readonly PluginPlatform[];
+  readonly permissions: readonly PluginPermission[];
+  readonly contributes: {
+    readonly commands?: readonly PluginCommand[];
+    readonly views?: readonly PluginView[];
+    readonly bars?: readonly PluginBarItem[];
+    readonly blocks?: readonly PluginBlock[];
+  };
+  // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
+  readonly uses?: readonly string[];
+  // What it carries beyond those, which asks for the `libraries.bundled` permission as required.
+  readonly bundles?: readonly BundledLibrary[];
+  readonly linked?: readonly string[];
+  readonly theme?: Partial<PluginTheme>;
+  // The types of document it declares, which Tisty checks field by field.
+  readonly documents?: readonly object[];
+}
