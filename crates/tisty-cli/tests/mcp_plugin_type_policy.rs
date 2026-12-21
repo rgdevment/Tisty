@@ -268,6 +268,56 @@ mod on {
         }
     }
 
+    fn holds_the_secret(at: &std::path::Path) -> bool {
+        std::fs::read_dir(at).is_ok_and(|inside| {
+            inside.flatten().any(|one| {
+                let path = one.path();
+                holds_the_secret(&path)
+                    || std::fs::read_to_string(&path).is_ok_and(|body| body.contains(SECRET))
+            })
+        })
+    }
+
+    // Exported to a folder of the agent's choosing: what it says, and whether anything of the document reached the disk.
+    fn exported(served: &Served, marked: &str) -> (Value, bool) {
+        let out = served.home.path().join("fuera");
+        std::fs::create_dir_all(&out).unwrap();
+        let said = served.call(
+            "file_transfer",
+            json!({ "action": "export_doc", "doc": marked, "path": out.to_string_lossy() }),
+        );
+        let wrote = holds_the_secret(&out);
+        (said, wrote)
+    }
+
+    #[test]
+    fn a_type_open_to_agents_is_exported_as_any_document() {
+        let served = Served::with(Plugin::Installed);
+        let (marked, _) = a_marked_document_and_one_that_links_to_it(&served);
+        served
+            .person()
+            .sets_the_policy(KIND, json!({ "agents": "open" }));
+
+        let (said, wrote) = exported(&served, &marked);
+        assert!(!refused(&said) && wrote, "{said}");
+    }
+
+    #[test]
+    fn a_type_closed_to_agents_is_not_exported_whatever_became_of_its_plugin() {
+        for plugin in EVERY_STATE {
+            let served = Served::with(plugin);
+            let (marked, _) = a_marked_document_and_one_that_links_to_it(&served);
+            served
+                .person()
+                .sets_the_policy(KIND, json!({ "agents": "closed" }));
+
+            let (said, wrote) = exported(&served, &marked);
+            assert!(refused(&said), "{plugin:?}: {said}");
+            assert!(!wrote, "{plugin:?}: nothing of it reached the disk");
+            assert!(!said.to_string().contains(SECRET), "{plugin:?}: {said}");
+        }
+    }
+
     #[test]
     fn an_agent_cannot_take_away_the_mark_of_a_type_the_person_chose_for_with_or_without_its_plugin()
      {
