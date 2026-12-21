@@ -1,4 +1,5 @@
 use super::*;
+use crate::keys;
 use crate::samples::SAMPLES;
 
 #[test]

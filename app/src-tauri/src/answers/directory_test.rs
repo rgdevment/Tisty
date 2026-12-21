@@ -93,14 +93,14 @@ fn entry_for(bytes: &[u8]) -> Entry {
 
 impl Samples {
     fn keyring(&self, home: &Path) -> Keyring {
-        Keyring::with(home, Some(&self.roots), Some(&self.list("list")), ISSUED)
+        Keyring::with(home, Some(&self.roots), Some(&self.signed["list"]), ISSUED)
     }
 }
 
 const ISSUED: u64 = 1_800_000_000;
 
-const fn nobody() -> Trust<'static> {
-    Trust { keys: None, now: 1 }
+fn nobody() -> Keyring {
+    Keyring::with(Path::new(""), None, None, ISSUED)
 }
 
 fn said(looked: &Looked) -> serde_json::Value {
@@ -129,7 +129,7 @@ fn a_package_with_the_wrong_hash_is_not_delivered() {
     entry.sha256 = "0".repeat(64);
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, b"{}", nobody(), true, cache.path());
+    let (looked, judged) = installing(&entry, &bytes, b"{}", &nobody(), true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notDelivered");
     assert!(judged.is_none());
@@ -142,7 +142,7 @@ fn a_package_of_another_size_is_not_delivered() {
     entry.size += 1;
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, b"{}", nobody(), true, cache.path());
+    let (looked, judged) = installing(&entry, &bytes, b"{}", &nobody(), true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notDelivered");
     assert!(judged.is_none());
@@ -157,7 +157,7 @@ fn bytes_that_are_not_a_zip_are_refused_after_the_hash_holds() {
         &entry_for(&bytes),
         &bytes,
         b"{}",
-        nobody(),
+        &nobody(),
         true,
         cache.path(),
     );
@@ -175,7 +175,7 @@ fn a_package_is_refused_while_community_plugins_are_off() {
         &entry_for(&bytes),
         &bytes,
         b"{}",
-        nobody(),
+        &nobody(),
         false,
         cache.path(),
     );
@@ -248,7 +248,7 @@ fn refused_manifest(manifest: &str) -> (serde_json::Value, bool) {
         &entry_for(&bytes),
         &bytes,
         b"{}",
-        nobody(),
+        &nobody(),
         true,
         cache.path(),
     );
@@ -306,7 +306,7 @@ fn a_delivered_package_over_the_packed_limit_is_too_much() {
         &entry_for(&bytes),
         &bytes,
         b"{}",
-        nobody(),
+        &nobody(),
         true,
         cache.path(),
     );
@@ -408,7 +408,7 @@ fn installed_as(
         &entry,
         &bytes,
         &samples.seal(seal),
-        samples.keyring(home.path()).trust(),
+        &samples.keyring(home.path()),
         true,
         home.path(),
     )

@@ -10,7 +10,7 @@ use tisty_plugin::directory::{
     Directory, Entry, Fault, MOST_BYTES, delivered, read, seal_of, served_from,
 };
 use tisty_plugin::permission::rule_of;
-use tisty_plugin::trust::{SEAL_AT_MOST, Trust};
+use tisty_plugin::trust::SEAL_AT_MOST;
 
 use super::plugins::{Looked, Looking, LookingAt, judged_from};
 use crate::plugin_keys::Keyring;
@@ -232,7 +232,7 @@ fn installing(
     entry: &Entry,
     bytes: &[u8],
     seal: &[u8],
-    trust: Trust<'_>,
+    keyring: &Keyring,
     community: bool,
     cache: &Path,
 ) -> (Looked, Option<super::plugins::Judged>) {
@@ -248,7 +248,8 @@ fn installing(
     };
     let at = LookingAt {
         seal: Some(seal),
-        trust,
+        list: keyring.list(),
+        trust: keyring.trust(),
         expected: Some((&entry.id, &entry.version)),
         community,
         cache,
@@ -289,7 +290,7 @@ pub async fn directory_install(
         match both {
             Ok((bytes, seal)) => {
                 let keyring = Keyring::at(&cache);
-                installing(&entry, &bytes, &seal, keyring.trust(), community, &cache)
+                installing(&entry, &bytes, &seal, &keyring, community, &cache)
             }
             Err("offline") => (spoken("notDownloaded"), None),
             Err(code) => (spoken(code), None),

@@ -49,6 +49,7 @@ fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
         admission: admit(&package, Provenance::Listed).unwrap(),
         package,
         source: Source::Folder(folder.path().to_path_buf()),
+        backing: None,
     };
     (folder, judged)
 }
@@ -878,6 +879,80 @@ fn a_package_held_in_memory_is_written_without_reading_any_folder() {
     let home = cache.path().join(PACKAGES).join(ID);
     assert_eq!(std::fs::read(home.join("app.js")).unwrap(), b"x");
     assert_eq!(installed(cache.path()), std::slice::from_ref(&kept));
+}
+
+#[test]
+fn what_backed_a_plugin_is_kept_when_it_installs_and_goes_when_it_is_removed() {
+    let (room, samples) = (
+        tempfile::tempdir().unwrap(),
+        crate::plugin_samples::samples(),
+    );
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let (home, seal, list) = (
+        paths.plugins(),
+        samples.seal("listed"),
+        samples.list("list"),
+    );
+    let contents = read_folder(loose(&[]).path()).unwrap().unwrap();
+    let at = LookingAt {
+        seal: Some(&seal),
+        list: Some(&samples.signed["list"]),
+        trust: Trust {
+            keys: Some(&list),
+            now: 1,
+        },
+        expected: None,
+        community: true,
+        cache: &home,
+    };
+    let mut judged = None;
+    judged_from(contents, None, &at, &mut judged);
+    let judged = judged.unwrap();
+    let kept = chosen(&judged, "all", false, true, &home).unwrap();
+    assert_eq!(kept.provenance, Provenance::Listed);
+
+    let holding =
+        |list: &str| Keyring::with(&home, Some(&samples.roots), Some(&samples.signed[list]), 1);
+    assert!(!taken_back(&kept, &judged, &holding("list")));
+    assert!(taken_back(&kept, &judged, &holding("rotated")));
+
+    written(&home, &kept, &judged).unwrap();
+
+    let backing = backing::kept(&home, ID).unwrap();
+    let against = backing::Against {
+        roots: Some(&samples.roots),
+        keys: Some(&list),
+        prints: &[],
+    };
+    let (_, package) = tisty_plugin::approved::package(&home, &kept).unwrap();
+    assert!(backing::backs(&kept, &package, Some(&backing), &against));
+
+    removed(&paths, &kept).unwrap();
+    assert!(backing::kept(&home, ID).is_none());
+}
+
+#[test]
+fn a_loose_plugin_leaves_nothing_of_what_backed_the_one_before_it() {
+    let samples = crate::plugin_samples::samples();
+    let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+    let before = Backing {
+        keys: samples.signed["list"].clone(),
+        seal: samples.signed["listed"].clone(),
+    };
+    backing::keep(cache.path(), ID, Some(&before)).unwrap();
+    let kept = chosen(&judged, "all", false, true, cache.path()).unwrap();
+    let rotated = Keyring::with(
+        cache.path(),
+        Some(&samples.roots),
+        Some(&samples.signed["rotated"]),
+        1,
+    );
+    assert!(!taken_back(&kept, &judged, &rotated));
+
+    written(cache.path(), &kept, &judged).unwrap();
+
+    assert!(backing::kept(cache.path(), ID).is_none());
 }
 
 #[test]

@@ -121,20 +121,32 @@ fn sealed(
         NoKey::None => SealFault::NoKey,
         NoKey::Expired => SealFault::Expired,
     })?;
+    let provenance = said_by(key, manifest, package, &seal).map_err(|why| match why {
+        SealFault::Broken if was_revoked(&seal, keys) => SealFault::Revoked,
+        why => why,
+    })?;
+    Ok(Vouched {
+        provenance,
+        by: key.print(),
+    })
+}
+
+pub(crate) fn said_by(
+    key: &Key,
+    manifest: &Manifest,
+    package: &Package,
+    seal: &Sealed,
+) -> Result<Provenance, SealFault> {
     let said: Vouching = seal.read(key, SEAL).map_err(|why| match why {
         Broken::Unreadable => SealFault::Unreadable,
-        Broken::Unsigned if was_revoked(&seal, keys) => SealFault::Revoked,
         Broken::Unsigned | Broken::Another => SealFault::Broken,
     })?;
     if said != vouching(manifest, package, said.level) {
         return Err(SealFault::Another);
     }
-    Ok(Vouched {
-        provenance: match said.level {
-            Level::Listed => Provenance::Listed,
-            Level::Reviewed => Provenance::Reviewed,
-        },
-        by: key.print(),
+    Ok(match said.level {
+        Level::Listed => Provenance::Listed,
+        Level::Reviewed => Provenance::Reviewed,
     })
 }
 

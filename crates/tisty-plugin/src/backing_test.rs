@@ -1,0 +1,203 @@
+use std::collections::BTreeMap;
+
+use super::*;
+use crate::samples::{SAMPLES, list, package, sample};
+
+fn kanban() -> Package {
+    package("kanban-board", "1.0.0", b"x")
+}
+
+fn record(id: &str, package: &Package, provenance: Provenance) -> Installed {
+    Installed {
+        id: id.to_owned(),
+        name: "Kanban".to_owned(),
+        version: "1.0.0".to_owned(),
+        api: "1.0.0".to_owned(),
+        print: package.print(),
+        provenance,
+        sealed_by: None,
+        declared: Vec::new(),
+        granted: Vec::new(),
+        guides: BTreeMap::new(),
+        linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
+    }
+}
+
+fn backing(keys: &str, seal: &str) -> Backing {
+    Backing {
+        keys: sample(keys).clone(),
+        seal: sample(seal).clone(),
+    }
+}
+
+fn holds(provenance: Provenance, kept: Option<&Backing>, keys: &Keys) -> bool {
+    let against = Against {
+        roots: Some(&SAMPLES.roots),
+        keys: Some(keys),
+        prints: &[],
+    };
+    backs(
+        &record("kanban-board", &kanban(), provenance),
+        &kanban(),
+        kept,
+        &against,
+    )
+}
+
+#[test]
+fn a_kept_seal_backs_what_it_says_and_no_more() {
+    let keys = list("list");
+    let (listed, reviewed) = (backing("list", "listed"), backing("list", "reviewed"));
+
+    assert!(holds(Provenance::Listed, Some(&listed), &keys));
+    assert!(holds(Provenance::Reviewed, Some(&reviewed), &keys));
+    assert!(!holds(Provenance::Reviewed, Some(&listed), &keys));
+    assert!(!holds(Provenance::Listed, None, &keys));
+}
+
+#[test]
+fn it_goes_on_backing_once_the_key_was_changed_or_ran_out() {
+    let changed = Keys {
+        serial: 9,
+        until: 1,
+        community: Some(SAMPLES.next.clone()),
+        revoked: Vec::new(),
+    };
+
+    assert!(holds(
+        Provenance::Listed,
+        Some(&backing("list", "listed")),
+        &changed
+    ));
+}
+
+#[test]
+fn a_key_taken_back_backs_nothing_it_sealed() {
+    assert!(!holds(
+        Provenance::Listed,
+        Some(&backing("list", "listed")),
+        &list("rotated")
+    ));
+}
+
+#[test]
+fn only_a_list_a_root_signed_and_the_key_it_names_count() {
+    let keys = list("list");
+    for (named, seal) in [
+        ("list-ed25519", "listed-ed25519"),
+        ("not-a-root", "sealed-again"),
+        ("list", "sealed-again"),
+        ("list", "not-its-own"),
+        ("list", "index"),
+        ("list", "posing"),
+    ] {
+        let kept = backing(named, seal);
+        assert!(
+            !holds(Provenance::Listed, Some(&kept), &keys),
+            "{named} {seal}"
+        );
+    }
+}
+
+#[test]
+fn a_package_changed_since_is_backed_by_nothing() {
+    let (keys, kept) = (list("list"), backing("list", "listed"));
+    let against = Against {
+        roots: Some(&SAMPLES.roots),
+        keys: Some(&keys),
+        prints: &[],
+    };
+    let changed = package("kanban-board", "1.0.0", b"y");
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        let as_it_was = record("kanban-board", &kanban(), provenance);
+        assert!(!backs(&as_it_was, &changed, Some(&kept), &against));
+    }
+    let rewritten = record("kanban-board", &changed, Provenance::Listed);
+    assert!(!backs(&rewritten, &changed, Some(&kept), &against));
+}
+
+#[test]
+fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
+    assert!(holds(Provenance::Loose, None, &list("list")));
+
+    let brain = package("brain", "1.0.0", b"x");
+    let print = brain.print();
+    let own = |provenance, prints: Prints<'_>, kept: Option<&Backing>| {
+        let against = Against {
+            roots: Some(&SAMPLES.roots),
+            keys: None,
+            prints,
+        };
+        backs(&record("brain", &brain, provenance), &brain, kept, &against)
+    };
+    let posing = backing("list", "posing");
+
+    assert!(own(
+        Provenance::ReviewedToChangeTisty,
+        &[("brain", &print)],
+        None
+    ));
+    assert!(!own(
+        Provenance::ReviewedToChangeTisty,
+        &[("ideas", &print)],
+        None
+    ));
+    assert!(!own(Provenance::ReviewedToChangeTisty, &[], Some(&posing)));
+    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        assert!(!own(provenance, &[("brain", &print)], Some(&posing)));
+    }
+    let kanban = kanban();
+    let against = Against {
+        roots: None,
+        keys: None,
+        prints: &[("kanban-board", &kanban.print())],
+    };
+    let claiming = record("kanban-board", &kanban, Provenance::ReviewedToChangeTisty);
+    assert!(!backs(&claiming, &kanban, None, &against));
+}
+
+#[test]
+fn it_is_kept_beside_the_record_and_goes_with_it() {
+    let home = tempfile::tempdir().unwrap();
+    let kanban = backing("list", "listed");
+    assert_eq!(kept(home.path(), "kanban-board"), None);
+
+    keep(home.path(), "kanban-board", Some(&kanban)).unwrap();
+    assert_eq!(kept(home.path(), "kanban-board"), Some(kanban));
+    assert_eq!(kept(home.path(), "other"), None);
+
+    keep(home.path(), "kanban-board", None).unwrap();
+    keep(home.path(), "kanban-board", None).unwrap();
+    assert_eq!(kept(home.path(), "kanban-board"), None);
+}
+
+#[test]
+fn what_is_kept_badly_backs_nothing() {
+    let home = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(home.path().join(BACKINGS)).unwrap();
+    for bytes in [b"{".to_vec(), vec![b' '; BACKING_AT_MOST + 1]] {
+        std::fs::write(at(home.path(), "kanban-board"), bytes).unwrap();
+        assert_eq!(kept(home.path(), "kanban-board"), None);
+    }
+}
+
+#[test]
+fn the_list_in_force_is_the_newest_a_root_signed() {
+    let home = tempfile::tempdir().unwrap();
+    let serial = |built: Option<&Sealed>| {
+        keys::in_force(home.path(), &SAMPLES.roots, built).map(|(keys, _)| keys.serial)
+    };
+    assert_eq!(serial(None), None);
+    assert_eq!(serial(Some(sample("list"))), Some(1));
+
+    let put = |name: &str| {
+        let said = serde_json::to_vec(sample(name)).unwrap();
+        std::fs::write(home.path().join(keys::KEPT_LIST), said).unwrap();
+    };
+    put("rotated");
+    assert_eq!(serial(Some(sample("list"))), Some(2));
+    assert_eq!(serial(Some(sample("later"))), Some(4));
+    put("not-a-root");
+    assert_eq!(serial(Some(sample("list"))), Some(1));
+}

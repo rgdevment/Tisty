@@ -5,11 +5,10 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use tisty_plugin::compiled;
 use tisty_plugin::directory::{Floor, Held};
-use tisty_plugin::keys::{self, Keys, Roots};
+use tisty_plugin::keys::{self, KEPT_LIST as LIST, Keys, Roots};
 use tisty_plugin::sealed::Sealed;
 use tisty_plugin::trust::Trust;
 
-const LIST: &str = "addon-keys.json";
 const FLOOR: &str = "addon-directory-floor.json";
 
 static TAKING: Mutex<()> = Mutex::new(());
@@ -17,6 +16,7 @@ static TAKING: Mutex<()> = Mutex::new(());
 pub struct Keyring {
     roots: Option<Roots>,
     keys: Option<Keys>,
+    list: Option<Sealed>,
     floor: Option<Floor>,
     clock: u64,
 }
@@ -44,14 +44,14 @@ impl Keyring {
         Self::with(home, compiled::roots(), compiled::list(), now())
     }
 
-    pub fn with(home: &Path, roots: Option<&Roots>, built: Option<&Keys>, clock: u64) -> Self {
-        let kept = roots.and_then(|roots| {
-            let list: Sealed = read(&home.join(LIST))?;
-            keys::newer(built, &list, roots).ok().flatten()
-        });
+    pub fn with(home: &Path, roots: Option<&Roots>, built: Option<&Sealed>, clock: u64) -> Self {
+        let (keys, list) = roots
+            .and_then(|roots| keys::in_force(home, roots, built))
+            .unzip();
         Self {
             roots: roots.cloned(),
-            keys: kept.or_else(|| built.cloned()),
+            keys,
+            list,
             floor: read(&home.join(FLOOR)),
             clock,
         }
@@ -74,17 +74,25 @@ impl Keyring {
         self.held().trust(self.keys.as_ref())
     }
 
+    pub const fn list(&self) -> Option<&Sealed> {
+        self.list.as_ref()
+    }
+
     pub fn take(&mut self, home: &Path, keys: Keys, list: &Sealed) -> std::io::Result<()> {
         let _alone = TAKING
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let since = Self::with(home, self.roots.as_ref(), self.keys.as_ref(), self.clock).keys;
-        if let Some(newer) = since.filter(|one| one.serial >= keys.serial) {
-            self.keys = Some(newer);
+        let since = Self::with(home, self.roots.as_ref(), self.list.as_ref(), self.clock);
+        if since
+            .keys
+            .as_ref()
+            .is_some_and(|one| one.serial >= keys.serial)
+        {
+            (self.keys, self.list) = (since.keys, since.list);
             return Ok(());
         }
         write(home, LIST, list)?;
-        self.keys = Some(keys);
+        (self.keys, self.list) = (Some(keys), Some(list.clone()));
         Ok(())
     }
 

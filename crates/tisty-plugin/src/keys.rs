@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
@@ -6,6 +7,7 @@ use crate::sealed::{Broken, Key, Sealed, worded};
 
 const KEYS: &str = "tisty.plugin.keys.v1";
 pub const LIST_AT_MOST: usize = 12 << 10;
+pub const KEPT_LIST: &str = "addon-keys.json";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -71,6 +73,18 @@ pub fn newer(held: Option<&Keys>, offered: &Sealed, roots: &Roots) -> Result<Opt
     Ok(held
         .is_none_or(|one| keys.serial > one.serial)
         .then_some(keys))
+}
+
+pub fn in_force(home: &Path, roots: &Roots, built: Option<&Sealed>) -> Option<(Keys, Sealed)> {
+    let built = built.and_then(|list| Some((opened(list, roots).ok()?, list.clone())));
+    let kept = std::fs::read(home.join(KEPT_LIST))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Sealed>(&bytes).ok())
+        .and_then(|list| {
+            let held = built.as_ref().map(|(keys, _)| keys);
+            Some((newer(held, &list, roots).ok()??, list))
+        });
+    kept.or(built)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -3,7 +3,7 @@ use crate::plugin_samples::{Samples, samples};
 
 impl Samples {
     fn serial(&self, home: &Path) -> Option<u64> {
-        Keyring::with(home, Some(&self.roots), Some(&self.list("list")), 1)
+        Keyring::with(home, Some(&self.roots), Some(&self.signed["list"]), 1)
             .keys
             .map(|one| one.serial)
     }
@@ -79,8 +79,12 @@ fn a_newer_list_in_the_release_feed_is_kept_and_an_older_one_is_not() {
     let (samples, home) = (samples(), tempfile::tempdir().unwrap());
     let take = |name: &str| {
         let said = feed(&serde_json::to_value(&samples.signed[name]).unwrap());
-        let built = samples.list("list");
-        let mut keyring = Keyring::with(home.path(), Some(&samples.roots), Some(&built), 1);
+        let mut keyring = Keyring::with(
+            home.path(),
+            Some(&samples.roots),
+            Some(&samples.signed["list"]),
+            1,
+        );
         taken_from(home.path(), &said, &mut keyring)
     };
 

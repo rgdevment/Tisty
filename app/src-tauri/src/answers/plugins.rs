@@ -4,6 +4,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tisty_plugin::archive::{self, LIMITS, weighed};
+use tisty_plugin::backing::{self, Against, Backing, backs};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
@@ -11,11 +12,13 @@ use tisty_plugin::package::Package;
 use tisty_plugin::permission::{Class, Narrowing, rule_of};
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS};
 use tisty_plugin::runs::Stated;
+use tisty_plugin::sealed::Sealed;
 use tisty_plugin::trust::{Provenance, SealFault, Trust, vouched};
 use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
+use crate::plugin_keys::Keyring;
 use crate::{Answer, Refusal, Session, elsewhere, held};
 
 const MOST_FILES: usize = 2_000;
@@ -38,6 +41,7 @@ pub struct Judged {
     admission: Admission,
     package: Package,
     source: Source,
+    backing: Option<Backing>,
 }
 
 // Where the judged files are taken from when installing: read again from the folder, or kept from the download.
@@ -481,6 +485,7 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
     };
     let looking = LookingAt {
         seal: None,
+        list: None,
         trust: Trust { keys: None, now: 0 },
         expected: None,
         community,
@@ -491,6 +496,7 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
 
 pub struct LookingAt<'a> {
     pub seal: Option<&'a [u8]>,
+    pub list: Option<&'a Sealed>,
     pub trust: Trust<'a>,
     pub expected: Option<(&'a str, &'a str)>,
     pub community: bool,
@@ -546,10 +552,17 @@ pub fn judged_from(
         linked: manifest.linked.clone(),
         documents: manifest.documents.iter().map(typed).collect(),
     }));
+    let backing = at.seal.zip(at.list).and_then(|(seal, keys)| {
+        Some(Backing {
+            keys: keys.clone(),
+            seal: serde_json::from_slice(seal).ok()?,
+        })
+    });
     *judged = Some(Judged {
         admission,
         package,
         source,
+        backing,
     });
     card
 }
@@ -663,6 +676,19 @@ fn laid_down(
     written(cache, record, judged)
 }
 
+fn taken_back(record: &Installed, judged: &Judged, keyring: &Keyring) -> bool {
+    let held = keyring.held();
+    let against = Against {
+        roots: held.roots,
+        keys: held.keys,
+        prints: &[],
+    };
+    judged
+        .backing
+        .as_ref()
+        .is_some_and(|kept| !backs(record, &judged.package, Some(kept), &against))
+}
+
 fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result<()> {
     let home = cache.join(PACKAGES);
     let part = home.join(format!("{}.part", record.id));
@@ -674,6 +700,7 @@ fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result
     let at = home.join(&record.id);
     let _ = std::fs::remove_dir_all(&at);
     std::fs::rename(&part, &at)?;
+    backing::keep(cache, &record.id, judged.backing.as_ref())?;
     let records = records_at(cache);
     std::fs::create_dir_all(&records)?;
     std::fs::write(
@@ -731,6 +758,9 @@ pub async fn plugin_install(
             return Err(refusal);
         }
     };
+    if taken_back(&record, &judged, &Keyring::at(&cache)) {
+        return Err(Refusal::of("sealRevoked"));
+    }
     let id = record.id.clone();
     let unmarked = cache.clone();
     elsewhere(move || laid_down(&private, &cache, &record, &judged))
@@ -980,6 +1010,7 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
     // Installed again later, it starts without the mark that stopped it.
     let _ = crate::plugin_health::cleared(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
+    let _ = backing::keep(cache, &record.id, None);
     Ok(())
 }
 
