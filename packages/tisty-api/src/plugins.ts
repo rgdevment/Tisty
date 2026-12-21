@@ -199,6 +199,7 @@ export interface BlockPictureAsked extends BlockSource {
 }
 
 // What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
+// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
 export interface BlockPicture {
   readonly svg: string;
 }

@@ -97,3 +97,84 @@ fn a_missing_program_is_an_error() {
     let command = Command::new("tisty-no-such-program-anywhere");
     assert!(run(started(command, b"", Duration::from_secs(5))).is_err());
 }
+
+#[test]
+fn a_stop_ends_a_long_child_soon_with_no_timeout_and_no_code() {
+    let Some(command) = shell("sleep 30", "Start-Sleep -Seconds 30") else {
+        return;
+    };
+    let before = Instant::now();
+    let stopped = || before.elapsed() > Duration::from_millis(400);
+
+    let held = Held {
+        stopped: &stopped,
+        tied: &|_| Ok(Box::new(())),
+    };
+    let ran = run_held(started(command, b"", Duration::from_secs(60)), held).unwrap();
+
+    assert!(!ran.timed_out);
+    assert_eq!(ran.code, None);
+    assert!(before.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn run_does_not_stop_a_child_that_ends_on_its_own() {
+    let Some(command) = shell("exit 4", "exit 4") else {
+        return;
+    };
+    let ran = run(started(command, b"", Duration::from_secs(30))).unwrap();
+    assert_eq!(ran.code, Some(4));
+    assert!(!ran.timed_out);
+}
+
+#[test]
+fn a_child_that_cannot_be_tied_does_not_run() {
+    let Some(command) = shell("sleep 30", "Start-Sleep -Seconds 30") else {
+        return;
+    };
+    let before = Instant::now();
+    let held = Held {
+        stopped: &|| false,
+        tied: &|_| Err(std::io::Error::other("untied")),
+    };
+
+    assert!(run_held(started(command, b"", Duration::from_secs(60)), held).is_err());
+    assert!(before.elapsed() < Duration::from_secs(10));
+}
+
+#[test]
+fn what_ties_a_child_is_let_go_before_the_answer() {
+    struct Let(std::sync::Arc<std::sync::atomic::AtomicBool>);
+    impl Drop for Let {
+        fn drop(&mut self) {
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+    let Some(command) = shell("exit 0", "exit 0") else {
+        return;
+    };
+    let gone = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let held = Held {
+        stopped: &|| false,
+        tied: &|_| Ok(Box::new(Let(std::sync::Arc::clone(&gone)))),
+    };
+
+    let ran = run_held(started(command, b"", Duration::from_secs(30)), held).unwrap();
+
+    assert_eq!(ran.code, Some(0));
+    assert!(gone.load(std::sync::atomic::Ordering::SeqCst));
+}
+
+#[test]
+fn a_child_that_says_more_than_is_kept_still_ends_on_its_own() {
+    let Some(command) = shell(
+        "i=0; while [ $i -lt 3000 ]; do echo 0123456789012345678901234567890123456789 >&2; i=$((i+1)); done; exit 5",
+        "$line = 'x' * 200000; [Console]::Error.Write($line); [Console]::Error.Write($line); exit 5",
+    ) else {
+        return;
+    };
+    let ran = run(started(command, b"", Duration::from_secs(60))).unwrap();
+
+    assert_eq!(ran.code, Some(5));
+    assert_eq!(ran.said.len(), SAID_AT_MOST);
+}

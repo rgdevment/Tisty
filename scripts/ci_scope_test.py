@@ -401,6 +401,38 @@ class ClassifyTest(unittest.TestCase):
         scope2, _ = ci_scope.classify(["README.md"], "workflow_dispatch")
         self.assertEqual(scope2, ci_scope.full_scope())
 
+    def test_what_the_plugin_template_is_made_of_runs_its_check(self) -> None:
+        for path in (
+            "templates/plugin/manifest.json",
+            "scripts/check-plugin.mjs",
+            "scripts/plugin-kit.mjs",
+            "scripts/plugin-away.mjs",
+            "crates/tisty-plugin/src/bridge.rs",
+            "packages/tisty-api/types.d.ts",
+            "app/scripts/plugin-deps.mjs",
+        ):
+            scope, unclassified = ci_scope.classify([path], "pull_request")
+            self.assertEqual(unclassified, [], path)
+            self.assertTrue(scope["template"], path)
+
+    def test_a_change_to_the_template_alone_runs_nothing_else(self) -> None:
+        scope, unclassified = ci_scope.classify(["templates/plugin/src/index.ts"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertEqual(
+            [flag for flag in ci_scope.FLAGS if scope[flag]],
+            ["template"],
+        )
+
+    def test_what_the_template_checks_with_runs_the_window_too(self) -> None:
+        scope, unclassified = ci_scope.classify(["templates/plugin/tisty/deps.mjs"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["template"])
+        self.assertTrue(scope["window"])
+
+    def test_an_unrelated_path_does_not_run_the_template_check(self) -> None:
+        scope, _ = ci_scope.classify(["app/src/marking.tsx"], "pull_request")
+        self.assertFalse(scope["template"])
+
     def test_every_tracked_file_in_repo_is_classified(self) -> None:
         repo_root = Path(__file__).resolve().parent.parent
         res = subprocess.run(

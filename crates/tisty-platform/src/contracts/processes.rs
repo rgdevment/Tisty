@@ -10,6 +10,8 @@ pub trait Processes {
     fn windowless(&self, _command: &mut Command) {}
     /// Always ends the child itself and never fails; blocks while the system ends the tree.
     fn felled(&self, child: &mut Child);
+    /// Ends what is left of the group that a child of `alone` led, once it ended itself. Nothing where there are none.
+    fn left_behind(&self, _led_by: u32) {}
     /// Whether the system would start `at` as a program: on Unix, a file with an execute bit.
     fn runnable(&self, at: &Path) -> bool {
         at.is_file()

@@ -57,6 +57,7 @@ const flatIn = (room: HTMLElement, drawn: string, prefix: string) => {
 const bothLooks = (page: Document, light: string, dark: string) => {
   const held = page.createElement("template");
   held.innerHTML = light + dark;
+  // A drawing can hold others, as icons, so only the two at the top are the two looks.
   const [one, other] = held.content.children;
   one.setAttribute("data-theme", "light");
   other.setAttribute("data-theme", "dark");

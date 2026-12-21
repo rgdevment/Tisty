@@ -311,6 +311,17 @@ fn events_guides_and_sharing_wait_no_longer() {
 }
 
 #[test]
+fn taking_what_is_captured_is_judged_elsewhere_and_not_a_call_of_the_bridge() {
+    assert!(ELSEWHERE.contains(&"ui.capture"));
+    assert!(!NOT_YET.contains(&"ui.capture"));
+    assert!(
+        METHODS
+            .iter()
+            .all(|(_, method)| method.permission() != "ui.capture")
+    );
+}
+
+#[test]
 fn a_permission_is_not_both_served_and_waiting() {
     for (_, method) in METHODS {
         assert!(!NOT_YET.contains(&method.permission()));
@@ -572,6 +583,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedAsk,
         Method::LinkedPropose,
         Method::LinkedResolve,
+        Method::ProcessesRun,
         Method::SettingsGet,
         Method::TasksSearch,
         Method::DocsSearch,
@@ -816,4 +828,23 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
         Method::named("sync.round").is_none(),
         "no bridge method sets a round out"
     );
+}
+
+#[test]
+fn every_window_method_is_opened_by_a_permission_of_the_table() {
+    for (name, own) in WINDOW_METHODS {
+        assert!(
+            TABLE.iter().any(|rule| rule.id == *own),
+            "{name} needs {own}"
+        );
+    }
+}
+
+#[test]
+fn no_window_method_repeats_a_name_of_tisty() {
+    let mut seen = std::collections::BTreeSet::new();
+    for (name, _) in WINDOW_METHODS {
+        assert!(METHODS.iter().all(|(one, _)| one != name), "{name}");
+        assert!(seen.insert(*name), "{name} is listed twice");
+    }
 }
