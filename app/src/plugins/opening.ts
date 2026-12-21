@@ -1,7 +1,8 @@
-import type { CopyAsked, OpenAsked } from "tisty-api";
+import type { CommandAsked, CopyAsked, OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
+import { refusalOf } from "./methods";
 
 export const OPEN_METHOD = "ui.open";
 export const COPY_METHOD = "ui.copy";
@@ -51,6 +52,30 @@ const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean>
     () => true,
     () => false,
   );
+
+const BUSY_TRIES = 30;
+const BUSY_WAIT_MS = 200;
+
+async function surelyReadable(plugin: string, [method, id]: Found["read"]): Promise<boolean> {
+  for (let left = BUSY_TRIES; left > 0; left -= 1) {
+    const why = await pluginCall(plugin, method, { id }).then(
+      () => null,
+      (error: unknown) => refusalOf(error).code,
+    );
+    if (why !== "busy") return why === null;
+    await new Promise((done) => setTimeout(done, BUSY_WAIT_MS));
+  }
+  throw new BridgeRefusal("busy");
+}
+
+export async function withinReach(plugin: string, asked: CommandAsked): Promise<CommandAsked> {
+  const { command, doc, task } = asked;
+  const [seenDoc, seenTask] = await Promise.all([
+    doc !== undefined && surelyReadable(plugin, ["docs.read", doc]),
+    task !== undefined && surelyReadable(plugin, ["tasks.get", task]),
+  ]);
+  return { command, ...(seenDoc && { doc }), ...(seenTask && { task }) };
+}
 
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.
 export function opens(plugin: string, allowed: () => boolean): Methods {

@@ -8,7 +8,9 @@ import { told } from "./wrote";
 export const READS = {
   "tasks.list": "tasks.read",
   "tasks.get": "tasks.read",
+  "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
+  "docs.listFolders": "docs.read",
   "docs.read": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
@@ -54,10 +56,14 @@ type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalDa
 const isSaid = (error: unknown): error is Said =>
   typeof error === "object" && typeof (error as Said | null)?.code === "number";
 
+export function refusalOf(error: unknown): BridgeRefusal {
+  if (isRefusal(error)) return new BridgeRefusal(error);
+  if (!isSaid(error) || !isRefusal(error.message)) return new BridgeRefusal("failed");
+  return new BridgeRefusal(error.message, { data: error.data });
+}
+
 export function refused(error: unknown): never {
-  if (isRefusal(error)) throw new BridgeRefusal(error);
-  if (!isSaid(error) || !isRefusal(error.message)) throw new BridgeRefusal("failed");
-  throw new BridgeRefusal(error.message, { data: error.data });
+  throw refusalOf(error);
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {

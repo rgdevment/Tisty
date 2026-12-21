@@ -1,3 +1,4 @@
+use jiff::civil::{Date, DateTime};
 use serde::de::{Deserialize, Deserializer, Error};
 use ulid::Ulid;
 
@@ -72,13 +73,57 @@ impl<'de> Deserialize<'de> for Id {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Day {
+    Whole(Date),
+    At(DateTime),
+}
+
+impl Day {
+    pub fn read(said: &str) -> Option<Self> {
+        match said.contains('T') {
+            false => Date::strptime("%Y-%m-%d", said).ok().map(Self::Whole),
+            true => DateTime::strptime("%Y-%m-%dT%H:%M", said)
+                .ok()
+                .map(Self::At),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Day {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let said = String::deserialize(from)?;
+        Self::read(&said).ok_or_else(|| D::Error::custom("day"))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mark(pub usize);
+
+impl std::fmt::Display for Mark {
+    fn fmt(&self, to: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(to)
+    }
+}
+
+impl<'de> Deserialize<'de> for Mark {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let said = String::deserialize(from)?;
+        Some(said)
+            .filter(|said| said.bytes().all(|one| one.is_ascii_digit()))
+            .and_then(|said| said.parse().ok())
+            .map(Self)
+            .ok_or_else(|| D::Error::custom("mark"))
+    }
+}
+
 #[cfg(feature = "contract")]
 mod schema {
     use std::borrow::Cow;
 
     use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 
-    use super::{Few, Id, Text};
+    use super::{Day, Few, Id, Mark, Text};
 
     impl<const MOST: usize> JsonSchema for Text<MOST> {
         fn inline_schema() -> bool {
@@ -105,6 +150,37 @@ mod schema {
 
         fn json_schema(made: &mut SchemaGenerator) -> Schema {
             json_schema!({ "type": "array", "maxItems": MOST, "items": made.subschema_for::<T>() })
+        }
+    }
+
+    impl JsonSchema for Day {
+        fn inline_schema() -> bool {
+            true
+        }
+
+        fn schema_name() -> Cow<'static, str> {
+            "Day".into()
+        }
+
+        fn json_schema(_: &mut SchemaGenerator) -> Schema {
+            json_schema!({
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            })
+        }
+    }
+
+    impl JsonSchema for Mark {
+        fn inline_schema() -> bool {
+            true
+        }
+
+        fn schema_name() -> Cow<'static, str> {
+            "Mark".into()
+        }
+
+        fn json_schema(_: &mut SchemaGenerator) -> Schema {
+            json_schema!({ "type": "string", "pattern": "^[0-9]{1,15}$" })
         }
     }
 

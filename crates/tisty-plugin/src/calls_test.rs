@@ -253,6 +253,48 @@ fn a_document_id_is_any_name_within_the_limit() {
 }
 
 #[test]
+fn a_document_goes_on_from_what_next_said_and_from_nothing_else() {
+    let after = |said: Value| read::<DocsRead>(&json!({ "id": DOC, "after": said }));
+    assert_eq!(after(json!("200000")).unwrap().after.0, Some(Mark(200_000)));
+    assert_eq!(Mark(200_000).to_string(), "200000");
+    for said in [
+        json!(200_000),
+        json!(null),
+        json!(""),
+        json!("-1"),
+        json!("+1"),
+        json!("1.5"),
+        json!(" 1"),
+        json!("x"),
+        json!("9".repeat(40)),
+    ] {
+        assert_eq!(after(said).unwrap_err(), Refused::Invalid);
+    }
+}
+
+#[test]
+fn a_task_day_is_a_whole_day_or_one_with_its_hour() {
+    let day = |said: Value| task(json!({ "title": "a", "day": said, "deadline": said }));
+    let whole = day(json!("2026-12-21")).unwrap();
+    let date = jiff::civil::date(2026, 12, 21);
+    assert_eq!(whole.day.0, Some(Day::Whole(date)));
+    assert_eq!(whole.deadline, whole.day);
+    let at = day(json!("2026-12-21T09:30")).unwrap();
+    assert_eq!(at.day.0, Some(Day::At(date.at(9, 30, 0, 0))));
+    for said in [
+        json!(""),
+        json!("2026-13-01"),
+        json!("2026-12-21T25:00"),
+        json!("2026-12-21T09:30:00Z"),
+        json!("tomorrow"),
+        json!(null),
+        json!(20_261_221),
+    ] {
+        assert_eq!(day(said).unwrap_err(), Refused::Invalid);
+    }
+}
+
+#[test]
 fn a_document_id_that_is_missing_empty_too_long_or_not_text_is_invalid() {
     for args in [
         json!({}),
@@ -306,4 +348,17 @@ fn every_refusal_keeps_its_own_word_and_number() {
 fn the_pinned_table_holds_every_refusal() {
     let pinned: Vec<Refused> = REFUSALS.iter().map(|(why, ..)| *why).collect();
     assert_eq!(Refused::ALL, pinned.as_slice());
+}
+
+#[test]
+fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
+    let id = |said: &str| serde_json::from_value::<Id>(json!(said));
+    for said in [ULID, &ULID.to_lowercase()] {
+        assert!(id(said).is_ok());
+    }
+    for letter in ["I", "L", "O", "U"] {
+        assert!(id(&format!("01JH2Z8Q4W3N7RV5KX0M9TCDE{letter}")).is_err());
+    }
+    assert!(id(&format!(" {ULID} ")).is_err());
+    assert!(id(&format!("{ULID}0")).is_err());
 }
