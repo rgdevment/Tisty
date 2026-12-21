@@ -183,8 +183,13 @@ fn a_line_end_the_dialog_does_not_show_is_unfit_and_the_usual_ones_are_not() {
             "{body:?}"
         );
     }
-    for body in ["a\nb\n", "a\r\nb\r\n", "a\tb\n", "caf\u{e9} \u{f1}\n"] {
+    for body in ["a\nb\n", "a\tb\n", "caf\u{e9} \u{f1}\n"] {
         assert!(asked(&script("a.sh", body)).is_ok(), "{body:?}");
+    }
+    let windows = "a\r\nb\r\n";
+    assert_eq!(asked(&script("a.sh", windows)), Err(Refused::Unfit));
+    for name in ["a.ps1", "a.py", "a.js"] {
+        assert!(asked(&script(name, windows)).is_ok(), "{name}");
     }
 }
 

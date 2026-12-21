@@ -80,7 +80,7 @@ pub fn asked(args: &Value) -> Result<Asked, Refused> {
     if script.len() > SCRIPT_AT_MOST {
         return Err(Refused::TooBig);
     }
-    if breaks_unseen(script) || secret_in(script.as_bytes()).is_some() {
+    if breaks_unseen(name, script) || secret_in(script.as_bytes()).is_some() {
         return Err(Refused::Unfit);
     }
     Ok(Asked {
@@ -91,8 +91,9 @@ pub fn asked(args: &Value) -> Result<Asked, Refused> {
 }
 
 // Some programs end a line at these and the dialog does not: what follows would run while it reads as a comment.
-fn breaks_unseen(script: &str) -> bool {
-    let bare = |(at, _): (usize, &str)| !script[at + 1..].starts_with('\n');
+fn breaks_unseen(name: &str, script: &str) -> bool {
+    let shell = tisty_core::api::syncing::agents::extension(name) == Some("sh");
+    let bare = |(at, _): (usize, &str)| shell || !script[at + 1..].starts_with('\n');
     script.match_indices('\r').any(bare)
         || script.contains(['\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}'])
 }
