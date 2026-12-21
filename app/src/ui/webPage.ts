@@ -20,7 +20,7 @@ import { attached, docDrawn, type Paper } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { languageOf } from "../plugins/blocks";
-import { blockPictures, pictureKey } from "../plugins/pictures";
+import { blockPictures, pictureKey, WEB_ACROSS } from "../plugins/pictures";
 import { named, pictured } from "../previews";
 import { lit } from "./lit";
 import { placeSaid } from "./pagePlaces";
@@ -183,8 +183,7 @@ const widgetsOnPaper = (page: Document): OnPaper[] =>
     return [{ figure, drawn, frame }];
   });
 
-// A plugin draws its block for paper as an image; one it does not draw in time prints its code.
-const blocksOnPaper = async (page: Document, across: number, highest: number) => {
+const blocksDrawn = async (page: Document, across: number, highest?: number) => {
   const blocks = Array.from(
     page.querySelectorAll("figure.code > pre > code[class*='language-']"),
   ).map((code) => ({
@@ -206,7 +205,7 @@ const blocksOnPaper = async (page: Document, across: number, highest: number) =>
     image.setAttribute("alt", picture.title);
     image.setAttribute(
       "style",
-      `display:block;width:auto;height:auto;max-width:100%;max-height:${highest}px;margin:0 auto`,
+      `display:block;width:auto;height:auto;max-width:100%;${highest === undefined ? "" : `max-height:${highest}px;`}margin:0 auto`,
     );
     drawn.append(image);
     figure.replaceWith(drawn);
@@ -294,7 +293,7 @@ export const webPage = async (
   const leaf = sheet && sheetFor(sheet.leaf, landscape, "");
   const across = sheet ? writtenAcrossOf(sheet.leaf, landscape) : 0;
   const highest = leaf ? leaf.tall - 2 * leaf.y - NAMED_ROOM : 0;
-  if (PLUGINS && sheet) await blocksOnPaper(page, across, highest);
+  if (PLUGINS) await (sheet ? blocksDrawn(page, across, highest) : blocksDrawn(page, WEB_ACROSS));
   saidKinds(page, (kind) => t(`said${kind}` as Parameters<typeof t>[0]));
   await iconed(page);
   await coloredAll(page);

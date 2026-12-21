@@ -1205,9 +1205,9 @@ export interface BlockDecided {
   readonly source: string;
 }
 
-// Tisty calls the block's picture page with it, in Tisty's light colours; `width` is the room on the page, in pixels.
 export interface BlockPictureAsked extends BlockSource {
   readonly width: number;
+  readonly dark: boolean;
 }
 
 // What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
