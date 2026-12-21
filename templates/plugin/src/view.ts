@@ -4,7 +4,6 @@ import { openOf } from "./open.ts";
 import { everyTask } from "./tasks.ts";
 import { wordsOf } from "./words.ts";
 
-// As text and never as HTML: a task may be called anything.
 function said(tag: "li" | "p", text: string) {
   const one = document.createElement(tag);
   one.textContent = text;

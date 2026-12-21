@@ -3,11 +3,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
-// Vite knows each file by its long name, and Windows may hand this folder over by a short one, like RUNNER~1.
-const here = realpathSync.native(dirname(fileURLToPath(import.meta.url)));
+const here = longNamed(dirname(fileURLToPath(import.meta.url)));
 const out = join(here, "package");
 
-// Each page Tisty opens: index.html hears the commands and is never shown, view.html is the view.
+function longNamed(path) {
+  try {
+    const real = realpathSync.native(path);
+    return real.startsWith("\\\\") ? path : real;
+  } catch {
+    return path;
+  }
+}
+
 const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));
 
 await build({
@@ -20,8 +27,8 @@ await build({
     emptyOutDir: true,
     target: "es2022",
     modulePreload: false,
-    // Tisty serves a plugin its own files and nothing inline, so everything stays a file.
     assetsInlineLimit: 0,
+    sourcemap: process.env.TISTY_MAPS ? "hidden" : false,
     rolldownOptions: {
       input: pages.map((name) => join(here, "src", name)),
       output: {
@@ -33,7 +40,6 @@ await build({
   },
 });
 
-// What travels beside the code, as it is written here.
 const carried = [
   "manifest.json",
   "LICENSE",
@@ -46,7 +52,6 @@ for (const name of carried) {
   copyFileSync(join(here, name), join(out, name));
 }
 
-// Building drops the licence of each library the code brings, and most of them ask for it to travel along.
 const lock = JSON.parse(readFileSync(join(here, "package-lock.json"), "utf8"));
 const notices = Object.entries(lock.packages)
   .filter(([path, one]) => path && !one.dev && !one.link)

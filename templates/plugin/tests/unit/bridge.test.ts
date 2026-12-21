@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
 type Heard = (event: object) => void;
-type Bridge = typeof import("../src/bridge.ts");
+type Bridge = typeof import("../../src/bridge.ts");
 
 const HELLO = {
   tisty: 1,
@@ -25,7 +25,7 @@ const bridgeIn = async (parent: object): Promise<Bridge> => {
   const documentElement = { style: { setProperty: () => {} } };
   Object.assign(globalThis, { window, document: { documentElement } });
   opened += 1;
-  return import(`../src/bridge.ts?${opened}`);
+  return import(`../../src/bridge.ts?${opened}`);
 };
 
 const greets = async (bridge: Bridge, source: object) => {

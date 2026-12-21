@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { RULES } from "./rules.mjs";
 
-// The licences a plugin and what it bundles may be under. Build tools stay out of the bundle and install with --ignore-scripts.
 export const LICENCES = new Set(RULES.licenses);
 
 const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall", "prepare"];
@@ -29,10 +28,8 @@ const bare = (from) => {
 const inBundle = (lock) =>
   Object.entries(lock?.packages ?? {}).filter(([at, one]) => at && !one.dev && !one.link);
 
-// An alias keeps the real package in the entry's own name, and that one is what the plugin bundles.
 const packageAt = (at, one) => one.name ?? at.replace(/^.*node_modules\//, "");
 
-// What the plugin's manifest.json says of its package against what is there: Tisty reads only the first.
 export function unsaid(name, plugin, files, lock) {
   const wrong = [];
   const said = (why) => wrong.push(`${name}: ${why}`);
@@ -66,7 +63,7 @@ export function amissIn(name, manifest, lock, sources, uses = []) {
   for (const [at, one] of inBundle(lock)) {
     if (one.hasInstallScript) said(`${at} runs an install script`);
     if (!LICENCES.has(one.license)) {
-      said(`${at} is under ${one.license ?? "no licence"}, which a plugin cannot bundle`);
+      said(`${at} is under ${one.license ?? "no licence"}, which is not among the licences Tisty knows to fit the AGPL: if it does, ask Tisty to add it`);
     }
   }
   const shared = uses.map((one) => one.slice(0, one.lastIndexOf("@")));
@@ -74,7 +71,6 @@ export function amissIn(name, manifest, lock, sources, uses = []) {
     for (const from of importsIn(code)) {
       if (from === OWN_API) continue;
       if (from.startsWith(".")) {
-        // Relative stays inside the plugin's own folder: climbing out would bundle code its list never named.
         const landed = posix.normalize(posix.join(posix.dirname(file), from));
         if (!landed.startsWith(`${name}/`)) said(`${file} imports ${from}, outside its own folder`);
         continue;
@@ -85,6 +81,5 @@ export function amissIn(name, manifest, lock, sources, uses = []) {
   return wrong;
 }
 
-/** Each code file of a plugin's src/, by its path under the plugin's own name. */
 export const sourcesOf = (folder, name) =>
   filesOf(join(folder, "src")).map((at) => [`${name}/${relative(folder, at).split(sep).join("/")}`, readFileSync(at, "utf8")]);
