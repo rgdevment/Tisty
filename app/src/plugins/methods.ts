@@ -43,6 +43,9 @@ export const READS = {
   "agents.readers": "agents.read",
   "agents.plan": "agents.read",
   "agents.meters": "agents.read",
+  "agents.get": "agents.read",
+  "agents.getDiff": "agents.resolve",
+  "agents.getCopy": "agents.resolve",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.

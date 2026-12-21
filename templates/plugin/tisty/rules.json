@@ -157,6 +157,11 @@
       "not_yet": false
     },
     {
+      "id": "agents.resolve",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
       "id": "processes.run",
       "class": "critical",
       "not_yet": false
@@ -183,6 +188,18 @@
     }
   ],
   "methods": {
+    "agents.get": [
+      "agents.read"
+    ],
+    "agents.getCopy": [
+      "agents.resolve"
+    ],
+    "agents.getDiff": [
+      "agents.resolve"
+    ],
+    "agents.keep": [
+      "agents.resolve"
+    ],
     "agents.meters": [
       "agents.read"
     ],

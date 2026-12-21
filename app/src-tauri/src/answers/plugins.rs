@@ -914,6 +914,7 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
     crate::plugin_own::forget(&paths.private(), &record.id)?;
     crate::plugin_settings::forget(&paths.private(), &record.id)?;
     crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
+    crate::plugin_agents::resolve::disown(&record.id);
     // An official the installer carries would come back at the next start unless its removal is kept.
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;

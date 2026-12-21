@@ -1,0 +1,330 @@
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::{Mutex, PoisonError};
+
+use serde_json::{Value, json};
+use tisty_core::api::mcp::agent::secret_in;
+use tisty_core::api::syncing::agents::{self, Standing};
+use tisty_core::api::syncing::linked as files;
+use tisty_plugin::bridge::Method;
+use tisty_plugin::record::Installed;
+
+use super::{from_home, named};
+use crate::answers::agent_docs::{self, Brought, Spot, as_brought};
+use crate::answers::agents_sync::{self, Line, compared, too_long};
+use crate::answers::papers::writable;
+use crate::plugin_bridge::proposed::{Looked, asked_for, refused};
+use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
+use crate::wiring::agents::Homes;
+use crate::{Refusal, Session, held};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Side {
+    File,
+    Tisty,
+    Copy(u64),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Asked {
+    file: String,
+    at: String,
+    side: Side,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Change {
+    asked: Asked,
+    print: String,
+    disk: Option<Vec<u8>>,
+    was: Vec<u8>,
+    will: Vec<u8>,
+}
+
+impl Change {
+    const fn does(&self) -> &'static str {
+        match self.asked.side {
+            Side::File => "takes",
+            Side::Tisty => "changes",
+            Side::Copy(_) => "restores",
+        }
+    }
+}
+
+static WAITING: Mutex<BTreeMap<String, (String, Change)>> = Mutex::new(BTreeMap::new());
+
+pub fn answered(
+    session: &Mutex<Session>,
+    record: &Installed,
+    homes: &Homes,
+    here: &str,
+    method: Method,
+    args: &Value,
+) -> Result<Value, Refused> {
+    let file = named(args, "id")?.ok_or(Refused::Invalid)?;
+    let at = named(args, "at")?.ok_or(Refused::Invalid)?;
+    let mut session = held(session);
+    session.reload().map_err(|_| Refused::Failed)?;
+    if method == Method::AgentsKeep {
+        let asked = Asked {
+            file: file.to_owned(),
+            at: at.to_owned(),
+            side: side(args)?,
+        };
+        return said(&look(&session, record, homes, here, asked)?);
+    }
+    let spot = spot(&session, record, homes, here, file, at)?;
+    match method {
+        Method::AgentsGetDiff => said(&json!({ "items": differs(&spot)? })),
+        Method::AgentsGetCopy => {
+            let text = copy(&spot, copy_named(args)?)?;
+            said(&json!({ "body": { "text": text, "cut": false } }))
+        }
+        _ => Err(Refused::Unknown),
+    }
+}
+
+fn copy_named(args: &Value) -> Result<Option<u64>, Refused> {
+    match &args["copy"] {
+        Value::Null => Ok(None),
+        n => n.as_u64().map(Some).ok_or(Refused::Invalid),
+    }
+}
+
+fn side(args: &Value) -> Result<Side, Refused> {
+    match (args["keep"].as_str(), copy_named(args)?) {
+        (Some("file"), None) => Ok(Side::File),
+        (Some("tisty"), None) => Ok(Side::Tisty),
+        (Some("copy"), Some(n)) => Ok(Side::Copy(n)),
+        _ => Err(Refused::Invalid),
+    }
+}
+
+fn spot(
+    session: &Session,
+    record: &Installed,
+    homes: &Homes,
+    here: &str,
+    file: &str,
+    at: &str,
+) -> Result<Spot, Refused> {
+    let reached = |file: &str| {
+        let mut all = session.state.docs.values();
+        all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
+    };
+    if !reached(file) {
+        return Err(Refused::Denied);
+    }
+    let spot = agent_docs::spot(session, homes, here, file, |one: &Path| {
+        from_home(homes, &one.to_string_lossy()) == at
+    })
+    .map_err(stuck)?;
+    let written = spot.ledger.applied_at(&spot.target.at);
+    let all = spot.target.files().chain(written).all(reached);
+    match all {
+        true => Ok(spot),
+        false => Err(Refused::Denied),
+    }
+}
+
+fn stuck(why: Refusal) -> Refused {
+    match why.code {
+        "agentNoCard" | "agentNoPlace" => Refused::Missing,
+        _ => Refused::Failed,
+    }
+}
+
+fn differs(spot: &Spot) -> Result<Vec<Line>, Refused> {
+    let now = match agents::standing(&spot.ledger, &spot.target) {
+        Standing::Outside { now: Some(now), .. } | Standing::Both { now } => now,
+        _ => return Ok(Vec::new()),
+    };
+    let wanted = agents::wanted(&spot.target).map_err(|_| Refused::Unfit)?;
+    if too_long(&wanted) || too_long(&now) {
+        return Err(Refused::TooBig);
+    }
+    match secret_in(&now) {
+        Some(_) => Err(Refused::Denied),
+        None => Ok(compared(&wanted, &now)),
+    }
+}
+
+fn copy(spot: &Spot, copy: Option<u64>) -> Result<String, Refused> {
+    if !spot.ledger.consented() {
+        return Err(Refused::Denied);
+    }
+    let bytes = match copy {
+        Some(n) => {
+            agents::read_kept(&spot.data, &spot.target.at, n).map_err(|_| Refused::Missing)?
+        }
+        None if files::escapes(&spot.target.root, &spot.target.at) => return Err(Refused::Unfit),
+        None => files::on_disk(&spot.target.at)
+            .map_err(refused)?
+            .ok_or(Refused::Missing)?,
+    };
+    match secret_in(&bytes) {
+        Some(_) => Err(Refused::Denied),
+        None => String::from_utf8(bytes).map_err(|_| Refused::Unfit),
+    }
+}
+
+fn look(
+    session: &Session,
+    record: &Installed,
+    homes: &Homes,
+    here: &str,
+    asked: Asked,
+) -> Result<Looked, Refused> {
+    let (spot, change) = worked_out(session, record, homes, here, asked)?;
+    if change.was == change.will {
+        return Ok(Looked::Settled);
+    }
+    let title = (!matches!(change.asked.side, Side::Copy(_))).then(|| spot.title.clone());
+    let ticket = ulid::Ulid::generate().to_string();
+    let looked = asked_for(
+        &ticket,
+        change.does(),
+        &spot.target.at,
+        title,
+        (Some(&change.was), Some(&change.will)),
+    )?;
+    WAITING
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(record.id.clone(), (ticket, change));
+    Ok(looked)
+}
+
+fn worked_out(
+    session: &Session,
+    record: &Installed,
+    homes: &Homes,
+    here: &str,
+    asked: Asked,
+) -> Result<(Spot, Change), Refused> {
+    let spot = spot(session, record, homes, here, &asked.file, &asked.at)?;
+    if writable(&session.state, &asked.file).is_err() {
+        return Err(Refused::Unfit);
+    }
+    let standing = agents::standing(&spot.ledger, &spot.target);
+    let touched = matches!(standing, Standing::Outside { .. } | Standing::Both { .. });
+    let brings = match &standing {
+        Standing::Outside { now, piece } => now.is_some() && *piece == Some(spot.piece),
+        Standing::Both { .. } => spot.target.pieces.len() == 1,
+        _ => false,
+    };
+    let disk = files::on_disk(&spot.target.at).map_err(refused)?;
+    let there = disk.clone().unwrap_or_default();
+    let (was, will) = match asked.side {
+        Side::File if brings => {
+            let body = agents::bring(&spot.ledger, &spot.target, spot.piece)
+                .map_err(|_| Refused::Unfit)?;
+            let will = as_brought(&spot.body, &body);
+            (spot.body.clone().into_bytes(), will.into_bytes())
+        }
+        Side::Tisty if touched && !spot.memory => {
+            let wanted =
+                agents::overwritable(&spot.ledger, &spot.target).map_err(|_| Refused::Unfit)?;
+            (there, wanted)
+        }
+        Side::Copy(n) => {
+            agents::read_kept(&spot.data, &spot.target.at, n).map_err(|_| Refused::Missing)?;
+            let copy = agents::restorable(&spot.data, &spot.ledger, &spot.target, n)
+                .map_err(|_| Refused::Unfit)?;
+            (there, copy)
+        }
+        _ => return Err(Refused::Unfit),
+    };
+    let change = Change {
+        asked,
+        print: spot.print.clone(),
+        disk,
+        was,
+        will,
+    };
+    Ok((spot, change))
+}
+
+pub fn said_yes(
+    session: &Mutex<Session>,
+    record: &Installed,
+    ticket: &str,
+) -> Result<bool, Refused> {
+    let homes = agents_sync::homes().map_err(|_| Refused::Failed)?;
+    keep(session, record, &homes, &agents_sync::here(), ticket)
+}
+
+fn keep(
+    session: &Mutex<Session>,
+    record: &Installed,
+    homes: &Homes,
+    here: &str,
+    ticket: &str,
+) -> Result<bool, Refused> {
+    if let Err(why) = admitted(record, Method::AgentsKeep) {
+        disown(&record.id);
+        return Err(why);
+    }
+    let mut session = held(session);
+    session.reload().map_err(|_| Refused::Failed)?;
+    let waiting = || WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let shown = waiting()
+        .get(&record.id)
+        .filter(|(one, _)| one == ticket)
+        .map(|(_, change)| change.clone())
+        .ok_or(Refused::Missing)?;
+    let done = done(&mut session, record, homes, here, &shown);
+    if done != Err(Refused::Failed) {
+        waiting().remove(&record.id);
+    }
+    done
+}
+
+fn done(
+    session: &mut Session,
+    record: &Installed,
+    homes: &Homes,
+    here: &str,
+    shown: &Change,
+) -> Result<bool, Refused> {
+    let (spot, now) = worked_out(session, record, homes, here, shown.asked.clone())?;
+    if now != *shown {
+        return Err(Refused::Changed);
+    }
+    let failed = |_: Refusal| Refused::Failed;
+    match shown.asked.side {
+        Side::File => {
+            let body = agents::bring(&spot.ledger, &spot.target, spot.piece)
+                .map_err(|_| Refused::Failed)?;
+            let brought = Brought {
+                file: &shown.asked.file,
+                body: &body,
+                by: &spot.target.assistant,
+                seen: Some(&shown.print),
+            };
+            agent_docs::kept_in(session, Some(homes), brought).map_err(failed)?;
+            Ok(true)
+        }
+        Side::Tisty => {
+            let at = spot.target.at.to_string_lossy();
+            agents_sync::kept_side(session, homes, here, &at, true).map_err(failed)?;
+            Ok(false)
+        }
+        Side::Copy(n) => {
+            agents::restore(&spot.data, &spot.ledger, &spot.target, n)
+                .map_err(|_| Refused::Failed)?;
+            Ok(false)
+        }
+    }
+}
+
+pub fn disown(plugin: &str) {
+    WAITING
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(plugin);
+}
+
+#[cfg(test)]
+#[path = "plugin_agents_resolve_test.rs"]
+mod tests;

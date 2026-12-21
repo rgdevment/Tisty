@@ -1328,6 +1328,12 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   gets its exit code and what it wrote to its error output, which may name your
   user's folder, and learns whether this computer has a program for that kind of
   script.
+- **What changed in your agents' files.** With `agents.resolve`, a plugin reads
+  what those files, and the copies Tisty keeps of them, say outside Tisty, only
+  for the documents of AGENTS it may read, and never one with a password or key
+  Tisty recognizes. To keep the file's words, Tisty's or a copy, it must ask: a
+  dialog of Tisty's own shows what would change, and nothing does until you say
+  yes. What the document or the file said before is kept.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for

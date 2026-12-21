@@ -83,6 +83,7 @@
   "pluginCanLinkedWrite": "Cambiar tus archivos enlazados",
   "pluginCanLinkedResolve": "Traer a tus documentos lo que cambió en tus archivos enlazados, o restaurar una copia",
   "pluginCanAgentsRead": "Ver el estado de tus reglas, skills y hooks, y cuánto se usan",
+  "pluginCanAgentsResolve": "Leer lo que cambió fuera de Tisty en las reglas, skills y hooks de tus agentes, y proponerte con qué lado quedarte",
   "pluginCanProcessesRun": "Ejecutar programas en este equipo",
   "pluginCanPlatformWsl": "Usar WSL en este equipo",
   "pluginCanEditorInside": "Trabajar dentro del editor",

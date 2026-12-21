@@ -393,6 +393,45 @@ fn one_place(session: &Session, file: &str, at: &str) -> Answer<(PathBuf, Target
     Ok((opened.data, target, piece))
 }
 
+#[cfg(tisty_flag = "plugins")]
+pub(crate) struct Spot {
+    pub(crate) data: PathBuf,
+    pub(crate) ledger: Ledger,
+    pub(crate) target: Target,
+    pub(crate) piece: usize,
+    pub(crate) body: String,
+    pub(crate) print: String,
+    pub(crate) title: String,
+    pub(crate) memory: bool,
+}
+
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn spot(
+    session: &Session,
+    homes: &Homes,
+    machine: &str,
+    file: &str,
+    wanted: impl Fn(&Path) -> bool,
+) -> Answer<Spot> {
+    let opened =
+        opened(session, Some(homes), machine, file)?.ok_or_else(|| Refusal::of("agentNoCard"))?;
+    let (target, piece) = opened
+        .places
+        .into_iter()
+        .find(|(target, _)| wanted(&target.at))
+        .ok_or_else(|| Refusal::of("agentNoPlace"))?;
+    Ok(Spot {
+        target,
+        piece,
+        memory: opened.card.kind == agents::Kind::Memory,
+        title: titled(&session.state, file),
+        data: opened.data,
+        ledger: opened.ledger,
+        body: opened.body,
+        print: opened.print,
+    })
+}
+
 /// What Tisty kept of each file this document is written to here, found the way restoring finds it.
 pub(crate) fn kept_for(
     session: &Session,
@@ -654,10 +693,11 @@ fn held_by(
     gate: &agents::Gate,
     ledger: &Ledger,
     target: &Target,
+    named: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
     ledger
         .applied_at(&target.at)
-        .filter(|file| gate.held(file))
+        .filter(|file| gate.held(file) && named(file))
         .map(|file| titled(state, file))
         .collect()
 }
@@ -706,6 +746,16 @@ pub(crate) fn card_of(
     machine: &str,
     file: &str,
 ) -> Answer<Option<AgentDoc>> {
+    card_naming(session, homes, machine, file, &|_| true)
+}
+
+pub(crate) fn card_naming(
+    session: &Session,
+    homes: Option<&Homes>,
+    machine: &str,
+    file: &str,
+    may: &dyn Fn(&str) -> bool,
+) -> Answer<Option<AgentDoc>> {
     let Some(opened) = opened(session, homes, machine, file)? else {
         return Ok(None);
     };
@@ -739,6 +789,7 @@ pub(crate) fn card_of(
         rivals: opened
             .rivals
             .iter()
+            .filter(|one| may(one))
             .map(|one| named_doc(session, one))
             .collect(),
         here: match crate::wiring::agents::room_of(&card.level) {
@@ -750,7 +801,7 @@ pub(crate) fn card_of(
             .places
             .iter()
             .map(|(target, piece)| Place {
-                held_by: held_by(&session.state, &opened.gate, ledger, target),
+                held_by: held_by(&session.state, &opened.gate, ledger, target, may),
                 clash: clash(target),
                 theirs: theirs_said(ledger, &card, target),
                 readers: homes.map_or_else(Vec::new, |homes| {
@@ -920,6 +971,12 @@ pub(crate) struct Brought<'a> {
     pub(crate) seen: Option<&'a str>,
 }
 
+pub(crate) fn as_brought(was: &str, body: &str) -> String {
+    agents::rendered(body)
+        .and_then(|bytes| agents::brought(was, &bytes))
+        .unwrap_or_else(|_| body.to_string())
+}
+
 pub(crate) fn kept_in(
     session: &mut Session,
     homes: Option<&Homes>,
@@ -937,9 +994,7 @@ pub(crate) fn kept_in(
     if seen.is_some_and(|seen| docs::print_of_text(&was) != seen) {
         return Err(Refusal::of("agentDocChanged"));
     }
-    let body = agents::rendered(body)
-        .and_then(|bytes| agents::brought(&was, &bytes))
-        .unwrap_or_else(|_| body.to_string());
+    let body = as_brought(&was, body);
     if docs::unchanged(&was, &body) {
         return Err(Refusal::of("agentBringSame"));
     }

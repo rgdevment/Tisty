@@ -1,5 +1,5 @@
 import type { LinkedAnswer, OpenPlugin } from "tisty-api";
-import { pluginLinkedYes } from "../api/plugins";
+import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import { called } from "./methods";
@@ -7,6 +7,7 @@ import { saidEnough, saidNo, saidNoTo, saidYes, turnedDown } from "./noes";
 
 export const PROPOSE_METHOD = "linked.propose";
 export const RESOLVE_METHOD = "linked.resolve";
+export const KEEP_METHOD = "agents.keep";
 
 type Ask = { kind: "ask"; ticket: string; print: string } & Omit<WriteAsked, "kind" | "plugin">;
 type Looked = { kind: "settled" } | Ask;
@@ -36,22 +37,24 @@ async function changed(
   args: unknown,
   signal?: AbortSignal,
   waiting: Waiting = (asked) => asked,
+  write: typeof pluginLinkedYes = pluginLinkedYes,
+  ended: (answer: LinkedAnswer) => Said = (answer) => endedAll(args, answer),
 ): Promise<Said> {
   if (!allowed()) throw new BridgeRefusal("denied");
-  if (saidEnough(plugin.id)) return endedAll(args, "declined");
+  if (saidEnough(plugin.id)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked | Together;
-  if (looked.kind === "settled") return endedAll(args, "done");
+  if (looked.kind === "settled") return ended("done");
   if (looked.kind === "together") return several(plugin, allowed, looked.files, signal, waiting);
   const { ticket, print, ...shown } = looked;
   // A command may have ended while Rust looked.
   if (!allowed()) throw new BridgeRefusal("denied");
-  if (saidNoTo(plugin.id, print)) return endedAll(args, "declined");
+  if (saidNoTo(plugin.id, print)) return ended("declined");
   let failed = false;
   const yes = await waiting(
     askPerson(
       { ...shown, kind: "write", plugin: plugin.name },
       () =>
-        pluginLinkedYes(plugin.id, ticket).catch((problem) => {
+        write(plugin.id, ticket).catch((problem) => {
           failed = true;
           throw problem;
         }),
@@ -60,7 +63,7 @@ async function changed(
   );
   if (yes) saidYes(plugin.id);
   else if (!signal?.aborted) saidNo(plugin.id, print, failed);
-  return endedAll(args, yes === null ? "declined" : "done");
+  return ended(yes === null ? "declined" : "done");
 }
 
 async function several(
@@ -133,5 +136,23 @@ export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
   return {
     ...asks(PROPOSE_METHOD, "linked.write"),
     ...asks(RESOLVE_METHOD, "linked.resolve"),
+    [KEEP_METHOD]: {
+      permission: "agents.resolve",
+      patient: true,
+      run: (args, signal, waiting) =>
+        oneAtATime(plugin.id, async () => {
+          const [kept] = await changed(
+            plugin,
+            allowed,
+            KEEP_METHOD,
+            args,
+            signal,
+            waiting,
+            pluginAgentsYes,
+            (answer) => [{ path: "", answer }],
+          );
+          return { answer: kept?.answer === "done" ? "done" : "declined" };
+        }),
+    },
   };
 }

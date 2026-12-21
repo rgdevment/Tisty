@@ -41,6 +41,9 @@ export const ANSWERS = {
   "agents.waiting": { files: null, memories: [] },
   "agents.readers": { readers: [], short: [] },
   "agents.plan": [],
+  "agents.get": null,
+  "agents.getDiff": { items: [] },
+  "agents.keep": { answer: "done" },
   "agents.meters": { hooks: [], skills: [], countsSkills: false },
   "ui.open": null,
   "ui.copy": null,
@@ -52,7 +55,7 @@ export const ANSWERS = {
   "block.hold": null,
   "block.write": null,
 };
-export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.get"];
+export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.get", "agents.getCopy"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];

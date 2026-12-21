@@ -1,5 +1,6 @@
 import type { Said } from "./linkedFiles";
-import type { Body, Listed } from "./plugins";
+import type { Body } from "./contract";
+import type { Listed } from "./plugins";
 
 // What a plugin may read of the files outside Tisty the person approved on this computer, named from their base.
 export interface LinkedFile {

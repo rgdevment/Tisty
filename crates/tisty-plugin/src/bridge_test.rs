@@ -595,6 +595,10 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksSearch,
         Method::DocsSearch,
         Method::DocsBlocks,
+        Method::AgentsGet,
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -864,6 +868,69 @@ fn the_agents_methods_are_named_served_and_ask_for_agents_status() {
     }
     assert!(!NOT_YET.contains(&"agents.read"));
     assert!(!ELSEWHERE.contains(&"agents.read"));
+}
+
+const AGENTS_FILES: [(&str, Method); 4] = [
+    ("agents.get", Method::AgentsGet),
+    ("agents.getDiff", Method::AgentsGetDiff),
+    ("agents.getCopy", Method::AgentsGetCopy),
+    ("agents.keep", Method::AgentsKeep),
+];
+
+#[test]
+fn the_four_methods_on_an_agents_file_are_named_and_only_the_card_asks_for_agents_read() {
+    for (name, method) in AGENTS_FILES {
+        assert_eq!(Method::named(name), Some(method), "{name}");
+        assert_eq!(
+            METHODS.iter().filter(|(served, _)| *served == name).count(),
+            1,
+            "{name}"
+        );
+        let wanted = match method {
+            Method::AgentsGet => "agents.read",
+            _ => "agents.resolve",
+        };
+        assert_eq!(method.permission(), wanted, "{name}");
+    }
+    for id in ["agents.read", "agents.resolve"] {
+        assert!(!NOT_YET.contains(&id), "{id}");
+        assert!(!ELSEWHERE.contains(&id), "{id}");
+        assert!(!IN_WINDOW.contains(&id), "{id}");
+    }
+}
+
+#[test]
+fn the_old_names_of_the_agents_file_methods_are_no_longer_methods() {
+    for name in ["agents.doc", "agents.diff", "agents.copy"] {
+        assert_eq!(Method::named(name), None, "{name}");
+        assert!(METHODS.iter().all(|(served, _)| *served != name), "{name}");
+    }
+}
+
+#[test]
+fn agents_read_does_not_open_what_a_file_outside_tisty_says_and_resolve_opens_no_linked_door() {
+    let reads = holding(vec![grant("agents.read", Reach::Everything)]);
+    let mut resolves = holding(vec![grant("agents.resolve", Reach::Everything)]);
+    let loose = holds(&resolves, "agents.resolve");
+    resolves.provenance = Provenance::Reviewed;
+
+    assert!(
+        !loose,
+        "a loose plugin is held under the ceiling of a critical permission"
+    );
+    for (name, method) in AGENTS_FILES {
+        assert_eq!(
+            holds(&reads, method.permission()),
+            method == Method::AgentsGet,
+            "{name}"
+        );
+        assert_eq!(
+            holds(&resolves, method.permission()),
+            method != Method::AgentsGet,
+            "{name}"
+        );
+    }
+    assert!(!holds_linked(&resolves));
 }
 
 #[test]

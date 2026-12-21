@@ -562,7 +562,7 @@ pub fn plan(
 }
 
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
-fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
+pub fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
     let let_in = match method {
         Method::LinkedAsk | Method::LinkedCheck => holds_linked(record),
         _ => holds(record, method.permission()),
@@ -744,7 +744,11 @@ fn planned(
         | Method::AgentsWaiting
         | Method::AgentsReaders
         | Method::AgentsPlan
-        | Method::AgentsMeters => Err(Refused::Unknown),
+        | Method::AgentsMeters
+        | Method::AgentsGet
+        | Method::AgentsGetDiff
+        | Method::AgentsGetCopy
+        | Method::AgentsKeep => Err(Refused::Unknown),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown)
         }
@@ -1041,14 +1045,39 @@ pub async fn plugin_linked_yes(
     id: String,
     ticket: String,
 ) -> crate::Answer<()> {
+    said_yes(app, &approved, &id, move |session, record| {
+        proposed::write(&Words::of(session, record), &ticket)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn plugin_agents_yes(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<()> {
+    said_yes(app, &approved, &id, move |session, record| {
+        crate::plugin_agents::resolve::said_yes(session, record, &ticket)
+    })
+    .await
+}
+
+async fn said_yes(
+    app: tauri::AppHandle,
+    approved: &Approved,
+    id: &str,
+    write: impl FnOnce(&Mutex<Session>, &Installed) -> Result<bool, Refused> + Send + 'static,
+) -> crate::Answer<()> {
     use tauri::Manager;
     let record = approved
-        .record(&id)
+        .record(id)
         .ok_or_else(|| crate::Refusal::of("gone"))?;
     let window = app.clone();
     let moved = crate::elsewhere(move || {
         let session = app.state::<Mutex<Session>>();
-        proposed::write(&Words::of(&session, &record), &ticket)
+        write(&session, &record)
     })
     .await?
     .map_err(|why| {

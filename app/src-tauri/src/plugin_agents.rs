@@ -8,13 +8,17 @@ use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
 use crate::answers::{
-    agent_rows, agent_skills, agents_readers, agents_sync, agents_takeable, skill_meter, user_hooks,
+    agent_docs, agent_rows, agent_skills, agents_readers, agents_sync, agents_takeable,
+    skill_meter, user_hooks,
 };
 use crate::plugin_bridge::{Refused, doc_reached, json, text_arg};
 use crate::wiring::agents::{Homes, shown_home};
 use crate::{Session, held};
 
-const LONGEST_NAME: usize = 200;
+#[path = "plugin_agents_resolve.rs"]
+pub mod resolve;
+
+const LONGEST_NAME: usize = 1024;
 const MOST_FILES: usize = 500;
 
 pub const fn answers(method: Method) -> bool {
@@ -26,6 +30,10 @@ pub const fn answers(method: Method) -> bool {
             | Method::AgentsReaders
             | Method::AgentsPlan
             | Method::AgentsMeters
+            | Method::AgentsGet
+            | Method::AgentsGetDiff
+            | Method::AgentsGetCopy
+            | Method::AgentsKeep
     )
 }
 
@@ -126,8 +134,62 @@ fn answered(
                 counts_skills: held(session).config.skill_use(),
             })
         }
+        Method::AgentsGet => {
+            let file = named(args, "id")?.ok_or(Refused::Invalid)?;
+            card(session, record, homes, here, file)
+        }
+        Method::AgentsGetDiff | Method::AgentsGetCopy | Method::AgentsKeep => {
+            resolve::answered(session, record, homes, here, method, args)
+        }
         _ => Err(Refused::Unknown),
     }
+}
+
+fn card(
+    session: &Mutex<Session>,
+    record: &Installed,
+    homes: &Homes,
+    here: &str,
+    file: &str,
+) -> Result<Value, Refused> {
+    let mut session = held(session);
+    session.reload().map_err(|_| Refused::Failed)?;
+    let may = |file: &str| {
+        let mut all = session.state.docs.values();
+        all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
+    };
+    if !may(file) {
+        return Err(Refused::Denied);
+    }
+    let card = agent_docs::card_naming(&session, Some(homes), here, file, &may);
+    let Some(card) = card.map_err(|_| Refused::Failed)? else {
+        return Ok(Value::Null);
+    };
+    let mut card = json(&card)?;
+    for place in card["places"].as_array_mut().into_iter().flatten() {
+        place["lines"] = Value::Array(Vec::new());
+        place["filePrint"] = Value::Null;
+        place["at"] = home_of(homes, &place["at"]);
+        if !place["theirs"].is_null() {
+            place["theirs"]["unit"] = home_of(homes, &place["theirs"]["unit"]);
+        }
+    }
+    for waiting in ["proposal", "agreeing"] {
+        let Some(waiting) = card[waiting].as_object_mut() else {
+            continue;
+        };
+        for (name, words) in waiting {
+            if ["lines", "signals"].contains(&name.as_str()) {
+                *words = Value::Array(Vec::new());
+            }
+        }
+    }
+    Ok(card)
+}
+
+fn home_of(homes: &Homes, at: &Value) -> Value {
+    at.as_str()
+        .map_or(Value::Null, |at| Value::String(from_home(homes, at)))
 }
 
 #[derive(Debug, Default)]

@@ -7,6 +7,7 @@ vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
   pluginCancel: vi.fn(async () => undefined),
   pluginLinkedYes: vi.fn(async () => undefined),
+  pluginAgentsYes: vi.fn(async () => undefined),
   pluginProcessYes: vi.fn(),
   callToken: () => "token",
 }));

@@ -39,6 +39,10 @@ pub enum Method {
     TasksSearch,
     DocsSearch,
     DocsBlocks,
+    AgentsGet,
+    AgentsGetDiff,
+    AgentsGetCopy,
+    AgentsKeep,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -78,6 +82,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.search", Method::TasksSearch),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
+    ("agents.get", Method::AgentsGet),
+    ("agents.getDiff", Method::AgentsGetDiff),
+    ("agents.getCopy", Method::AgentsGetCopy),
+    ("agents.keep", Method::AgentsKeep),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -168,7 +176,9 @@ impl Method {
             | Self::AgentsWaiting
             | Self::AgentsReaders
             | Self::AgentsPlan
-            | Self::AgentsMeters => "agents.read",
+            | Self::AgentsMeters
+            | Self::AgentsGet => "agents.read",
+            Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
         }
     }
 }

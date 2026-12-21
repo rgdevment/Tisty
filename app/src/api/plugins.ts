@@ -42,6 +42,9 @@ export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Pr
 export const pluginLinkedYes = (id: string, ticket: string): Promise<void> =>
   invoke("plugin_linked_yes", { id, ticket });
 
+export const pluginAgentsYes = (id: string, ticket: string): Promise<void> =>
+  invoke("plugin_agents_yes", { id, ticket });
+
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {
   readonly pattern: string;

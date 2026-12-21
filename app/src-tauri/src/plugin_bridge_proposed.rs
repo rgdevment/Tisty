@@ -83,14 +83,6 @@ impl Change {
             _ => (0, there.max(long(&self.will))),
         }
     }
-
-    // The same for the same change, so the window knows one the person already said no to.
-    fn print(&self) -> String {
-        let at = self.spot.at.to_string_lossy();
-        let was = self.was.as_deref().map(files::printed).unwrap_or_default();
-        let will = self.will.as_deref().map(files::printed).unwrap_or_default();
-        files::printed([self.does(), &at, &was, &will].join("\0").as_bytes())
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -284,37 +276,58 @@ fn looked_at(
         settled(words, &change)?;
         return Ok((Looked::Settled, None));
     }
-    let side = |bytes: &Option<Vec<u8>>| bytes.clone().unwrap_or_default();
-    let (was, will) = (side(&change.was), side(&change.will));
     // Too much of the plugin's own words is said so; too much in the file, or in a copy of it, is not.
     let own = matches!(change.asked.wish, Wish::Write { .. });
-    if own && too_long(&will) {
+    if own && change.will.as_deref().is_some_and(too_long) {
         return Err(Refused::TooBig);
     }
-    if too_long(&was) || too_long(&will) {
+    let title = match &change.asked.wish {
+        Wish::Write { doc } => words.title(doc),
+        Wish::Take => change.doc.as_deref().and_then(|doc| words.title(doc)),
+        _ => None,
+    };
+    let ticket = ulid::Ulid::generate().to_string();
+    let looked = asked_for(
+        &ticket,
+        change.does(),
+        &change.spot.at,
+        title,
+        (change.was.as_deref(), change.will.as_deref()),
+    )?;
+    Ok((looked, Some((ticket, change))))
+}
+
+pub fn asked_for(
+    ticket: &str,
+    does: &'static str,
+    at: &Path,
+    title: Option<String>,
+    (was, will): (Option<&[u8]>, Option<&[u8]>),
+) -> Result<Looked, Refused> {
+    let removed = will.is_none();
+    let at = at.to_string_lossy();
+    let print = printed(does, &at, was, will);
+    let (was, will) = (was.unwrap_or_default(), will.unwrap_or_default());
+    if too_long(was) || too_long(will) {
         return Err(Refused::Unfit);
     }
-    let lines = compared(&plain_to_see(&was), &plain_to_see(&will));
-    let ticket = ulid::Ulid::generate().to_string();
-    let looked = Looked::Ask {
-        ticket: ticket.clone(),
-        print: change.print(),
-        at: change.spot.at.to_string_lossy().into_owned(),
-        title: match &change.asked.wish {
-            Wish::Write { doc } => words.title(doc),
-            Wish::Take => change.doc.as_deref().and_then(|doc| words.title(doc)),
-            _ => None,
-        },
-        does: change.does(),
-        only_endings: change.will.is_some()
-            && was != will
-            && ended_alike(&was) == ended_alike(&will),
-        endings: ends_of(&was)
-            .zip(ends_of(&will))
+    Ok(Looked::Ask {
+        ticket: ticket.to_owned(),
+        print,
+        at: at.into_owned(),
+        title,
+        does,
+        only_endings: !removed && was != will && ended_alike(was) == ended_alike(will),
+        endings: ends_of(was)
+            .zip(ends_of(will))
             .is_some_and(|(was, will)| was != will),
-        lines,
-    };
-    Ok((looked, Some((ticket, change))))
+        lines: compared(&plain_to_see(was), &plain_to_see(will)),
+    })
+}
+
+fn printed(does: &str, at: &str, was: Option<&[u8]>, will: Option<&[u8]>) -> String {
+    let side = |bytes: Option<&[u8]>| bytes.map(files::printed).unwrap_or_default();
+    files::printed([does, at, &side(was), &side(will)].join("\0").as_bytes())
 }
 
 /// The person said yes to what that ticket showed. Everything is judged again, and anything that moved refuses.

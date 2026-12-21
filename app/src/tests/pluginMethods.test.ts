@@ -79,13 +79,45 @@ describe("reads", () => {
     expect(Object.keys(reads("kanban-board"))).not.toContain("linked.check");
   });
 
-  it.each(["state", "rows", "waiting", "readers", "plan", "meters"])(
+  it.each(["state", "rows", "waiting", "readers", "plan", "meters", "get"])(
     "asks agents.read for agents.%s",
     (name) => {
       expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
       expect(reads("kanban-board")[`agents.${name}`].permission).toBe("agents.read");
     },
   );
+
+  it.each(["getDiff", "getCopy"])(
+    "asks agents.resolve for agents.%s, which reads a file outside Tisty",
+    (name) => {
+      expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.resolve");
+      expect(reads("kanban-board")[`agents.${name}`].permission).toBe("agents.resolve");
+    },
+  );
+
+  it("leaves agents.keep to the asking of the person, never to a plain read", () => {
+    expect(Object.keys(READS)).not.toContain("agents.keep");
+    expect(Object.keys(reads("kanban-board"))).not.toContain("agents.keep");
+  });
+
+  it.each(["agents.doc", "agents.diff", "agents.copy"])("has no method named %s", (name) => {
+    expect(Object.keys(READS)).not.toContain(name);
+    expect(Object.keys(reads("kanban-board"))).not.toContain(name);
+  });
+
+  it.each([
+    ["agents.get", { id: "doc-1" }, { places: [] }],
+    ["agents.getDiff", { id: "doc-1", at: "~/.claude/CLAUDE.md" }, { items: [] }],
+    [
+      "agents.getCopy",
+      { id: "doc-1", at: "~/.claude/CLAUDE.md", copy: 1 },
+      { body: { text: "kept", cut: false } },
+    ],
+  ])("forwards %s with its args and returns the answer", async (name, args, said) => {
+    call.mockResolvedValue(said);
+    await expect(reads("kanban-board")[name].run(args)).resolves.toEqual(said);
+    expect(call).toHaveBeenCalledWith("kanban-board", name, args, expect.any(String));
+  });
 
   it("forwards an agents call with its args and returns the answer", async () => {
     call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
