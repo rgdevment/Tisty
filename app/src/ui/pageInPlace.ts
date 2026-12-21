@@ -347,7 +347,10 @@ export const inPlaceOn = (
     const end = lineEnd(words, at);
     if (back ? start === 0 : end === words.length) return back ? 0 : words.length;
     const other = back ? startOfLine(words, start - 1) : end + 1;
-    return Math.min(other + at - start, lineEnd(words, other));
+    const over = lineEnd(words, other);
+    const under = other + at - start;
+    // The same column may fall inside a letter of that line, as an emoji, and the place is then before it.
+    return under < over ? charBefore(words, under + 1) : over;
   };
 
   /** Moves the caret of the open field, as an engine takes no such step in a field it has just been given words in. */
@@ -465,6 +468,7 @@ export const inPlaceOn = (
     typedInto,
     typedIn,
     steppedIn,
+    caughtUp,
     opens: () => opens,
     isOpen: () => open !== null,
   };

@@ -886,7 +886,7 @@ export const keysOn = (
       key: { key, code, shiftKey },
     };
     const one = step ?? typed;
-    if (composingKey(event) || !one || !stepping.held(one)) return stepping.hurried();
+    if (composingKey(event) || !one || !stepping.held(one)) return stepping.letGo();
     event.preventDefault();
     event.stopImmediatePropagation();
   };

@@ -254,31 +254,31 @@ describe("an arrow to the line below pressed before the drawing of the last key 
     expect(text()).toBe("# T\n\nabcd\n\n21xyz\n");
   });
 
-  it("writes what waits where the caret stood, and drops the arrow, when the person clicks elsewhere", async () => {
+  it("goes on the page as shown, with the letters behind it, when the person clicks elsewhere", async () => {
     const { step, text } = behindOne();
     pressed("1");
     document
       .querySelector("h1")
       ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-    expect(text()).toBe("# T\n\nabcd1\n\nxyz\n");
-    await redrawn(linesOf("abcd1"));
-    expect(step).not.toHaveBeenCalled();
+    expect(text()).toBe("# T\n\nabcd\n\n1xyz\n");
+    await redrawn(linesOf("abcd", "1xyz"));
+    expect(step).toHaveBeenCalledTimes(1);
   });
 
   it("leaves out of what it writes then a letter already taken back", () => {
     const { text } = behindOne();
-    for (const key of ["Backspace", "1", "2", "Backspace"]) pressed(key);
+    for (const key of ["1", "2", "Backspace"]) pressed(key);
     document
       .querySelector("h1")
       ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-    expect(text()).toBe("# T\n\nabcd1\n\nxyz\n");
+    expect(text()).toBe("# T\n\nabcd\n\n1xyz\n");
   });
 
   it("writes what waits before the page is closed", () => {
     const { text } = behindOne();
     pressed("1");
     writing?.stop();
-    expect(text()).toBe("# T\n\nabcd1\n\nxyz\n");
+    expect(text()).toBe("# T\n\nabcd\n\n1xyz\n");
   });
 
   it("goes on the page as shown when no drawing comes, with the letters behind it", () => {

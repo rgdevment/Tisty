@@ -3910,6 +3910,36 @@ export const CASES = [
     want: "Antesx\n\n```math\nza^2 + b^2 = c^2+ed\n```\n\nluego\n",
   },
   {
+    name: "wordsTypedBehindAnArrowStayOnItsLineWhenAClickComesFirst",
+    doc: "uno\n\ndos\n\ntres\n",
+    run: async ({ clickAt, press, typed, drawingsHeld, frame }) => {
+      await clickAt("uno");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await press("End");
+        await typed("ab");
+        await clickedNow(frame, "tres");
+      });
+      await typed("y");
+    },
+    want: "unox\n\ndosab\n\ntresy\n",
+  },
+  {
+    name: "aClickRightAfterAnArrowOverAFormulaKeepsTheCaretWhereItFell",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ clickAt, press, typed, drawingsHeld, frame }) => {
+      await clickAt("Antes");
+      await drawingsHeld(async () => {
+        await typed("x");
+        await press("ArrowDown");
+        await clickedNow(frame, "luego");
+      });
+      await typed("y");
+    },
+    want: `Antesx\n\n${SHUT_BLOCKS.Formula}\n\nluegoy\n`,
+  },
+  {
     // A shortcut cannot wait for the drawing, so the arrow before it goes on the page as it is shown.
     name: "arrowBeforeAShortcutIsNotDropped",
     doc: "uno\n\ndos\n",
@@ -4057,6 +4087,13 @@ const drawnWholeUnder = async (frame) => {
     for (const one of document.querySelectorAll(".page li > :is(.table, figure.diagram, .math)"))
       one.setAttribute("contenteditable", "false");
   });
+};
+
+// A click at the end of a line while a drawing is held, which the usual one would wait for.
+const clickedNow = async (frame, words) => {
+  const line = frame.getByText(words, { exact: true });
+  const { width, height } = await line.boundingBox();
+  await line.click({ position: { x: width - 1, y: height / 2 }, force: true });
 };
 
 const macIn = (frame) => frame.evaluate(() => navigator.userAgent.includes("Macintosh"));

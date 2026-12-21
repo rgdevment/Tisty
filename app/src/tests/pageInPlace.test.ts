@@ -371,6 +371,13 @@ describe("writing a formula in its place on the page", () => {
     }
   });
 
+  it("never leaves the caret inside a letter when a step to another line falls in one", async () => {
+    await askedFor("# T\n\n```math\n😀😀\na\n```\n\nFin\n");
+    for (const one of ["ArrowUp", "x"]) key(sheet(), one);
+    await flush();
+    expect(area()?.value).toBe("x😀😀\na");
+  });
+
   it("types over the words an arrow pressed with Shift chose while it opens", async () => {
     await askedFor(FORMULA);
     for (let n = 0; n < 2; n++) key(sheet(), "ArrowLeft", { shiftKey: true });

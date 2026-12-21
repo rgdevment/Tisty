@@ -49,6 +49,7 @@ type Acts = {
     readonly isOpen: () => boolean;
     readonly typedIn: (kind: string, data: string | null) => boolean;
     readonly steppedIn: (step: Omit<Step, "key">) => boolean;
+    readonly caughtUp: () => void;
   };
 };
 
@@ -152,7 +153,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     owedOn = null;
   };
 
-  /** Nothing is waited for any longer: the steps are dropped and what was typed is written where the caret stands. */
+  /** With no page to take the steps on, they are dropped and what was typed is written where the caret stands. */
   const givenUp = () => {
     if (!waiting()) return;
     const words: KeyBehind[] = [];
@@ -175,11 +176,6 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     } finally {
       taking = false;
     }
-  };
-
-  /** The caret goes elsewhere. A field on its way takes the focus all the same, so its keys go on waiting for it. */
-  const letGo = () => {
-    if (!opening()) givenUp();
   };
 
   // The page hears the key again, so whoever would have taken it takes it now, and only then is it the browser's.
@@ -205,7 +201,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
   const takenInOrder = (asShown = false) => {
     if (!waiting()) return;
     const moved = writer.kept === null || hands.text() !== owedOn;
-    if (moved && !acts?.field.isOpen()) return letGo();
+    if (moved && !acts?.field.isOpen()) return givenUp();
     taking = true;
     try {
       for (let one = owed[0]; one; one = owed[0]) {
@@ -220,6 +216,8 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
         void opens.then(() => takenInOrder());
         break;
       }
+      // The page chooses a drawing a step passed over a moment later, and what comes next would find it unchosen.
+      if (asShown) acts?.field.caughtUp();
     } finally {
       taking = false;
       if (!owed.length) emptied();
@@ -243,16 +241,21 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     });
   };
 
-  const overdue = () => {
-    patience = undefined;
-    if (opening()) givenUp();
-    else takenInOrder(true);
-  };
-
-  /** A key that cannot wait, as a shortcut or an accent, acts at once, so what waits goes first on the page as it is shown. */
-  const hurried = () => {
+  /**
+   * What comes next cannot wait, as a click, a shortcut or an accent, so what waits goes first on the page as it is shown.
+   * A field on its way takes the focus all the same, so its keys go on waiting for it.
+   */
+  const letGo = () => {
     if (!opening()) takenInOrder(true);
   };
 
-  return { actsBy, due, taken, held, opening, waiting, letGo, hurried, stop: givenUp, drawn };
+  const overdue = () => (opening() ? givenUp() : takenInOrder(true));
+
+  /** Nothing is waited for any longer, not even a field. */
+  const stop = () => {
+    letGo();
+    givenUp();
+  };
+
+  return { actsBy, due, taken, held, opening, waiting, letGo, stop, drawn };
 };
