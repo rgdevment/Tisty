@@ -102,3 +102,27 @@ test("a permission with no words in a language stops the page", () => {
   const method = contract.methods.find((one) => one.name === "tasks.create");
   assert.throws(() => pageOf(method, contract, { ...words, fr: {} }), /tasks\.write has no words in fr/);
 });
+
+test("a schema of constants alone becomes a union with one comment per word", () => {
+  const types = typesOf(
+    broken((it) => {
+      it.components.schemas.Colour = {
+        description: "A colour.",
+        oneOf: [
+          { const: "red", description: "Warm." },
+          { const: "blue", description: "Cold." },
+        ],
+      };
+    }),
+  );
+  assert.ok(types.includes('/** A colour. */\nexport type Colour =\n  /** Warm. */\n  | "red"\n  /** Cold. */\n  | "blue";\n'), types);
+});
+
+test("data a refusal carries is typed under its word", () => {
+  const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { denied: { $ref: "#/components/schemas/Extra" } })));
+  assert.ok(types.includes('export interface RefusalData {\n  readonly "denied": Extra;\n}\n'), types);
+});
+
+test("with no data carried by any refusal there is no type for it", () => {
+  assert.doesNotMatch(typesOf(broken((it) => (it["x-tisty-error-data"] = {}))), /RefusalData/);
+});

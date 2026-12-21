@@ -4,7 +4,7 @@ import { seen } from "./linksSeen";
 import { told } from "./wrote";
 
 // Rust's own words: a busy or stopped call is not a failure of the plugin.
-const SAID_BY_TISTY: readonly Refusal[] = [
+export const SAID_BY_TISTY: readonly Refusal[] = [
   "unknown",
   "denied",
   "invalid",

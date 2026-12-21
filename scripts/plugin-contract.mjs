@@ -64,6 +64,10 @@ function fields(schema, at, pad, absent = []) {
 function declared(name, schema) {
   const text = comment(schema.description);
   const shapes = shapesOf(schema);
+  if (shapes?.every((one) => one.const !== undefined)) {
+    const words = shapes.map((one) => `${comment(one.description, "  ")}  | ${JSON.stringify(one.const)}`);
+    return `${text}export type ${name} =\n${words.join("\n")};\n`;
+  }
   if (!shapes) {
     if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
     return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
@@ -92,6 +96,8 @@ export function typesOf(contract) {
     const value = typeOf(one.result.schema, one.name);
     return `${comment(said, "  ")}  "${one.name}": { args: ${refName(one["x-tisty-args"].$ref)}; value: ${value} };\n`;
   });
+  const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly "${word}": ${typeOf(schema, word)};\n`);
+  if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);
   return `${HEAD}\n${types.join("\n")}\nexport interface TistyMethods {\n${methods.join("")}}\n`;
 }
 

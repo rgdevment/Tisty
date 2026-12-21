@@ -27,6 +27,37 @@ export interface DocsReadArgs {
   readonly id: string;
 }
 
+/** Why a call was refused. None of them counts against the plugin. */
+export type Refusal =
+  /** Tisty has no such method. */
+  | "unknown"
+  /** The arguments are not what the method takes. */
+  | "invalid"
+  /** Tisty could not do it. */
+  | "failed"
+  /** The plugin lacks the permission, or what it asks for is out of its reach. */
+  | "denied"
+  /** Too many calls of the plugin are running, or it asks again too soon. */
+  | "busy"
+  /** The call took longer than its limit. */
+  | "timeout"
+  /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
+  | "closed"
+  /** What the plugin may keep, or do in a day, is at its limit. */
+  | "full"
+  /** The person has not approved that file outside Tisty. */
+  | "unapproved"
+  /** What it names is not there. */
+  | "missing"
+  /** It is larger than Tisty takes. */
+  | "too-big"
+  /** What it names may not take that change. */
+  | "unfit"
+  /** It changed meanwhile, so nothing was written over it. */
+  | "changed"
+  /** The page that called was let go before the answer came. */
+  | "stopped";
+
 /** The task that was written. */
 export interface TaskWritten {
   /** The id of the task. */
@@ -1078,27 +1109,6 @@ export interface WslDistro {
 export interface PlatformMethods {
   "platform.wsl.list": { args: Record<string, never>; value: WslDistro[] };
 }
-
-// Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
-// too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
-// no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
-// Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
-// meanwhile; timeout and stopped: the call ended unanswered.
-export type Refusal =
-  | "unknown"
-  | "denied"
-  | "invalid"
-  | "timeout"
-  | "busy"
-  | "full"
-  | "closed"
-  | "failed"
-  | "stopped"
-  | "unapproved"
-  | "missing"
-  | "too-big"
-  | "unfit"
-  | "changed";
 
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface TaskCard {

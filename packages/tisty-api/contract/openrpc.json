@@ -129,6 +129,67 @@
         ],
         "type": "object"
       },
+      "Refusal": {
+        "description": "Why a call was refused. None of them counts against the plugin.",
+        "oneOf": [
+          {
+            "const": "unknown",
+            "description": "Tisty has no such method."
+          },
+          {
+            "const": "invalid",
+            "description": "The arguments are not what the method takes."
+          },
+          {
+            "const": "failed",
+            "description": "Tisty could not do it."
+          },
+          {
+            "const": "denied",
+            "description": "The plugin lacks the permission, or what it asks for is out of its reach."
+          },
+          {
+            "const": "busy",
+            "description": "Too many calls of the plugin are running, or it asks again too soon."
+          },
+          {
+            "const": "timeout",
+            "description": "The call took longer than its limit."
+          },
+          {
+            "const": "closed",
+            "description": "The person turned assistants off in Settings, Agents, so no plugin writes tasks either."
+          },
+          {
+            "const": "full",
+            "description": "What the plugin may keep, or do in a day, is at its limit."
+          },
+          {
+            "const": "unapproved",
+            "description": "The person has not approved that file outside Tisty."
+          },
+          {
+            "const": "missing",
+            "description": "What it names is not there."
+          },
+          {
+            "const": "too-big",
+            "description": "It is larger than Tisty takes."
+          },
+          {
+            "const": "unfit",
+            "description": "What it names may not take that change."
+          },
+          {
+            "const": "changed",
+            "description": "It changed meanwhile, so nothing was written over it."
+          },
+          {
+            "const": "stopped",
+            "description": "The page that called was let go before the answer came."
+          }
+        ]
+      },
       "TaskWritten": {
         "description": "The task that was written.",
         "properties": {
@@ -582,9 +643,10 @@
     }
   ],
   "openrpc": "1.3.2",
+  "x-tisty-error-data": {},
   "x-tisty-errors": {
-    "busy": "Too many calls of the plugin are running.",
-    "denied": "The plugin was not given the permission.",
+    "busy": "Too many calls of the plugin are running, or it asks again too soon.",
+    "denied": "The plugin lacks the permission, or what it asks for is out of its reach.",
     "failed": "Tisty could not do it.",
     "invalid": "The arguments are not what the method takes.",
     "timeout": "The call took longer than its limit.",

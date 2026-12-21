@@ -14,6 +14,7 @@ use crate::permission::{Narrowing, Rule, rule_of};
 
 const OPENRPC: &str = "1.3.2";
 const SCHEMAS: &str = "/components/schemas";
+const REFUSAL: &str = "Refusal";
 const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,51 +50,44 @@ where
     fn examples() -> Vec<Example<Self::Value>>;
 }
 
-pub const TIMEOUT: (&str, i32) = ("timeout", 3);
-pub const STOPPED: (&str, i32) = ("stopped", 4);
+#[derive(Debug, Clone, Copy)]
+pub struct Told {
+    pub word: &'static str,
+    pub number: i32,
+    pub when: &'static str,
+}
 
-const ANY_CALL: &[(&str, &str)] = &[
-    ("unknown", "Tisty has no such method."),
-    ("invalid", "The arguments are not what the method takes."),
-    ("denied", "The plugin was not given the permission."),
-    ("busy", "Too many calls of the plugin are running."),
-    ("timeout", "The call took longer than its limit."),
-    ("failed", "Tisty could not do it."),
-];
+const STOPPED: Told = Told {
+    word: "stopped",
+    number: 4,
+    when: "The page that called was let go before the answer came.",
+};
+const ANY_CALL: &[&str] = &["unknown", "invalid", "denied", "busy", "timeout", "failed"];
+
+type Schema = fn(&mut SchemaGenerator) -> schemars::Schema;
+const DATA: &[(Refused, Schema)] = &[];
 
 impl Refused {
-    pub const TOLD: &[Self] = &[
-        Self::Unknown,
-        Self::Invalid,
-        Self::Failed,
-        Self::Denied,
-        Self::Busy,
-        Self::Closed,
-        Self::Full,
-        Self::Unapproved,
-        Self::Missing,
-        Self::TooBig,
-        Self::Unfit,
-        Self::Changed,
-    ];
-
-    pub fn number(self) -> i32 {
+    fn told(self) -> Told {
         match self {
-            Self::Unknown => -32601,
-            Self::Invalid => -32602,
-            Self::Failed => -32603,
-            Self::Denied => 1,
-            Self::Busy => 2,
-            Self::Cancelled => TIMEOUT.1,
-            Self::Closed => 5,
-            Self::Full => 6,
-            Self::Unapproved => 7,
-            Self::Missing => 8,
-            Self::TooBig => 9,
-            Self::Unfit => 10,
-            Self::Changed => 11,
+            Self::Cancelled => Told {
+                word: "timeout",
+                number: self.number(),
+                when: "The call took longer than its limit.",
+            },
+            _ => Told {
+                word: self.word(),
+                number: self.number(),
+                when: self.when(),
+            },
         }
     }
+}
+
+pub fn every_error() -> Vec<Told> {
+    let mut all: Vec<Told> = Refused::ALL.iter().map(|one| one.told()).collect();
+    all.push(STOPPED);
+    all
 }
 
 fn permission(name: &str) -> Result<&'static Rule, String> {
@@ -231,11 +225,23 @@ fn fields_told(name: &str, schema: &Value) -> Result<(), String> {
     Ok(())
 }
 
+fn refusal(every: &[Told]) -> Value {
+    let words = every
+        .iter()
+        .map(|one| json!({ "const": one.word, "description": one.when }))
+        .collect::<Vec<_>>();
+    json!({
+        "description": "Why a call was refused. None of them counts against the plugin.",
+        "oneOf": words,
+    })
+}
+
 struct Made {
     asked: SchemaGenerator,
     given: SchemaGenerator,
     args: Map<String, Value>,
     methods: Vec<Value>,
+    data: Map<String, Value>,
 }
 
 impl Made {
@@ -246,7 +252,13 @@ impl Made {
             given: settings().for_serialize().into_generator(),
             args: Map::new(),
             methods: Vec::new(),
+            data: Map::new(),
         }
+    }
+
+    fn data(&mut self, why: Refused, schema: Schema) {
+        let said = schema(&mut self.given).to_value();
+        self.data.insert(why.told().word.to_owned(), said);
     }
 
     fn method<C: Described>(&mut self) -> Result<(), String>
@@ -335,25 +347,22 @@ impl Made {
             }
             schemas.insert(name, schema);
         }
-        let errors = Refused::TOLD
-            .iter()
-            .map(|why| (why.word(), why.number()))
-            .chain([TIMEOUT, STOPPED])
-            .map(|(word, number)| {
-                let said = json!({ "code": number, "message": word });
-                (word.to_owned(), said)
-            })
-            .collect::<Map<_, _>>();
-        if let Some((word, _)) = ANY_CALL
-            .iter()
-            .find(|(word, _)| !errors.contains_key(*word))
-        {
-            return Err(format!("{word} has no number"));
+        let every = every_error();
+        let mut errors = Map::new();
+        for one in &every {
+            told(one.word, one.when)?;
+            let said = json!({ "code": one.number, "message": one.word });
+            errors.insert(one.word.to_owned(), said);
         }
         let any_call = ANY_CALL
             .iter()
-            .map(|(word, when)| ((*word).to_owned(), json!(when)))
-            .collect::<Map<_, _>>();
+            .map(|word| {
+                let one = every.iter().find(|one| one.word == *word);
+                one.map(|one| ((*word).to_owned(), json!(one.when)))
+                    .ok_or_else(|| format!("{word} has no number"))
+            })
+            .collect::<Result<Map<_, _>, _>>()?;
+        schemas.insert(REFUSAL.to_owned(), refusal(&every));
         let (major, minor) = SERVED[SERVED.len() - 1];
         Ok(json!({
             "openrpc": OPENRPC,
@@ -366,12 +375,16 @@ impl Made {
             "methods": self.methods,
             "components": { "schemas": schemas, "errors": errors },
             "x-tisty-errors": any_call,
+            "x-tisty-error-data": self.data,
         }))
     }
 }
 
 pub fn openrpc() -> Result<Value, String> {
     let mut made = Made::new();
+    for (why, schema) in DATA {
+        made.data(*why, *schema);
+    }
     made.method::<DocsRead>()?;
     made.method::<TasksCreate>()?;
     made.method::<UiOpen>()?;

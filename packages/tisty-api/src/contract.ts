@@ -24,6 +24,37 @@ export interface DocsReadArgs {
   readonly id: string;
 }
 
+/** Why a call was refused. None of them counts against the plugin. */
+export type Refusal =
+  /** Tisty has no such method. */
+  | "unknown"
+  /** The arguments are not what the method takes. */
+  | "invalid"
+  /** Tisty could not do it. */
+  | "failed"
+  /** The plugin lacks the permission, or what it asks for is out of its reach. */
+  | "denied"
+  /** Too many calls of the plugin are running, or it asks again too soon. */
+  | "busy"
+  /** The call took longer than its limit. */
+  | "timeout"
+  /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
+  | "closed"
+  /** What the plugin may keep, or do in a day, is at its limit. */
+  | "full"
+  /** The person has not approved that file outside Tisty. */
+  | "unapproved"
+  /** What it names is not there. */
+  | "missing"
+  /** It is larger than Tisty takes. */
+  | "too-big"
+  /** What it names may not take that change. */
+  | "unfit"
+  /** It changed meanwhile, so nothing was written over it. */
+  | "changed"
+  /** The page that called was let go before the answer came. */
+  | "stopped";
+
 /** The task that was written. */
 export interface TaskWritten {
   /** The id of the task. */

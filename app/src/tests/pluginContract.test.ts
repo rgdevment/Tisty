@@ -1,8 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
-import { CALL_TIMEOUT_MS } from "../plugins/bridge";
+import { describe, expect, it, vi } from "vitest";
+import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
+import { refused, SAID_BY_TISTY } from "../plugins/methods";
 import { askedOf } from "../plugins/opening";
+
+vi.mock("../api/plugins", () => ({
+  pluginCall: vi.fn(),
+  pluginCancel: vi.fn(async () => undefined),
+  callToken: () => "token",
+}));
 
 interface Method {
   name: string;
@@ -12,7 +19,7 @@ interface Method {
 
 const CONTRACT = JSON.parse(
   readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
-) as { methods: Method[] };
+) as { methods: Method[]; components: { errors: Record<string, unknown> } };
 
 const OPEN = CONTRACT.methods.find((one) => one.name === "ui.open") as Method;
 const ID = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
@@ -48,6 +55,41 @@ describe("the plugin API contract against the window", () => {
   it("tells the same wait the bridge keeps for every method", () => {
     for (const method of CONTRACT.methods) {
       expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(CALL_TIMEOUT_MS);
+    }
+  });
+});
+
+function thrownBy(error: unknown): unknown {
+  try {
+    refused(error);
+  } catch (thrown) {
+    return thrown;
+  }
+}
+
+describe("the refusals of the contract against the window", () => {
+  it("passes through every published word but the ones the window tells itself", () => {
+    const published = Object.keys(CONTRACT.components.errors).filter(
+      (word) => !["failed", "timeout", "stopped"].includes(word),
+    );
+    expect([...SAID_BY_TISTY].sort()).toEqual(published.sort());
+  });
+
+  it("tells a call Rust cancelled as a timeout", () => {
+    expect(thrownBy("cancelled")).toBeInstanceOf(BridgeRefusal);
+    expect(thrownBy("cancelled")).toMatchObject({ code: "timeout" });
+  });
+
+  it("tells a word it does not know as failed", () => {
+    expect(thrownBy("surprise")).toBeInstanceOf(BridgeRefusal);
+    expect(thrownBy("surprise")).toMatchObject({ code: "failed" });
+  });
+
+  it("keeps every word Tisty says as it is", () => {
+    expect(SAID_BY_TISTY.length).toBeGreaterThan(0);
+    for (const word of SAID_BY_TISTY) {
+      expect(thrownBy(word), word).toBeInstanceOf(BridgeRefusal);
+      expect(thrownBy(word), word).toMatchObject({ code: word });
     }
   });
 });
