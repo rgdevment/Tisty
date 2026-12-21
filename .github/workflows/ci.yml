@@ -1099,6 +1099,8 @@ jobs:
         working-directory: templates
       - name: The types and the rules it carries are Tisty's of today
         run: node scripts/plugin-kit.mjs --check
+      - run: node --test scripts/plugin-contract.test.mjs scripts/contract-apart.test.mjs
+      - run: node scripts/contract-apart.mjs
       - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 

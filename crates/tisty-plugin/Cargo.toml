@@ -9,6 +9,9 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+contract = ["dep:schemars"]
+
 # What a plugin may ask for and who vouches for it: data alone, so nothing here loads or runs a plugin.
 [dependencies]
 serde.workspace = true
@@ -17,6 +20,8 @@ semver.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 tisty-share-proto.workspace = true
+schemars = { workspace = true, optional = true }
+ulid.workspace = true
 url.workspace = true
 zip.workspace = true
 
