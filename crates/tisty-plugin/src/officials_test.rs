@@ -6,13 +6,12 @@ use tisty_share_proto::identity::{Root, ShareKey};
 
 use crate::archive::{LIMITS, weighed};
 use crate::bridge::{Kind, Target, reaches};
-use crate::bundled::{Settled, settle};
 use crate::manifest::{self, Manifest};
 use crate::package::{LISTING, Package, REVIEW};
 use crate::permission::Class;
 use crate::runs::{Here, Platform};
 use crate::trust::{Level, Provenance, Roots, listed, reviewed};
-use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide};
+use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide, install};
 
 const IDS: [&str; 2] = ["agents", "brain"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
@@ -234,17 +233,10 @@ fn agents_is_admitted_with_a_plain_review_and_offered_every_permission() {
 
 #[test]
 fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
-    let maker = root(1).person().shown();
-    let directory = root(5).person().shown();
-    let roots = Roots {
-        maker: &maker,
-        directory: &directory,
-    };
-    let package = package("agents", Seal::Review(Level::Reviewed));
-
-    let Settled::Installed(record) = settle(&package, None, false, roots, &[]) else {
-        panic!("the installer's copy did not settle");
-    };
+    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
+    let record = install::choose(&admission, install::Path::RequiredOnly, false, &[])
+        .unwrap()
+        .expect("the installer's copy is installed");
 
     let doc = |root| Target::Doc {
         folders: &[],
