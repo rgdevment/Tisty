@@ -16,6 +16,7 @@ import { reads } from "./methods";
 
 export const BLOCK_WRITE = "block.write";
 export const BLOCK_PROPOSE = "block.propose";
+export const BLOCK_HOLD = "block.hold";
 export const BLOCK_DECIDED = "block.decided";
 const WRITES = "blocks.write";
 const BLOCKS = "ui.blocks";
@@ -74,6 +75,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const pending = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
   // One write at a time: each is judged against the text the one before it left.
   const writing = useRef(false);
 
@@ -120,10 +122,35 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         },
       },
     };
+    let holds = false;
+    let told: Promise<unknown> = Promise.resolve();
+    const holding = (now: boolean) => {
+      setUnsaved(now);
+      const next = told.then(async () => {
+        if (holds === now) return;
+        await pluginBlock({ kind: "unsaved", unsaved: now });
+        holds = now;
+      });
+      told = next.catch(() => {});
+      return next;
+    };
+    methods[BLOCK_HOLD] = {
+      permission: BLOCKS,
+      run: async (args) => {
+        const nothing = (args as { source?: unknown } | null)?.source === null;
+        if (!nothing) said(args);
+        await holding(!nothing);
+        return null;
+      },
+    };
     const frame = mountPlugin(
       room.current,
       { id: plugin.id, page: "block-window", entry: shown.window },
-      { methods, grants: grantsOf(plugin) },
+      {
+        methods,
+        grants: grantsOf(plugin),
+        onStopped: () => void holding(false).catch(() => {}),
+      },
     );
     frame.frame.className = "h-full w-full border-0";
     mounted.current = frame;
@@ -165,7 +192,9 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   return (
     <main className="relative flex h-full flex-col bg-desk font-sans">
       <WindowChrome flush />
-      <TitleBar title={title} under={`${plugin.name} · ${shown.paper.title}`} />
+      <TitleBar title={title} under={`${plugin.name} · ${shown.paper.title}`}>
+        {unsaved && <output className="text-[12px] text-faint">{t("pluginBlockUnsaved")}</output>}
+      </TitleBar>
       {note && (
         <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
           {note}

@@ -9,6 +9,7 @@ use crate::bridge::{METHODS, PLUGIN_METHODS};
 
 const UNDECLARED: &[&str] = &[
     "block.decided",
+    "block.hold",
     "block.open",
     "block.picture",
     "block.propose",

@@ -44,6 +44,7 @@ export const ANSWERS = {
   "block.size": null,
   "block.open": null,
   "block.propose": null,
+  "block.hold": null,
   "block.write": null,
 };
 export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
@@ -188,6 +189,8 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   }
 };
 
+export const wired = ({ ok, value, error }) => (ok ? { result: value } : { error: { code: RULES.refusals[error], message: error } });
+
 const within = (ms, doing) => {
   let late;
   const over = new Promise((done) => (late = setTimeout(done, ms, undefined)));
@@ -213,8 +216,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     calls.push(call);
     const said = await answered(entry, method, args, (read) => (call.args = read));
     if (!said.ok) call.refused = said.error;
-    const wire = said.ok ? { result: said.value } : { error: { code: RULES.refusals[said.error] ?? RULES.refusals.failed, message: said.error } };
-    await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, wire]);
+    await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, wired(said)]);
   };
 
   const hearing = async (page, entry) => {
