@@ -1,14 +1,14 @@
 {
   "id": "cerebro",
   "name": "Brain viewer",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "api": "1.0.0",
   "description": "The brain view: a graph of your tasks and documents, drawn from the links between them.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
   "repository": "https://github.com/rgdevment/Tisty",
   "license": "AGPL-3.0-only",
   "tisty": ">=1.60.0",
-  "platforms": ["windows", "macos", "linux"],
+  "platforms": ["windows", "macos"],
   "permissions": [
     {
       "id": "links.read",
