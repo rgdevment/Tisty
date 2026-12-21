@@ -68,7 +68,7 @@ const pastMarks = (text: string, at: number, spot: [Node, number]) => {
   return marks.trim() && at < start + marks.length ? start + marks.length : null;
 };
 
-const carriedAcross = (was: string, now: string) => {
+export const carriedAcross = (was: string, now: string) => {
   if (was === now) return (at: number) => at;
   const { from, to, insert } = changeOf(was, now);
   return (at: number) =>
@@ -126,6 +126,12 @@ export const caretOn = (writer: Writer) => {
     if (from === null || to === null) return null;
     const across = carriedAcross(text, now);
     return { from: across(Math.min(from, to)), to: across(Math.max(from, to)) };
+  };
+
+  // Where a place of the page falls in the words written since it was drawn.
+  const placeNow = (byte: number) => {
+    const older = writer.laidFrom ?? hands.text();
+    return carriedAcross(older, hands.text())(unitFrom(writer.reckoned, older, byte));
   };
 
   const shownAt = (at: number): AbstractRange | null => {
@@ -552,6 +558,11 @@ export const caretOn = (writer: Writer) => {
     return !said || said.getAttribute("contenteditable") === "false";
   };
 
+  // A caret left beside the blocks, as when its line went with the drawing, may stand where the browser writes nothing.
+  const offWords = () =>
+    keptUnlaid(writer.kept) &&
+    !elementOf(page.getSelection()?.anchorNode)?.closest(`.page [data-at], ${GHOST}`);
+
   // Only a focus fallen to the body comes back: a field the page opened keeps its own.
   const writable = () => {
     const holder = page.activeElement;
@@ -600,6 +611,7 @@ export const caretOn = (writer: Writer) => {
 
   return {
     chosen,
+    placeNow,
     spanOfRange,
     shownAt,
     standing,
@@ -623,6 +635,7 @@ export const caretOn = (writer: Writer) => {
     blockStart,
     outOfSolid,
     astray,
+    offWords,
     writable,
     solidsLeft,
     inSight,
