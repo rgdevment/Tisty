@@ -10,11 +10,11 @@ use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{hook_name, hook_run};
 use tisty_core::api::syncing::linked::printed;
 use tisty_core::processes::{self, Held, Started};
-use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::bridge::Method;
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
-use super::{Approved, Calls, Refused, text_arg};
+use super::{Approved, Calls, Refused, admitted, text_arg};
 use crate::platform::{Current, Tether};
 use crate::{Session, held};
 
@@ -84,7 +84,7 @@ pub fn asked(args: &Value) -> Result<Asked, Refused> {
 
 /// What the window shows the person before it runs. Nothing is remembered: each run is asked for.
 pub fn look(record: &Installed, asked: Asked) -> Result<Looked, Refused> {
-    if !holds(record, PERMISSION) || secret_in(asked.script.as_bytes()).is_some() {
+    if secret_in(asked.script.as_bytes()).is_some() {
         return Err(Refused::Denied);
     }
     let (with, _) = interpreter(&asked.name)?;
@@ -112,9 +112,8 @@ pub fn run(
     scratch: &Path,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Ran, Refused> {
-    if !holds(record, PERMISSION) {
-        return Err(Refused::Denied);
-    }
+    // The yes comes later than the call, so it is asked again, in the same place.
+    admitted(record, Method::ProcessesRun)?;
     let (_, asked) = waiting()
         .remove(&record.id)
         .filter(|(one, _)| one == ticket)

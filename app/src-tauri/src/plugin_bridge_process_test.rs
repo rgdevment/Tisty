@@ -155,9 +155,11 @@ fn a_script_over_the_most_a_body_holds_is_too_big() {
 fn without_the_permission_to_run_it_is_denied() {
     let mut who = plugin("p-run-no-permission");
     who.granted.clear();
-    let args = asked(&script("a.sh", "exit 0\n")).unwrap();
+    let state = tisty_core::State::default();
+    let args = script("a.sh", "exit 0\n");
 
-    assert_eq!(look(&who, args), Err(Refused::Denied));
+    let planned = crate::plugin_bridge::plan(&state, &who, Method::ProcessesRun, &args);
+    assert_eq!(planned.err(), Some(Refused::Denied));
     assert_eq!(
         run(&who, "any", Path::new("nowhere"), &|| false),
         Err(Refused::Denied)
