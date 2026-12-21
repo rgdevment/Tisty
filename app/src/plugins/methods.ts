@@ -16,6 +16,8 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "too-big",
   "unfit",
   "changed",
+  "locked",
+  "behind",
 ];
 const STOPPED_IN_RUST = "cancelled";
 
@@ -60,6 +62,13 @@ export const WRITES = {
   "tasks.note": "tasks.write",
 } as const;
 
+// Written by Tisty in Rust over the documents within reach; Rust itself tells the window which the person hears of.
+export const DRAFTS = {
+  "docs.write": "docs.write",
+  "docs.append": "docs.write",
+  "docs.create": "docs.write",
+} as const;
+
 export function refused(error: unknown): never {
   if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
   const code = SAID_BY_TISTY.find((one) => one === error);
@@ -82,7 +91,7 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,

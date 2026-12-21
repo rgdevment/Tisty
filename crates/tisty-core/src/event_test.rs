@@ -766,3 +766,44 @@ fn a_restage_round_trips_with_its_branch_and_commit_and_omits_them_when_absent()
     assert!(json.contains("\"branch\":\"fix/it\"") && json.contains("\"commit\":\"abc123\""));
     assert_eq!(full, serde_json::from_str::<Op>(&json).unwrap());
 }
+
+#[test]
+fn an_unsigned_op_loses_the_persons_name_and_approval_and_nothing_else() {
+    let said = Said::of("# Title\n\nbody").by(Some("Ana".into())).agreed();
+    let said = Said {
+        with_task_agreed: true,
+        ..said
+    };
+    let kept = said.clone();
+    let note = Op::DocSaid { id: id(), d: said }.unsigned();
+    let Op::DocSaid { d, .. } = note else {
+        panic!("not a note");
+    };
+    assert_eq!((d.by, d.agreed, d.with_task_agreed), (None, false, false));
+    assert_eq!((d.title, d.print), (kept.title.clone(), kept.print.clone()));
+
+    let added = DocAdd {
+        step_of: None,
+        wrote: None,
+        guest: false,
+        sown: false,
+        made: None,
+        by: Some("Ana".into()),
+        said: Some(kept),
+        file: "dev_a-1".into(),
+        order: "a0".into(),
+        folder: None,
+        page_of: None,
+        task_of: None,
+        edited: None,
+    };
+    let Op::DocAdd { d, .. } = (Op::DocAdd { id: id(), d: added }).unsigned() else {
+        panic!("not an add");
+    };
+    let said = d.said.unwrap();
+    assert_eq!((d.by, said.by, said.agreed), (None, None, false));
+    assert!(!said.with_task_agreed);
+
+    let lock = Op::DocLock { id: id() };
+    assert_eq!(lock.clone().unsigned(), lock);
+}

@@ -33,6 +33,9 @@ pub enum Method {
     TasksSearch,
     DocsSearch,
     DocsBlocks,
+    DocsWrite,
+    DocsAppend,
+    DocsCreate,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -66,6 +69,9 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.search", Method::TasksSearch),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
+    ("docs.write", Method::DocsWrite),
+    ("docs.append", Method::DocsAppend),
+    ("docs.create", Method::DocsCreate),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -116,7 +122,7 @@ pub const ELSEWHERE: &[&str] = &[
     "libraries.bundled",
 ];
 
-pub const NOT_YET: &[&str] = &["docs.write", "share.folio", "mcp.tools"];
+pub const NOT_YET: &[&str] = &["share.folio", "mcp.tools"];
 
 impl Method {
     pub fn named(said: &str) -> Option<Self> {
@@ -150,6 +156,7 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::DocsWrite | Self::DocsAppend | Self::DocsCreate => "docs.write",
         }
     }
 }
