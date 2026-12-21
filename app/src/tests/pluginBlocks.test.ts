@@ -10,6 +10,7 @@ const mounts: {
   look: unknown;
   frame: HTMLIFrameElement;
   stop: ReturnType<typeof vi.fn>;
+  bridge: { stopped: boolean };
 }[] = [];
 
 vi.mock("../plugins/frame", async (original) => {
@@ -21,14 +22,21 @@ vi.mock("../plugins/frame", async (original) => {
         const frame = into.ownerDocument.createElement("iframe");
         into.append(frame);
         const stop = vi.fn();
-        mounts.push({ into, plugin, wiring, look, frame, stop });
-        return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
+        const bridge = { call: vi.fn(), stop, stopped: false };
+        mounts.push({ into, plugin, wiring, look, frame, stop, bridge });
+        return { frame, bridge, stop };
       },
     ),
   };
 });
 
-import { blockSourceOf, holdsPluginBlock, languageOf, pluginBlocks } from "../plugins/blocks";
+import {
+  blockSourceOf,
+  holdsPluginBlock,
+  languageOf,
+  pluginBlocks,
+  pluginBlocksAgain,
+} from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
 import { setOpener } from "../plugins/opening";
 
@@ -231,5 +239,137 @@ describe("holdsPluginBlock", () => {
     expect(holdsPluginBlock(el(FENCE("chart")), [plugin("p", [])])).toBe(false);
     expect(holdsPluginBlock(el(FENCE("chart")), [])).toBe(false);
     expect(holdsPluginBlock(el("<p>x</p>"), [good])).toBe(false);
+  });
+});
+
+describe("pluginBlocksAgain", () => {
+  const placed = (lang: string, at: string, src: string) =>
+    `<figure class="code" data-at="${at}"><pre><code class="language-${lang}" data-src="${src}">x</code></pre></figure>`;
+
+  it("draws a block newly claimed and leaves the rest as code", () => {
+    const doc = pageDoc(FENCE("chart") + FENCE("rust"));
+    expect(pluginBlocksAgain(doc, [good])).toHaveLength(1);
+    expect(doc.querySelectorAll("figure.plugin-block")).toHaveLength(1);
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(1);
+  });
+
+  it("keeps the frame of a block still drawn by the same plugin", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const drawn = doc.querySelector("figure.plugin-block");
+
+    expect(pluginBlocksAgain(doc, [{ ...good }])).toEqual([]);
+
+    expect(doc.querySelector("figure.plugin-block")).toBe(drawn);
+    expect(mounts).toHaveLength(1);
+    expect(mounts[0].stop).not.toHaveBeenCalled();
+  });
+
+  it("draws a block anew when its frame was stopped and the same plugin is put back", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    mounts[0].bridge.stopped = true;
+
+    expect(pluginBlocksAgain(doc, [good])).toHaveLength(1);
+
+    expect(mounts).toHaveLength(2);
+    expect(doc.querySelectorAll("figure.plugin-block")).toHaveLength(1);
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(0);
+  });
+
+  it("reads as code again when its plugin is gone, with the frame stopped", () => {
+    const doc = pageDoc(FENCE("chart", "a < b"));
+    pluginBlocks(doc, [good]);
+
+    expect(pluginBlocksAgain(doc, [])).toEqual([]);
+
+    expect(doc.querySelector("figure.plugin-block")).toBeNull();
+    const back = doc.querySelector("figure.code") as HTMLElement;
+    expect(back.querySelector("code")?.textContent).toBe("a < b");
+    expect(back.getAttribute("data-at")).toBe("3-20");
+    expect(mounts[0].stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads as code again when the plugin lost ui.blocks", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    pluginBlocksAgain(doc, [plugin("charts", [])]);
+
+    expect(doc.querySelector("figure.plugin-block")).toBeNull();
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(1);
+  });
+
+  it("hands a block to another plugin that claims it now by drawing it anew", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    const lent = pluginBlocksAgain(doc, [plugin("others", ["ui.blocks"])]);
+
+    expect(lent).toHaveLength(1);
+    expect(mounts[0].stop).toHaveBeenCalledTimes(1);
+    expect(mounts).toHaveLength(2);
+    expect(mounts[1].plugin.id).toBe("others");
+    expect(doc.querySelectorAll("figure.plugin-block")).toHaveLength(1);
+  });
+
+  it("draws it anew when the same plugin changed its version or its entry", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [{ ...good, print: "one" }]);
+
+    pluginBlocksAgain(doc, [{ ...good, print: "two" }]);
+
+    expect(mounts).toHaveLength(2);
+    expect(mounts[0].stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the code back at the place the drawing stands now, words inside moved by the same amount", () => {
+    const doc = pageDoc(placed("chart", "10-30", "12-28"));
+    pluginBlocks(doc, [good]);
+    const drawn = doc.querySelector("figure.plugin-block") as HTMLElement;
+    drawn.setAttribute("data-at", "15-35");
+
+    pluginBlocksAgain(doc, []);
+
+    const back = doc.querySelector("figure.code") as HTMLElement;
+    expect(back.getAttribute("data-at")).toBe("15-35");
+    expect(back.querySelector("code")?.getAttribute("data-src")).toBe("17-33");
+  });
+
+  it("leaves a block it never lent as it stands", () => {
+    const doc = pageDoc(`<figure class="plugin-block" data-at="1-2"></figure>${FENCE("rust")}`);
+
+    expect(pluginBlocksAgain(doc, [])).toEqual([]);
+
+    expect(doc.querySelectorAll("figure.plugin-block")).toHaveLength(1);
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(1);
+  });
+
+  it("a mermaid fence no plugin claims stays as code", () => {
+    const doc = pageDoc(FENCE("mermaid", "graph TD") + FENCE("mmd", "graph TD"));
+
+    expect(pluginBlocksAgain(doc, [good])).toEqual([]);
+
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(2);
+    expect(doc.querySelector("figure.plugin-block")).toBeNull();
+  });
+
+  it("draws mermaid and mmd with the plugin that claims both and gives both back when it goes", () => {
+    const one = plugin("diagrams", ["ui.blocks"], "mermaid");
+    const drawing: OpenPlugin = {
+      ...one,
+      contributes: {
+        ...one.contributes,
+        blocks: [...one.contributes.blocks, { ...one.contributes.blocks[0], language: "mmd" }],
+      },
+    };
+    const doc = pageDoc(FENCE("mermaid", "a") + FENCE("mmd", "b"));
+
+    expect(pluginBlocksAgain(doc, [drawing])).toHaveLength(2);
+    expect(doc.querySelectorAll("figure.plugin-block")).toHaveLength(2);
+
+    pluginBlocksAgain(doc, []);
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(2);
+    expect(doc.querySelector("figure.plugin-block")).toBeNull();
   });
 });

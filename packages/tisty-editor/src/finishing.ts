@@ -98,10 +98,20 @@ const diagramsIn = async (page: Document, draw: Draw) => {
   return notDrawn;
 };
 
+// Where a plugin draws diagrams, the page brings them as code. What travels may not name a diagram it does not
+// carry drawn, so one left as its code says no language.
+const undrawnIn = (page: Document) => {
+  for (const code of page.querySelectorAll(
+    "figure.code > pre > code:is(.language-mermaid, .language-mmd)",
+  ))
+    code.removeAttribute("class");
+};
+
 /** What only a window can do to a document before it travels: colours its code, draws its icons and its diagrams, and leaves nothing to work out. Rust gives it the references in place and looks at the result again before sealing. */
 export const finished = async (html: string, draw: Draw = drawing): Promise<Finished> => {
   const page = new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html");
   await coloredAll(page);
+  undrawnIn(page);
   await iconsIn(page);
   const notDrawn = await diagramsIn(page, draw);
   return { html: page.body.innerHTML, notDrawn };

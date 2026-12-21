@@ -141,6 +141,10 @@ export const pluginGrant = (
 ): Promise<void> =>
   invoke("plugin_grant", { id, permission, on, warningRead, within: within ?? null });
 
+/** Which of the plugins that may draw the mermaid fences does. */
+export const pluginDrawsMermaid = (id: string): Promise<void> =>
+  invoke("plugin_draws_mermaid", { id });
+
 /** Turns the community plugins on or off; turned off, it answers with the ones that were open and stopped. */
 export const pluginsCommunity = (on: boolean): Promise<readonly string[]> =>
   invoke("plugins_community", { on });
