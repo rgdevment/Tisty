@@ -172,6 +172,8 @@ const crates = () => {
         "tree",
         "--locked",
         "--workspace",
+        "--exclude",
+        "tisty-check-plugin",
         "--edges",
         "normal,no-proc-macro",
         "--target",

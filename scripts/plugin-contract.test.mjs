@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import Ajv from "ajv";
+import { pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
+
+const at = (path) => fileURLToPath(new URL(path, import.meta.url));
+const json = (path) => JSON.parse(readFileSync(at(path), "utf8"));
+const contract = json("../packages/tisty-api/contract/openrpc.json");
+const words = Object.fromEntries(["en", "es", "fr"].map((tongue) => [tongue, json(`../locales/${tongue}/app/plugins.json`)]));
+
+const JSON_SCHEMA = "https://meta.open-rpc.org/json-schema";
+
+function official() {
+  const ajv = new Ajv({ strict: false, allErrors: true, validateSchema: false, validateFormats: false });
+  const local = (path) => JSON.parse(readFileSync(at(path), "utf8").replaceAll(/"https:\/\/meta\.json-schema\.tools\/?(#[^"]*)?"/g, `"${JSON_SCHEMA}$1"`));
+  const { $schema: _, ...meta } = local("fixtures/openrpc/json-schema.json");
+  const { $schema: __, ...openrpc } = local("fixtures/openrpc/openrpc-1.3.json");
+  ajv.addSchema({ ...meta, $id: JSON_SCHEMA });
+  const check = ajv.compile(openrpc);
+  return (said) => (check(said) ? [] : check.errors);
+}
+
+const broken = (change) => {
+  const copy = structuredClone(contract);
+  change(copy);
+  return copy;
+};
+
+test("the contract holds to the official OpenRPC schema", () => {
+  assert.deepEqual(official()(contract), []);
+});
+
+test("the official schema refuses a contract that is not one", () => {
+  const judged = official();
+  assert.notDeepEqual(judged(broken((it) => (it.components.errors.denied.code = "denied"))), []);
+  assert.notDeepEqual(judged(broken((it) => delete it.methods[0].params[0].schema)), []);
+  assert.notDeepEqual(judged(broken((it) => (it.methods[0].permission = "docs.read"))), []);
+});
+
+test("every example is what its own schemas say", () => {
+  const ajv = new Ajv({ strict: false, allErrors: true });
+  ajv.addSchema({ $id: "contract", components: contract.components });
+  const holds = (schema, value) => {
+    const text = JSON.stringify(schema).replaceAll('"#/components/', '"contract#/components/');
+    const check = ajv.compile(JSON.parse(text));
+    return check(value) ? [] : check.errors;
+  };
+  for (const method of contract.methods) {
+    for (const one of method.examples) {
+      const args = Object.fromEntries(one.params.map(({ name, value }) => [name, value]));
+      assert.deepEqual(holds(method["x-tisty-args"], args), [], `${method.name}, ${one.name}`);
+      assert.deepEqual(holds(method.result.schema, one.result.value), [], `${method.name}, ${one.name}`);
+    }
+  }
+  const create = contract.methods.find((one) => one.name === "tasks.create");
+  assert.notDeepEqual(holds(create["x-tisty-args"], { title: "x".repeat(501) }), []);
+  const open = contract.methods.find((one) => one.name === "ui.open");
+  assert.notDeepEqual(holds(open["x-tisty-args"], { task: "a", doc: "b" }), []);
+});
+
+test("every error a method names has its number, and no two share one", () => {
+  const errors = Object.entries(contract.components.errors);
+  assert.equal(new Set(errors.map(([, one]) => one.code)).size, errors.length);
+  for (const method of [{ name: "any call", "x-tisty-errors": contract["x-tisty-errors"] }, ...contract.methods]) {
+    for (const word of Object.keys(method["x-tisty-errors"])) assert.ok(contract.components.errors[word], `${method.name}: ${word}`);
+  }
+});
+
+test("a type this does not know how to write stops it", () => {
+  assert.throws(() => typeOf({ type: "object" }, "somewhere"), /somewhere has a type/);
+  assert.throws(() => typeOf({ type: "array" }, "somewhere"), /somewhere has a type/);
+});
+
+test("the types name every method with its arguments and its answer", () => {
+  const types = typesOf(contract);
+  for (const one of contract.methods) assert.ok(types.includes(`  "${one.name}": { args: `), one.name);
+  assert.match(types, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
+  assert.match(types, /readonly list\?: string;/);
+  assert.match(types, /readonly title: string \| null;/);
+});
+
+test("a page says the permission in the three languages, the errors and an example", () => {
+  const page = pageOf(contract.methods.find((one) => one.name === "tasks.create"), contract, words);
+  for (const said of ["Create and change your tasks", "Crear y cambiar tus tareas", "Créer et modifier vos tâches", "| `closed` | 5 |", 'await call("tasks.create"'])
+    assert.ok(page.includes(said), said);
+});
+
+test("every method has a page", () => {
+  for (const one of contract.methods) assert.ok(pageOf(one, contract, words).startsWith(`# ${one.name}\n`), one.name);
+});
+
+test("a permission with no words in a language stops the page", () => {
+  const method = contract.methods.find((one) => one.name === "tasks.create");
+  assert.throws(() => pageOf(method, contract, { ...words, fr: {} }), /tasks\.write has no words in fr/);
+});
