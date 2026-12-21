@@ -1,4 +1,5 @@
 import type { Lacks, Refusal, Refused } from "tisty-api";
+import { type Why, wordsOf } from "./saying";
 
 export const BRIDGE_VERSION = 1;
 export const CALL_TIMEOUT_MS = 10_000;
@@ -15,11 +16,13 @@ export type Fault = "silent" | "unreadable" | "flooded" | "navigated";
 export class BridgeRefusal extends Error {
   readonly code: Refusal;
   readonly lacks?: Lacks;
+  readonly why?: Why;
 
-  constructor(code: Refusal, lacks?: Lacks) {
+  constructor(code: Refusal, lacks?: Lacks, why?: Why) {
     super(code);
     this.code = code;
     this.lacks = lacks;
+    this.why = why;
   }
 }
 
@@ -68,6 +71,7 @@ export interface Bridge {
 }
 
 type Reply = { ok: true; value: unknown } | Refused;
+type Unsaid = { ok: true; value: unknown } | (Omit<Refused, "said"> & { why?: Why });
 
 function narrowed(declared?: readonly string[], approved?: readonly string[]) {
   if (!declared) return approved;
@@ -121,10 +125,16 @@ export const ungranted = (permission: string, off: readonly string[] = []): Lack
   ask: off.includes(permission) ? "settings" : "never",
 });
 
-function refusedAs(error: unknown): Refused {
+function refusedAs(error: unknown): Unsaid {
   if (!(error instanceof BridgeRefusal)) return { ok: false, error: "failed" };
-  const { code, lacks } = error;
-  return lacks ? { ok: false, error: code, lacks } : { ok: false, error: code };
+  const { code, lacks, why } = error;
+  return { ok: false, error: code, ...(lacks && { lacks }), ...(why && { why }) };
+}
+
+function worded(unsaid: Unsaid): Reply {
+  if (unsaid.ok) return unsaid;
+  const { why, ...refused } = unsaid;
+  return { ...refused, said: wordsOf(refused.error, refused.lacks, why) };
 }
 
 function cutOff<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -168,7 +178,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     work: Promise<unknown>,
     halt: AbortController,
     patient?: true,
-  ): Promise<Reply> => {
+  ): Promise<Unsaid> => {
     try {
       const value = await (patient ? work : cutOff(work, timeoutMs));
       return { ok: true, value: encoded(value) };
@@ -196,9 +206,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     const id = data.id;
     if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0 || unanswered.has(id)) return;
     let args: unknown;
-    const reply = (said: Reply) => {
+    const reply = (said: Unsaid) => {
       unanswered.delete(id);
-      send({ kind: "reply", id, ...said });
+      send({ kind: "reply", id, ...worded(said) });
       if (!said.ok && said.lacks) wiring.onLacking?.(String(data.method), args, said.lacks);
     };
     unanswered.add(id);

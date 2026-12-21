@@ -159,7 +159,7 @@ async function served(built, told) {
 }
 
 export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, text, heard = () => {}) => {
-  const no = (error) => ({ ok: false, error });
+  const no = (error) => ({ ok: false, error, said: `What Tisty says of ${error}, in the language of the person.` });
   if (!Object.hasOwn(told.methods, method)) return no("unknown");
   let args = null;
   try {

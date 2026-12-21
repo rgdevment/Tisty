@@ -1226,11 +1226,12 @@ export interface PlatformMethods {
 }
 
 // Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
-// too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
-// no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
-// Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
-// meanwhile; barred: the system does not let Tisty reach it; absent: this system has no such thing; timeout and stopped:
-// the call ended unanswered.
+// too-big, behind) never count against the plugin's health; closed: the person turned assistants off in Settings ›
+// Agents, so no plugin writes tasks either; full: its own store is at its limit; unapproved: a file outside Tisty not
+// approved; missing and too-big: that file, or the words of a document, not on this computer or over what is read;
+// unfit and changed: it may not take that change, or it moved meanwhile; behind: the person's computers do not run the
+// same Tisty, and this waits until they do; barred: the system does not let Tisty reach it; absent: this system has no
+// such thing; timeout and stopped: the call ended unanswered.
 export type Refusal =
   | "unknown"
   | "denied"
@@ -1246,6 +1247,7 @@ export type Refusal =
   | "too-big"
   | "unfit"
   | "changed"
+  | "behind"
   | "barred"
   | "absent";
 
@@ -1255,6 +1257,9 @@ export interface Refused {
   readonly ok: false;
   readonly error: Refusal;
   readonly lacks?: Lacks;
+  // Tisty's own words for it, in the person's language, to be shown as they are. Decide on `error`, never on these:
+  // they change with the language and from one version to another.
+  readonly said: string;
 }
 
 // What a plugin's reads give back: only what its approved reach lets it see.
