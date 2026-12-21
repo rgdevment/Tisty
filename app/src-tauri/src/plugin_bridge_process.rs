@@ -55,8 +55,6 @@ pub struct Ran {
     took_ms: u64,
 }
 
-pub const RUNS: &str = "addon-runs";
-
 // The folders of the runs going on now; any other there is one a run left when Tisty ended under it.
 static LIVE: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
@@ -229,10 +227,7 @@ pub async fn plugin_process_yes(
     let record = approved.record(&id).ok_or_else(|| Refused::Denied.code())?;
     let place = calls.begin(&id, &call).map_err(Refused::code)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let scratch = held(&app.state::<Mutex<Session>>())
-            .paths
-            .cache()
-            .join(RUNS);
+        let scratch = held(&app.state::<Mutex<Session>>()).paths.plugin_runs();
         let open = app.state::<Approved>();
         // Whatever ends the plugin ends what it runs: the window stopping the call, or the plugin closed or taken away.
         let stopped = || place.stopped() || !open.is_open(&record.id);
