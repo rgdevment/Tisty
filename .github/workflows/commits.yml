@@ -63,7 +63,7 @@ jobs:
         # GitHub's web editor names each commit by itself, and the squash throws those names away.
         run: |
           if [ "$FORK" = "true" ]; then
-            files=$(git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD")
+            files=$(git -c core.quotePath=false diff --name-only --no-renames "origin/$GITHUB_BASE_REF...$HEAD")
             if [ -n "$files" ] && ! grep -qv '^locales/' <<< "$files"; then
               echo "a translation from a fork: only its title is checked"
               exit 0
