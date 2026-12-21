@@ -14,6 +14,7 @@ import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { type Found, opens, setOpener } from "./opening";
 import PluginWrote from "./PluginWrote";
+import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
@@ -167,6 +168,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
             ...opens(plugin.id, commanded),
             ...asksTargets(plugin, commanded),
             ...proposes(plugin, commanded),
+            ...runs(plugin, commanded),
             ...rounds(plugin.id, commanded),
           },
           grants: grantsOf(plugin),

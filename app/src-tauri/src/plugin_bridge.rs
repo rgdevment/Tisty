@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
@@ -32,6 +32,8 @@ mod linked;
 // What a plugin sends off this computer, kept here so only the bridge can call it.
 #[path = "plugin_bridge_net.rs"]
 mod net;
+#[path = "plugin_bridge_process.rs"]
+pub mod process;
 #[path = "plugin_bridge_proposed.rs"]
 pub mod proposed;
 #[path = "plugin_bridge_search.rs"]
@@ -55,6 +57,7 @@ const LONGEST_BODY: usize = 200_000;
 pub const MOST_RUNNING_EACH: usize = 4;
 pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
+const MOST_EARLY: usize = 64;
 
 #[derive(Default)]
 pub struct Approved {
@@ -208,6 +211,8 @@ type Running = Arc<Mutex<HashMap<(String, String), Arc<AtomicBool>>>>;
 #[derive(Default)]
 pub struct Calls {
     running: Running,
+    // Stopped before they got here: the window's two words may arrive in either order.
+    early: Mutex<VecDeque<(String, String)>>,
 }
 
 impl Calls {
@@ -219,6 +224,9 @@ impl Calls {
         let key = (plugin.to_owned(), call.to_owned());
         if running.contains_key(&key) {
             return Err(Refused::Invalid);
+        }
+        if self.early().contains(&key) {
+            return Err(Refused::Cancelled);
         }
         let its = running.keys().filter(|(one, _)| one == plugin).count();
         if its >= MOST_RUNNING_EACH || running.len() >= MOST_RUNNING {
@@ -237,7 +245,20 @@ impl Calls {
         let running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(stop) = running.get(&(plugin.to_owned(), call.to_owned())) {
             stop.store(true, Ordering::Relaxed);
+            return;
         }
+        if call.len() > LONGEST_CALL {
+            return;
+        }
+        let mut early = self.early();
+        if early.len() >= MOST_EARLY {
+            early.pop_front();
+        }
+        early.push_back((plugin.to_owned(), call.to_owned()));
+    }
+
+    fn early(&self) -> std::sync::MutexGuard<'_, VecDeque<(String, String)>> {
+        self.early.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     #[cfg(test)]
@@ -579,6 +600,7 @@ pub enum Planned {
     LinkedStatus(String, Vec<String>, Option<String>),
     LinkedAsk(Box<Installed>, Option<Vec<String>>),
     LinkedPropose(proposed::Asked),
+    Process(process::Asked),
 }
 
 #[cfg(test)]
@@ -738,6 +760,7 @@ fn planned(
         }
         Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
         Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
+        Method::ProcessesRun => process::asked(args).map(Planned::Process),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
             asked::patterns(args)?,
@@ -868,6 +891,10 @@ fn finished(
         Planned::LinkedPropose(asked) => {
             json(&proposed::look(words.ok_or(Refused::Failed)?, asked)?)
         }
+        Planned::Process(asked) => json(&process::look(
+            words.ok_or(Refused::Failed)?.record(),
+            asked,
+        )?),
         Planned::LinkedStatus(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);

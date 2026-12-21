@@ -20,6 +20,7 @@ mod roots;
 mod shop;
 mod sight;
 mod spelling;
+mod tether;
 mod tray;
 mod updates;
 mod vault;

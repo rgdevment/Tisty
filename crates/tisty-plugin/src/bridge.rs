@@ -28,6 +28,7 @@ pub enum Method {
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
+    ProcessesRun,
     SettingsGet,
     AgentsState,
     AgentsRows,
@@ -65,6 +66,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
+    ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
     ("agents.state", Method::AgentsState),
     ("agents.rows", Method::AgentsRows),
@@ -141,6 +143,7 @@ impl Method {
             Self::LinkedStatus | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
+            Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
             Self::AgentsState
             | Self::AgentsRows

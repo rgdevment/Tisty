@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::platform::{Current, Shop, Updates};
+use crate::platform::{Current, Shop, Tether, Updates};
 use crate::to_window::ToWindow;
 use crate::{Answer, HERE, Refusal, Session, Updating, held, shop, update};
 
@@ -294,8 +294,12 @@ async fn installing(
 
     // Only macOS gets this far, and restarting has to happen where the app loop lives.
     let handle = app.clone();
-    app.run_on_main_thread(move || handle.restart())
-        .map_err(|why| Refusal::about("updateFailed", why.to_string()))?;
+    app.run_on_main_thread(move || {
+        // Restarting from the main thread raises no exit event, so what a plugin runs is let go here.
+        Current.let_go_of_all();
+        handle.restart()
+    })
+    .map_err(|why| Refusal::about("updateFailed", why.to_string()))?;
     Ok(())
 }
 

@@ -245,13 +245,17 @@ pub fn plugins_open(
         approved.keep([]);
         return Vec::new();
     };
-    let cache = held(&session).paths.plugins();
+    let (cache, runs) = {
+        let now = held(&session);
+        (now.paths.plugins(), now.paths.plugin_runs())
+    };
     // What the person sees of a refused copy is its absence: their own plugins open the same.
     let settled = match app.path().resource_dir() {
         Ok(resources) => crate::plugin_bundled::settle_officials(&resources, &cache),
         Err(_) => Vec::new(),
     };
     let paused = paused_of(&settled);
+    crate::plugin_bridge::process::swept(&runs);
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let mut now = held(&session);

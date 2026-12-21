@@ -101,7 +101,7 @@ use asked::Resolving;
 #[cfg(test)]
 pub(crate) static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
-use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tray};
+use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tether, Tray};
 pub(crate) use refusing::{Refusal, blamed, or_behind, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
@@ -587,6 +587,8 @@ async fn leave_here(
     }
     if left.is_empty() || anyway == Some(true) {
         runs::ended();
+        // This way out raises no exit event, so what a plugin runs is let go here.
+        Current.let_go_of_all();
         std::process::exit(0);
     }
     Ok(left)
@@ -940,6 +942,7 @@ pub fn run() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 runs::ended();
+                Current.let_go_of_all();
                 #[cfg(tisty_flag = "plugins")]
                 app.state::<plugin_launch::Launch>().left();
             }

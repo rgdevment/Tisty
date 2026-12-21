@@ -423,7 +423,7 @@ pub fn refused(why: Fault) -> Refused {
 
 // What hides or reorders itself, and what is no text, is spelled out, the mark that spells it too: a line never reads
 // as another than the one written.
-fn plain_to_see(bytes: &[u8]) -> Vec<u8> {
+pub fn plain_to_see(bytes: &[u8]) -> Vec<u8> {
     let mut out = String::with_capacity(bytes.len());
     for piece in bytes.utf8_chunks() {
         let mut chars = piece.valid().chars().peekable();
