@@ -5,7 +5,6 @@ use crate::manifest::text_well_formed;
 const LONGEST_SHOWN: usize = 60;
 
 // What a plugin, and each library it bundles, may be under: the licences that fit the AGPL Tisty is under.
-// `app/scripts/plugin-deps.mjs` reads this very list, so it stays one name a line.
 pub const LICENSES: &[&str] = &[
     "MIT",
     "ISC",
@@ -19,6 +18,18 @@ pub const LICENSES: &[&str] = &[
 ];
 
 const GNU: &[&str] = &["LGPL-3.0", "GPL-3.0", "AGPL-3.0"];
+
+/// Every name `fits` takes, spelled out.
+pub fn all() -> Vec<String> {
+    let ended = GNU
+        .iter()
+        .flat_map(|one| ["-only", "-or-later"].map(|ending| format!("{one}{ending}")));
+    LICENSES
+        .iter()
+        .map(|one| (*one).to_owned())
+        .chain(ended)
+        .collect()
+}
 
 // SPDX now writes the GNU ones with their ending, and each is still the version the list names.
 pub fn fits(said: &str) -> bool {

@@ -28,6 +28,12 @@ pub fn headers(policy: &str, file: &Path) -> [(&'static str, String); 6] {
     ]
 }
 
+/// Every ending a plugin's file is told apart by.
+pub const ENDINGS: &[&str] = &[
+    "html", "js", "mjs", "css", "json", "wasm", "svg", "png", "jpg", "jpeg", "gif", "webp", "woff",
+    "woff2", "ttf", "txt", "md",
+];
+
 fn kind(file: &Path) -> &'static str {
     match file
         .extension()

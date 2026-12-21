@@ -301,3 +301,48 @@ fn a_view_that_hears_needs_no_page_behind_the_window() {
     let dir = folder(&[("manifest.json", &said), ("view.html", b"x")]);
     assert_eq!(told(dir.path()).unwrap().entries, ["view.html"]);
 }
+
+#[test]
+fn the_rules_tell_what_is_known_of_any_package() {
+    let said = rules();
+
+    assert_eq!(said.permissions.len(), permission::TABLE.len());
+    assert_eq!(said.methods, methods());
+    assert!(said.licenses.iter().all(|one| license::fits(one)));
+    assert!(said.licenses.iter().any(|one| one == "GPL-3.0-or-later"));
+    assert_eq!(said.limits.packed_bytes, LIMITS.packed_bytes);
+    assert_eq!(said.api, "1.0.0");
+}
+
+#[test]
+fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
+    let names = [
+        "manifest.json",
+        "a.html",
+        "b.JS",
+        "c.css",
+        "d.svg",
+        "LICENSE",
+        "e.unknown",
+        "f.woff2",
+    ];
+    let policy = frame::policy(OWN);
+    let said = rules();
+
+    for name in names {
+        let ending = name
+            .rsplit_once('.')
+            .map(|(_, ending)| ending.to_ascii_lowercase());
+        let kind = ending
+            .and_then(|one| said.kinds.get(one.as_str()))
+            .unwrap_or(&said.kinds[""]);
+        let mut ours = said.headers.clone();
+        ours.insert(KIND, kind.clone());
+
+        assert_eq!(
+            ours,
+            BTreeMap::from(frame::headers(&policy, Path::new(name))),
+            "{name}"
+        );
+    }
+}

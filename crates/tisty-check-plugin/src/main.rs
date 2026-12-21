@@ -4,16 +4,17 @@ use std::process::ExitCode;
 
 use jiff::Timestamp;
 use serde::Serialize;
+use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::bridge::{LINKED, METHODS, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::{LISTING, Package, REVIEW};
-use tisty_plugin::permission::Class;
+use tisty_plugin::permission::{self, Class};
 use tisty_plugin::runs::Here;
 use tisty_plugin::share::PROVIDER;
 use tisty_plugin::trust::{Level, Roots, reviewed};
-use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, manifest};
+use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, license, manifest};
 use tisty_share_proto::identity::{Root, ShareKey};
 
 // Stands for the plugin's own address, which only whoever serves it knows.
@@ -41,6 +42,78 @@ struct Asked {
     required: bool,
     class: Class,
     not_yet: bool,
+}
+
+/// What a plugin is held to that can be told ahead of any one, for whoever checks one without this program.
+#[derive(Serialize)]
+struct Rules {
+    api: String,
+    permissions: Vec<Permitted>,
+    methods: BTreeMap<&'static str, Vec<&'static str>>,
+    licenses: Vec<String>,
+    reserved: &'static [&'static str],
+    seals: [&'static str; 2],
+    limits: Limited,
+    /// Sent with each file, and what each ending is served as; any other is under the empty one.
+    headers: BTreeMap<&'static str, String>,
+    kinds: BTreeMap<&'static str, String>,
+}
+
+#[derive(Serialize)]
+struct Permitted {
+    id: &'static str,
+    class: Class,
+    not_yet: bool,
+}
+
+#[derive(Serialize)]
+struct Limited {
+    packed_bytes: u64,
+    total_bytes: u64,
+    file_bytes: u64,
+    files: usize,
+}
+
+const KIND: &str = "Content-Type";
+
+fn rules() -> Rules {
+    let policy = frame::policy(OWN);
+    let sent = |name: &str| BTreeMap::from(frame::headers(&policy, Path::new(name)));
+    let mut headers = sent("");
+    let other = headers.remove(KIND).unwrap_or_default();
+    let mut kinds = BTreeMap::from([("", other)]);
+    for ending in frame::ENDINGS {
+        kinds.insert(
+            *ending,
+            sent(&format!("x.{ending}"))
+                .remove(KIND)
+                .unwrap_or_default(),
+        );
+    }
+    let (major, minor) = SERVED[SERVED.len() - 1];
+    Rules {
+        api: format!("{major}.{minor}.0"),
+        permissions: permission::TABLE
+            .iter()
+            .map(|one| Permitted {
+                id: one.id,
+                class: one.class,
+                not_yet: NOT_YET.contains(&one.id),
+            })
+            .collect(),
+        methods: methods(),
+        licenses: license::all(),
+        reserved: RESERVED_IDS,
+        seals: [REVIEW, LISTING],
+        limits: Limited {
+            packed_bytes: LIMITS.packed_bytes,
+            total_bytes: LIMITS.total_bytes,
+            file_bytes: LIMITS.file_bytes,
+            files: LIMITS.files,
+        },
+        headers,
+        kinds,
+    }
 }
 
 fn gather(root: &Path, at: &Path, into: &mut BTreeMap<String, Vec<u8>>) -> Result<(), String> {
@@ -175,12 +248,15 @@ fn told(built: &Path) -> Result<Told, String> {
 }
 
 fn main() -> ExitCode {
-    let Some(built) = std::env::args().nth(1) else {
-        eprintln!("name the built package: tisty-check-plugin <folder>");
-        return ExitCode::from(2);
+    let said = match std::env::args().nth(1).as_deref() {
+        None => {
+            eprintln!("name the built package: tisty-check-plugin <folder>, or --rules");
+            return ExitCode::from(2);
+        }
+        Some("--rules") => serde_json::to_string_pretty(&rules()).map_err(|e| e.to_string()),
+        Some(built) => told(Path::new(built))
+            .and_then(|it| serde_json::to_string(&it).map_err(|e| e.to_string())),
     };
-    let said = told(Path::new(&built))
-        .and_then(|it| serde_json::to_string(&it).map_err(|e| e.to_string()));
     match said {
         Ok(said) => {
             println!("{said}");
