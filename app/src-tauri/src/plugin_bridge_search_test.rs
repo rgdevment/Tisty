@@ -272,7 +272,7 @@ fn a_done_task_is_found_and_says_so() {
 }
 
 #[test]
-fn a_word_only_in_what_tasks_get_does_not_give_is_not_found() {
+fn a_word_only_in_what_tasks_get_does_not_give_is_not_found_but_a_tag_is() {
     let tmp = room();
     let mut state = State::default();
     let id = task(&mut state, "Plain");
@@ -321,13 +321,7 @@ fn a_word_only_in_what_tasks_get_does_not_give_is_not_found() {
         let own = state.searching(word, Scope::Either, usize::MAX).0;
         assert_eq!(own.len(), 1, "Tisty's own search finds {word}");
     }
-    for word in [
-        "journalword",
-        "recordword",
-        "tagword",
-        "sourceword",
-        "reasonword",
-    ] {
+    for word in ["journalword", "recordword", "sourceword", "reasonword"] {
         let said = ids_of(
             &state,
             &reader("told-words"),
@@ -337,6 +331,14 @@ fn a_word_only_in_what_tasks_get_does_not_give_is_not_found() {
         );
         assert!(said.is_empty(), "{word} is found");
     }
+    let by_tag = ids_of(
+        &state,
+        &reader("told-words"),
+        Method::TasksSearch,
+        "tagword",
+        tmp.path(),
+    );
+    assert_eq!(by_tag, [id.to_string()]);
 }
 
 #[test]
@@ -669,7 +671,8 @@ fn the_tasks_the_search_reads_are_those_in_reach_told_as_tasks_get_tells_them() 
     assert_eq!(said.readable.tasks.keys().collect::<Vec<_>>(), [&inside]);
     assert_eq!(said.readable.docs.keys().collect::<Vec<_>>(), [&first]);
     let read = &said.readable.tasks[&inside];
-    assert!(read.tags.is_empty() && read.source.is_none());
+    assert_eq!(read.tags, [Tag::new("tagword").unwrap()]);
+    assert!(read.source.is_none());
 }
 
 #[test]

@@ -234,6 +234,9 @@
     "docs.list": [
       "docs.read"
     ],
+    "docs.listFolders": [
+      "docs.read"
+    ],
     "docs.read": [
       "docs.read"
     ],
@@ -319,6 +322,9 @@
       "tasks.read"
     ],
     "tasks.list": [
+      "tasks.read"
+    ],
+    "tasks.listLists": [
       "tasks.read"
     ],
     "tasks.note": [

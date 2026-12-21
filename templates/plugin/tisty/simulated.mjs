@@ -11,7 +11,9 @@ const TASK = { id: "01K00000000000000000000000" };
 const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
+  "tasks.listLists": { items: [], next: null },
   "docs.list": { items: [], next: null },
+  "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },
   "docs.search": { found: [], more: false },
   "docs.blocks": { found: [], more: false },
