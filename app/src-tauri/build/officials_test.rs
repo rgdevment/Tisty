@@ -87,7 +87,7 @@ fn a_folder_without_package_or_without_review_is_left_out() {
 #[test]
 fn off_leaves_an_existing_empty_folder() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "cerebro", true);
+    plugin(&plugins, "brain", true);
     std::fs::create_dir_all(&into).unwrap();
 
     let ids = staged(&plugins, &into, false).unwrap();
@@ -100,7 +100,7 @@ fn off_leaves_an_existing_empty_folder() {
 #[test]
 fn off_creates_the_folder_when_there_was_none() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "cerebro", true);
+    plugin(&plugins, "brain", true);
 
     assert!(staged(&plugins, &into, false).unwrap().is_empty());
 
@@ -110,7 +110,7 @@ fn off_creates_the_folder_when_there_was_none() {
 #[test]
 fn off_removes_what_an_earlier_build_laid_down_nested_files_included() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "cerebro", true);
+    plugin(&plugins, "brain", true);
     staged(&plugins, &into, true).unwrap();
     assert_eq!(names(&into).len(), 3);
 
@@ -123,24 +123,20 @@ fn off_removes_what_an_earlier_build_laid_down_nested_files_included() {
 #[test]
 fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "cerebro", true);
+    plugin(&plugins, "brain", true);
     staged(&plugins, &into, true).unwrap();
-    std::fs::remove_file(plugins.join("cerebro/package/deep/view.js")).unwrap();
-    put(&plugins.join("cerebro/package/manifest.json"), b"changed");
-    put(&plugins.join("cerebro/package/new.css"), b"b{}");
+    std::fs::remove_file(plugins.join("brain/package/deep/view.js")).unwrap();
+    put(&plugins.join("brain/package/manifest.json"), b"changed");
+    put(&plugins.join("brain/package/new.css"), b"b{}");
 
     staged(&plugins, &into, true).unwrap();
 
     assert_eq!(
         names(&into),
-        [
-            "cerebro/manifest.json",
-            "cerebro/new.css",
-            "cerebro/review.json"
-        ]
+        ["brain/manifest.json", "brain/new.css", "brain/review.json"]
     );
     assert_eq!(
-        std::fs::read(into.join("cerebro/manifest.json")).unwrap(),
+        std::fs::read(into.join("brain/manifest.json")).unwrap(),
         b"changed"
     );
 }
@@ -148,7 +144,7 @@ fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
 #[test]
 fn a_second_run_rewrites_nothing() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "cerebro", true);
+    plugin(&plugins, "brain", true);
     staged(&plugins, &into, true).unwrap();
     let past = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
     for file in files(&into).unwrap() {
@@ -162,7 +158,7 @@ fn a_second_run_rewrites_nothing() {
 
     let ids = staged(&plugins, &into, true).unwrap();
 
-    assert_eq!(ids, ["cerebro"]);
+    assert_eq!(ids, ["brain"]);
     for file in files(&into).unwrap() {
         let at = std::fs::metadata(&file).unwrap().modified().unwrap();
         assert_eq!(at, past, "{} was written again", file.display());
@@ -178,24 +174,24 @@ fn the_repository_carries_cerebro_with_its_flag_and_nothing_without_it() {
         assert!(names(&carried).is_empty(), "{:?}", names(&carried));
         return;
     }
-    let cerebro = manifest.join("../../core-plugins/cerebro");
-    let mut wanted: Vec<(String, std::path::PathBuf)> = names(&cerebro.join("package"))
+    let brain = manifest.join("../../core-plugins/brain");
+    let mut wanted: Vec<(String, std::path::PathBuf)> = names(&brain.join("package"))
         .into_iter()
-        .map(|one| (one.clone(), cerebro.join("package").join(one)))
+        .map(|one| (one.clone(), brain.join("package").join(one)))
         .collect();
-    wanted.push(("review.json".to_owned(), cerebro.join("review.json")));
+    wanted.push(("review.json".to_owned(), brain.join("review.json")));
     wanted.sort();
     let found = names(&carried);
     assert_eq!(
         found,
         wanted
             .iter()
-            .map(|(one, _)| format!("cerebro/{one}"))
+            .map(|(one, _)| format!("brain/{one}"))
             .collect::<Vec<_>>()
     );
     for (one, from) in wanted {
         assert_eq!(
-            std::fs::read(carried.join("cerebro").join(&one)).unwrap(),
+            std::fs::read(carried.join("brain").join(&one)).unwrap(),
             std::fs::read(from).unwrap(),
             "{one}"
         );

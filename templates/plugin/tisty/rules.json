@@ -318,11 +318,11 @@
   ],
   "reserved": [
     "tisty",
-    "agentes",
-    "cerebro",
-    "diario",
+    "agents",
+    "brain",
+    "diary",
     "ideas",
-    "diagramas"
+    "diagrams"
   ],
   "seals": [
     "review.json",

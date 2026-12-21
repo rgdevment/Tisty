@@ -30,31 +30,31 @@ test("a file without the flag throws", () => {
 });
 test("the plugins of each path are found with / and \\ and $PLUGINSDIR is ignored", () => {
   const found = officialsIn([
-    "plugins/cerebro/manifest.json",
-    "plugins\\cerebro\\review.json",
-    "plugins\\cerebro\\deep\\view.js",
+    "plugins/brain/manifest.json",
+    "plugins\\brain\\review.json",
+    "plugins\\brain\\deep\\view.js",
     "$PLUGINSDIR/System.dll",
     "resources/guide/en.md",
     "tisty.exe",
   ]);
-  assert.deepEqual([...found.keys()], ["cerebro"]);
-  assert.deepEqual(found.get("cerebro"), ["manifest.json", "review.json", "deep/view.js"]);
+  assert.deepEqual([...found.keys()], ["brain"]);
+  assert.deepEqual(found.get("brain"), ["manifest.json", "review.json", "deep/view.js"]);
 });
 test("off and none passes", () => {
   assert.equal(judged(["tisty.exe", "$PLUGINSDIR/a.dll"], false).ok, true);
 });
 test("off and one fails and names it", () => {
-  const { ok, said } = judged(["tisty.exe", "plugins/cerebro/manifest.json"], false);
+  const { ok, said } = judged(["tisty.exe", "plugins/brain/manifest.json"], false);
   assert.equal(ok, false);
-  assert.match(said, /cerebro/);
+  assert.match(said, /brain/);
 });
 test("on and whole passes", () => {
-  const paths = ["tisty.exe", "plugins/cerebro/manifest.json", "plugins\\cerebro\\review.json"];
+  const paths = ["tisty.exe", "plugins/brain/manifest.json", "plugins\\brain\\review.json"];
   assert.equal(judged(paths, true).ok, true);
 });
 test("on and none fails", () => assert.equal(judged(["tisty.exe"], true).ok, false));
 test("on and without its review fails", () => {
-  assert.equal(judged(["tisty.exe", "plugins/cerebro/manifest.json"], true).ok, false);
+  assert.equal(judged(["tisty.exe", "plugins/brain/manifest.json"], true).ok, false);
 });
 test("an empty listing fails either way", () => {
   assert.equal(judged([], false).ok, false);

@@ -14,7 +14,7 @@ use tisty_plugin::update::Paused;
 use crate::{Answer, Refusal};
 
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
-pub const OFFICIALS: [&str; 1] = ["cerebro"];
+pub const OFFICIALS: [&str; 1] = ["brain"];
 pub const CARRIED: &str = "plugins";
 
 // Two windows, or one effect run twice, must not lay the same copy down at once.

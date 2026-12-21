@@ -228,7 +228,7 @@ fn a_shut_diary_stays_whole_and_out_of_an_agent_s_sight_however_its_plugin_stand
     let (book, page) = served.person().writes_in_the_diary(day(), WALK);
     let was = [served.body(&book), served.body(&page)];
     for stands in LIVED {
-        served.finds("diario", stands);
+        served.finds("diary", stands);
 
         assert_eq!(
             [served.body(&book), served.body(&page)],
@@ -272,7 +272,7 @@ fn an_open_diary_is_read_and_only_added_to_however_its_plugin_stands() {
     let (_, page) = served.person().writes_in_the_diary(day(), WALK);
     served.person().opens_the_diary_to_agents(true);
     for stands in LIVED {
-        served.finds("diario", stands);
+        served.finds("diary", stands);
 
         let read = served.call("workspace_read", json!({ "doc": page }));
         assert!(read.to_string().contains(WALK), "{stands:?}: {read}");
@@ -345,7 +345,7 @@ fn the_ideas_sheet_is_read_jotted_on_and_never_loses_an_idea_however_its_plugin_
 #[test]
 fn what_is_written_while_the_officials_are_gone_is_known_for_what_it_is_once_they_are_back() {
     let served = Served::new();
-    for official in ["diario", "ideas"] {
+    for official in ["diary", "ideas"] {
         served.finds(official, Stands::On);
         uninstalls(&served.paths().plugins(), official);
     }
@@ -359,7 +359,7 @@ fn what_is_written_while_the_officials_are_gone_is_known_for_what_it_is_once_the
     let sheet = state.docs.values().find(|one| one.brainstorm).unwrap();
     let sheet = sheet.file.clone();
 
-    for official in ["diario", "ideas"] {
+    for official in ["diary", "ideas"] {
         served.finds(official, Stands::Back);
     }
 
@@ -388,7 +388,7 @@ fn tisty_s_skills_and_rules_on_the_diary_and_ideas_are_its_own_words_however_the
         assert!(said.len() > 400, "{topic} says next to nothing: {said}");
         assert!(!said.contains("written by its author"), "{topic}: {said}");
     }
-    for official in ["diario", "ideas"] {
+    for official in ["diary", "ideas"] {
         for stands in LIVED {
             served.finds(official, stands);
 
