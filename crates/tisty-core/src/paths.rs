@@ -125,6 +125,11 @@ impl Paths {
         self.private().join("addon-store")
     }
 
+    /// Where a script a plugin runs has its folder while it runs: nothing to keep, so in the cache.
+    pub fn plugin_runs(&self) -> PathBuf {
+        self.cache.join("addon-runs")
+    }
+
     /// This computer's unsaved task words: never in `data`, which travels to other computers.
     pub fn drafts(&self) -> PathBuf {
         self.private().join("drafts")
