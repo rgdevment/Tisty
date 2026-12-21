@@ -182,6 +182,19 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     here.push(ToWindow::PluginSettings(String::new()).name().to_string());
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("pluginSettings".to_string());
+    #[cfg(tisty_flag = "plugins")]
+    here.push(
+        ToWindow::PluginCapture(crate::plugin_capture::Handed {
+            ticket: String::new(),
+            plugin: String::new(),
+            mode: String::new(),
+            text: String::new(),
+        })
+        .name()
+        .to_string(),
+    );
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginCapture".to_string());
     here.extend(
         [
             "bringing", "carrying", "freeing", "moving", "updating", "wiping",
@@ -192,7 +205,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 37);
+    assert_eq!(here.len(), 38);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {
@@ -227,4 +240,20 @@ fn no_file_but_to_window_emits_to_the_window_itself() {
         })
         .collect();
     assert!(breaking.is_empty(), "{breaking:?}");
+}
+
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn the_words_for_a_plugin_are_sent_as_plugin_capture_with_their_ticket_mode_and_text() {
+    let word = ToWindow::PluginCapture(crate::plugin_capture::Handed {
+        ticket: "t".into(),
+        plugin: "alpha".into(),
+        mode: "note".into(),
+        text: "hi".into(),
+    });
+    assert_eq!(word.name(), "pluginCapture");
+    assert_eq!(
+        payload(&word),
+        json!({"ticket": "t", "plugin": "alpha", "mode": "note", "text": "hi"})
+    );
 }

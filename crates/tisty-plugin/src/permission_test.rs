@@ -75,3 +75,13 @@ fn writing_a_block_back_is_medium_takes_no_narrowing_and_is_served_elsewhere() {
     assert!(!rule.changes_tisty);
     assert!(crate::bridge::ELSEWHERE.contains(&"blocks.write"));
 }
+
+#[test]
+fn taking_what_is_captured_is_risky_takes_no_narrowing_and_is_served_elsewhere() {
+    let rule = rule_of("ui.capture").expect("ui.capture is in the table");
+
+    assert_eq!(rule.class, Class::Risky);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(!rule.changes_tisty);
+    assert!(crate::bridge::ELSEWHERE.contains(&"ui.capture"));
+}

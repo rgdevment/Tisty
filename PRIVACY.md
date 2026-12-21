@@ -1320,6 +1320,13 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
   it.
+- **The quick capture.** With `ui.capture`, a plugin may add up to five modes
+  of its own to the window the global shortcut opens. The window, the shortcut
+  and the field stay Tisty's: the plugin sees no key and nothing you type, only
+  the words you keep in one of its own modes, and each mode says whose it is
+  and where they go. Until the plugin answers that it wrote them, Tisty holds
+  them on this computer, in the window's own storage and never synced, and
+  shows them to you again if it did not.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
   servers, only with both `share.provider` and `network` to those hosts

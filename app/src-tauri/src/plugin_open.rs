@@ -238,6 +238,7 @@ pub fn plugins_open(
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, Approved>,
     launch: tauri::State<'_, Launch>,
+    captures: tauri::State<'_, crate::plugin_capture::Captures>,
 ) -> Vec<Opened> {
     use tauri::Manager;
     // Where no frame is held apart from the window, none is served, so no plugin opens.
@@ -268,6 +269,7 @@ pub fn plugins_open(
     });
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
+    captures.keep(all.iter().map(|(record, one)| (record, one)));
     live.keep(all.iter().map(|(record, one)| {
         let served = Served {
             folder: cache.join(PACKAGES).join(&record.id),
