@@ -6,6 +6,7 @@ import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
+import { openedWith } from "./carrying";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
@@ -205,7 +206,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       }
     };
     setTurns(new Set());
-    void load()
+    void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])
       .then(inTurn)
       .finally(() => {

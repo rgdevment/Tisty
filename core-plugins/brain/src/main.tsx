@@ -5,6 +5,7 @@ import { recalled } from "./keeping";
 import { wear } from "./look";
 import { AGENTS, SPIN, TRAVEL } from "./ui/Brainsty";
 import BrainstyView from "./ui/BrainstyView";
+import { LEGEND } from "./ui/brainsty/Legend";
 
 export async function start(into: HTMLElement) {
   const met = await hello();
@@ -15,7 +16,7 @@ export async function start(into: HTMLElement) {
     wear(look);
     drawn();
   });
-  await recalled([TRAVEL, SPIN, AGENTS]);
+  await recalled([TRAVEL, SPIN, AGENTS, LEGEND]);
   const root = createRoot(into);
   drawn = () =>
     root.render(
