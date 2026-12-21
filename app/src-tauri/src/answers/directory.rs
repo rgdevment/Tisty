@@ -25,7 +25,7 @@ const ROOTS: Roots<'static> = Roots {
 };
 const SEEN: &str = "addon-directory-issued";
 const PATIENCE: Duration = Duration::from_secs(30);
-// A package may be tens of megabytes on a slow line: the whole download, body included, gets this long.
+// On a slow line a package at its limit takes minutes: the whole download, body included, gets this long.
 const PATIENCE_FOR_A_PACKAGE: Duration = Duration::from_secs(600);
 
 /// The directory last verified, so installing takes an entry the person saw.

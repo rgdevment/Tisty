@@ -53,10 +53,14 @@ fn zipped(files: &[(&str, &[u8])]) -> Vec<u8> {
     out
 }
 
-fn manifest_text(id: &str, version: &str) -> String {
+fn manifest_with(id: &str, version: &str, license: &str, more: &str, permissions: &str) -> String {
     format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","permissions":[]}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",{license}"tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}{more}}}"#
     )
+}
+
+fn manifest_text(id: &str, version: &str) -> String {
+    manifest_with(id, version, r#""license":"MIT","#, "", "")
 }
 
 fn package(id: &str, version: &str) -> Vec<u8> {
@@ -308,12 +312,11 @@ fn root(n: u8) -> Root {
     Root::from_bytes(&[n; 32])
 }
 
-const RISKY: &str = r#"{"id":"network","required":true,"hosts":["api.example.com"]}"#;
+const RISKY: &str =
+    r#"{"id":"network","why":"It needs it.","required":true,"hosts":["api.example.com"]}"#;
 
 fn risky_files() -> Vec<(&'static str, Vec<u8>)> {
-    let manifest = format!(
-        r#"{{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[{RISKY}]}}"#
-    );
+    let manifest = manifest_with("kanban-board", "1.0.0", r#""license":"MIT","#, "", RISKY);
     vec![
         ("manifest.json", manifest.into_bytes()),
         ("app.js", b"x".to_vec()),
@@ -394,5 +397,67 @@ fn the_same_package_without_a_listing_is_loose_and_over_the_ceiling() {
     let (looked, judged) = installed_under(&bytes, 5);
 
     assert_eq!(said(&looked)["code"], "overCeiling");
+    assert!(judged.is_none());
+}
+
+fn refused_manifest(manifest: &str) -> (serde_json::Value, bool) {
+    let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("app.js", b"x")]);
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
+
+    (said(&looked), judged.is_none())
+}
+
+#[test]
+fn a_package_whose_manifest_lacks_a_license_is_refused_as_missing_it() {
+    let (looked, none) = refused_manifest(&manifest_with("kanban-board", "1.0.0", "", "", ""));
+
+    assert_eq!(looked["code"], "missing");
+    assert_eq!(looked["about"], "license");
+    assert!(none);
+}
+
+#[test]
+fn a_package_under_a_license_off_the_list_is_refused_naming_it() {
+    let (looked, none) = refused_manifest(&manifest_with(
+        "kanban-board",
+        "1.0.0",
+        r#""license":"Zlib","#,
+        "",
+        "",
+    ));
+
+    assert_eq!(looked["code"], "license");
+    assert_eq!(looked["about"], "Zlib");
+    assert!(none);
+}
+
+#[test]
+fn a_package_that_uses_an_unknown_library_is_refused_naming_it() {
+    let (looked, none) = refused_manifest(&manifest_with(
+        "kanban-board",
+        "1.0.0",
+        r#""license":"MIT","#,
+        r#","uses":["mermaid@11"]"#,
+        "",
+    ));
+
+    assert_eq!(looked["code"], "library");
+    assert_eq!(looked["about"], "mermaid@11");
+    assert!(none);
+}
+
+#[test]
+fn a_delivered_package_over_the_packed_limit_is_too_much() {
+    let manifest = manifest_text("kanban-board", "1.0.0");
+    let big = vec![b'x'; LIMITS.packed_bytes as usize];
+    let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("big.bin", &big)]);
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
+
+    assert!(bytes.len() as u64 > LIMITS.packed_bytes);
+    assert_eq!(said(&looked)["code"], "tooMuch");
     assert!(judged.is_none());
 }

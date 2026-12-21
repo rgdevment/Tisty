@@ -117,7 +117,7 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
         </>
       )}
       {trouble && (
-        <p role="alert" className="mt-3 text-[12.5px] text-urgent">
+        <p role="alert" className="mt-3 text-[12.5px] text-urgent [overflow-wrap:anywhere]">
           {trouble}
         </p>
       )}

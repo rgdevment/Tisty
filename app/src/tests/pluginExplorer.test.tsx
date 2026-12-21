@@ -207,6 +207,33 @@ describe("The plugin explorer", () => {
     expect(onCard).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "missing",
+      "license",
+      "Its manifest does not say license, and every plugin has to. It does not install.",
+    ],
+    ["license", "Zlib", "It is, or brings something, under a license Tisty does not take: Zlib."],
+    ["library", "mermaid@11", "It needs a library this Tisty does not bring: mermaid@11."],
+    [
+      "malformed",
+      null,
+      "The package is not a plugin Tisty can read: its manifest or its files are wrong.",
+    ],
+    ["tooMuch", null, "The package is too big for a plugin, or holds a link to elsewhere."],
+  ] as const)("says in words why a %s package was refused", async (code, about, said) => {
+    ipc.install = { kind: "refused", code, about } satisfies Looked;
+    const { onCard } = await mount(shelf([entry()]));
+    await choose("Kanban Board");
+
+    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+
+    const alert = (await screen.findByRole("alert")).textContent;
+    expect(alert).toBe(said);
+    expect(alert).not.toContain("folder");
+    expect(onCard).not.toHaveBeenCalled();
+  });
+
   it("disables the button of an entry already installed", async () => {
     await mount(shelf([entry({ installed: "1.0.0" })]));
     await choose("Kanban Board");

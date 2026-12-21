@@ -143,7 +143,7 @@ fn entry_well_formed(entry: &Entry) -> bool {
             .sha256
             .chars()
             .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
-        && (1..=LIMITS.total_bytes).contains(&entry.size)
+        && (1..=LIMITS.packed_bytes).contains(&entry.size)
 }
 
 pub fn served_from(url: &str) -> bool {

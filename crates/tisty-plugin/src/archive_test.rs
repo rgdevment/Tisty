@@ -11,7 +11,7 @@ use crate::package::LISTING;
 use crate::trust::{Provenance, Roots, listed};
 
 const MANIFEST: &[u8] =
-    br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","permissions":[]}"#;
+    br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[],"contributes":{}}"#;
 
 fn options(method: CompressionMethod) -> SimpleFileOptions {
     SimpleFileOptions::default().compression_method(method)
@@ -44,6 +44,7 @@ fn refused(bytes: &[u8], limits: Limits) -> Refusal {
 
 fn roomy(files: usize, file_bytes: u64, total_bytes: u64) -> Limits {
     Limits {
+        packed_bytes: u64::MAX,
         files,
         file_bytes,
         total_bytes,
@@ -307,7 +308,7 @@ fn files_that_fit_alone_but_pass_the_total_are_refused() {
         refused(&bytes, roomy(10, 1000, 1400)),
         Refusal::ArchiveTooBig("total")
     );
-    assert!(unzip(&bytes, roomy(10, 1000, 1600)).is_ok());
+    assert!(unzip(&bytes, roomy(10, 1000, 2000)).is_ok());
 }
 
 #[test]
@@ -394,4 +395,116 @@ fn data_before_the_archive_does_not_hide_the_local_names() {
     bytes.extend(plain(&[("manifest.json", MANIFEST), ("main.js", b"1")]));
 
     assert_eq!(unzip(&bytes, LIMITS).unwrap().files().len(), 2);
+}
+
+// Bytes zip cannot shrink, so a stored entry weighs what it holds.
+fn noise(len: usize) -> Vec<u8> {
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    (0..len)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 32) as u8
+        })
+        .collect()
+}
+
+const PACKED: usize = 2 * 1024 * 1024;
+
+fn padded_to(size: usize) -> Vec<u8> {
+    let base = plain(&[("manifest.json", MANIFEST), ("pad.bin", b"")]).len();
+    let bytes = plain(&[
+        ("manifest.json", MANIFEST),
+        ("pad.bin", &noise(size - base)),
+    ]);
+    assert_eq!(bytes.len(), size);
+    bytes
+}
+
+#[test]
+fn a_package_of_exactly_the_packed_limit_unzips() {
+    let bytes = padded_to(PACKED);
+
+    assert_eq!(bytes.len() as u64, LIMITS.packed_bytes);
+    assert!(unzip(&bytes, LIMITS).is_ok());
+}
+
+#[test]
+fn a_package_one_byte_over_the_packed_limit_is_refused() {
+    let bytes = padded_to(PACKED + 1);
+
+    assert_eq!(refused(&bytes, LIMITS), Refusal::ArchiveTooBig("package"));
+}
+
+#[test]
+fn the_contents_of_a_package_over_the_packed_limit_are_refused() {
+    let bytes = padded_to(PACKED + 1);
+
+    assert_eq!(
+        super::contents(&bytes, LIMITS),
+        Err(Refusal::ArchiveTooBig("package"))
+    );
+}
+
+fn folder_of(len: usize) -> BTreeMap<String, Vec<u8>> {
+    BTreeMap::from([
+        ("manifest.json".to_owned(), MANIFEST.to_vec()),
+        ("pad.bin".to_owned(), noise(len)),
+    ])
+}
+
+#[test]
+fn a_folder_is_weighed_as_it_would_weigh_zipped_and_refused_one_byte_over_the_limit() {
+    let fits = |len: usize| weighed(&folder_of(len), LIMITS).is_ok();
+    let (mut low, mut high) = (0, 3 << 20);
+    // The heaviest padding that still fits: the weight only grows with it.
+    while low + 1 < high {
+        let mid = (low + high) / 2;
+        if fits(mid) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+
+    let weight = weighed(&folder_of(low), LIMITS).unwrap();
+    assert!(weight <= LIMITS.packed_bytes);
+    assert!(weight + 16 > LIMITS.packed_bytes, "{weight}");
+    assert_eq!(
+        weighed(&folder_of(low + 1), LIMITS),
+        Err(Refusal::ArchiveTooBig("package"))
+    );
+}
+
+#[test]
+fn a_weight_exactly_at_the_limit_passes_and_one_more_byte_does_not() {
+    let limits = Limits {
+        packed_bytes: weighed(&folder_of(1000), LIMITS).unwrap(),
+        ..LIMITS
+    };
+
+    assert_eq!(weighed(&folder_of(1000), limits), Ok(limits.packed_bytes));
+    assert_eq!(
+        weighed(
+            &folder_of(1000),
+            Limits {
+                packed_bytes: limits.packed_bytes - 1,
+                ..LIMITS
+            }
+        ),
+        Err(Refusal::ArchiveTooBig("package"))
+    );
+}
+
+#[test]
+fn a_highly_compressible_file_of_five_megabytes_passes_the_weight() {
+    let contents = BTreeMap::from([
+        ("manifest.json".to_owned(), MANIFEST.to_vec()),
+        ("big.txt".to_owned(), vec![b'a'; 5 << 20]),
+    ]);
+
+    let weight = weighed(&contents, LIMITS).unwrap();
+
+    assert!(weight < LIMITS.packed_bytes / 100, "{weight}");
 }

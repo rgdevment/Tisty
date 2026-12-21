@@ -181,8 +181,8 @@ export const amissInside = (found, left) => [
     .map(([path, allowed]) => `${path} now reaches into a plugin ${found[path] ?? 0} times: lower its count from ${allowed}`),
 ];
 
-// The plugins of plugins/ take tisty-api alone, which plugins/biome.json holds; a relative path it cannot judge stays here.
-const plugins = fileURLToPath(new URL("../../plugins/", import.meta.url));
+// The plugins of core-plugins/ take tisty-api alone, which core-plugins/biome.json holds; a relative path it cannot judge stays here.
+const plugins = fileURLToPath(new URL("../../core-plugins/", import.meta.url));
 
 export const outsideIn = (code, at, own) =>
   [...code.matchAll(FROM)]

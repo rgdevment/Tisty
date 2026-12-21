@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use jiff::Timestamp;
 use tisty_share_proto::identity::{Root, ShareKey};
 
-use crate::archive::LIMITS;
+use crate::archive::{LIMITS, weighed};
 use crate::manifest::{self, Manifest};
 use crate::package::{LISTING, Package, REVIEW};
 use crate::permission::Class;
@@ -40,12 +40,15 @@ fn share() -> ShareKey {
 }
 
 fn file(id: &str, name: &str) -> Vec<u8> {
-    let path = format!("{}/../../plugins/{id}/{name}", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/../../core-plugins/{id}/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
     std::fs::read(&path).unwrap_or_else(|why| panic!("{path}: {why}"))
 }
 
 fn plugin_dir(id: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../plugins/{id}"))
+    Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../core-plugins/{id}"))
 }
 
 fn walk(root: &Path, at: &Path, into: &mut BTreeMap<String, Vec<u8>>) {
@@ -161,7 +164,7 @@ fn each_official_plugin_carries_a_base_guide_and_every_guide_reads_within_the_li
     for id in IDS {
         assert!(
             std::path::Path::new(&format!(
-                "{}/../../plugins/{id}/guide.md",
+                "{}/../../core-plugins/{id}/guide.md",
                 env!("CARGO_MANIFEST_DIR")
             ))
             .exists(),
@@ -346,11 +349,7 @@ fn each_official_names_itself_and_titles_all_it_adds_in_every_language_tisty_spe
                 .get(*tongue)
                 .unwrap_or_else(|| panic!("{id} has no locales/{tongue}.json"));
             assert!(said.name.is_some(), "{id}/{tongue}: name");
-            assert_eq!(
-                said.description.is_some(),
-                manifest.description.is_some(),
-                "{id}/{tongue}: description"
-            );
+            assert!(said.description.is_some(), "{id}/{tongue}: description");
             let adds = &manifest.contributes;
             for (kind, ids, titled) in [
                 (
@@ -387,9 +386,77 @@ fn the_english_words_of_each_official_are_its_manifest_s_own() {
         let admission = admitted(id, Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
         let en = &admission.locales()[crate::locale::FALLBACK];
         assert_eq!(en.name.as_deref(), Some(manifest.name.as_str()), "{id}");
-        assert_eq!(en.description, manifest.description, "{id}");
+        assert_eq!(
+            en.description.as_deref(),
+            Some(manifest.description.as_str()),
+            "{id}"
+        );
         for view in &manifest.contributes.views {
             assert_eq!(en.views.get(&view.id), Some(&view.title), "{id}");
         }
     }
+}
+
+#[test]
+fn each_official_manifest_is_under_the_license_of_tisty() {
+    for id in IDS {
+        assert_eq!(manifest_of(id).license, "AGPL-3.0-only", "{id}");
+    }
+}
+
+#[test]
+fn each_official_package_passes_the_weight_limit() {
+    for id in IDS {
+        assert!(weighed(&contents(id), LIMITS).is_ok(), "{id}");
+    }
+}
+
+#[test]
+fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
+    let manifest = manifest_of("cerebro");
+
+    assert!(!manifest.bundles.is_empty());
+    assert!(
+        manifest
+            .permissions
+            .iter()
+            .any(|one| one.rule.id == crate::libraries::PERMISSION && one.required)
+    );
+    assert!(manifest.bundles.iter().all(|one| !one.modified));
+}
+
+fn probe_contents() -> BTreeMap<String, Vec<u8>> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/e2e/plugins/probe");
+    let mut all = BTreeMap::new();
+    walk(&folder, &folder, &mut all);
+    all
+}
+
+#[test]
+fn the_probe_of_the_end_to_end_checks_is_admitted_under_the_seal_its_permissions_need() {
+    let bare = Package::from_contents(probe_contents()).unwrap();
+    let manifest = manifest::read(bare.manifest()).unwrap();
+    assert!(
+        manifest
+            .permissions
+            .iter()
+            .all(|one| one.rule.class <= Class::Risky)
+    );
+    let certificate = root(5).certify(&share().public(), Timestamp::from_second(1_000).unwrap());
+    let seal = listed(&share(), &certificate, &manifest, &bare).unwrap();
+    let mut all = probe_contents();
+    all.insert(LISTING.to_owned(), serde_json::to_vec(&seal).unwrap());
+    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
+
+    let admission = admit(
+        &Package::from_contents(all).unwrap(),
+        Roots {
+            maker: &maker,
+            directory: &directory,
+        },
+        &[],
+    );
+
+    assert!(admission.is_ok(), "{admission:?}");
+    assert!(weighed(&probe_contents(), LIMITS).is_ok());
 }

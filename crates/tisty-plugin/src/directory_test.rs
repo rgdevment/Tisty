@@ -278,11 +278,19 @@ fn an_entry_of_size_zero_is_refused() {
 }
 
 #[test]
-fn an_entry_bigger_than_the_archive_limit_is_refused() {
+fn an_entry_bigger_than_the_packed_limit_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.size = LIMITS.total_bytes + 1),
+        refused_entry(|one| one.size = LIMITS.packed_bytes + 1),
         Fault::BadEntry(_)
     ));
+}
+
+#[test]
+fn an_entry_of_exactly_the_packed_limit_opens() {
+    let mut one = entry("kanban-board");
+    one.size = LIMITS.packed_bytes;
+
+    assert!(opened_with(vec![one]).is_ok());
 }
 
 #[test]

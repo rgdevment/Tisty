@@ -35,7 +35,7 @@ fn the_stored_review_admits_the_package_built_today() {
 
     assert!(
         matches!(settled, tisty_plugin::bundled::Settled::Installed(_)),
-        "plugins/cerebro/review.json does not admit plugins/cerebro/package ({settled:?}): run cargo run -p tisty-sign-plugin -- cerebro --test"
+        "core-plugins/cerebro/review.json does not admit core-plugins/cerebro/package ({settled:?}): run cargo run -p tisty-sign-plugin -- cerebro --test"
     );
 }
 

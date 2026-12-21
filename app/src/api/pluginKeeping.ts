@@ -34,7 +34,7 @@ export interface Card {
   id: string;
   name: string;
   version: string;
-  description: string | null;
+  description: string;
   provenance: Provenance;
   official: boolean;
   required: Asked[];
