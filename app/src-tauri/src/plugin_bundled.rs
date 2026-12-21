@@ -2,9 +2,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
-use tisty_core::api::documents::guide_seal::MAKER_ROOT;
 use tisty_plugin::archive::LIMITS;
-use tisty_plugin::bundled::{self, Settled};
+use tisty_plugin::bundled::{self, Prints, Settled};
 use tisty_plugin::health::HEALTH;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
@@ -16,6 +15,8 @@ use crate::{Answer, Refusal};
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
 pub const OFFICIALS: [&str; 1] = ["brain"];
 pub const CARRIED: &str = "plugins";
+
+include!(concat!(env!("OUT_DIR"), "/officials.rs"));
 
 // Two windows, or one effect run twice, must not lay the same copy down at once.
 static SETTLING: Mutex<()> = Mutex::new(());
@@ -93,13 +94,13 @@ struct Weighed {
     settled: Settled,
 }
 
-fn weighed(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Result<Weighed, String> {
+fn weighed(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Result<Weighed, String> {
     let mut contents = BTreeMap::new();
     read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
     let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
     let current = record_in(cache, id);
     let removed = cache.join(REMOVED).join(id).exists();
-    let settled = bundled::settle_by(&package, current.as_ref(), removed, makers, &[]);
+    let settled = bundled::settle(&package, prints, current.as_ref(), removed);
     Ok(Weighed {
         contents,
         package,
@@ -113,14 +114,14 @@ pub fn settle_one(
     carried: &Path,
     cache: &Path,
     id: &str,
-    makers: &[&str],
+    prints: Prints<'_>,
 ) -> Result<Settled, String> {
     let Weighed {
         contents,
         package,
         current,
         settled,
-    } = weighed(carried, cache, id, makers)?;
+    } = weighed(carried, cache, id, prints)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
@@ -141,15 +142,14 @@ pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
     let _alone = SETTLING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let makers = bundled::makers(MAKER_ROOT);
     OFFICIALS
         .into_iter()
-        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, &makers))
+        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, PRINTS))
         .collect()
 }
 
-fn paused_one(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Option<Paused> {
-    match weighed(carried, cache, id, makers).ok()?.settled {
+fn paused_one(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Option<Paused> {
+    match weighed(carried, cache, id, prints).ok()?.settled {
         Settled::Paused(paused) => Some(paused),
         _ => None,
     }
@@ -170,19 +170,18 @@ pub fn approved(
     if !OFFICIALS.contains(&id) {
         return Err(Refusal::of("notAnUpdate"));
     }
-    let makers = bundled::makers(MAKER_ROOT);
-    approved_one(&resources.join(CARRIED), cache, id, &makers, print, choose)
+    approved_one(&resources.join(CARRIED), cache, id, PRINTS, print, choose)
 }
 
 fn approved_one(
     carried: &Path,
     cache: &Path,
     id: &str,
-    makers: &[&str],
+    prints: Prints<'_>,
     print: &str,
     choose: impl FnOnce(Paused) -> Answer<Installed>,
 ) -> Answer<()> {
-    let found = weighed(carried, cache, id, makers).map_err(|_| Refusal::of("unreadable"))?;
+    let found = weighed(carried, cache, id, prints).map_err(|_| Refusal::of("unreadable"))?;
     let Settled::Paused(paused) = found.settled else {
         return Err(Refusal::of("notAnUpdate"));
     };
@@ -316,8 +315,7 @@ pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, Str
         return Err("the installer carries no copy to lay down".to_owned());
     }
     unmark_removed(cache, id).map_err(|why| why.to_string())?;
-    let makers = bundled::makers(MAKER_ROOT);
-    let settled = settle_one(&resources.join(CARRIED), cache, id, &makers);
+    let settled = settle_one(&resources.join(CARRIED), cache, id, PRINTS);
     // A copy that would not lay down leaves it as it was: still away, and offered again.
     if !matches!(
         settled,
@@ -336,10 +334,9 @@ pub fn settle_officials(
     let _alone = SETTLING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let makers = bundled::makers(MAKER_ROOT);
     OFFICIALS
         .into_iter()
-        .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, &makers)))
+        .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, PRINTS)))
         .collect()
 }
 

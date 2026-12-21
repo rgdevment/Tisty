@@ -1,17 +1,13 @@
 use semver::Version;
-use tisty_share_proto::identity::Revocation;
 
 use crate::install::{self, Path};
 use crate::package::Package;
 use crate::record::Installed;
-use crate::trust::{Roots, SealFault};
+use crate::trust::Provenance;
 use crate::update::{self, Update};
-use crate::{Refusal, admit};
+use crate::{Refusal, admit, manifest};
 
-// The root a dev build or a test accepts beside the maker's, so the official copy installs before Mario signs it.
-// Its seed is public: a release build has no such constant to accept it with.
-#[cfg(any(test, debug_assertions))]
-pub const TEST_ROOT: &str = "n0lDnp2wlbxBEe0l01eV2DG8VaBH9LHX9q7jd3u0EiA";
+pub type Prints<'a> = &'a [(&'a str, &'a str)];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Settled {
@@ -23,28 +19,27 @@ pub enum Settled {
     Refused(Refusal),
 }
 
-#[cfg(any(test, debug_assertions))]
-pub fn makers(maker: &str) -> Vec<&str> {
-    vec![maker, TEST_ROOT]
-}
-
-#[cfg(not(any(test, debug_assertions)))]
-pub fn makers(maker: &str) -> Vec<&str> {
-    vec![maker]
+fn answered_for(package: &Package, prints: Prints<'_>) -> Result<Provenance, Refusal> {
+    let (id, print) = (manifest::read(package.manifest())?.id, package.print());
+    let built_with = prints.contains(&(id.as_str(), print.as_str()));
+    Ok(if built_with {
+        Provenance::ReviewedToChangeTisty
+    } else {
+        Provenance::Loose
+    })
 }
 
 // The installer's copy of an official plugin: installed once, brought up to date, never back after the person removed it.
 pub fn settle(
     package: &Package,
+    prints: Prints<'_>,
     current: Option<&Installed>,
     removed: bool,
-    roots: Roots<'_>,
-    revoked: &[Revocation],
 ) -> Settled {
     if removed {
         return Settled::Declined;
     }
-    let admission = match admit(package, roots, revoked) {
+    let admission = match answered_for(package, prints).and_then(|by| admit(package, by)) {
         Ok(admission) => admission,
         Err(why) => return Settled::Refused(why),
     };
@@ -52,7 +47,16 @@ pub fn settle(
         return Settled::Refused(Refusal::ReservedId(admission.manifest().id.clone()));
     }
     match current {
-        Some(was) if was.print == admission.print() => Settled::Current,
+        Some(was) if was.print == admission.print() => {
+            if was.is_official() {
+                return Settled::Current;
+            }
+            Settled::Updated(Installed {
+                provenance: admission.provenance(),
+                sealed_by: None,
+                ..was.clone()
+            })
+        }
         Some(was) => match update::update(was, &admission) {
             Ok(Update::Ready(record)) => Settled::Updated(record),
             Ok(Update::Paused(paused)) => Settled::Paused(paused),
@@ -72,38 +76,6 @@ pub fn settle(
             Err(why) => Settled::Refused(why),
         },
     }
-}
-
-// Each root in turn, until one is the one that signed its review.
-pub fn settle_by(
-    package: &Package,
-    current: Option<&Installed>,
-    removed: bool,
-    makers: &[&str],
-    revoked: &[Revocation],
-) -> Settled {
-    let mut last = Settled::Refused(Refusal::Seal {
-        file: crate::package::REVIEW,
-        fault: SealFault::ForeignRoot,
-    });
-    for maker in makers {
-        let roots = Roots {
-            maker,
-            directory: maker,
-        };
-        last = settle(package, current, removed, roots, revoked);
-        let foreign = matches!(
-            last,
-            Settled::Refused(Refusal::Seal {
-                fault: SealFault::ForeignRoot,
-                ..
-            })
-        );
-        if !foreign {
-            return last;
-        }
-    }
-    last
 }
 
 #[cfg(test)]

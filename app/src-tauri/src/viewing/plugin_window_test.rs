@@ -65,6 +65,7 @@ fn record(granted: &[&str]) -> Installed {
         api: "1.0.0".into(),
         print: "abc".into(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: Default::default(),

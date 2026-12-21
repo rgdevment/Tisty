@@ -1,16 +1,13 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use jiff::Timestamp;
-use tisty_share_proto::identity::{Root, ShareKey};
-
 use crate::archive::{LIMITS, weighed};
 use crate::bridge::{Kind, Target, reaches};
 use crate::manifest::{self, Manifest};
-use crate::package::{LISTING, Package, REVIEW};
+use crate::package::Package;
 use crate::permission::Class;
 use crate::runs::{Here, Platform};
-use crate::trust::{Level, Provenance, Roots, listed, reviewed};
+use crate::trust::Provenance;
 use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide, install};
 
 const IDS: [&str; 2] = ["agents", "brain"];
@@ -26,20 +23,6 @@ const CARRIED: [&str; 9] = [
     "locales/en.json",
     "locales/fr.json",
 ];
-
-enum Seal {
-    None,
-    Listing,
-    Review(Level),
-}
-
-fn root(n: u8) -> Root {
-    Root::from_bytes(&[n; 32])
-}
-
-fn share() -> ShareKey {
-    ShareKey::from_bytes(&[2; 32])
-}
 
 fn file(id: &str, name: &str) -> Vec<u8> {
     let path = format!(
@@ -87,27 +70,6 @@ fn manifest_of(id: &str) -> Manifest {
     manifest::read(&file(id, "manifest.json")).unwrap()
 }
 
-fn package(id: &str, seal: Seal) -> Package {
-    let bare = Package::from_contents(contents(id)).unwrap();
-    let manifest = manifest_of(id);
-    let at = Timestamp::from_second(1_000).unwrap();
-    let mut all = contents(id);
-    match seal {
-        Seal::None => {}
-        Seal::Listing => {
-            let certificate = root(5).certify(&share().public(), at);
-            let seal = listed(&share(), &certificate, &manifest, &bare).unwrap();
-            all.insert(LISTING.to_owned(), serde_json::to_vec(&seal).unwrap());
-        }
-        Seal::Review(level) => {
-            let certificate = root(1).certify(&share().public(), at);
-            let seal = reviewed(&share(), &certificate, level, &manifest, &bare).unwrap();
-            all.insert(REVIEW.to_owned(), serde_json::to_vec(&seal).unwrap());
-        }
-    }
-    Package::from_contents(all).unwrap()
-}
-
 // Not every plugin of Tisty is for the system these tests run on, as Linux, and what they check is not the system.
 fn windows() -> Here {
     Here {
@@ -116,17 +78,9 @@ fn windows() -> Here {
     }
 }
 
-fn admitted(id: &str, seal: Seal) -> Result<Admission, Refusal> {
-    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
-    admit_on(
-        &package(id, seal),
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        &[],
-        &windows(),
-    )
+fn admitted(id: &str, seal: Provenance) -> Result<Admission, Refusal> {
+    let package = Package::from_contents(contents(id)).unwrap();
+    admit_on(&package, seal, &windows())
 }
 
 #[test]
@@ -196,32 +150,26 @@ fn each_official_folder_builds_into_a_package_that_keeps_its_guides() {
 }
 
 #[test]
-fn cerebro_is_admitted_with_a_review_and_offered_every_permission() {
-    let admission = admitted("brain", Seal::Review(Level::Reviewed)).unwrap();
+fn an_official_is_admitted_only_as_tistys_own_and_offered_every_permission() {
+    for id in IDS {
+        assert_eq!(
+            admitted(id, Provenance::Reviewed).unwrap_err(),
+            Refusal::ReservedId(id.to_owned())
+        );
+        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
 
-    assert_eq!(admission.provenance(), Provenance::Reviewed);
-    assert_eq!(
-        admission.offered().len(),
-        manifest_of("brain").permissions.len()
-    );
-    assert!(admission.withheld().is_empty());
-    assert!(admission.is_official());
+        assert_eq!(admission.offered().len(), manifest_of(id).permissions.len());
+        assert!(admission.withheld().is_empty(), "{id}");
+        assert!(admission.is_official(), "{id}");
+    }
 }
 
 #[test]
-fn cerebro_is_also_admitted_with_the_review_that_may_change_tisty() {
-    let admission = admitted("brain", Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
-
-    assert!(admission.is_official());
-    assert!(admission.withheld().is_empty());
-}
-
-#[test]
-fn agents_is_admitted_with_a_plain_review_and_offered_every_permission() {
-    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
+fn agents_is_admitted_as_tistys_own_with_every_required_permission() {
+    let admission = admitted("agents", Provenance::ReviewedToChangeTisty).unwrap();
     let wanted = manifest_of("agents");
 
-    assert_eq!(admission.provenance(), Provenance::Reviewed);
+    assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
     assert!(admission.is_official());
     assert!(admission.withheld().is_empty());
     assert_eq!(admission.offered().len(), wanted.permissions.len());
@@ -233,7 +181,7 @@ fn agents_is_admitted_with_a_plain_review_and_offered_every_permission() {
 
 #[test]
 fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
-    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
+    let admission = admitted("agents", Provenance::ReviewedToChangeTisty).unwrap();
     let record = install::choose(&admission, install::Path::RequiredOnly, false, &[])
         .unwrap()
         .expect("the installer's copy is installed");
@@ -258,7 +206,7 @@ fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chos
 #[test]
 fn a_loose_or_listed_copy_of_an_official_id_is_refused() {
     for id in IDS {
-        for seal in [Seal::None, Seal::Listing] {
+        for seal in [Provenance::Loose, Provenance::Listed] {
             assert_eq!(
                 admitted(id, seal).unwrap_err(),
                 Refusal::ReservedId(id.to_owned()),
@@ -341,7 +289,7 @@ fn a_built_package_holds_no_seal_and_fits_the_archive_limits() {
     for id in IDS {
         let all = contents(id);
         assert!(
-            !all.contains_key(REVIEW) && !all.contains_key(LISTING),
+            !all.contains_key("review.json") && !all.contains_key("listing.json"),
             "{id}"
         );
         let total: u64 = all.values().map(|bytes| bytes.len() as u64).sum();
@@ -368,7 +316,7 @@ fn each_view_an_official_contributes_is_a_file_its_package_holds() {
 fn each_official_names_itself_and_titles_all_it_adds_in_every_language_tisty_speaks() {
     for id in IDS {
         let manifest = manifest_of(id);
-        let admission = admitted(id, Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
         for tongue in crate::guide::TONGUES {
             let said = admission
                 .locales()
@@ -409,7 +357,7 @@ fn each_official_names_itself_and_titles_all_it_adds_in_every_language_tisty_spe
 fn the_english_words_of_each_official_are_its_manifest_s_own() {
     for id in IDS {
         let manifest = manifest_of(id);
-        let admission = admitted(id, Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
         let en = &admission.locales()[crate::locale::FALLBACK];
         assert_eq!(en.name.as_deref(), Some(manifest.name.as_str()), "{id}");
         assert_eq!(
@@ -467,29 +415,16 @@ fn probe_contents() -> BTreeMap<String, Vec<u8>> {
 
 #[test]
 fn the_probe_of_the_end_to_end_checks_is_admitted_under_the_seal_its_permissions_need() {
-    let bare = Package::from_contents(probe_contents()).unwrap();
-    let manifest = manifest::read(bare.manifest()).unwrap();
+    let package = Package::from_contents(probe_contents()).unwrap();
+    let manifest = manifest::read(package.manifest()).unwrap();
     assert!(
         manifest
             .permissions
             .iter()
             .all(|one| one.rule.class <= Class::Risky)
     );
-    let certificate = root(5).certify(&share().public(), Timestamp::from_second(1_000).unwrap());
-    let seal = listed(&share(), &certificate, &manifest, &bare).unwrap();
-    let mut all = probe_contents();
-    all.insert(LISTING.to_owned(), serde_json::to_vec(&seal).unwrap());
-    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
 
-    let admission = admit_on(
-        &Package::from_contents(all).unwrap(),
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        &[],
-        &windows(),
-    );
+    let admission = admit_on(&package, Provenance::Listed, &windows());
 
     assert!(admission.is_ok(), "{admission:?}");
     assert!(weighed(&probe_contents(), LIMITS).is_ok());

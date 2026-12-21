@@ -89,7 +89,6 @@ RUST_ISOLATED_CRATES = (
     "crates/tisty-flags/",
     "crates/tisty-locales/",
     "crates/tisty-plugin/",
-    "crates/tisty-sign-plugin/",
     "crates/tisty-check-plugin/",
 )
 

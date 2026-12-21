@@ -4,26 +4,21 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use serde::Serialize;
-use tisty_core::api::documents::guide_seal::{DIRECTORY_ROOT, DIRECTORY_URL, MAKER_ROOT};
-use tisty_plugin::RESERVED_IDS;
+use tisty_core::api::documents::guide_seal::DIRECTORY_URL;
 use tisty_plugin::archive::{self, LIMITS};
 use tisty_plugin::directory::{
-    Directory, Entry, Fault, MOST_BYTES, delivered, opened, served_from,
+    Directory, Entry, Fault, MOST_BYTES, delivered, read, seal_of, served_from,
 };
 use tisty_plugin::permission::rule_of;
-use tisty_plugin::trust::Roots;
+use tisty_plugin::trust::{SEAL_AT_MOST, Trust};
 
 use super::plugins::{Looked, Looking, LookingAt, judged_from};
+use crate::plugin_keys::Keyring;
 use crate::{Answer, Refusal, Session, afar, elsewhere, held};
 
 use std::collections::BTreeMap;
 
 const CACHED: &str = "addon-directory.json";
-const ROOTS: Roots<'static> = Roots {
-    maker: MAKER_ROOT,
-    directory: DIRECTORY_ROOT,
-};
-const SEEN: &str = "addon-directory-issued";
 const PATIENCE: Duration = Duration::from_secs(30);
 // On a slow line a package at its limit takes minutes: the whole download, body included, gets this long.
 const PATIENCE_FOR_A_PACKAGE: Duration = Duration::from_secs(600);
@@ -50,7 +45,6 @@ pub struct Shelved {
     tags: Vec<String>,
     permissions: Vec<Shown>,
     installed: Option<String>,
-    official: bool,
 }
 
 #[derive(Serialize)]
@@ -88,11 +82,9 @@ fn shelved(entry: &Entry, installed: &BTreeMap<String, String>) -> Shelved {
             })
             .collect(),
         installed: installed.get(&entry.id).cloned(),
-        official: RESERVED_IDS.contains(&entry.id.as_str()),
     }
 }
 
-// The officials are always offered, by the same road as the rest; the community's only once it is turned on.
 pub fn shelf(
     standing: &'static str,
     directory: Option<&Directory>,
@@ -105,11 +97,11 @@ pub fn shelf(
         community,
         issued: directory.map(|one| one.issued),
         entries: directory
+            .filter(|_| community)
             .map(|one| {
                 one.entries
                     .iter()
                     .map(|entry| shelved(entry, &installed))
-                    .filter(|entry| community || entry.official)
                     .collect()
             })
             .unwrap_or_default(),
@@ -118,15 +110,22 @@ pub fn shelf(
 
 // What was kept is checked again on every read, against the issue last seen: it is a file anyone on this computer can change.
 pub fn cached(cache: &Path) -> Option<Directory> {
+    cached_by(cache, &Keyring::at(cache))
+}
+
+fn cached_by(cache: &Path, keyring: &Keyring) -> Option<Directory> {
     let bytes = std::fs::read(cache.join(CACHED)).ok()?;
-    opened(&bytes, DIRECTORY_ROOT, &[], kept_issued(cache)).ok()
+    let (directory, _) = read(&bytes, &keyring.held()).directory.ok()?;
+    Some(directory)
 }
 
 const fn fault_code(fault: &Fault) -> &'static str {
     match fault {
         Fault::Unreadable | Fault::BadEntry(_) => "directoryUnreadable",
-        Fault::Broken | Fault::ForeignRoot | Fault::Revoked => "directorySeal",
+        Fault::Broken | Fault::NoKey => "directorySeal",
         Fault::Older { .. } => "directoryOlder",
+        Fault::Expired => "directoryExpired",
+        Fault::Ahead => "directoryAhead",
     }
 }
 
@@ -149,7 +148,7 @@ pub async fn directory_open(
             now.paths.plugins(),
         )
     };
-    if DIRECTORY_ROOT.is_empty() {
+    if !Keyring::at(&cache).has_roots() {
         return Ok(shelf("noDirectory", None, community, &cache));
     }
     let (directory, cache) = elsewhere(move || (cached(&cache), cache)).await?;
@@ -184,25 +183,20 @@ fn fetched(url: &str, most: u64, patience: Duration) -> Result<Vec<u8>, &'static
     Ok(bytes)
 }
 
-// Kept apart from the directory itself, so a directory that no longer verifies does not reset what was seen.
-pub fn seen(cache: &Path) -> Option<u64> {
-    kept_issued(cache).max(cached(cache).map(|one| one.issued))
-}
-
-fn kept_issued(cache: &Path) -> Option<u64> {
-    std::fs::read_to_string(cache.join(SEEN))
-        .ok()
-        .and_then(|said| said.trim().parse::<u64>().ok())
-}
-
 fn refreshed(url: &str, cache: &Path) -> Result<Directory, &'static str> {
     let bytes = fetched(url, MOST_BYTES as u64, PATIENCE)?;
-    let seen = seen(cache);
-    let directory =
-        opened(&bytes, DIRECTORY_ROOT, &[], seen).map_err(|fault| fault_code(&fault))?;
+    taken(&bytes, cache, &mut Keyring::at(cache))
+}
+
+fn taken(bytes: &[u8], cache: &Path, keyring: &mut Keyring) -> Result<Directory, &'static str> {
+    let read = read(bytes, &keyring.held());
+    if let Some((keys, list)) = read.keys {
+        keyring.take(cache, keys, &list).map_err(|_| "unwritable")?;
+    }
+    let (directory, floor) = read.directory.map_err(|fault| fault_code(&fault))?;
     std::fs::create_dir_all(cache).map_err(|_| "unwritable")?;
-    std::fs::write(cache.join(CACHED), &bytes).map_err(|_| "unwritable")?;
-    std::fs::write(cache.join(SEEN), directory.issued.to_string()).map_err(|_| "unwritable")?;
+    std::fs::write(cache.join(CACHED), bytes).map_err(|_| "unwritable")?;
+    keyring.reach(cache, floor).map_err(|_| "unwritable")?;
     Ok(directory)
 }
 
@@ -219,7 +213,7 @@ pub async fn directory_refresh(
             now.paths.plugins(),
         )
     };
-    if DIRECTORY_ROOT.is_empty() {
+    if !Keyring::at(&cache).has_roots() {
         return Ok(shelf("noDirectory", None, community, &cache));
     }
     let url = url.unwrap_or_else(|| DIRECTORY_URL.to_owned());
@@ -237,7 +231,8 @@ fn spoken(code: &'static str) -> Looked {
 fn installing(
     entry: &Entry,
     bytes: &[u8],
-    roots: Roots<'_>,
+    seal: &[u8],
+    trust: Trust<'_>,
     community: bool,
     cache: &Path,
 ) -> (Looked, Option<super::plugins::Judged>) {
@@ -252,7 +247,8 @@ fn installing(
         }
     };
     let at = LookingAt {
-        roots,
+        seal: Some(seal),
+        trust,
         expected: Some((&entry.id, &entry.version)),
         community,
         cache,
@@ -276,7 +272,7 @@ pub async fn directory_install(
             now.paths.plugins(),
         )
     };
-    if !community && !RESERVED_IDS.contains(&id.as_str()) {
+    if !community {
         return Ok(spoken("communityOff"));
     }
     let entry = browsing
@@ -286,15 +282,20 @@ pub async fn directory_install(
         .as_ref()
         .and_then(|directory| directory.entries.iter().find(|one| one.id == id).cloned())
         .ok_or_else(|| Refusal::of("lookAgain"))?;
-    let (looked, judged) =
-        elsewhere(
-            move || match fetched(&entry.zip, entry.size, PATIENCE_FOR_A_PACKAGE) {
-                Ok(bytes) => installing(&entry, &bytes, ROOTS, community, &cache),
-                Err("offline") => (spoken("notDownloaded"), None),
-                Err(code) => (spoken(code), None),
-            },
-        )
-        .await?;
+    let (looked, judged) = elsewhere(move || {
+        let both = fetched(&entry.zip, entry.size, PATIENCE_FOR_A_PACKAGE).and_then(|bytes| {
+            fetched(&seal_of(&entry.zip), SEAL_AT_MOST as u64, PATIENCE).map(|seal| (bytes, seal))
+        });
+        match both {
+            Ok((bytes, seal)) => {
+                let keyring = Keyring::at(&cache);
+                installing(&entry, &bytes, &seal, keyring.trust(), community, &cache)
+            }
+            Err("offline") => (spoken("notDownloaded"), None),
+            Err(code) => (spoken(code), None),
+        }
+    })
+    .await?;
     looking.hold(judged);
     Ok(looked)
 }

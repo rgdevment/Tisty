@@ -1,40 +1,5 @@
-use jiff::Timestamp;
-use tisty_share_proto::identity::Root;
-
 use super::*;
-
-fn root(n: u8) -> Root {
-    Root::from_bytes(&[n; 32])
-}
-
-fn share() -> ShareKey {
-    ShareKey::from_bytes(&[2; 32])
-}
-
-fn certificate(root: &Root) -> Certificate {
-    root.certify(&share().public(), Timestamp::from_second(1_000).unwrap())
-}
-
-fn shown(root: &Root) -> String {
-    root.person().shown()
-}
-
-fn entry(id: &str) -> Entry {
-    Entry {
-        id: id.to_owned(),
-        name: "Kanban".to_owned(),
-        version: "1.0.0".to_owned(),
-        description: Some("A board for tasks".to_owned()),
-        tags: vec!["board".to_owned()],
-        permissions: vec![Shown {
-            id: "store.own".to_owned(),
-            required: true,
-        }],
-        zip: "https://example.com/kanban.zip".to_owned(),
-        sha256: "a".repeat(64),
-        size: 100,
-    }
-}
+use crate::samples::{ISSUED, SAMPLES, UNTIL, entry, index, list, sample};
 
 fn directory(issued: u64, entries: Vec<Entry>) -> Directory {
     Directory {
@@ -55,36 +20,18 @@ fn gone(id: &str, versions: &[&str]) -> Withdrawn {
 }
 
 fn opened_without(entries: Vec<Entry>, withdrawn: Vec<Withdrawn>) -> Result<Directory, Fault> {
-    let made = Directory {
+    offered(Directory {
         withdrawn,
         ..directory(5, entries)
-    };
-    let sealed = seal(&share(), &certificate(&root(1)), &made).unwrap();
-    let bytes = serde_json::to_vec(&sealed).unwrap();
-    opened(&bytes, &shown(&root(1)), &[], None)
+    })
 }
 
 fn opened_body(body: &str) -> Result<Directory, Fault> {
-    let body = body.to_owned();
-    let signed = share()
-        .sign(&certificate(&root(1)), DIRECTORY, body.as_bytes())
-        .unwrap();
-    let bytes = serde_json::to_vec(&Sealed { body, signed }).unwrap();
-    opened(&bytes, &shown(&root(1)), &[], None)
-}
-
-fn sealed_bytes(issued: u64, entries: Vec<Entry>) -> Vec<u8> {
-    let sealed = seal(
-        &share(),
-        &certificate(&root(1)),
-        &directory(issued, entries),
-    )
-    .unwrap();
-    serde_json::to_vec(&sealed).unwrap()
+    offered(serde_json::from_str(body).unwrap())
 }
 
 fn opened_with(entries: Vec<Entry>) -> Result<Directory, Fault> {
-    opened(&sealed_bytes(5, entries), &shown(&root(1)), &[], None)
+    offered(directory(5, entries))
 }
 
 fn refused_entry(changed: impl FnOnce(&mut Entry)) -> Fault {
@@ -94,111 +41,8 @@ fn refused_entry(changed: impl FnOnce(&mut Entry)) -> Fault {
 }
 
 #[test]
-fn an_empty_file_is_unreadable() {
-    assert_eq!(opened(b"", "", &[], None), Err(Fault::Unreadable));
-}
-
-#[test]
-fn a_sealed_directory_opens_with_its_root() {
-    let made = directory(5, vec![entry("kanban-board"), entry("daily-notes")]);
-
-    let opened = opened_with(made.entries.clone()).unwrap();
-
-    assert_eq!(opened, made);
-}
-
-#[test]
 fn an_empty_directory_opens() {
     assert_eq!(opened_with(Vec::new()).unwrap().entries, Vec::new());
-}
-
-#[test]
-fn another_root_is_foreign() {
-    let bytes = sealed_bytes(5, vec![entry("kanban-board")]);
-
-    assert_eq!(
-        opened(&bytes, &shown(&root(9)), &[], None),
-        Err(Fault::ForeignRoot)
-    );
-}
-
-#[test]
-fn a_root_that_cannot_be_read_is_foreign() {
-    let bytes = sealed_bytes(5, vec![entry("kanban-board")]);
-
-    assert_eq!(opened(&bytes, "", &[], None), Err(Fault::ForeignRoot));
-}
-
-#[test]
-fn a_changed_body_byte_is_broken() {
-    let mut sealed = seal(
-        &share(),
-        &certificate(&root(1)),
-        &directory(5, vec![entry("kanban-board")]),
-    )
-    .unwrap();
-    sealed.body = sealed.body.replace("Kanban", "Kanbaz");
-    let bytes = serde_json::to_vec(&sealed).unwrap();
-
-    assert_eq!(
-        opened(&bytes, &shown(&root(1)), &[], None),
-        Err(Fault::Broken)
-    );
-}
-
-#[test]
-fn a_signature_about_something_else_is_refused() {
-    let made = directory(5, vec![entry("kanban-board")]);
-    let body = serde_json::to_string(&made).unwrap();
-    let signed = share()
-        .sign(
-            &certificate(&root(1)),
-            "tisty.plugin.listed.v1",
-            body.as_bytes(),
-        )
-        .unwrap();
-    let bytes = serde_json::to_vec(&Sealed { body, signed }).unwrap();
-
-    assert_eq!(
-        opened(&bytes, &shown(&root(1)), &[], None),
-        Err(Fault::Broken)
-    );
-}
-
-#[test]
-fn a_directory_older_than_the_one_seen_is_refused() {
-    let bytes = sealed_bytes(5, Vec::new());
-
-    assert_eq!(
-        opened(&bytes, &shown(&root(1)), &[], Some(6)),
-        Err(Fault::Older { issued: 5, seen: 6 })
-    );
-}
-
-#[test]
-fn a_directory_as_new_as_the_one_seen_is_fine() {
-    let bytes = sealed_bytes(5, Vec::new());
-
-    assert!(opened(&bytes, &shown(&root(1)), &[], Some(5)).is_ok());
-    assert!(opened(&bytes, &shown(&root(1)), &[], Some(4)).is_ok());
-}
-
-#[test]
-fn a_file_that_is_not_json_is_unreadable() {
-    assert_eq!(
-        opened(b"not json", &shown(&root(1)), &[], None),
-        Err(Fault::Unreadable)
-    );
-}
-
-#[test]
-fn a_file_over_the_most_bytes_is_unreadable() {
-    let bytes = vec![b' '; MOST_BYTES + 1];
-
-    assert_eq!(
-        opened(&bytes, &shown(&root(1)), &[], None),
-        Err(Fault::Unreadable)
-    );
 }
 
 #[test]
@@ -432,20 +276,6 @@ fn two_entries_with_one_id_are_refused() {
 }
 
 #[test]
-fn an_unknown_field_in_the_body_is_unreadable() {
-    let body = r#"{"issued":5,"entries":[],"extra":1}"#.to_owned();
-    let signed = share()
-        .sign(&certificate(&root(1)), DIRECTORY, body.as_bytes())
-        .unwrap();
-    let bytes = serde_json::to_vec(&Sealed { body, signed }).unwrap();
-
-    assert_eq!(
-        opened(&bytes, &shown(&root(1)), &[], None),
-        Err(Fault::Unreadable)
-    );
-}
-
-#[test]
 fn delivered_holds_only_for_the_exact_size_and_hash() {
     let bytes = b"the package";
     let mut one = entry("kanban-board");
@@ -468,4 +298,241 @@ fn a_zip_address_must_be_a_plain_https_one() {
         "https://example.com/{}",
         "a".repeat(2_000)
     )));
+}
+
+struct Here {
+    keys: Option<Keys>,
+    floor: Option<Floor>,
+    clock: u64,
+}
+
+impl Here {
+    fn with(keys: &str) -> Self {
+        Self {
+            keys: Some(list(keys)),
+            floor: None,
+            clock: ISSUED,
+        }
+    }
+
+    fn after(mut self, issued: u64, by: &Key) -> Self {
+        self.floor = Some(Floor {
+            issued,
+            by: by.print().unwrap(),
+        });
+        self
+    }
+
+    fn read(&self, bytes: &[u8]) -> Read {
+        read(
+            bytes,
+            &Held {
+                roots: Some(&SAMPLES.roots),
+                keys: self.keys.as_ref(),
+                floor: self.floor.as_ref(),
+                clock: self.clock,
+            },
+        )
+    }
+
+    fn fault(&self, bytes: &[u8]) -> Fault {
+        self.read(bytes).directory.unwrap_err()
+    }
+}
+
+fn issued(read: Read) -> u64 {
+    read.directory.unwrap().0.issued
+}
+
+#[test]
+fn an_index_and_the_list_in_it_open_with_the_root_alone() {
+    let fresh = Here {
+        keys: None,
+        ..Here::with("list")
+    };
+
+    let read = fresh.read(&index("list", "index"));
+
+    assert_eq!(read.keys.unwrap().0, list("list"));
+    let (directory, floor) = read.directory.unwrap();
+    assert_eq!(directory, crate::samples::directory(ISSUED));
+    assert_eq!(
+        floor,
+        Floor {
+            issued: ISSUED,
+            by: SAMPLES.community.print().unwrap()
+        }
+    );
+}
+
+#[test]
+fn with_no_root_compiled_in_nothing_opens() {
+    let held = Held {
+        roots: None,
+        keys: None,
+        floor: None,
+        clock: ISSUED,
+    };
+
+    let read = read(&index("list", "index"), &held);
+
+    assert_eq!(read.keys, None);
+    assert_eq!(read.directory, Err(Fault::NoKey));
+}
+
+#[test]
+fn what_is_no_index_is_unreadable() {
+    let here = Here::with("list");
+    let long = vec![b' '; MOST_BYTES + 1];
+    for bytes in [&b""[..], b"not json", b"{}", &long] {
+        assert_eq!(here.fault(bytes), Fault::Unreadable);
+    }
+}
+
+#[test]
+fn a_changed_index_or_one_of_another_key_is_broken() {
+    let here = Here::with("list");
+    let mut changed: Index = serde_json::from_slice(&index("list", "index")).unwrap();
+    changed.directory.body = changed.directory.body.replace("Kanban", "Kanbaz");
+
+    assert_eq!(
+        here.fault(&serde_json::to_vec(&changed).unwrap()),
+        Fault::Broken
+    );
+    assert_eq!(here.fault(&index("list", "index-again")), Fault::Broken);
+    assert_eq!(here.fault(&index("list", "listed")), Fault::Broken);
+}
+
+#[test]
+fn an_index_an_ed25519_key_signed_is_refused_even_if_a_list_named_that_key() {
+    let fault = |here: &Here| here.fault(&index("list", "index-ed25519"));
+    let mut posing = Here::with("list");
+    assert_eq!(fault(&posing), Fault::Broken);
+
+    posing.keys.as_mut().unwrap().community = Some(SAMPLES.ed25519.clone());
+    assert_eq!(fault(&posing), Fault::Broken);
+}
+
+#[test]
+fn an_index_older_than_the_one_seen_is_refused_and_one_as_new_is_fine() {
+    let seen = |at| Here::with("list").after(at, &SAMPLES.community);
+
+    assert_eq!(
+        seen(ISSUED + 1).fault(&index("list", "index")),
+        Fault::Older {
+            issued: ISSUED,
+            seen: ISSUED + 1
+        }
+    );
+    assert_eq!(issued(seen(ISSUED).read(&index("list", "index"))), ISSUED);
+    assert_eq!(
+        issued(seen(ISSUED).read(&index("list", "index-later"))),
+        ISSUED + 100
+    );
+}
+
+#[test]
+fn an_index_dated_far_ahead_is_refused_before_it_leaves_a_mark() {
+    let far = index("list", "index-of-2100");
+    let near = Here {
+        clock: ISSUED + 100 - AHEAD_AT_MOST,
+        ..Here::with("list")
+    };
+    let not_yet = Here {
+        clock: ISSUED + 99 - AHEAD_AT_MOST,
+        ..Here::with("list")
+    };
+
+    assert_eq!(Here::with("list").fault(&far), Fault::Ahead);
+    assert_eq!(
+        issued(near.read(&index("list", "index-later"))),
+        ISSUED + 100
+    );
+    assert_eq!(not_yet.fault(&index("list", "index-later")), Fault::Ahead);
+}
+
+#[test]
+fn once_a_key_is_revoked_what_it_dated_holds_nothing_back() {
+    let marked = Here::with("list").after(UNTIL + 1, &SAMPLES.community);
+
+    assert_eq!(marked.fault(&index("list", "index-later")), Fault::Expired);
+    let read = marked.read(&index("rotated", "index-again"));
+
+    assert_eq!(read.keys.as_ref().unwrap().0, list("rotated"));
+    assert_eq!(issued(read), ISSUED + 50);
+}
+
+#[test]
+fn the_list_is_taken_even_from_an_index_that_does_not_hold() {
+    let here = Here::with("list");
+
+    let read = here.read(&index("rotated", "index-later"));
+
+    assert_eq!(read.directory, Err(Fault::Broken));
+    assert_eq!(
+        read.keys.unwrap(),
+        (list("rotated"), sample("rotated").clone())
+    );
+}
+
+#[test]
+fn an_older_list_in_an_index_never_brings_a_revoked_key_back() {
+    let here = Here::with("rotated");
+
+    let read = here.read(&index("list", "index-later"));
+
+    assert_eq!(read.keys, None);
+    assert_eq!(read.directory, Err(Fault::Broken));
+    assert_eq!(
+        issued(here.read(&index("list", "index-again"))),
+        ISSUED + 50
+    );
+}
+
+#[test]
+fn a_key_past_its_time_signs_no_index_and_a_clock_put_back_does_not_help_it() {
+    let late = Here {
+        clock: UNTIL + 1,
+        ..Here::with("list")
+    };
+    let back = Here::with("list").after(UNTIL + 1, &SAMPLES.community);
+
+    assert_eq!(late.fault(&index("list", "index")), Fault::Expired);
+    assert_eq!(back.fault(&index("list", "index")), Fault::Expired);
+}
+
+#[test]
+fn an_index_never_offers_one_of_tistys_own() {
+    let opened = opened_with(vec![entry("brain"), entry("kanban-board")]).unwrap();
+
+    assert_eq!(opened.entries, vec![entry("kanban-board")]);
+}
+
+#[test]
+fn an_entry_names_what_its_versions_print() {
+    for prints in [
+        Vec::new(),
+        vec!["B".repeat(64)],
+        vec!["b".repeat(64); MOST_PRINTS + 1],
+    ] {
+        assert!(matches!(
+            refused_entry(|one| one.prints = prints),
+            Fault::BadEntry(_)
+        ));
+    }
+}
+
+#[test]
+fn a_seal_is_beside_its_package() {
+    assert_eq!(
+        seal_of("https://example.com/a.zip"),
+        "https://example.com/a.zip.seal.json"
+    );
+}
+
+#[test]
+fn an_unknown_field_in_the_body_is_unreadable() {
+    let body = r#"{"issued":5,"entries":[],"extra":1}"#;
+
+    assert!(serde_json::from_str::<Directory>(body).is_err());
 }

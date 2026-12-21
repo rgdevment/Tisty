@@ -39,6 +39,7 @@ fn record(id: &str, provenance: Provenance, granted: &[&str]) -> Installed {
         api: "1.0.0".to_owned(),
         print: "print".to_owned(),
         provenance,
+        sealed_by: None,
         declared: granted.iter().map(|one| grant(one)).collect(),
         granted: granted.iter().map(|one| grant(one)).collect(),
         guides: BTreeMap::new(),

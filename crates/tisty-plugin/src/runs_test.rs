@@ -200,6 +200,7 @@ fn a_record_written_before_tisty_kept_it_still_reads_and_is_ready() {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: crate::trust::Provenance::Loose,
+        sealed_by: None,
         declared: Vec::new(),
         granted: Vec::new(),
         guides: std::collections::BTreeMap::new(),

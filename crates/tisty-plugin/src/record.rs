@@ -7,7 +7,7 @@ use crate::manifest::{Permission, Reach};
 use crate::permission::rule_of;
 use crate::runs::{Here, Stated};
 use crate::trust::Provenance;
-use crate::{RESERVED_IDS, Refusal, api};
+use crate::{Refusal, api, is_official};
 
 // In this computer's plugins folder: each package in `addons/<id>/`, and what the person approved apart, in `addon-records/<id>.json`,
 // so a package never brings its own approval.
@@ -52,6 +52,8 @@ pub struct Installed {
     pub api: String,
     pub print: String,
     pub provenance: Provenance,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed_by: Option<String>,
     pub declared: Vec<Grant>,
     pub granted: Vec<Grant>,
     #[serde(default)]
@@ -71,7 +73,7 @@ pub enum Standing {
 
 impl Installed {
     pub fn is_official(&self) -> bool {
-        RESERVED_IDS.contains(&self.id.as_str()) && self.provenance >= Provenance::Reviewed
+        is_official(&self.id, self.provenance)
     }
 
     pub fn standing(&self, served: &[(u64, u64)]) -> Standing {

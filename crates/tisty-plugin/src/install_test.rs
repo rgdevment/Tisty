@@ -1,20 +1,9 @@
 use std::collections::BTreeMap;
 
-use jiff::Timestamp;
-use tisty_share_proto::identity::{Root, ShareKey};
-
 use super::*;
-use crate::package::{LISTING, Package, REVIEW};
-use crate::trust::{Level, Provenance, Roots, listed, reviewed};
-use crate::{admit, manifest};
-
-fn root(n: u8) -> Root {
-    Root::from_bytes(&[n; 32])
-}
-
-fn share() -> ShareKey {
-    ShareKey::from_bytes(&[2; 32])
-}
+use crate::admit;
+use crate::package::Package;
+use crate::trust::Provenance;
 
 fn contents(id: &str, version: &str, permissions: &str) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
@@ -26,50 +15,9 @@ fn contents(id: &str, version: &str, permissions: &str) -> BTreeMap<String, Vec<
     all
 }
 
-#[derive(Clone, Copy)]
-enum Seal {
-    None,
-    Listing,
-    Review,
-    ReviewedToChangeTisty,
-}
-
-fn admitted(id: &str, version: &str, permissions: &[&str], seal: Seal) -> Admission {
-    let permissions = permissions.join(",");
-    let bare = Package::from_contents(contents(id, version, &permissions)).unwrap();
-    let parsed = manifest::read(bare.manifest()).unwrap();
-    let mut all = contents(id, version, &permissions);
-    let at = Timestamp::from_second(1_000).unwrap();
-    match seal {
-        Seal::None => {}
-        Seal::Listing => {
-            let certificate = root(5).certify(&share().public(), at);
-            let seal = listed(&share(), &certificate, &parsed, &bare).unwrap();
-            all.insert(LISTING.to_owned(), serde_json::to_vec(&seal).unwrap());
-        }
-        Seal::Review => {
-            let certificate = root(1).certify(&share().public(), at);
-            let seal = reviewed(&share(), &certificate, Level::Reviewed, &parsed, &bare).unwrap();
-            all.insert(REVIEW.to_owned(), serde_json::to_vec(&seal).unwrap());
-        }
-        Seal::ReviewedToChangeTisty => {
-            let certificate = root(1).certify(&share().public(), at);
-            let level = Level::ReviewedToChangeTisty;
-            let seal = reviewed(&share(), &certificate, level, &parsed, &bare).unwrap();
-            all.insert(REVIEW.to_owned(), serde_json::to_vec(&seal).unwrap());
-        }
-    }
-    let package = Package::from_contents(all).unwrap();
-    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
-    admit(
-        &package,
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        &[],
-    )
-    .unwrap()
+fn admitted(id: &str, version: &str, permissions: &[&str], seal: Provenance) -> Admission {
+    let package = Package::from_contents(contents(id, version, &permissions.join(","))).unwrap();
+    admit(&package, seal).unwrap()
 }
 
 fn perm(id: &str, required: bool) -> String {
@@ -81,11 +29,11 @@ fn ids(grants: &[Grant]) -> Vec<&str> {
 }
 
 fn loose(permissions: &[&str]) -> Admission {
-    admitted("kanban-board", "1.0.0", permissions, Seal::None)
+    admitted("kanban-board", "1.0.0", permissions, Provenance::Loose)
 }
 
 fn listed_with(permissions: &[&str]) -> Admission {
-    admitted("kanban-board", "1.0.0", permissions, Seal::Listing)
+    admitted("kanban-board", "1.0.0", permissions, Provenance::Listed)
 }
 
 #[test]
@@ -139,7 +87,7 @@ fn a_risky_permission_chosen_without_the_warning_is_refused() {
 #[test]
 fn a_critical_permission_chosen_without_the_warning_is_refused() {
     let a = perm("sync.linked", false);
-    let admission = admitted("kanban-board", "1.0.0", &[&a], Seal::Review);
+    let admission = admitted("kanban-board", "1.0.0", &[&a], Provenance::Reviewed);
     assert_eq!(
         choose(&admission, Path::All, false, &[]),
         Err(Refusal::WarningUnread("sync.linked".to_owned()))
@@ -177,7 +125,7 @@ fn required_only_with_just_a_risky_optional_needs_no_warning() {
 #[test]
 fn an_official_plugin_installs_critical_permissions_without_the_warning() {
     let a = perm("sync.linked", true);
-    let admission = admitted("agents", "1.0.0", &[&a], Seal::Review);
+    let admission = admitted("agents", "1.0.0", &[&a], Provenance::ReviewedToChangeTisty);
     assert!(admission.is_official());
 
     let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();
@@ -216,7 +164,12 @@ fn a_plugin_already_installed_is_refused_so_it_goes_through_an_update() {
 #[test]
 fn a_third_party_plugin_reviewed_to_change_tisty_still_needs_the_critical_warning() {
     let a = perm("sync.linked", true);
-    let admission = admitted("kanban-board", "1.0.0", &[&a], Seal::ReviewedToChangeTisty);
+    let admission = admitted(
+        "kanban-board",
+        "1.0.0",
+        &[&a],
+        Provenance::ReviewedToChangeTisty,
+    );
     assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
     assert!(!admission.is_official());
 
@@ -230,7 +183,7 @@ fn a_third_party_plugin_reviewed_to_change_tisty_still_needs_the_critical_warnin
 #[test]
 fn an_official_plugin_reviewed_to_change_tisty_installs_critical_permissions_without_the_warning() {
     let a = perm("sync.linked", true);
-    let admission = admitted("agents", "1.0.0", &[&a], Seal::ReviewedToChangeTisty);
+    let admission = admitted("agents", "1.0.0", &[&a], Provenance::ReviewedToChangeTisty);
     assert!(admission.is_official());
 
     let record = choose(&admission, Path::All, false, &[]).unwrap().unwrap();

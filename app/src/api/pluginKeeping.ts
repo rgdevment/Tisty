@@ -161,7 +161,6 @@ export interface Shelved {
   tags: string[];
   permissions: { id: string; required: boolean; class: Class }[];
   installed: string | null;
-  official: boolean;
 }
 
 export type ShelfStanding = "ready" | "empty" | "noDirectory";

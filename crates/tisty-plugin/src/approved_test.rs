@@ -24,6 +24,7 @@ fn record_for(id: &str, files: &BTreeMap<String, Vec<u8>>) -> Installed {
         api: "1.0.0".to_owned(),
         print: Package::from_contents(files.clone()).unwrap().print(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: Vec::<Grant>::new(),
         granted: Vec::new(),
         guides: BTreeMap::new(),

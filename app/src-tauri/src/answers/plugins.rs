@@ -11,7 +11,7 @@ use tisty_plugin::package::Package;
 use tisty_plugin::permission::{Class, Narrowing, rule_of};
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS};
 use tisty_plugin::runs::Stated;
-use tisty_plugin::trust::{Provenance, Roots};
+use tisty_plugin::trust::{Provenance, SealFault, Trust, vouched};
 use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
@@ -210,7 +210,9 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::OtherPlugin(_) | Refused::NotNewer(_) | Refused::LowerProvenance { .. } => {
             ("notAnUpdate", None)
         }
-        Refused::Seal { .. } => ("seal", None),
+        Refused::Seal(SealFault::Expired) => ("sealExpired", None),
+        Refused::Seal(SealFault::Revoked) => ("sealRevoked", None),
+        Refused::Seal(_) => ("seal", None),
         Refused::OverCeiling { id, .. } => ("overCeiling", Some(id.clone())),
     }
 }
@@ -462,8 +464,6 @@ fn looked_at(at: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged
     (looked, judged)
 }
 
-// A directory's attestation counts only on the explorer's road, against the index in force: here it is left
-// out, so a package withdrawn from the directory installs as a loose one, under the medium ceiling.
 fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
     let folder = (!at.is_file()).then_some(at);
     let read = match folder {
@@ -474,18 +474,14 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
         }),
         None => read_zip(at),
     };
-    let mut contents = match read {
+    let contents = match read {
         Ok(Ok(contents)) => contents,
         Ok(Err(why)) => return refused(&why),
         Err(_) => return spoken("unreadable"),
     };
-    contents.remove(tisty_plugin::package::LISTING);
-    let roots = Roots {
-        maker: tisty_core::api::documents::guide_seal::MAKER_ROOT,
-        directory: "",
-    };
     let looking = LookingAt {
-        roots,
+        seal: None,
+        trust: Trust { keys: None, now: 0 },
         expected: None,
         community,
         cache,
@@ -494,7 +490,8 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
 }
 
 pub struct LookingAt<'a> {
-    pub roots: Roots<'a>,
+    pub seal: Option<&'a [u8]>,
+    pub trust: Trust<'a>,
     pub expected: Option<(&'a str, &'a str)>,
     pub community: bool,
     pub cache: &'a Path,
@@ -514,7 +511,8 @@ pub fn judged_from(
         Ok(package) => package,
         Err(why) => return refused(&why),
     };
-    let admission = match admit(&package, at.roots, &[]) {
+    let judging = vouched(&package, at.seal, at.trust).and_then(|by| admit(&package, by));
+    let admission = match judging {
         Ok(admission) => admission,
         Err(why) => return refused(&why),
     };

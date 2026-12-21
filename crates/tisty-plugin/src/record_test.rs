@@ -18,6 +18,7 @@ fn record(id: &str, api: &str, provenance: Provenance) -> Installed {
         api: api.to_owned(),
         print: "abc".to_owned(),
         provenance,
+        sealed_by: None,
         declared: vec![
             grant("docs.read", false, Reach::Folder("A".to_owned())),
             grant("network", false, Reach::Hosts(vec!["a.com".to_owned()])),
@@ -70,12 +71,12 @@ fn an_unreadable_api_is_disabled() {
 }
 
 #[test]
-fn only_a_reserved_id_with_a_review_is_official() {
-    assert!(record("agents", "1.0.0", Provenance::Reviewed).is_official());
+fn only_a_reserved_id_under_tistys_own_key_is_official() {
+    assert!(!record("agents", "1.0.0", Provenance::Reviewed).is_official());
     assert!(record("tisty", "1.0.0", Provenance::ReviewedToChangeTisty).is_official());
     assert!(!record("agents", "1.0.0", Provenance::Listed).is_official());
     assert!(!record("agents", "1.0.0", Provenance::Loose).is_official());
-    assert!(!record("kanban-board", "1.0.0", Provenance::Reviewed).is_official());
+    assert!(!record("kanban-board", "1.0.0", Provenance::ReviewedToChangeTisty).is_official());
 }
 
 #[test]
@@ -123,7 +124,7 @@ fn guiding(id: &str, provenance: Provenance) -> Installed {
 
 #[test]
 fn an_official_plugin_with_a_granted_guide_offers_it() {
-    assert!(guiding("agents", Provenance::Reviewed).offers_guide(&[(1, 0)], false));
+    assert!(!guiding("agents", Provenance::Reviewed).offers_guide(&[(1, 0)], false));
     assert!(guiding("agents", Provenance::ReviewedToChangeTisty).offers_guide(&[(1, 0)], false));
 }
 
@@ -141,7 +142,7 @@ fn a_reserved_id_without_a_review_is_not_official_for_guides() {
 
 #[test]
 fn a_guide_is_not_offered_when_any_condition_is_missing() {
-    let ready = guiding("agents", Provenance::Reviewed);
+    let ready = guiding("agents", Provenance::ReviewedToChangeTisty);
 
     assert!(!ready.offers_guide(&[(2, 0)], true));
 
@@ -297,7 +298,7 @@ fn a_record_for_another_system_is_not_let_in_and_offers_no_guide() {
 
 #[test]
 fn a_record_for_this_system_is_ready() {
-    let mut one = guiding("agents", Provenance::Reviewed);
+    let mut one = guiding("agents", Provenance::ReviewedToChangeTisty);
     one.stated.platforms = vec![elsewhere(), crate::runs::Here::now().system.unwrap()];
 
     assert_eq!(one.standing(&[(1, 0)]), Standing::Ready);

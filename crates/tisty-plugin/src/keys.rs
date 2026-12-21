@@ -1,0 +1,100 @@
+use std::collections::BTreeSet;
+
+use serde::{Deserialize, Serialize};
+
+use crate::sealed::{Broken, Key, Sealed, worded};
+
+const KEYS: &str = "tisty.plugin.keys.v1";
+pub const LIST_AT_MOST: usize = 14 << 10;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Roots {
+    pub main: Key,
+    pub spare: Key,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Keys {
+    pub serial: u64,
+    pub until: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub community: Option<Key>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub revoked: Vec<Key>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fault {
+    Unreadable,
+    Unsigned,
+    Muddled,
+}
+
+pub fn to_sign(by: &Key, keys: &Keys) -> Option<String> {
+    worded(KEYS, by, keys)
+}
+
+pub fn opened(sealed: &Sealed, roots: &Roots) -> Result<Keys, Fault> {
+    let weight = sealed.body.len() + sealed.signature.len();
+    if weight > LIST_AT_MOST {
+        return Err(Fault::Unreadable);
+    }
+    let mut last = Fault::Unsigned;
+    for root in [&roots.main, &roots.spare] {
+        match sealed.read::<Keys>(root, KEYS) {
+            Ok(keys) => {
+                return if well_formed(&keys, roots) {
+                    Ok(keys)
+                } else {
+                    Err(Fault::Muddled)
+                };
+            }
+            Err(Broken::Unreadable) => last = Fault::Unreadable,
+            Err(Broken::Unsigned | Broken::Another) => {}
+        }
+    }
+    Err(last)
+}
+
+fn well_formed(keys: &Keys, roots: &Roots) -> bool {
+    let mut seen = BTreeSet::new();
+    [&roots.main, &roots.spare]
+        .into_iter()
+        .chain(&keys.community)
+        .chain(&keys.revoked)
+        .all(|key| key.bare().is_some_and(|one| seen.insert(one)))
+}
+
+pub fn newer(held: Option<&Keys>, offered: &Sealed, roots: &Roots) -> Result<Option<Keys>, Fault> {
+    let keys = opened(offered, roots)?;
+    Ok(held
+        .is_none_or(|one| keys.serial > one.serial)
+        .then_some(keys))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoKey {
+    None,
+    Expired,
+}
+
+impl Keys {
+    pub fn for_community(&self, now: u64) -> Result<&Key, NoKey> {
+        let key = self.community.as_ref().ok_or(NoKey::None)?;
+        if now > self.until {
+            return Err(NoKey::Expired);
+        }
+        Ok(key)
+    }
+
+    pub fn has_revoked(&self, print: &str) -> bool {
+        self.revoked
+            .iter()
+            .any(|one| one.print().as_deref() == Some(print))
+    }
+}
+
+#[cfg(test)]
+#[path = "keys_test.rs"]
+mod tests;

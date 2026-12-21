@@ -217,21 +217,6 @@ fn a_community_plugin_may_not_ask_to_change_tisty() {
 }
 
 #[test]
-fn a_package_carrying_a_seal_of_tisty_is_refused() {
-    for seal in [REVIEW, LISTING] {
-        let said = manifest("open-tasks", &[COMMANDS, VIEWS], all_systems(), PAGES);
-        let dir = folder(&[
-            ("manifest.json", &said),
-            ("index.html", b"x"),
-            ("view.html", b"x"),
-            (seal, b"{}"),
-        ]);
-
-        assert!(refused(&dir).contains(seal), "{seal}");
-    }
-}
-
-#[test]
 fn a_page_the_manifest_names_and_the_package_lacks_is_refused() {
     let said = manifest("open-tasks", &[COMMANDS, VIEWS], all_systems(), PAGES);
     let dir = folder(&[("manifest.json", &said), ("index.html", b"x")]);

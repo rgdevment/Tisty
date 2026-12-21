@@ -2,9 +2,7 @@ use super::*;
 use tisty_core::State;
 use tisty_core::model::{Folder, List};
 use tisty_plugin::manifest;
-use tisty_plugin::package::{LISTING, sha256};
-use tisty_plugin::trust::{SealFault, listed};
-use tisty_share_proto::identity::{Root, ShareKey};
+use tisty_plugin::package::sha256;
 
 const ID: &str = "kanban-board";
 
@@ -44,36 +42,11 @@ fn judged_loose(permissions: &[String]) -> (tempfile::TempDir, Judged) {
     (folder, judged.unwrap())
 }
 
-fn root(n: u8) -> Root {
-    Root::from_bytes(&[n; 32])
-}
-
 fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
     let folder = loose(permissions);
-    let bare = Package::from_contents(read_folder(folder.path()).unwrap().unwrap()).unwrap();
-    let parsed = manifest::read(bare.manifest()).unwrap();
-    let key = ShareKey::from_bytes(&[2; 32]);
-    let at = jiff::Timestamp::from_second(1_000).unwrap();
-    let certificate = root(5).certify(&key.public(), at);
-    let seal = listed(&key, &certificate, &parsed, &bare).unwrap();
-    std::fs::write(
-        folder.path().join(LISTING),
-        serde_json::to_vec(&seal).unwrap(),
-    )
-    .unwrap();
     let package = Package::from_contents(read_folder(folder.path()).unwrap().unwrap()).unwrap();
-    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
-    let admission = admit(
-        &package,
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        &[],
-    )
-    .unwrap();
     let judged = Judged {
-        admission,
+        admission: admit(&package, Provenance::Listed).unwrap(),
         package,
         source: Source::Folder(folder.path().to_path_buf()),
     };
@@ -108,6 +81,7 @@ fn record(id: &str, api: &str, provenance: Provenance) -> Installed {
         api: api.to_owned(),
         print: String::new(),
         provenance,
+        sealed_by: None,
         declared: Vec::new(),
         granted: Vec::new(),
         guides: BTreeMap::new(),
@@ -359,29 +333,29 @@ fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_wa
 }
 
 #[test]
-fn a_folder_carrying_a_directory_attestation_is_judged_loose_and_never_above_the_medium_ceiling() {
-    let (folder, _) = judged_listed(&[perm("store.own", true)]);
+fn a_folder_is_loose_even_with_a_seal_beside_what_it_holds() {
+    let seal = crate::plugin_samples::samples().seal("reviewed");
+    let folder = loose(&[]);
+    for name in ["kanban.zip.seal.json", "review.json", "listing.json"] {
+        std::fs::write(folder.path().join(name), &seal).unwrap();
+    }
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
-    assert_eq!(said(&looked)["kind"], "card");
     assert_eq!(said(&looked)["provenance"], "loose");
     assert!(judged.is_some());
 }
 
 #[test]
-fn a_folder_with_a_directory_attestation_asking_a_risky_permission_is_over_the_ceiling() {
-    let (folder, _) = judged_listed(&[
-        perm("store.own", true),
-        r#"{"id":"network","why":"It needs it.","required":true,"hosts":["api.example.com"]}"#
-            .to_owned(),
-    ]);
+fn one_of_tistys_own_never_installs_from_a_folder() {
+    let folder = tempfile::tempdir().unwrap();
+    write_package(folder.path(), "brain", &[]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
-    assert_eq!(said(&looked)["code"], "overCeiling");
+    assert_eq!(said(&looked)["code"], "reserved");
     assert!(judged.is_none());
 }
 
@@ -763,7 +737,7 @@ fn a_community_record_is_off_while_community_is_off() {
 
 #[test]
 fn an_official_record_stays_ready_with_community_off() {
-    let kept = record("agents", "1.0.0", Provenance::Reviewed);
+    let kept = record("agents", "1.0.0", Provenance::ReviewedToChangeTisty);
 
     assert_eq!(standing(&kept, false, false), ("ready", None, None));
 }
@@ -836,16 +810,15 @@ fn the_ceiling_the_seal_and_the_update_refusals_have_their_own_words() {
         class: Class::Critical,
         provenance: Provenance::Loose,
     };
-    let seal = Refused::Seal {
-        file: LISTING,
-        fault: SealFault::Broken,
-    };
+    let seal = |fault| Refused::Seal(fault);
 
     assert_eq!(
         code(&over),
         ("overCeiling", Some("processes.run".to_owned()))
     );
-    assert_eq!(code(&seal), ("seal", None));
+    assert_eq!(code(&seal(SealFault::Broken)), ("seal", None));
+    assert_eq!(code(&seal(SealFault::Expired)), ("sealExpired", None));
+    assert_eq!(code(&seal(SealFault::Revoked)), ("sealRevoked", None));
     assert_eq!(
         code(&Refused::NotNewer("1.0.0".to_owned())),
         ("notAnUpdate", None)
@@ -1119,6 +1092,7 @@ fn linked_cache() -> (tempfile::TempDir, std::path::PathBuf) {
         api: "1.0.0".to_owned(),
         print: Package::from_contents(files).unwrap().print(),
         provenance: Provenance::Reviewed,
+        sealed_by: None,
         declared: Vec::new(),
         granted: Vec::new(),
         guides: BTreeMap::new(),
@@ -1200,7 +1174,7 @@ fn approving_linked_patterns_of_an_unknown_plugin_is_gone() {
 #[test]
 fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     let theirs = record(ID, "1.0.0", Provenance::Loose);
-    let ours = record("brain", "1.0.0", Provenance::Reviewed);
+    let ours = record("brain", "1.0.0", Provenance::ReviewedToChangeTisty);
 
     assert_eq!(
         standing(&theirs, true, true),
@@ -1431,7 +1405,7 @@ fn opened_both() -> (
     let live = crate::plugin_frame::Live::default();
     for (id, provenance) in [
         ("acme-tidy", Provenance::Loose),
-        ("agents", Provenance::Reviewed),
+        ("agents", Provenance::ReviewedToChangeTisty),
     ] {
         assert!(approved.open(record(id, "1.0.0", provenance)));
         assert!(live.open(id, room.path().join(id)));

@@ -52,12 +52,12 @@ fn an_official_plugin_with_a_guide_is_listed_by_id_name_and_provenance() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# Hi")],
     );
     let index = said(&paths, json!({}));
     assert!(
-        index.contains("- `agents`: Name of agents (Reviewed)"),
+        index.contains("- `agents`: Name of agents (ReviewedToChangeTisty)"),
         "{index}"
     );
     assert!(!index.contains(NONE_OFFERS), "{index}");
@@ -69,12 +69,12 @@ fn a_topic_returns_the_framed_guide() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# Hi\n\nbody\n")],
     );
     let read = said(&paths, json!({ "topic": "agents" }));
     assert!(
-        read.contains("«Name of agents» (`agents`, Reviewed)"),
+        read.contains("«Name of agents» (`agents`, ReviewedToChangeTisty)"),
         "{read}"
     );
     assert!(
@@ -89,7 +89,7 @@ fn a_language_brings_its_guide_when_recorded_and_the_base_one_otherwise() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# English"), ("guide.es.md", "# Español")],
     );
     let spanish = said(&paths, json!({ "topic": "agents", "lang": "es" }));
@@ -106,7 +106,7 @@ fn a_guide_changed_on_disk_is_not_served() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# Hi")],
     );
     std::fs::write(
@@ -129,7 +129,7 @@ fn a_guide_gone_from_disk_says_so() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# Hi")],
     );
     std::fs::remove_file(
@@ -187,7 +187,7 @@ fn an_unknown_topic_says_so_and_hands_the_index_back() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# Hi")],
     );
     let read = said(&paths, json!({ "topic": "nowhere" }));
@@ -196,7 +196,7 @@ fn an_unknown_topic_says_so_and_hands_the_index_back() {
         "{read}"
     );
     assert!(
-        read.contains("- `agents`: Name of agents (Reviewed)"),
+        read.contains("- `agents`: Name of agents (ReviewedToChangeTisty)"),
         "{read}"
     );
 }
@@ -208,7 +208,7 @@ fn a_long_guide_answers_with_its_sections_and_each_is_read_alone() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", &text)],
     );
 
@@ -243,7 +243,7 @@ fn a_short_guide_with_sections_is_answered_whole() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# A\n\n## One\n\nx\n\n## Two\n\ny\n")],
     );
     let read = said(&paths, json!({ "topic": "agents" }));
@@ -260,7 +260,7 @@ fn without_a_lang_the_guide_comes_in_the_persons_configured_language() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[
             ("guide.md", "base text"),
             ("guide.es.md", "texto en español"),
@@ -292,7 +292,7 @@ fn whole_reads_the_whole_guide_even_with_a_section_called_whole() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", &text)],
     );
 
@@ -320,7 +320,7 @@ fn a_plugin_stopped_for_failing_offers_no_guide_until_it_is_turned_on_again() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# Hi\n\nbody\n")],
     );
     stopped(&paths, "agents");
@@ -345,7 +345,7 @@ fn a_removed_plugin_offers_no_guide() {
     installed(
         &paths,
         "agents",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         &[("guide.md", "# Hi\n\nbody\n")],
     );
     std::fs::remove_file(paths.plugins().join(RECORDS).join("agents.json")).unwrap();

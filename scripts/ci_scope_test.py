@@ -238,7 +238,7 @@ class ClassifyTest(unittest.TestCase):
             "core-plugins/brain/manifest.json",
             "core-plugins/brain/guide.md",
             "core-plugins/brain/package/view.js",
-            "core-plugins/brain/review.json",
+            "core-plugins/brain/seal.json",
         ):
             scope, unclassified = ci_scope.classify([path], "pull_request")
             self.assertEqual(unclassified, [], path)
