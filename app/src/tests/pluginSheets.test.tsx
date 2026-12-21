@@ -29,7 +29,11 @@ vi.mock("../featureFlags", () => ({
   PLUGINS: true,
 }));
 vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
-vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+vi.mock("../api/plugins", () => ({
+  callToken: () => "token",
+  pluginCall: vi.fn().mockResolvedValue({}),
+  pluginCancel: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("../plugins/frame", async (original) => {
   const real = await original<typeof import("../plugins/frame")>();
   return {
@@ -58,6 +62,7 @@ vi.mock("../plugins/frame", async (original) => {
   };
 });
 
+import * as pluginsApi from "../api/plugins";
 import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
@@ -268,7 +273,7 @@ describe("SheetBorder", () => {
 
 describe("PluginSheet", () => {
   it("mounts the plugin's page with its entry, what it hears and what the sheet is told", () => {
-    render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    render(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />);
 
     expect(made).toHaveLength(1);
     expect(last().plugin).toEqual({
@@ -281,23 +286,33 @@ describe("PluginSheet", () => {
 
   it("draws nothing for a plugin that is not open", () => {
     setOpen([]);
-    const { container } = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const { container } = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
 
     expect(made).toHaveLength(0);
     expect(container.innerHTML).toBe("");
   });
 
   it("does not call sheet at the first mount, nor when nothing changed", () => {
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
-    view.rerender(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
+    view.rerender(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
 
     expect(last().call).not.toHaveBeenCalled();
   });
 
   it("calls sheet again, with what is told now, when the body changes", () => {
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
 
-    view.rerender(<PluginSheet mounted={mounted()} body="x and more" onFailed={() => {}} />);
+    view.rerender(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x and more" onFailed={() => {}} />,
+    );
 
     expect(last().call).toHaveBeenCalledTimes(1);
     expect(last().call).toHaveBeenCalledWith("sheet", told(), 2000);
@@ -305,20 +320,24 @@ describe("PluginSheet", () => {
   });
 
   it("calls sheet again when what is told changes, without mounting again", () => {
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
     const next = mounted({ sheet: told({ title: "Tuesday", writable: false }) });
 
-    view.rerender(<PluginSheet mounted={next} body="x" onFailed={() => {}} />);
+    view.rerender(<PluginSheet file="monday.md" mounted={next} body="x" onFailed={() => {}} />);
 
     expect(last().call).toHaveBeenCalledWith("sheet", next.sheet, 2000);
     expect(made).toHaveLength(1);
   });
 
   it("does not mount the days again when the document changes", () => {
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
     const next = mounted({ sheet: told({ doc: "doc-2", title: "May" }) });
 
-    view.rerender(<PluginSheet mounted={next} body="y" onFailed={() => {}} />);
+    view.rerender(<PluginSheet file="monday.md" mounted={next} body="y" onFailed={() => {}} />);
 
     expect(made).toHaveLength(1);
     expect(last().stop).not.toHaveBeenCalled();
@@ -327,10 +346,12 @@ describe("PluginSheet", () => {
 
   it("mounts a page of its own again when the document changes", () => {
     const one = mounted({ kind: "notebook/page", layout: "own" });
-    const view = render(<PluginSheet mounted={one} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={one} body="x" onFailed={() => {}} />,
+    );
     const next = { ...one, sheet: told({ doc: "doc-2" }) };
 
-    view.rerender(<PluginSheet mounted={next} body="x" onFailed={() => {}} />);
+    view.rerender(<PluginSheet file="monday.md" mounted={next} body="x" onFailed={() => {}} />);
 
     expect(made).toHaveLength(2);
     expect(made[0].stop).toHaveBeenCalled();
@@ -339,22 +360,32 @@ describe("PluginSheet", () => {
 
   it("keeps a page of its own mounted when only the words of the document change", () => {
     const one = mounted({ kind: "notebook/page", layout: "own" });
-    const view = render(<PluginSheet mounted={one} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={one} body="x" onFailed={() => {}} />,
+    );
 
-    view.rerender(<PluginSheet mounted={one} body="y" onFailed={() => {}} />);
+    view.rerender(<PluginSheet file="monday.md" mounted={one} body="y" onFailed={() => {}} />);
 
     expect(made).toHaveLength(1);
     expect(last().call).toHaveBeenCalledTimes(1);
   });
 
   it("mounts again when the entry or the layout changes", () => {
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
 
     view.rerender(
-      <PluginSheet mounted={mounted({ entry: "b.html" })} body="x" onFailed={() => {}} />,
+      <PluginSheet
+        file="monday.md"
+        mounted={mounted({ entry: "b.html" })}
+        body="x"
+        onFailed={() => {}}
+      />,
     );
     view.rerender(
       <PluginSheet
+        file="monday.md"
         mounted={mounted({ entry: "b.html", layout: "own" })}
         body="x"
         onFailed={() => {}}
@@ -365,13 +396,16 @@ describe("PluginSheet", () => {
   });
 
   it("takes the height of a sheet by days, and gives one of its own no say in it", () => {
-    const days = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const days = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
     expect(last().methods["sheet.size"].permission).toBe("ui.sheets.others");
     expect(last().frame.className).toContain("block");
     days.unmount();
 
     render(
       <PluginSheet
+        file="monday.md"
         mounted={mounted({ kind: "notebook/page", layout: "own" })}
         body="x"
         onFailed={() => {}}
@@ -385,6 +419,7 @@ describe("PluginSheet", () => {
   it("asks the lighter permission for the height of a sheet of a kind of the plugin's own name", () => {
     render(
       <PluginSheet
+        file="monday.md"
         mounted={mounted({ kind: "scribe/page", layout: "days" })}
         body="x"
         onFailed={() => {}}
@@ -396,7 +431,7 @@ describe("PluginSheet", () => {
 
   it("says the plugin failed when its page stops with a fault", () => {
     const onFailed = vi.fn();
-    render(<PluginSheet mounted={mounted()} body="x" onFailed={onFailed} />);
+    render(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={onFailed} />);
 
     last().stopped(true);
 
@@ -405,7 +440,9 @@ describe("PluginSheet", () => {
 
   it("says nothing when its page stops without a fault or after the sheet was left", () => {
     const onFailed = vi.fn();
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={onFailed} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={onFailed} />,
+    );
     const stopped = last().stopped;
 
     stopped(false);
@@ -418,8 +455,10 @@ describe("PluginSheet", () => {
   it("calls the latest onFailed, not the one it was mounted with", () => {
     const first = vi.fn();
     const second = vi.fn();
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={first} />);
-    view.rerender(<PluginSheet mounted={mounted()} body="x" onFailed={second} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={first} />,
+    );
+    view.rerender(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={second} />);
 
     last().stopped(true);
 
@@ -428,18 +467,22 @@ describe("PluginSheet", () => {
   });
 
   it("keeps the same frame when the plugins are made anew with the same words", () => {
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
 
     act(() => setOpen([owner(), owner({ id: "gone-soon", name: "Gone" })]));
     act(() => setOpen([owner()]));
-    view.rerender(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    view.rerender(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
 
     expect(made).toHaveLength(1);
     expect(made[0].stop).not.toHaveBeenCalled();
   });
 
   it("mounts another frame when its print or its permissions change", () => {
-    render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    render(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />);
 
     act(() => setOpen([owner({ print: "other-print" })]));
     expect(made).toHaveLength(2);
@@ -458,7 +501,9 @@ describe("PluginSheet", () => {
   });
 
   it("stops its page when it leaves", async () => {
-    const view = render(<PluginSheet mounted={mounted()} body="x" onFailed={() => {}} />);
+    const view = render(
+      <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+    );
 
     view.unmount();
 
@@ -469,7 +514,9 @@ describe("PluginSheet", () => {
 function Harness({ file }: { file: string }) {
   const sheet = useSheetHere(file, "1");
   const shown = sheet.mounted ?? sheet.before;
-  return shown ? <PluginSheet mounted={shown} body="x" onFailed={() => {}} /> : null;
+  return shown ? (
+    <PluginSheet file="monday.md" mounted={shown} body="x" onFailed={() => {}} />
+  ) : null;
 }
 
 describe("a page by days while the next document is asked about", () => {
@@ -493,5 +540,36 @@ describe("a page by days while the next document is asked about", () => {
     await act(async () => pending["b.md"](mounted({ sheet: told({ doc: "doc-2" }) })));
     expect(made).toHaveLength(1);
     expect(made[0].call).toHaveBeenCalledWith("sheet", told({ doc: "doc-2" }), 2000);
+  });
+});
+
+describe("what a sheet leaves unwritten", () => {
+  const { pluginCall } = vi.mocked(pluginsApi);
+  const own = () => mounted({ layout: "own", kind: "ideas", entry: "ideas.html" });
+
+  it("is written as the plugin's docs.write when the sheet goes", async () => {
+    pluginCall.mockResolvedValue({ id: "doc-1", print: "p1" });
+    const view = render(
+      <PluginSheet file="ideas.md" mounted={own()} body="x" onFailed={() => {}} />,
+    );
+    const { methods } = made[made.length - 1];
+    await methods["docs.read"].run({ id: "doc-1" });
+    await methods["sheet.pending"].run({ text: "typed" });
+
+    view.unmount();
+
+    await waitFor(() =>
+      expect(pluginCall).toHaveBeenCalledWith(
+        "scribe",
+        "docs.write",
+        { id: "doc-1", print: "p1", text: "typed" },
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("is not taken from a page above the days, where Tisty draws the document", () => {
+    render(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />);
+    expect(made[made.length - 1].methods["sheet.pending"]).toBeUndefined();
   });
 });

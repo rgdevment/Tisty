@@ -8,9 +8,11 @@ import { mountPlugin } from "./frame";
 import { grantsOf, useHosted } from "./host";
 import { reads } from "./methods";
 import { copies, opens } from "./opening";
+import { pendingOn } from "./sheetPending";
 
 export const SHEET_METHOD = "sheet";
 export const SHEET_SIZE = "sheet.size";
+export const SHEET_PENDING = "sheet.pending";
 const SHEET_TIMEOUT_MS = 2_000;
 
 const sheetPermission = (plugin: string, kind: string): string =>
@@ -45,12 +47,13 @@ export function SheetBorder({ plugin, plain, onTurn }: BorderProps) {
 }
 
 interface Props {
+  readonly file: string;
   readonly mounted: Mounted;
   readonly body: string;
   readonly onFailed: (name: string) => void;
 }
 
-export default function PluginSheet({ mounted, body, onFailed }: Props) {
+export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
   const into = useRef<HTMLDivElement>(null);
   const owner = useOwner(mounted.plugin);
   const { kind, entry, layout, sheet } = mounted;
@@ -73,6 +76,15 @@ export default function PluginSheet({ mounted, body, onFailed }: Props) {
       ...opens(owner.id, () => here),
       ...copies(owner.id, () => here && justActed()),
     };
+    const permission = sheetPermission(owner.id, kind);
+    const pending =
+      page === null
+        ? null
+        : pendingOn(
+            { plugin: owner.id, doc: page, file, writable: () => told.current.writable },
+            methods,
+          );
+    if (pending) methods[SHEET_PENDING] = { permission, run: pending.say };
     const mount = mountPlugin(
       into.current,
       { id: owner.id, entry, hears: owner.hears, sheet: told.current },
@@ -87,13 +99,13 @@ export default function PluginSheet({ mounted, body, onFailed }: Props) {
     const { frame } = mount;
     frame.title = owner.name;
     frame.className = layout === "own" ? "h-full w-full border-0" : "block w-full border-0";
-    if (layout === "days")
-      methods[SHEET_SIZE] = { permission: sheetPermission(owner.id, kind), run: sized(frame) };
+    if (layout === "days") methods[SHEET_SIZE] = { permission, run: sized(frame) };
     bridge.current = mount.bridge;
     return () => {
       here = false;
       bridge.current = null;
       mount.stop();
+      pending?.close();
     };
   }, [runs, kind, entry, layout, page]);
 

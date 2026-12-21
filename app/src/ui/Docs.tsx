@@ -906,7 +906,13 @@ export default function Docs({
               </div>
             )}
             {unsure ? null : shows && ownSheet ? (
-              <PluginSheet key={open.file} mounted={shows} body={body} onFailed={sheetFailed} />
+              <PluginSheet
+                key={open.file}
+                file={open.file}
+                mounted={shows}
+                body={body}
+                onFailed={sheetFailed}
+              />
             ) : onNotes ? (
               <div className="scroller min-h-0 flex-1 overflow-y-auto">
                 <Notes
@@ -933,7 +939,14 @@ export default function Docs({
                   fresh={fresh}
                   writable={!bolted}
                   above={
-                    shows && <PluginSheet mounted={shows} body={body} onFailed={sheetFailed} />
+                    shows && (
+                      <PluginSheet
+                        file={open.file}
+                        mounted={shows}
+                        body={body}
+                        onFailed={sheetFailed}
+                      />
+                    )
                   }
                   onDoc={(file) => onDoc?.(file)}
                   onTask={seeTask}

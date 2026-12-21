@@ -4,6 +4,7 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use tisty_core::State;
+use tisty_core::api::documents::diary;
 use tisty_core::api::documents::kinds::{self, Mode};
 use tisty_core::api::documents::policy;
 use tisty_core::model::Kept;
@@ -11,6 +12,7 @@ use tisty_plugin::record::Installed;
 use tisty_plugin::sheets::{Layout, Sheet, may_show, owner_of};
 
 use crate::plugin_bridge::{Approved, class_of, doc_judged, doc_reached, doc_writable};
+use crate::plugin_docs::class_reached;
 use crate::plugin_open::Opened;
 use crate::{Answer, Refusal, Session, held};
 
@@ -192,6 +194,7 @@ impl Sheets {
         &self,
         approved: &Approved,
         chosen: &Chosen,
+        root: &Path,
         state: &State,
         kept: &Kept,
         today: jiff::civil::Date,
@@ -203,14 +206,21 @@ impl Sheets {
         let shut = state.shut(kept.id) || state.held_away(kept);
         let held_back = shut && sheet.layout != Layout::Days;
         let reached = |permission| doc_judged(state, &record, kept, permission, held_back);
-        if !reached(READS) || (others && !reached(WRITES)) {
+        // By days, what is written goes to today, whatever page is on the screen.
+        let (writes, writable) = match sheet.layout {
+            Layout::Own => (reached(WRITES), doc_writable(state, &record, kept)),
+            Layout::Days => {
+                let reached = class_reached(state, &record, &sheet.kind);
+                (reached, reached && diary::takes(root, state, today))
+            }
+        };
+        if !reached(READS) || (others && !writes) {
             return None;
         }
         // Shut to it, the page still takes today's words, and is told nothing of the one Tisty draws under it.
         let seen = doc_judged(state, &record, kept, READS, shut);
         let above = kept.page_of.and_then(|up| state.docs.get(&up));
         let book = above.filter(|up| seen && doc_reached(state, &record, up));
-        let writable = doc_writable(state, &record, kept);
         Some(Mounted {
             plugin: record.id,
             kind: sheet.kind,
@@ -350,13 +360,24 @@ pub fn plugin_sheet(
     approved: tauri::State<'_, Approved>,
     file: String,
 ) -> Option<Mounted> {
-    let (state, private) = {
+    let (state, private, root) = {
         let now = held(&session);
-        (std::sync::Arc::clone(&now.state), now.paths.private())
+        (
+            std::sync::Arc::clone(&now.state),
+            now.paths.private(),
+            now.paths.docs(),
+        )
     };
     let kept = state.papers().find(|kept| kept.file == file)?;
     let today = jiff::ZonedDateTime::now().date();
-    sheets.for_doc(&approved, &Chosen::read(&private), &state, kept, today)
+    sheets.for_doc(
+        &approved,
+        &Chosen::read(&private),
+        &root,
+        &state,
+        kept,
+        today,
+    )
 }
 
 #[cfg(test)]

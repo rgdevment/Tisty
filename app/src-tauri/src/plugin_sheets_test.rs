@@ -129,7 +129,8 @@ impl Room {
         let now = held(&self.session);
         let kept = &now.state.docs[&id];
         let today = jiff::civil::date(2026, 12, 21);
-        sheets.for_doc(approved, &Chosen::default(), &now.state, kept, today)
+        let root = now.paths.docs();
+        sheets.for_doc(approved, &Chosen::default(), &root, &now.state, kept, today)
     }
 
     fn book_of(&self, id: Ulid) -> Ulid {
@@ -672,7 +673,14 @@ fn the_person_may_choose_the_plugin_that_shows_the_type_of_another() {
     let now = held(&room.session);
     let kept = &now.state.docs[&id];
     let today = jiff::civil::date(2026, 12, 21);
-    let got = sheets.for_doc(&approved, &chosen, &now.state, kept, today);
+    let got = sheets.for_doc(
+        &approved,
+        &chosen,
+        &now.paths.docs(),
+        &now.state,
+        kept,
+        today,
+    );
     assert_eq!(got.unwrap().plugin, "reader");
 }
 
@@ -963,4 +971,35 @@ fn the_title_of_a_sheet_of_ideas_closed_to_plugins_is_not_told_from_a_page_under
     let got = room.mounted(&sheets, &approved, page).unwrap();
     assert_eq!(got.sheet.title.as_deref(), Some("The page"));
     assert_eq!(got.sheet.book, None);
+}
+
+fn month(room: &Room, date: jiff::civil::Date) -> Ulid {
+    let mut now = held(&room.session);
+    let root = now.paths.docs();
+    let page = crate::answers::diary::opening(&mut now, &root, date)
+        .unwrap()
+        .page;
+    let mut docs = now.state.docs.values();
+    docs.find(|one| one.file == page).unwrap().id
+}
+
+#[test]
+fn a_month_that_is_locked_says_today_still_takes_an_entry_and_a_locked_today_does_not() {
+    let room = room();
+    let old = month(&room, jiff::civil::date(2026, 10, 3));
+    let today = month(&room, jiff::civil::date(2026, 12, 21));
+    let (sheets, approved) = kept_in(&[official_diary()]);
+
+    held(&room.session)
+        .commit(Op::DocArchive { id: old })
+        .unwrap();
+    let got = room.mounted(&sheets, &approved, old).unwrap();
+    assert_eq!(got.sheet.doc, None);
+    assert!(got.sheet.writable);
+
+    room.lock(room.book_of(today));
+    for page in [old, today] {
+        let got = room.mounted(&sheets, &approved, page).unwrap();
+        assert!(!got.sheet.writable);
+    }
 }

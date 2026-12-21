@@ -49,6 +49,7 @@ export interface SheetTold {
   readonly title: string | null;
   readonly book: string | null;
   readonly today: string;
+  // With "days", whether today takes an entry, whatever page is on the screen.
   readonly writable: boolean;
 }
 

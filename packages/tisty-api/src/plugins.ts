@@ -212,9 +212,12 @@ export interface BlockMethods {
   "block.open": { args: null; value: null };
 }
 
-// What a sheet laid out by days may ask, to say how tall it is.
+// What a sheet may ask. "sheet.size", laid out by days: how tall it is. "sheet.pending", drawing the document itself: the
+// whole text as it would write it, said at each change and before its docs.write, or null if there is nothing left. If the
+// page goes before that write lands, Tisty makes it, under the same rules; refused, the words wait for the person.
 export interface SheetMethods {
   "sheet.size": { args: { height: number }; value: null };
+  "sheet.pending": { args: { text: string | null }; value: null };
 }
 
 // What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says

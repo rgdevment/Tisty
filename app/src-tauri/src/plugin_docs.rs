@@ -418,7 +418,7 @@ fn plain(said: &str) -> bool {
         .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
 }
 
-fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
+pub(crate) fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
     let of_class = |kept: &&Kept| kept.page_of.is_none() && class_of(state, kept) == class;
     let mut there = state.papers().filter(of_class).peekable();
     if there.peek().is_some() {

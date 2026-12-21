@@ -209,6 +209,17 @@ pub fn newest_page(state: &State, book: DocId) -> Option<&Kept> {
         .map(|(_, one)| one)
 }
 
+/// Whether an entry of that day would be taken, by the page it goes to and whatever page is on the screen.
+pub fn takes(root: &Path, state: &State, date: Date) -> bool {
+    let Some(book) = book_of(root, state, date.year()) else {
+        return true;
+    };
+    match page_of(state, book.id, date.month()) {
+        Some(page) => !state.bolted(&page.file),
+        None => !state.shut(book.id),
+    }
+}
+
 #[derive(Debug)]
 pub struct Opening {
     pub ops: Vec<Op>,
