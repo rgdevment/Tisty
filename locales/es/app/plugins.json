@@ -53,6 +53,7 @@
   "pluginScopeGoneShort": "La lista o carpeta que elegiste ya no existe",
   "pluginHosts": "Solo a: {{name}}",
   "pluginReachDiary": "Solo tu diario",
+  "pluginReachAgents": "Solo tu carpeta AGENTS",
   "pluginHearTasks": "al guardar tareas",
   "pluginHearDocs": "al guardar documentos",
   "pluginHearLinks": "cuando cambian los enlaces",
