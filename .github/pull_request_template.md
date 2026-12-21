@@ -4,7 +4,7 @@
 
 ## Why
 
-Closes #
+Refs #
 
 <!-- The number of the open issue this starts from goes after the #, and below
 it anything about the reason that the issue does not say. -->

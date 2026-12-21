@@ -9,7 +9,7 @@ body:
         [Translate Tisty](https://github.com/rgdevment/Tisty/blob/main/docs/help/Translate-Tisty.md)
         ([en español](https://github.com/rgdevment/Tisty/blob/main/docs/help/Traducir-Tisty.md))
         shows how to fix it and send it from the GitHub website without writing code: write
-        `Closes #123` in the pull request, with this issue's number. If you would rather just
+        `Refs #123` in the pull request, with this issue's number. If you would rather just
         point it out, this form is enough.
   - type: dropdown
     id: where

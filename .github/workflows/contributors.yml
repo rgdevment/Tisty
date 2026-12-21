@@ -41,7 +41,7 @@ jobs:
             while. If it changes `.github/`, `scripts/`, `app/scripts/`, a `package.json` or a
             `package-lock.json`, a maintainer also reads those files and labels it `ci: read`. Every
             pull request starts from an open issue: if yours does not name one yet, write
-            `Closes #123` in the description, with its number. Meanwhile, please leave **Allow edits by
+            `Refs #123` in the description, with its number. Meanwhile, please leave **Allow edits by
             maintainers** ticked in the sidebar so a maintainer can add a test or minor fix on top
             without rewriting your history.
             [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md) lists what

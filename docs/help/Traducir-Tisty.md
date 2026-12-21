@@ -122,7 +122,7 @@ Lo que escribes queda en este navegador hasta el paso 6. No hace falta terminar:
 
 1. Vuelve a tu copia en github.com y elige **Contribute › Open pull request**.
 2. En el título, escribe una línea como `feat(i18n): translate Tisty into German`. Tisty solo acepta esa forma: un tipo, dos puntos y lo que cambió.
-3. El cuadro de abajo trae títulos en inglés. Bajo **What it changes**, di qué tradujiste y qué dejaste en inglés. Bajo **Why**, pon el número de tu issue después de `Closes #`, como en `Closes #123`. Bajo **How it was tested**, di si lo viste en Tisty.
+3. El cuadro de abajo trae títulos en inglés. Bajo **What it changes**, di qué tradujiste y qué dejaste en inglés. Bajo **Why**, pon el número de tu issue después de `Refs #`, como en `Refs #123`. Bajo **How it was tested**, di si lo viste en Tisty.
 4. Deja marcado **Allow edits by maintainers**. Así, quien mantiene Tisty puede corregir un detalle sin preguntarte.
 5. Elige **Create pull request**.
 

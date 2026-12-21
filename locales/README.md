@@ -75,7 +75,7 @@ github.dev is GitHub's editor, in the browser. Nothing to install.
    `feat(i18n): translate Tisty into German` and choose **Commit & Push**.
 7. Back on your copy on github.com, choose your branch, then
    **Contribute › Open pull request**. Its title is a line like the one above,
-   and its description says `Closes #123`, with your issue's number.
+   and its description says `Refs #123`, with your issue's number.
 
 [Translate Tisty](../docs/help/Translate-Tisty.md) walks through it in more
 detail, for anyone new to git.
@@ -96,7 +96,7 @@ folder already exists, it changes nothing in it.
 Then it stays open and checks the folder each time you save, in any editor:
 a broken `{{name}}` or a missing comma shows with the file and the line. Stop
 it with Ctrl+C. When you are done, commit on a branch such as
-`feat/translate-german` and open the pull request, with `Closes #123` in its
+`feat/translate-german` and open the pull request, with `Refs #123` in its
 description.
 
 ## The rules

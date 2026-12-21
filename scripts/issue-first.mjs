@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 
 export const howTo =
-  "Every pull request starts from an issue. Open one, or pick one that is open, and write «Closes #123» in the description with its number; this check runs again when you save it.";
+  "Every pull request starts from an issue. Open one, or pick one that is open, and write «Refs #123» in the description with its number; this check runs again when you save it.";
 
 export const exemptFor = ({ association, type }) => {
   if (type === "Bot") return "a bot opened this pull request";
@@ -9,44 +9,59 @@ export const exemptFor = ({ association, type }) => {
   return null;
 };
 
-export const verdict = (linked, repo) => {
-  const here = linked.filter((one) => one.repository.nameWithOwner.toLowerCase() === repo.toLowerCase());
-  const open = here.filter((one) => one.state === "OPEN");
-  if (open.length > 0) return { passes: true, said: `it starts from ${open.map((one) => `#${one.number}`).join(", ")}` };
-  if (here.length > 0) return { passes: false, said: `${here.map((one) => `#${one.number}`).join(", ")} is closed. ${howTo}` };
-  if (linked.length > 0) return { passes: false, said: `The linked issue is in another repository. ${howTo}` };
+const one = String.raw`(?:https://github\.com/[\w.-]+/[\w.-]+/issues/\d+|(?:[\w.-]+/[\w.-]+)?#\d+)\b`;
+const refs = new RegExp(String.raw`(?<![\w-])refs?:?[ \t]+(${one}(?:(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+)${one})*)`, "gi");
+const closing = new RegExp(String.raw`(?<![\w-])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+(${one})`, "gi");
+
+const prose = (body) =>
+  (body ?? "")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ")
+    .replace(/^[ \t]*(```|~~~)[\s\S]*?(?:^[ \t]*\1|$(?![\s\S]))/gm, " ")
+    .replace(/`[^`\n]*`/g, " ");
+
+const named = (text, repo) =>
+  [...text.matchAll(new RegExp(one, "gi"))].map(([found]) => {
+    const [, where, number] = found.match(/^(?:https:\/\/github\.com\/)?(.*?)(?:\/issues\/|#)(\d+)$/i);
+    return { number: Number(number), here: !where || where.toLowerCase() === repo.toLowerCase() };
+  });
+
+const listed = (numbers) => numbers.map((number) => `#${number}`).join(", ");
+
+export const read = (body, repo) => {
+  const text = prose(body);
+  const linked = [...text.matchAll(refs)].flatMap((found) => named(found[1], repo));
+  return {
+    numbers: [...new Set(linked.filter((issue) => issue.here).map((issue) => issue.number))].slice(0, 10),
+    elsewhere: linked.some((issue) => !issue.here),
+    closes: [...text.matchAll(closing)].map((found) => found[0]),
+  };
+};
+
+export const verdict = ({ closes, elsewhere }, issues) => {
+  if (closes.length > 0)
+    return {
+      passes: false,
+      said: `Write «Refs» in place of the closing word in «${closes.join("», «")}»: the issue stays open until the release that ships the change.`,
+    };
+  const open = issues.filter((issue) => issue.state === "open");
+  if (open.length > 0) return { passes: true, said: `it starts from ${listed(open.map((issue) => issue.number))}` };
+  const closed = issues.filter((issue) => issue.state === "closed");
+  if (closed.length > 0) return { passes: false, said: `${listed(closed.map((issue) => issue.number))} is closed. ${howTo}` };
+  if (issues.length > 0) return { passes: false, said: `${listed(issues.map((issue) => issue.number))} is not an issue here. ${howTo}` };
+  if (elsewhere) return { passes: false, said: `The linked issue is in another repository. ${howTo}` };
   return { passes: false, said: howTo };
 };
 
-const query = `query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $number) {
-      closingIssuesReferences(first: 20) { nodes { number state repository { nameWithOwner } } }
-    }
-  }
-}`;
+export const stateOf = (status, answer) => {
+  if (status === 404 || status === 410) return "missing";
+  if (status !== 200) throw new Error(`GitHub answered ${status}`);
+  return answer.pull_request ? "missing" : answer.state;
+};
 
-const linkedTo = async (repo, number) => {
-  const [owner, name] = repo.split("/");
-  const answer = await fetch("https://api.github.com/graphql", {
-    method: "POST",
-    headers: { authorization: `Bearer ${process.env.GITHUB_TOKEN}`, "content-type": "application/json" },
-    body: JSON.stringify({ query, variables: { owner, name, number: Number(number) } }),
+const api = (path) =>
+  fetch(`https://api.github.com/${path}`, {
+    headers: { accept: "application/vnd.github+json", authorization: `Bearer ${process.env.GITHUB_TOKEN}` },
   });
-  if (!answer.ok) throw new Error(`GitHub answered ${answer.status}`);
-  const { data, errors } = await answer.json();
-  if (errors?.length) throw new Error(errors.map((one) => one.message).join("; "));
-  return data.repository.pullRequest.closingIssuesReferences.nodes;
-};
-
-// GitHub links the issue a moment after the description is saved, so an empty answer is asked again.
-export const patiently = async (ask, passes, { tries = 4, wait = 5000 } = {}) => {
-  for (let turn = 1; ; turn++) {
-    const answer = await ask();
-    if (passes(answer) || turn === tries) return answer;
-    await new Promise((done) => setTimeout(done, wait));
-  }
-};
 
 const main = async () => {
   const { GITHUB_REPOSITORY: repo, NUMBER: number, ASSOCIATION: association, AUTHOR_TYPE: type } = process.env;
@@ -55,11 +70,16 @@ const main = async () => {
     console.log(`${exempt}, so it needs no issue`);
     return;
   }
-  const linked = await patiently(
-    () => linkedTo(repo, number),
-    (found) => verdict(found, repo).passes,
+  const answer = await api(`repos/${repo}/pulls/${number}`);
+  if (!answer.ok) throw new Error(`GitHub answered ${answer.status}`);
+  const found = read((await answer.json()).body, repo);
+  const issues = await Promise.all(
+    found.numbers.map(async (issue) => {
+      const got = await api(`repos/${repo}/issues/${issue}`);
+      return { number: issue, state: stateOf(got.status, got.ok ? await got.json() : null) };
+    }),
   );
-  const { passes, said } = verdict(linked, repo);
+  const { passes, said } = verdict(found, issues);
   console.log(passes ? said : `::error::${said}`);
   if (!passes) process.exitCode = 1;
 };

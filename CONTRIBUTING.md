@@ -9,7 +9,7 @@ one or your hundredth, you are welcome here, in English or in Spanish.
 2. **Branch** from the latest `main`, named `kind/what`.
 3. **Make the change**, and nothing beside it, with a test where it can have one.
 4. **Run what CI runs**, as [Build and check](#build-and-check) lists it.
-5. **Open the pull request**, fill in the template and write `Closes #123` in the
+5. **Open the pull request**, fill in the template and write `Refs #123` in the
    description.
 6. **Sign the [CLA](#license-and-cla)** the first time, with the comment the bot
    asks for.
@@ -22,8 +22,9 @@ maintainer's answer before you write code, so nobody builds what would not be
 merged. Only the maintainer's own pull requests and the ones a bot opens are
 exempt.
 
-Link it by writing `Closes #123` in the description. Linking it from the sidebar
-does not start the check again; editing the description does.
+Link it by writing `Refs #123` in the description. The check does not read links
+made from the sidebar. Do not write `Closes` or `Fixes` before the number: the
+issue stays open until the release that ships the change.
 
 ### Using AI
 
@@ -49,7 +50,7 @@ Tisty is built on Windows or macOS. You need:
 - Rust 1.97 or newer through `rustup`, which reads `rust-toolchain.toml`
 - `cargo-nextest` and `cargo-deny`
   (`cargo install --locked cargo-nextest cargo-deny`)
-- Node 22 or newer; CI runs 22
+- Node 22.18 or newer; CI runs 22
 - Bash, for the hooks and the scripts: on Windows, Git Bash
 
 Working from a fork, start each branch from this repository's `main`:
@@ -136,13 +137,15 @@ Thursdays.
 
 ## Style and tests
 
+**Comments default to none.** Write one only where a future reader would be
+surprised without it: a hidden constraint, a workaround, a subtle invariant. One
+line, never to narrate the code, and no `TODO`.
+
 - **Code, comments, test names and error messages are in English.** Issues and
   conversations can be in Spanish.
 - **The Spanish a person reads is neutral, with «tú»**: no voseo and nothing
   peninsular. *Presiona* for a button, *agregar*, *archivo*, *computadora*.
 - **Text a person reads lives in `locales/`**, never in the source.
-- **Comments default to none.** Write one only for a *why* that would surprise a
-  reader: a hidden constraint, a workaround, a subtle invariant.
 - **`tisty-core` never prints or reads the terminal, and never panics.** The
   window and the MCP server are both its clients: what it prints reaches the
   window as garbage, and a panic closes it.

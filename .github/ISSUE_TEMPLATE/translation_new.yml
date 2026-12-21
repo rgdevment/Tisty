@@ -13,7 +13,7 @@ body:
         the files are in [locales/README.md](https://github.com/rgdevment/Tisty/blob/main/locales/README.md).
 
         The pull request starts from this issue, so nobody does the same language twice. You do not
-        need to wait for an answer: write `Closes #123` in the pull request, with this issue's number.
+        need to wait for an answer: write `Refs #123` in the pull request, with this issue's number.
   - type: input
     id: language
     attributes:
