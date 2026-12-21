@@ -908,6 +908,20 @@ pub fn all(root: &Path) -> Vec<Doc> {
     found
 }
 
+/// Those documents alone, each read only when its turn comes; one with no file is passed over.
+pub fn listed<'a>(
+    root: &'a Path,
+    ids: impl IntoIterator<Item = &'a str> + 'a,
+) -> impl Iterator<Item = Doc> + 'a {
+    ids.into_iter().filter_map(|id| {
+        let at = resolve(root, id).ok().filter(|at| at.is_file())?;
+        Some(Doc {
+            title: opening(&at),
+            id: id.to_string(),
+        })
+    })
+}
+
 pub fn resolve(root: &Path, id: &str) -> Result<PathBuf> {
     if !well_formed(id) {
         return Err(Error::OutsideTheStore(id.to_string()));
@@ -1205,6 +1219,18 @@ impl Corpus {
         most: usize,
         wanted: impl Fn(&str) -> bool,
     ) -> Vec<Sighting> {
+        self.among(root, query, most, || all(root), wanted)
+    }
+
+    /// The same search over the documents given alone: no other is opened, not even for its title.
+    pub fn among<L: IntoIterator<Item = Doc>>(
+        &mut self,
+        root: &Path,
+        query: &str,
+        most: usize,
+        listed: impl FnOnce() -> L,
+        wanted: impl Fn(&str) -> bool,
+    ) -> Vec<Sighting> {
         let terms = crate::text::terms(query);
         if terms.is_empty() {
             return Vec::new();
@@ -1212,7 +1238,7 @@ impl Corpus {
 
         let mut found = Vec::new();
         let mut seen = std::collections::HashSet::new();
-        for doc in all(root) {
+        for doc in listed() {
             seen.insert(doc.id.clone());
             if found.len() >= most || !wanted(&doc.id) {
                 continue;

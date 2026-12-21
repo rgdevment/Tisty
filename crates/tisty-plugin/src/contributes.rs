@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
+use crate::fences;
 use crate::manifest::{Permission, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
 
@@ -214,7 +215,7 @@ pub(crate) fn read(
             return Err(bad(
                 "blocks",
                 &one.language,
-                "its language is not the plugin's id, or its id, a colon and a name",
+                "its language is not mermaid, the plugin's id, or its id, a colon and a name",
             ));
         }
         let title = title(one.title, "blocks", &one.language)?;
@@ -336,8 +337,15 @@ pub(crate) fn key_well_formed(key: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-// Named after the plugin, a block never takes over a language Tisty or another plugin draws.
+// Named after the plugin, a block never takes over a language Tisty or another plugin draws; the one Tisty
+// hands over is judged by who reviewed the plugin, which a manifest does not say.
 fn language_well_formed(language: &str, plugin: &str) -> bool {
+    if fences::never_handed(language) {
+        return false;
+    }
+    if language == fences::MERMAID {
+        return true;
+    }
     match language.split_once(':') {
         None => language == plugin,
         Some((owner, name)) => owner == plugin && key_well_formed(name),

@@ -11,6 +11,8 @@ use crate::view::Scope;
 pub enum Order {
     Window,
     Agent,
+    /// As `Agent`, but only what holds every word: with none, nothing is sought word by word.
+    Whole,
 }
 
 pub struct Asked<'r> {
@@ -69,6 +71,32 @@ impl Pages for Walked<'_> {
     }
 }
 
+/// Only the documents of the state it is handed, for a reader who may know of no others: neither a file outside it nor
+/// how many there are changes what is found, its order or how long it takes. It gives up once told to stop.
+pub struct Listed<'c> {
+    pub root: &'c Path,
+    pub corpus: &'c mut Corpus,
+    pub files: &'c std::collections::BTreeSet<String>,
+    pub stopped: &'c dyn Fn() -> bool,
+}
+
+impl Pages for Listed<'_> {
+    fn sightings(
+        &mut self,
+        query: &str,
+        most: usize,
+        wanted: &dyn Fn(&str) -> bool,
+    ) -> Vec<Sighting> {
+        if most == 0 {
+            return Vec::new();
+        }
+        let (root, files, stopped) = (self.root, self.files, self.stopped);
+        let going = files.iter().map(String::as_str).take_while(|_| !stopped());
+        let listed = || crate::docs::listed(root, going);
+        self.corpus.among(root, query, most, listed, wanted)
+    }
+}
+
 pub struct Carded<'c> {
     pub root: &'c Path,
     pub cache: Option<crate::cache::Cache>,
@@ -96,7 +124,7 @@ impl Pages for Carded<'_> {
 pub fn search<'a>(state: &'a State, pages: &mut dyn Pages, asked: &Asked<'_>) -> Found<'a> {
     match asked.order {
         Order::Window => in_window_order(state, pages, asked),
-        Order::Agent => ranked(state, pages, asked),
+        Order::Agent | Order::Whole => ranked(state, pages, asked),
     }
 }
 
@@ -145,7 +173,8 @@ fn ranked<'a>(state: &'a State, pages: &mut dyn Pages, asked: &Asked<'_>) -> Fou
         None,
     );
     let none = whole.0.is_empty() && whole.2.is_empty();
-    let ((found, lined, papers), least, cut) = match none && terms.len() > 1 {
+    let near = none && terms.len() > 1 && asked.order == Order::Agent;
+    let ((found, lined, papers), least, cut) = match near {
         true => {
             let each: Vec<(String, usize)> = terms.iter().map(|one| (alone(one), 1)).collect();
             nearest(
@@ -155,7 +184,7 @@ fn ranked<'a>(state: &'a State, pages: &mut dyn Pages, asked: &Asked<'_>) -> Fou
         }
         false => (whole, 0, false),
     };
-    let every_word = found.is_empty() && papers.is_empty() || !(none && terms.len() > 1);
+    let every_word = found.is_empty() && papers.is_empty() || !near;
     let at_least = (!every_word).then_some((least, terms.len()));
     let under_half = (cut && found.is_empty() && papers.is_empty()).then_some(terms.len());
     let query_words = bare_words(query);

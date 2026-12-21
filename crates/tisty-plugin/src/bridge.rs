@@ -35,6 +35,8 @@ pub enum Method {
     AgentsReaders,
     AgentsPlan,
     AgentsMeters,
+    TasksSearch,
+    DocsSearch,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -70,6 +72,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.readers", Method::AgentsReaders),
     ("agents.plan", Method::AgentsPlan),
     ("agents.meters", Method::AgentsMeters),
+    ("tasks.search", Method::TasksSearch),
+    ("docs.search", Method::DocsSearch),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -117,8 +121,8 @@ impl Method {
 
     pub fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet => "tasks.read",
-            Self::DocsList | Self::DocsRead => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
+            Self::DocsList | Self::DocsRead | Self::DocsSearch => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"

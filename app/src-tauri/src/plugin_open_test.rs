@@ -618,3 +618,236 @@ fn an_official_left_out_stays_out_and_the_rest_open() {
 
     assert_eq!(ids_of(kept), ["kanban-board"]);
 }
+
+fn drawing_manifest(id: &str) -> Vec<u8> {
+    let text = VIEW_MANIFEST
+        .replace("ID", id)
+        .replace("ui.views", "ui.blocks")
+        .replace(
+            r#""views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}]"#,
+            r#""blocks":[{"language":"mermaid","title":"Diagram","entry":"board.html"}]"#,
+        );
+    text.into_bytes()
+}
+
+fn install_drawing(cache: &Path, id: &str, provenance: Provenance) -> Installed {
+    let mut files = files_of(id);
+    files.insert("manifest.json".to_owned(), drawing_manifest(id));
+    files.insert(
+        "locales/es.json".to_owned(),
+        br#"{"blocks":{"mermaid":"Diagrama"}}"#.to_vec(),
+    );
+    std::fs::create_dir_all(cache.join(PACKAGES).join(id).join("locales")).unwrap();
+    write_package(cache, id, &files);
+    let mut record = record_for(id, &files);
+    record.provenance = provenance;
+    record.declared = vec![grant("ui.blocks")];
+    record.granted = vec![grant("ui.blocks")];
+    write_record(cache, id, &record);
+    record
+}
+
+fn languages_of(one: &Opened) -> Vec<&str> {
+    one.contributes
+        .blocks
+        .iter()
+        .map(|block| block.language.as_str())
+        .collect()
+}
+
+fn opened_ones(cache: &Path) -> Vec<(Installed, Opened)> {
+    listed(cache)
+}
+
+#[test]
+fn a_reviewed_plugin_draws_the_fence_spelled_out_as_mermaid_and_mmd_with_both_titles() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
+
+    let all = opened_ones(tmp.path());
+
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert!(all[0].1.draws_mermaid);
+    assert_eq!(languages_of(&all[0].1), ["mermaid", "mmd"]);
+    let titles = &all[0].1.locales["es"].blocks;
+    assert_eq!(titles["mermaid"], "Diagrama");
+    assert_eq!(titles["mmd"], "Diagrama");
+}
+
+#[test]
+fn a_record_with_low_provenance_loses_the_block_on_opening() {
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        let tmp = tempfile::tempdir().unwrap();
+        install_drawing(tmp.path(), "diagrams-one", provenance);
+
+        let all = opened_ones(tmp.path());
+
+        assert_eq!(all.len(), 1);
+        assert!(!all[0].1.draws_mermaid, "{provenance:?}");
+        assert!(all[0].1.contributes.blocks.is_empty(), "{provenance:?}");
+        assert!(!may_draw_mermaid(tmp.path(), "diagrams-one"));
+    }
+}
+
+#[test]
+fn a_reviewed_plugin_that_is_installed_may_draw_it_and_one_that_is_not_may_not() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+
+    assert!(may_draw_mermaid(tmp.path(), "diagrams-one"));
+    assert!(!may_draw_mermaid(tmp.path(), "kanban-board"));
+    assert!(!may_draw_mermaid(tmp.path(), "absent"));
+}
+
+#[test]
+fn a_reviewed_plugin_without_its_blocks_granted_does_not_draw_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
+    record.granted.clear();
+    write_record(tmp.path(), "diagrams-one", &record);
+
+    let all = opened_ones(tmp.path());
+
+    assert!(!all[0].1.draws_mermaid);
+    assert!(all[0].1.contributes.blocks.is_empty());
+}
+
+fn two_drawing(cache: &Path) -> Vec<(Installed, Opened)> {
+    install_drawing(cache, "diagrams-a", Provenance::Reviewed);
+    install_drawing(cache, "diagrams-b", Provenance::Reviewed);
+    opened_ones(cache)
+}
+
+fn drawn_keeping(
+    cache: &Path,
+    all: &mut [(Installed, Opened)],
+    chosen: Option<&str>,
+) -> Vec<String> {
+    let mut kept = Vec::new();
+    drawn_by_one(cache, all, chosen, |first| {
+        kept.push(first.to_owned());
+        true
+    });
+    kept
+}
+
+fn drawers(all: &[(Installed, Opened)]) -> Vec<&str> {
+    all.iter()
+        .filter(|(_, one)| !one.contributes.blocks.is_empty())
+        .map(|(record, _)| record.id.as_str())
+        .collect()
+}
+
+#[test]
+fn two_that_claim_it_and_nobody_chose_leave_it_to_none() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut all = two_drawing(tmp.path());
+
+    let kept = drawn_keeping(tmp.path(), &mut all, None);
+
+    assert!(kept.is_empty());
+    assert!(drawers(&all).is_empty());
+    assert!(all.iter().all(|(_, one)| one.draws_mermaid));
+}
+
+#[test]
+fn the_only_claimant_draws_it_when_the_choice_is_not_valid() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
+    install(tmp.path(), "kanban-board");
+    let mut all = opened_ones(tmp.path());
+
+    let kept = drawn_keeping(tmp.path(), &mut all, Some("gone-for-good"));
+
+    assert_eq!(kept, ["diagrams-a"]);
+    assert_eq!(drawers(&all), ["diagrams-a"]);
+}
+
+#[test]
+fn the_first_to_draw_it_leaves_it_as_code_when_it_could_not_be_kept() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
+    let mut all = opened_ones(tmp.path());
+
+    drawn_by_one(tmp.path(), &mut all, None, |_| false);
+
+    assert!(drawers(&all).is_empty());
+    assert!(all[0].1.draws_mermaid);
+}
+
+#[test]
+fn turning_on_a_second_reviewed_plugin_does_not_take_the_fence_from_the_first() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut all = two_drawing(tmp.path());
+
+    let kept = drawn_keeping(tmp.path(), &mut all, Some("diagrams-b"));
+
+    assert!(kept.is_empty());
+    assert_eq!(drawers(&all), ["diagrams-b"]);
+}
+
+#[test]
+fn removing_the_drawer_hands_the_fence_to_the_only_one_left() {
+    let tmp = tempfile::tempdir().unwrap();
+    two_drawing(tmp.path());
+    std::fs::remove_file(tmp.path().join(RECORDS).join("diagrams-a.json")).unwrap();
+    let mut all = opened_ones(tmp.path());
+
+    let kept = drawn_keeping(tmp.path(), &mut all, Some("diagrams-a"));
+
+    assert_eq!(kept, ["diagrams-b"]);
+    assert_eq!(drawers(&all), ["diagrams-b"]);
+}
+
+#[test]
+fn the_drawer_stopped_leaves_the_fence_as_code() {
+    let tmp = tempfile::tempdir().unwrap();
+    two_drawing(tmp.path());
+    let mut open: Vec<_> = opened_ones(tmp.path())
+        .into_iter()
+        .filter(|(record, _)| record.id == "diagrams-b")
+        .collect();
+
+    let kept = drawn_keeping(tmp.path(), &mut open, Some("diagrams-a"));
+
+    assert!(kept.is_empty());
+    assert!(drawers(&open).is_empty());
+}
+
+#[test]
+fn a_plugin_that_is_not_the_drawer_keeps_the_rest_of_its_blocks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut all = two_drawing(tmp.path());
+    all[0]
+        .1
+        .contributes
+        .blocks
+        .push(tisty_plugin::contributes::Block {
+            language: "diagrams-a".to_owned(),
+            title: "Own".to_owned(),
+            entry: "board.html".to_owned(),
+            window: None,
+            picture: None,
+        });
+
+    drawn_keeping(tmp.path(), &mut all, Some("diagrams-b"));
+
+    assert_eq!(languages_of(&all[0].1), ["diagrams-a"]);
+    assert_eq!(languages_of(&all[1].1), ["mermaid", "mmd"]);
+}
+
+#[test]
+fn a_plugin_that_does_not_draw_it_sends_no_draws_mermaid_field() {
+    let tmp = tempfile::tempdir().unwrap();
+    install(tmp.path(), "kanban-board");
+    install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
+
+    let said: Vec<_> = opened_ones(tmp.path())
+        .iter()
+        .map(|(_, one)| serde_json::to_value(one).unwrap())
+        .collect();
+
+    assert!(said[1].get("drawsMermaid").is_none(), "{said:?}");
+    assert_eq!(said[0]["drawsMermaid"], true);
+}

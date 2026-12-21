@@ -3,6 +3,8 @@ import { type Design, diagrams, fontWorn, type Sheet, sheeting } from "tisty-edi
 import { platform } from "tisty-platform";
 import { caught } from "../broke";
 import { foldsRestored, foldsWatched } from "../foldsKept";
+import { pluginBlocksAgain } from "../plugins/blocks";
+import { useHosted } from "../plugins/host";
 import { unnavigated } from "../unnavigated";
 import { fitted, type Reaching, type Worn, wired, worn } from "./dressing";
 import { dressedAsWindow, framed } from "./framed";
@@ -93,6 +95,7 @@ export default function Frame(props: Readonly<Props>) {
   const laid = useRef(() => {});
 
   const swap = useRef((_: string) => {});
+  const lendAgain = useRef(() => {});
 
   useEffect(() => {
     const held = frame.current;
@@ -187,12 +190,21 @@ export default function Frame(props: Readonly<Props>) {
       steady(() => laid.current());
       steady(() => said.current.onReady(held));
     };
+    lendAgain.current = () => {
+      const page = held.contentDocument;
+      if (!page?.documentElement?.hasAttribute("data-wired")) return;
+      steady(() => {
+        dressedUp.lent.push(...pluginBlocksAgain(page, undefined, said.current.reach().onBlock));
+      });
+      laid.current();
+    };
     const unfollow = followTheme(retheme);
     held.addEventListener("load", loaded);
     held.srcdoc = framed(first, said.current.reach().bar?.css);
     return () => {
       live = false;
       swap.current = () => {};
+      lendAgain.current = () => {};
       steady(stopGrowing);
       steady(stopSheeting);
       laid.current = () => {};
@@ -204,6 +216,10 @@ export default function Frame(props: Readonly<Props>) {
 
   // Every drawing is dressed anew before it is painted, even one drawn the same: what it leans on may have changed.
   useLayoutEffect(() => swap.current(html), [html, turn]);
+
+  const { plugins } = useHosted();
+  // The page is lent to the plugins open, so it follows them.
+  useEffect(() => lendAgain.current(), [plugins]);
 
   useEffect(() => {
     frame.current?.contentDocument?.documentElement?.classList.toggle("shaping", shaping);

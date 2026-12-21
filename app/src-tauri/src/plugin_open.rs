@@ -7,6 +7,7 @@ use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
 use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
+use tisty_plugin::fences;
 use tisty_plugin::locale::{self, Locales};
 use tisty_plugin::manifest::{Manifest, Reach, id_well_formed};
 use tisty_plugin::permission::EVENTS;
@@ -19,6 +20,7 @@ use crate::plugin_launch::{Launch, Spared};
 use crate::{Session, held};
 
 const HEAR: &str = "events.hear";
+const BLOCKS: &str = "ui.blocks";
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Opened {
@@ -31,6 +33,9 @@ pub struct Opened {
     // What the window shows of the plugin, by language; it falls back to `en`, then to `name` and the titles.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub locales: Locales,
+    // It may draw the mermaid fences: only the one that does keeps them in `contributes`, the rest are offered to the person.
+    #[serde(rename = "drawsMermaid", skip_serializing_if = "std::ops::Not::not")]
+    pub draws_mermaid: bool,
     // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
     pub hears: Vec<String>,
     // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
@@ -99,24 +104,73 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
 }
 
 fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
-    let (manifest, package) = approved::package(cache, record)?;
-    let locales = locale::read(&manifest, &package).ok()?;
+    let (mut manifest, package) = approved::package(cache, record)?;
+    let mut locales = locale::read(&manifest, &package).ok()?;
+    let granted: Vec<String> = record
+        .granted
+        .iter()
+        .filter(|grant| record.within_ceiling(grant))
+        .map(|grant| grant.id.clone())
+        .collect();
+    let draws_mermaid =
+        claims_mermaid(record, &manifest) && granted.iter().any(|one| one == BLOCKS);
+    if draws_mermaid {
+        fences::spelled_out(&mut manifest.contributes);
+        for said in locales.values_mut() {
+            if let Some(title) = said.blocks.get(fences::MERMAID).cloned() {
+                said.blocks.insert(fences::MMD.to_owned(), title);
+            }
+        }
+    } else {
+        fences::withheld(&mut manifest.contributes);
+    }
     Some(Opened {
         locales,
+        draws_mermaid,
         id: record.id.clone(),
         print: record.print.clone(),
         name: record.name.clone(),
         contributes: manifest.contributes,
-        granted: record
-            .granted
-            .iter()
-            .filter(|grant| record.within_ceiling(grant))
-            .map(|grant| grant.id.clone())
-            .collect(),
+        granted,
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
         uses: manifest.uses,
     })
+}
+
+// Judged again each time it opens, by who reviewed the package approved, whatever let it in.
+fn claims_mermaid(record: &Installed, manifest: &Manifest) -> bool {
+    fences::claims(&manifest.contributes) && fences::may_claim(record.provenance)
+}
+
+/// Installed here and able to draw the mermaid fences, whether it is open now or not.
+pub fn may_draw_mermaid(cache: &Path, id: &str) -> bool {
+    approved::record(cache, id).is_some_and(|record| {
+        approved_manifest(cache, &record).is_some_and(|manifest| claims_mermaid(&record, &manifest))
+    })
+}
+
+/// Leaves the mermaid fences to one plugin at most. The first to draw them is told to `keep`, so one installed or
+/// turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
+fn drawn_by_one(
+    cache: &Path,
+    all: &mut [(Installed, Opened)],
+    chosen: Option<&str>,
+    keep: impl FnOnce(&str) -> bool,
+) {
+    let claimants: Vec<&str> = all
+        .iter()
+        .filter(|(_, one)| one.draws_mermaid)
+        .map(|(record, _)| record.id.as_str())
+        .collect();
+    let drawer = fences::drawer(&claimants, chosen, |id| may_draw_mermaid(cache, id))
+        .filter(|one| chosen == Some(*one) || keep(one))
+        .map(str::to_owned);
+    for (_, one) in all {
+        if drawer.as_deref() != Some(one.id.as_str()) {
+            fences::withheld(&mut one.contributes);
+        }
+    }
 }
 
 fn heard(record: &Installed) -> Vec<String> {
@@ -200,9 +254,14 @@ pub fn plugins_open(
     let paused = paused_of(&settled);
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
-    let now = held(&session);
+    let mut now = held(&session);
     let community = crate::answers::plugins::community_on(&now);
-    let all = let_open(all, community, &launch.spared(), &paused);
+    let mut all = let_open(all, community, &launch.spared(), &paused);
+    let chosen = now.config.plugins_mermaid.clone();
+    drawn_by_one(&cache, &mut all, chosen.as_deref(), |first| {
+        now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
+            .is_ok()
+    });
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     live.keep(all.iter().map(|(record, one)| {

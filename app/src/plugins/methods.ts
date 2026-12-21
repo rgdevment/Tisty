@@ -24,6 +24,8 @@ export const READS = {
   "tasks.get": "tasks.read",
   "docs.list": "docs.read",
   "docs.read": "docs.read",
+  "tasks.search": "tasks.read",
+  "docs.search": "docs.read",
   "links.network": "links.read",
   "links.card": "links.read",
   "files.facts": "links.read",

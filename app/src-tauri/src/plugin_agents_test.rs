@@ -179,7 +179,7 @@ fn without_the_grant_every_agents_method_is_denied() {
     for record in [&nothing, &docs_only] {
         for method in SIX {
             assert_eq!(
-                call(&lent.session, record, method, &args, &|| false),
+                crate::plugin_bridge::call_until(&lent.session, record, method, &args, &|| false),
                 Err(Refused::Denied),
                 "{method:?}"
             );

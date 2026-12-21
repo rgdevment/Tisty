@@ -249,7 +249,8 @@ fn no_bridge_method_closes_or_deletes_a_task() {
             "tasks.create",
             "tasks.update",
             "tasks.steps",
-            "tasks.note"
+            "tasks.note",
+            "tasks.search"
         ]
     );
 

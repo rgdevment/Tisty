@@ -232,7 +232,6 @@ fn agentes_is_admitted_with_a_plain_review_and_offered_every_permission() {
     );
 }
 
-// The installer's copy shows no dialog, so nobody picks a folder: the manifest alone must reach the AGENTS folder.
 #[test]
 fn agentes_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
     let maker = root(1).person().shown();

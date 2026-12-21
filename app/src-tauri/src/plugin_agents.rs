@@ -1,6 +1,3 @@
-//! What a plugin reads of Agents, from the same code that answers the window. It says how the rules, skills and hooks
-//! stand on this computer and how much they are used, never what a file outside Tisty says.
-
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Mutex;
@@ -32,7 +29,6 @@ pub const fn answers(method: Method) -> bool {
     )
 }
 
-/// What on this computer could still come into the folder; `files` is null until the person says yes to Agents here.
 #[derive(Debug, Serialize)]
 struct Waiting {
     files: Option<Vec<String>>,
@@ -60,17 +56,12 @@ pub fn call(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
-    // These calls never go through planned(), so the permission is looked at here.
-    if !holds(record, method.permission()) {
-        return Err(Refused::Denied);
-    }
     let homes = agents_sync::homes().map_err(|_| Refused::Failed)?;
     unless_stopped(stopped, || {
         answered(session, record, &homes, &agents_sync::here(), method, args)
     })
 }
 
-// The native reads cannot be broken off half way, so a stop only keeps back what they found.
 fn unless_stopped(
     stopped: &dyn Fn() -> bool,
     work: impl FnOnce() -> Result<Value, Refused>,
@@ -139,7 +130,6 @@ fn answered(
     }
 }
 
-/// The documents of the folder the plugin may read: no answer names a skill or a hook of any other.
 #[derive(Debug, Default)]
 struct Named {
     files: BTreeSet<String>,
@@ -158,7 +148,6 @@ impl Named {
     }
 }
 
-// The seats of a hook are the person's WSL distributions, and those are told only under a permission of their own.
 fn hooks_told(
     mut hooks: Vec<user_hooks::HookMeter>,
     record: &Installed,
@@ -177,12 +166,10 @@ fn hooks_told(
     hooks
 }
 
-// Told from `~`, so no plugin learns the name of the person's own folder.
 fn from_home(homes: &Homes, at: &str) -> String {
     shown_home(homes, Path::new(at))
 }
 
-// A document is named only to a plugin that may read it: this permission alone opens none.
 fn rows(
     session: &Mutex<Session>,
     record: &Installed,

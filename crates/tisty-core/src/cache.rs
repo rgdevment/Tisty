@@ -1241,6 +1241,23 @@ fn appended(at: &Path, from: u64) -> bool {
     file.read_exact(&mut byte).is_ok() && byte[0] == b'\n'
 }
 
+/// The print as far as each tail was read, which a line finished meanwhile leaves past where it was measured.
+fn ended_at(print: &str, ends: &[(&Path, u64)]) -> String {
+    print
+        .split('|')
+        .map(|part| {
+            let read = part
+                .rsplit_once(':')
+                .and_then(|(at, _)| ends.iter().find(|(read, _)| *read == Path::new(at)));
+            match read {
+                Some((at, reached)) => format!("{}:{reached}", at.display()),
+                None => part.to_string(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("|")
+}
+
 fn caught_up(cache: &mut Cache, print: &str, bodies: bool) -> Option<State> {
     if !bodies {
         return None;
@@ -1265,8 +1282,11 @@ fn caught_up(cache: &mut Cache, print: &str, bodies: bool) -> Option<State> {
         Some((before, last, tails, state))
     })?;
     let mut fresh = Vec::new();
+    let mut ends = Vec::new();
     for (at, from) in &tails {
-        fresh.extend(store::read_tail(at, *from).ok()?);
+        let (events, reached) = store::read_tail_to(at, *from).ok()?;
+        fresh.extend(events);
+        ends.push((at.as_path(), reached));
     }
     if fresh.is_empty() {
         return None;
@@ -1286,7 +1306,7 @@ fn caught_up(cache: &mut Cache, print: &str, bodies: bool) -> Option<State> {
         Some(cache),
         &state,
         &fresh,
-        print.to_string(),
+        ended_at(print, &ends),
         false,
         Some(&before),
     );
@@ -1375,7 +1395,7 @@ fn projected(store_root: &Path, cache_dir: &Path, bodies: bool) -> Result<(State
 /// Where another process could step in between two reads or two writes of this one.
 #[cfg(not(test))]
 #[inline(always)]
-fn seam(_: &'static str) {}
+pub(crate) fn seam(_: &'static str) {}
 
 #[cfg(test)]
 type Step = Box<dyn FnOnce()>;
@@ -1387,7 +1407,7 @@ thread_local! {
 }
 
 #[cfg(test)]
-fn seam(at: &'static str) {
+pub(crate) fn seam(at: &'static str) {
     let step = SEAMS.with(|all| all.borrow_mut().remove(at));
     if let Some(step) = step {
         step();
