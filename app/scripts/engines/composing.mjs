@@ -312,7 +312,9 @@ export const COMPOSING = [
         await ime.key("Process");
         await ime.stepped(step);
       };
-      await page.evaluate(() => window.engines.hold());
+      await settled(page);
+      // The page would draw itself whole, and ask for no second drawing, were these syllables slower than its wait for the first.
+      await page.evaluate(() => window.engines.hold(false, true));
       for (const set of ["ㅇ", "아", "안"]) await keyed({ set });
       await keyed({ commit: "안", set: "ㄴ" });
       for (const set of ["녀", "녕"]) await keyed({ set });

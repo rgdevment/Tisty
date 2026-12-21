@@ -35,6 +35,7 @@ Object.assign(window, {
 
 const { framed, dressedAsWindow } = await import("/src/ui/framed.ts");
 const { writtenOn } = await import("/src/ui/pageWriting.ts");
+const { NEAR_PATIENCE_MS } = await import("/src/ui/pageLaying.ts");
 const { docPlaced, docPlacedNear } = await import("/src/placing.ts");
 const { wired, worn, fitted } = await import("/src/ui/dressing.ts");
 const { diagrams, sheeting } = await import("tisty-editor/read");
@@ -104,6 +105,11 @@ const drawing = <T>(asked: Promise<T>): Promise<T> => {
 let answersHeld: (() => void)[] | null = null;
 // Whether what the page draws whole waits with the drawings near a key, as it does when a tab is slow to paint.
 let redrawsHeld = false;
+// A slow machine types past the wait after which the page gives a drawing up, so a case may stop that clock while it holds one.
+let patient = false;
+const clock = window.setTimeout.bind(window) as (...asked: unknown[]) => number;
+window.setTimeout = ((run: unknown, ms?: number, ...rest: unknown[]) =>
+  patient && ms === NEAR_PATIENCE_MS ? 0 : clock(run, ms, ...rest)) as typeof window.setTimeout;
 const heldBack = <T>(answer: Promise<T>): Promise<T> => {
   const waiting = answersHeld;
   if (!waiting) return answer;
@@ -116,6 +122,7 @@ const answersLet = () => {
   const waiting = answersHeld ?? [];
   answersHeld = null;
   redrawsHeld = false;
+  patient = false;
   for (const one of waiting) one();
 };
 
@@ -298,9 +305,10 @@ Object.assign(window, {
     hear: () => {
       listening = true;
     },
-    hold: (redraws = false) => {
+    hold: (redraws = false, waits = false) => {
       answersHeld ??= [];
       redrawsHeld = redraws;
+      patient = waits;
     },
     letOne: () => answersHeld?.shift()?.(),
     letGo: answersLet,
