@@ -422,7 +422,14 @@ fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
             .iter()
             .any(|one| one.rule.id == crate::libraries::PERMISSION && one.required)
     );
-    assert!(manifest.bundles.iter().all(|one| !one.modified));
+    // Its build sews the globe into sigma's own shaders, so no copy of Tisty's could stand in for it.
+    let modified: Vec<&str> = manifest
+        .bundles
+        .iter()
+        .filter(|one| one.modified)
+        .map(|one| one.name.as_str())
+        .collect();
+    assert_eq!(modified, ["sigma"]);
 }
 
 fn probe_contents() -> BTreeMap<String, Vec<u8>> {

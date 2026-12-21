@@ -1,7 +1,7 @@
 {
   "id": "cerebro",
   "name": "Brain viewer",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api": "1.0.0",
   "description": "The brain view: a graph of your tasks and documents, drawn from the links between them.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
@@ -13,7 +13,7 @@
     {
       "id": "links.read",
       "required": true,
-      "why": "Draw the lines between your tasks and documents."
+      "why": "Draw the lines between your tasks and documents, and show the files they link."
     },
     { "id": "tasks.read", "required": true, "why": "Name each task in the graph." },
     { "id": "docs.read", "required": true, "why": "Name each document in the graph." },
@@ -23,17 +23,21 @@
       "why": "Show the documents you locked in the graph too."
     },
     {
-      "id": "events.hear",
-      "required": true,
-      "on": "links",
-      "why": "Redraw the graph when a link changes."
-    },
-    {
       "id": "libraries.bundled",
       "required": true,
-      "why": "Lay out and draw the graph with graphology and sigma."
+      "why": "Lay out and draw the graph with graphology and sigma, on React."
     },
     { "id": "ui.views", "required": true, "why": "Add the Brain view." },
+    {
+      "id": "ui.open",
+      "required": true,
+      "why": "Open what you choose in the graph, and copy its link."
+    },
+    {
+      "id": "store.own",
+      "required": true,
+      "why": "Remember if the graph turns, and what it shows."
+    },
     { "id": "mcp.guide", "required": true, "why": "Explain to assistants what the graph shows." }
   ],
   "bundles": [
@@ -42,7 +46,10 @@
     { "name": "graphology-layout-forceatlas2", "version": "0.10.1", "license": "MIT" },
     { "name": "graphology-types", "version": "0.24.8", "license": "MIT" },
     { "name": "graphology-utils", "version": "2.5.2", "license": "MIT" },
-    { "name": "sigma", "version": "4.0.6", "license": "MIT" }
+    { "name": "react", "version": "19.3.1", "license": "MIT" },
+    { "name": "react-dom", "version": "19.3.1", "license": "MIT" },
+    { "name": "scheduler", "version": "0.28.0", "license": "MIT" },
+    { "name": "sigma", "version": "4.0.6", "license": "MIT", "modified": true }
   ],
   "contributes": {
     "views": [{ "id": "brain", "title": "Brain", "icon": "map", "entry": "index.html" }]

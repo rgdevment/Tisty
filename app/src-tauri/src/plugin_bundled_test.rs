@@ -566,9 +566,9 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     assert!(said["locales"]["fr"]["commands"].is_null());
 }
 
-const ASKED: &str = "events.hear";
+const ASKED: &str = "ui.open";
 
-// An older version of cerebro installed, from before it asked for `events.hear`.
+// An older version of cerebro installed, from before it asked for `ui.open`.
 fn kept_back(carried: &Path, cache: &Path) -> Installed {
     let Settled::Installed(mut record) = settle_one(carried, cache, "cerebro", &makers()).unwrap()
     else {
