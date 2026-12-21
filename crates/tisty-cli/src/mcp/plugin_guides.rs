@@ -58,9 +58,37 @@ fn backed(record: &Installed, manifest: &Manifest, package: &Package) -> bool {
     )
 }
 
-pub(super) fn speaking(paths: &Paths, id: &str) -> Option<(Installed, Manifest, Package)> {
-    let one = approved::let_in(&paths.plugins(), id, SERVED, community_on(paths))?;
-    backed(&one.0, &one.1, &one.2).then_some(one)
+pub(super) struct Speaking {
+    pub(super) manifest: Manifest,
+    pub(super) guide: Option<String>,
+}
+
+pub(super) fn speaking(paths: &Paths, id: &str) -> Option<Speaking> {
+    let community = community_on(paths);
+    let (record, manifest, package) = approved::let_in(&paths.plugins(), id, SERVED, community)?;
+    if !backed(&record, &manifest, &package) {
+        return None;
+    }
+    let offered = record.offers_guide(SERVED, community)
+        && package
+            .guides()
+            .get(GUIDE)
+            .is_some_and(|bytes| as_approved(&record, GUIDE, bytes).is_ok());
+    let guide = offered.then(|| pointed(&manifest));
+    Some(Speaking { manifest, guide })
+}
+
+fn pointed(manifest: &Manifest) -> String {
+    let name: String = manifest
+        .name
+        .chars()
+        .filter(|one| !matches!(one, '«' | '»' | '`'))
+        .collect();
+    format!(
+        "The plugin «{name}» declares this type of document and offers a guide for agents, \
+         written by its author: `workspace_help` (`kind: \"plugins\"`, `topic: \"{}\"`).",
+        manifest.id
+    )
 }
 
 fn held(paths: &Paths, record: &Installed) -> Result<Package, String> {

@@ -505,6 +505,11 @@ fn boxes_as_its_steps(
 }
 
 pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Refused> {
+    read_as_asked(paths, args)
+        .map(|said| super::super::guards::plugin_kinds::read_with_its_guide(paths, said))
+}
+
+fn read_as_asked(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(which) = text(args, "doc") else {
         return Err(Refused::Tool(
             "reading a document needs its `doc` name.".into(),
