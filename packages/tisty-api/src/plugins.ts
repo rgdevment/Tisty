@@ -57,7 +57,7 @@ export interface DocCard {
   readonly pageOf: string | null;
 }
 
-// `print` names these exact words, for "docs.write" to change them only while they still stand; absent when the body is cut.
+// `print` names these exact words, for "docs.update" to change them only while they still stand; absent when the body is cut.
 export interface DocRead extends DocCard {
   readonly body: Body;
   readonly print?: string;
@@ -71,23 +71,23 @@ export interface DocWritten {
 }
 
 // Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
-// "docs.write" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
-// "docs.append" with an `id` adds it at the end of that document. With a `kind`, within reach, it adds an entry the way
-// that type is written: words or a note under today for one written by days, one more entry for one written by entries, on
-// a sheet named by `title`, always asked for, if it is not made yet. The type says whose word an entry is: the person's own, signed as theirs,
-// or the plugin's, as whatever else it writes. The plugin never chooses.
-// "docs.create" makes a document, in a folder or loose. "docs.unflag" lifts the mark an assistant left on an idea.
+// "docs.update" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
+// "docs.append" adds it at the end of one. "docs.create" makes one, in a folder or loose. "docs.unflag" lifts the mark an
+// assistant left on an idea.
+// "docs.addEntry" adds an entry to a type within reach, the way that type is written: under today for one written by days,
+// or one more for one written by entries, on a sheet named by `title`, always asked for, if it is not made yet. `note` sticks
+// a note under today. The type says whose word an entry is: the person's own, signed as theirs, or the plugin's, as whatever
+// else it writes. The plugin never chooses.
 // A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
 // that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
 // accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
-// as a month of the diary, which "docs.append" writes; and a text that turns a document into a
-// diary, a sheet of ideas, an assistant's or another plugin's type, or back.
+// as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
+// plugin's type, or back.
 export interface DocWriteMethods {
-  "docs.write": { args: { id: string; print: string; text: string }; value: DocWritten };
-  "docs.append": {
-    args:
-      | { id: string; text: string }
-      | { kind: string; text: string; title?: string; as?: "note" };
+  "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
+  "docs.append": { args: { id: string; text: string }; value: DocWritten };
+  "docs.addEntry": {
+    args: { type: string; text: string; title?: string; note?: boolean };
     value: DocWritten;
   };
   "docs.create": { args: { text: string; folder?: string }; value: DocWritten };

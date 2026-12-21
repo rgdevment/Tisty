@@ -33,8 +33,9 @@ pub enum Method {
     TasksSearch,
     DocsSearch,
     DocsBlocks,
-    DocsWrite,
+    DocsUpdate,
     DocsAppend,
+    DocsAddEntry,
     DocsCreate,
     DocsUnflag,
 }
@@ -70,8 +71,9 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.search", Method::TasksSearch),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
-    ("docs.write", Method::DocsWrite),
+    ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
+    ("docs.addEntry", Method::DocsAddEntry),
     ("docs.create", Method::DocsCreate),
     ("docs.unflag", Method::DocsUnflag),
 ];
@@ -158,9 +160,11 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
-            Self::DocsWrite | Self::DocsAppend | Self::DocsCreate | Self::DocsUnflag => {
-                "docs.write"
-            }
+            Self::DocsUpdate
+            | Self::DocsAddEntry
+            | Self::DocsAppend
+            | Self::DocsCreate
+            | Self::DocsUnflag => "docs.write",
         }
     }
 }
