@@ -72,9 +72,10 @@ export interface DocWritten {
 
 // Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
 // "docs.write" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
-// "docs.append" with an `id` adds it at the end of that document. With a `kind`, within reach, it adds an entry of it: words
-// or a note on today's page of the diary, or one more idea on the person's sheet, named `title` if it is not made yet. An
-// entry is the person's own word and signed as theirs; whatever else a plugin writes is signed by it.
+// "docs.append" with an `id` adds it at the end of that document. With a `kind`, within reach, it adds an entry the way
+// that type is written: words or a note under today for one written by days, one more entry for one written by entries, on
+// a sheet named by `title`, always asked for, if it is not made yet. The type says whose word an entry is: the person's own, signed as theirs,
+// or the plugin's, as whatever else it writes. The plugin never chooses.
 // "docs.create" makes a document, in a folder or loose. "docs.unflag" lifts the mark an assistant left on an idea.
 // A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
 // that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
@@ -85,8 +86,7 @@ export interface DocWriteMethods {
   "docs.append": {
     args:
       | { id: string; text: string }
-      | { kind: "diary"; text: string; as?: "note" }
-      | { kind: "ideas"; title: string; text: string };
+      | { kind: string; text: string; title?: string; as?: "note" };
     value: DocWritten;
   };
   "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
