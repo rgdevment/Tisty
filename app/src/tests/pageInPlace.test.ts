@@ -366,6 +366,38 @@ describe("writing a formula in its place on the page", () => {
     expect(text).toBe(FORMULA);
   });
 
+  it("keeps the keys that wait on the page while its words are put back", async () => {
+    const step = vi.fn(() => {
+      const line = document.querySelector("p span")?.firstChild;
+      if (line) document.getSelection()?.collapse(line, 0);
+    });
+    Object.defineProperty(document.getSelection(), "modify", { value: step, configurable: true });
+    const own = open(FORMULA);
+    await opened();
+    typeInto("+1");
+    let answered: () => void = () => {};
+    core.held = new Promise((done) => (answered = done));
+    key(area(), "Escape");
+    press(document.querySelector("p"), 1, "mousedown");
+    press(document.querySelector("p"));
+    own.placeAt(text.indexOf("Fin") + 3);
+    asked("insertText", "d");
+    for (const one of ["Home", "1", "2"]) key(sheet(), one);
+    expect(text).toBe(FORMULA.replace("Fin", "Find"));
+    answered();
+    await flush();
+    expect(text).toContain("x^2+1");
+    // The drawing asked for before they were put back lands first, and the one of the words there are now after it.
+    for (const span of ["24-27", "24-28"]) {
+      const drawn = sheet();
+      if (drawn) drawn.innerHTML = sheetOf(text, "formula").replace(/24-27/g, span);
+      own.drawn();
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(text).toBe("# T\n\n```math\nx^2+1\n```\n\n12Find\n");
+  });
+
   it("writes what is typed while it opens beside it when the page closes first", async () => {
     const own = await askedFor(FORMULA);
     for (const letter of "ab") key(sheet(), letter);

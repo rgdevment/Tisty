@@ -228,6 +228,14 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       return act(...asked);
     };
 
+  // Words the window made before it heard of the keys that wait: those keys go on waiting, and are written into them.
+  const overWords =
+    <Asked extends unknown[]>(act: (...asked: Asked) => void) =>
+    (...asked: Asked) => {
+      input.behindDropped();
+      act(...asked);
+    };
+
   // A control drawn away under the keys leaves them on the page's body: the next key finds the words again.
   let stood: number | null = null;
   const leaving = (event: Event) => {
@@ -361,8 +369,8 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       clearTimeout(settling);
       settling = setTimeout(beside.besideLine, SETTLED_MS);
     }),
-    rewrite: fromHost(history.rewrite),
-    outside: fromHost(history.outside),
+    rewrite: overWords(history.rewrite),
+    outside: overWords(history.outside),
     choiceHeld: () => {
       const held = choiceHeld();
       return held && { ...held, cut: held.cut && fromHost(held.cut) };
@@ -372,7 +380,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     unitActed: fromHost(beside.unitActed),
     begin: fromHost(begun.begin),
     hintWords: fromHost(begun.hintWords),
-    heldAcross: fromHost(laying.heldAcross),
+    heldAcross: overWords(laying.heldAcross),
     choseAll: fromHost(() => keys.choseAll()),
     text: () => hands.text(),
     typed: fromHost(begun.typed),

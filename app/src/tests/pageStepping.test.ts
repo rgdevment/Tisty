@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { type PlacedNear, summed } from "../placing";
 import { type PageWriting, writtenOn } from "../ui/pageWriting";
 
 const PLAIN = "# T\n\nabc\n";
@@ -379,5 +380,175 @@ describe("an arrow to the line below pressed before the drawing of the last key 
       expect(text(), key).toBe("# T\n\nabcd\n\n1xyz\n");
       writing?.stop();
     }
+  });
+});
+
+describe("words changed from beside the page while an arrow and letters wait", () => {
+  const nearby = () => {
+    let text = LINES;
+    const said: string[] = [];
+    let answer: ((one: PlacedNear) => void) | null = null;
+    let html: (said: string) => void = () => {};
+    document.body.innerHTML = `<article class="page">${linesOf("abc")}</article>`;
+    writing = writtenOn(document, {
+      text: () => text,
+      write: (next) => {
+        text = next;
+      },
+      shown: () => {},
+      redraw: () => {},
+      near: () =>
+        new Promise((done) => {
+          answer = done;
+        }),
+      dressed: () => {},
+      translator: {
+        fromHtml: () =>
+          new Promise((done) => {
+            html = done;
+          }),
+        fromText: async () => null,
+      },
+      ask: () => {},
+      blocks: () => {},
+      acts: () => {},
+      lost: (why) => said.push(why),
+    });
+    writing.drawn();
+    writing.placeAt(8);
+    return {
+      text: () => text,
+      said,
+      set: (next: string) => {
+        text = next;
+      },
+      translated: (words: string) => html(words),
+      answered: (one: PlacedNear) => answer?.(one),
+      asked: () => answer !== null,
+    };
+  };
+
+  const waiting = () => {
+    const step = lineDown();
+    const page = nearby();
+    asked("insertText", "d");
+    expect(pressed("ArrowDown").defaultPrevented).toBe(true);
+    for (const letter of "12") pressed(letter);
+    expect(page.text()).toBe("# T\n\nabcd\n\nxyz\n");
+    return { ...page, step };
+  };
+
+  const TITLED = "# Title\n\nabcd\n\nxyz\n";
+  const titled = (second = "xyz") =>
+    '<h1 data-at="0-7"><span data-src="2-7">Title</span></h1>' +
+    '<p data-at="9-13"><span data-src="9-13">abcd</span></p>' +
+    `<p data-at="15-${15 + second.length}"><span data-src="15-${15 + second.length}">${second}</span></p>`;
+
+  it("keeps them for the line the arrow leads to when another writer changes the document", async () => {
+    const { text, said, set, step } = waiting();
+    const was = text();
+    set(TITLED);
+    writing?.outside(was, TITLED);
+    await redrawn(titled());
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(text()).toBe("# Title\n\nabcd\n\n12xyz\n");
+    expect(said).toEqual([]);
+  });
+
+  it("keeps them when the window rewrites the words it read before they were written", async () => {
+    const { text, said } = waiting();
+    writing?.rewrite(TITLED);
+    await redrawn(titled());
+    expect(text()).toBe("# Title\n\nabcd\n\n12xyz\n");
+    expect(said).toEqual([]);
+  });
+
+  it("keeps them when the window lays words of its own over the ones it read before", async () => {
+    const { text, said, set } = waiting();
+    writing?.heldAcross(text(), TITLED);
+    set(TITLED);
+    await redrawn(titled());
+    expect(text()).toBe("# Title\n\nabcd\n\n12xyz\n");
+    expect(said).toEqual([]);
+  });
+
+  it("keeps them when a paste asked for before them lands late", async () => {
+    const step = lineDown();
+    const page = nearby();
+    const paste = new InputEvent("beforeinput", {
+      inputType: "insertFromPaste",
+      bubbles: true,
+      cancelable: true,
+    });
+    const words = (kind: string) =>
+      kind === "text/html" ? "<b>P</b>" : kind === "text/plain" ? "P" : "";
+    Object.defineProperty(paste, "dataTransfer", { value: { getData: words } });
+    document.querySelector(".page")?.dispatchEvent(paste);
+    asked("insertText", "d");
+    pressed("ArrowDown");
+    for (const letter of "12") pressed(letter);
+    page.translated("P");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(page.text()).toContain("P");
+    await redrawn(linesOf("abcPd"));
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(page.said).toEqual([]);
+    expect(page.text()).toMatch(/\n\n12xyz\n$/);
+  });
+
+  it.each([
+    ["the document closes", () => writing?.stop()],
+    [
+      "a click comes",
+      () =>
+        document
+          .querySelector(".page")
+          ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })),
+    ],
+    ["no drawing comes", () => vi.advanceTimersByTime(4000)],
+  ])("writes them in the words another writer left when %s first", (_, comes) => {
+    const { text, said, set } = waiting();
+    const was = text();
+    set(TITLED);
+    writing?.outside(was, TITLED);
+    comes();
+    expect(text()).toContain("12");
+    expect(text().replace("12", "")).toBe(TITLED);
+    expect(said).toEqual([]);
+  });
+
+  it("steps from the one empty line Enter opened, not from a second one laid beside it", async () => {
+    let lines = 0;
+    const step = vi.fn(() => {
+      lines = document.querySelectorAll(".page > p:not([data-at])").length;
+    });
+    Object.defineProperty(document.getSelection(), "modify", { value: step, configurable: true });
+    const { text, set } = nearby();
+    asked("insertParagraph", "");
+    expect(pressed("ArrowDown").defaultPrevented).toBe(true);
+    const was = text();
+    const now = was.replace("# T", "# Title");
+    set(now);
+    writing?.outside(was, now);
+    const at = now.indexOf("xyz");
+    await redrawn(
+      '<h1 data-at="0-7"><span data-src="2-7">Title</span></h1>' +
+        '<p data-at="9-12"><span data-src="9-12">abc</span></p>' +
+        `<p data-at="${at}-${at + 3}"><span data-src="${at}-${at + 3}">xyz</span></p>`,
+    );
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(lines).toBe(1);
+  });
+
+  it("goes on once the blocks near the last key are drawn in the page's place", async () => {
+    const { text, step, answered, asked: near } = waiting();
+    await vi.waitFor(() => expect(near()).toBe(true));
+    const html = '<p data-at="5-9"><span data-src="5-9">abcd</span></p>';
+    const sum = summed([0, 3, 11, 14]);
+    answered({ count: 3, sum, from: 1, to: 2, html, heads: null, whole: false });
+    await vi.waitFor(() => expect(document.querySelector('[data-at="5-9"]')).not.toBeNull());
+    await vi.advanceTimersByTimeAsync(80);
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(text()).toBe("# T\n\nabcd\n\n12xyz\n");
   });
 });

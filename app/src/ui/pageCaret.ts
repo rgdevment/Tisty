@@ -68,7 +68,7 @@ const pastMarks = (text: string, at: number, spot: [Node, number]) => {
   return marks.trim() && at < start + marks.length ? start + marks.length : null;
 };
 
-const carriedAcross = (was: string, now: string) => {
+export const carriedAcross = (was: string, now: string) => {
   if (was === now) return (at: number) => at;
   const { from, to, insert } = changeOf(was, now);
   return (at: number) =>

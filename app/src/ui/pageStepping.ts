@@ -1,8 +1,8 @@
 import { t } from "../locales";
-import type { Caret } from "./pageCaret";
+import { type Caret, carriedAcross } from "./pageCaret";
 import { lineEnd, lineStart } from "./pageEdits";
 import { elementOf } from "./pageNodes";
-import { keptUnlaid, type Writer } from "./pageWriter";
+import { type Kept, keptUnlaid, type Writer } from "./pageWriter";
 
 /** A step of the caret by one letter, one line or to its line's edge, as the browser names it. */
 export type Step = {
@@ -64,7 +64,8 @@ export type Stepping = ReturnType<typeof steppingOn>;
 export const steppingOn = (writer: Writer, caret: Caret) => {
   const { page, hands } = writer;
   let owed: Owed[] = [];
-  let owedOn: string | null = null;
+  // The words and the place in them that what waits was pressed on.
+  let owedOn: { readonly text: string; readonly kept: Kept | null } | null = null;
   let taking = false;
   let patience: ReturnType<typeof setTimeout> | undefined;
   let soon: ReturnType<typeof setTimeout> | undefined;
@@ -96,6 +97,29 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     return page.defaultView?.getComputedStyle(holder).direction === "rtl";
   };
 
+  const basedHere = () => {
+    owedOn = { text: hands.text(), kept: writer.kept };
+  };
+
+  // Another writer may change the words meanwhile, as an agent, a paste that lands late or a field put back, and move the
+  // caret with them: what waits goes on from its own place, carried into the words there are now.
+  const carried = () => {
+    const text = hands.text();
+    if (!owedOn || owedOn.text === text) return;
+    const { kept, text: was } = owedOn;
+    if (kept && !acts?.field.isOpen()) {
+      const across = carriedAcross(was, text);
+      const at = across(kept.at);
+      const chosenFrom = kept.chosenFrom === undefined ? undefined : across(kept.chosenFrom);
+      // The page may have laid it there already, and laid again a line not written yet would be opened twice.
+      if (writer.kept?.at !== at || writer.kept.chosenFrom !== chosenFrom) {
+        writer.kept = { ...kept, node: page.body, offset: -1, at, chosenFrom };
+        caret.caretLaid();
+      }
+    }
+    basedHere();
+  };
+
   /** Whether the step was taken here, or waits for the drawing, and so is not the browser's to take. */
   const taken = (step: Step): boolean => {
     if (!due()) return false;
@@ -111,8 +135,8 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
         }
       }
     }
+    if (!owed.length) basedHere();
     owed.push(step);
-    owedOn = hands.text();
     patience ??= setTimeout(overdue, OWED_PATIENCE_MS);
     return true;
   };
@@ -138,7 +162,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
     if (!waiting() && !opens) return false;
     owed.push(one);
     if (opens) {
-      owedOn = hands.text();
+      basedHere();
       void opens.then(() => takenInOrder());
     }
     patience ??= setTimeout(overdue, OWED_PATIENCE_MS);
@@ -163,9 +187,9 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
       if (!one.kind.startsWith("delete")) words.push(one);
       else if (one.kind.endsWith("Backward")) words.pop();
     }
-    const same = hands.ours?.() !== false && hands.text() === owedOn;
+    if (hands.ours?.() !== false) carried();
     emptied();
-    if (words.length && !same) return hands.lost?.(t("keyNoPlace"));
+    if (words.length && hands.ours?.() === false) return hands.lost?.(t("keyNoPlace"));
     taking = true;
     try {
       for (const { kind, data, key } of words) {
@@ -201,8 +225,9 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
   const takenInOrder = (asShown = false) => {
     // What waits for a field is not the page's to take, whatever is drawn before it opens.
     if (!waiting() || opening()) return;
-    const moved = writer.kept === null || hands.text() !== owedOn;
-    if (moved && !acts?.field.isOpen()) return givenUp();
+    if (hands.ours?.() === false) return givenUp();
+    carried();
+    if (writer.kept === null && !acts?.field.isOpen()) return givenUp();
     taking = true;
     try {
       for (let one = owed[0]; one; one = owed[0]) {
@@ -211,7 +236,7 @@ export const steppingOn = (writer: Writer, caret: Caret) => {
         owed = owed.slice(1);
         if (isStep(one)) stepTaken(one);
         else keyTaken(one);
-        owedOn = hands.text();
+        basedHere();
         const opens = owed.length ? acts?.field.opens() : null;
         if (!opens) continue;
         void opens.then(() => takenInOrder());
