@@ -435,13 +435,17 @@ fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
-pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
-    let diary = in_diary(state, kept);
-    let class = match (diary, kept.brainstorm) {
+pub(crate) fn class_of(state: &State, kept: &Kept) -> &'static str {
+    match (in_diary(state, kept), kept.brainstorm) {
         (true, _) => policy::DIARY,
         (false, true) => policy::IDEAS,
         (false, false) => policy::DOC,
-    };
+    }
+}
+
+pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
+    let class = class_of(state, kept);
+    let diary = class == policy::DIARY;
     let seen = match policy::marked::held_unread(state, kept, class).plugins {
         Plugins::Visible => Seen::Visible,
         Plugins::Own => Seen::Own,
