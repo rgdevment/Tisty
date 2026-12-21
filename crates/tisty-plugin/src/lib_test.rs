@@ -596,6 +596,34 @@ fn a_plugin_that_lists_this_system_among_others_is_admitted() {
     assert!(admitted_on(&format!(r#""{other}","{this}""#)).is_ok());
 }
 
+#[test]
+fn a_plugin_is_judged_for_the_system_it_is_given() {
+    let mut all = contents("kanban-board", "");
+    let said = String::from_utf8(manifest_bytes("kanban-board", ""))
+        .unwrap()
+        .replace(
+            r#""platforms":["windows","macos","linux"]"#,
+            r#""platforms":["macos"]"#,
+        );
+    all.insert("manifest.json".to_owned(), said.into_bytes());
+    let package = Package::from_contents(all).unwrap();
+    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
+    let roots = || Roots {
+        maker: &maker,
+        directory: &directory,
+    };
+    let on = |system| Here {
+        system: Some(system),
+        ..Here::now()
+    };
+
+    assert!(admit_on(&package, roots(), &[], &on(runs::Platform::Macos)).is_ok());
+    assert_eq!(
+        admit_on(&package, roots(), &[], &on(runs::Platform::Linux)).map(|one| one.provenance()),
+        Err(Refusal::OtherSystem("macOS".to_owned()))
+    );
+}
+
 fn drawing(id: &str, language: &str) -> Vec<u8> {
     let manifest = String::from_utf8(manifest_bytes(id, &one("ui.blocks", true))).unwrap();
     manifest

@@ -64,3 +64,18 @@ fn a_license_too_long_or_not_plain_is_refused_without_repeating_it() {
         );
     }
 }
+
+#[test]
+fn every_name_spelled_out_is_one_it_takes_and_none_is_said_twice() {
+    let named = all();
+
+    assert!(named.iter().all(|one| fits(one)), "{named:?}");
+    assert!(named.contains(&"AGPL-3.0-only".to_owned()));
+    assert_eq!(
+        named.len(),
+        named
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    );
+}

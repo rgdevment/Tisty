@@ -15,6 +15,7 @@
     "!docs/help",
     "!core-plugins/*/guide*.md",
     "!core-plugins/*/package",
+    "!templates/*/package",
     "!app/src-tauri/officials"
   ],
   "config": {

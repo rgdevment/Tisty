@@ -68,6 +68,19 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.blocks", Method::DocsBlocks),
 ];
 
+// What a frame may call that the window answers by itself, each with the permission that opens it.
+pub const WINDOW_METHODS: &[(&str, &str)] = &[
+    ("ui.open", "ui.open"),
+    ("ui.copy", "ui.open"),
+    ("ui.leave", "ui.views"),
+    ("sync.round", "sync.round"),
+    ("block.read", "ui.blocks"),
+    ("block.size", "ui.blocks"),
+    ("block.open", "ui.blocks"),
+    ("block.propose", "ui.blocks"),
+    ("block.write", "blocks.write"),
+];
+
 // Any of them may ask the person for the files it needs: none does anything before that yes.
 pub const LINKED: &[&str] = &[
     "linked.status",
