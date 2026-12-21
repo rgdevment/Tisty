@@ -365,6 +365,7 @@ pub struct DocCard {
     id: String,
     title: Option<String>,
     folder: Option<String>,
+    page_of: Option<String>,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -521,11 +522,16 @@ fn own_root(state: &State, kept: &Kept) -> Option<Root> {
     tisty_core::api::syncing::agents::holds(state, kept).then_some(Root::Agents)
 }
 
-fn doc_card(kept: &Kept) -> DocCard {
+// A page names the document it hangs from only where the plugin reads that one too.
+fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
+    let above = kept.page_of.and_then(|up| state.docs.get(&up));
     DocCard {
         id: kept.id.to_string(),
         title: kept.title.clone(),
         folder: kept.folder.map(|folder| folder.to_string()),
+        page_of: above
+            .filter(|up| doc_reached(state, record, up))
+            .map(|up| up.id.to_string()),
     }
 }
 
@@ -735,6 +741,10 @@ fn planned(
                     })
                 });
             let cards = listed(found, |kept| kept.id.to_string(), doc_card);
+                })
+                .take(MOST_ITEMS)
+                .map(|kept| doc_card(state, record, kept))
+                .collect();
             json(&cards).map(Planned::Ready)
         }
         Method::DocsRead => {
@@ -747,7 +757,10 @@ fn planned(
                 .find(|kept| kept.id == id)
                 .filter(|kept| doc_reached(state, record, kept))
                 .ok_or(Refused::Denied)?;
-            Ok(Planned::Doc(doc_card(kept), kept.file.clone()))
+            Ok(Planned::Doc(
+                doc_card(state, record, kept),
+                kept.file.clone(),
+            ))
         }
         Method::TasksSearch | Method::DocsSearch => {
             let asked = search::asked(state, record, method, args, stopped)?;

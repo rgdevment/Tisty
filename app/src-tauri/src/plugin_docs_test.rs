@@ -1183,3 +1183,26 @@ fn a_rewrite_and_a_create_are_always_told() {
     assert!(room.rewrite(&who, &doc, "# Notes\n\nnew").unwrap().told);
     assert!(room.create(&who, "# Made", None).unwrap().told);
 }
+
+#[test]
+fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
+    let room = room();
+    let mut who = official("diario", Reach::Diary);
+    who.granted.push(grant("docs.read", Reach::Diary));
+    who.declared.push(grant("docs.read", Reach::Diary));
+    let page = room.diary(&who, "A thing").unwrap().said["id"].clone();
+    let never = || false;
+    let ask = |method, args: Value| {
+        crate::plugin_bridge::call_until(&room.session, &who, method, &args, &never).unwrap()
+    };
+
+    let all = ask(Method::DocsList, json!({}));
+    let one_of = |id: &Value| {
+        let mut all = all.as_array().unwrap().iter();
+        all.find(|one| one["id"] == *id).unwrap()
+    };
+    let book = one_of(&page)["pageOf"].clone();
+    assert!(book.is_string());
+    assert_eq!(one_of(&book)["pageOf"], Value::Null);
+    assert_eq!(ask(Method::DocsRead, json!({ "id": page }))["pageOf"], book);
+}
