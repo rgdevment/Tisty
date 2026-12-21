@@ -160,6 +160,20 @@ describe("a plugin's block on paper", () => {
     }
   });
 
+  it("fits a wide one to the sheet when the web page itself is printed", async () => {
+    drawn.said = { letters: 240 };
+    drawn.html = FENCE("charts", "a=1");
+    const web = read(await webPage(["x"], "x"));
+    const rule = [...web.querySelectorAll("style")]
+      .map((one) => one.textContent ?? "")
+      .find((one) => one.startsWith("@media print{figure.plugin-block"));
+
+    expect(rule).toContain("figure.plugin-block{overflow:visible!important}");
+    expect(rule).toContain("figure.plugin-block>img{max-width:100%!important}");
+    drawn.html = FENCE("rust", "fn a() {}");
+    expect(await webPage(["x"], "x")).not.toContain("figure.plugin-block{");
+  });
+
   it("leaves the document's own pictures as the sheet draws them", async () => {
     const own = '<img src="data:image/png;base64,AA==" alt="mine">';
     drawn.html = `${own}${FENCE("charts", "a=1")}`;

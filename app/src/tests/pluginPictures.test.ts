@@ -180,6 +180,18 @@ describe("the width a plugin gives its drawing", () => {
     }
   });
 
+  it("holds one so tall for its width that it would run over sheet after sheet to one", async () => {
+    const of = (box: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"/>`;
+    expect(await found({ svg: of("0 0 340 9636"), letters: 22 })).toMatchObject({ letters: 22 });
+    expect(await found({ svg: of("0 0 10 1000"), letters: 22 })).toMatchObject({ letters: 22 });
+    for (const box of ["0 0 10 1001", "0 0 1 100000"]) {
+      const picture = await found({ svg: of(box), letters: 22, whole: true });
+      expect(picture?.svg).toBeTruthy();
+      expect(picture).not.toHaveProperty("letters");
+      expect(picture).not.toHaveProperty("whole");
+    }
+  });
+
   it("takes whole only when it is true", async () => {
     for (const whole of [1, "true", {}, false, undefined])
       expect((await found({ letters: 10, whole }))?.whole).toBe(false);
