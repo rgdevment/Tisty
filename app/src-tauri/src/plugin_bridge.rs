@@ -142,11 +142,6 @@ impl Approved {
             .remove(id);
     }
 
-    pub fn is_open(&self, id: &str) -> bool {
-        let open = self.open.read().unwrap_or_else(PoisonError::into_inner);
-        open.contains_key(id)
-    }
-
     pub fn records(&self) -> Vec<Installed> {
         self.open
             .read()

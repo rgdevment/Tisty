@@ -585,6 +585,8 @@ async fn leave_here(
     }
     if left.is_empty() || anyway == Some(true) {
         runs::ended();
+        // This way out raises no exit event, so what a plugin runs is let go here.
+        Current.let_go_of_all();
         std::process::exit(0);
     }
     Ok(left)

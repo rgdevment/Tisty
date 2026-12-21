@@ -451,6 +451,30 @@ fn a_stop_gives_cancelled_and_ends_the_script_soon() {
 }
 
 #[test]
+fn taking_the_permission_back_ends_the_script_it_let_run() {
+    for (name, body) in shells("sleep 30\n", "Start-Sleep -Seconds 30\n") {
+        let who = plugin(&format!("p-run-back-{name}"));
+        let approved = Approved::default();
+        assert!(approved.open(who.clone()));
+        let scratch = tempfile::tempdir().unwrap();
+        let began = Instant::now();
+        let stopped = || {
+            if began.elapsed() > Duration::from_millis(500) {
+                let mut off = who.clone();
+                off.granted.clear();
+                approved.renew(off);
+            }
+            !approved.stands(&who, Method::ProcessesRun)
+        };
+
+        let ran = go(&who, name, body, 600, scratch.path(), &stopped);
+
+        assert_eq!(ran, Err(Refused::Cancelled), "{name}");
+        assert!(began.elapsed() < Duration::from_secs(15), "{name}");
+    }
+}
+
+#[test]
 fn swept_takes_away_every_folder_no_run_of_this_tisty_holds() {
     let scratch = tempfile::tempdir().unwrap();
     let left = scratch.path().join("left");

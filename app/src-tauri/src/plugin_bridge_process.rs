@@ -10,7 +10,7 @@ use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{hook_name, hook_run};
 use tisty_core::api::syncing::linked::printed;
 use tisty_core::processes::{self, Held, Started};
-use tisty_plugin::bridge::holds;
+use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
@@ -229,8 +229,8 @@ pub async fn plugin_process_yes(
     tauri::async_runtime::spawn_blocking(move || {
         let scratch = held(&app.state::<Mutex<Session>>()).paths.plugin_runs();
         let open = app.state::<Approved>();
-        // Whatever ends the plugin ends what it runs: the window stopping the call, or the plugin closed or taken away.
-        let stopped = || place.stopped() || !open.is_open(&record.id);
+        // Whatever ends the call ends what it runs: the window stopping it, the plugin gone or its permission taken back.
+        let stopped = || place.stopped() || !open.stands(&record, Method::ProcessesRun);
         run(&record, &ticket, &scratch, &stopped)
     })
     .await
