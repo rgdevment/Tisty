@@ -43,6 +43,7 @@ export const ANSWERS = {
   "block.size": null,
   "block.open": null,
   "block.propose": null,
+  "block.hold": null,
   "block.write": null,
 };
 export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
