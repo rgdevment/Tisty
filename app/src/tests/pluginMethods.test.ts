@@ -58,6 +58,12 @@ describe("reads", () => {
     expect(methods["docs.search"].permission).toBe("docs.read");
   });
 
+  it("asks tasks.read for tasks.lists and docs.read for docs.folders", () => {
+    const methods = reads("kanban-board");
+    expect(methods["tasks.lists"].permission).toBe("tasks.read");
+    expect(methods["docs.folders"].permission).toBe("docs.read");
+  });
+
   it("asks platform.wsl for the list of WSL distros", () => {
     expect(READS["platform.wsl.list"]).toBe("platform.wsl");
     expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");

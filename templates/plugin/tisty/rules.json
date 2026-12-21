@@ -196,6 +196,9 @@
     "docs.blocks": [
       "docs.read"
     ],
+    "docs.folders": [
+      "docs.read"
+    ],
     "docs.list": [
       "docs.read"
     ],
@@ -278,6 +281,9 @@
       "tasks.read"
     ],
     "tasks.list": [
+      "tasks.read"
+    ],
+    "tasks.lists": [
       "tasks.read"
     ],
     "tasks.note": [

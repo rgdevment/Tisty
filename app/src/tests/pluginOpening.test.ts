@@ -18,6 +18,7 @@ import {
   OPEN_METHOD,
   opens,
   setOpener,
+  withinReach,
 } from "../plugins/opening";
 
 const call = vi.mocked(pluginCall);
@@ -307,5 +308,41 @@ describe("opens", () => {
   it("does not look anything up when not allowed", async () => {
     await run(() => false, { doc: "d1" });
     expect(opener).not.toHaveBeenCalled();
+  });
+});
+
+describe("withinReach", () => {
+  it("keeps a doc and a task the plugin may read", async () => {
+    const asked = { command: "c", doc: "D", task: "T" };
+    expect(await withinReach("kanban", asked)).toEqual(asked);
+    expect(call).toHaveBeenCalledWith("kanban", "docs.read", { id: "D" });
+    expect(call).toHaveBeenCalledWith("kanban", "tasks.get", { id: "T" });
+  });
+
+  it("leaves out the task when only the doc is readable, and the doc when only the task is", async () => {
+    call.mockImplementation((_plugin, method) =>
+      method === "docs.read" ? Promise.resolve({}) : Promise.reject(new BridgeRefusal("denied")),
+    );
+    expect(await withinReach("kanban", { command: "c", doc: "D", task: "T" })).toEqual({
+      command: "c",
+      doc: "D",
+    });
+    call.mockImplementation((_plugin, method) =>
+      method === "tasks.get" ? Promise.resolve({}) : Promise.reject(new BridgeRefusal("denied")),
+    );
+    expect(await withinReach("kanban", { command: "c", doc: "D", task: "T" })).toEqual({
+      command: "c",
+      task: "T",
+    });
+  });
+
+  it("gives the bare command when neither is readable or none was open", async () => {
+    call.mockRejectedValue(new BridgeRefusal("denied"));
+    expect(await withinReach("kanban", { command: "c", doc: "D", task: "T" })).toEqual({
+      command: "c",
+    });
+    call.mockClear();
+    expect(await withinReach("kanban", { command: "c" })).toEqual({ command: "c" });
+    expect(call).not.toHaveBeenCalled();
   });
 });

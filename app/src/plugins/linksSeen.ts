@@ -43,7 +43,17 @@ export async function withAddress(value: unknown): Promise<unknown> {
   );
 }
 
+export function withNames(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const known = new Map(groupsNow().map((one) => [one.id, one]));
+  return value.map((one: unknown) => {
+    const group = isRecord(one) && typeof one.id === "string" ? known.get(one.id) : undefined;
+    return isRecord(one) && group ? { ...one, name: group.name, color: group.color ?? null } : one;
+  });
+}
+
 export const seen = (method: string, value: unknown): unknown | Promise<unknown> => {
+  if (method === "tasks.lists" || method === "docs.folders") return withNames(value);
   if (method === "links.network") return withGroups(value);
   return method === "links.card" ? withAddress(value) : value;
 };

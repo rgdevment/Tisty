@@ -250,7 +250,8 @@ fn no_bridge_method_closes_or_deletes_a_task() {
             "tasks.update",
             "tasks.steps",
             "tasks.note",
-            "tasks.search"
+            "tasks.search",
+            "tasks.lists"
         ]
     );
 
@@ -843,4 +844,206 @@ fn control_characters_are_invalid_everywhere_and_a_new_line_or_tab_is_not() {
     }
     let body = json!({"id": id, "body": "one\n\ttwo"});
     assert_eq!(refused(&state, &writer(), Method::TasksNote, body), None);
+}
+
+fn floating_at(text: &str) -> DateSpec {
+    DateSpec::floating(text.parse().unwrap(), "UTC")
+}
+
+#[test]
+fn tasks_create_takes_a_day_a_deadline_and_an_hour() {
+    let mut state = seated();
+
+    let dated = made_by_the_plugin(
+        &mut state,
+        json!({"title": "a", "day": "2026-12-24", "deadline": "2026-12-31"}),
+    );
+    let hours = made_by_the_plugin(
+        &mut state,
+        json!({"title": "b", "day": "2026-12-24T09:30", "deadline": "2026-12-31T18:00"}),
+    );
+    let bare = made_by_the_plugin(&mut state, json!({"title": "c", "day": null}));
+
+    let task = &state.tasks[&dated];
+    assert!(!task.date.as_ref().unwrap().has_time);
+    assert_eq!(
+        task.date.as_ref().map(day_of).as_deref(),
+        Some("2026-12-24")
+    );
+    assert_eq!(
+        task.deadline.as_ref().map(day_of).as_deref(),
+        Some("2026-12-31")
+    );
+    let task = &state.tasks[&hours];
+    let (day, deadline) = (task.date.as_ref().unwrap(), task.deadline.as_ref().unwrap());
+    assert!(day.has_time && day.floating);
+    assert_eq!(day.at.to_string(), "2026-12-24T09:30:00");
+    assert_eq!(deadline.at.to_string(), "2026-12-31T18:00:00");
+    assert!(state.tasks[&bare].date.is_none());
+}
+
+#[test]
+fn tasks_create_with_a_bad_day_is_invalid() {
+    let state = seated();
+
+    for bad in [
+        json!("tomorrow"),
+        json!("2026-13-01"),
+        json!("2026-12-24T25:00"),
+        json!("2026-12-24T09:30:00"),
+        json!("2026-12-24 09:30"),
+        json!("2026-12-24T"),
+        json!(20261224),
+        json!(true),
+    ] {
+        for key in ["day", "deadline"] {
+            let args = json!({"title": "x", key: bad});
+            assert_eq!(
+                refused(&state, &writer(), Method::TasksCreate, args),
+                Some(Refused::Invalid),
+                "{key} {bad}"
+            );
+        }
+    }
+}
+
+#[test]
+fn tasks_update_sets_an_hour_changes_a_day_and_null_clears_it() {
+    let mut state = seated();
+    let id = made_by_the_plugin(&mut state, json!({"title": "t", "day": "2026-12-24"}));
+    let key = id.to_string();
+
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": key, "day": "2026-12-25T08:15", "deadline": "2026-12-31T23:00"}),
+    );
+    let task = &state.tasks[&id];
+    assert_eq!(
+        task.date.as_ref().unwrap().at.to_string(),
+        "2026-12-25T08:15:00"
+    );
+    assert!(task.date.as_ref().unwrap().has_time);
+    assert_eq!(
+        task.deadline.as_ref().unwrap().at.to_string(),
+        "2026-12-31T23:00:00"
+    );
+
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": key, "day": "2026-12-26"}),
+    );
+    let day = state.tasks[&id].date.clone().unwrap();
+    assert!(!day.has_time);
+    assert_eq!(day_of(&day), "2026-12-26");
+
+    run(
+        &mut state,
+        Method::TasksUpdate,
+        json!({"id": key, "day": null, "deadline": null}),
+    );
+    assert!(state.tasks[&id].date.is_none());
+    assert!(state.tasks[&id].deadline.is_none());
+}
+
+#[test]
+fn tasks_update_with_a_bad_day_is_invalid_and_plans_nothing() {
+    let mut state = seated();
+    let id = made_by_the_plugin(&mut state, json!({"title": "t"}));
+
+    for bad in [
+        json!("soon"),
+        json!("2026-12-24T9:5x"),
+        json!(7),
+        json!([1]),
+    ] {
+        for key in ["day", "deadline"] {
+            let args = json!({"id": id.to_string(), key: bad});
+            assert_eq!(
+                refused(&state, &writer(), Method::TasksUpdate, args),
+                Some(Refused::Invalid),
+                "{key} {bad}"
+            );
+        }
+    }
+}
+
+#[test]
+fn sending_back_what_tasks_get_told_writes_no_change_to_the_date() {
+    let mut state = seated();
+    let id = made_by_the_plugin(&mut state, json!({"title": "t"}));
+    let tokyo = DateSpec::fixed("2026-12-21T09:30:00".parse().unwrap(), "Asia/Tokyo");
+    let specs = [
+        DateSpec::all_day("2026-12-24".parse().unwrap(), "America/Santiago"),
+        floating_at("2026-12-24T09:30:00"),
+        tokyo,
+    ];
+    for (day, deadline) in [
+        (&specs[0], &specs[1]),
+        (&specs[1], &specs[2]),
+        (&specs[2], &specs[0]),
+    ] {
+        let patch = TaskPatch {
+            date: Some(Some(day.clone())),
+            deadline: Some(Some(deadline.clone())),
+            ..Default::default()
+        };
+        put(&mut state, &person(), Op::TaskUpdate { id, d: patch });
+        let told = &state.tasks[&id];
+        let args = json!({
+            "id": id.to_string(),
+            "day": told.date.as_ref().map(when),
+            "deadline": told.deadline.as_ref().map(when),
+        });
+
+        let said = plan(&state, &writer(), Method::TasksUpdate, args).unwrap();
+
+        assert!(said.ops.is_empty(), "{said:?}");
+    }
+}
+
+#[test]
+fn sending_a_different_hour_than_told_writes_the_change() {
+    let mut state = seated();
+    let id = made_by_the_plugin(&mut state, json!({"title": "t"}));
+    let tokyo = DateSpec::fixed("2026-12-21T09:30:00".parse().unwrap(), "Asia/Tokyo");
+    let patch = TaskPatch {
+        date: Some(Some(tokyo)),
+        ..Default::default()
+    };
+    put(&mut state, &person(), Op::TaskUpdate { id, d: patch });
+    let told = when(state.tasks[&id].date.as_ref().unwrap());
+    let moved = format!("{}T23:59", &told[..10]);
+    assert_ne!(moved, told);
+
+    let said = plan(
+        &state,
+        &writer(),
+        Method::TasksUpdate,
+        json!({"id": id.to_string(), "day": moved}),
+    )
+    .unwrap();
+
+    assert!(matches!(said.ops.as_slice(), [Op::TaskUpdate { .. }]));
+}
+
+#[test]
+fn a_day_on_a_task_of_the_persons_is_refused_whether_or_not_it_is_the_one_it_has() {
+    let mut state = seated();
+    let id = Ulid::generate();
+    let day = DateSpec::all_day("2026-12-24".parse().unwrap(), "UTC");
+    let d = TaskAdd {
+        date: Some(day),
+        ..TaskAdd::new("theirs", "a0")
+    };
+    put(&mut state, &person(), Op::TaskAdd { id, d });
+    for said in ["2026-12-24", "2026-12-25"] {
+        let args = json!({"id": id.to_string(), "day": said});
+        assert_eq!(
+            refused(&state, &writer(), Method::TasksUpdate, args),
+            Some(Refused::Denied),
+            "{said}"
+        );
+    }
 }

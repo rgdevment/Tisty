@@ -1,4 +1,4 @@
-import type { CopyAsked, OpenAsked } from "tisty-api";
+import type { CommandAsked, CopyAsked, OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
@@ -51,6 +51,15 @@ const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean>
     () => true,
     () => false,
   );
+
+export async function withinReach(plugin: string, asked: CommandAsked): Promise<CommandAsked> {
+  const { command, doc, task } = asked;
+  const [seenDoc, seenTask] = await Promise.all([
+    doc !== undefined && readable(plugin, ["docs.read", doc]),
+    task !== undefined && readable(plugin, ["tasks.get", task]),
+  ]);
+  return { command, ...(seenDoc && { doc }), ...(seenTask && { task }) };
+}
 
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.
 export function opens(plugin: string, allowed: () => boolean): Methods {
