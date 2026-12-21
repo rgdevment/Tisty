@@ -437,6 +437,16 @@ fn a_package_one_byte_over_the_packed_limit_is_refused() {
     assert_eq!(refused(&bytes, LIMITS), Refusal::ArchiveTooBig("package"));
 }
 
+#[test]
+fn the_contents_of_a_package_over_the_packed_limit_are_refused() {
+    let bytes = padded_to(PACKED + 1);
+
+    assert_eq!(
+        super::contents(&bytes, LIMITS),
+        Err(Refusal::ArchiveTooBig("package"))
+    );
+}
+
 fn folder_of(len: usize) -> BTreeMap<String, Vec<u8>> {
     BTreeMap::from([
         ("manifest.json".to_owned(), MANIFEST.to_vec()),

@@ -4,6 +4,7 @@ pub mod archive;
 pub mod bridge;
 pub mod bundled;
 pub mod contributes;
+pub mod directory;
 pub mod documents;
 pub mod guide;
 pub mod health;
