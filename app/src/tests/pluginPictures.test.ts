@@ -158,6 +158,44 @@ describe("the blocks a plugin draws for where no page runs", () => {
   });
 });
 
+describe("the width a plugin gives its drawing", () => {
+  const found = async (said: Record<string, unknown>) => {
+    answers.charts = async () => ({ svg: svg(), ...said });
+    const all = await blockPictures([{ language: "charts", source: "a" }], 600, [
+      plugin("charts", "p.html"),
+    ]);
+    return all.get(pictureKey({ language: "charts", source: "a" }));
+  };
+
+  it("keeps the letters and whether it is seen whole", async () => {
+    expect(await found({ letters: 24.5, whole: true })).toMatchObject({
+      letters: 24.5,
+      whole: true,
+    });
+    expect(await found({ letters: 2_000 })).toMatchObject({ letters: 2_000, whole: false });
+  });
+
+  it("drops letters that are not a width a page could hold, and the whole that goes with them", async () => {
+    for (const letters of ["12", null, 0, -3, Number.NaN, Number.POSITIVE_INFINITY, 2_001]) {
+      const picture = await found({ letters, whole: true });
+      expect(picture?.svg).toBeTruthy();
+      expect(picture).not.toHaveProperty("letters");
+      expect(picture).not.toHaveProperty("whole");
+    }
+  });
+
+  it("takes whole only when it is true", async () => {
+    for (const whole of [1, "true", {}, false, undefined])
+      expect((await found({ letters: 10, whole }))?.whole).toBe(false);
+  });
+
+  it("says neither when the plugin says nothing", async () => {
+    const picture = await found({});
+    expect(picture).not.toHaveProperty("letters");
+    expect(picture).not.toHaveProperty("whole");
+  });
+});
+
 describe("the two looks of a block", () => {
   const block = (source: string) => ({ language: "charts", source });
 

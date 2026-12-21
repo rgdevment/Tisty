@@ -203,9 +203,13 @@ const blocksDrawn = async (page: Document, across: number, highest?: number) => 
       `data:image/svg+xml;charset=utf-8,${encodeURIComponent(picture.svg)}`,
     );
     image.setAttribute("alt", picture.title);
+    const { letters, whole } = picture;
+    const scrolls = highest === undefined && letters !== undefined && !whole;
+    const capped = highest !== undefined && letters === undefined;
+    if (scrolls) drawn.style.overflowX = "auto";
     image.setAttribute(
       "style",
-      `display:block;width:auto;height:auto;max-width:100%;${highest === undefined ? "" : `max-height:${highest}px;`}margin:0 auto`,
+      `display:block;width:${letters === undefined ? "auto" : `${letters}em`};height:auto;max-width:${scrolls ? "none" : "100%"};max-height:${capped ? `${highest}px` : "none"};object-fit:contain;margin:0 auto;padding:0;border:0;border-radius:0;background:none`,
     );
     drawn.append(image);
     figure.replaceWith(drawn);
