@@ -3868,6 +3868,24 @@ export const CASES = [
     want: "# Fórmula\n\n$$\nx^2\n$$\nZTexto\n",
   },
   ...shutEdges,
+  {
+    // A widget is only drawn with its whole sheet: the one asked for the first letter lands under three more, with older places.
+    name: "lineBegunOverAWidgetKeepsItsFenceWhenAnOlderSheetLands",
+    doc: `${SHUT_BLOCKS.Widget}\n\nDespués.\n`,
+    run: async ({ clickAt, command, press, typed, redrawsHeld, oneDrawingLet }) => {
+      await clickAt("Después");
+      await command("Home");
+      await press("ArrowUp");
+      await redrawsHeld(async () => {
+        await typed("S");
+        await oneDrawingLet();
+        await typed("igu");
+        await oneDrawingLet();
+        await typed("e");
+      });
+    },
+    want: `Sigue\n\n${SHUT_BLOCKS.Widget}\n\nDespués.\n`,
+  },
   ...fencesTyped,
 ];
 
