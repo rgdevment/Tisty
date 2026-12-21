@@ -829,6 +829,7 @@ fn a_plugin_that_is_not_the_drawer_keeps_the_rest_of_its_blocks() {
             entry: "board.html".to_owned(),
             window: None,
             picture: None,
+            starter: None,
         });
 
     drawn_keeping(tmp.path(), &mut all, Some("diagrams-b"));

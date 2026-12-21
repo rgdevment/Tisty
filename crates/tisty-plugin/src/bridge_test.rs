@@ -64,6 +64,7 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::DocsRead.permission(), "docs.read");
     assert_eq!(Method::TasksSearch.permission(), "tasks.read");
     assert_eq!(Method::DocsSearch.permission(), "docs.read");
+    assert_eq!(Method::DocsBlocks.permission(), "docs.read");
     assert_eq!(Method::LinksNetwork.permission(), "links.read");
     assert_eq!(Method::LinksCard.permission(), "links.read");
 }
@@ -593,6 +594,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::AgentsMeters,
         Method::TasksSearch,
         Method::DocsSearch,
+        Method::DocsBlocks,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
