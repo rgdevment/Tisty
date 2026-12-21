@@ -199,16 +199,17 @@ const rowOf = (entry: Entry, asked: InsertAsked): Choice | null => {
 // A plugin's block says whose it is, so none passes for one of Tisty's own.
 const pluginRows = (asked: InsertAsked): Choice[] =>
   blocksOf(openPlugins()).map(({ plugin, item }) => {
-    const head = `\`\`\`${item.language}\n`;
+    const block = `\`\`\`${item.language}\n${item.starter ?? ""}\n\`\`\``;
+    // Drawn, its fence holds no words to type in, so the page begins a line under it, as under a break.
     const one: Slashed = {
-      key: `plugin ${item.language}`,
+      key: "rule",
       label: "codeBlock",
       hint: "",
       icon: "layout",
-      put: { block: `${head}${item.starter ?? ""}\n\`\`\``, at: head.length },
+      put: { block, at: block.length },
     };
     return {
-      key: one.key,
+      key: `plugin ${item.language}`,
       group: t(GROUPS.insert),
       label: item.title,
       glyph: one.icon,

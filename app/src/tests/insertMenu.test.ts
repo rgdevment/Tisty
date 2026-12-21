@@ -225,7 +225,7 @@ describe("the plugin blocks in the Insert menu", () => {
     expect(one?.mark).toBe("Charts");
   });
 
-  it("pick a fence holding the starter, the cursor just after its first line", () => {
+  it("pick a fence holding the starter, and leave the cursor on a line under it", () => {
     setOpen([charts("a: 1\nb: 2")]);
     const pick = vi.fn();
     rows({ pick })
@@ -233,7 +233,10 @@ describe("the plugin blocks in the Insert menu", () => {
       ?.onPick?.();
 
     expect(pick).toHaveBeenCalledWith(
-      expect.objectContaining({ put: { block: "```charts\na: 1\nb: 2\n```", at: 10 } }),
+      expect.objectContaining({
+        key: "rule",
+        put: { block: "```charts\na: 1\nb: 2\n```", at: 23 },
+      }),
     );
   });
 
@@ -245,7 +248,7 @@ describe("the plugin blocks in the Insert menu", () => {
       ?.onPick?.();
 
     expect(pick).toHaveBeenCalledWith(
-      expect.objectContaining({ put: { block: "```charts:pie\n\n```", at: 14 } }),
+      expect.objectContaining({ put: { block: "```charts:pie\n\n```", at: 18 } }),
     );
   });
 
