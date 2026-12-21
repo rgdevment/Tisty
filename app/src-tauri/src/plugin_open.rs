@@ -150,6 +150,16 @@ pub fn may_draw_mermaid(cache: &Path, id: &str) -> bool {
     })
 }
 
+pub fn languages_of(cache: &Path, record: &Installed, drawer: Option<&str>) -> Option<Vec<String>> {
+    let mut manifest = approved_manifest(cache, record)?;
+    match drawer == Some(record.id.as_str()) && claims_mermaid(record, &manifest) {
+        true => fences::spelled_out(&mut manifest.contributes),
+        false => fences::withheld(&mut manifest.contributes),
+    }
+    let blocks = manifest.contributes.blocks.into_iter();
+    Some(blocks.map(|one| one.language).collect())
+}
+
 /// Leaves the mermaid fences to one plugin at most. The first to draw them is told to `keep`, so one installed or
 /// turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
 fn drawn_by_one(

@@ -32,6 +32,7 @@ pub enum Method {
     SettingsGet,
     TasksSearch,
     DocsSearch,
+    DocsBlocks,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -64,6 +65,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("settings.get", Method::SettingsGet),
     ("tasks.search", Method::TasksSearch),
     ("docs.search", Method::DocsSearch),
+    ("docs.blocks", Method::DocsBlocks),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -124,10 +126,10 @@ impl Method {
             .map(|(_, method)| *method)
     }
 
-    pub fn permission(self) -> &'static str {
+    pub const fn permission(self) -> &'static str {
         match self {
             Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
-            Self::DocsList | Self::DocsRead | Self::DocsSearch => "docs.read",
+            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"

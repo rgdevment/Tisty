@@ -82,8 +82,8 @@ fn community(id: &str) -> (Installed, Opened) {
 
 fn official() -> (Installed, Opened) {
     (
-        record("diario", Provenance::Reviewed, &[PERMISSION]),
-        opened("diario", vec![mode("note", None)]),
+        record("diary", Provenance::Reviewed, &[PERMISSION]),
+        opened("diary", vec![mode("note", None)]),
     )
 }
 
@@ -124,7 +124,7 @@ fn only_plugins_open_and_allowed_are_offered_and_tisty_own_come_first() {
 
     assert_eq!(
         plugins(&captures.offered(&approved)),
-        ["diario", "alpha", "zeta"]
+        ["diary", "alpha", "zeta"]
     );
     assert!(captures.offered(&approved)[0].official);
     assert!(!captures.offered(&approved)[1].official);

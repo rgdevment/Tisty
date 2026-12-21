@@ -9,17 +9,12 @@ use crate::plugin_open::listed;
 fn carried() -> PathBuf {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let room = tempfile::tempdir().unwrap().keep();
-    let into = room.join("cerebro");
+    let into = room.join("brain");
     let mut contents = BTreeMap::new();
-    read(
-        &repo.join("core-plugins/cerebro/package"),
-        "",
-        &mut contents,
-    )
-    .unwrap();
+    read(&repo.join("core-plugins/brain/package"), "", &mut contents).unwrap();
     contents.insert(
         "review.json".to_owned(),
-        std::fs::read(repo.join("core-plugins/cerebro/review.json")).unwrap(),
+        std::fs::read(repo.join("core-plugins/brain/review.json")).unwrap(),
     );
     for (name, bytes) in &contents {
         let file = into.join(name);
@@ -37,14 +32,14 @@ fn makers() -> Vec<&'static str> {
 fn the_carried_copy_installs_once_and_opens_from_the_cache() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
 
-    let first = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
-    let again = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let first = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
+    let again = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert!(matches!(first, Settled::Installed(_)), "{first:?}");
     assert_eq!(again, Settled::Current);
     let opened = listed(cache.path());
     assert_eq!(opened.len(), 1);
-    assert_eq!(opened[0].1.id, "cerebro");
+    assert_eq!(opened[0].1.id, "brain");
     assert_eq!(opened[0].1.contributes.views[0].entry, "index.html");
     assert!(!opened[0].1.granted.contains(&"docs.locked".to_owned()));
 }
@@ -53,20 +48,20 @@ fn the_carried_copy_installs_once_and_opens_from_the_cache() {
 fn a_removed_copy_is_not_brought_back() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     std::fs::create_dir_all(cache.path().join(REMOVED)).unwrap();
-    std::fs::write(cache.path().join(REMOVED).join("cerebro"), b"").unwrap();
+    std::fs::write(cache.path().join(REMOVED).join("brain"), b"").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert_eq!(settled, Settled::Declined);
     assert!(listed(cache.path()).is_empty());
-    assert!(!cache.path().join(PACKAGES).join("cerebro").exists());
+    assert!(!cache.path().join(PACKAGES).join("brain").exists());
 }
 
 #[test]
 fn a_copy_only_the_test_root_signed_is_refused_where_only_the_maker_is_accepted() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &[MAKER_ROOT]).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &[MAKER_ROOT]).unwrap();
 
     assert!(matches!(settled, Settled::Refused(_)), "{settled:?}");
     assert!(listed(cache.path()).is_empty());
@@ -77,7 +72,7 @@ fn a_copy_only_the_test_root_signed_is_refused_where_only_the_maker_is_accepted(
 fn a_tampered_cache_copy_is_replaced_by_the_carried_one_on_the_next_start() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let Settled::Installed(mut record) =
-        settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap()
+        settle_one(&carried, cache.path(), "brain", &makers()).unwrap()
     else {
         panic!("not installed");
     };
@@ -90,40 +85,28 @@ fn a_tampered_cache_copy_is_replaced_by_the_carried_one_on_the_next_start() {
         within: None,
     });
     std::fs::write(
-        cache.path().join(RECORDS).join("cerebro.json"),
+        cache.path().join(RECORDS).join("brain.json"),
         serde_json::to_vec(&record).unwrap(),
     )
     .unwrap();
-    std::fs::write(cache.path().join(PACKAGES).join("cerebro/view.js"), b"x").unwrap();
+    std::fs::write(cache.path().join(PACKAGES).join("brain/view.js"), b"x").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     let Settled::Updated(record) = settled else {
         panic!("{settled:?}");
     };
     assert!(record.granted.iter().any(|one| one.id == "docs.locked"));
     assert_eq!(listed(cache.path()).len(), 1);
-    assert!(
-        !cache
-            .path()
-            .join(PACKAGES)
-            .join(".cerebro.incoming")
-            .exists()
-    );
-    assert!(
-        !cache
-            .path()
-            .join(PACKAGES)
-            .join(".cerebro.outgoing")
-            .exists()
-    );
+    assert!(!cache.path().join(PACKAGES).join(".brain.incoming").exists());
+    assert!(!cache.path().join(PACKAGES).join(".brain.outgoing").exists());
 }
 
 #[test]
 fn nothing_carried_leaves_the_cache_as_it_was() {
     let (carried, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
 
-    assert!(settle_one(carried.path(), cache.path(), "cerebro", &makers()).is_err());
+    assert!(settle_one(carried.path(), cache.path(), "brain", &makers()).is_err());
     assert!(!cache.path().join(PACKAGES).exists());
 }
 
@@ -160,13 +143,9 @@ fn the_installer_carries_the_package_and_its_review_where_the_app_reads_them() {
 fn an_unreadable_record_is_taken_for_no_record_and_the_copy_installs_again() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     std::fs::create_dir_all(cache.path().join(RECORDS)).unwrap();
-    std::fs::write(
-        cache.path().join(RECORDS).join("cerebro.json"),
-        b"{not json",
-    )
-    .unwrap();
+    std::fs::write(cache.path().join(RECORDS).join("brain.json"), b"{not json").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
     assert_eq!(listed(cache.path()).len(), 1);
@@ -175,15 +154,15 @@ fn an_unreadable_record_is_taken_for_no_record_and_the_copy_installs_again() {
 #[test]
 fn the_leftovers_of_an_interrupted_install_do_not_get_in_the_way() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    let stale = cache.path().join(PACKAGES).join(".cerebro.incoming");
+    let stale = cache.path().join(PACKAGES).join(".brain.incoming");
     std::fs::create_dir_all(&stale).unwrap();
     std::fs::write(stale.join("junk.js"), b"x").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
     assert!(!stale.exists());
-    assert!(!cache.path().join(PACKAGES).join("cerebro/junk.js").exists());
+    assert!(!cache.path().join(PACKAGES).join("brain/junk.js").exists());
 }
 
 #[test]
@@ -192,7 +171,7 @@ fn another_plugin_removed_does_not_keep_the_official_from_installing() {
     std::fs::create_dir_all(cache.path().join(REMOVED)).unwrap();
     std::fs::write(cache.path().join(REMOVED).join("other"), b"").unwrap();
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
 }
@@ -201,7 +180,7 @@ fn another_plugin_removed_does_not_keep_the_official_from_installing() {
 fn a_damaged_cache_copy_is_laid_down_again_and_keeps_its_grants() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let Settled::Installed(mut record) =
-        settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap()
+        settle_one(&carried, cache.path(), "brain", &makers()).unwrap()
     else {
         panic!("not installed");
     };
@@ -212,14 +191,14 @@ fn a_damaged_cache_copy_is_laid_down_again_and_keeps_its_grants() {
         within: None,
     });
     std::fs::write(
-        cache.path().join(RECORDS).join("cerebro.json"),
+        cache.path().join(RECORDS).join("brain.json"),
         serde_json::to_vec(&record).unwrap(),
     )
     .unwrap();
-    std::fs::write(cache.path().join(PACKAGES).join("cerebro/view.js"), b"x").unwrap();
+    std::fs::write(cache.path().join(PACKAGES).join("brain/view.js"), b"x").unwrap();
     assert!(listed(cache.path()).is_empty());
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert_eq!(settled, Settled::Current);
     let opened = listed(cache.path());
@@ -232,11 +211,7 @@ fn two_starts_at_once_leave_one_whole_copy() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let resources = tempfile::tempdir().unwrap().keep();
     std::fs::create_dir_all(resources.join(CARRIED)).unwrap();
-    std::fs::rename(
-        carried.join("cerebro"),
-        resources.join(CARRIED).join("cerebro"),
-    )
-    .unwrap();
+    std::fs::rename(carried.join("brain"), resources.join(CARRIED).join("brain")).unwrap();
     let both: Vec<_> = (0..2)
         .map(|_| {
             let (resources, cache) = (resources.clone(), cache.path().to_path_buf());
@@ -255,19 +230,19 @@ fn two_starts_at_once_leave_one_whole_copy() {
     assert_eq!(listed(cache.path()).len(), 1);
 }
 
-const GRANTS: &[u8] = b"{\"id\":\"cerebro\",\"granted\":[{\"id\":\"docs.read\"}]}";
+const GRANTS: &[u8] = b"{\"id\":\"brain\",\"granted\":[{\"id\":\"docs.read\"}]}";
 
 fn kept_once_in_the_cache(cache: &Path) {
-    let package = cache.join(PACKAGES).join("cerebro");
+    let package = cache.join(PACKAGES).join("brain");
     std::fs::create_dir_all(package.join("deep")).unwrap();
     std::fs::write(package.join("index.html"), b"<html>").unwrap();
     std::fs::write(package.join("deep").join("a.js"), b"let a;").unwrap();
     std::fs::create_dir_all(cache.join(REMOVED)).unwrap();
     std::fs::write(cache.join(REMOVED).join("other"), b"").unwrap();
-    std::fs::write(cache.join(HEALTH), b"{\"cerebro\":1}").unwrap();
+    std::fs::write(cache.join(HEALTH), b"{\"brain\":1}").unwrap();
     std::fs::write(cache.join(LAUNCHES), b"[1,2]").unwrap();
     std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
-    std::fs::write(cache.join(RECORDS).join("cerebro.json"), GRANTS).unwrap();
+    std::fs::write(cache.join(RECORDS).join("brain.json"), GRANTS).unwrap();
 }
 
 fn names_in_cache(cache: &Path) -> Vec<&'static str> {
@@ -291,24 +266,15 @@ fn what_the_cache_held_of_the_plugins_moves_home_and_leaves_the_cache_without_it
         names_in_cache(&cache)
     );
     assert_eq!(
-        std::fs::read(
-            home.join(PACKAGES)
-                .join("cerebro")
-                .join("deep")
-                .join("a.js")
-        )
-        .unwrap(),
+        std::fs::read(home.join(PACKAGES).join("brain").join("deep").join("a.js")).unwrap(),
         b"let a;"
     );
     assert_eq!(
-        std::fs::read(home.join(PACKAGES).join("cerebro").join("index.html")).unwrap(),
+        std::fs::read(home.join(PACKAGES).join("brain").join("index.html")).unwrap(),
         b"<html>"
     );
     assert!(home.join(REMOVED).join("other").exists());
-    assert_eq!(
-        std::fs::read(home.join(HEALTH)).unwrap(),
-        b"{\"cerebro\":1}"
-    );
+    assert_eq!(std::fs::read(home.join(HEALTH)).unwrap(), b"{\"brain\":1}");
     assert_eq!(std::fs::read(home.join(LAUNCHES)).unwrap(), b"[1,2]");
 }
 
@@ -321,7 +287,7 @@ fn the_records_arrive_with_their_grants_byte_for_byte() {
     moved_home(&cache, &home);
 
     assert_eq!(
-        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        std::fs::read(home.join(RECORDS).join("brain.json")).unwrap(),
         GRANTS
     );
 }
@@ -332,13 +298,13 @@ fn what_is_already_at_home_wins_over_the_cache_copy() {
     let (cache, home) = (room.path().join("cache"), room.path().join("home"));
     kept_once_in_the_cache(&cache);
     std::fs::create_dir_all(home.join(RECORDS)).unwrap();
-    std::fs::write(home.join(RECORDS).join("cerebro.json"), b"newer").unwrap();
+    std::fs::write(home.join(RECORDS).join("brain.json"), b"newer").unwrap();
     std::fs::write(home.join(HEALTH), b"home health").unwrap();
 
     moved_home(&cache, &home);
 
     assert_eq!(
-        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        std::fs::read(home.join(RECORDS).join("brain.json")).unwrap(),
         b"newer"
     );
     assert_eq!(std::fs::read(home.join(HEALTH)).unwrap(), b"home health");
@@ -355,12 +321,12 @@ fn moving_twice_changes_nothing() {
     moved_home(&cache, &home);
 
     assert_eq!(
-        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        std::fs::read(home.join(RECORDS).join("brain.json")).unwrap(),
         GRANTS
     );
     assert!(
         home.join(PACKAGES)
-            .join("cerebro")
+            .join("brain")
             .join("index.html")
             .exists()
     );
@@ -371,17 +337,17 @@ fn moving_twice_changes_nothing() {
 fn a_move_cut_short_is_finished_on_the_next_start() {
     let room = tempfile::tempdir().unwrap();
     let (cache, home) = (room.path().join("cache"), room.path().join("home"));
-    std::fs::create_dir_all(home.join(PACKAGES).join("cerebro")).unwrap();
+    std::fs::create_dir_all(home.join(PACKAGES).join("brain")).unwrap();
     std::fs::write(
-        home.join(PACKAGES).join("cerebro").join("index.html"),
+        home.join(PACKAGES).join("brain").join("index.html"),
         b"<html>",
     )
     .unwrap();
     std::fs::create_dir_all(cache.join(RECORDS)).unwrap();
-    std::fs::write(cache.join(RECORDS).join("cerebro.json"), GRANTS).unwrap();
-    std::fs::create_dir_all(cache.join(PACKAGES).join("cerebro")).unwrap();
+    std::fs::write(cache.join(RECORDS).join("brain.json"), GRANTS).unwrap();
+    std::fs::create_dir_all(cache.join(PACKAGES).join("brain")).unwrap();
     std::fs::write(
-        cache.join(PACKAGES).join("cerebro").join("index.html"),
+        cache.join(PACKAGES).join("brain").join("index.html"),
         b"stale",
     )
     .unwrap();
@@ -389,11 +355,11 @@ fn a_move_cut_short_is_finished_on_the_next_start() {
     moved_home(&cache, &home);
 
     assert_eq!(
-        std::fs::read(home.join(RECORDS).join("cerebro.json")).unwrap(),
+        std::fs::read(home.join(RECORDS).join("brain.json")).unwrap(),
         GRANTS
     );
     assert_eq!(
-        std::fs::read(home.join(PACKAGES).join("cerebro").join("index.html")).unwrap(),
+        std::fs::read(home.join(PACKAGES).join("brain").join("index.html")).unwrap(),
         b"<html>"
     );
     assert!(names_in_cache(&cache).is_empty());
@@ -425,43 +391,39 @@ fn a_cache_that_does_not_exist_creates_no_home_folder() {
 fn resources_with(carried: PathBuf) -> PathBuf {
     let resources = tempfile::tempdir().unwrap().keep();
     std::fs::create_dir_all(resources.join(CARRIED)).unwrap();
-    std::fs::rename(
-        carried.join("cerebro"),
-        resources.join(CARRIED).join("cerebro"),
-    )
-    .unwrap();
+    std::fs::rename(carried.join("brain"), resources.join(CARRIED).join("brain")).unwrap();
     resources
 }
 
 #[test]
 fn marking_an_official_removed_keeps_it_from_coming_back_at_the_next_settle() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
-    std::fs::remove_dir_all(cache.path().join(PACKAGES).join("cerebro")).unwrap();
-    std::fs::remove_file(cache.path().join(RECORDS).join("cerebro.json")).unwrap();
+    settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
+    std::fs::remove_dir_all(cache.path().join(PACKAGES).join("brain")).unwrap();
+    std::fs::remove_file(cache.path().join(RECORDS).join("brain.json")).unwrap();
 
-    mark_removed(cache.path(), "cerebro").unwrap();
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    mark_removed(cache.path(), "brain").unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert_eq!(settled, Settled::Declined);
     assert!(listed(cache.path()).is_empty());
-    assert!(!cache.path().join(PACKAGES).join("cerebro").exists());
-    assert!(!cache.path().join(RECORDS).join("cerebro.json").exists());
+    assert!(!cache.path().join(PACKAGES).join("brain").exists());
+    assert!(!cache.path().join(RECORDS).join("brain.json").exists());
 }
 
 #[test]
 fn restoring_a_removed_official_installs_it_and_clears_the_mark() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
-    mark_removed(cache.path(), "cerebro").unwrap();
+    mark_removed(cache.path(), "brain").unwrap();
 
-    let settled = restored(&resources, cache.path(), "cerebro").unwrap();
+    let settled = restored(&resources, cache.path(), "brain").unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
-    assert!(!cache.path().join(REMOVED).join("cerebro").exists());
+    assert!(!cache.path().join(REMOVED).join("brain").exists());
     assert_eq!(listed(cache.path()).len(), 1);
     assert_eq!(
-        settle_one(&resources.join(CARRIED), cache.path(), "cerebro", &makers()).unwrap(),
+        settle_one(&resources.join(CARRIED), cache.path(), "brain", &makers()).unwrap(),
         Settled::Current
     );
 }
@@ -485,7 +447,7 @@ fn restoring_an_official_nobody_removed_still_installs_it() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
 
-    let settled = restored(&resources, cache.path(), "cerebro").unwrap();
+    let settled = restored(&resources, cache.path(), "brain").unwrap();
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
 }
@@ -493,23 +455,23 @@ fn restoring_an_official_nobody_removed_still_installs_it() {
 #[test]
 fn restoring_without_the_carried_copy_fails_and_keeps_the_mark() {
     let (resources, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    mark_removed(cache.path(), "cerebro").unwrap();
+    mark_removed(cache.path(), "brain").unwrap();
 
-    assert!(restored(resources.path(), cache.path(), "cerebro").is_err());
+    assert!(restored(resources.path(), cache.path(), "brain").is_err());
     assert!(listed(cache.path()).is_empty());
-    assert!(cache.path().join(REMOVED).join("cerebro").exists());
+    assert!(cache.path().join(REMOVED).join("brain").exists());
 }
 
 #[test]
 fn a_removed_official_that_is_carried_is_listed_away_with_its_name() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
-    mark_removed(cache.path(), "cerebro").unwrap();
+    mark_removed(cache.path(), "brain").unwrap();
 
     let away = away(&resources, cache.path());
 
     assert_eq!(away.len(), 1);
-    assert_eq!(away[0].0, "cerebro");
+    assert_eq!(away[0].0, "brain");
     assert!(!away[0].1.is_empty());
 }
 
@@ -525,7 +487,7 @@ fn nothing_is_listed_away_when_no_official_was_removed() {
 #[test]
 fn nothing_is_listed_away_when_the_carried_copy_is_missing() {
     let (resources, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    mark_removed(cache.path(), "cerebro").unwrap();
+    mark_removed(cache.path(), "brain").unwrap();
 
     assert!(away(resources.path(), cache.path()).is_empty());
 }
@@ -534,8 +496,8 @@ fn nothing_is_listed_away_when_the_carried_copy_is_missing() {
 fn nothing_is_listed_away_once_the_mark_is_cleared() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
-    mark_removed(cache.path(), "cerebro").unwrap();
-    unmark_removed(cache.path(), "cerebro").unwrap();
+    mark_removed(cache.path(), "brain").unwrap();
+    unmark_removed(cache.path(), "brain").unwrap();
 
     assert!(away(&resources, cache.path()).is_empty());
 }
@@ -544,29 +506,29 @@ fn nothing_is_listed_away_once_the_mark_is_cleared() {
 fn clearing_the_mark_of_an_id_never_marked_is_fine() {
     let cache = tempfile::tempdir().unwrap();
 
-    assert!(unmark_removed(cache.path(), "cerebro").is_ok());
-    mark_removed(cache.path(), "cerebro").unwrap();
-    assert!(unmark_removed(cache.path(), "cerebro").is_ok());
-    assert!(unmark_removed(cache.path(), "cerebro").is_ok());
+    assert!(unmark_removed(cache.path(), "brain").is_ok());
+    mark_removed(cache.path(), "brain").unwrap();
+    assert!(unmark_removed(cache.path(), "brain").is_ok());
+    assert!(unmark_removed(cache.path(), "brain").is_ok());
 }
 
 #[test]
 fn a_restore_whose_copy_will_not_lay_down_keeps_the_official_away() {
     let carried = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(carried.path().join("cerebro")).unwrap();
-    std::fs::write(carried.path().join("cerebro").join("app.js"), b"x").unwrap();
+    std::fs::create_dir_all(carried.path().join("brain")).unwrap();
+    std::fs::write(carried.path().join("brain").join("app.js"), b"x").unwrap();
     let resources = resources_with(carried.path().to_path_buf());
     let cache = tempfile::tempdir().unwrap();
-    mark_removed(cache.path(), "cerebro").unwrap();
+    mark_removed(cache.path(), "brain").unwrap();
 
-    assert!(restored(&resources, cache.path(), "cerebro").is_err());
-    assert!(cache.path().join(REMOVED).join("cerebro").exists());
+    assert!(restored(&resources, cache.path(), "brain").is_err());
+    assert!(cache.path().join(REMOVED).join("brain").exists());
 }
 
 #[test]
 fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_window_reads() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     let opened = listed(cache.path());
     let said = serde_json::to_value(&opened[0].1).unwrap();
@@ -579,9 +541,9 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
 
 const ASKED: &str = "ui.open";
 
-// An older version of cerebro installed, from before it asked for `ui.open`.
+// An older version of brain installed, from before it asked for `ui.open`.
 fn kept_back(carried: &Path, cache: &Path) -> Installed {
-    let Settled::Installed(mut record) = settle_one(carried, cache, "cerebro", &makers()).unwrap()
+    let Settled::Installed(mut record) = settle_one(carried, cache, "brain", &makers()).unwrap()
     else {
         panic!("not installed");
     };
@@ -590,18 +552,18 @@ fn kept_back(carried: &Path, cache: &Path) -> Installed {
     record.granted.retain(|one| one.id != ASKED);
     record.declared.retain(|one| one.id != ASKED);
     std::fs::write(
-        cache.join(RECORDS).join("cerebro.json"),
+        cache.join(RECORDS).join("brain.json"),
         serde_json::to_vec(&record).unwrap(),
     )
     .unwrap();
-    std::fs::write(cache.join(PACKAGES).join("cerebro/view.js"), b"old").unwrap();
+    std::fs::write(cache.join(PACKAGES).join("brain/view.js"), b"old").unwrap();
     record
 }
 
 fn disk_of(cache: &Path) -> (Vec<u8>, Vec<u8>) {
     (
-        std::fs::read(cache.join(RECORDS).join("cerebro.json")).unwrap(),
-        std::fs::read(cache.join(PACKAGES).join("cerebro/view.js")).unwrap(),
+        std::fs::read(cache.join(RECORDS).join("brain.json")).unwrap(),
+        std::fs::read(cache.join(PACKAGES).join("brain/view.js")).unwrap(),
     )
 }
 
@@ -617,11 +579,11 @@ fn a_new_version_asking_for_a_permission_never_approved_is_paused_and_nothing_is
     kept_back(&carried, cache.path());
     let before = disk_of(cache.path());
 
-    let settled = settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     assert!(matches!(settled, Settled::Paused(_)), "{settled:?}");
     assert_eq!(disk_of(cache.path()), before);
-    assert_eq!(record_in(cache.path(), "cerebro").unwrap().print, "old");
+    assert_eq!(record_in(cache.path(), "brain").unwrap().print, "old");
 }
 
 #[test]
@@ -629,7 +591,7 @@ fn the_paused_official_is_given_with_the_permission_it_asks_for() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     kept_back(&carried, cache.path());
 
-    let paused = paused_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let paused = paused_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     let asks: Vec<&str> = paused.asks.iter().map(|one| one.id.as_str()).collect();
     assert_eq!(asks, [ASKED]);
@@ -639,33 +601,33 @@ fn the_paused_official_is_given_with_the_permission_it_asks_for() {
 #[test]
 fn nothing_is_given_as_paused_when_the_official_is_current() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
-    assert!(paused_one(&carried, cache.path(), "cerebro", &makers()).is_none());
+    assert!(paused_one(&carried, cache.path(), "brain", &makers()).is_none());
 }
 
 #[test]
 fn approving_the_print_that_was_shown_lays_the_new_version_down() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     kept_back(&carried, cache.path());
-    let shown = paused_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let shown = paused_one(&carried, cache.path(), "brain", &makers()).unwrap();
 
     approved_one(
         &carried,
         cache.path(),
-        "cerebro",
+        "brain",
         &makers(),
         &shown.record.print,
         taken_whole,
     )
     .unwrap();
 
-    let record = record_in(cache.path(), "cerebro").unwrap();
+    let record = record_in(cache.path(), "brain").unwrap();
     assert_eq!(record.version, shown.record.version);
     assert_eq!(record.print, shown.record.print);
     assert!(record.granted.iter().any(|one| one.id == ASKED));
     assert_eq!(
-        settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap(),
+        settle_one(&carried, cache.path(), "brain", &makers()).unwrap(),
         Settled::Current
     );
     assert_eq!(listed(cache.path()).len(), 1);
@@ -680,7 +642,7 @@ fn approving_another_print_than_the_one_shown_changes_nothing() {
     let refusal = approved_one(
         &carried,
         cache.path(),
-        "cerebro",
+        "brain",
         &makers(),
         "another",
         taken_whole,
@@ -694,14 +656,14 @@ fn approving_another_print_than_the_one_shown_changes_nothing() {
 #[test]
 fn approving_when_nothing_is_paused_is_not_an_update() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
     let before = disk_of(cache.path());
-    let print = record_in(cache.path(), "cerebro").unwrap().print;
+    let print = record_in(cache.path(), "brain").unwrap().print;
 
     let refusal = approved_one(
         &carried,
         cache.path(),
-        "cerebro",
+        "brain",
         &makers(),
         &print,
         taken_whole,
@@ -716,13 +678,13 @@ fn approving_when_nothing_is_paused_is_not_an_update() {
 fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     kept_back(&carried, cache.path());
-    let shown = paused_one(&carried, cache.path(), "cerebro", &makers()).unwrap();
+    let shown = paused_one(&carried, cache.path(), "brain", &makers()).unwrap();
     let before = disk_of(cache.path());
 
     let refusal = approved_one(
         &carried,
         cache.path(),
-        "cerebro",
+        "brain",
         &makers(),
         &shown.record.print,
         |_| Err(Refusal::of("scopeMissing")),
@@ -731,13 +693,13 @@ fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
 
     assert_eq!(refusal.code, "scopeMissing");
     assert_eq!(disk_of(cache.path()), before);
-    assert!(paused_one(&carried, cache.path(), "cerebro", &makers()).is_some());
+    assert!(paused_one(&carried, cache.path(), "brain", &makers()).is_some());
 }
 
 #[test]
 fn the_diagrams_plugin_goes_in_the_installer_together_with_the_page_leaving_its_fences_as_code() {
     assert_eq!(
-        OFFICIALS.contains(&"diagramas"),
+        OFFICIALS.contains(&"diagrams"),
         tisty_markdown::diagrams::HANDED_TO_PLUGINS
     );
 }

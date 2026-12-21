@@ -48,6 +48,10 @@ impl<'a> Words<'a> {
         })
     }
 
+    pub fn drawer(&self) -> Option<String> {
+        held(self.session).config.plugins_mermaid.clone()
+    }
+
     pub fn paths(&self) -> &Paths {
         &self.here().1
     }

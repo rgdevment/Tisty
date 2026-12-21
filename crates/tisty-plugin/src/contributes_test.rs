@@ -651,6 +651,76 @@ fn a_block_without_a_window_still_reads_and_writes_back_without_one() {
     assert_eq!(serde_json::from_str::<Contributes>(&written).unwrap(), with);
 }
 
+fn block_with_starter(starter: &str) -> String {
+    let said = serde_json::json!({"blocks": [{
+        "language": "kanban-board", "title": "T", "entry": "a.html", "starter": starter
+    }]});
+    said.to_string()
+}
+
+fn starter_of(starter: &str) -> Result<Option<String>, Refusal> {
+    read_all(&block_with_starter(starter)).map(|got| got.blocks[0].starter.clone())
+}
+
+#[test]
+fn a_block_starter_is_kept_with_its_trailing_newlines_trimmed() {
+    assert_eq!(
+        starter_of("a: 1\n\tb: 2\n\n").unwrap().as_deref(),
+        Some("a: 1\n\tb: 2")
+    );
+    assert_eq!(starter_of("x").unwrap().as_deref(), Some("x"));
+}
+
+#[test]
+fn a_block_without_a_starter_has_none_and_does_not_write_one() {
+    let got = read_all(&block("kanban-board")).unwrap();
+
+    assert_eq!(got.blocks[0].starter, None);
+    let said = serde_json::to_value(&got.blocks[0]).unwrap();
+    assert!(said.get("starter").is_none(), "{said}");
+}
+
+#[test]
+fn a_block_starter_of_two_thousand_characters_is_fine_and_one_more_is_refused() {
+    assert!(starter_of(&"a".repeat(2_000)).is_ok());
+    bad_one(read_all(&block_with_starter(&"a".repeat(2_001))), "blocks");
+    assert!(starter_of(&"ñ".repeat(2_000)).is_ok());
+}
+
+#[test]
+fn a_blank_block_starter_is_refused() {
+    for starter in ["", " ", "\n\n", " \t\n"] {
+        bad_one(read_all(&block_with_starter(starter)), "blocks");
+    }
+}
+
+#[test]
+fn a_block_starter_with_a_line_that_opens_or_closes_a_fence_is_refused() {
+    for starter in [
+        "a\n```\nb",
+        "```",
+        "a\n```json",
+        "a\n   ```",
+        "a\n\t```",
+        "a\n~~~",
+        "~~~ts",
+        "a\n  ~~~\nb",
+        "a\n````",
+    ] {
+        bad_one(read_all(&block_with_starter(starter)), "blocks");
+    }
+    assert!(starter_of("a ``` b").is_ok());
+}
+
+#[test]
+fn a_block_starter_with_control_bidi_or_zero_width_characters_is_refused() {
+    for odd in [
+        '\u{0}', '\u{7}', '\u{1b}', '\r', '\u{7f}', '\u{202e}', '\u{2066}', '\u{200b}', '\u{feff}',
+    ] {
+        bad_one(read_all(&block_with_starter(&format!("a{odd}b"))), "blocks");
+    }
+}
+
 #[test]
 fn a_block_named_mmd_widget_or_math_is_refused_for_every_plugin() {
     for language in ["mmd", "widget", "math"] {
