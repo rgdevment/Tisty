@@ -60,12 +60,13 @@ export const ANSWERS = {
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,
-  "block.read": (_, { language }) => ({ language, source: "" }),
-  "block.size": null,
+  "block.get": (_, { language }) => ({ language, source: "" }),
+  "block.resize": null,
   "block.open": null,
+  "block.setDrawing": null,
   "block.propose": null,
   "block.hold": null,
-  "block.write": null,
+  "block.update": null,
 };
 export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
 

@@ -27,6 +27,7 @@ export type BlockShowing = {
   language: string;
   window: string;
   plugin: OpenPlugin;
+  asks: boolean;
 };
 
 export type Showing =

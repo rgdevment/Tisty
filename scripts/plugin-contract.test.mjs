@@ -118,6 +118,11 @@ test("a schema of constants alone becomes a union with one comment per word", ()
   assert.ok(types.includes('/** A colour. */\nexport type Colour =\n  /** Warm. */\n  | "red"\n  /** Cold. */\n  | "blue";\n'), types);
 });
 
+test("a method that takes nothing takes no argument at all", () => {
+  assert.match(typesOf(contract), /^export type BlockGetArgs = Record<string, never>;$/m);
+  assert.doesNotMatch(typesOf(contract), /interface \w+ \{\s*\}/);
+});
+
 test("data a refusal carries is typed under its word", () => {
   const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { denied: { $ref: "#/components/schemas/Extra" } })));
   assert.ok(types.includes("export interface RefusalData {\n  readonly denied: Extra;\n}\n"), types);

@@ -140,6 +140,7 @@
   "pluginBlockProposesWhy": "Es el bloque de «{{name}}» abierto en esta ventana. Nada cambia hasta que lo aceptes.",
   "pluginBlockNow": "Ahora",
   "pluginBlockProposed": "Propuesto",
+  "pluginBlockMoved": "El bloque cambió en el documento mientras tanto. Este es el cambio frente a lo que dice ahora.",
   "pluginBlockRefuse": "Dejarlo como está",
   "pluginBlockUnsaved": "Sin guardar",
   "pluginBlockAccept": "Aceptar el cambio",

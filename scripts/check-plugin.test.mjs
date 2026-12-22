@@ -104,7 +104,7 @@ const METHODS = {
   "settings.get": ["settings.own"],
   "ui.open": ["ui.open"],
   "ui.leave": ["ui.views"],
-  "block.read": ["ui.blocks"],
+  "block.get": ["ui.blocks"],
   "permissions.check": [],
 };
 const NONE = { commands: [], views: [], bars: [], blocks: [], settings: [] };
@@ -501,7 +501,7 @@ const ASKS = `window.addEventListener("message", (event) => {
   if (!port) return;
   port.onmessage = ({ data }) => {
     const { id, method, params, result, error } = JSON.parse(data);
-    const said = method === "block.picture" ? { result: params } : { error: { code: -32601, message: "unknown" } };
+    const said = method === "block.draw" ? { result: params } : { error: { code: -32601, message: "unknown" } };
     if (method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, ...said }));
     else document.body.append(\`\${error ? \`\${error.code}:\${error.message}\` : JSON.stringify(result)} \`);
   };
@@ -517,7 +517,7 @@ test("a permission taken away denies its calls, and each other refusal says its 
   const mine = await simulated({ built, told: { ...told, permissions, methods }, without: ["tasks.write"], answers: { "tasks.list": () => [1] } });
   const { frame, ask } = await mine.open("view.html");
   await frame.getByText("[1] 1:denied 8:missing -32601:unknown").waitFor({ timeout: 5000 });
-  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: { width: 9 } });
+  assert.deepEqual(await ask("block.draw", { width: 9 }), { ok: true, value: { width: 9 } });
   assert.equal((await ask("command", {})).ok, false);
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),

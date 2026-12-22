@@ -2,6 +2,10 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::blocks::{
+    BlockChanged, BlockDecided, BlockDraw, BlockGet, BlockHold, BlockOpen, BlockPropose,
+    BlockResize, BlockSetDrawing, BlockUpdate,
+};
 use super::docs::DocsRead;
 use super::events::EventsChanged;
 use super::fault::InvalidData;
@@ -355,6 +359,16 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
+    made.method::<BlockChanged>()?;
+    made.method::<BlockDecided>()?;
+    made.method::<BlockDraw>()?;
+    made.method::<BlockGet>()?;
+    made.method::<BlockHold>()?;
+    made.method::<BlockOpen>()?;
+    made.method::<BlockPropose>()?;
+    made.method::<BlockResize>()?;
+    made.method::<BlockSetDrawing>()?;
+    made.method::<BlockUpdate>()?;
     made.method::<DocsRead>()?;
     made.method::<EventsChanged>()?;
     made.method::<TasksCreate>()?;

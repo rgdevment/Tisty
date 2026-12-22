@@ -16,14 +16,6 @@ const UNDECLARED: &[&str] = &[
     "agents.rows",
     "agents.state",
     "agents.waiting",
-    "block.decided",
-    "block.hold",
-    "block.open",
-    "block.picture",
-    "block.propose",
-    "block.read",
-    "block.size",
-    "block.write",
     "capture",
     "command",
     "docs.addEntry",
@@ -437,7 +429,7 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let params = method["params"].as_array().unwrap();
-        assert!(!params.is_empty());
+        assert_eq!(params.is_empty(), method["name"] == "block.get");
         let mut optional_seen = false;
         for param in params {
             let said = param["description"].as_str().unwrap();
@@ -516,4 +508,53 @@ fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let window = &method_of(&document, "ui.open")["x-tisty-limits"];
     assert_eq!(window["timeoutMs"], LONGEST_WAIT_MS);
     assert!(window.get("runningAtOnce").is_none());
+}
+
+#[test]
+fn each_method_of_a_block_is_declared_under_its_permission() {
+    let document = document();
+    for (name, permission) in [
+        ("block.changed", "ui.blocks"),
+        ("block.decided", "ui.blocks"),
+        ("block.draw", "ui.blocks"),
+        ("block.get", "ui.blocks"),
+        ("block.hold", "ui.blocks"),
+        ("block.open", "ui.blocks"),
+        ("block.propose", "ui.blocks"),
+        ("block.resize", "ui.blocks"),
+        ("block.setDrawing", "ui.blocks"),
+        ("block.update", "blocks.write"),
+    ] {
+        let told = method_of(&document, name);
+        assert_eq!(
+            told["x-tisty-permissions"]["of"][0]["id"], permission,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn the_arguments_of_a_block_say_which_are_needed_and_what_they_take() {
+    let document = document();
+    for (name, param) in [
+        ("block.setDrawing", "svg"),
+        ("block.hold", "source"),
+        ("block.update", "source"),
+        ("block.propose", "source"),
+    ] {
+        let told = method_of(&document, name);
+        assert_eq!(told["params"][0]["name"], param, "{name}");
+        assert_eq!(told["params"][0]["required"], true, "{name}");
+    }
+    let clicks = &method_of(&document, "block.open")["params"][0];
+    assert_eq!(clicks["name"], "clicks");
+    assert_eq!(clicks["required"], false);
+    assert_eq!(clicks["schema"]["minimum"], 1);
+    assert_eq!(clicks["schema"]["maximum"], 2);
+    assert!(
+        method_of(&document, "block.get")["params"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
 }

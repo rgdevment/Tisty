@@ -133,6 +133,191 @@
           }
         ]
       },
+      "BlockChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the block would say, not saved yet.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockDecidedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "description": "Whether the person accepted the change and it was written.",
+            "type": "boolean"
+          },
+          "source": {
+            "description": "What the fence says from now on.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted",
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockDrawArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "dark": {
+            "description": "Whether it is drawn for a dark page.",
+            "type": "boolean"
+          },
+          "language": {
+            "description": "The language its fence is written in.",
+            "type": "string"
+          },
+          "source": {
+            "description": "What the fence says.",
+            "type": "string"
+          },
+          "width": {
+            "description": "The room it has across, in pixels.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "language",
+          "source",
+          "width",
+          "dark"
+        ],
+        "type": "object"
+      },
+      "BlockGetArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "BlockHoldArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the window holds and has not saved, or null once nothing is left.",
+            "maxLength": 200000,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockOpenArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "clicks": {
+            "description": "How many times the person pressed the block, when Tisty is to do what it does with its own drawings: one looks at it large, or opens its words in place while the document is written; two open its window. Without it, the window opens.",
+            "format": "uint8",
+            "maximum": 2,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BlockProposeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the fence would say.",
+            "maxLength": 200000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockResizeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "How tall the block is, in pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "height"
+        ],
+        "type": "object"
+      },
+      "BlockSaid": {
+        "description": "A block, as its document says it.",
+        "properties": {
+          "asks": {
+            "description": "Only in the block's own window: whether the plugin writes nothing here by itself, as in a page of an agent's document. Then block.update is refused, and block.propose shows the change to the person.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "language": {
+            "description": "The language its fence is written in.",
+            "type": "string"
+          },
+          "opens": {
+            "description": "Only on a page of a document: whether the block has a window of its own that can be opened from here.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "source": {
+            "description": "What the fence says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockSetDrawingArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "svg": {
+            "description": "How the block looks now, as an SVG with its size, or null for nothing to look at.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "svg"
+        ],
+        "type": "object"
+      },
+      "BlockUpdateArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the fence says from now on.",
+            "maxLength": 200000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
       "Body": {
         "description": "Words that may be cut.",
         "properties": {
@@ -311,6 +496,35 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "Drawing": {
+        "description": "A block as a drawing, for where no page runs.",
+        "properties": {
+          "letters": {
+            "description": "How wide it is in the letters of the page around it, as CSS counts an em, so its words match the page's on paper and on the web. One that says it may run over several sheets.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "svg": {
+            "description": "One SVG that says its size in a viewBox or in pixels, with nothing it needs from outside. The root's own style is dropped.",
+            "maxLength": 900000,
+            "type": "string"
+          },
+          "whole": {
+            "description": "Whether it is read at once, as a chart is: a web page then fits it to a narrower room, and scrolls across any other.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "svg"
         ],
         "type": "object"
       },
@@ -735,6 +949,811 @@
     "version": "1.0.0"
   },
   "methods": [
+    {
+      "description": "It comes while the words are written in place, and once more with the saved ones when they are left as they were.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "A step being written",
+          "params": [
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the block would say, not saved yet.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the block's page what the person is writing in it, so it draws along.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 5000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "",
+      "errors": [],
+      "examples": [
+        {
+          "name": "Accepted",
+          "params": [
+            {
+              "name": "accepted",
+              "value": true
+            },
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.decided",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether the person accepted the change and it was written.",
+          "name": "accepted",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "What the fence says from now on.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the block's window what the person decided on its proposal.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockDecidedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "A small flow, on paper",
+          "params": [
+            {
+              "name": "dark",
+              "value": false
+            },
+            {
+              "name": "language",
+              "value": "mermaid"
+            },
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B\n"
+            },
+            {
+              "name": "width",
+              "value": 576
+            }
+          ],
+          "result": {
+            "name": "drawing",
+            "value": {
+              "letters": 21.5,
+              "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          }
+        }
+      ],
+      "name": "block.draw",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether it is drawn for a dark page.",
+          "name": "dark",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The language its fence is written in.",
+          "name": "language",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the fence says.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The room it has across, in pixels.",
+          "name": "width",
+          "required": true,
+          "schema": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "drawing",
+        "schema": {
+          "$ref": "#/components/schemas/Drawing"
+        }
+      },
+      "summary": "Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockDrawArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "lettersMost": 2000,
+        "svgCharacters": 900000,
+        "timeoutMs": 8000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In its window it says the words the window last knew: those it opened with, those written from it, or those block.update was refused over as changed. A change made in the document meanwhile is learnt from that refusal. The next block.update goes over the words it gives.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "On a page being written",
+          "params": [],
+          "result": {
+            "name": "block",
+            "value": {
+              "language": "mermaid",
+              "opens": true,
+              "source": "flowchart LR\n  A --> B\n"
+            }
+          }
+        }
+      ],
+      "name": "block.get",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "block",
+        "schema": {
+          "$ref": "#/components/schemas/BlockSaid"
+        }
+      },
+      "summary": "Gives the block this page draws, or this window works on.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty asks before the window closes and before it quits. A page that stops holds nothing any more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Nothing left",
+          "params": [
+            {
+              "name": "source",
+              "value": null
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.hold",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the window holds and has not saved, or null once nothing is left.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "maxLength": 200000,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says the block's window holds words not saved, so Tisty asks before it closes.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockHoldArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "It is neither a text that fits nor null."
+      },
+      "x-tisty-limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only right after the person pressed something. Do not send it for a press on a control of the block's own.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/stopped"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Its window",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "What a double press opens",
+          "params": [
+            {
+              "name": "clicks",
+              "value": 2
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.open",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How many times the person pressed the block, when Tisty is to do what it does with its own drawings: one looks at it large, or opens its words in place while the document is written; two open its window. Without it, the window opens.",
+          "name": "clicks",
+          "required": false,
+          "schema": {
+            "format": "uint8",
+            "maximum": 2,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Opens the block: its window, or what a press on it opens.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockOpenArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or the person pressed nothing just now.",
+        "invalid": "The clicks are neither one nor two.",
+        "missing": "It was asked with no clicks, and there is no window to open from here.",
+        "stopped": "The block is no longer on the page."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The answer only says it was heard. What the person decided comes later, as block.decided.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Another step",
+          "params": [
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B --> C\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.propose",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the fence would say.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "maxLength": 200000,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Shows the person a change to the block, which Tisty writes once they accept.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockProposeArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another change waits for the person, or is being written.",
+        "denied": "The plugin lacks the permission.",
+        "invalid": "It is not a text that fits."
+      },
+      "x-tisty-limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Past the limits it stays at them, and a block that keeps growing by itself is held where it got to.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A drawing of 320 pixels",
+          "params": [
+            {
+              "name": "height",
+              "value": 320
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.resize",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How tall the block is, in pixels.",
+          "name": "height",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Makes the block as tall as what it draws.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockResizeArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The height is not a number."
+      },
+      "x-tisty-limits": {
+        "heightLeast": 40,
+        "heightMost": 12000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty keeps the last one, and only as an image. From then on a press on the block while the document is written opens its words in place.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A drawing",
+          "params": [
+            {
+              "name": "svg",
+              "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "Nothing to look at",
+          "params": [
+            {
+              "name": "svg",
+              "value": null
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.setDrawing",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How the block looks now, as an SVG with its size, or null for nothing to look at.",
+          "name": "svg",
+          "required": true,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Lends Tisty the drawing, so the person can look at it large among the page's pictures.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockSetDrawingArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "It is not one SVG that says its size, or it is too heavy to draw. The last one is let go."
+      },
+      "x-tisty-limits": {
+        "svgCharacters": 900000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Those are the ones block.get gave last, or the last ones written from this window. To write over what changed meanwhile, ask block.get first.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Another step",
+          "params": [
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B --> C\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.update",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the fence says from now on.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "maxLength": 200000,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Writes the block in its document, over the words the plugin last knew it by.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockUpdateArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another change waits for the person, or is being written.",
+        "changed": "The block says something else now, and nothing was written.",
+        "denied": "The plugin lacks the permission, or this block takes only a proposal.",
+        "failed": "Tisty could not write it, as when its document was locked or let go. The person reads why in the window.",
+        "invalid": "It is not a text that fits."
+      },
+      "x-tisty-limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "blocks.write",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
     {
       "description": "A locked or archived document is read only with docs.locked.",
       "errors": [

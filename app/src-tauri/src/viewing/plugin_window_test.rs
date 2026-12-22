@@ -136,20 +136,41 @@ fn apply(state: &mut State, op: Op) {
 }
 
 // No words are on disk here, so each file in AGENTS reads as an agent's own, as one that cannot be read does.
-fn refused(state: &State, id: Ulid) -> Option<String> {
+fn refused(state: &State, id: Ulid, accepted: bool) -> Option<String> {
     let file = state.docs[&id].file.clone();
     let root = tempfile::tempdir().unwrap();
-    open_to_plugins(root.path(), state, &file, "kanban")
+    may_change(root.path(), state, &file, "kanban", accepted)
         .err()
         .map(|one| one.code.to_string())
 }
 
+fn asking(state: &State, id: Ulid) -> Result<bool, String> {
+    let file = state.docs[&id].file.clone();
+    let root = tempfile::tempdir().unwrap();
+    asks_first(root.path(), state, &file, "kanban").map_err(|one| one.code.to_string())
+}
+
 #[test]
-fn a_plugin_changes_no_block_in_the_diary_nor_in_what_agents_holds() {
+fn a_plugin_changes_no_block_in_the_diary_whether_or_not_it_was_accepted() {
     let mut state = State::default();
-    let plain = doc_under(&mut state, None, None, false);
     let book = doc_under(&mut state, None, None, true);
     let month = doc_under(&mut state, None, Some(book), false);
+
+    for kept in [book, month] {
+        assert_eq!(asking(&state, kept), Err("blockKept".to_owned()));
+        for accepted in [false, true] {
+            assert_eq!(
+                refused(&state, kept, accepted).as_deref(),
+                Some("blockKept")
+            );
+        }
+    }
+}
+
+#[test]
+fn what_agents_holds_asks_the_person_first_and_takes_a_change_only_once_accepted() {
+    let mut state = State::default();
+    let plain = doc_under(&mut state, None, None, false);
     let root = folder(&mut state, "AGENTS", None, Some("robot"));
     let within = folder(&mut state, "claude", Some(root), None);
     let rule = doc_under(&mut state, Some(within), None, false);
@@ -157,30 +178,40 @@ fn a_plugin_changes_no_block_in_the_diary_nor_in_what_agents_holds() {
     let alike = folder(&mut state, "AGENTS", None, None);
     let other = doc_under(&mut state, Some(alike), None, false);
 
-    for kept in [book, month, rule, page] {
-        assert_eq!(refused(&state, kept).as_deref(), Some("blockKept"));
+    for own in [rule, page] {
+        assert_eq!(asking(&state, own), Ok(true));
+        assert_eq!(refused(&state, own, false).as_deref(), Some("blockKept"));
+        assert_eq!(refused(&state, own, true), None);
     }
-    assert_eq!(refused(&state, plain), None);
-    assert_eq!(refused(&state, other), None);
+    for common in [plain, other] {
+        assert_eq!(asking(&state, common), Ok(false));
+        for accepted in [false, true] {
+            assert_eq!(refused(&state, common, accepted), None);
+        }
+    }
 }
 
 #[test]
-fn a_document_taken_into_agents_stops_taking_a_plugins_words() {
+fn a_document_taken_into_agents_asks_the_person_before_it_takes_a_plugins_words() {
     let mut state = State::default();
     let root = folder(&mut state, "AGENTS", None, Some("robot"));
     let doc = doc_under(&mut state, None, None, false);
-    assert_eq!(refused(&state, doc), None);
+    assert_eq!(asking(&state, doc), Ok(false));
+    assert_eq!(refused(&state, doc, false), None);
     state.docs.get_mut(&doc).unwrap().folder = Some(root);
-    assert_eq!(refused(&state, doc).as_deref(), Some("blockKept"));
+    assert_eq!(asking(&state, doc), Ok(true));
+    assert_eq!(refused(&state, doc, false).as_deref(), Some("blockKept"));
+    assert_eq!(refused(&state, doc, true), None);
 }
 
 #[test]
-fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one() {
+fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one_accepted_or_not() {
     let mut state = State::default();
     let doc = doc_under(&mut state, None, None, false);
     let idea = doc_under(&mut state, None, None, false);
     state.docs.get_mut(&idea).unwrap().brainstorm = true;
-    assert_eq!(refused(&state, idea), None);
+    assert_eq!(asking(&state, idea), Ok(false));
+    assert_eq!(refused(&state, idea, false), None);
     for plugins in [Plugins::Hidden, Plugins::Own] {
         state.policies.kinds.insert(
             policy::IDEAS.to_owned(),
@@ -189,19 +220,37 @@ fn a_class_the_policy_hides_from_plugins_takes_nothing_from_one() {
                 ..Policy::default()
             },
         );
-        assert_eq!(refused(&state, idea).as_deref(), Some("blockKept"));
-        assert_eq!(refused(&state, doc), None);
+        assert_eq!(asking(&state, idea), Err("blockKept".to_owned()));
+        for accepted in [false, true] {
+            assert_eq!(
+                refused(&state, idea, accepted).as_deref(),
+                Some("blockKept")
+            );
+            assert_eq!(refused(&state, doc, accepted), None);
+        }
     }
 }
 
 #[test]
 fn a_document_nobody_knows_takes_nothing_from_a_plugin() {
     let root = tempfile::tempdir().unwrap();
-    assert!(open_to_plugins(root.path(), &State::default(), "dev_a-1", "kanban").is_err());
+    assert!(asks_first(root.path(), &State::default(), "dev_a-1", "kanban").is_err());
+    for accepted in [false, true] {
+        assert!(
+            may_change(
+                root.path(),
+                &State::default(),
+                "dev_a-1",
+                "kanban",
+                accepted
+            )
+            .is_err()
+        );
+    }
 }
 
 #[test]
-fn a_common_document_in_agents_takes_a_plugins_words_and_an_agents_own_file_does_not() {
+fn a_common_document_in_agents_takes_a_plugins_words_and_an_agents_own_file_asks_first() {
     let mut state = State::default();
     let root = folder(&mut state, "AGENTS", None, Some("robot"));
     let common = doc_under(&mut state, Some(root), None, false);
@@ -215,14 +264,18 @@ fn a_common_document_in_agents_takes_a_plugins_words_and_an_agents_own_file_does
         "---\nagent: claude/rule/CLAUDE.md\n---\n# Rule\n",
     )
     .unwrap();
-    assert!(open_to_plugins(docs.path(), &state, "dev_a-7", "kanban").is_ok());
-    assert_eq!(
-        open_to_plugins(docs.path(), &state, "dev_a-8", "kanban")
+    assert!(!asks_first(docs.path(), &state, "dev_a-7", "kanban").unwrap());
+    assert!(asks_first(docs.path(), &state, "dev_a-8", "kanban").unwrap());
+    for accepted in [false, true] {
+        assert!(may_change(docs.path(), &state, "dev_a-7", "kanban", accepted).is_ok());
+    }
+    let code = |accepted| {
+        may_change(docs.path(), &state, "dev_a-8", "kanban", accepted)
             .err()
             .map(|one| one.code.to_string())
-            .as_deref(),
-        Some("blockKept")
-    );
+    };
+    assert_eq!(code(false).as_deref(), Some("blockKept"));
+    assert_eq!(code(true), None);
 }
 
 #[test]
@@ -239,9 +292,48 @@ fn a_type_kept_to_its_own_plugin_takes_words_from_that_plugin_and_from_no_other(
     );
     let file = state.docs[&doc].file.clone();
     let root = tempfile::tempdir().unwrap();
-    assert!(open_to_plugins(root.path(), &state, &file, "kanban").is_ok());
-    let other = open_to_plugins(root.path(), &state, &file, "other").unwrap_err();
-    assert_eq!(other.code.to_string(), "blockKept");
+    for accepted in [false, true] {
+        assert!(may_change(root.path(), &state, &file, "kanban", accepted).is_ok());
+        let other = may_change(root.path(), &state, &file, "other", accepted).unwrap_err();
+        assert_eq!(other.code.to_string(), "blockKept");
+    }
+    assert!(!asks_first(root.path(), &state, &file, "kanban").unwrap());
+    assert_eq!(
+        asks_first(root.path(), &state, &file, "other")
+            .unwrap_err()
+            .code
+            .to_string(),
+        "blockKept"
+    );
+}
+
+#[test]
+fn what_is_kept_from_plugins_for_sharing_is_what_the_window_shuts_and_what_agents_owns() {
+    use crate::plugin_bridge::kept_from_plugins;
+    let mut state = State::default();
+    let plain = doc_under(&mut state, None, None, false);
+    let book = doc_under(&mut state, None, None, true);
+    let root = folder(&mut state, "AGENTS", None, Some("robot"));
+    let own = doc_under(&mut state, Some(root), None, false);
+    let idea = doc_under(&mut state, None, None, false);
+    state.docs.get_mut(&idea).unwrap().brainstorm = true;
+    let dir = tempfile::tempdir().unwrap();
+    let kept = |state: &State, id: Ulid, plugin: &str| {
+        kept_from_plugins(dir.path(), state, plugin, &state.docs[&id])
+    };
+    assert!(!kept(&state, plain, "kanban"));
+    assert!(!kept(&state, idea, "kanban"));
+    assert!(kept(&state, book, "kanban"));
+    assert!(kept(&state, own, "kanban"));
+    state.policies.kinds.insert(
+        policy::IDEAS.to_owned(),
+        Policy {
+            plugins: Some(Plugins::Hidden),
+            ..Policy::default()
+        },
+    );
+    assert!(kept(&state, idea, "kanban"));
+    assert!(!kept(&state, plain, "kanban"));
 }
 
 fn session_with(record: &mut Installed) -> (tempfile::TempDir, Mutex<Session>) {
@@ -412,6 +504,201 @@ fn what_the_window_says_about_unsaved_words_parses_and_nothing_else_does() {
         r#"{"kind":"unsaved","unsaved":"yes"}"#,
         r#"{"kind":"unsaved","unsaved":1}"#,
         r#"{"kind":"unsaved","unsaved":null}"#,
+    ] {
+        assert!(
+            serde_json::from_str::<BlockAsked>(wrong).is_err(),
+            "{wrong}"
+        );
+    }
+}
+
+fn fenced_at(body: &str, language: &str, was: &str, nth: usize) -> Fenced {
+    let at = body
+        .match_indices(&format!("```{language}\n{was}"))
+        .next()
+        .unwrap()
+        .0;
+    Fenced {
+        place: Place { at, nth },
+        was: format!("{was}\n"),
+        language: language.into(),
+        ..fenced()
+    }
+}
+
+#[test]
+fn the_words_a_window_knew_are_the_ones_it_writes_over_even_with_no_last_line_break() {
+    assert_eq!(known_as("old\n", "old".into()), "old\n");
+    assert_eq!(known_as("old", "old\n".into()), "old");
+    assert_eq!(known_as("old", "old".into()), "old");
+    assert_eq!(known_as("a\nb\n", "a\r\nb".into()), "a\nb\n");
+    assert_eq!(known_as("", String::new()), "");
+}
+
+#[test]
+fn other_words_are_taken_as_they_were_said() {
+    assert_eq!(known_as("old\n", "new".into()), "new");
+    assert_eq!(known_as("old\n", "old\n\n".into()), "old\n\n");
+    assert_eq!(known_as("old", String::new()), "");
+}
+
+fn written_over(text: &str, was: &str, said: &str, now: &str) -> Result<String, Unwritten> {
+    let one = fenced_at(text, "probe:chart", was.trim_end(), 0);
+    let wanted = known_as(was, said.into());
+    diagrams::redrawn_sought(text, Seek::Fence(&one.language), one.place, &wanted, now)
+        .map(|(body, _)| body)
+}
+
+#[test]
+fn a_fence_left_open_at_the_end_of_its_document_is_written_over_with_or_without_its_last_line_break()
+ {
+    let text = "# T\n\n```probe:chart\nold";
+    let place = Place {
+        at: text.find("```").unwrap(),
+        nth: 0,
+    };
+    let seek = Seek::Fence("probe:chart");
+    let (_, known) = diagrams::at_place_sought(text, seek, place).unwrap();
+
+    for said in [
+        known.clone(),
+        format!("{known}\n"),
+        "old".into(),
+        "old\n".into(),
+    ] {
+        let wanted = known_as(&known, said.clone());
+        let written = diagrams::redrawn_sought(text, seek, place, &wanted, "new");
+        assert!(written.is_ok(), "{said:?} as {wanted:?}");
+        assert!(written.unwrap().0.contains("new"), "{said:?}");
+    }
+}
+
+#[test]
+fn a_closed_fence_is_written_over_with_or_without_its_last_line_break_too() {
+    let text = "```probe:chart\nold\n```\n";
+
+    for said in ["old", "old\n"] {
+        let body = written_over(text, "old\n", said, "new").unwrap();
+        assert_eq!(body, "```probe:chart\nnew\n```\n", "{said:?}");
+    }
+}
+
+#[test]
+fn words_that_say_something_else_are_never_written_over() {
+    let text = "```probe:chart\nold\n```\n";
+
+    assert!(matches!(
+        written_over(text, "old\n", "other", "new"),
+        Err(Unwritten::Moved)
+    ));
+    let place = Place { at: 0, nth: 0 };
+    let known = known_as("elder\n", "elder".into());
+    assert!(matches!(
+        diagrams::redrawn_sought(text, Seek::Fence("probe:chart"), place, &known, "new"),
+        Err(Unwritten::Moved)
+    ));
+}
+
+fn rewriting(text: &str, was: &str, now: &str) -> Result<String, Unwritten> {
+    let place = Place {
+        at: text.find("```").unwrap(),
+        nth: 0,
+    };
+    rewritten(text, Seek::Fence("probe:chart"), place, was, now).map(|(body, _)| body)
+}
+
+#[test]
+fn words_over_a_closed_fence_are_written_over_as_given_or_without_their_last_line_break() {
+    let text = "# T\n\n```probe:chart\nold\n```\n";
+    for was in ["old\n", "old"] {
+        assert_eq!(
+            rewriting(text, was, "new").unwrap(),
+            "# T\n\n```probe:chart\nnew\n```\n",
+            "{was:?}"
+        );
+    }
+}
+
+#[test]
+fn words_with_carriage_returns_are_written_over_as_the_document_reads_them() {
+    let text = "```probe:chart\na\nb\n```\n";
+    for was in ["a\r\nb\r\n", "a\r\nb", "a\nb"] {
+        assert_eq!(
+            rewriting(text, was, "new").unwrap(),
+            "```probe:chart\nnew\n```\n",
+            "{was:?}"
+        );
+    }
+}
+
+#[test]
+fn words_that_match_nothing_of_the_fence_even_as_the_document_reads_them_are_moved() {
+    let text = "```probe:chart\na\nb\n```\n";
+    for was in ["a\r\nc", "other", "a\nb\nc\n", ""] {
+        assert!(
+            matches!(rewriting(text, was, "new"), Err(Unwritten::Moved)),
+            "{was:?}"
+        );
+    }
+}
+
+#[test]
+fn words_over_a_fence_left_open_at_the_end_are_written_over_with_or_without_a_line_break() {
+    let text = "# T\n\n```probe:chart\nold";
+    let place = Place {
+        at: text.find("```").unwrap(),
+        nth: 0,
+    };
+    let seek = Seek::Fence("probe:chart");
+    let (_, known) = diagrams::at_place_sought(text, seek, place).unwrap();
+    for said in ["old", "old\n", "old\r\n"] {
+        let was = known_as(&known, said.into());
+        let (body, _) = rewritten(text, seek, place, &was, "new").unwrap();
+        assert!(body.contains("new"), "{said:?}");
+        assert!(!body.contains("old"), "{said:?}");
+    }
+    let other = known_as(&known, "other".into());
+    assert!(matches!(
+        rewritten(text, seek, place, &other, "new"),
+        Err(Unwritten::Moved)
+    ));
+}
+
+#[test]
+fn the_same_words_again_leave_the_document_as_it_is() {
+    let text = "```probe:chart\nold\n```\n";
+
+    let body = written_over(text, "old\n", "old", "old").unwrap();
+
+    assert_eq!(body, text);
+}
+
+#[test]
+fn a_write_may_say_what_the_window_read_and_an_accept_too_and_none_is_just_as_good() {
+    let write: BlockAsked =
+        serde_json::from_str(r#"{"kind":"write","now":"a","over":"b"}"#).unwrap();
+    assert!(matches!(
+        write,
+        BlockAsked::Write { ref now, over: Some(ref over) } if now == "a" && over == "b"
+    ));
+    let write: BlockAsked = serde_json::from_str(r#"{"kind":"write","now":"a"}"#).unwrap();
+    assert!(matches!(write, BlockAsked::Write { over: None, .. }));
+    let accept: BlockAsked =
+        serde_json::from_str(r#"{"kind":"accept","now":"a","over":""}"#).unwrap();
+    assert!(matches!(
+        accept,
+        BlockAsked::Accept { over: Some(ref over), .. } if over.is_empty()
+    ));
+    let accept: BlockAsked = serde_json::from_str(r#"{"kind":"accept","now":"a"}"#).unwrap();
+    assert!(matches!(accept, BlockAsked::Accept { over: None, .. }));
+}
+
+#[test]
+fn what_a_write_says_over_must_be_words_or_nothing() {
+    for wrong in [
+        r#"{"kind":"write","now":"a","over":3}"#,
+        r#"{"kind":"accept","now":"a","over":["x"]}"#,
+        r#"{"kind":"write","over":"b"}"#,
     ] {
         assert!(
             serde_json::from_str::<BlockAsked>(wrong).is_err(),

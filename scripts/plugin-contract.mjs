@@ -70,6 +70,7 @@ function declared(name, schema) {
   }
   if (!shapes) {
     if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
+    if (named(schema).length === 0) return `${text}export type ${name} = Record<string, never>;\n`;
     return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
   }
   const every = [...new Set(shapes.flatMap((one) => Object.keys(one.properties ?? {})))];

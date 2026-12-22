@@ -94,6 +94,84 @@ export type Became =
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
 
+export interface BlockChangedArgs {
+  /** What the block would say, not saved yet. */
+  readonly source: string;
+}
+
+export interface BlockDecidedArgs {
+  /** Whether the person accepted the change and it was written. */
+  readonly accepted: boolean;
+  /** What the fence says from now on. */
+  readonly source: string;
+}
+
+export interface BlockDrawArgs {
+  /** Whether it is drawn for a dark page. */
+  readonly dark: boolean;
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /** The room it has across, in pixels. */
+  readonly width: number;
+}
+
+export type BlockGetArgs = Record<string, never>;
+
+export interface BlockHoldArgs {
+  /** What the window holds and has not saved, or null once nothing is left. */
+  readonly source: string | null;
+}
+
+export interface BlockOpenArgs {
+  /**
+   * How many times the person pressed the block, when Tisty is to do what it does with its own
+   * drawings: one looks at it large, or opens its words in place while the document is written; two
+   * open its window. Without it, the window opens.
+   */
+  readonly clicks?: number;
+}
+
+export interface BlockProposeArgs {
+  /** What the fence would say. */
+  readonly source: string;
+}
+
+export interface BlockResizeArgs {
+  /** How tall the block is, in pixels. */
+  readonly height: number;
+}
+
+/** A block, as its document says it. */
+export interface BlockSaid {
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /**
+   * Only in the block's own window: whether the plugin writes nothing here by itself, as in a page
+   * of an agent's document. Then block.update is refused, and block.propose shows the change to the
+   * person.
+   */
+  readonly asks?: boolean | null;
+  /**
+   * Only on a page of a document: whether the block has a window of its own that can be opened from
+   * here.
+   */
+  readonly opens?: boolean | null;
+}
+
+export interface BlockSetDrawingArgs {
+  /** How the block looks now, as an SVG with its size, or null for nothing to look at. */
+  readonly svg: string | null;
+}
+
+export interface BlockUpdateArgs {
+  /** What the fence says from now on. */
+  readonly source: string;
+}
+
 /** Words that may be cut. */
 export interface Body {
   /** Whether there was more than fits. */
@@ -161,6 +239,25 @@ export interface DocsReadArgs {
   readonly id: string;
   /** What next said, to go on from where the last answer was cut. */
   readonly after?: string;
+}
+
+/** A block as a drawing, for where no page runs. */
+export interface Drawing {
+  /**
+   * One SVG that says its size in a viewBox or in pixels, with nothing it needs from outside. The
+   * root's own style is dropped.
+   */
+  readonly svg: string;
+  /**
+   * How wide it is in the letters of the page around it, as CSS counts an em, so its words match
+   * the page's on paper and on the web. One that says it may run over several sheets.
+   */
+  readonly letters?: number | null;
+  /**
+   * Whether it is read at once, as a chart is: a web page then fits it to a narrower room, and
+   * scrolls across any other.
+   */
+  readonly whole?: boolean | null;
 }
 
 /** What a plugin may hear of. */
@@ -347,6 +444,49 @@ export interface RefusalData {
 
 export interface TistyMethods {
   /**
+   * Gives the block this page draws, or this window works on. In its window it says the words the
+   * window last knew: those it opened with, those written from it, or those block.update was
+   * refused over as changed. A change made in the document meanwhile is learnt from that refusal.
+   * The next block.update goes over the words it gives. Permission `ui.blocks` (minimal). Since
+   * 1.0.
+   */
+  "block.get": { args: BlockGetArgs; value: BlockSaid };
+  /**
+   * Says the block's window holds words not saved, so Tisty asks before it closes. Tisty asks
+   * before the window closes and before it quits. A page that stops holds nothing any more.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.hold": { args: BlockHoldArgs; value: null };
+  /**
+   * Opens the block: its window, or what a press on it opens. Only right after the person pressed
+   * something. Do not send it for a press on a control of the block's own. Permission `ui.blocks`
+   * (minimal). Since 1.0.
+   */
+  "block.open": { args: BlockOpenArgs; value: null };
+  /**
+   * Shows the person a change to the block, which Tisty writes once they accept. The answer only
+   * says it was heard. What the person decided comes later, as block.decided. Permission
+   * `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.propose": { args: BlockProposeArgs; value: null };
+  /**
+   * Makes the block as tall as what it draws. Past the limits it stays at them, and a block that
+   * keeps growing by itself is held where it got to. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.resize": { args: BlockResizeArgs; value: null };
+  /**
+   * Lends Tisty the drawing, so the person can look at it large among the page's pictures. Tisty
+   * keeps the last one, and only as an image. From then on a press on the block while the document
+   * is written opens its words in place. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.setDrawing": { args: BlockSetDrawingArgs; value: null };
+  /**
+   * Writes the block in its document, over the words the plugin last knew it by. Those are the ones
+   * block.get gave last, or the last ones written from this window. To write over what changed
+   * meanwhile, ask block.get first. Permission `blocks.write` (medium). Since 1.0.
+   */
+  "block.update": { args: BlockUpdateArgs; value: null };
+  /**
    * Reads one document the plugin reaches. A locked or archived document is read only with
    * docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky). Since 1.0.
    */
@@ -365,6 +505,23 @@ export interface TistyMethods {
 }
 
 export interface PluginMethods {
+  /**
+   * Tells the block's page what the person is writing in it, so it draws along. It comes while the
+   * words are written in place, and once more with the saved ones when they are left as they were.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.changed": { args: BlockChangedArgs; value: null };
+  /**
+   * Tells the block's window what the person decided on its proposal.  Permission `ui.blocks`
+   * (minimal). Since 1.0.
+   */
+  "block.decided": { args: BlockDecidedArgs; value: null };
+  /**
+   * Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.
+   * Answered late or in another way, the block leaves as its code. A page that says it cannot draw
+   * one is still asked for the next. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
    * not each step, and only while a page of the plugin is open: read once when it opens. While the
@@ -402,7 +559,6 @@ export interface PluginBlock {
   readonly entry: string;
   // A page of its own where the block is worked on at length and written back to its fence.
   readonly window?: string;
-  // A page never shown, asked with `block.picture` for the block as an SVG where no page runs: on paper and in Word.
   readonly picture?: string;
   readonly starter?: string;
 }
@@ -1694,46 +1850,6 @@ export interface WriteMethods {
     value: { id: string };
   };
   "tasks.note": { args: { id: string; body: string }; value: { id: string } };
-}
-
-export interface BlockSource {
-  readonly language: string;
-  readonly source: string;
-}
-
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
-export interface BlockMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.size": { args: { height: number }; value: null };
-  "block.open": { args: Record<string, never>; value: null };
-}
-
-// What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
-// it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
-export interface BlockWindowMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.write": { args: { source: string }; value: null };
-  "block.propose": { args: { source: string }; value: null };
-  "block.hold": { args: { source: string | null }; value: null };
-}
-
-// Tisty calls the block's window with it: `source` is what the fence says from then on.
-export interface BlockDecided {
-  readonly accepted: boolean;
-  readonly source: string;
-}
-
-export interface BlockPictureAsked extends BlockSource {
-  readonly width: number;
-  readonly dark: boolean;
-}
-
-// What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
-// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
-export interface BlockPicture {
-  readonly svg: string;
-  readonly letters?: number;
-  readonly whole?: boolean;
 }
 
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,

@@ -1,10 +1,12 @@
-import type { BlockPictureAsked, BlockSource, OpenPlugin } from "tisty-api";
+import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
 import { lit } from "../ui/lit";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf, openPlugins } from "./host";
 import { reads } from "./methods";
 
-export const BLOCK_PICTURE = "block.picture";
+export type BlockSource = Pick<BlockDrawArgs, "language" | "source">;
+
+export const BLOCK_DRAW = "block.draw";
 export const PICTURE_WITHIN_MS = 8_000;
 // However many blocks a document holds, a plugin keeps the person waiting no longer than this.
 export const PICTURES_WITHIN_MS = 20_000;
@@ -166,9 +168,9 @@ const drawnBy = async (
     for (const { language, source } of asked) {
       const left = Math.min(PICTURE_WITHIN_MS, until - Date.now());
       if (left <= 0) return;
-      const about: BlockPictureAsked = { language, source, width, dark };
+      const about: BlockDrawArgs = { language, source, width, dark };
       try {
-        const said = await bridge.call(BLOCK_PICTURE, about, left);
+        const said = await bridge.call(BLOCK_DRAW, about, left);
         const svg = pictured(said);
         if (svg)
           found.set(pictureKey({ language, source }), { svg, title, ...measuredIn(said, svg) });

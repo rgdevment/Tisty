@@ -4,6 +4,8 @@ use serde_json::Value;
 
 mod answers;
 mod asked;
+#[cfg(feature = "contract")]
+pub mod blocks;
 pub mod changes;
 #[cfg(feature = "contract")]
 pub mod contract;

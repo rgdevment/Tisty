@@ -108,12 +108,13 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("ui.copy", "ui.copy"),
     ("ui.leave", "ui.views"),
     ("sync.round", "sync.round"),
-    ("block.read", "ui.blocks"),
-    ("block.size", "ui.blocks"),
+    ("block.get", "ui.blocks"),
+    ("block.resize", "ui.blocks"),
     ("block.open", "ui.blocks"),
+    ("block.setDrawing", "ui.blocks"),
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
-    ("block.write", "blocks.write"),
+    ("block.update", "blocks.write"),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
@@ -126,8 +127,9 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("capture", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
+    ("block.changed", Some("ui.blocks")),
     ("block.decided", Some("ui.blocks")),
-    ("block.picture", Some("ui.blocks")),
+    ("block.draw", Some("ui.blocks")),
     ("share.send", Some("share.provider")),
     ("share.renew", Some("share.provider")),
     ("share.stop", Some("share.provider")),

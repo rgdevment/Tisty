@@ -229,6 +229,9 @@
     "agents.waiting": [
       "agents.read"
     ],
+    "block.get": [
+      "ui.blocks"
+    ],
     "block.hold": [
       "ui.blocks"
     ],
@@ -238,13 +241,13 @@
     "block.propose": [
       "ui.blocks"
     ],
-    "block.read": [
+    "block.resize": [
       "ui.blocks"
     ],
-    "block.size": [
+    "block.setDrawing": [
       "ui.blocks"
     ],
-    "block.write": [
+    "block.update": [
       "blocks.write"
     ],
     "docs.addEntry": [

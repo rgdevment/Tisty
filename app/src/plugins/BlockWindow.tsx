@@ -9,12 +9,14 @@ import Modal from "../ui/Modal";
 import { mild, strong } from "../ui/Rows";
 import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
+import { argued } from "./argued";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
 
-export const BLOCK_WRITE = "block.write";
+export const BLOCK_GET = "block.get";
+export const BLOCK_UPDATE = "block.update";
 export const BLOCK_PROPOSE = "block.propose";
 export const BLOCK_HOLD = "block.hold";
 export const BLOCK_DECIDED = "block.decided";
@@ -22,9 +24,10 @@ const WRITES = "blocks.write";
 const BLOCKS = "ui.blocks";
 const LONGEST = 200_000;
 const MOST_PAIRS = 1_000_000;
+const ARMED_AFTER_MS = 700;
 
 const said = (args: unknown): string => {
-  const source = (args as { source?: unknown } | null)?.source;
+  const { source } = argued(args, ["source"]);
   if (typeof source !== "string" || source.length > LONGEST) throw new BridgeRefusal("invalid");
   return source;
 };
@@ -69,12 +72,16 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const block = plugin.contributes.blocks.find((one) => one.language === shown.language);
   const room = useRef<HTMLDivElement>(null);
   const source = useRef(shown.source);
+  const known = useRef(shown.source);
   const mounted = useRef<PluginFrame | null>(null);
   const [proposed, setProposed] = useState<string | null>(null);
   // One change waits for the person at a time; another asked meanwhile is refused as busy.
   const pending = useRef<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [moved, setMoved] = useState(false);
+  const [armedFor, setArmedFor] = useState(0);
+  const [asking, setAsking] = useState(0);
   const [unsaved, setUnsaved] = useState(false);
   // One write at a time: each is judged against the text the one before it left.
   const writing = useRef(false);
@@ -83,25 +90,36 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     if (!room.current) return;
     const written = (now: string) => {
       source.current = now;
+      known.current = now;
       setNote(null);
     };
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
-      "block.read": {
+      [BLOCK_GET]: {
         permission: BLOCKS,
-        run: async () => ({ language: shown.language, source: source.current }),
+        run: async (args) => {
+          argued(args, []);
+          known.current = source.current;
+          return { language: shown.language, source: source.current, asks: shown.asks };
+        },
       },
-      [BLOCK_WRITE]: {
+      [BLOCK_UPDATE]: {
         permission: WRITES,
         run: async (args) => {
           const now = said(args);
+          if (shown.asks) throw new BridgeRefusal("denied");
           // The diff the person is reading must stay true to the block until they decide.
           if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
           writing.current = true;
           try {
-            await pluginBlock({ kind: "write", now });
-            written(now);
+            const says = await pluginBlock({ kind: "write", now, over: known.current });
+            if (says === null) written(now);
+            else {
+              source.current = says;
+              throw new BridgeRefusal("changed");
+            }
           } catch (e) {
+            if (e instanceof BridgeRefusal) throw e;
             setNote(saidPlainly(e));
             throw new BridgeRefusal("failed");
           } finally {
@@ -118,6 +136,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
           if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
           pending.current = now;
           setProposed(now);
+          setAsking((times) => times + 1);
           return null;
         },
       },
@@ -137,7 +156,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     methods[BLOCK_HOLD] = {
       permission: BLOCKS,
       run: async (args) => {
-        const nothing = (args as { source?: unknown } | null)?.source === null;
+        const nothing = argued(args, ["source"]).source === null;
         if (!nothing) said(args);
         await holding(!nothing);
         return null;
@@ -159,7 +178,14 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       mounted.current = null;
       frame.stop();
     };
-  }, [shown.window, shown.language, plugin]);
+  }, [shown.window, shown.language, shown.asks, plugin]);
+
+  const waits = proposed !== null;
+  useEffect(() => {
+    if (!waits) return;
+    const arming = setTimeout(() => setArmedFor(asking), ARMED_AFTER_MS);
+    return () => clearTimeout(arming);
+  }, [waits, asking]);
 
   const decided = (accepted: boolean) => {
     const now = pending.current;
@@ -170,6 +196,8 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       writing.current = false;
       setBusy(false);
       setProposed(null);
+      setMoved(false);
+      known.current = source.current;
       void mounted.current?.bridge
         .call(BLOCK_DECIDED, { accepted: kept, source: source.current })
         .catch(() => {});
@@ -177,11 +205,18 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     if (!accepted) return done(false);
     writing.current = true;
     setBusy(true);
-    pluginBlock({ kind: "accept", now })
-      .then(() => {
-        source.current = now;
-        setNote(null);
-        done(true);
+    pluginBlock({ kind: "accept", now, over: source.current })
+      .then((says) => {
+        if (says === null) {
+          source.current = now;
+          setNote(null);
+          return done(true);
+        }
+        source.current = says;
+        writing.current = false;
+        setBusy(false);
+        setMoved(true);
+        setAsking((times) => times + 1);
       })
       .catch((e) => {
         setNote(saidPlainly(e));
@@ -212,7 +247,13 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
             <p className="text-[12.5px] text-soft">
               {fill("pluginBlockProposesWhy", shown.paper.title)}
             </p>
+            {moved && (
+              <p className="text-[12.5px] text-urgent" role="alert">
+                {t("pluginBlockMoved")}
+              </p>
+            )}
             <ComparedLines
+              jumps
               lines={linesBetween(source.current, proposed)}
               gone={t("pluginBlockNow")}
               came={t("pluginBlockProposed")}
@@ -224,7 +265,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
               <button
                 type="button"
                 className={strong}
-                disabled={busy}
+                disabled={busy || armedFor !== asking}
                 onClick={() => decided(true)}
               >
                 {t("pluginBlockAccept")}

@@ -1,7 +1,9 @@
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+vi.mock("../api/plugins", () => ({
+  pluginCall: vi.fn().mockResolvedValue({}),
+}));
 
 const mounts: {
   into: HTMLElement;
@@ -18,7 +20,13 @@ vi.mock("../plugins/frame", async (original) => {
   return {
     ...real,
     mountPlugin: vi.fn(
-      (into: HTMLElement, plugin: { id: string; entry?: string }, wiring: never, look: unknown) => {
+      (
+        into: HTMLElement,
+        plugin: { id: string; entry?: string },
+        given: { methods: Record<string, never> },
+        look: unknown,
+      ) => {
+        const wiring = { ...given, methods: { ...given.methods } };
         const frame = into.ownerDocument.createElement("iframe");
         into.append(frame);
         const stop = vi.fn();
@@ -31,7 +39,11 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import {
+  blockChanged,
+  blockOpens,
+  blockShot,
   blockSourceOf,
+  blocksAlike,
   holdsPluginBlock,
   languageOf,
   pluginBlocks,
@@ -39,6 +51,7 @@ import {
 } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
 import { setOpener } from "../plugins/opening";
+import { DOUBLE_MS, wired } from "../ui/dressing";
 
 const plugin = (id: string, granted: string[], language = "chart"): OpenPlugin => ({
   id,
@@ -127,16 +140,16 @@ describe("pluginBlocks", () => {
     lent[0].shade?.(true as never);
   });
 
-  it("block.read answers language and source, only with its permission", async () => {
+  it("block.get answers language and source, only with its permission", async () => {
     const doc = pageDoc(FENCE("chart"));
     pluginBlocks(doc, [good]);
-    const m = mounts[0].wiring.methods["block.read"];
+    const m = mounts[0].wiring.methods["block.get"];
     expect(m.permission).toBe("ui.blocks");
-    expect(await m.run(undefined)).toEqual({ language: "chart", source: "a < b" });
+    expect(await m.run(undefined)).toEqual({ language: "chart", source: "a < b", opens: false });
   });
 
   // Decided: a block gets the text of its own fence, written for its plugin, with no docs.read and nothing else of the document.
-  it("block.read gives its own fence's text alone, without docs.read, and nothing of the rest of the document", async () => {
+  it("block.get gives its own fence's text alone, without docs.read, and nothing of the rest of the document", async () => {
     const doc = pageDoc(
       `<h1 data-at="0-2">Secret title</h1><p data-at="2-3">Private words</p>${FENCE("chart", "mine")}${FENCE("chart", "other")}`,
     );
@@ -144,30 +157,35 @@ describe("pluginBlocks", () => {
     vi.mocked(pluginCall).mockClear();
     pluginBlocks(doc, [good]);
     expect(good.granted).not.toContain("docs.read");
-    const answer = await mounts[0].wiring.methods["block.read"].run(undefined);
-    expect(answer).toStrictEqual({ language: "chart", source: "mine" });
+    const answer = await mounts[0].wiring.methods["block.get"].run(undefined);
+    expect(answer).toStrictEqual({
+      language: "chart",
+      source: "mine",
+      opens: false,
+    });
     const said = JSON.stringify(answer);
     for (const kept of ["Secret title", "Private words", "other", "3-20"])
       expect(said).not.toContain(kept);
     expect(pluginCall).not.toHaveBeenCalled();
-    expect(await mounts[1].wiring.methods["block.read"].run(undefined)).toStrictEqual({
+    expect(await mounts[1].wiring.methods["block.get"].run(undefined)).toStrictEqual({
       language: "chart",
       source: "other",
+      opens: false,
     });
   });
 
-  it("block.size clamps and refuses invalid", async () => {
+  it("block.resize clamps and refuses invalid", async () => {
     const doc = pageDoc(FENCE("chart"));
     pluginBlocks(doc, [good]);
     const { frame, wiring } = mounts[0];
-    const size = wiring.methods["block.size"];
+    const size = wiring.methods["block.resize"];
     expect(size.permission).toBe("ui.blocks");
     await size.run({ height: 100.2 });
     expect(frame.style.height).toBe("101px");
     await size.run({ height: 5 });
     expect(frame.style.height).toBe("40px");
     await size.run({ height: 99999 });
-    expect(frame.style.height).toBe("2400px");
+    expect(frame.style.height).toBe("12000px");
     for (const bad of [
       undefined,
       null,
@@ -180,13 +198,13 @@ describe("pluginBlocks", () => {
     }
   });
 
-  it("block.size ignores a fourth climb within 250 ms but always allows shrinking", async () => {
+  it("block.resize ignores a fourth climb within 250 ms but always allows shrinking", async () => {
     vi.useFakeTimers();
     try {
       const doc = pageDoc(FENCE("chart"));
       pluginBlocks(doc, [good]);
       const { frame, wiring } = mounts[0];
-      const size = wiring.methods["block.size"];
+      const size = wiring.methods["block.resize"];
       for (const h of [100, 200, 300]) await size.run({ height: h });
       expect(frame.style.height).toBe("300px");
       await size.run({ height: 400 });
@@ -371,5 +389,457 @@ describe("pluginBlocksAgain", () => {
     pluginBlocksAgain(doc, []);
     expect(doc.querySelectorAll("figure.code")).toHaveLength(2);
     expect(doc.querySelector("figure.plugin-block")).toBeNull();
+  });
+});
+
+describe("what a block tells Tisty it shows", () => {
+  const PICTURE =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" width="40" height="20" style="x:y"><rect width="9"/></svg>';
+  const shown = () => mounts[0].wiring.methods["block.setDrawing"];
+  const drawnOf = (doc: Document) => doc.querySelector("figure.plugin-block") as HTMLElement;
+
+  const lookedAt = (drawn: Element) => decodeURIComponent((blockShot(drawn) ?? "").split(",")[1]);
+
+  it("is a method of ui.blocks, and a block shows nothing before it says", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    expect(shown().permission).toBe("ui.blocks");
+    expect(blockShot(drawnOf(doc))).toBeNull();
+    expect(drawnOf(doc).classList.contains("shows")).toBe(false);
+    expect(drawnOf(doc).classList.contains("drawn")).toBe(false);
+  });
+
+  it("keeps a picture cleaned by Tisty, and marks the block as showing and drawn", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    expect(await shown().run({ svg: PICTURE })).toBeNull();
+
+    const drawn = drawnOf(doc);
+    expect(drawn.classList.contains("shows")).toBe(true);
+    expect(drawn.classList.contains("drawn")).toBe(true);
+    expect(blockShot(drawn)).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
+    expect(lookedAt(drawn)).toContain("<rect");
+    expect(lookedAt(drawn)).not.toContain("style=");
+  });
+
+  it("keeps the last picture it was told", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    await shown().run({ svg: PICTURE });
+
+    await shown().run({ svg: PICTURE.replace("<rect", "<circle r='3'/><rect") });
+
+    expect(lookedAt(drawnOf(doc))).toContain("<circle");
+  });
+
+  it("forgets it for null, but goes on showing: its words are read as code", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    await shown().run({ svg: PICTURE });
+
+    await shown().run({ svg: null });
+
+    expect(blockShot(drawnOf(doc))).toBeNull();
+    expect(drawnOf(doc).classList.contains("shows")).toBe(true);
+    expect(drawnOf(doc).classList.contains("drawn")).toBe(false);
+  });
+
+  it("is refused as invalid when what it says is no SVG, and Tisty keeps no picture of what is not one", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    for (const args of [
+      undefined,
+      null,
+      {},
+      { svg: undefined },
+      { svg: 3 },
+      { svg: "" },
+      { svg: "<html/>" },
+      { svg: "<svg" },
+      { svg: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
+      { svg: `<!DOCTYPE svg [<!ENTITY a 'b'>]>${PICTURE}` },
+      { svg: "x".repeat(900_001) },
+    ]) {
+      await shown().run({ svg: PICTURE });
+      await expect(shown().run(args)).rejects.toMatchObject({ code: "invalid" });
+      expect(blockShot(drawnOf(doc))).toBeNull();
+      expect(drawnOf(doc).classList.contains("drawn")).toBe(false);
+    }
+  });
+
+  it("shows again once a picture that is one follows a refused one", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    await expect(shown().run({ svg: "nope" })).rejects.toMatchObject({ code: "invalid" });
+
+    await shown().run({ svg: PICTURE });
+
+    expect(lookedAt(drawnOf(doc))).toContain("<rect");
+    expect(drawnOf(doc).classList.contains("drawn")).toBe(true);
+  });
+
+  it("is kept for each block apart", async () => {
+    const doc = pageDoc(FENCE("chart") + FENCE("chart", "b"));
+    pluginBlocks(doc, [good]);
+
+    await mounts[1].wiring.methods["block.setDrawing"].run({ svg: PICTURE });
+
+    const [one, other] = Array.from(doc.querySelectorAll<HTMLElement>("figure.plugin-block"));
+    expect(blockShot(one)).toBeNull();
+    expect(blockShot(other)).not.toBeNull();
+  });
+
+  it("is null for an element that is no block of a plugin", () => {
+    expect(blockShot(document.createElement("figure"))).toBeNull();
+  });
+});
+
+describe("a block asking for what its presses open", () => {
+  const pressing = () => mounts[0].wiring.methods["block.open"];
+  class Pressed extends MouseEvent {
+    constructor(type: string, init: MouseEventInit) {
+      super(type, { ...init, view: null });
+    }
+  }
+  const page = () => {
+    document.body.innerHTML = FENCE("chart");
+    vi.spyOn(document, "defaultView", "get").mockReturnValue({ MouseEvent: Pressed } as never);
+    return document;
+  };
+  const figure = () => document.querySelector("figure.plugin-block") as HTMLElement;
+  const acting = (value: boolean) =>
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: value },
+    });
+  const heard = () => {
+    const events: [string, number][] = [];
+    for (const name of ["click", "dblclick"])
+      figure().addEventListener(name, (event) => events.push([name, (event as MouseEvent).detail]));
+    return events;
+  };
+  const windowed: OpenPlugin = {
+    ...good,
+    contributes: {
+      ...good.contributes,
+      blocks: [{ ...good.contributes.blocks[0], window: "w.html" }],
+    },
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "userActivation");
+    vi.restoreAllMocks();
+  });
+
+  it("is a method of ui.blocks", () => {
+    pluginBlocks(page(), [good]);
+
+    expect(pressing().permission).toBe("ui.blocks");
+  });
+
+  it("falls on the figure as a click with one, and answers nothing", async () => {
+    const open = vi.fn();
+    pluginBlocks(page(), [windowed], { open });
+    acting(true);
+    const events = heard();
+
+    expect(await pressing().run({ clicks: 1 })).toBeNull();
+
+    expect(events).toEqual([["click", 1]]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("falls on it as a click and a double click with two", async () => {
+    pluginBlocks(page(), [good]);
+    acting(true);
+    const events = heard();
+
+    await pressing().run({ clicks: 2 });
+
+    expect(events).toEqual([
+      ["click", 2],
+      ["dblclick", 2],
+    ]);
+  });
+
+  it("bubbles up to the page, as a press of the person does", async () => {
+    pluginBlocks(page(), [good]);
+    acting(true);
+    const onPage = vi.fn();
+    document.body.addEventListener("click", onPage);
+
+    await pressing().run({ clicks: 1 });
+
+    expect(onPage).toHaveBeenCalledTimes(1);
+    expect((onPage.mock.calls[0][0] as MouseEvent).target).toBe(figure());
+    document.body.removeEventListener("click", onPage);
+  });
+
+  it("is refused as invalid for anything but one or two, before any other", async () => {
+    const lent = pluginBlocks(page(), [good]);
+    acting(false);
+    lent[0].drop();
+
+    for (const args of [
+      { clicks: 0 },
+      { clicks: 3 },
+      { clicks: "1" },
+      { clicks: 1.5 },
+      { clicks: null },
+      { times: 1 },
+      { clicks: 1, more: true },
+      [],
+      "1",
+    ])
+      await expect(pressing().run(args)).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("is denied when the person has not just pressed something, with or without clicks", async () => {
+    const open = vi.fn();
+    pluginBlocks(page(), [windowed], { open });
+    const events = heard();
+    acting(false);
+
+    for (const args of [undefined, { clicks: 1 }, { clicks: 2 }])
+      await expect(pressing().run(args)).rejects.toMatchObject({ code: "denied" });
+
+    expect(events).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("is let through where the window cannot say whether the person pressed", async () => {
+    pluginBlocks(page(), [good]);
+    const events = heard();
+
+    await pressing().run({ clicks: 1 });
+
+    expect(events).toEqual([["click", 1]]);
+  });
+
+  it("is stopped once the block is dropped, before asking about a press", async () => {
+    const lent = pluginBlocks(page(), [good]);
+    const events = heard();
+    lent[0].drop();
+
+    for (const pressed of [true, false]) {
+      acting(pressed);
+      for (const args of [undefined, { clicks: 1 }])
+        await expect(pressing().run(args)).rejects.toMatchObject({ code: "stopped" });
+    }
+
+    expect(events).toEqual([]);
+  });
+
+  it("is missing with no clicks and no window to open, however it is asked", async () => {
+    pluginBlocks(page(), [good], { open: vi.fn() });
+    acting(true);
+    const events = heard();
+
+    for (const args of [undefined, null, {}])
+      await expect(pressing().run(args)).rejects.toMatchObject({ code: "missing" });
+    pluginBlocks(page(), [windowed]);
+
+    await expect(mounts[1].wiring.methods["block.open"].run({})).rejects.toMatchObject({
+      code: "missing",
+    });
+    expect(events).toEqual([]);
+  });
+
+  it("falls where the middle of the block is", async () => {
+    pluginBlocks(page(), [good]);
+    acting(true);
+    vi.spyOn(figure(), "getBoundingClientRect").mockReturnValue({
+      left: 10,
+      top: 20,
+      width: 100,
+      height: 40,
+    } as DOMRect);
+    let at: [number, number] = [0, 0];
+    figure().addEventListener("click", (event) => {
+      at = [(event as MouseEvent).clientX, (event as MouseEvent).clientY];
+    });
+
+    await pressing().run({ clicks: 1 });
+
+    expect(at).toEqual([60, 40]);
+  });
+});
+
+describe("the clicks of a block, as the page's own handlers take them", () => {
+  const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>';
+  const windowed: OpenPlugin = {
+    ...good,
+    contributes: {
+      ...good.contributes,
+      blocks: [{ ...good.contributes.blocks[0], window: "w.html" }],
+    },
+  };
+  const wiredPage = async () => {
+    const host = document.createElement("iframe");
+    document.body.append(host);
+    const doc = host.contentDocument as Document;
+    doc.body.innerHTML = `<article class="page">${FENCE("chart")}</article>`;
+    const open = vi.fn();
+    const looked = vi.fn();
+    pluginBlocks(doc, [windowed], { open });
+    wired(doc, () => ({ body: "", onDoc: () => {}, onPicture: looked }));
+    await mounts[0].wiring.methods["block.setDrawing"].run({ svg: PICTURE });
+    return { open, looked, run: mounts[0].wiring.methods["block.open"].run };
+  };
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("looks at its drawing large after one click", async () => {
+    const { open, looked, run } = await wiredPage();
+
+    await run({ clicks: 1 });
+    vi.advanceTimersByTime(DOUBLE_MS);
+
+    expect(looked).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("opens its window after two, and does not look at it", async () => {
+    const { open, looked, run } = await wiredPage();
+
+    await run({ clicks: 2 });
+    vi.advanceTimersByTime(DOUBLE_MS * 3);
+
+    expect(open).toHaveBeenCalledExactlyOnceWith("charts", "chart", 3, 0, "a < b");
+    expect(looked).not.toHaveBeenCalled();
+  });
+});
+
+describe("the arguments a block on a page takes", () => {
+  it("refuses one it does not know as invalid, and does nothing with the rest", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const { frame, wiring } = mounts[0];
+
+    for (const [method, args] of [
+      ["block.get", { id: 1 }],
+      ["block.resize", { height: 100, width: 1 }],
+      ["block.setDrawing", { svg: null, more: 1 }],
+      ["block.open", { clicks: 1, more: 1 }],
+    ] as const)
+      for (const wrong of [args, [], "x", 3])
+        await expect(wiring.methods[method].run(wrong)).rejects.toMatchObject({ code: "invalid" });
+
+    expect(frame.style.height).toBe("40px");
+    expect(doc.querySelector("figure.plugin-block")?.classList.contains("shows")).toBe(false);
+  });
+
+  it("takes none, null or an empty object where it asks for nothing", async () => {
+    pluginBlocks(pageDoc(FENCE("chart")), [good]);
+
+    for (const args of [undefined, null, {}])
+      await expect(mounts[0].wiring.methods["block.get"].run(args)).resolves.toMatchObject({
+        source: "a < b",
+      });
+  });
+});
+
+describe("what a page lends a block", () => {
+  const withWindow = plugin("charts", ["ui.blocks"]);
+  const windowed: OpenPlugin = {
+    ...withWindow,
+    contributes: {
+      ...withWindow.contributes,
+      blocks: [{ ...withWindow.contributes.blocks[0], window: "w.html" }],
+    },
+  };
+  const drawnOf = (doc: Document) => doc.querySelector("figure.plugin-block") as HTMLElement;
+
+  it("block.get says it opens only where the block has a window and the page lends an opener", async () => {
+    const reads = async (doc: Document, plugins: OpenPlugin[], where?: object) => {
+      const before = mounts.length;
+      pluginBlocks(doc, plugins, where);
+      return mounts[before].wiring.methods["block.get"].run(undefined);
+    };
+    expect(await reads(pageDoc(FENCE("chart")), [windowed], { open: vi.fn() })).toMatchObject({
+      opens: true,
+    });
+    expect(await reads(pageDoc(FENCE("chart")), [windowed])).toMatchObject({ opens: false });
+    expect(await reads(pageDoc(FENCE("chart")), [good], { open: vi.fn() })).toMatchObject({
+      opens: false,
+    });
+  });
+
+  it("lends the means to open its window to a block that has one, and one that lacks it has none", () => {
+    const open = vi.fn();
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("chart", "b"));
+    pluginBlocks(doc, [windowed], { open });
+    const [first, second] = Array.from(doc.querySelectorAll<HTMLElement>("figure.plugin-block"));
+
+    blockOpens(second)?.();
+
+    expect(open).toHaveBeenCalledExactlyOnceWith("charts", "chart", 3, 1, "b");
+    expect(blockOpens(first)).toBeTypeOf("function");
+  });
+
+  it("lends none without a window of the plugin or without a page to open it", () => {
+    const one = pageDoc(FENCE("chart"));
+    pluginBlocks(one, [good], { open: vi.fn() });
+    const other = pageDoc(FENCE("chart"));
+    pluginBlocks(other, [windowed]);
+    const third = pageDoc(FENCE("chart"));
+    pluginBlocks(third, [windowed], {});
+
+    expect(blockOpens(drawnOf(one))).toBeUndefined();
+    expect(blockOpens(drawnOf(other))).toBeUndefined();
+    expect(blockOpens(drawnOf(third))).toBeUndefined();
+    expect(blockOpens(document.createElement("figure"))).toBeUndefined();
+  });
+
+  it("opens with the words of the block as it was drawn", async () => {
+    const open = vi.fn();
+    const doc = pageDoc(FENCE("chart", "mine"));
+    pluginBlocks(doc, [windowed], { open });
+
+    blockOpens(drawnOf(doc))?.();
+
+    expect(open).toHaveBeenCalledWith("charts", "chart", 3, 0, "mine");
+  });
+
+  it("is told the words being written in its place, within five seconds", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const call = mounts[0].bridge as unknown as { call: ReturnType<typeof vi.fn> };
+    call.call.mockResolvedValue(null);
+
+    blockChanged(drawnOf(doc), "new words");
+
+    expect(call.call).toHaveBeenCalledExactlyOnceWith(
+      "block.changed",
+      { source: "new words" },
+      5_000,
+    );
+  });
+
+  it("is not troubled when the block does not answer, and nothing is told to a figure that is no block", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const call = mounts[0].bridge as unknown as { call: ReturnType<typeof vi.fn> };
+    call.call.mockRejectedValue(new Error("timeout"));
+
+    blockChanged(drawnOf(doc), "x");
+    blockChanged(document.createElement("figure"), "x");
+    await new Promise((done) => setTimeout(done));
+
+    expect(call.call).toHaveBeenCalledTimes(1);
+  });
+
+  it("finds the blocks of a language, and no others, in the order of the page", () => {
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("other", "b") + FENCE("chart", "c"));
+    pluginBlocks(doc, [good, { ...plugin("others", ["ui.blocks"], "other") }]);
+
+    const alike = blocksAlike(doc, "chart");
+
+    expect(alike.map((one) => blockSourceOf(one)?.source)).toEqual(["a", "c"]);
+    expect(blocksAlike(doc, "other")).toHaveLength(1);
+    expect(blocksAlike(doc, "none")).toEqual([]);
+    expect(blocksAlike(doc, undefined)).toEqual([]);
   });
 });

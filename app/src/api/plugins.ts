@@ -138,8 +138,9 @@ export type BlockAsked =
       plugin: string;
       language: string;
     }
-  | { kind: "write"; now: string }
-  | { kind: "accept"; now: string }
+  | { kind: "write"; now: string; over?: string }
+  | { kind: "accept"; now: string; over?: string }
   | { kind: "unsaved"; unsaved: boolean };
 
-export const pluginBlock = (asked: BlockAsked): Promise<void> => invoke("plugin_block", { asked });
+export const pluginBlock = (asked: BlockAsked): Promise<string | null> =>
+  invoke("plugin_block", { asked });
