@@ -227,7 +227,8 @@ const ANSWERS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: true, value: "null" });
+    const said = JSON.parse(data);
+    if (said.method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: said.id, result: null }));
   };
 });
 `;
@@ -264,6 +265,10 @@ const CASES = {
   "a page that goes elsewhere": { ...view(`setTimeout(() => { location.href = "other.html"; }, 200);`), "other.html": "<!doctype html><title>y</title>" },
 };
 
+const sends = (message) => view(`window.addEventListener("message", (event) => event.ports[0]?.postMessage(${message}));`);
+CASES["a message that is no text"] = sends(`{ kind: "call" }`);
+CASES["a message of another protocol"] = sends(`JSON.stringify({ id: 1, method: "tasks.list" })`);
+
 const asked = (name, files, entries, commands = []) => {
   const one = packed(name, files, { commands });
   one.told.entries = entries;
@@ -277,7 +282,8 @@ const PINGS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.method === "ping") port.postMessage({ kind: "reply", id: data.id, ok: true, value: "null" });
+    const said = JSON.parse(data);
+    if (said.method === "ping") port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: said.id, result: null }));
   };
 });`;
 results["a command nobody answers"] = asked(
@@ -304,10 +310,11 @@ const WRITES = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: true, value: "null" });
-    else if (!data.ok) console.error("refused " + data.error);
+    const said = JSON.parse(data);
+    if (said.method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: said.id, result: null }));
+    else if (said.error) console.error("refused " + said.error.message);
   };
-  port.postMessage({ kind: "call", id: 1, method: "tasks.create", args: JSON.stringify({ title: "x" }) });
+  port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks.create", params: { title: "x" } }));
 });`;
 const writing = (name, permissions) => {
   const { built, told } = packed(name, { "view.html": page(), "view.js": WRITES });
@@ -341,6 +348,11 @@ for (const [name, text] of [
     assert.ok(wrong.some((one) => text.test(one)), wrong.join("\n"));
   });
 }
+
+test("a page that speaks to Tisty in anything but JSON-RPC text fails with a line saying so", async () => {
+  assert.deepEqual(await results["a message that is no text"], ["view.html: sent a message that is not JSON-RPC 2.0, which Tisty refuses"]);
+  assert.deepEqual(await results["a message of another protocol"], ["view.html: sent a message that is not JSON-RPC 2.0, which Tisty refuses"]);
+});
 
 test("a command nobody answers fails with a line naming the page and the command", async () => {
   assert.deepEqual(await results["a command nobody answers"], ["index.html: did not answer the command add in 5 s"]);
@@ -488,11 +500,13 @@ const ASKS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: data.method === "block.picture", value: data.args });
-    else document.body.append(\`\${data.ok ? data.value : data.error} \`);
+    const { id, method, params, result, error } = JSON.parse(data);
+    const said = method === "block.picture" ? { result: params } : { error: { code: -32601, message: "unknown" } };
+    if (method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, ...said }));
+    else document.body.append(\`\${error ? \`\${error.code}:\${error.message}\` : JSON.stringify(result)} \`);
   };
   for (const [at, method] of ["tasks.list", "tasks.create", "docs.read", "tasks.burn"].entries()) {
-    port.postMessage({ kind: "call", id: at + 1, method, args: "null" });
+    port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: at + 1, method, params: {} }));
   }
 });`;
 
@@ -502,8 +516,8 @@ test("a permission taken away denies its calls, and each other refusal says its 
   const methods = { "tasks.list": ["tasks.read"], "tasks.create": ["tasks.write"], "docs.read": ["docs.read"] };
   const mine = await simulated({ built, told: { ...told, permissions, methods }, without: ["tasks.write"], answers: { "tasks.list": () => [1] } });
   const { frame, ask } = await mine.open("view.html");
-  await frame.getByText("[1] denied missing unknown").waitFor({ timeout: 5000 });
-  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: '{"width":9}' });
+  await frame.getByText("[1] 1:denied 8:missing -32601:unknown").waitFor({ timeout: 5000 });
+  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: { width: 9 } });
   assert.equal((await ask("command", {})).ok, false);
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),
@@ -515,11 +529,14 @@ test("a permission taken away denies its calls, and each other refusal says its 
 const BESIDE = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
-  port.onmessage = ({ data }) => data.kind === "reply" && document.body.append(\`\${data.id}:\${data.ok ? data.value : data.error} \`);
-  const call = (id, method, args) => port.postMessage({ kind: "call", id, method, args });
-  call(1, "tasks.list", "null");
-  call(2, "store.get", "{");
-  call(3, "store.get", "null");
+  port.onmessage = ({ data }) => {
+    const { id, method, result, error } = JSON.parse(data);
+    if (!method) document.body.append(\`\${id}:\${error ? error.message : JSON.stringify(result)} \`);
+  };
+  const call = (id, method, params) => port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+  call(1, "tasks.list", {});
+  call(2, "store.get", []);
+  call(3, "store.get", {});
 });`;
 
 test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async () => {

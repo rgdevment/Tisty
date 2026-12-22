@@ -278,6 +278,7 @@ describe("PluginSheet", () => {
     expect(made).toHaveLength(1);
     expect(last().plugin).toEqual({
       id: "scribe",
+      page: "sheet",
       entry: "diary.html",
       hears: ["tasks"],
       sheet: told(),

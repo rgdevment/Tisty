@@ -1,6 +1,7 @@
 use super::*;
 use serde_json::{Value, json};
 use std::path::Path;
+use tisty_plugin::calls::changes::Became;
 
 fn payload(word: &ToWindow) -> Value {
     serde_json::to_value(word).unwrap()
@@ -65,10 +66,31 @@ fn a_word_with_a_text_is_sent_as_that_text() {
 }
 
 #[test]
-fn a_save_is_sent_as_the_kinds_it_wrote_and_nothing_of_what_it_wrote() {
-    let word = ToWindow::Saved(vec!["tasks", "docs"]);
+fn a_save_is_sent_as_the_kinds_it_wrote_and_the_tasks_each_plugin_may_read() {
+    let changes = Partly {
+        items: vec![TaskChange {
+            id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
+            change: Became::Closed,
+        }],
+        more: false,
+    };
+    let word = ToWindow::Saved(Saved {
+        kinds: vec!["tasks", "docs"],
+        tasks: BTreeMap::from([("kanban-board".to_owned(), changes)]),
+    });
     assert_eq!(word.name(), "saved");
-    assert_eq!(payload(&word), json!(["tasks", "docs"]));
+    assert_eq!(
+        payload(&word),
+        json!({
+            "kinds": ["tasks", "docs"],
+            "tasks": {
+                "kanban-board": {
+                    "items": [{ "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF", "change": "closed" }],
+                    "more": false,
+                },
+            },
+        })
+    );
 }
 
 #[test]
@@ -159,7 +181,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         ToWindow::Ending(0),
         ToWindow::GuideReady(String::new()),
         ToWindow::Relayed(""),
-        ToWindow::Saved(Vec::new()),
+        ToWindow::Saved(Saved::default()),
         ToWindow::Sealing(None),
         ToWindow::ShowDoc(String::new()),
         ToWindow::Sow(None),

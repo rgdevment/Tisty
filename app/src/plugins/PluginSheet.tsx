@@ -101,11 +101,12 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       methods[SHEET_RESIZE] = { permission, run: sizedAsLast(() => mount.frame, tall) };
     const mount = mountPlugin(
       into.current,
-      { id: owner.id, entry, hears: owner.hears, sheet: told.current },
+      { id: owner.id, page: "sheet", entry, hears: owner.hears, sheet: told.current },
       {
         methods,
         grants: grantsOf(owner),
         off: owner.off,
+        acting: () => here && justActed(),
         onStopped: (fault) => {
           if (here && fault) gone.current(owner.name);
         },

@@ -240,7 +240,12 @@ fn a_picture_only_in_a_shared_folder_the_system_shut_is_told_as_kept_out() {
     let _shut = Shut::at(&shared);
 
     let lacks = kept_out(PICTURE, &paths, Some(&shared)).unwrap();
-    assert_eq!(lacks.code(), "barred");
+    assert_eq!(lacks.why(), Refused::Barred);
+    assert_eq!(
+        shared_shut(&paths.private(), Some(&shared)),
+        Some(lacks),
+        "the status says what the call did"
+    );
 
     laid(paths.data(), PICTURE, b"here");
     assert_eq!(kept_out(PICTURE, &paths, Some(&shared)), None);

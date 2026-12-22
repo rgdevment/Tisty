@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Card, Listed, PausedUpdate, Row } from "../api/pluginKeeping";
-import { adopt, t } from "../locales";
+import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { mayLeave, reachSaid } from "../plugins/keeping";
 import PluginInstall from "../ui/PluginInstall";
@@ -44,7 +44,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
 };
 
 const sheets = (kind = "diary", over: Partial<Asked> = {}) =>
-  asking("ui.sheets.others", { class: "risky", reach: { kind }, ...over });
+  asking("ui.sheets.others", { class: "risky", reach: { type: kind }, ...over });
 const network = (over: Partial<Asked> = {}) =>
   asking("network", { class: "risky", reach: { hosts: ["api.example.com"] }, ...over });
 
@@ -65,17 +65,17 @@ describe("mayLeave", () => {
   it("is false for either alone, and for the sheets of its own kind, which are not the person's own", () => {
     expect(mayLeave([sheets()])).toBe(false);
     expect(mayLeave([network()])).toBe(false);
-    expect(mayLeave([asking("ui.sheets", { reach: { kind: "a/b" } }), network()])).toBe(false);
+    expect(mayLeave([asking("ui.sheets", { reach: { type: "a/b" } }), network()])).toBe(false);
     expect(mayLeave([])).toBe(false);
   });
 });
 
 describe("how a kind of sheet is said", () => {
   it("names the diary and the ideas as the person knows them and any other as it is written", () => {
-    expect(reachSaid(sheets("diary"))).toBe(t("diary"));
-    expect(reachSaid(sheets("ideas"))).toBe(t("brainstorm"));
-    expect(reachSaid(asking("ui.sheets", { reach: { kind: "notebook/page" } }))).toBe(
-      "notebook/page",
+    expect(reachSaid(sheets("diary"))).toBe(fill("pluginReachType", t("diary")));
+    expect(reachSaid(sheets("ideas"))).toBe(fill("pluginReachType", t("brainstorm")));
+    expect(reachSaid(asking("ui.sheets", { reach: { type: "notebook/page" } }))).toBe(
+      fill("pluginReachType", "notebook/page"),
     );
   });
 });
@@ -93,7 +93,7 @@ describe("the install dialog and what a sheet may send out", () => {
     required: [sheets()],
     optional: [],
     withheld: [],
-    warnedAll: null,
+    waiting: [],
     warnedRequired: null,
     linked: [],
     documents: [],
@@ -127,7 +127,7 @@ describe("the install dialog and what a sheet may send out", () => {
     await userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
     expect(leaving()).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayRequired") }));
+    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayChosen") }));
     expect(leaving()).toBeNull();
   });
 });

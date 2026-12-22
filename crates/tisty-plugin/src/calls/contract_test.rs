@@ -1,27 +1,84 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::*;
+use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
+use crate::calls::{Ask, By, Lacks};
 
-const ALL: [Refused; 17] = [
-    Refused::Unknown,
-    Refused::Denied,
-    Refused::Invalid,
-    Refused::Busy,
-    Refused::Cancelled,
-    Refused::Unapproved,
-    Refused::Missing,
-    Refused::TooBig,
-    Refused::Unfit,
-    Refused::Changed,
-    Refused::Full,
-    Refused::Failed,
-    Refused::Closed,
-    Refused::Locked,
-    Refused::Behind,
-    Refused::Lacks(Lacks::system(Ask::Now)),
-    Refused::Lacks(Lacks::nowhere("platform.wsl")),
+const UNDECLARED: &[&str] = &[
+    "agents.meters",
+    "agents.plan",
+    "agents.readers",
+    "agents.rows",
+    "agents.state",
+    "agents.waiting",
+    "block.decided",
+    "block.hold",
+    "block.open",
+    "block.picture",
+    "block.propose",
+    "block.read",
+    "block.size",
+    "block.write",
+    "capture",
+    "command",
+    "docs.addEntry",
+    "docs.append",
+    "docs.blocks",
+    "docs.create",
+    "docs.list",
+    "docs.listFolders",
+    "docs.moveEntry",
+    "docs.search",
+    "docs.unflag",
+    "docs.update",
+    "files.facts",
+    "files.thumb",
+    "linked.ask",
+    "linked.list",
+    "linked.propose",
+    "linked.read",
+    "linked.resolve",
+    "linked.status",
+    "links.card",
+    "links.network",
+    "look",
+    "network.fetch",
+    "permissions.ask",
+    "permissions.changed",
+    "permissions.check",
+    "ping",
+    "platform.wsl.list",
+    "processes.run",
+    "settings",
+    "settings.get",
+    "share.renew",
+    "share.send",
+    "share.status",
+    "share.stop",
+    "sheet.changed",
+    "sheet.hold",
+    "sheet.resize",
+    "store.delete",
+    "store.get",
+    "store.keys",
+    "store.set",
+    "sync.round",
+    "sync.status",
+    "tasks.get",
+    "tasks.list",
+    "tasks.listLists",
+    "tasks.listNotes",
+    "tasks.listRecords",
+    "tasks.note",
+    "tasks.search",
+    "tasks.steps",
+    "tasks.update",
+    "ui.copy",
+    "ui.leave",
 ];
 
 fn document() -> Value {
@@ -108,20 +165,53 @@ fake!(
 );
 fake!(Fine, FAKE_TEXT, good_example());
 
-#[test]
-fn the_document_names_exactly_the_three_methods_and_each_is_known_to_the_bridge() {
-    let document = document();
-    let mut names: Vec<&str> = document["methods"]
+fn declared_names(document: &Value) -> BTreeSet<&str> {
+    document["methods"]
         .as_array()
         .unwrap()
         .iter()
         .map(|one| one["name"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
+    let document = document();
+    let declared = declared_names(&document);
+    let served: BTreeSet<&str> = METHODS
+        .iter()
+        .map(|(name, _)| *name)
+        .chain(WINDOW_METHODS.iter().map(|(name, _)| *name))
+        .chain(PLUGIN_METHODS.iter().map(|(name, _)| *name))
+        .chain(FREE.iter().copied())
         .collect();
-    names.sort_unstable();
-    assert_eq!(names, ["docs.read", "tasks.create", "ui.open"]);
+    let missing: BTreeSet<&str> = served.difference(&declared).copied().collect();
+    let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
+    let unlisted: Vec<&str> = missing.difference(&listed).copied().collect();
+    let stale: Vec<&str> = listed.difference(&missing).copied().collect();
+    assert!(
+        unlisted.is_empty() && stale.is_empty(),
+        "{} of {} methods declared.\nNot declared and not listed (declare it, or add it to UNDECLARED): {unlisted:?}\nListed but declared already or not a method (take it off UNDECLARED): {stale:?}",
+        served.intersection(&declared).count(),
+        served.len(),
+    );
+}
+
+#[test]
+fn the_undeclared_list_is_in_order_and_names_each_method_once() {
+    assert!(UNDECLARED.windows(2).all(|pair| pair[0] < pair[1]));
+}
+
+#[test]
+fn every_declared_method_is_known_to_the_bridge() {
+    let document = document();
+    let names = declared_names(&document);
+    assert!(!names.is_empty());
     for name in names {
-        let known =
-            Method::named(name).is_some() || WINDOW_METHODS.iter().any(|(one, _)| *one == name);
+        let known = Method::named(name).is_some()
+            || WINDOW_METHODS.iter().any(|(one, _)| *one == name)
+            || PLUGIN_METHODS.iter().any(|(one, _)| *one == name)
+            || FREE.contains(&name);
         assert!(known, "{name}");
     }
 }
@@ -136,6 +226,12 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
             None => {
                 WINDOW_METHODS
                     .iter()
+                    .map(|(one, id)| (*one, *id))
+                    .chain(
+                        PLUGIN_METHODS
+                            .iter()
+                            .filter_map(|(one, id)| id.map(|id| (*one, id))),
+                    )
                     .find(|(one, _)| *one == name)
                     .unwrap()
                     .1
@@ -143,7 +239,9 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
         };
         let rule = rule_of(id).unwrap();
         let told = &method["x-tisty-permissions"];
-        assert_eq!(told["needs"], "all");
+        let beside = Method::named(name).and_then(Method::beside);
+        assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
+        assert_eq!(told["of"][1]["id"].as_str(), beside);
         assert_eq!(told["of"][0]["id"], id);
         assert_eq!(told["of"][0]["risk"], rule.class.name());
     }
@@ -151,8 +249,147 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
 
 #[test]
 fn every_published_number_of_a_refusal_is_distinct() {
-    let numbers: BTreeSet<i32> = ALL.iter().map(|one| one.number()).collect();
-    assert_eq!(numbers.len(), ALL.len());
+    let numbers: BTreeSet<i32> = Refused::ALL.iter().map(|one| one.number()).collect();
+    assert_eq!(numbers.len(), Refused::ALL.len());
+}
+
+#[test]
+fn every_published_word_of_a_refusal_is_distinct() {
+    let words: BTreeSet<&str> = Refused::ALL.iter().map(|one| one.word()).collect();
+    assert_eq!(words.len(), Refused::ALL.len());
+}
+
+#[test]
+fn every_published_word_keeps_its_number() {
+    let pinned = BTreeMap::from([
+        ("unknown", -32601),
+        ("invalid", -32602),
+        ("failed", -32603),
+        ("denied", 1),
+        ("busy", 2),
+        ("timeout", 3),
+        ("stopped", 4),
+        ("closed", 5),
+        ("full", 6),
+        ("unapproved", 7),
+        ("missing", 8),
+        ("too-big", 9),
+        ("unfit", 10),
+        ("changed", 11),
+        ("unreadable", -32700),
+        ("malformed", -32600),
+        ("locked", 12),
+        ("behind", 13),
+        ("barred", 14),
+        ("absent", 15),
+    ]);
+    let document = document();
+    let published: BTreeMap<&str, i64> = document["components"]["errors"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(word, said)| (word.as_str(), said["code"].as_i64().unwrap()))
+        .collect();
+    assert_eq!(published, pinned);
+}
+
+#[test]
+fn cancelled_is_never_published() {
+    let document = document();
+    assert!(Refused::ALL.iter().all(|one| one.word() != "cancelled"));
+    let components = &document["components"];
+    assert!(components["errors"].get("cancelled").is_none());
+    let shapes = components["schemas"]["Refusal"]["oneOf"]
+        .as_array()
+        .unwrap();
+    assert!(shapes.iter().all(|one| one["const"] != "cancelled"));
+    assert!(document["x-tisty-errors"].get("cancelled").is_none());
+    for method in document["methods"].as_array().unwrap() {
+        assert!(method["x-tisty-errors"].get("cancelled").is_none());
+        for one in method["errors"].as_array().unwrap() {
+            assert_ne!(one["$ref"], "#/components/errors/cancelled");
+        }
+    }
+}
+
+#[test]
+fn the_refusal_schema_lists_every_published_word_with_a_description() {
+    let document = document();
+    let shapes = document["components"]["schemas"]["Refusal"]["oneOf"]
+        .as_array()
+        .unwrap();
+    let words: BTreeSet<&str> = shapes
+        .iter()
+        .map(|one| one["const"].as_str().unwrap())
+        .collect();
+    let errors: BTreeSet<&str> = document["components"]["errors"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(words, errors);
+    assert_eq!(words.len(), shapes.len());
+    for one in shapes {
+        let said = one["description"].as_str().unwrap();
+        assert!(!said.trim().is_empty(), "{one}");
+    }
+}
+
+#[derive(JsonSchema)]
+#[allow(dead_code)]
+#[schemars(description = "What came with the refusal.")]
+struct Extra {
+    #[schemars(description = "A thing.")]
+    thing: String,
+}
+
+#[test]
+fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
+    let document = document();
+    let data = document["x-tisty-error-data"].as_object().unwrap();
+    let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
+    assert_eq!(
+        words,
+        BTreeSet::from(["absent", "barred", "denied", "invalid"])
+    );
+    let shape = |word: &str| {
+        let reference = data[word]["$ref"].as_str().unwrap();
+        let name = reference.strip_prefix("#/components/schemas/").unwrap();
+        &document["components"]["schemas"][name]
+    };
+    assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
+    for word in ["absent", "barred", "denied"] {
+        assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
+    }
+}
+
+#[test]
+fn events_changed_is_declared_as_answered_by_the_plugin() {
+    let told = method_of(&document(), "events.changed");
+    assert_eq!(told["x-implemented-by"], json!(["plugin"]));
+    assert_eq!(told["x-tisty-permissions"]["of"][0]["id"], "events.hear");
+}
+
+fn carried_under(why: Refused, word: &str) {
+    let mut made = Made::new();
+    made.data(why, |generator| generator.subschema_for::<Extra>());
+    let document = made.whole().unwrap();
+    let data = document["x-tisty-error-data"].as_object().unwrap();
+    assert_eq!(data.keys().collect::<Vec<_>>(), [word]);
+    let reference = data[word]["$ref"].as_str().unwrap();
+    let name = reference.strip_prefix("#/components/schemas/").unwrap();
+    assert!(document["components"]["schemas"].get(name).is_some());
+}
+
+#[test]
+fn data_of_a_refusal_is_published_under_its_word_with_its_schema() {
+    carried_under(Refused::Denied, "denied");
+}
+
+#[test]
+fn data_of_a_cancelled_call_is_published_under_timeout() {
+    carried_under(Refused::Cancelled, "timeout");
 }
 
 #[test]
@@ -180,17 +417,20 @@ fn a_permission_the_person_did_not_give_is_told_as_denied() {
 fn the_errors_published_are_the_told_ones_with_their_numbers() {
     let document = document();
     let errors = document["components"]["errors"].as_object().unwrap();
-    assert_eq!(errors.len(), Refused::TOLD.len() + 2);
-    for (word, number) in [TIMEOUT, STOPPED] {
-        assert_eq!(errors[word]["code"], number);
-        assert_eq!(errors[word]["message"], word);
+    assert_eq!(errors.len(), Refused::ALL.len());
+    for one in Refused::ALL {
+        assert_eq!(errors[one.word()]["code"], one.number());
+        assert_eq!(errors[one.word()]["message"], one.word());
     }
     for word in document["x-tisty-errors"].as_object().unwrap().keys() {
         assert!(errors.contains_key(word), "{word}");
     }
-    for why in Refused::TOLD {
-        assert_eq!(errors[why.word()]["code"], why.number());
-        assert_eq!(errors[why.word()]["message"], why.word());
+    for method in document["methods"].as_array().unwrap() {
+        for one in method["errors"].as_array().unwrap() {
+            let reference = one["$ref"].as_str().unwrap();
+            let word = reference.strip_prefix("#/components/errors/").unwrap();
+            assert!(errors.contains_key(word), "{word}");
+        }
     }
 }
 
@@ -278,25 +518,4 @@ fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let window = &method_of(&document, "ui.open")["x-tisty-limits"];
     assert_eq!(window["timeoutMs"], LONGEST_WAIT_MS);
     assert!(window.get("runningAtOnce").is_none());
-}
-
-#[test]
-fn what_is_locked_behind_barred_and_absent_keeps_the_number_the_contract_gave_it() {
-    let numbers = [
-        Refused::Locked,
-        Refused::Behind,
-        Refused::Lacks(Lacks::system(Ask::Now)),
-        Refused::Lacks(Lacks::nowhere("platform.wsl")),
-    ]
-    .map(|one| (one.word(), one.number()));
-
-    assert_eq!(
-        numbers,
-        [
-            ("locked", 12),
-            ("behind", 13),
-            ("barred", 14),
-            ("absent", 15)
-        ]
-    );
 }

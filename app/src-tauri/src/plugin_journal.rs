@@ -170,8 +170,14 @@ fn client(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Option<Str
     let via = via?;
     match author(state, by, Some(via)) {
         Author::Person => None,
-        Author::Agent => Some(client_named(via)),
-        Author::Plugin => via.split_once(':').map(|(_, id)| id.to_string()),
+        Author::Agent | Author::Plugin => Some(hand_named(via)),
+    }
+}
+
+pub(crate) fn hand_named(via: &str) -> String {
+    match via.split_once(':') {
+        Some((_, id)) if from_a_plugin(via) => id.to_owned(),
+        _ => client_named(via),
     }
 }
 

@@ -29,15 +29,16 @@ export interface PluginPermission {
   readonly why: string;
   readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
-  // The name of a folder to suggest: the person picks the real one. "diary" is the diary itself.
+  // The name of a folder to suggest: the person picks the real one. "diary" with `docs.write` is
+  // the diary itself; to read it, `docs.private`.
   readonly folder?: string;
   // A folder Tisty itself knows, in place of `folder` and with nothing to pick: "agents" is the AGENTS folder, on
   // every computer, and never another one someone gives that name.
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly on?: "tasks" | "docs" | "links" | "sync";
-  // The type of document a sheet shows.
-  readonly kind?: string;
+  // The one type of document `docs.private` reads, `diary` or a plugin's `id/name`, or `ui.sheets` shows. Required there.
+  readonly type?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.

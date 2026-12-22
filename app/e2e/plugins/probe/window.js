@@ -6,7 +6,7 @@ probe.answer("block.decided", function (decided) {
   text.value = decided.source;
 });
 probe.ready(function () {
-  probe.call("block.read", null).then(function (block) {
+  probe.call("block.read", {}).then(function (block) {
     text.value = block.source;
   });
 });
