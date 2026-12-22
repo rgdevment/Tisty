@@ -62,6 +62,7 @@
   "pluginAllow": "Permitir",
   "pluginCanTasksRead": "Leer tus tareas",
   "pluginCanTasksWrite": "Crear y cambiar tus tareas",
+  "pluginCanTasksJournal": "Ver los PR, issues y notas de tus tareas",
   "pluginCanDocsRead": "Leer tus documentos",
   "pluginCanDocsWrite": "Crear y cambiar tus documentos",
   "pluginCanDocsLocked": "Abrir los documentos que bloqueaste",

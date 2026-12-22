@@ -64,6 +64,8 @@ const UNDECLARED: &[&str] = &[
     "tasks.get",
     "tasks.list",
     "tasks.listLists",
+    "tasks.listNotes",
+    "tasks.listRecords",
     "tasks.note",
     "tasks.search",
     "tasks.steps",
