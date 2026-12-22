@@ -79,6 +79,13 @@ pub struct SaidSetting {
 
 pub type Locales = BTreeMap<String, Said>;
 
+pub fn named<'a>(locales: &'a Locales, name: &'a str, tongue: &str) -> &'a str {
+    [tongue, FALLBACK]
+        .into_iter()
+        .find_map(|one| locales.get(one)?.name.as_deref())
+        .unwrap_or(name)
+}
+
 pub fn file_of(tongue: &str) -> String {
     format!("{FOLDER}/{tongue}.json")
 }
