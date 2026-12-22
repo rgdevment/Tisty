@@ -1302,6 +1302,14 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   whether a file it did not write exists. What a plugin wrote is noted in
   `private/addon-linked/` on this computer, never synced. An update keeps only
   the names its new manifest still gives.
+- **What macOS keeps to you.** The Desktop, Documents, Downloads, iCloud,
+  another cloud's folder and other drives open to Tisty only with your yes to
+  macOS. A plugin never brings that question up: Tisty reaches a folder of
+  those for a plugin only once you allowed the plugin a name inside it, and
+  that is when macOS asks. Until then, or when you said no, the plugin is told
+  that the system keeps the folder from Tisty, never which one it is. The
+  folders already asked for are noted in `private/folders-asked.json` on this
+  computer, never synced.
 - **Writing files outside Tisty.** With `linked.write`, a plugin may propose
   that one of those files take the words of a document it already reads, or that
   a file it wrote be deleted. It never hands Tisty the bytes: Tisty works them

@@ -286,6 +286,7 @@
     "network.fetch": [
       "network"
     ],
+    "permissions.check": [],
     "platform.wsl.list": [
       "platform.wsl"
     ],

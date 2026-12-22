@@ -45,7 +45,7 @@ export function oneWay(calls, methods, seen) {
   const did = (method, refused) => heard.some((one) => one.method === method && one.refused === refused);
   return [...calls].sort().flatMap((method) => [
     ...(did(method, null) ? [] : [`tests/integration/ never has ${method} answered`]),
-    ...(did(method, "denied") ? [] : [`tests/integration/ never has ${method} denied: open the plugin without ${methods[method].join(" and ")}`]),
+    ...(methods[method].length === 0 || did(method, "denied") ? [] : [`tests/integration/ never has ${method} denied: open the plugin without ${methods[method].join(" and ")}`]),
   ]);
 }
 

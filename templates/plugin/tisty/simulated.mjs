@@ -35,6 +35,7 @@ export const ANSWERS = {
   "tasks.update": TASK,
   "tasks.steps": TASK,
   "tasks.note": TASK,
+  "permissions.check": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },
@@ -169,7 +170,11 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
     return no("invalid");
   }
   heard(args);
-  if (!told.methods[method].some((one) => granted.has(one))) return no("denied");
+  const opens = told.methods[method];
+  if (opens.length > 0 && !opens.some((one) => granted.has(one))) {
+    const ask = told.permissions.some((one) => one.id === opens[0]) ? "settings" : "never";
+    return { ...no("denied"), lacks: { by: "person", permission: opens[0], ask } };
+  }
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");

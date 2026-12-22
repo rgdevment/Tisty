@@ -104,6 +104,8 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.write", "blocks.write"),
 ];
 
+pub const FREE: &[&str] = &["permissions.check"];
+
 // Any of them may ask the person for the files it needs: none does anything before that yes.
 pub const LINKED: &[&str] = &[
     "linked.status",

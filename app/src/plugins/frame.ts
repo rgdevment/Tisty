@@ -6,6 +6,7 @@ import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { hearsKeys } from "./keyed";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
+import { asksStanding } from "./permissions";
 import {
   onSettings,
   SETTINGS_METHOD,
@@ -58,6 +59,7 @@ export function mountPlugin(
   let unkeyed = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
+    methods: { ...wiring.methods, ...asksStanding(plugin.id, wiring) },
     onStopped: (fault) => {
       unwatch();
       letGo();
