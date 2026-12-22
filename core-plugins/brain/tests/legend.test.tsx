@@ -12,7 +12,14 @@ import Legend, { LEGEND } from "../src/ui/brainsty/Legend";
 import { legendOf } from "../src/ui/brainsty/legendKeys";
 import { lineLook, nodeLook, type Palette } from "../src/ui/brainsty/looks";
 
-const network = { nodes: [], edges: [] };
+const network: Network = {
+  nodes: [],
+  edges: [],
+  near: null,
+  leftOut: null,
+  alike: [],
+  groups: [],
+};
 let into: HTMLElement;
 let root: Root;
 const drawn = async (left: string | null) => {
@@ -72,6 +79,10 @@ const painted: Network = {
     [0, 1, 1],
     [2, 4, 3],
   ],
+  near: null,
+  leftOut: null,
+  alike: [],
+  groups: [],
 };
 
 const groups: Group[] = [
@@ -84,7 +95,7 @@ const groups: Group[] = [
 const theirs: Network = {
   ...painted,
   nodes: [...painted.nodes, { id: "CLAUDE.md", kind: "doc", title: "CLAUDE", group: "a1" }],
-  alike: [[0, 2, 700, "bread"]],
+  alike: [{ from: 0, to: 2, score: 0.7, shared: ["bread"] }],
 };
 const agents: Group[] = [...groups, { id: "a1", name: "AGENTS", color: "teal", agents: true }];
 
@@ -173,8 +184,8 @@ describe("the legend once open", () => {
       color: "teal",
     }));
     const crowded: Network = {
+      ...network,
       nodes: many.map((one) => ({ id: one.id, kind: "task", title: one.name, group: one.id })),
-      edges: [],
     };
     await show(crowded, many);
     const named = (name: string) =>

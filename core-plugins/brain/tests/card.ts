@@ -1,20 +1,20 @@
 import type { LinkCard } from "tisty-api";
 
-export const card: LinkCard = {
+export const bare: LinkCard = {
   id: "t1",
   kind: "task",
   title: "Buy the tickets",
   state: "open",
-  place: "Home",
-  address: "tisty://task?id=t1",
-  standing: "due-soon",
+  place: null,
+  address: null,
+  standing: null,
   priority: null,
-  day: "2026-12-21",
+  day: null,
   deadline: null,
-  steps: { done: 1, total: 3, saidDone: 1 },
+  steps: null,
   source: null,
   links: [],
-  partOf: { id: "t0", kind: "task", title: "The trip", state: "open" },
+  partOf: null,
   parts: [],
   origin: null,
   born: [],
@@ -39,4 +39,14 @@ export const card: LinkCard = {
   citedBy: [],
   mentionedBy: [],
   guessed: [],
+};
+
+export const card: LinkCard = {
+  ...bare,
+  place: "Home",
+  address: "tisty://task?id=t1",
+  standing: "due-soon",
+  day: "2026-12-21",
+  steps: { done: 1, total: 3, saidDone: 1 },
+  partOf: { id: "t0", kind: "task", title: "The trip", state: "open" },
 };

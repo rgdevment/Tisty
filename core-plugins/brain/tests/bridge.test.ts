@@ -82,7 +82,10 @@ describe("the line to Tisty", () => {
 
   it("says a refusal in the words Tisty gave, and in its own when it gave none", async () => {
     await met();
-    const asked = [bridge.call("links.card", { id: "a" }), bridge.call("links.card", { id: "b" })];
+    const asked = [
+      bridge.call("links.getCard", { id: "a" }),
+      bridge.call("links.getCard", { id: "b" }),
+    ];
     const caught = Promise.all(asked.map((one) => one.catch((e: unknown) => e)));
     await vi.waitFor(() => expect(heard).toHaveLength(2));
     const said = "Your computers do not run the same version of Tisty.";

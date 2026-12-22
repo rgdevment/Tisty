@@ -58,7 +58,7 @@ describe("how Brainsty draws each node and line", () => {
 
   it("lights what is under way, dims what is done and fades what is put away", () => {
     expect(standingOf(one("task", "open"))).toBe("live");
-    expect(standingOf(one("task", "said_done"))).toBe("live");
+    expect(standingOf(one("task", "said-done"))).toBe("live");
     expect(standingOf(one("tag"))).toBe("live");
     expect(standingOf(one("task", "done"))).toBe("done");
     expect(standingOf(one("task", "dropped"))).toBe("archived");

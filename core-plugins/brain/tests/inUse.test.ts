@@ -9,17 +9,17 @@ beforeEach(() => call.mockReset());
 
 describe("the pictures asked of Tisty", () => {
   it("asks for each picture once and hands the same one to everyone", async () => {
-    call.mockResolvedValue("data:one");
+    call.mockResolvedValue({ image: "data:one" });
 
     expect(await Promise.all([serve("one.png"), serve("one.png")])).toEqual([
       "data:one",
       "data:one",
     ]);
-    expect(call.mock.calls).toEqual([["files.thumb", { id: "one.png" }]]);
+    expect(call.mock.calls).toEqual([["links.getPreview", { id: "one.png" }]]);
   });
 
   it("asks again after a refusal", async () => {
-    call.mockRejectedValueOnce(new Error("refused")).mockResolvedValue("data:two");
+    call.mockRejectedValueOnce(new Error("refused")).mockResolvedValue({ image: "data:two" });
 
     await expect(serve("two.png")).rejects.toThrow("refused");
 
@@ -27,7 +27,7 @@ describe("the pictures asked of Tisty", () => {
   });
 
   it("refuses an answer that is no picture, and does not keep it", async () => {
-    call.mockResolvedValueOnce(null).mockResolvedValue("data:three");
+    call.mockResolvedValueOnce(null).mockResolvedValue({ image: "data:three" });
 
     await expect(serve("three.png")).rejects.toThrow("no picture");
 
