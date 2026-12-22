@@ -912,7 +912,7 @@ export interface PluginPermission {
   readonly why: string;
   readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
-  // The name of a folder to suggest: the person picks the real one. "diary" is the diary itself.
+  // The name of a folder to suggest: the person picks the real one. The diary is asked for with `docs.private`.
   readonly folder?: string;
   // A folder Tisty itself knows, in place of `folder` and with nothing to pick: "agents" is the AGENTS folder, on
   // every computer, and never another one someone gives that name.

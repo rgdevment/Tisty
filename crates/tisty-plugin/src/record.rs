@@ -112,6 +112,11 @@ impl Installed {
         self.standing(served) == Standing::Ready && (self.is_official() || community_on)
     }
 
+    pub fn rules_its_documents(&self, served: &[(u64, u64)], community_on: bool) -> bool {
+        matches!(self.standing(served), Standing::Ready | Standing::Short(_))
+            && (self.is_official() || community_on)
+    }
+
     pub fn offers_guide(&self, served: &[(u64, u64)], community_on: bool) -> bool {
         self.is_let_in(served, community_on)
             && self
