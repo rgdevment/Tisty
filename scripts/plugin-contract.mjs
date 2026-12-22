@@ -36,6 +36,8 @@ export function typeOf(schema, at) {
     .map((kind) => {
       if (kind === "array" && schema.items) {
         const inner = typeOf(schema.items, at);
+        const { minItems, maxItems } = schema;
+        if (minItems > 0 && minItems === maxItems) return `readonly [${Array(minItems).fill(inner).join(", ")}]`;
         return `readonly ${/ /.test(inner) ? `(${inner})` : inner}[]`;
       }
       if (!PLAIN[kind]) throw new Error(`${at} has a type this does not write: ${JSON.stringify(schema)}`);

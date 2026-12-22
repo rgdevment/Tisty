@@ -19,9 +19,9 @@ export const ANSWERS = {
   "tasks.search": { found: [], more: false },
   "docs.search": { found: [], more: false },
   "docs.blocks": { found: [], more: false },
-  "links.network": { nodes: [], edges: [] },
-  "links.card": null,
-  "files.thumb": null,
+  "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
+  "links.getCard": null,
+  "links.getPreview": null,
   "store.get": null,
   "store.set": null,
   "store.delete": false,
@@ -43,6 +43,7 @@ export const ANSWERS = {
   "docs.addEntry": WRITTEN,
   "docs.create": WRITTEN,
   "docs.unflag": WRITTEN,
+  "docs.moveEntry": { id: TASK.id, removed: true, title: null },
   "permissions.ask": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
@@ -67,7 +68,7 @@ export const ANSWERS = {
   "block.hold": null,
   "block.write": null,
 };
-export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.read"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];

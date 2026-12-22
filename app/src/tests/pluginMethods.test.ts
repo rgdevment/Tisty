@@ -140,7 +140,7 @@ describe("reads", () => {
     async (code) => {
       call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
-        ["docs.read"].run({ id: "x" })
+        ["docs.get"].run({ id: "x" })
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(BridgeRefusal);
       expect((error as BridgeRefusal).code).toBe(code);
@@ -328,30 +328,30 @@ describe("reads", () => {
     },
   );
 
-  it("carries the groups its nodes stand in on a links.network answer", async () => {
+  it("carries the groups its nodes stand in on a links.getNetwork answer", async () => {
     setGroups(() => [
-      { id: "f1", name: "Work", color: "blue" },
-      { id: "f2", name: "Home" },
+      { id: "f1", name: "Work", color: "blue", agents: false },
+      { id: "f2", name: "Home", color: null, agents: false },
     ]);
     call.mockResolvedValueOnce({ nodes: [{ id: "n", group: "f1" }], edges: [] });
-    const said = await reads("p")["links.network"].run({});
+    const said = await reads("p")["links.getNetwork"].run({});
     setGroups(null);
     expect(said).toEqual({
       nodes: [{ id: "n", group: "f1" }],
       edges: [],
-      groups: [{ id: "f1", name: "Work", color: "blue" }],
+      groups: [{ id: "f1", name: "Work", color: "blue", agents: false }],
     });
   });
 
-  it("carries the address on a links.card answer", async () => {
+  it("carries the address on a links.getCard answer", async () => {
     call.mockResolvedValueOnce({ kind: "task", id: "T1" });
-    expect(await reads("p")["links.card"].run({ id: "T1" })).toEqual({
+    expect(await reads("p")["links.getCard"].run({ id: "T1" })).toEqual({
       kind: "task",
       id: "T1",
       address: "tisty://task?id=T1",
     });
     call.mockResolvedValueOnce({ kind: "doc", id: "d1" });
-    expect(await reads("p")["links.card"].run({ id: "d1" })).toEqual({
+    expect(await reads("p")["links.getCard"].run({ id: "d1" })).toEqual({
       kind: "doc",
       id: "d1",
       address: "tisty://doc?file=d1",

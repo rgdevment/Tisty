@@ -1,8 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use serde_json::Value;
-#[cfg(test)]
-use serde_json::json;
+use serde_json::{Value, json};
 use tisty_core::event::{LogAdd, StepAdd, StepRef, TaskAdd, TaskMove, TaskPatch};
 use tisty_core::model::{DateSpec, ListId};
 use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
@@ -15,7 +13,8 @@ use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
 use crate::plugin_bridge::cards::when;
-use crate::plugin_bridge::{Refused, admitted, caught_up};
+use crate::plugin_bridge::{Refused, admitted, caught_up, lacks};
+use crate::plugin_docs::Made;
 use crate::to_window::ToWindow;
 use crate::{Session, held};
 
@@ -117,6 +116,58 @@ fn list_named(
     }
 }
 
+fn list_for(state: &State, record: &Installed, said: Option<Id>) -> Result<Option<ListId>, Fault> {
+    match list_named(state, record, said)? {
+        Some(list) => Ok(Some(list)),
+        None if reached(record, None) => Ok(None),
+        None => Err(Fault::invalid("list")),
+    }
+}
+
+pub fn writes(record: &Installed) -> Result<(), Fault> {
+    match lacks::person(record, Method::TasksCreate) {
+        Some(lacks) => Err(Refused::Lacks(lacks).into()),
+        None => Ok(()),
+    }
+}
+
+pub fn from_an_entry(
+    now: &mut Session,
+    record: &Installed,
+    text: &str,
+    list: Option<&str>,
+    persons: bool,
+) -> Result<Made, Fault> {
+    let list = list
+        .map(|at| at.parse().map(Id).map_err(|_| Fault::invalid("to")))
+        .transpose()?;
+    let there = list_for(&now.state, record, list).map_err(|fault| match fault.why {
+        Refused::Invalid => Fault::invalid("to"),
+        _ => fault,
+    })?;
+    if persons {
+        let spoken = tisty_core::model::spoken(now.locale.as_deref());
+        let made = crate::answers::tasks::from_an_idea(now, text, &spoken, there);
+        return made.map_err(|why| match why.code {
+            "untitled" | "pastDeadline" => Refused::Unfit.into(),
+            _ => Refused::Failed.into(),
+        });
+    }
+    let agent = now.seated_agent().cloned().ok_or(Refused::Closed)?;
+    let mut asked = json!({ "title": text });
+    if let Some(list) = there {
+        asked["list"] = json!(list.to_string());
+    }
+    let method = Method::TasksCreate;
+    let planned = planned(&now.state, record, Some(&agent), method, &asked)?;
+    let made = Made {
+        id: planned.about,
+        title: text.trim().to_owned(),
+    };
+    written(&now.paths, &agent, record, planned)?;
+    Ok(made)
+}
+
 fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task, Refused> {
     state
         .tasks
@@ -214,11 +265,7 @@ fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, F
         day,
         deadline,
     } = tisty_plugin::calls::read(args)?;
-    let list = match list_named(state, record, list.0)? {
-        Some(list) => Some(list),
-        None if reached(record, None) => None,
-        None => return Err(Fault::invalid("list")),
-    };
+    let list = list_for(state, record, list.0)?;
     let task = Ulid::generate();
     let mut ops = vec![Op::TaskAdd {
         id: task,

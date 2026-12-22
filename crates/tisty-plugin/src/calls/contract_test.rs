@@ -26,25 +26,14 @@ const UNDECLARED: &[&str] = &[
     "block.write",
     "capture",
     "command",
-    "docs.addEntry",
-    "docs.append",
     "docs.blocks",
-    "docs.create",
-    "docs.list",
-    "docs.listFolders",
     "docs.search",
-    "docs.unflag",
-    "docs.update",
-    "files.facts",
-    "files.thumb",
     "linked.ask",
     "linked.list",
     "linked.propose",
     "linked.read",
     "linked.resolve",
     "linked.status",
-    "links.card",
-    "links.network",
     "look",
     "network.fetch",
     "notices.show",
@@ -104,7 +93,7 @@ macro_rules! fake {
         }
 
         impl Call for $name {
-            const NAME: &'static str = "docs.read";
+            const NAME: &'static str = "docs.get";
             type Value = String;
         }
 
@@ -418,7 +407,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
     assert_eq!(
         words,
-        BTreeSet::from(["absent", "barred", "denied", "invalid"])
+        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid"])
     );
     let shape = |word: &str| {
         let reference = data[word]["$ref"].as_str().unwrap();
@@ -426,6 +415,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
         &document["components"]["schemas"][name]
     };
     assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
+    assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
     for word in ["absent", "barred", "denied"] {
         assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
     }
@@ -508,7 +498,7 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
         let params = method["params"].as_array().unwrap();
         assert_eq!(
             params.is_empty(),
-            method["name"] == "tasks.listLists",
+            method["name"] == "tasks.listLists" || method["name"] == "docs.listFolders",
             "{}",
             method["name"]
         );
@@ -582,7 +572,7 @@ fn a_well_told_fake_method_is_accepted() {
 #[test]
 fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let document = document();
-    for name in ["docs.read", "tasks.create"] {
+    for name in ["docs.get", "tasks.create"] {
         let limits = &method_of(&document, name)["x-tisty-limits"];
         assert_eq!(limits["timeoutMs"], LONGEST_WAIT_MS);
         assert_eq!(limits["runningAtOnce"], MOST_RUNNING_EACH);

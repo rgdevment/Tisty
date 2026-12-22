@@ -1,3 +1,4 @@
+import type { StepsCount } from "tisty-api";
 import { type Card, type Neuron, TIES, type Tie } from "../../brainsty";
 import { dayOf, numbered, weigh } from "../../format";
 import { fill, t } from "../../locales";
@@ -12,7 +13,7 @@ export const CARDED = new Set(["doc", "page", "task"]);
 const onDay = (iso: string): string => dayOf(`${iso}T00:00:00`);
 
 const sizeOf = (card: Card): string | null => {
-  if (card.bytes === undefined) return null;
+  if (card.bytes === null) return null;
   return card.words
     ? fill("brainstyFactWords", weigh(card.bytes), numbered(card.words))
     : weigh(card.bytes);
@@ -24,9 +25,9 @@ const stateOf = (neuron: Neuron, card: Card): string => {
   return due && due !== "undated" ? `${state} · ${t(`brainstyDue_${due}`)}` : state;
 };
 
-const stepsOf = ([done, all]: readonly [number, number], said?: number): string => {
-  const ticked = fill("brainstyFactStepsDone", numbered(done), numbered(all));
-  return said ? `${ticked} · ${stepsWaiting(numbered(said))}` : ticked;
+const stepsOf = ({ done, total, saidDone }: StepsCount): string => {
+  const ticked = fill("brainstyFactStepsDone", numbered(done), numbered(total));
+  return saidDone ? `${ticked} · ${stepsWaiting(numbered(saidDone))}` : ticked;
 };
 
 export function factsOf(neuron: Neuron, card: Card): Fact[] {
@@ -35,17 +36,17 @@ export function factsOf(neuron: Neuron, card: Card): Fact[] {
     neuron.kind === "task"
       ? [
           [t("brainstyFactState"), stateOf(neuron, card)],
-          card.date ? [t("brainstyFactDate"), onDay(card.date)] : null,
+          card.day ? [t("brainstyFactDate"), onDay(card.day)] : null,
           card.deadline ? [t("brainstyFactDeadline"), onDay(card.deadline)] : null,
-          card.part_of ? [t("brainstyFactPartOf"), card.part_of.title] : null,
-          card.parts?.length ? [t("brainstyFactParts"), numbered(card.parts.length)] : null,
-          card.steps ? [t("brainstyFactSteps"), stepsOf(card.steps, card.steps_said)] : null,
+          card.partOf ? [t("brainstyFactPartOf"), card.partOf.title] : null,
+          card.parts.length ? [t("brainstyFactParts"), numbered(card.parts.length)] : null,
+          card.steps ? [t("brainstyFactSteps"), stepsOf(card.steps)] : null,
           card.source ? [t("brainstyFactSource"), card.source] : null,
         ]
       : [
           card.book ? [t("brainstyFactBook"), card.book.title] : null,
-          card.wrote ? [t("brainstyFactWrote"), dayOf(card.wrote)] : null,
-          card.made ? [t("brainstyFactMade"), dayOf(card.made)] : null,
+          card.wroteAt ? [t("brainstyFactWrote"), dayOf(card.wroteAt)] : null,
+          card.madeAt ? [t("brainstyFactMade"), dayOf(card.madeAt)] : null,
           size ? [t("brainstyFactSize"), size] : null,
           card.lang ? [t("brainstyFactLanguage"), card.lang.toUpperCase()] : null,
         ];
