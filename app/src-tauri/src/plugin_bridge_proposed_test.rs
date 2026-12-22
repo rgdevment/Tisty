@@ -1,5 +1,5 @@
 use super::*;
-use crate::plugin_bridge::lacks::testing::Shut;
+use crate::plugin_bridge::lacks::testing::{Shut, in_tisty};
 use serde_json::json;
 use tisty_core::event::DocAdd;
 use tisty_core::{Op, Paths};
@@ -137,6 +137,7 @@ impl Room {
             home: Some(self.home.path()),
             wsl: &[],
             env,
+            own: &in_tisty,
             case: match Current::NAMES_FOLD_CASE {
                 true => Case::Folded,
                 false => Case::Kept,
@@ -258,6 +259,28 @@ fn a_permission_the_trust_of_the_plugin_does_not_allow_is_denied() {
     who.provenance = Provenance::Loose;
 
     assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Denied));
+}
+
+#[test]
+fn a_plugin_never_writes_its_own_record_nor_anything_of_tisty_however_wide_its_approval() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let mut who = plugin("p-climbing");
+    who.linked = vec!["{home}/.tisty/config/**".to_owned()];
+    let record = "private/plugins/addon-records/p-climbing.json";
+    let at = record
+        .split('/')
+        .fold(room.home.path().join(".tisty/config"), |at, one| {
+            at.join(one)
+        });
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(&at, b"{}").unwrap();
+    let path = format!("{{home}}/.tisty/config/{record}");
+
+    for asked in [writes(&doc, &path), removes(&path)] {
+        assert_eq!(room.look(&who, &asked), Err(Refused::Unapproved));
+    }
+    assert_eq!(std::fs::read(&at).unwrap(), b"{}");
 }
 
 #[test]

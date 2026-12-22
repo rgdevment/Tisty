@@ -1,5 +1,5 @@
 use super::*;
-use crate::plugin_bridge::lacks::testing::{Shut, barring, letting, open, untouched};
+use crate::plugin_bridge::lacks::testing::{Shut, barring, in_tisty, letting, open, untouched};
 
 const SKILLS: &str = "{home}/.claude/skills/**";
 
@@ -13,6 +13,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     })
 }
@@ -38,7 +39,7 @@ fn read_one(home: &Path, said: &str) -> Result<LinkedText, Refused> {
     bases(home, |bases| read(&approved(), said, bases, &open()))
 }
 
-fn link(target: &Path, at: &Path) -> bool {
+pub(in crate::plugin_bridge) fn link(target: &Path, at: &Path) -> bool {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
     #[cfg(unix)]
     return std::os::unix::fs::symlink(target, at).is_ok();
@@ -116,6 +117,7 @@ fn the_list_is_empty_without_a_home() {
         home: None,
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     };
 
@@ -246,6 +248,7 @@ fn the_list_lists_a_file_reached_by_two_overlapping_patterns_once() {
             home: Some(home.path()),
             wsl: &[],
             env: &env,
+            own: &in_tisty,
             case: Case::Kept,
         },
         &open(),
@@ -445,6 +448,7 @@ fn moved<T>(home: &Path, folder: &Path, run: impl FnOnce(&[String], &Bases<'_>) 
             home: Some(home),
             wsl: &[],
             env: &env,
+            own: &in_tisty,
             case: Case::Kept,
         },
     )
@@ -541,6 +545,7 @@ fn a_list_short_of_a_barred_place_says_which() {
         home: Some(home.path()),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     };
 
@@ -653,4 +658,54 @@ fn what_is_behind_a_link_is_not_looked_into_to_tell_whether_it_is_open() {
         listed(&approved(), bases, &doors, &|| false)
     });
     assert!(found.unwrap().files.is_empty());
+}
+
+#[test]
+fn a_file_of_tisty_is_neither_listed_nor_read_though_a_pattern_reaches_it() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "apps/kept/.tisty/data/docs/a.md", b"mine");
+    put(home.path(), "apps/kept/notes/b.md", b"theirs");
+    let approved = vec!["{home}/apps/kept/**".to_owned()];
+
+    let (found, read) = bases(home.path(), |bases| {
+        (
+            listed(&approved, bases, &open(), &|| false).unwrap(),
+            read(
+                &approved,
+                "{home}/apps/kept/.tisty/data/docs/a.md",
+                bases,
+                &open(),
+            ),
+        )
+    });
+
+    assert_eq!(paths(&found), ["{home}/apps/kept/notes/b.md"]);
+    assert_eq!(read, Err(Refused::Unapproved));
+}
+
+#[test]
+fn no_pattern_reaches_the_tisty_of_this_computer() {
+    let home = Current.home().unwrap();
+    let own = Current.defaults().unwrap();
+    let kept = [
+        (own.data, "docs/a.md"),
+        (own.config, "private/plugins/addon-records/acme.json"),
+        (own.cache, "a.md"),
+    ];
+    with_bases_here(|bases| {
+        for (folder, file) in kept {
+            let Ok(under) = folder.strip_prefix(&home) else {
+                continue;
+            };
+            let names: Vec<_> = under
+                .components()
+                .map(|one| one.as_os_str().to_string_lossy())
+                .collect();
+            let pattern = format!("{{home}}/{}/**", names.join("/"));
+            assert!(targets::parse(&pattern).is_some(), "{pattern}");
+
+            let at = folder.join(file);
+            assert!(!targets::allows(&[pattern], &at, bases), "{at:?}");
+        }
+    });
 }

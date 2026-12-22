@@ -280,6 +280,8 @@ pub struct Bases<'a> {
     pub home: Option<&'a Path>,
     pub wsl: &'a [PathBuf],
     pub env: &'a dyn Fn(&str) -> Option<PathBuf>,
+    /// Whether a place is in Tisty's own folders, links followed: no pattern reaches them, however wide.
+    pub own: &'a dyn Fn(&Path) -> bool,
     pub case: Case,
 }
 
@@ -401,7 +403,7 @@ pub fn allows(patterns: &[String], at: &Path, bases: &Bases<'_>) -> bool {
     let Some(name) = at.file_name().and_then(|one| one.to_str()) else {
         return false;
     };
-    if denied(name, Case::Folded) || !at.is_absolute() {
+    if denied(name, Case::Folded) || !at.is_absolute() || (bases.own)(at) {
         return false;
     }
     patterns.iter().filter_map(|one| parse(one)).any(|pattern| {
@@ -430,6 +432,26 @@ pub fn starts(patterns: &[String], bases: &Bases<'_>) -> Vec<(PathBuf, PathBuf)>
                 .map(move |root| (root.clone(), root.join(&fixed)))
         })
         .collect()
+}
+
+// Whether everything a pattern names on this computer is in Tisty's own folders, so a yes to it would give nothing.
+pub fn only_own(pattern: &str, bases: &Bases<'_>) -> bool {
+    let starts = starts(&[pattern.to_owned()], bases);
+    !starts.is_empty() && starts.iter().all(|(_, at)| (bases.own)(at))
+}
+
+// Whether a place is a folder or something in it. The case never sets them apart, as with the names no pattern reaches.
+pub fn inside(folder: &Path, at: &Path) -> bool {
+    let mut at = at.components();
+    folder.components().all(|one| {
+        at.next().is_some_and(|other| {
+            same(
+                &one.as_os_str().to_string_lossy(),
+                &other.as_os_str().to_string_lossy(),
+                Case::Folded,
+            )
+        })
+    })
 }
 
 // Where a pattern points on this computer, its wildcards as written: what the person is shown before saying yes.
@@ -469,6 +491,9 @@ fn holds(steps: &[Step], other: &[Step], case: Case) -> bool {
 
 // Whether some pattern could still reach a file below this folder, so a walk never enters one it cannot use.
 pub fn may_hold(patterns: &[String], dir: &Path, bases: &Bases<'_>) -> bool {
+    if (bases.own)(dir) {
+        return false;
+    }
     patterns.iter().filter_map(|one| parse(one)).any(|pattern| {
         roots(&pattern.base, bases).iter().any(|root| {
             below(root, dir, bases.case).is_some_and(|rest| {

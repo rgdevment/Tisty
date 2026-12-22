@@ -225,6 +225,30 @@ fn home_roots() -> Option<crate::moving::Roots> {
     Some(crate::moving::Roots { new, real, private })
 }
 
+/// Every folder Tisty keeps its things in on this computer: the running one's, wherever it was told to keep them, the
+/// installed one's, and those it kept them in before.
+pub fn own_folders() -> Vec<PathBuf> {
+    let running = Paths::resolve().ok().map(|one| Roots {
+        data: one.data,
+        config: one.config,
+        cache: one.cache,
+    });
+    let mut all: Vec<PathBuf> = running
+        .into_iter()
+        .chain(Current.defaults())
+        .flat_map(|one| [one.data, one.config, one.cache])
+        .collect();
+    // Only a system with a shared home ever kept the store in another folder.
+    if let Some(shared) = Current.shared_home() {
+        all.push(shared);
+        if let Some(legacy) = Current.legacy_home() {
+            all.extend(legacy.parent().and_then(|local| Current.store_home(local)));
+            all.push(legacy);
+        }
+    }
+    all
+}
+
 pub fn ours_alone(at: &Path) -> std::io::Result<()> {
     Current.ours_alone(at)
 }

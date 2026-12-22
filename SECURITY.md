@@ -248,7 +248,10 @@ earlier release does not receive them. Always use the
   name may cover a whole home or an app's whole folder, nor a script, a
   program or any other file that says what runs, wherever it sits, nor
   anything in a folder such as `.git`, `hooks` or `bin`, nor a credential, a
-  private key or a folder like `.ssh`. A script a plugin asks to run behind
+  private key or a folder like `.ssh`. None reaches the folders where Tisty
+  keeps its own data, settings and cache, judged where they really are on disk,
+  and a package that names files only there is refused before it installs. A
+  script a plugin asks to run behind
   `processes.run` is the exception to all of this: it runs outside the frame
   with your own permissions, so it reaches what you do. That is why the dialog
   shows it whole and for every run, why Tisty refuses one with a line end the
