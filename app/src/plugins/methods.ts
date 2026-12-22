@@ -54,7 +54,7 @@ export const READS = {
   "agents.meters": "agents.read",
 } as const;
 
-const LONGEST_BOUNDED_IN_RUST = 8_000_000;
+const LONGEST_BOUNDED_IN_RUST = 32_000_000;
 const LONGEST_ANSWER: Readonly<Record<string, number>> = {
   "links.network": LONGEST_BOUNDED_IN_RUST,
   "files.thumb": LONGEST_BOUNDED_IN_RUST,
