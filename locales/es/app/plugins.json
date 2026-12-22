@@ -241,8 +241,6 @@
   "pluginNoNotDelivered": "Lo que se descargó no es lo que firmó el directorio, así que no se instala.",
   "pluginNoNotThatOne": "El paquete descargado es otro complemento u otra versión que la que dice el directorio.",
   "explorerInstalledAt": "Instalado · {{name}}",
-  "explorerOfficial": "Oficiales",
-  "explorerCommunity": "Comunidad",
   "pluginsInstallZip": "Instalar desde un .zip…",
   "pluginCreateName": "Nombre",
   "pluginCreateExisting": "Usar uno existente…",
