@@ -324,7 +324,7 @@
     ],
     "permissions.ask": [],
     "permissions.check": [],
-    "platform.wsl.list": [
+    "platform.listWsl": [
       "platform.wsl"
     ],
     "processes.run": [
@@ -339,17 +339,17 @@
     "store.get": [
       "store.own"
     ],
-    "store.keys": [
+    "store.list": [
       "store.own"
     ],
     "store.set": [
       "store.own"
     ],
+    "sync.check": [
+      "sync.status"
+    ],
     "sync.round": [
       "sync.round"
-    ],
-    "sync.status": [
-      "sync.status"
     ],
     "tasks.addNote": [
       "tasks.write"

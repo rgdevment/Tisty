@@ -5,6 +5,7 @@ use serde_json::Value;
 mod answers;
 mod asked;
 pub mod changes;
+pub mod computer;
 #[cfg(feature = "contract")]
 pub mod contract;
 pub mod docs;
@@ -15,6 +16,7 @@ mod held;
 mod lacks;
 pub mod links;
 mod maybe;
+pub mod own;
 mod refused;
 pub mod tasks;
 #[cfg(feature = "contract")]

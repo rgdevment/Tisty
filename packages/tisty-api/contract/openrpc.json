@@ -230,6 +230,19 @@
         ],
         "type": "object"
       },
+      "Deleted": {
+        "description": "Whether a name was let go.",
+        "properties": {
+          "deleted": {
+            "description": "False when there was nothing under that name.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "type": "object"
+      },
       "DocCard": {
         "description": "A document, without its words.",
         "properties": {
@@ -796,6 +809,39 @@
           "kind",
           "items",
           "more"
+        ],
+        "type": "object"
+      },
+      "Fetched": {
+        "description": "What a server answered.",
+        "properties": {
+          "body": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              }
+            ],
+            "description": "What it said, as text."
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Of its headers, only content-type, etag, last-modified, link, location and retry-after.",
+            "type": "object"
+          },
+          "status": {
+            "description": "The status it gave. One that says something went wrong there is an answer too, not an error.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "headers",
+          "body"
         ],
         "type": "object"
       },
@@ -1615,6 +1661,32 @@
         ],
         "type": "object"
       },
+      "ListOfKey": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
       "ListOfListCard": {
         "description": "One page of a list that can be read to its end.",
         "properties": {
@@ -1694,6 +1766,30 @@
             "description": "What this page holds.",
             "items": {
               "$ref": "#/components/schemas/TaskRecord"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfWslDistro": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/WslDistro"
             },
             "type": "array"
           },
@@ -1843,6 +1939,36 @@
           "leftOut",
           "alike",
           "groups"
+        ],
+        "type": "object"
+      },
+      "NetworkFetchArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "What to send, up to 500 KB of text. GET and HEAD take none.",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's.",
+            "type": "object"
+          },
+          "method": {
+            "$ref": "#/components/schemas/Verb",
+            "description": "What the request does. Left out, it is GET."
+          },
+          "url": {
+            "description": "An https address, on its own port and with no user in it, of a host the person approved.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
         ],
         "type": "object"
       },
@@ -1999,6 +2125,10 @@
             "type": "string"
           }
         ]
+      },
+      "PlatformListWslArgs": {
+        "additionalProperties": false,
+        "type": "object"
       },
       "Preview": {
         "description": "A small picture of a file.",
@@ -2216,6 +2346,10 @@
         ],
         "type": "object"
       },
+      "SettingsGetArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "Span": {
         "description": "From one place to another.",
         "properties": {
@@ -2287,6 +2421,120 @@
           "done",
           "total",
           "saidDone"
+        ],
+        "type": "object"
+      },
+      "StoreDeleteArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "The name it was kept under.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "StoreGetArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "The name it was kept under.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "StoreListArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "StoreSetArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "A name the plugin chooses, with no control characters. It is never a path.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "description": "Any JSON, up to 64 KB once written."
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "Stored": {
+        "description": "What the plugin kept under a name.",
+        "properties": {
+          "value": {
+            "description": "What was kept, or null when there is nothing."
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "SyncCheckArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "SyncMode": {
+        "description": "How this computer syncs.",
+        "oneOf": [
+          {
+            "const": "off",
+            "description": "Through nothing.",
+            "type": "string"
+          },
+          {
+            "const": "folder",
+            "description": "Through a folder the person chose.",
+            "type": "string"
+          },
+          {
+            "const": "cloud",
+            "description": "Through the cloud.",
+            "type": "string"
+          }
+        ]
+      },
+      "SyncState": {
+        "description": "How this computer syncs, and when it last did.",
+        "properties": {
+          "lastAt": {
+            "description": "When it last did, or null when it never has or does not sync.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncMode"
+              }
+            ],
+            "description": "How it syncs."
+          }
+        },
+        "required": [
+          "mode",
+          "lastAt"
         ],
         "type": "object"
       },
@@ -3094,6 +3342,41 @@
         "required": [
           "id",
           "shows"
+        ],
+        "type": "object"
+      },
+      "Verb": {
+        "description": "What a request does.",
+        "enum": [
+          "GET",
+          "HEAD",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "type": "string"
+      },
+      "WslDistro": {
+        "description": "A Linux the person has on Windows.",
+        "properties": {
+          "id": {
+            "description": "Its id, which stays when it is renamed.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What it is called.",
+            "type": "string"
+          },
+          "running": {
+            "description": "Whether it is running now. Asking never starts it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "running"
         ],
         "type": "object"
       }
@@ -4693,6 +4976,658 @@
           {
             "id": "links.read",
             "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A page that is there",
+          "params": [
+            {
+              "name": "headers",
+              "value": {
+                "accept": "application/json"
+              }
+            },
+            {
+              "name": "url",
+              "value": "https://api.example.com/stops"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "body": {
+                "cut": false,
+                "text": "[]"
+              },
+              "headers": {
+                "content-type": "application/json"
+              },
+              "status": 200
+            }
+          }
+        }
+      ],
+      "name": "network.fetch",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "An https address, on its own port and with no user in it, of a host the person approved.",
+          "name": "url",
+          "required": true,
+          "schema": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What to send, up to 500 KB of text. GET and HEAD take none.",
+          "name": "body",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's.",
+          "name": "headers",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        {
+          "description": "What the request does. Left out, it is GET.",
+          "name": "method",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/Verb"
+          }
+        }
+      ],
+      "result": {
+        "name": "answer",
+        "schema": {
+          "$ref": "#/components/schemas/Fetched"
+        }
+      },
+      "summary": "Sends a request to a host the person approved.",
+      "tags": [
+        {
+          "name": "network"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/NetworkFetchArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Two requests of the plugin are under way, or four of every plugin together.",
+        "denied": "The plugin lacks the permission, or the host is not one the person approved.",
+        "failed": "The server gave no whole answer in time.",
+        "invalid": "The address is not one, a header is Tisty's to say, a limit is passed, or GET or HEAD has a body."
+      },
+      "x-tisty-limits": {
+        "answerMs": 8000,
+        "headers": 32,
+        "requests": 2,
+        "runningAtOnce": 4,
+        "sentBytes": 500000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "network",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It reads what is registered and what runs, and starts none. They come all at once.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One that is asleep",
+          "params": [],
+          "result": {
+            "name": "distros",
+            "value": {
+              "items": [
+                {
+                  "id": "{6f1c2c0e-5a55-4b7e-9d37-0d3f4b9b8a10}",
+                  "name": "Ubuntu-24.04",
+                  "running": false
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "platform.listWsl",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "distros",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfWslDistro"
+        }
+      },
+      "summary": "Lists every Linux the person has on Windows.",
+      "tags": [
+        {
+          "name": "platform"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/PlatformListWslArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "This computer is not on Windows.",
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "platform.wsl",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Every setting its manifest names, each with its default where nothing was chosen. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A plugin with two settings",
+          "params": [],
+          "result": {
+            "name": "settings",
+            "value": {
+              "columns": 3,
+              "weekend": false
+            }
+          }
+        }
+      ],
+      "name": "settings.get",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "settings",
+        "schema": {
+          "additionalProperties": {
+            "type": [
+              "boolean",
+              "string",
+              "number",
+              "null"
+            ]
+          },
+          "type": "object"
+        }
+      },
+      "summary": "Reads what the person chose for this plugin.",
+      "tags": [
+        {
+          "name": "settings"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SettingsGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "settings.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "What a plugin keeps is its own, stays on this computer and leaves with the plugin.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Something that was kept",
+          "params": [
+            {
+              "name": "key",
+              "value": "zoom"
+            }
+          ],
+          "result": {
+            "name": "stored",
+            "value": {
+              "value": 1.5
+            }
+          }
+        },
+        {
+          "name": "Nothing there",
+          "params": [
+            {
+              "name": "key",
+              "value": "theme"
+            }
+          ],
+          "result": {
+            "name": "stored",
+            "value": {
+              "value": null
+            }
+          }
+        }
+      ],
+      "name": "store.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The name it was kept under.",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "stored",
+        "schema": {
+          "$ref": "#/components/schemas/Stored"
+        }
+      },
+      "summary": "Reads what the plugin kept under a name.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The key is missing or is not a name."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is never synced to the person's other computers, so a plugin has to work with nothing kept.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        }
+      ],
+      "examples": [
+        {
+          "name": "How near the view is",
+          "params": [
+            {
+              "name": "key",
+              "value": "zoom"
+            },
+            {
+              "name": "value",
+              "value": 1.5
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "store.set",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "A name the plugin chooses, with no control characters. It is never a path.",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Any JSON, up to 64 KB once written.",
+          "name": "value",
+          "required": true,
+          "schema": {}
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Keeps something under a name, in place of what was there.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreSetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "full": "It would hold too many names or too much.",
+        "invalid": "The key is missing or is not a name, or the value is missing or too large."
+      },
+      "x-tisty-limits": {
+        "keys": 1000,
+        "runningAtOnce": 4,
+        "storeBytes": 1048576,
+        "timeoutMs": 10000,
+        "valueBytes": 65536
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Every other name stays as it is.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A name that was there",
+          "params": [
+            {
+              "name": "key",
+              "value": "zoom"
+            }
+          ],
+          "result": {
+            "name": "deleted",
+            "value": {
+              "deleted": true
+            }
+          }
+        }
+      ],
+      "name": "store.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The name it was kept under.",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "deleted",
+        "schema": {
+          "$ref": "#/components/schemas/Deleted"
+        }
+      },
+      "summary": "Lets go of what the plugin kept under a name.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreDeleteArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The key is missing or is not a name."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In alphabetical order. They come all at once.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Two names",
+          "params": [],
+          "result": {
+            "name": "keys",
+            "value": {
+              "items": [
+                "theme",
+                "zoom"
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "store.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "keys",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfKey"
+        }
+      },
+      "summary": "Lists the names the plugin kept something under.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreListArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It never tells where, with whom or under which account.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Through a folder",
+          "params": [],
+          "result": {
+            "name": "state",
+            "value": {
+              "lastAt": "2026-12-21T09:30:00Z",
+              "mode": "folder"
+            }
+          }
+        }
+      ],
+      "name": "sync.check",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "state",
+        "schema": {
+          "$ref": "#/components/schemas/SyncState"
+        }
+      },
+      "summary": "Tells how this computer syncs and when it last did.",
+      "tags": [
+        {
+          "name": "sync"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SyncCheckArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "sync.status",
+            "risk": "medium"
           }
         ]
       },

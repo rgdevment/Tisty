@@ -17,9 +17,11 @@ use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
 };
+use tisty_plugin::calls::computer::{PlatformListWsl, SyncCheck, SyncMode, SyncState};
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
 use tisty_plugin::calls::docs::{DocsGet, DocsList, DocsListFolders, IdeaMark, MarkedIdea};
 use tisty_plugin::calls::links::{LinksGetCard, LinksGetNetwork};
+use tisty_plugin::calls::own::SettingsGet;
 use tisty_plugin::calls::tasks::{
     StepCard, TaskCard, TaskRead, TasksGet, TasksList, TasksListLists,
 };
@@ -781,21 +783,25 @@ fn planned(
             Box::new(record.clone()),
             asked::patterns(args)?,
         )),
-        Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
+        Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreList => {
             let asked = crate::plugin_own::asked(method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
         Method::SettingsGet => {
             crate::plugin_settings::asked(record)?;
+            tisty_plugin::calls::read::<SettingsGet>(args)?;
             Ok(Planned::Settings(
                 Box::new(record.clone()),
                 crate::plugin_settings::folders_of(state),
             ))
         }
-        Method::WslList => Ok(Planned::Distros),
+        Method::PlatformListWsl => {
+            tisty_plugin::calls::read::<PlatformListWsl>(args)?;
+            Ok(Planned::Distros)
+        }
         Method::NetworkFetch => Ok(Planned::Fetch(net::asked(record, args)?)),
         // Told from the session's settings and places, which a plan on the state does not hold.
-        Method::SyncStatus
+        Method::SyncCheck
         | Method::LinksGetFile
         | Method::LinksGetPreview
         | Method::NoticesShow => Err(Refused::Unknown.into()),
@@ -1008,28 +1014,21 @@ pub fn answer_in(
 }
 
 // How this computer syncs and when it last did: never where, with whom or under which account.
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct SyncStatus {
-    mode: &'static str,
-    last: Option<String>,
-}
-
-pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, Refused> {
-    if !holds(record, Method::SyncStatus.permission()) {
+pub fn sync_state(session: &Session, record: &Installed) -> Result<SyncState, Refused> {
+    if !holds(record, Method::SyncCheck.permission()) {
         return Err(Refused::Denied);
     }
     // Asked without a way to reach the cloud, so no carrier is built and no key is read with the session held.
     let chosen = tisty_carrier::chosen_with(session.config.sync.as_ref(), None).chosen;
     let mode = match chosen {
-        tisty_carrier::Chosen::Folder => "folder",
-        tisty_carrier::Chosen::Cloud => "cloud",
-        tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => "off",
+        tisty_carrier::Chosen::Folder => SyncMode::Folder,
+        tisty_carrier::Chosen::Cloud => SyncMode::Cloud,
+        tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => SyncMode::Off,
     };
-    let last = session.config.synced_at.filter(|_| mode != "off");
-    Ok(SyncStatus {
+    let last = session.config.synced_at.filter(|_| mode != SyncMode::Off);
+    Ok(SyncState {
         mode,
-        last: last.map(|at| at.to_string()),
+        last_at: last.map(|at| at.to_string()),
     })
 }
 
@@ -1055,8 +1054,9 @@ pub fn call_until(
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Fault> {
     admitted(record, method)?;
-    if method == Method::SyncStatus {
-        let said = sync_status(&held(session), record)?;
+    if method == Method::SyncCheck {
+        tisty_plugin::calls::read::<SyncCheck>(args)?;
+        let said = sync_state(&held(session), record)?;
         return Ok(json(&said)?);
     }
     if files::answers(method) {

@@ -24,7 +24,10 @@ const comment = (text, pad = "") => {
 
 const PLAIN = { string: "string", integer: "number", number: "number", boolean: "boolean", null: "null" };
 
+const ANYTHING = new Set(["description", "title", "default"]);
+
 export function typeOf(schema, at) {
+  if (schema === true || Object.keys(schema).every((one) => ANYTHING.has(one))) return "unknown";
   if (schema.$ref) return refName(schema.$ref);
   if (schema.allOf?.length === 1) return typeOf(schema.allOf[0], at);
   if (schema.enum) return schema.enum.map((one) => JSON.stringify(one)).join(" | ");
@@ -40,6 +43,8 @@ export function typeOf(schema, at) {
         if (minItems > 0 && minItems === maxItems) return `readonly [${Array(minItems).fill(inner).join(", ")}]`;
         return `readonly ${/ /.test(inner) ? `(${inner})` : inner}[]`;
       }
+      if (kind === "object" && !schema.properties && schema.additionalProperties)
+        return `Readonly<Record<string, ${typeOf(schema.additionalProperties, at)}>>`;
       if (!PLAIN[kind]) throw new Error(`${at} has a type this does not write: ${JSON.stringify(schema)}`);
       return PLAIN[kind];
     })
@@ -100,7 +105,10 @@ export function typesOf(contract) {
   const entryOf = (one) => {
     const said = `${one.summary} ${one.description} ${permissionsOf(one)} Since ${one["x-tisty-since"]}.`;
     const value = typeOf(one.result.schema, one.name);
-    return `${comment(said, "  ")}  "${one.name}": { args: ${refName(one["x-tisty-args"].$ref)}; value: ${value} };\n`;
+    const args = refName(one["x-tisty-args"].$ref);
+    const flat = `  "${one.name}": { args: ${args}; value: ${value} };`;
+    const whole = `  "${one.name}": {\n    args: ${args};\n    value: ${value};\n  };`;
+    return `${comment(said, "  ")}${flat.length <= LONGEST_LINE ? flat : whole}\n`;
   };
   const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${typeOf(schema, word)};\n`);
   if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);

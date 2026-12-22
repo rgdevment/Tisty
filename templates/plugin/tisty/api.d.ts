@@ -146,6 +146,12 @@ export interface Decision {
   readonly said: string;
 }
 
+/** Whether a name was let go. */
+export interface Deleted {
+  /** False when there was nothing under that name. */
+  readonly deleted: boolean;
+}
+
 /** A document, without its words. */
 export interface DocCard {
   /** Whether it is archived, by itself or by what holds it. */
@@ -385,6 +391,18 @@ export interface EventsChangedArgs {
   readonly kind: EventKind;
   /** Whether more changed than is named: read again what you show. */
   readonly more: boolean;
+}
+
+/** What a server answered. */
+export interface Fetched {
+  /** What it said, as text. */
+  readonly body: Body;
+  /** Of its headers, only content-type, etag, last-modified, link, location and retry-after. */
+  readonly headers: Readonly<Record<string, string>>;
+  /**
+   * The status it gave. One that says something went wrong there is an answer too, not an error.
+   */
+  readonly status: number;
 }
 
 /** What Tisty knows of a file. */
@@ -646,6 +664,14 @@ export interface ListOfFolderCard {
 }
 
 /** One page of a list that can be read to its end. */
+export interface ListOfKey {
+  /** What this page holds. */
+  readonly items: readonly string[];
+  /** What to send back as after for the page that follows, or null when this is the last. */
+  readonly next: string | null;
+}
+
+/** One page of a list that can be read to its end. */
 export interface ListOfListCard {
   /** What this page holds. */
   readonly items: readonly ListCard[];
@@ -673,6 +699,14 @@ export interface ListOfTaskNote {
 export interface ListOfTaskRecord {
   /** What this page holds. */
   readonly items: readonly TaskRecord[];
+  /** What to send back as after for the page that follows, or null when this is the last. */
+  readonly next: string | null;
+}
+
+/** One page of a list that can be read to its end. */
+export interface ListOfWslDistro {
+  /** What this page holds. */
+  readonly items: readonly WslDistro[];
   /** What to send back as after for the page that follows, or null when this is the last. */
   readonly next: string | null;
 }
@@ -720,6 +754,20 @@ export interface Network {
   readonly near: number | null;
   /** What is linked. */
   readonly nodes: readonly Neuron[];
+}
+
+export interface NetworkFetchArgs {
+  /** An https address, on its own port and with no user in it, of a host the person approved. */
+  readonly url: string;
+  /** What to send, up to 500 KB of text. GET and HEAD take none. */
+  readonly body?: string;
+  /**
+   * Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are
+   * Tisty's to say, never the plugin's.
+   */
+  readonly headers?: Readonly<Record<string, string>>;
+  /** What the request does. Left out, it is GET. */
+  readonly method?: Verb;
 }
 
 /** A node of the links. */
@@ -783,6 +831,8 @@ export type Owner =
   | "person"
   /** An assistant's. */
   | "agent";
+
+export type PlatformListWslArgs = Record<string, never>;
 
 /** A small picture of a file. */
 export interface Preview {
@@ -880,6 +930,8 @@ export interface Section {
   readonly title: string;
 }
 
+export type SettingsGetArgs = Record<string, never>;
+
 /** From one place to another. */
 export interface Span {
   /** Where it begins. */
@@ -906,6 +958,50 @@ export interface StepsCount {
   readonly saidDone: number;
   /** How many there are. */
   readonly total: number;
+}
+
+export interface StoreDeleteArgs {
+  /** The name it was kept under. */
+  readonly key: string;
+}
+
+export interface StoreGetArgs {
+  /** The name it was kept under. */
+  readonly key: string;
+}
+
+export type StoreListArgs = Record<string, never>;
+
+export interface StoreSetArgs {
+  /** A name the plugin chooses, with no control characters. It is never a path. */
+  readonly key: string;
+  /** Any JSON, up to 64 KB once written. */
+  readonly value: unknown;
+}
+
+/** What the plugin kept under a name. */
+export interface Stored {
+  /** What was kept, or null when there is nothing. */
+  readonly value: unknown;
+}
+
+export type SyncCheckArgs = Record<string, never>;
+
+/** How this computer syncs. */
+export type SyncMode =
+  /** Through nothing. */
+  | "off"
+  /** Through a folder the person chose. */
+  | "folder"
+  /** Through the cloud. */
+  | "cloud";
+
+/** How this computer syncs, and when it last did. */
+export interface SyncState {
+  /** When it last did, or null when it never has or does not sync. */
+  readonly lastAt: string | null;
+  /** How it syncs. */
+  readonly mode: SyncMode;
 }
 
 /** A task, without what it holds. */
@@ -1205,6 +1301,19 @@ export interface UsedFile {
   readonly shows: string | null;
 }
 
+/** What a request does. */
+export type Verb = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** A Linux the person has on Windows. */
+export interface WslDistro {
+  /** Its id, which stays when it is renamed. */
+  readonly id: string;
+  /** What it is called. */
+  readonly name: string;
+  /** Whether it is running now. Asking never starts it. */
+  readonly running: boolean;
+}
+
 export interface RefusalData {
   readonly absent: LacksData;
   readonly barred: LacksData;
@@ -1288,6 +1397,52 @@ export interface TistyMethods {
    * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
+  /**
+   * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
+   * itself. A redirect is followed only to another approved host. Permission `network` (risky).
+   * Since 1.0.
+   */
+  "network.fetch": { args: NetworkFetchArgs; value: Fetched };
+  /**
+   * Lists every Linux the person has on Windows. It reads what is registered and what runs, and
+   * starts none. They come all at once. Permission `platform.wsl` (critical). Since 1.0.
+   */
+  "platform.listWsl": { args: PlatformListWslArgs; value: ListOfWslDistro };
+  /**
+   * Reads what the person chose for this plugin. Every setting its manifest names, each with its
+   * default where nothing was chosen. Only the person writes them. When one changes, Tisty calls
+   * the plugin with settings.changed. Permission `settings.own` (minimal). Since 1.0.
+   */
+  "settings.get": {
+    args: SettingsGetArgs;
+    value: Readonly<Record<string, boolean | string | number | null>>;
+  };
+  /**
+   * Reads what the plugin kept under a name. What a plugin keeps is its own, stays on this computer
+   * and leaves with the plugin. Permission `store.own` (minimal). Since 1.0.
+   */
+  "store.get": { args: StoreGetArgs; value: Stored };
+  /**
+   * Keeps something under a name, in place of what was there. It is never synced to the person's
+   * other computers, so a plugin has to work with nothing kept. Permission `store.own` (minimal).
+   * Since 1.0.
+   */
+  "store.set": { args: StoreSetArgs; value: null };
+  /**
+   * Lets go of what the plugin kept under a name. Every other name stays as it is. Permission
+   * `store.own` (minimal). Since 1.0.
+   */
+  "store.delete": { args: StoreDeleteArgs; value: Deleted };
+  /**
+   * Lists the names the plugin kept something under. In alphabetical order. They come all at once.
+   * Permission `store.own` (minimal). Since 1.0.
+   */
+  "store.list": { args: StoreListArgs; value: ListOfKey };
+  /**
+   * Tells how this computer syncs and when it last did. It never tells where, with whom or under
+   * which account. Permission `sync.status` (medium). Since 1.0.
+   */
+  "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
    * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
    * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
@@ -1963,17 +2118,7 @@ export interface PermissionsChanged {
   "permissions.changed": { args: Record<string, never>; value: null };
 }
 
-// What a plugin may know of the system Tisty runs on: only what it asked for, and never by starting anything.
-export interface WslDistro {
-  readonly id: string;
-  readonly name: string;
-  readonly running: boolean;
-}
-
-export interface PlatformMethods {
-  // Refused as "absent" where there is no WSL to speak of, never told as an empty list.
-  "platform.wsl.list": { args: Record<string, never>; value: WslDistro[] };
-}
+export type PlatformMethods = Pick<TistyMethods, "platform.listWsl">;
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -2043,43 +2188,10 @@ export interface ReadMethods {
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
   "docs.blocks": { args: { language?: string }; value: BlocksFound };
-  "sync.status": { args: Record<string, never>; value: SyncStatus };
+  "sync.check": TistyMethods["sync.check"];
 }
 
-// How this computer syncs and when it last did; never where, with whom or under which account.
-export interface SyncStatus {
-  readonly mode: "off" | "folder" | "cloud";
-  readonly last: string | null;
-}
-
-// A request Tisty sends for the plugin, under network and only to the hosts approved: https on its own port, public
-// addresses alone, and a redirect followed only to another approved host. A frame's own fetch reaches nothing.
-// The url is up to 4 KB, the body 500 KB of text and only past GET and HEAD, and 32 headers; cookies, the host, the
-// origin, the user agent and how the body travels are Tisty's, so a call that names them is refused as "invalid".
-export interface Fetching {
-  readonly url: string;
-  readonly method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
-  readonly headers?: Readonly<Record<string, string>>;
-  readonly body?: string;
-}
-
-// Any status the server gave, errors too; "failed" is no answer, body included, within 8 seconds, and "busy" a third
-// request while two of the plugin's are under way. The body is text, cut past 200,000
-// characters, and of the headers only content-type, etag, last-modified, link, location and retry-after are told.
-export interface Fetched {
-  readonly status: number;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: Body;
-}
-
-// The person's choices for this plugin, each with its default where none was made; read only, never written by it.
-// When the person changes one, the frame is told with a "settings" message and reads them again.
-export interface SettingsMethods {
-  "settings.get": {
-    args: Record<string, never>;
-    value: Readonly<Record<string, SettingValue>>;
-  };
-}
+export type SettingsMethods = Pick<TistyMethods, "settings.get">;
 
 // A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
 // its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
@@ -2093,9 +2205,7 @@ export interface RoundMethods {
   };
 }
 
-export interface NetworkMethods {
-  "network.fetch": { args: Fetching; value: Fetched };
-}
+export type NetworkMethods = Pick<TistyMethods, "network.fetch">;
 
 export type WriteMethods = Pick<
   TistyMethods,
@@ -2155,14 +2265,10 @@ export interface BlockPicture {
   readonly whole?: boolean;
 }
 
-// The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
-// a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".
-export interface StoreMethods {
-  "store.get": { args: { key: string }; value: unknown };
-  "store.set": { args: { key: string; value: unknown }; value: null };
-  "store.delete": { args: { key: string }; value: boolean };
-  "store.keys": { args: Record<string, never>; value: string[] };
-}
+export type StoreMethods = Pick<
+  TistyMethods,
+  "store.get" | "store.set" | "store.delete" | "store.list"
+>;
 
 export interface ProcessRan {
   readonly answer: "ran";

@@ -2060,13 +2060,13 @@ fn wsl_list_without_the_grant_is_denied() {
             &state,
             Path::new("."),
             &everything(),
-            Method::WslList,
+            Method::PlatformListWsl,
             json!({})
         ),
         Err(Refused::Denied)
     );
     assert!(matches!(
-        plan(&state, &everything(), Method::WslList, &json!({})),
+        plan(&state, &everything(), Method::PlatformListWsl, &json!({})),
         Err(Refused::Denied)
     ));
 }
@@ -2077,12 +2077,18 @@ fn wsl_list_with_the_grant_plans_the_distros() {
     let mut record = holding(vec![grant("platform.wsl", Reach::Everything)]);
     record.provenance = Provenance::Reviewed;
     assert!(matches!(
-        plan(&state, &record, Method::WslList, &json!({})),
+        plan(&state, &record, Method::PlatformListWsl, &json!({})),
         Ok(Planned::Distros)
     ));
     assert!(
-        ask(&state, Path::new("."), &record, Method::WslList, json!({}))
-            .unwrap()
+        ask(
+            &state,
+            Path::new("."),
+            &record,
+            Method::PlatformListWsl,
+            json!({})
+        )
+        .unwrap()["items"]
             .is_array()
     );
 }
@@ -2092,7 +2098,7 @@ fn wsl_list_granted_above_the_ceiling_is_denied() {
     let state = State::default();
     let record = holding(vec![grant("platform.wsl", Reach::Everything)]);
     assert!(matches!(
-        plan(&state, &record, Method::WslList, &json!({})),
+        plan(&state, &record, Method::PlatformListWsl, &json!({})),
         Err(Refused::Denied)
     ));
 }
@@ -2413,12 +2419,11 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     let tmp = room();
     let session = opened_session(tmp.path());
     let record = holding(vec![grant("sync.status", Reach::Everything)]);
-    let ask = |record: &Installed| {
-        call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
-    };
+    let ask =
+        |record: &Installed| call_until(&session, record, Method::SyncCheck, &json!({}), &|| false);
 
     assert_eq!(ask(&everything()), Err(Refused::Denied.into()));
-    assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
+    assert_eq!(ask(&record), Ok(json!({"mode": "off", "lastAt": null})));
 
     let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
     {
@@ -2427,7 +2432,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     }
     assert_eq!(
         ask(&record),
-        Ok(json!({"mode": "off", "last": null})),
+        Ok(json!({"mode": "off", "lastAt": null})),
         "a place let go of says nothing of when it was used"
     );
     let folder = tmp.path().join("shared-by-mario");
@@ -2437,7 +2442,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
         now.config.sync = Some(tisty_core::config::Sync::Folder(folder));
     }
     let said = ask(&record).unwrap();
-    assert_eq!(said, json!({"mode": "folder", "last": at.to_string()}));
+    assert_eq!(said, json!({"mode": "folder", "lastAt": at.to_string()}));
 
     {
         let mut now = session.lock().unwrap();
@@ -2452,7 +2457,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     }
     assert_eq!(
         ask(&record),
-        Ok(json!({"mode": "cloud", "last": at.to_string()}))
+        Ok(json!({"mode": "cloud", "lastAt": at.to_string()}))
     );
 }
 

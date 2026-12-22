@@ -125,9 +125,9 @@ test("a method is found in any quotes and only when it is one of Tisty's", () =>
 });
 
 test("a method named with a capital inside is found, so its permission is not told as asked for nothing", () => {
-  const methods = { "docs.addEntry": ["docs.write"], "platform.wsl.list": ["platform.wsl"] };
-  const found = named([`call("docs.addEntry", {}); call("platform.wsl.list", {});`], methods);
-  assert.deepEqual([...found].sort(), ["docs.addEntry", "platform.wsl.list"]);
+  const methods = { "docs.addEntry": ["docs.write"], "platform.listWsl": ["platform.wsl"] };
+  const found = named([`call("docs.addEntry", {}); call("platform.listWsl", {});`], methods);
+  assert.deepEqual([...found].sort(), ["docs.addEntry", "platform.listWsl"]);
 });
 
 test("a name that only contains a method or has mixed quotes is not one", () => {
@@ -552,9 +552,9 @@ test("a call that takes long holds back no other, a broken one is invalid, and a
   const world = { ...told, permissions: [{ id: "tasks.read" }], methods };
   const mine = await simulated({ built, told: world, answers: { "tasks.list": () => slow }, measured: true });
   const { frame, page: opened } = await mine.open("view.html");
-  await frame.getByText("2:invalid 3:null").waitFor({ timeout: 5000 });
+  await frame.getByText('2:invalid 3:{"value":null}').waitFor({ timeout: 5000 });
   answer([]);
-  await frame.getByText("2:invalid 3:null 1:[]").waitFor({ timeout: 5000 });
+  await frame.getByText('2:invalid 3:{"value":null} 1:[]').waitFor({ timeout: 5000 });
   await opened.close();
   await mine.close();
   assert.deepEqual(mine.scripts, []);

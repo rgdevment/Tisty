@@ -35,26 +35,18 @@ const UNDECLARED: &[&str] = &[
     "linked.resolve",
     "linked.status",
     "look",
-    "network.fetch",
     "notices.show",
     "permissions.ask",
     "permissions.changed",
     "permissions.check",
     "ping",
-    "platform.wsl.list",
     "processes.run",
     "settings",
-    "settings.get",
     "share.renew",
     "share.send",
     "share.status",
     "share.stop",
-    "store.delete",
-    "store.get",
-    "store.keys",
-    "store.set",
     "sync.round",
-    "sync.status",
     "tasks.search",
     "ui.leave",
 ];
@@ -493,15 +485,19 @@ fn the_errors_published_are_the_told_ones_with_their_numbers() {
 
 #[test]
 fn every_param_has_a_description_and_the_required_ones_come_first() {
+    let bare = [
+        "docs.listFolders",
+        "platform.listWsl",
+        "settings.get",
+        "store.list",
+        "sync.check",
+        "tasks.listLists",
+    ];
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let params = method["params"].as_array().unwrap();
-        assert_eq!(
-            params.is_empty(),
-            method["name"] == "tasks.listLists" || method["name"] == "docs.listFolders",
-            "{}",
-            method["name"]
-        );
+        let name = method["name"].as_str().unwrap();
+        assert_eq!(params.is_empty(), bare.contains(&name), "{name}");
         let mut optional_seen = false;
         for param in params {
             let said = param["description"].as_str().unwrap();

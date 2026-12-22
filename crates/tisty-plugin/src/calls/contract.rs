@@ -2,6 +2,7 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::computer::{NetworkFetch, PlatformListWsl, SyncCheck};
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
     DocsUnflag, DocsUpdate,
@@ -9,6 +10,7 @@ use super::docs::{
 use super::events::EventsChanged;
 use super::fault::{ChangedData, InvalidData};
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
+use super::own::{SettingsGet, StoreDelete, StoreGet, StoreList, StoreSet};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
@@ -390,6 +392,14 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<LinksGetCard>()?;
     made.method::<LinksGetFile>()?;
     made.method::<LinksGetPreview>()?;
+    made.method::<NetworkFetch>()?;
+    made.method::<PlatformListWsl>()?;
+    made.method::<SettingsGet>()?;
+    made.method::<StoreGet>()?;
+    made.method::<StoreSet>()?;
+    made.method::<StoreDelete>()?;
+    made.method::<StoreList>()?;
+    made.method::<SyncCheck>()?;
     made.method::<TasksList>()?;
     made.method::<TasksGet>()?;
     made.method::<TasksListLists>()?;

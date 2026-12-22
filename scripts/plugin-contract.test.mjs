@@ -76,7 +76,9 @@ test("a type this does not know how to write stops it", () => {
 
 test("the types name every method with its arguments and its answer", () => {
   const types = typesOf(contract);
-  for (const one of contract.methods) assert.ok(types.includes(`  "${one.name}": { args: `), one.name);
+  for (const one of contract.methods) assert.ok(types.replace(/\{\n +/g, "{ ").includes(`  "${one.name}": { args: `), one.name);
+  assert.match(types, /"settings\.get": \{\n {4}args: SettingsGetArgs;\n {4}value: Readonly<Record<string, [^>]+>>;\n {2}\};/);
+  assert.match(types, /readonly value: unknown;/);
   assert.match(types, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
   assert.match(types, /readonly list\?: string;/);
   assert.match(types, /readonly title: string \| null;/);
