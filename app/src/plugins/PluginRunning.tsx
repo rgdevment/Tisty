@@ -46,8 +46,7 @@ function One({ going, name }: { going: PluginRun; name: string }) {
   );
 }
 
-// What a plugin runs on this computer, told for as long as it runs. Over every dialog and in a corner no other notice
-// stays in, so nothing keeps the person from stopping it, another plugin's question included.
+// Over every dialog, so another plugin's question cannot keep the person from stopping it.
 export default function PluginRunning() {
   const running = useRunning();
   const { plugins } = useHosted();

@@ -673,7 +673,6 @@ fn what_a_script_started_ends_with_it() {
     }
 }
 
-// Runs it to its end, and gives every list of what runs told meanwhile.
 fn told_of(
     who: &Installed,
     (name, body, seconds): (&str, &str, u64),
@@ -751,7 +750,6 @@ fn one_that_never_starts_is_never_told() {
     assert!(lists.is_empty());
 }
 
-// The person's stop takes what the script started with it, and the plugin learns it ran and was cut.
 #[test]
 fn the_person_stopping_a_run_ends_it_with_what_it_started() {
     let who = plugin("p-told-stop");

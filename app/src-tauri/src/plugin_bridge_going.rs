@@ -4,10 +4,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::Serialize;
 use tisty_plugin::record::Installed;
 
-/// A script running now, as the person is told of it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Going {
-    /// Named here and good for this run alone: all the window can say is which of these to stop.
     pub run: String,
     pub plugin: String,
     pub name: String,
@@ -19,7 +17,6 @@ struct One {
     stop: Arc<AtomicBool>,
 }
 
-/// Every script running now, whichever plugin or window asked for it.
 #[derive(Default)]
 pub struct Runs(Mutex<Vec<One>>);
 
@@ -73,7 +70,6 @@ fn told(all: &[One]) -> Vec<Going> {
     all.iter().map(|one| one.told.clone()).collect()
 }
 
-/// Holds a run's place among those told until it ends, whichever way it does.
 pub struct Place<'a> {
     runs: &'a Runs,
     run: String,

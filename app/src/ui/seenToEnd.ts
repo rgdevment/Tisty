@@ -1,7 +1,5 @@
 import { type RefObject, useEffect, useState } from "react";
 
-// Whether what stands at the end of a text was on screen at any time, however the person got there. It holds for that
-// `text` alone, and where nothing can tell, the end counts as not seen.
 export function useSeenToEnd(end: RefObject<HTMLElement | null>, text: object): boolean {
   const [seen, setSeen] = useState<object>();
   useEffect(() => {

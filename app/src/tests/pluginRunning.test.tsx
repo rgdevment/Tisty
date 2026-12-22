@@ -84,7 +84,6 @@ async function answer(word: Parameters<typeof t>[0]) {
   await userEvent.click(button(word));
 }
 
-// What the webview tells of the end of the script: on screen at once unless a test says when.
 const screenful = { fits: true, watched: [] as { see: (ratio: number) => void; at: Element }[] };
 
 class Watching {

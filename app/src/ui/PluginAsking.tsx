@@ -304,7 +304,6 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
 
 const LEFT_OUT = "[inert], [data-plugin-asking], [data-plugin-running], [data-chrome]";
 
-// Everything in the page but the window's own buttons and what stops a script, which answer over any dialog.
 function restOf(page: Element): Element[] {
   return Array.from(page.children).flatMap((one) => {
     if (one.matches(LEFT_OUT)) return [];

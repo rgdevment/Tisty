@@ -88,7 +88,6 @@ export const pluginProcessYes = (
   call: string,
 ): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
 
-// A script running now; `run` is the name Rust gave that run, the only one that stops it.
 export interface PluginRun {
   readonly run: string;
   readonly plugin: string;

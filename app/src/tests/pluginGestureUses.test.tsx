@@ -77,7 +77,6 @@ const LOOKED: Record<string, unknown> = {
   "processes.run": SCRIPT,
 };
 
-// A script counts as read once its end was on screen, and here it is at once.
 class Watching {
   private readonly tell: (all: object[]) => void;
   constructor(tell: (all: object[]) => void) {

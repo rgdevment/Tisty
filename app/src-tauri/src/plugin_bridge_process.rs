@@ -30,7 +30,6 @@ const SCRIPT_AT_MOST: usize = 64 * 1024;
 const SECONDS_AT_MOST: u64 = 600;
 const SECONDS: u64 = 60;
 const NAME_VAR: &str = "TISTY_PLUGIN";
-// The window the person is told in of what runs, and the only one that may stop it.
 const TOLD_IN: &str = "main";
 
 /// A script a plugin asks to run once on this computer, whole, as the person reads it before saying yes.
@@ -127,7 +126,6 @@ pub fn look(record: &Installed, asked: Asked) -> Result<Looked, Refused> {
     Ok(looked)
 }
 
-/// Where a run is listed while it goes on, and who is told of it.
 #[derive(Clone, Copy)]
 pub struct Shown<'a> {
     pub runs: &'a Runs,
@@ -279,7 +277,6 @@ pub async fn plugin_process_yes(
     .map_err(|_| Refused::Failed)?
 }
 
-/// The scripts running now, for a window that opens or loads again while one does.
 #[tauri::command]
 pub fn plugin_runs(
     window: tauri::WebviewWindow,
@@ -289,7 +286,6 @@ pub fn plugin_runs(
     Ok(runs.now())
 }
 
-/// The person stops that run. One that already ended is no longer there to stop.
 #[tauri::command]
 pub fn plugin_run_stop(
     window: tauri::WebviewWindow,

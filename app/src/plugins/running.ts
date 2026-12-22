@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { onTold } from "../api/events";
 import { type PluginRun, pluginRuns } from "../api/plugins";
 
-// The scripts running now, as Rust last told: the window never adds or takes one away by itself.
 export function useRunning(): readonly PluginRun[] {
   const [running, setRunning] = useState<readonly PluginRun[]>([]);
   useEffect(() => {
@@ -12,7 +11,7 @@ export function useRunning(): readonly PluginRun[] {
       told = true;
       if (live) setRunning(payload);
     });
-    // Asked once it hears, for a window loaded while one runs; what was told meanwhile is newer than the answer.
+    // What was told meanwhile is newer than the answer.
     void heard
       .then(pluginRuns)
       .then((now) => {
