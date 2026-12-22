@@ -41,13 +41,15 @@ fn all_systems() -> &'static str {
 }
 
 fn refused(dir: &tempfile::TempDir) -> String {
-    told(dir.path()).err().expect("the package is refused")
+    told(dir.path(), From::Community)
+        .err()
+        .expect("the package is refused")
 }
 
 #[test]
 fn a_good_package_is_told_with_its_id_and_its_pages() {
     let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
-    let said = told(dir.path()).unwrap();
+    let said = told(dir.path(), From::Community).unwrap();
 
     assert_eq!(said.id, "open-tasks");
     assert_eq!(said.version, "1.2.3");
@@ -62,7 +64,7 @@ fn a_good_package_is_told_with_its_id_and_its_pages() {
 #[test]
 fn each_file_is_told_with_the_headers_it_is_served_with() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
-    let said = told(dir.path()).unwrap();
+    let said = told(dir.path(), From::Community).unwrap();
     let paths: Vec<_> = said.headers.keys().map(String::as_str).collect();
 
     assert_eq!(
@@ -94,7 +96,7 @@ fn a_nested_file_is_named_with_forward_slashes() {
     ]);
 
     assert!(
-        told(dir.path())
+        told(dir.path(), From::Community)
             .unwrap()
             .headers
             .contains_key("locales/en.json")
@@ -104,7 +106,7 @@ fn a_nested_file_is_named_with_forward_slashes() {
 #[test]
 fn the_methods_are_told_with_the_permissions_that_open_them() {
     let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
-    let said = told(dir.path()).unwrap();
+    let said = told(dir.path(), From::Community).unwrap();
 
     assert_eq!(said.methods["tasks.list"], ["tasks.read"]);
     assert_eq!(said.methods["ui.leave"], ["ui.views"]);
@@ -117,7 +119,7 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 #[test]
 fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
-    let said = told(dir.path()).unwrap();
+    let said = told(dir.path(), From::Community).unwrap();
 
     for name in ["linked.check", "linked.ask"] {
         assert_eq!(said.methods[name], LINKED, "{name}");
@@ -130,7 +132,7 @@ fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
 fn a_risky_required_permission_is_told_and_not_refused() {
     let network = r#"{"id":"network","required":true,"why":"Fetch.","hosts":["api.example.com"]}"#;
     let dir = good("open-tasks", &[network, COMMANDS, VIEWS], all_systems());
-    let said = told(dir.path()).unwrap();
+    let said = told(dir.path(), From::Community).unwrap();
     let asked = said
         .permissions
         .iter()
@@ -153,7 +155,7 @@ fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
         ],
         all_systems(),
     );
-    let said = told(dir.path()).unwrap();
+    let said = told(dir.path(), From::Community).unwrap();
 
     assert!(
         said.permissions
@@ -169,7 +171,11 @@ fn a_plugin_for_any_one_system_is_still_judged() {
     for system in ["windows", "macos", "linux"] {
         let dir = good("open-tasks", &[COMMANDS, VIEWS], &format!(r#""{system}""#));
 
-        assert_eq!(told(dir.path()).unwrap().id, "open-tasks", "{system}");
+        assert_eq!(
+            told(dir.path(), From::Community).unwrap().id,
+            "open-tasks",
+            "{system}"
+        );
     }
 }
 
@@ -182,18 +188,32 @@ fn a_reserved_id_is_refused() {
 }
 
 #[test]
-fn a_package_carrying_a_seal_of_tisty_is_refused() {
-    for seal in [REVIEW, LISTING] {
-        let said = manifest("open-tasks", &[COMMANDS, VIEWS], all_systems(), PAGES);
-        let dir = folder(&[
-            ("manifest.json", &said),
-            ("index.html", b"x"),
-            ("view.html", b"x"),
-            (seal, b"{}"),
-        ]);
+fn one_of_tistys_own_is_judged_when_it_is_said_to_be_one() {
+    const CRITICAL: &str = r#"{"id":"platform.wsl","required":true,"why":"Reach WSL."}"#;
+    for id in RESERVED_IDS {
+        let dir = good(id, &[CRITICAL, COMMANDS, VIEWS], all_systems());
+        let said = told(dir.path(), From::Tisty).unwrap();
 
-        assert!(refused(&dir).contains(seal), "{seal}");
+        assert_eq!(said.id, *id);
+        assert_eq!(said.permissions[0].class, Class::Critical);
     }
+}
+
+#[test]
+fn another_plugin_never_passes_for_one_of_tistys_own() {
+    let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
+
+    let why = told(dir.path(), From::Tisty).err().unwrap();
+
+    assert!(why.contains("not one of Tisty's own"), "{why}");
+}
+
+#[test]
+fn a_community_plugin_may_not_ask_to_change_tisty() {
+    const CHANGES: &str = r#"{"id":"docs.protect","required":true,"why":"Keep the folder."}"#;
+    let dir = good("open-tasks", &[CHANGES, COMMANDS, VIEWS], all_systems());
+
+    assert!(refused(&dir).contains("docs.protect"));
 }
 
 #[test]
@@ -218,7 +238,7 @@ fn a_guide_without_asking_for_mcp_guide_is_refused() {
         ("guide.md", b"# Open"),
     ]);
 
-    assert!(told(dir.path()).is_err());
+    assert!(told(dir.path(), From::Community).is_err());
 }
 
 #[test]
@@ -232,7 +252,7 @@ fn asking_for_mcp_guide_without_a_guide_is_refused() {
     );
     let dir = folder(&[("manifest.json", &said), ("index.html", b"x")]);
 
-    assert!(told(dir.path()).is_err());
+    assert!(told(dir.path(), From::Community).is_err());
 }
 
 #[test]
@@ -258,14 +278,14 @@ fn a_package_over_two_megabytes_zipped_is_refused() {
         ("noise.bin", &noise),
     ]);
 
-    assert!(told(dir.path()).is_err());
+    assert!(told(dir.path(), From::Community).is_err());
 }
 
 #[test]
 fn a_folder_that_is_missing_is_refused() {
     let dir = tempfile::tempdir().unwrap();
 
-    assert!(told(&dir.path().join("nothing")).is_err());
+    assert!(told(&dir.path().join("nothing"), From::Community).is_err());
 }
 
 #[test]
@@ -278,7 +298,7 @@ fn a_file_no_page_can_be_given_comes_with_no_headers() {
         (".hidden/a.js", b"x"),
         ("two words.js", b"x"),
     ]);
-    let told = told(dir.path()).unwrap();
+    let told = told(dir.path(), From::Community).unwrap();
     let paths: Vec<_> = told.headers.keys().map(String::as_str).collect();
 
     assert_eq!(paths, ["index.html", "manifest.json", "view.html"]);
@@ -291,7 +311,10 @@ fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
     for asked in [SHARES, HEARS] {
         let said = manifest("open-tasks", &[asked], all_systems(), "{}");
         let whole = folder(&[("manifest.json", &said), ("index.html", b"x")]);
-        assert_eq!(told(whole.path()).unwrap().entries, ["index.html"]);
+        assert_eq!(
+            told(whole.path(), From::Community).unwrap().entries,
+            ["index.html"]
+        );
         let bare = folder(&[("manifest.json", &said)]);
         assert!(refused(&bare).contains("no index.html"), "{asked}");
     }
@@ -303,7 +326,10 @@ fn a_view_that_hears_needs_no_page_behind_the_window() {
     let views = r#"{"views":[{"id":"open","title":"Open","icon":"list","entry":"view.html"}]}"#;
     let said = manifest("open-tasks", &[VIEWS, HEARS], all_systems(), views);
     let dir = folder(&[("manifest.json", &said), ("view.html", b"x")]);
-    assert_eq!(told(dir.path()).unwrap().entries, ["view.html"]);
+    assert_eq!(
+        told(dir.path(), From::Community).unwrap().entries,
+        ["view.html"]
+    );
 }
 
 #[test]

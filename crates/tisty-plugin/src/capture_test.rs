@@ -67,6 +67,7 @@ fn holding(provenance: Provenance, granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),

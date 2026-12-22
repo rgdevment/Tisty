@@ -141,6 +141,7 @@ fn only_the_open_plugins_approved_to_share_and_to_reach_a_host_are_offered_by_id
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: tisty_plugin::trust::Provenance::Listed,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: std::collections::BTreeMap::new(),

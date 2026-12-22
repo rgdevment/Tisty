@@ -1,14 +1,10 @@
 use std::collections::BTreeMap;
 use std::io::{Cursor, Write};
 
-use jiff::Timestamp;
-use tisty_share_proto::identity::{Root, ShareKey};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
 use super::*;
-use crate::package::LISTING;
-use crate::trust::{Provenance, Roots, listed};
 
 const MANIFEST: &[u8] =
     br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[],"contributes":{}}"#;
@@ -70,11 +66,6 @@ fn contents() -> BTreeMap<String, Vec<u8>> {
     all
 }
 
-fn roots() -> (String, String) {
-    let root = |n: u8| Root::from_bytes(&[n; 32]);
-    (root(1).person().shown(), root(5).person().shown())
-}
-
 #[test]
 fn a_valid_zip_unzips_into_the_package_of_the_same_files() {
     let bytes = plain(&[
@@ -99,62 +90,6 @@ fn a_deflated_zip_unzips_the_same_as_a_stored_one() {
     let deflated = unzip(&zipped(&entries, CompressionMethod::Deflated), LIMITS).unwrap();
 
     assert_eq!(stored, deflated);
-}
-
-#[test]
-fn an_unzipped_plugin_without_a_seal_is_admitted_loose() {
-    let package = unzip(
-        &plain(&[("manifest.json", MANIFEST), ("app.js", b"x")]),
-        LIMITS,
-    )
-    .unwrap();
-    let (maker, directory) = roots();
-
-    let admission = crate::admit(
-        &package,
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        &[],
-    )
-    .unwrap();
-
-    assert_eq!(admission.provenance(), Provenance::Loose);
-}
-
-#[test]
-fn an_unzipped_plugin_with_a_signed_listing_is_admitted_listed() {
-    let bare = Package::from_contents(BTreeMap::from([
-        ("manifest.json".to_owned(), MANIFEST.to_vec()),
-        ("app.js".to_owned(), b"x".to_vec()),
-    ]))
-    .unwrap();
-    let manifest = crate::manifest::read(bare.manifest()).unwrap();
-    let share = ShareKey::from_bytes(&[2; 32]);
-    let at = Timestamp::from_second(1_000).unwrap();
-    let certificate = Root::from_bytes(&[5; 32]).certify(&share.public(), at);
-    let listing =
-        serde_json::to_vec(&listed(&share, &certificate, &manifest, &bare).unwrap()).unwrap();
-    let bytes = plain(&[
-        ("manifest.json", MANIFEST),
-        ("app.js", b"x"),
-        (LISTING, &listing),
-    ]);
-    let (maker, directory) = roots();
-
-    let package = unzip(&bytes, LIMITS).unwrap();
-    let admission = crate::admit(
-        &package,
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        &[],
-    )
-    .unwrap();
-
-    assert_eq!(admission.provenance(), Provenance::Listed);
 }
 
 #[test]

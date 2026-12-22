@@ -226,6 +226,7 @@ fn plugin(id: &str, provenance: Provenance, writes: Reach, extra: &[&str]) -> In
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -248,7 +249,7 @@ fn within(folder: Ulid) -> Installed {
 }
 
 fn official(id: &str, writes: Reach) -> Installed {
-    plugin(id, Provenance::Reviewed, writes, &[])
+    plugin(id, Provenance::ReviewedToChangeTisty, writes, &[])
 }
 
 fn diary_only() -> Installed {
@@ -1333,7 +1334,7 @@ fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
         (
             Installed {
                 id: "diary".into(),
-                provenance: Provenance::Reviewed,
+                provenance: Provenance::ReviewedToChangeTisty,
                 ..diary.clone()
             },
             "diary",
@@ -1343,7 +1344,7 @@ fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
         (
             Installed {
                 id: "ideas".into(),
-                provenance: Provenance::Reviewed,
+                provenance: Provenance::ReviewedToChangeTisty,
                 ..diary.clone()
             },
             "diary",
