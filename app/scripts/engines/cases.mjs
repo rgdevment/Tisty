@@ -3901,6 +3901,40 @@ export const CASES = [
     },
     want: "Antesx\n\nZYluego\n",
   },
+  ...[
+    { named: "AtOnce", rests: 0, leaves: false },
+    { named: "Rested", rests: 600, leaves: false },
+    { named: "AfterEscape", rests: 0, leaves: true },
+  ].map(({ named, rests, leaves }) => ({
+    name: `formulaOpenAsAnotherDocumentComesInIsSavedInItsOwn${named}`,
+    entry: "docs.tsx",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ page, frame }) => {
+      await frame.locator("div.math").click();
+      await frame.waitForSelector(".in-place textarea");
+      await page.keyboard.type("+d");
+      await page.waitForTimeout(rests);
+      if (leaves) await page.keyboard.press("Escape");
+      await page.evaluate(() => window.engines.leave());
+      await page.waitForFunction(() => window.engines.shown().includes("Lo del otro"));
+      await page.waitForTimeout(3000);
+      if (!(await page.evaluate(() => window.engines.otherKept()))) throw new Error("the other document was written over");
+    },
+    want: "Antes\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
+  })),
+  {
+    name: "formulaOpenAsTheDocumentsAreLeftIsSaved",
+    entry: "docs.tsx",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ page, frame }) => {
+      await frame.locator("div.math").click();
+      await frame.waitForSelector(".in-place textarea");
+      await page.keyboard.type("+d");
+      await page.evaluate(() => window.engines.shut());
+      await page.waitForTimeout(1500);
+    },
+    want: "Antes\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
+  },
   {
     name: "wordsTypedWhileAFormulaOpensGoInItsField",
     doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
