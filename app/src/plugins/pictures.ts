@@ -137,13 +137,16 @@ export const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
     ),
   );
 
+// The size of the words on paper and on the web, which a page not drawn on the screen has no other way to know.
+const WORDS = 15;
+
 // In the window but unseen: a frame outside it, or one not displayed, is never told to draw.
 const roomFor = (width: number, dark: boolean): HTMLElement => {
   const room = document.createElement("div");
   room.inert = true;
   room.setAttribute("aria-hidden", "true");
   if (dark) room.dataset.theme = "dark";
-  room.style.cssText = `${dark ? "" : lit()};position:fixed;left:0;top:0;width:${width}px;height:${HIGH}px;opacity:0;pointer-events:none;z-index:-1`;
+  room.style.cssText = `${dark ? "" : lit()};position:fixed;left:0;top:0;width:${width}px;height:${HIGH}px;font-size:${WORDS}px;opacity:0;pointer-events:none;z-index:-1`;
   document.body.append(room);
   return room;
 };

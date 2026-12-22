@@ -80,6 +80,9 @@ describe("the page that draws the picture", () => {
     const { picture } = await sized(mermaid);
 
     expect((picture.letters ?? 0) * 15).toBeCloseTo(480, 5);
+    document.documentElement.style.setProperty("--words", "16px");
+    expect((await sized(mermaid)).picture.letters).toBe(30);
+    document.documentElement.style.removeProperty("--words");
     expect(picture).toHaveProperty("above", 32);
     expect((await sized(own(10))).picture).not.toHaveProperty("above");
   });

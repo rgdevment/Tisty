@@ -7,8 +7,12 @@ import { wear } from "./look";
 // Read across its whole span on a canvas of its own size, so it fits a narrower room instead of hiding its end.
 const WHOLE = /^(?:gantt|xychart|radar|sankey|pie|quadrantChart)$/;
 
-// Mermaid writes its own letters at sixteen pixels, whatever the fifteen of the page around it.
-const TO_PAGE = 16 / 15;
+// Mermaid writes its own letters at sixteen pixels, whatever the size of the page's around it.
+const MERMAID_WORDS = 16;
+const PAGE_WORDS = 15;
+const wordsNow = () =>
+  Number.parseFloat(document.documentElement.style.getPropertyValue("--words")) || PAGE_WORDS;
+
 // What the page's stylesheet leaves over a drawing with no margin of its own, for the buttons.
 const ABOVE = 32;
 
@@ -20,7 +24,7 @@ const measured = (svg: string): Drawing => {
   read.setAttribute("width", String(wide));
   read.setAttribute("height", String(tall));
   const own = read.hasAttribute("data-margined");
-  const letters = Number(/--diagram-wide:([\d.]+)em/.exec(svg)?.[1] ?? 0) * (own ? 1 : TO_PAGE);
+  const letters = Number(/--diagram-wide:([\d.]+)em/.exec(svg)?.[1] ?? 0) * (own ? 1 : MERMAID_WORDS / wordsNow());
   return {
     svg: new XMLSerializer().serializeToString(read),
     ...(letters > 0 ? { letters } : {}),
