@@ -322,6 +322,9 @@ describe("where an idea may go", () => {
     await press(button("File in a document", note("Milk")));
     await press(document.querySelector(".found button") as HTMLElement);
     expect(asked("docs.moveEntry")[0]?.args).toMatchObject({ kind: "diary" });
+    expect(document.querySelector('[role="status"]')?.textContent).toContain(
+      "end of «Today's diary»",
+    );
     await press(button("Open it"));
     expect(bridge.open).toHaveBeenCalledWith({ doc: "made" });
   });
@@ -349,17 +352,40 @@ describe("where an idea may go", () => {
     await rest();
     expect(asked("docs.moveEntry")[0]?.args).toMatchObject({ kind: "doc", to: "New" });
     expect(document.querySelector('[role="status"]')?.textContent).toContain("end of «New»");
+    await press(button("Open it"));
+    expect(bridge.open).toHaveBeenCalledWith({ doc: "made" });
   });
 
-  it("says it is on both sides when the sheet could not let go of it", async () => {
-    await started();
-    stays = true;
-    await press(button("Turn into a task", note("Milk")));
-    expect(words()).toEqual(["Milk", "Bread"]);
-    expect(document.querySelector('[role="status"]')?.textContent).toContain("Buy milk");
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain("still on this sheet");
-    expect(asked("docs.moveEntry")).toHaveLength(1);
-  });
+  const found = (name: string) =>
+    [...document.querySelectorAll<HTMLElement>(".found button")].find((one) =>
+      one.textContent?.startsWith(name),
+    ) as HTMLElement;
+  it.each([
+    ["task", "Now a task: «Buy milk»", "See the task", { task: "made" }],
+    ["diary", "Filed at the end of «Today's diary»", "Open it", { doc: "made" }],
+    ["doc", "Filed at the end of «New»", "Open it", { doc: "made" }],
+  ])(
+    "says where it went and that it is here too when it could not leave: %s",
+    async (kind, told, opens, at) => {
+      docs = [doc("sheet"), doc("New")];
+      await started();
+      stays = true;
+      if (kind === "task") await press(button("Turn into a task", note("Milk")));
+      else {
+        await press(button("File in a document", note("Milk")));
+        await press(found(kind === "doc" ? "New" : "Today's diary"));
+      }
+
+      expect(asked("docs.moveEntry").map(({ args }) => args.kind)).toEqual([kind]);
+      expect(words()).toEqual(["Milk", "Bread"]);
+      expect(document.querySelector('[role="status"]')?.textContent).toContain(told);
+      expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+        "still on this sheet",
+      );
+      await press(button(opens));
+      expect(bridge.open).toHaveBeenCalledWith(at);
+    },
+  );
 
   it("stays where it was when it could not go, and says why", async () => {
     await started();
