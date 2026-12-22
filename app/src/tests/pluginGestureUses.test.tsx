@@ -257,6 +257,24 @@ describe("a person who says no, or takes their time", () => {
     await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
   });
 
+  it("brings no question after a script that was cut short", async () => {
+    const { call, press } = shown();
+    tauri.invoke.mockImplementation(async (cmd: string, args?: { method?: string }) => {
+      if (cmd === "plugin_call") return LOOKED[args?.method ?? ""] ?? {};
+      return cmd === "plugin_process_yes"
+        ? { code: null, said: "", timedOut: false, tookMs: 10 }
+        : null;
+    });
+    press();
+    const first = call("processes.run");
+    await screen.findByRole("dialog");
+    await say("pluginRunYes");
+    await expect(first).resolves.toMatchObject({ answer: "ran", code: null });
+
+    await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("has one question open at a time, however many clicks there were", async () => {
     const { call, press } = shown();
     const halt = new AbortController();

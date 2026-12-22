@@ -45,8 +45,8 @@ async function askedToRun(
   }
   saidYes(plugin.id);
   const ended = await waiting(ran(plugin.id, ticket, signal));
-  // The plugin hears of the yes only now, so its room for one more question starts here and not under the script.
-  hand.agreed();
+  // The plugin hears of the yes only now, so its room for one more question starts here, and one cut short leaves none.
+  if (ended.code !== null) hand.agreed();
   return { answer: "ran", ...ended };
 }
 
