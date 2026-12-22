@@ -348,6 +348,9 @@
     "sync.status": [
       "sync.status"
     ],
+    "tasks.addNote": [
+      "tasks.write"
+    ],
     "tasks.create": [
       "tasks.write"
     ],
@@ -366,16 +369,13 @@
     "tasks.listRecords": [
       "tasks.journal"
     ],
-    "tasks.note": [
-      "tasks.write"
-    ],
     "tasks.search": [
       "tasks.read"
     ],
-    "tasks.steps": [
+    "tasks.update": [
       "tasks.write"
     ],
-    "tasks.update": [
+    "tasks.updateSteps": [
       "tasks.write"
     ],
     "ui.copy": [

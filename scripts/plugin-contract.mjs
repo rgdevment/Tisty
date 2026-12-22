@@ -69,6 +69,7 @@ function declared(name, schema) {
     return `${text}export type ${name} =\n${words.join("\n")};\n`;
   }
   if (!shapes) {
+    if (schema.type === "object" && !schema.properties) return `${text}export type ${name} = Record<string, never>;\n`;
     if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
     return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
   }
