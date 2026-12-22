@@ -460,7 +460,7 @@ fn a_folder_the_system_keeps_from_tisty_is_told_and_a_file_it_keeps_is_not() {
         Err(Refused::Unfit)
     );
     let barred = room.look(&who, &writes(&doc, "{home}/.claude/skills/shut/b.md"));
-    assert!(matches!(barred, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+    assert!(matches!(barred, Err(Refused::Lacks(lacks)) if lacks.why() == Refused::Barred));
 }
 
 #[test]

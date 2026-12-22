@@ -9,7 +9,7 @@ use tisty_core::Paths;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainsty;
 use tisty_core::api::tasks::task_docs;
-use tisty_core::model::{DocId, FolderId, Kept};
+use tisty_core::model::{FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
@@ -1085,11 +1085,11 @@ pub async fn plugin_call(
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        call_until(&session, &record, method, &args, &stopped).map_err(|why| match why {
+        call_until(&session, &record, method, &args, &stopped).map_err(|fault| match fault.why {
             Refused::Cancelled if !ticket.stopped() => {
-                lacks::taken_back(approved.record(&record.id).as_ref(), method)
+                lacks::taken_back(approved.record(&record.id).as_ref(), method).into()
             }
-            other => other,
+            _ => fault,
         })
     })
     .await
