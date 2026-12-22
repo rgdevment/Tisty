@@ -105,6 +105,7 @@ Todavía no se pueden instalar complementos. Para los que vendrán, y para los p
 - **Sus ajustes son tuyos.** Los cambias en Configuración › Complementos; el complemento solo los lee. Se quedan en este equipo, nunca van a un documento y se borran al quitarlo.
 - **Solo lo que aprobaste.** Lee las listas y carpetas que aprobaste, y nunca tu diario, salvo que apruebes el diario mismo.
 - **Compartir con un complemento.** Folio sigue siendo lo predeterminado. Un complemento puede ofrecer otra forma solo con sus permisos de compartir y de red aprobados, y solo si lo eliges. Entonces recibe el texto y el título del documento para sus propios servidores, según sus propios términos. Si no puede compartir, no se envía nada.
+- **El directorio de la comunidad.** Explorarlo y buscar en él ocurre en tu equipo. Solo pide la lista firmada a GitHub, o a la dirección que pongas, cuando presionas **Actualizar el directorio**, y el paquete y su firma a la dirección del propio complemento cuando presionas **Instalar**. Ninguna petición lleva nada tuyo, aunque quien responde ve tu dirección de red. Ninguna versión lo pide todavía.
 - **Tus agentes leen sus guías.** Cuando un agente lo pide, `tisty mcp` lee la guía de cada complemento al que permitiste ofrecer una, desde este equipo, y la sirve solo mientras coincida con lo que aprobaste.
 
 [Qué lee y qué envía cada uno](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#plugins).
