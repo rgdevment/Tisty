@@ -50,6 +50,7 @@ function github({
   statuses = [],
   draft = false,
   today = TODAY,
+  owner = AUTHOR,
 } = {}) {
   const did = { posted: [], merged: [] };
   const trees = { [HEAD]: head, [MAIN]: main, [BASE]: base };
@@ -58,6 +59,7 @@ function github({
   const blobs = Object.values(trees).flatMap((one) => Object.values(one));
   const answers = [
     [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, user: { id: AUTHOR }, mergeable_state: checks })],
+    [/^repositories\/7$/, () => owner && { owner: { id: owner } }],
     [/tisty-plugins\/contents\/tisty\.commit\?ref=main$/, () => `${today}\n`],
     [/commits\/main$/, () => ({ sha: MAIN })],
     [new RegExp(`compare/${MAIN}\\.\\.\\.${HEAD}$`), () => ({ files, merge_base_commit: { sha: BASE } })],
@@ -173,10 +175,11 @@ test("only the last word of a moderator counts, on the last commit, and never th
 
 test("a person is asked for by either side's class, and by a change of repository", () => {
   const now = { manifest: manifestOf(), source: sourceOf() };
-  const why = (more) => whyAPerson({ now, before: null, ours: 0, result: { class: "minimal", owner: "new" }, ...more });
+  const why = (more) => whyAPerson({ now, before: null, ours: 0, result: { class: "minimal", owner: "new" }, owned: () => true, ...more });
   assert.equal(why({}), null);
   assert.equal(why({ ours: 1, before: now }), null);
   assert.match(why({ ours: 2 }), /risky or critical/);
+  assert.match(why({ owned: () => false }), /not the owner/);
   assert.match(why({ result: { class: "critical", owner: "same" } }), /risky or critical/);
   assert.match(why({ result: { class: "minimal", owner: "changed" } }), /another repository/);
   assert.match(why({ before: { ...now, source: sourceOf({ repositoryId: 8 }) } }), /another repository/);
@@ -209,6 +212,8 @@ for (const [name, world, state, said] of [
   ["a critical one the result does not tell", { head: asking("processes.run") }, "pending", /moderator has to approve/],
   ["an approval of an older commit", { head: asking("ui.capture"), reviews: [review(MODERATOR, "APPROVED", BASE)] }, "pending", /moderator has to approve/],
   ["changes a moderator asked for, whatever it asks", { reviews: [review(MODERATOR, "CHANGES_REQUESTED")] }, "failure", /asked for changes/],
+  ["a new version somebody else proposes", { main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE })), result: { owner: "same" }, owner: SOMEONE }, "pending", /not the owner/],
+  ["a repository GitHub does not show", { owner: null }, "pending", /not the owner/],
   ["no list of moderators", { moderators: [] }, "pending", /could not be read/],
   ["a list of moderators with a name for a number", { moderators: [{ id: "2" }] }, "pending", /could not be read/],
   ["checks of GitHub's that are not green", { checks: "blocked" }, "pending", /have yet to/],
@@ -231,6 +236,10 @@ test("a risky plugin goes in once a moderator approves its last commit", () => {
   assert.equal(rounded(world).merged.length, 1);
 });
 
+test("what somebody else proposes goes in once a moderator approves it", () => {
+  assert.equal(rounded({ owner: SOMEONE, reviews: [review(MODERATOR, "APPROVED")] }).merged.length, 1);
+});
+
 test("what proposes no plugin, and a draft, are left alone", () => {
   assert.deepEqual(rounded({ files: [{ filename: "README.md", status: "modified" }] }), { posted: [], merged: [], failed: 0, state: undefined, said: undefined });
   assert.deepEqual(rounded({ draft: true }).posted, []);
@@ -243,7 +252,7 @@ test("the same state is not told twice, and a link elsewhere is not passed on", 
 
 test("one GitHub does not answer for is counted, and stops no other", () => {
   const hub = github();
-  hub.every = (path) => (path.includes("/reviews") ? [] : [8, 9].map((number) => ({ number, head: { sha: number === 9 ? HEAD : "f".repeat(40) }, user: null })));
+  hub.every = (path) => (path.includes("/reviews") ? [] : [8, 9].map((number) => ({ number, head: { sha: number === 9 ? HEAD : "f".repeat(40) }, user: { id: AUTHOR } })));
   assert.equal(round(hub, RULES), 1);
   assert.equal(hub.did.merged.length, 1);
 });

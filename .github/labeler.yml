@@ -45,8 +45,3 @@ translation:
   - changed-files:
       - any-glob-to-any-file:
           - locales/**
-
-plugin:
-  - changed-files:
-      - any-glob-to-any-file:
-          - community-plugins/**

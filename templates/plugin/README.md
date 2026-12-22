@@ -147,9 +147,11 @@ for `libraries.bundled`. The zipped package is at most 2 MB.
 1. Publish your repository on GitHub, with its license and this check in green.
 2. Set `version` in `manifest.json` and `package.json`, commit, and push a tag
    named after it: `v1.0.0` for `1.0.0`. Tisty takes the commit of that tag.
-3. Open a pull request in
-   [Tisty's repository](https://github.com/rgdevment/Tisty) that adds two files
-   under `community-plugins/<your-id>/`, and touches nothing else:
+3. Open an issue in [Tisty's repository](https://github.com/rgdevment/Tisty) that
+   says which plugin it is and what it does. One serves for all its versions.
+4. Open a pull request there, with `Refs #` and the number of that issue in its
+   description. It adds two files under `community-plugins/<your-id>/`, and
+   touches nothing else:
    - `manifest.json`, byte for byte the one of that commit.
    - `source.json`, with the commit and the number GitHub gives your repository,
      which `gh api repos/<owner>/<name> --jq .id` tells:

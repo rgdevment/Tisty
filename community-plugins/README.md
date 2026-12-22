@@ -49,6 +49,8 @@ from that commit and checks it. Its code never runs in this repository.
   of the pull request. A new commit needs a new approval.
 - **From another repository than before**, a moderator approves too, whatever it
   asks for.
+- **Proposed by someone who is not the owner of its repository**, a moderator
+  approves too. A repository of an organization is always such a case.
 
 A new version is the same, with a higher `version` and its own tag.
 

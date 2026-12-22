@@ -106,14 +106,15 @@ export function reviewed(reviews, moderators, { author, head }) {
   };
 }
 
-export function whyAPerson({ now, before, ours, result }) {
+export function whyAPerson({ now, before, ours, result, owned }) {
   if (Math.max(ours, RISKS.indexOf(result.class)) >= ASKS_A_PERSON) return "it asks for a risky or critical permission";
   const moved = before && (before.source.repositoryId !== now.source.repositoryId || before.manifest.repository !== now.manifest.repository);
   if (moved || result.owner === "changed") return "it comes from another repository than before";
+  if (!owned()) return "who proposes it is not the owner of its repository";
   return null;
 }
 
-export function decided({ now, before, ours, print, result, today, moderators, reviews, author, head, checks }) {
+export function decided({ now, before, ours, print, result, today, moderators, reviews, author, owned, head, checks }) {
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
   if (!result) return wait("it is being built and checked");
   const same = result.v === 1 && result.id === now.manifest.id && result.version === now.manifest.version && result.manifest === print && result.commit === now.source.commit;
@@ -124,7 +125,7 @@ export function decided({ now, before, ours, print, result, today, moderators, r
   if (!moderators) return wait("the list of moderators could not be read");
   const { refused, approved } = reviewed(reviews(), moderators, { author, head });
   if (refused) return stop("a moderator asked for changes");
-  const why = whyAPerson({ now, before, ours, result });
+  const why = whyAPerson({ now, before, ours, result, owned });
   if (why && !approved) return wait(`a moderator has to approve its last commit: ${why}`);
   const going = checks();
   if (going === "dirty") return stop("it conflicts with main: bring main into it");
@@ -208,6 +209,11 @@ function whoModerates(hub) {
   }
 }
 
+const isOwner = (hub, repositoryId, who) => {
+  const owner = hub.get(`repositories/${repositoryId}`, { missing: null })?.owner?.id;
+  return Number.isSafeInteger(owner) && owner === who;
+};
+
 function told(hub, head, { state, said }, link) {
   const status = { stop: "failure", wait: "pending", merge: "success" }[state];
   const description = said.slice(0, LONGEST_SAID);
@@ -244,6 +250,7 @@ export function round(hub, rules) {
           moderators,
           reviews: () => hub.every(tisty(`pulls/${number}/reviews?per_page=100`)),
           author: user?.id,
+          owned: () => isOwner(hub, one.now.source.repositoryId, user?.id),
           head,
           checks: () => hub.get(tisty(`pulls/${number}`)).mergeable_state,
         });
