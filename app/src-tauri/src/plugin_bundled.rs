@@ -3,6 +3,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use tisty_plugin::archive::LIMITS;
+use tisty_plugin::backing;
 use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
 use tisty_plugin::locale;
@@ -19,8 +20,18 @@ pub const CARRIED: &str = "plugins";
 
 include!(concat!(env!("OUT_DIR"), "/officials.rs"));
 
+pub fn backs_at(home: &Path) -> impl Fn(&Installed, &Package) -> bool + '_ {
+    backing::judging(home, PRINTS)
+}
+
 // Two windows, or one effect run twice, must not lay the same copy down at once.
 static SETTLING: Mutex<()> = Mutex::new(());
+
+pub fn alone() -> std::sync::MutexGuard<'static, ()> {
+    SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 fn read(folder: &Path, under: &str, into: &mut BTreeMap<String, Vec<u8>>) -> Option<()> {
     for entry in std::fs::read_dir(folder).ok()? {
@@ -171,9 +182,7 @@ fn laid_down(
 
 /// The officials kept closed because their new version needs a permission the person never approved.
 pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     OFFICIALS
         .into_iter()
         .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, PRINTS))
@@ -196,9 +205,7 @@ pub fn approved(
     print: &str,
     choose: impl FnOnce(Paused) -> Answer<Installed>,
 ) -> Answer<()> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     if !OFFICIALS.contains(&id) {
         return Err(Refusal::of("notAnUpdate"));
     }
@@ -232,9 +239,7 @@ const ONCE_IN_THE_CACHE: [&str; 5] = [PACKAGES, REMOVED, HEALTH, LAUNCHES, RECOR
 /// Moves the plugins a Tisty before this one kept in the cache into their own place, once per start and
 /// before any official is settled; what is already there wins, and a move cut short is taken up again.
 pub fn moved_home(cache: &Path, home: &Path) {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     if ONCE_IN_THE_CACHE
         .iter()
         .all(|one| !cache.join(one).exists())
@@ -302,9 +307,7 @@ fn removed_at(cache: &Path, id: &str) -> std::path::PathBuf {
 // Written before the official is taken away, so a removal cut short never brings it back at the next start.
 // A settling under way finishes first: one that read no mark cannot lay the copy down after the removal.
 pub fn mark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     marked(cache, id)
 }
 
@@ -340,9 +343,7 @@ pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, 
 
 // The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.
 pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     if !OFFICIALS.contains(&id) {
         return Err("not an official the installer carries".to_owned());
     }
@@ -366,9 +367,7 @@ pub fn settle_officials(
     resources: &Path,
     cache: &Path,
 ) -> Vec<(&'static str, Result<Settled, String>)> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     OFFICIALS
         .into_iter()
         .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, PRINTS)))

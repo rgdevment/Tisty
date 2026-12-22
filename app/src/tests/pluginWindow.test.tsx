@@ -157,6 +157,17 @@ describe("a plugin's own window", () => {
     expect(plugin("brain").queryByText(t("pluginFromReviewed"))).toBeNull();
   });
 
+  it("waits and says why when Tisty cannot back what it is, and claims nothing of who reviewed it", async () => {
+    await mount(row({ provenance: "reviewed", standing: "disabled", why: "unbacked" }));
+
+    const mine = plugin("acme.tidy");
+    expect(mine.getByText(t("pluginPaused"))).toBeTruthy();
+    expect(mine.getByText(new RegExp(t("pluginNoUnbacked").slice(0, 60)))).toBeTruthy();
+    expect(mine.queryByText(t("pluginFromReviewed"))).toBeNull();
+    expect(mine.queryByText(t("pluginStandingReady"))).toBeNull();
+    expect(mine.getByRole("button", { name: t("pluginRemove") })).toBeTruthy();
+  });
+
   it("is drawn by Tisty alone, in its own colours and with no frame of the plugin", async () => {
     await mount(row(), { package: opened });
 

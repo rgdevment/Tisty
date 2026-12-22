@@ -191,7 +191,7 @@ function Header({
             {row.official && ` · ${t("pluginOfficial")}`}
           </span>
         </span>
-        {!row.official && (
+        {!row.official && row.why !== "unbacked" && (
           <span className="block text-[11.5px] text-faint">{t(FROM_WORD[row.provenance])}</span>
         )}
         <PluginStanding row={row} paused={paused} />
