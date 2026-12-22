@@ -197,7 +197,7 @@ describe("a question that takes long to get ready", () => {
 });
 
 describe("a person who says no, or takes their time", () => {
-  const say = async (word: "pluginWriteNo" | "pluginWriteYes") => {
+  const say = async (word: "pluginWriteNo" | "pluginWriteYes" | "pluginRunYes") => {
     await wait(SETTLES_MS + 50);
     await userEvent.click(screen.getByRole("button", { name: t(word) }));
   };
@@ -231,6 +231,30 @@ describe("a person who says no, or takes their time", () => {
     act(() => halt.abort());
     await second;
     await expect(call("linked.propose")).rejects.toMatchObject({ code: "denied" });
+  });
+
+  it("brings one more question after a script that ran longer than a click lasts, and nothing else", async () => {
+    const { call, press } = shown();
+    tauri.invoke.mockImplementation(async (cmd: string, args?: { method?: string }) => {
+      if (cmd === "plugin_call") return LOOKED[args?.method ?? ""] ?? {};
+      if (cmd !== "plugin_process_yes") return null;
+      await new Promise((done) => setTimeout(done, GESTURE_MS + 200));
+      return { code: 0, said: "", timedOut: false, tookMs: GESTURE_MS + 200 };
+    });
+    press();
+    const first = call("processes.run");
+    await screen.findByRole("dialog");
+    await say("pluginRunYes");
+    await expect(first).resolves.toMatchObject({ answer: "ran" });
+    await call("ui.copy", { task: "t1" });
+    expect(copied).not.toHaveBeenCalled();
+
+    const halt = new AbortController();
+    const second = call("processes.run", {}, halt.signal);
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    act(() => halt.abort());
+    await second;
+    await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
   });
 
   it("has one question open at a time, however many clicks there were", async () => {
