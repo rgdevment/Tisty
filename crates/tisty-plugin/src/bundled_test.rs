@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::manifest;
 
 fn contents(version: &str, code: &str) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
@@ -19,7 +18,15 @@ fn package(version: &str, code: &str) -> Package {
 
 fn settled(package: &Package, current: Option<&Installed>, removed: bool) -> Settled {
     let print = package.print();
-    settle(package, &[("brain", &print)], current, removed)
+    settle(package, &[("brain", &print)], before(current, removed))
+}
+
+fn before(current: Option<&Installed>, removed: bool) -> Before<'_> {
+    match (removed, current) {
+        (true, _) => Before::Removed,
+        (false, Some(was)) => Before::Installed(was),
+        (false, None) => Before::Never,
+    }
 }
 
 fn installed(version: &str, code: &str) -> Installed {
@@ -34,13 +41,42 @@ fn granted(record: &Installed) -> Vec<&str> {
 }
 
 #[test]
-fn a_first_copy_installs_with_only_what_it_requires() {
+fn a_first_copy_installs_with_what_it_requires_and_what_it_did_before_being_a_plugin() {
     let record = installed("1.0.0", "a");
 
     assert_eq!(record.id, "brain");
     assert!(record.is_official());
     assert_eq!(record.sealed_by, None);
+    assert_eq!(granted(&record), vec!["links.read", "docs.locked"]);
+}
+
+#[test]
+fn a_copy_laid_down_again_with_its_record_lost_takes_only_what_it_requires() {
+    let copy = package("1.0.0", "a");
+    let print = copy.print();
+
+    let Settled::Installed(record) = settle(&copy, &[("brain", &print)], Before::Lost) else {
+        panic!("not installed");
+    };
     assert_eq!(granted(&record), vec!["links.read"]);
+}
+
+#[test]
+fn an_optional_nobody_named_waits_for_the_person_also_the_first_time() {
+    let mut all = contents("1.0.0", "a");
+    let manifest = String::from_utf8(all["manifest.json"].clone()).unwrap();
+    let wider = manifest.replace(
+        r#"{"id":"docs.locked""#,
+        r#"{"id":"platform.wsl","why":"It needs it.","required":false},{"id":"docs.locked""#,
+    );
+    assert_ne!(manifest, wider);
+    all.insert("manifest.json".to_owned(), wider.into_bytes());
+
+    let Settled::Installed(record) = settled(&Package::from_contents(all).unwrap(), None, false)
+    else {
+        panic!("not installed");
+    };
+    assert_eq!(granted(&record), vec!["links.read", "docs.locked"]);
 }
 
 #[test]
@@ -68,20 +104,21 @@ fn the_same_copy_again_is_current() {
 }
 
 #[test]
-fn a_newer_copy_updates_and_keeps_what_was_granted() {
-    let mut was = installed("1.0.0", "a");
-    was.granted.push(crate::record::Grant {
-        id: "docs.locked".to_owned(),
-        required: false,
-        reach: manifest::Reach::Everything,
-        within: None,
-    });
+fn a_newer_copy_updates_and_keeps_on_and_off_what_the_person_left_so() {
+    let on = installed("1.0.0", "a");
+    let mut off = on.clone();
+    off.granted.retain(|one| one.id != "docs.locked");
 
-    let Settled::Updated(record) = settled(&package("1.1.0", "b"), Some(&was), false) else {
-        panic!("not updated");
-    };
-    assert_eq!(record.version, "1.1.0");
-    assert_eq!(granted(&record), vec!["links.read", "docs.locked"]);
+    for (was, kept) in [
+        (on, vec!["links.read", "docs.locked"]),
+        (off, vec!["links.read"]),
+    ] {
+        let Settled::Updated(record) = settled(&package("1.1.0", "b"), Some(&was), false) else {
+            panic!("not updated");
+        };
+        assert_eq!(record.version, "1.1.0");
+        assert_eq!(granted(&record), kept);
+    }
 }
 
 #[test]
@@ -136,13 +173,16 @@ fn only_the_very_copy_tisty_was_built_with_is_its_own() {
 
     for other in &others {
         for current in [None, Some(&was)] {
-            assert_eq!(settle(other, &[("brain", &print)], current, false), refused);
+            assert_eq!(
+                settle(other, &[("brain", &print)], before(current, false)),
+                refused
+            );
         }
     }
     for prints in [&[][..], &[("mermaid", print.as_str())], &[("brain", "")]] {
-        assert_eq!(settle(&copy, prints, None, false), refused);
+        assert_eq!(settle(&copy, prints, Before::Never), refused);
     }
-    assert_eq!(settle(&copy, &[], None, true), Settled::Declined);
+    assert_eq!(settle(&copy, &[], Before::Removed), Settled::Declined);
 }
 
 #[test]
@@ -151,7 +191,7 @@ fn a_print_answers_for_nothing_outside_the_reserved_ids() {
     let print = copy.print();
 
     assert_eq!(
-        settle(&copy, &[("kanban-board", &print)], None, false),
+        settle(&copy, &[("kanban-board", &print)], Before::Never),
         Settled::Refused(Refusal::ReservedId("kanban-board".to_owned()))
     );
 }
