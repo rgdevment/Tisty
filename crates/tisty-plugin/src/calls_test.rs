@@ -389,7 +389,7 @@ fn the_pinned_table_holds_every_refusal() {
 }
 
 #[cfg(feature = "contract")]
-fn refused_at<C: Call + std::fmt::Debug>(args: Value, field: &str) {
+fn refused_naming<C: Call + std::fmt::Debug>(args: Value, field: &str) {
     assert_eq!(read::<C>(&args).unwrap_err(), invalid_at(field), "{args}");
 }
 
@@ -398,19 +398,19 @@ fn refused_at<C: Call + std::fmt::Debug>(args: Value, field: &str) {
 fn every_call_of_a_block_refuses_an_argument_it_does_not_know() {
     use super::blocks::*;
 
-    refused_at::<BlockGet>(json!({ "more": 1 }), "more");
-    refused_at::<BlockResize>(json!({ "height": 1, "more": 1 }), "more");
-    refused_at::<BlockOpen>(json!({ "times": 1 }), "times");
-    refused_at::<BlockSetDrawing>(json!({ "svg": null, "more": 1 }), "more");
-    refused_at::<BlockHold>(json!({ "source": null, "more": 1 }), "more");
-    refused_at::<BlockPropose>(json!({ "source": "a", "more": 1 }), "more");
-    refused_at::<BlockUpdate>(json!({ "source": "a", "over": "b" }), "over");
-    refused_at::<BlockDecided>(
+    refused_naming::<BlockGet>(json!({ "more": 1 }), "more");
+    refused_naming::<BlockResize>(json!({ "height": 1, "more": 1 }), "more");
+    refused_naming::<BlockOpen>(json!({ "times": 1 }), "times");
+    refused_naming::<BlockSetDrawing>(json!({ "svg": null, "more": 1 }), "more");
+    refused_naming::<BlockHold>(json!({ "source": null, "more": 1 }), "more");
+    refused_naming::<BlockPropose>(json!({ "source": "a", "more": 1 }), "more");
+    refused_naming::<BlockUpdate>(json!({ "source": "a", "over": "b" }), "over");
+    refused_naming::<BlockDecided>(
         json!({ "accepted": true, "source": "a", "more": 1 }),
         "more",
     );
-    refused_at::<BlockChanged>(json!({ "source": "a", "more": 1 }), "more");
-    refused_at::<BlockDraw>(
+    refused_naming::<BlockChanged>(json!({ "source": "a", "more": 1 }), "more");
+    refused_naming::<BlockDraw>(
         json!({ "language": "a", "source": "b", "width": 1, "dark": false, "more": 1 }),
         "more",
     );
@@ -427,7 +427,7 @@ fn a_block_is_opened_with_no_clicks_or_with_a_number_and_never_with_null() {
         assert_eq!(told.clicks.0, Some(clicks));
     }
     for wrong in [json!(null), json!("1"), json!(1.5), json!(-1)] {
-        refused_at::<BlockOpen>(json!({ "clicks": wrong }), "clicks");
+        refused_naming::<BlockOpen>(json!({ "clicks": wrong }), "clicks");
     }
 }
 
@@ -444,8 +444,8 @@ fn a_drawing_and_what_is_held_take_words_or_null() {
     assert_eq!(held.source, Change::Set(String::new()));
     let held = read::<BlockHold>(&json!({ "source": null })).unwrap();
     assert_eq!(held.source, Change::Clear);
-    refused_at::<BlockSetDrawing>(json!({ "svg": 3 }), "svg");
-    refused_at::<BlockHold>(json!({ "source": 3 }), "source");
+    refused_naming::<BlockSetDrawing>(json!({ "svg": 3 }), "svg");
+    refused_naming::<BlockHold>(json!({ "source": 3 }), "source");
 }
 
 #[cfg(feature = "contract")]
@@ -454,10 +454,10 @@ fn a_change_to_a_block_needs_its_words() {
     use super::blocks::{BlockPropose, BlockResize, BlockUpdate};
 
     for args in [json!({}), json!({ "source": null }), json!({ "source": 3 })] {
-        refused_at::<BlockUpdate>(args.clone(), "source");
-        refused_at::<BlockPropose>(args, "source");
+        refused_naming::<BlockUpdate>(args.clone(), "source");
+        refused_naming::<BlockPropose>(args, "source");
     }
-    refused_at::<BlockResize>(json!({}), "height");
+    refused_naming::<BlockResize>(json!({}), "height");
 }
 
 #[cfg(feature = "contract")]
@@ -465,7 +465,7 @@ fn a_change_to_a_block_needs_its_words() {
 fn a_drawing_left_out_is_refused() {
     use super::blocks::BlockSetDrawing;
 
-    refused_at::<BlockSetDrawing>(json!({}), "svg");
+    refused_naming::<BlockSetDrawing>(json!({}), "svg");
 }
 
 #[cfg(feature = "contract")]
@@ -473,7 +473,7 @@ fn a_drawing_left_out_is_refused() {
 fn what_is_held_left_out_is_refused() {
     use super::blocks::BlockHold;
 
-    refused_at::<BlockHold>(json!({}), "source");
+    refused_naming::<BlockHold>(json!({}), "source");
 }
 
 #[test]
@@ -512,9 +512,9 @@ fn a_file_to_save_needs_its_kind_and_text_and_takes_no_other_argument() {
     assert_eq!(said.kind, SaveKind::Md);
     assert!(read::<UiSave>(&json!({ "kind": "md", "name": "n", "text": "x" })).is_ok());
 
-    refused_at::<UiSave>(json!({ "text": "x" }), "kind");
-    refused_at::<UiSave>(json!({ "kind": "txt" }), "text");
-    refused_at::<UiSave>(json!({ "kind": "exe", "text": "x" }), "kind");
+    refused_naming::<UiSave>(json!({ "text": "x" }), "kind");
+    refused_naming::<UiSave>(json!({ "kind": "txt" }), "text");
+    refused_naming::<UiSave>(json!({ "kind": "exe", "text": "x" }), "kind");
     assert!(read::<UiSave>(&json!({ "kind": "txt", "text": "x", "svg": "x" })).is_err());
     assert!(read::<UiSave>(&json!({ "kind": "txt", "name": null, "text": "x" })).is_err());
 }

@@ -1092,7 +1092,6 @@ pub fn call_until(
 
 #[tauri::command]
 pub async fn plugin_call(
-    app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     approved: tauri::State<'_, Approved>,
     calls: tauri::State<'_, Calls>,
@@ -1108,6 +1107,7 @@ pub async fn plugin_call(
         return Err(Refused::Lacks(lacks).into());
     }
     let ticket = calls.begin(&id, &call)?;
+    let app = window.app_handle().clone();
     // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Mutex<Session>>();
