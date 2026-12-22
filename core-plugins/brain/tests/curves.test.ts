@@ -45,8 +45,8 @@ const network: Network = {
   ],
   edges: [[0, 2, 0]],
   alike: [
-    [0, 1, 300, "budget"],
-    [1, 2, 900, "family"],
+    { from: 0, to: 1, score: 0.3, shared: ["budget"] },
+    { from: 1, to: 2, score: 0.9, shared: ["family"] },
   ],
 };
 
@@ -171,7 +171,7 @@ describe("the amber curves", () => {
     vi.spyOn(document, "createElement").mockReturnValueOnce(canvas);
     const { drawing, frames } = drawingOf(1);
 
-    const curves = curvesOn(container, drawing, { ...network, alike: undefined }, palette);
+    const curves = curvesOn(container, drawing, { ...network, alike: [] }, palette);
     curves.pick(0);
     curves.show(false);
 

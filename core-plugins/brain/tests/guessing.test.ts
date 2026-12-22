@@ -18,10 +18,10 @@ const network: Network = {
   ],
   edges: [],
   alike: [
-    [0, 1, 200, "budget family"],
-    [2, 0, 900, ""],
-    [3, 0, 600, "budget"],
-    [2, 3, 800, "plans"],
+    { from: 0, to: 1, score: 0.2, shared: ["budget", "family"] },
+    { from: 2, to: 0, score: 0.9, shared: [] },
+    { from: 3, to: 0, score: 0.6, shared: ["budget"] },
+    { from: 2, to: 3, score: 0.8, shared: ["plans"] },
   ],
 };
 
@@ -29,10 +29,10 @@ const showing = { on: true, picked: null, zoom: 1, hidden: [], inView: () => tru
 
 describe("Tisty's guesses in the network", () => {
   it("weighs each guess between the least and the most alike of the network", () => {
-    const curves = curvesOf(network.alike ?? []);
+    const curves = curvesOf(network.alike);
 
     expect(curves.map((one) => Math.round(one.strength * 7))).toEqual([0, 7, 4, 6]);
-    expect(curvesOf([[0, 1, 500, "one"]])[0].strength).toBe(1);
+    expect(curvesOf([{ from: 0, to: 1, score: 0.5, shared: ["one"] }])[0].strength).toBe(1);
     expect(curvesOf([])).toEqual([]);
   });
 
@@ -45,7 +45,7 @@ describe("Tisty's guesses in the network", () => {
   });
 
   it("shows near up, fading in, and none from afar", () => {
-    const curves = curvesOf(network.alike ?? []);
+    const curves = curvesOf(network.alike);
 
     expect(curvesShown(curves, { ...showing, zoom: 0.2 })).toEqual([]);
     expect(curvesShown(curves, { ...showing, zoom: 1 }).map((one) => one.fade)).toEqual([
@@ -58,7 +58,7 @@ describe("Tisty's guesses in the network", () => {
   });
 
   it("near up, shows only a guess with both ends in view, which would otherwise cross the whole view", () => {
-    const curves = curvesOf(network.alike ?? []);
+    const curves = curvesOf(network.alike);
 
     const shown = curvesShown(curves, { ...showing, inView: (node) => node !== 3 });
 
@@ -70,7 +70,7 @@ describe("Tisty's guesses in the network", () => {
   });
 
   it("shows only the picked node's guesses, from any distance", () => {
-    const curves = curvesOf(network.alike ?? []);
+    const curves = curvesOf(network.alike);
 
     const shown = curvesShown(curves, { ...showing, picked: 3, zoom: 0 });
 
@@ -82,7 +82,7 @@ describe("Tisty's guesses in the network", () => {
   });
 
   it("shows none with the filter off, nor one with an end out of sight", () => {
-    const curves: Curve[] = curvesOf(network.alike ?? []);
+    const curves: Curve[] = curvesOf(network.alike);
 
     expect(curvesShown(curves, { ...showing, on: false })).toEqual([]);
     const shown = curvesShown(curves, { ...showing, hidden: [false, false, true, false] });
@@ -102,11 +102,14 @@ describe("Tisty's guesses in the network", () => {
       { node: 3, words: ["budget"] },
       { node: 1, words: ["budget", "family"] },
     ]);
-    expect(alikeOf({ ...network, alike: undefined }, 0, [])).toEqual([]);
+    expect(alikeOf({ ...network, alike: [] }, 0, [])).toEqual([]);
   });
 
   it("reads a translation or a typo as each side's own word", () => {
-    const crossing: Network = { ...network, alike: [[0, 1, 500, "pagar≈pay agua≈water cuenta"]] };
+    const crossing: Network = {
+      ...network,
+      alike: [{ from: 0, to: 1, score: 0.5, shared: ["pagar≈pay", "agua≈water", "cuenta"] }],
+    };
     expect(alikeOf(crossing, 0, [])).toEqual([
       { node: 1, words: ["pagar ≈ pay", "agua ≈ water", "cuenta"] },
     ]);

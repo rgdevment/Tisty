@@ -5,12 +5,12 @@ import { stepped, wayOf } from "../src/ui/brainsty/moving";
 import { EVERYTHING, found, hiddenBy, holdersOf, sifting } from "../src/ui/brainsty/sifting";
 import { walker } from "../src/ui/brainsty/walking";
 
-const one = (id: string, kind: Neuron["kind"], state?: string, when?: string): Neuron => ({
+const one = (id: string, kind: Neuron["kind"], state?: string, day?: string): Neuron => ({
   id,
   kind,
   title: id,
   state,
-  when,
+  day: day ?? null,
 });
 
 const network: Network = {
