@@ -159,8 +159,10 @@ describe("copies", () => {
   });
 
   it("does not copy what cannot be read, and answers null", async () => {
-    call.mockRejectedValue(new Error("denied"));
-    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    for (const message of ["denied", "missing"]) {
+      call.mockRejectedValue({ code: 8, message });
+      await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    }
     expect(copy).not.toHaveBeenCalled();
   });
 
