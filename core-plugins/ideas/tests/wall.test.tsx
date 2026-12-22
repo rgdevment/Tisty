@@ -1,0 +1,394 @@
+import { act } from "react";
+import type { SheetTold } from "tisty-api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const bridge = vi.hoisted(() => ({ hello: vi.fn(), hear: vi.fn(), call: vi.fn(), open: vi.fn() }));
+vi.mock("../src/bridge", () => ({ ...bridge, Refused: class Refused extends Error {} }));
+
+import { Refused } from "../src/bridge";
+import { PAUSE_MS } from "../src/keeping";
+import { start } from "../src/sheet";
+import { SENT_FOR_MS } from "../src/useSent";
+
+const HEAD = "# Ideas\n\n";
+const idea = (heading: string, text: string) => `> [!IDEA] ${heading}\n> ${text}\n`;
+const BREAD = idea("2026-12-20 09:30 · teal", "Bread");
+const MILK = idea("2026-12-21 09:30 · coral", "Milk");
+const doc = (id: string, over: object = {}) => ({
+  id,
+  title: id,
+  pageOf: null,
+  wrote: null,
+  locked: false,
+  archived: false,
+  ...over,
+});
+
+let kept: string;
+let marks: object[];
+let docs: object[];
+let cut: boolean;
+let refuse: Record<string, string | undefined>;
+let calls: { method: string; args: Record<string, unknown> }[];
+
+const asked = (method: string) => calls.filter((one) => one.method === method);
+const heard = (method: string) =>
+  bridge.hear.mock.calls.find(([one]) => one === method)?.[1] as (said: unknown) => unknown;
+const told = (over: Partial<SheetTold> = {}): SheetTold => ({
+  doc: "sheet",
+  title: "Ideas",
+  book: null,
+  today: "2026-12-22",
+  writable: true,
+  ...over,
+});
+const look = (over: object = {}) => ({
+  theme: { ink: "#111" },
+  hues: { teal: "#0a8" },
+  urgent: "#c00",
+  lift: "none",
+  dark: false,
+  language: "en",
+  ...over,
+});
+const rest = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+const words = () =>
+  [...document.querySelectorAll<HTMLElement>(".wall .words")].map(
+    (one) => (one as HTMLTextAreaElement).value ?? one.textContent,
+  );
+const note = (said: string) =>
+  [...document.querySelectorAll<HTMLElement>(".sticky")].find((one) =>
+    (one.querySelector("textarea")?.value ?? one.textContent)?.includes(said),
+  ) as HTMLElement;
+const button = (name: string, within: ParentNode = document) =>
+  [...within.querySelectorAll("button")].find(
+    (one) => one.getAttribute("aria-label") === name || one.textContent?.trim() === name,
+  ) as HTMLButtonElement;
+const press = async (one: HTMLElement) => {
+  await act(async () => one.click());
+  await rest();
+};
+const type = async (box: HTMLTextAreaElement | HTMLInputElement, said: string) => {
+  const proto = Object.getPrototypeOf(box);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(box, said);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const started = async (sheet = told()) => {
+  bridge.hello.mockResolvedValue({ look: look(), sheet });
+  const into = document.createElement("div");
+  document.body.append(into);
+  await act(async () => start(into));
+  await rest();
+};
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers();
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  kept = `${HEAD}${BREAD}\n${MILK}`;
+  marks = [];
+  docs = [];
+  cut = false;
+  refuse = {};
+  calls = [];
+  for (const one of Object.values(bridge)) one.mockReset();
+  bridge.open.mockResolvedValue(undefined);
+  bridge.call.mockImplementation(async (method: string, args: Record<string, unknown>) => {
+    calls.push({ method, args });
+    const why = refuse[method];
+    if (why) throw new Refused(why);
+    const print = `print of ${kept}`;
+    if (method === "docs.read")
+      return { id: "sheet", title: "Ideas", print, body: { text: kept, cut }, ideasFlagged: marks };
+    if (method === "docs.list")
+      return args.after
+        ? { items: docs.slice(1), next: null }
+        : { items: docs.slice(0, 1), next: "1" };
+    if (method === "docs.update") {
+      if (args.print !== print) throw new Refused("changed");
+      kept = args.text as string;
+      return { id: "sheet", print: `print of ${kept}` };
+    }
+    if (method === "docs.moveEntry") {
+      kept = kept.replace(new RegExp(`> \\[!IDEA\\] ${args.entry}\\n> .*\\n`), "");
+      return { id: "made" };
+    }
+    if (method === "docs.unflag") marks = [];
+    return null;
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+describe("the wall of ideas", () => {
+  it("shows the newest first, with Tisty's colours", async () => {
+    await started();
+    expect(words()).toEqual(["Milk", "Bread"]);
+    expect(document.documentElement.style.getPropertyValue("--tisty-teal")).toBe("#0a8");
+    await act(async () => heard("look")(look({ dark: true, language: "es" })));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(button("Nueva idea")).toBeDefined();
+  });
+
+  it("holds some with a pin, each painted on its own", async () => {
+    const all = Array.from({ length: 24 }, (_, at) =>
+      idea(`2026-12-20 09:${10 + at}`, `Idea ${at}`),
+    );
+    kept = `${HEAD}${all.join("\n")}`;
+    await started();
+    const caps = [...document.querySelectorAll(".pin radialGradient")].map((one) => one.id);
+    expect(caps.length).toBeGreaterThan(1);
+    expect(new Set(caps).size).toBe(caps.length);
+    expect(document.querySelectorAll(".pin, .hold")).toHaveLength(24);
+  });
+
+  it("says so when there are none", async () => {
+    kept = HEAD;
+    await started();
+    expect(document.querySelector(".none")?.textContent).toContain("No ideas yet");
+  });
+
+  it("draws nothing without a document", async () => {
+    await started(told({ doc: null }));
+    expect(document.querySelector("main")).toBeNull();
+  });
+
+  it("writes what is typed after a pause, and keeps it held meanwhile", async () => {
+    await started();
+    await type(note("Bread").querySelector("textarea") as HTMLTextAreaElement, "Rye bread");
+    expect(asked("sheet.hold").at(-1)?.args.text).toContain("Rye bread");
+    expect(asked("docs.update")).toHaveLength(0);
+    await rest(PAUSE_MS);
+    expect(kept).toContain("> Rye bread");
+  });
+
+  it("adds one, gives it the cursor, and drops it when it is left empty", async () => {
+    await started();
+    await press(button("New idea"));
+    expect(words()).toEqual(["", "Milk", "Bread"]);
+    const box = document.querySelector("textarea") as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(box);
+    await act(async () => box.blur());
+    expect(words()).toEqual(["Milk", "Bread"]);
+  });
+
+  it("removes one", async () => {
+    await started();
+    await press(button("Remove this idea", note("Milk")));
+    await rest(PAUSE_MS);
+    expect(kept).not.toContain("Milk");
+  });
+
+  it("moves one with the keyboard, and not past the end", async () => {
+    await started();
+    const down = (said: string, key: string) =>
+      act(async () => {
+        note(said).dispatchEvent(
+          new KeyboardEvent("keydown", { key, altKey: true, bubbles: true }),
+        );
+      });
+    await down("Milk", "ArrowUp");
+    expect(words()).toEqual(["Milk", "Bread"]);
+    await down("Milk", "ArrowDown");
+    expect(words()).toEqual(["Bread", "Milk"]);
+    await rest(PAUSE_MS);
+    expect(kept.indexOf("Milk")).toBeLessThan(kept.indexOf("Bread"));
+  });
+
+  it("slides the ones that change place, unless the person asked for less motion", async () => {
+    const animate = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "animate", { value: animate, configurable: true });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return {
+        left: Number(this.dataset.shown ?? 0) * 200,
+        top: 0,
+        width: 100,
+        height: 100,
+      } as DOMRect;
+    });
+    const less = vi.fn(() => ({ matches: false }));
+    vi.stubGlobal("matchMedia", less);
+    await started();
+    const swap = () =>
+      act(async () => {
+        document
+          .querySelector(".sticky")
+          ?.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "ArrowDown", altKey: true, bubbles: true }),
+          );
+      });
+    await swap();
+    expect(animate).toHaveBeenCalledTimes(2);
+
+    less.mockReturnValue({ matches: true });
+    await swap();
+    expect(animate).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  });
+
+  it("moves one that is dragged onto another, and not one barely touched", async () => {
+    await started();
+    const box = (left: number) => ({ left, top: 0, width: 100, height: 100 }) as DOMRect;
+    vi.spyOn(note("Milk"), "getBoundingClientRect").mockReturnValue(box(0));
+    vi.spyOn(note("Bread"), "getBoundingClientRect").mockReturnValue(box(200));
+    const point = (kind: string, clientX: number, on: EventTarget = window) =>
+      act(async () => {
+        on.dispatchEvent(
+          new MouseEvent(kind, {
+            bubbles: true,
+            cancelable: true,
+            clientX,
+            clientY: 50,
+            buttons: 1,
+          }),
+        );
+      });
+    await point("pointerdown", 50, note("Milk"));
+    await point("pointermove", 53);
+    await point("pointerup", 53);
+    expect(words()).toEqual(["Milk", "Bread"]);
+
+    await point("pointerdown", 50, note("Milk"));
+    await point("pointermove", 240);
+    expect(note("Bread").dataset.target).toBe("");
+    await point("pointerup", 240);
+    expect(words()).toEqual(["Bread", "Milk"]);
+  });
+
+  it("only shows them when it may not write, or when there is more than it was given", async () => {
+    await started(told({ writable: false }));
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(button("New idea")).toBeUndefined();
+
+    cut = true;
+    await act(async () => heard("sheet.changed")(told()));
+    await rest();
+    expect(document.querySelector("textarea")).toBeNull();
+  });
+
+  it("shows what someone else wrote when Tisty says the sheet changed", async () => {
+    await started();
+    kept = `${HEAD}${BREAD}`;
+    await act(async () => heard("sheet.changed")(told()));
+    await rest();
+    expect(words()).toEqual(["Bread"]);
+  });
+
+  it("says why it could not keep a change, and leaves it on the wall", async () => {
+    await started();
+    refuse["docs.update"] = "locked";
+    await type(note("Bread").querySelector("textarea") as HTMLTextAreaElement, "Rye bread");
+    await rest(PAUSE_MS);
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("is locked");
+    expect(words()).toContain("Rye bread");
+  });
+});
+
+describe("where an idea may go", () => {
+  it("becomes a task, says so for eight seconds and opens it", async () => {
+    await started();
+    await press(button("Turn into a task", note("Milk")));
+    expect(asked("docs.moveEntry")[0]?.args).toMatchObject({
+      entry: "2026-12-21 09:30 · coral",
+      kind: "task",
+    });
+    expect(words()).toEqual(["Bread"]);
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Now a task: «Milk»");
+    await press(button("See the task"));
+    expect(bridge.open).toHaveBeenCalledWith({ task: "made" });
+
+    await rest(SENT_FOR_MS);
+    expect(document.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it("goes to today's diary", async () => {
+    await started();
+    await press(button("File in a document", note("Milk")));
+    await press(document.querySelector(".found button") as HTMLElement);
+    expect(asked("docs.moveEntry")[0]?.args).toMatchObject({ kind: "entry", to: "diary" });
+    await press(button("Open it"));
+    expect(bridge.open).toHaveBeenCalledWith({ doc: "made" });
+  });
+
+  it("goes to a document, the last written first and never one that takes nothing", async () => {
+    docs = [
+      doc("sheet"),
+      doc("Old", { wrote: "2026-01-01" }),
+      doc("New", { wrote: "2026-12-01", pageOf: "Old" }),
+      doc("Locked", { locked: true }),
+      doc("Away", { archived: true }),
+    ];
+    await started();
+    await press(button("File in a document", note("Milk")));
+    const found = () => [...document.querySelectorAll(".found li")].map((one) => one.textContent);
+    expect(found()).toEqual(["Today's diary Diary", "New Old", "Old "]);
+
+    const query = document.querySelector("dialog input") as HTMLInputElement;
+    await type(query, "zzz");
+    expect(found()).toEqual(["No document by that name"]);
+    await type(query, "new");
+    await act(async () => {
+      query.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    await rest();
+    expect(asked("docs.moveEntry")[0]?.args).toMatchObject({ kind: "doc", to: "New" });
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("end of «New»");
+  });
+
+  it("stays where it was when it could not go, and says why", async () => {
+    await started();
+    refuse["docs.moveEntry"] = "busy";
+    await press(button("Turn into a task", note("Milk")));
+    expect(words()).toEqual(["Milk", "Bread"]);
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("Something else");
+    expect(document.querySelector('[role="status"]')).toBeNull();
+  });
+});
+
+describe("ideas an assistant marked", () => {
+  const marked = (heading: string, text: string) => ({
+    heading,
+    text,
+    mark: { at: "2026-12-20T10:00:00Z", said: "Already bought", via: "Robin", reason: "obsolete" },
+  });
+  beforeEach(() => {
+    marks = [marked("2026-12-21 09:30 · coral", "Milk")];
+  });
+
+  it("say who marked them and why, and lose the mark on request", async () => {
+    await started();
+    expect(document.querySelector(".bar")?.textContent).toContain("Robin says one idea");
+    expect(note("Milk").textContent).toContain("Out of date");
+    expect(note("Milk").textContent).toContain("Already bought");
+    expect(note("Milk").querySelector(".corner")?.getAttribute("title")).toContain("Robin");
+    await press(button("Remove the mark", note("Milk")));
+    expect(asked("docs.unflag")[0]?.args).toMatchObject({ id: "sheet", text: "Milk" });
+    expect(document.querySelector(".bar")).toBeNull();
+  });
+
+  it("go one by one without a question, and all at once after one", async () => {
+    marks = [...marks, marked("2026-12-20 09:30 · teal", "Bread")];
+    await started();
+    await press(button("Delete all 2"));
+    expect(document.querySelector("dialog")?.textContent).toContain("«Milk»");
+    await press(button("Cancel"));
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(words()).toHaveLength(2);
+
+    await press(button("Delete all 2"));
+    await press(button("Delete all 2", document.querySelector("dialog") as HTMLElement));
+    await rest(PAUSE_MS);
+    expect(kept).not.toContain("[!IDEA]");
+  });
+});

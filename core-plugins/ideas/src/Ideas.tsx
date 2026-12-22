@@ -1,0 +1,296 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DocCard, Listed, SheetTold } from "tisty-api";
+import {
+  added,
+  bornHeading,
+  type Change,
+  dropped,
+  introOf,
+  type Note,
+  notesOf,
+  ordered,
+  rewritten,
+  shifted,
+} from "./board";
+import { call, open } from "./bridge";
+import Dialog from "./Dialog";
+import FileIdea from "./FileIdea";
+import { type Keeper, keeper, type Sheet, type To } from "./keeping";
+import { countSaid, latestOf, markedBy, markOf, stamped, whyOf } from "./marks";
+import Sticky from "./Sticky";
+import { useLift } from "./useLift";
+import { useSent } from "./useSent";
+import { useSlides } from "./useSlides";
+import { filled, type Words, whyNot } from "./words";
+
+async function everyDoc(): Promise<readonly DocCard[]> {
+  const found: DocCard[] = [];
+  let after: string | null = null;
+  do {
+    const said: Listed<DocCard> = await call("docs.list", after ? { after } : {});
+    found.push(...said.items);
+    after = said.next;
+  } while (after);
+  return found;
+}
+
+interface Props {
+  readonly sheet: SheetTold;
+  // Grows each time Tisty says the document moved.
+  readonly turn: number;
+  readonly words: Words;
+  readonly language: string;
+}
+
+export default function Ideas({ sheet, turn, words, language }: Props) {
+  const id = sheet.doc ?? "";
+  const [kept, setKept] = useState<Sheet | null>(null);
+  const reading = !sheet.writable || kept?.doc.body.cut === true;
+  const [trouble, setTrouble] = useState<string | null>(null);
+  const [docs, setDocs] = useState<readonly DocCard[]>([]);
+  const [filing, setFiling] = useState<Note | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const [sent, send] = useSent();
+  const keep = useRef<Keeper | null>(null);
+  const wall = useRef<HTMLUListElement>(null);
+  const said = useRef(words);
+  said.current = words;
+
+  useEffect(() => {
+    const mine = keeper(id, setKept, (why) =>
+      setTrouble(whyNot(said.current, why, said.current.unkept)),
+    );
+    keep.current = mine;
+    const leaving = () => void mine.flush();
+    window.addEventListener("blur", leaving);
+    void mine.look();
+    return () => {
+      window.removeEventListener("blur", leaving);
+      void mine.flush();
+    };
+  }, [id]);
+  useEffect(() => {
+    if (turn > 0) void keep.current?.look();
+  }, [turn]);
+
+  const marks = kept?.doc.ideasFlagged ?? [];
+  const wantsDocs = filing !== null || marks.length > 0;
+  useEffect(() => {
+    if (!wantsDocs) return;
+    everyDoc().then(setDocs, () => setDocs([]));
+  }, [wantsDocs]);
+
+  const change = useCallback((made: Change) => {
+    setTrouble(null);
+    keep.current?.change(made);
+  }, []);
+  const failed = (why: unknown) => setTrouble(whyNot(words, why));
+
+  const body = kept?.body ?? "";
+  const notes = notesOf(body);
+  const marked = notes.filter((note) => markOf(marks, note));
+  const waiting = marks.filter((one) => marked.some((note) => markOf([one], note)));
+  const latest = latestOf(waiting);
+  const newest = notes
+    .map((note, at) => ({
+      note,
+      nth: notes.slice(0, at).filter((one) => one.heading === note.heading).length,
+    }))
+    .reverse();
+
+  const moved = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= newest.length) return;
+    change(
+      ordered(
+        shifted(newest, from, to)
+          .map(({ note }) => note)
+          .reverse(),
+      ),
+    );
+  };
+  const { lifted, lift } = useLift(moved);
+  useSlides(wall, newest.map(({ note, nth }) => `${note.heading}#${nth}`).join("|"));
+
+  const unmark = async (gone: readonly Note[]) => {
+    for (const { heading, text } of gone) await call("docs.unflag", { id, heading, text });
+    await keep.current?.look();
+  };
+  const dropMarked = async (gone: readonly Note[]) => {
+    for (const note of gone) change(dropped(note));
+    await keep.current?.flush();
+    await unmark(gone);
+  };
+  const carry = async (note: Note, to: To, where = "") => {
+    setFiling(null);
+    setTrouble(null);
+    const made = await keep.current?.move(note.heading, to);
+    if (!made) return;
+    if (to.kind === "task")
+      send({
+        text: filled(words.madeTask, note.text),
+        action: words.seeTask,
+        open: () => void open({ task: made.id }),
+      });
+    else
+      send({
+        text: filled(words.filedIn, where),
+        action: words.openDoc,
+        open: () => void open({ doc: made.id }),
+      });
+  };
+  const run = (work: Promise<unknown>) => void work.catch(failed);
+
+  if (!kept) return null;
+  const intro = introOf(body);
+  return (
+    <main>
+      <header>
+        <h1>{kept.doc.title || words.ideas}</h1>
+        {!reading && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              const heading = bornHeading(body, new Date());
+              setFresh(heading);
+              change(added({ heading, text: "" }));
+            }}
+          >
+            {words.add}
+          </button>
+        )}
+      </header>
+      {sent && (
+        <p role="status" className="sent">
+          <span>{sent.text}</span>
+          <button type="button" onClick={sent.open}>
+            {sent.action}
+          </button>
+        </p>
+      )}
+      {trouble && (
+        <p role="alert" className="trouble">
+          {trouble}
+        </p>
+      )}
+      {marked.length > 0 && (
+        <div className="bar">
+          <span className="who">
+            <span aria-hidden="true">◆ </span>
+            {countSaid(waiting, words)}
+          </span>
+          {latest && <span className="at">{stamped(latest, language)}</span>}
+          {!reading && (
+            <>
+              <button
+                type="button"
+                className="risky"
+                onClick={() => (marked.length > 1 ? setAsking(true) : run(dropMarked(marked)))}
+              >
+                {marked.length === 1 ? words.dropIt : filled(words.dropAll, marked.length)}
+              </button>
+              <button type="button" onClick={() => run(unmark(marked))}>
+                {marked.length === 1 ? words.unmark : filled(words.unmarkAll, marked.length)}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {intro && <p className="intro">{intro}</p>}
+      {notes.length === 0 ? (
+        <p className="none">{words.none}</p>
+      ) : (
+        <ul ref={wall} className="wall">
+          {newest.map(({ note, nth }, shown) => {
+            const mark = markOf(marks, note);
+            return (
+              <Sticky
+                key={`${note.heading}#${nth}`}
+                note={note}
+                nth={nth}
+                shown={shown}
+                words={words}
+                language={language}
+                reading={reading}
+                focused={fresh === note.heading}
+                lift={lifted?.from === shown ? lifted : null}
+                target={lifted !== null && lifted.from !== shown && lifted.over === shown}
+                by={mark && markedBy(mark.mark, words)}
+                strip={
+                  mark && (
+                    <div className="mark">
+                      <p className="why">◆ {whyOf(mark, notes, docs, words)}</p>
+                      {mark.mark.said && <p className="said">{mark.mark.said}</p>}
+                      {!reading && (
+                        <span>
+                          <button
+                            type="button"
+                            className="risky"
+                            onClick={() => run(dropMarked([note]))}
+                          >
+                            {words.dropIt}
+                          </button>
+                          <button type="button" onClick={() => run(unmark([note]))}>
+                            {words.unmark}
+                          </button>
+                        </span>
+                      )}
+                    </div>
+                  )
+                }
+                onLift={(x, y) => lift(shown, x, y)}
+                onMove={(by) => moved(shown, shown + by)}
+                onText={(text) => change(rewritten(note, text))}
+                onLeft={(text) => {
+                  setFresh(null);
+                  if (!text && fresh === note.heading) change(dropped(note));
+                  else if (text !== note.text) change(rewritten(note, text));
+                }}
+                onDrop={() => change(dropped(note))}
+                onFile={() => setFiling(note)}
+                onTask={() => run(carry(note, { kind: "task" }))}
+              />
+            );
+          })}
+        </ul>
+      )}
+      {filing && (
+        <FileIdea
+          idea={filing.text}
+          docs={docs.filter((one) => one.id !== id)}
+          words={words}
+          onClose={() => setFiling(null)}
+          onToday={() => run(carry(filing, { kind: "entry", to: "diary" }, words.today))}
+          onDoc={(doc) =>
+            run(carry(filing, { kind: "doc", to: doc.id }, doc.title || words.untitled))
+          }
+        />
+      )}
+      {asking && (
+        <Dialog title={filled(words.sure, marked.length)} onClose={() => setAsking(false)}>
+          <ul className="listed">
+            {marked.map((one) => (
+              <li key={one.heading + one.text}>«{one.text}»</li>
+            ))}
+          </ul>
+          <div className="answers">
+            <button type="button" onClick={() => setAsking(false)}>
+              {words.cancel}
+            </button>
+            <button
+              type="button"
+              className="risky"
+              onClick={() => {
+                setAsking(false);
+                run(dropMarked(marked));
+              }}
+            >
+              {filled(words.dropAll, marked.length)}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </main>
+  );
+}

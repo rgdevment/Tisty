@@ -1,0 +1,36 @@
+import { createRoot } from "react-dom/client";
+import type { Look, SheetTold } from "tisty-api";
+import "./sheet.css";
+import { hear, hello } from "./bridge";
+import Ideas from "./Ideas";
+import { wear } from "./look";
+import { wordsIn } from "./words";
+
+export async function start(into: HTMLElement): Promise<void> {
+  const met = await hello();
+  let look: Look = met.look;
+  let sheet: SheetTold | undefined = met.sheet;
+  let turn = 0;
+  const root = createRoot(into);
+  const draw = () => {
+    if (!sheet?.doc) return;
+    root.render(
+      <Ideas sheet={sheet} turn={turn} words={wordsIn(look.language)} language={look.language} />,
+    );
+  };
+  hear("look", (next) => {
+    look = next;
+    wear(look);
+    draw();
+  });
+  hear("sheet.changed", (next) => {
+    sheet = next;
+    turn += 1;
+    draw();
+  });
+  wear(look);
+  draw();
+}
+
+const into = document.getElementById("root");
+if (into) void start(into);
