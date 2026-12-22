@@ -15,6 +15,8 @@ mod command;
 mod desktop;
 mod diagramming;
 mod drawn;
+#[cfg(test)]
+mod ending;
 mod engine;
 mod entering;
 mod finding;
