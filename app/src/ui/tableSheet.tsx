@@ -57,7 +57,6 @@ type Ways = {
   readonly fail: (problem: unknown) => void;
   readonly seat: () => Seated["seat"];
   readonly lost: (notice: string) => void;
-  /** Saves in the document this one is by now, once no sheet shows it; `false` when the change no longer fits. */
   readonly keeps?: () => ((was: string, next: string) => boolean) | null;
   readonly aside: () => ((words: string) => void) | null;
   /** Counts each new drawing of the page. */

@@ -151,7 +151,6 @@ Object.assign(window, {
     text: () => disk.get(file) ?? "",
     leave: () => goTo(OTHER),
     shut: () => root?.unmount(),
-    // As the window does when it is closed: what is unsaved goes first, and the page goes after.
     close: async () => {
       const unsaved = await leftUnsaved();
       root?.unmount();

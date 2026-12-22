@@ -6,11 +6,9 @@ import { laidOver } from "./tableMeanwhile";
 export type Home = {
   readonly file?: string;
   keep?: (words: string) => void;
-  /** What the document said as the sheet went on to another. */
   last?: string;
 };
 
-/** Saves late words in a document no sheet shows, over what it said last; `false` when they no longer fit there. */
 export const keptHome = (home: Home, now: string, was: string, next: string): boolean => {
   const laid = home.keep ? laidOver(was, next, home.last ?? now) : null;
   if (laid !== null) home.keep?.(laid);

@@ -151,13 +151,11 @@ export const holds = (flush: () => void, also: Omit<Holder, "flush"> = {}): (() 
 
 type Field = {
   readonly open: () => boolean;
-  /** Puts the field's words in its page's text; `false` when they found no place there. */
   readonly handed: () => Promise<boolean>;
 };
 
 const fields = new Set<Field>();
 
-/** A field open over a page, whose words are not in its text yet when Tisty closes. */
 export const handsOver = (field: Field): (() => void) => {
   fields.add(field);
   return () => {

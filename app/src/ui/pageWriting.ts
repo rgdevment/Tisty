@@ -36,7 +36,6 @@ export type HeldChoice = {
 export type PageWriting = {
   readonly drawn: () => void;
   readonly stop: () => boolean;
-  /** Writes in the page the words of the field open over it, which stays open; `false` when they found no place. */
   readonly fieldHanded: () => Promise<boolean>;
   readonly fieldOpen: () => boolean;
   readonly format: (open: string, close: string) => void;
