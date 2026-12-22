@@ -1070,12 +1070,12 @@ pub fn plugin_grant(
     on: bool,
     warning_read: bool,
     within: Option<String>,
-    app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
 ) -> Answer<()> {
     use tauri::Manager;
     plugin_setup::main_or_its_own(&window, &id)?;
+    let app = window.app_handle();
     let now = held(&session);
     let cache = now.paths.plugins();
     let record = record_of(&cache, &id)?;
@@ -1112,7 +1112,7 @@ pub fn plugin_grant(
     }
     app.state::<crate::plugin_bridge::Approved>().renew(record);
     drop(now);
-    plugin_setup::tell(&app, window.label(), Changed::of(&id));
+    plugin_setup::tell(app, window.label(), Changed::of(&id));
     Ok(())
 }
 

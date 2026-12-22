@@ -932,6 +932,8 @@ pub fn view_facts(
         Shown::Diagram(drawn) => crate::answers::papers::doc_facts(session, drawn.paper.file),
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => crate::answers::papers::doc_facts(session, fenced.paper.file),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Plugin { .. } => Err(Refusal::of("notAllowed")),
         Shown::Piece { .. } => Err(Refusal::of("notAllowed")),
     }
 }

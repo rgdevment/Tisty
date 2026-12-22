@@ -304,6 +304,12 @@
         ],
         "type": "object"
       },
+      "OwnWindow": {
+        "enum": [
+          "settings"
+        ],
+        "type": "string"
+      },
       "TaskWritten": {
         "description": "The task that was written.",
         "properties": {
@@ -359,6 +365,19 @@
       },
       "UiOpenArgs": {
         "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "$ref": "#/components/schemas/OwnWindow",
+                "description": "The plugin's own window where the person sets it up, and never another plugin's."
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
           {
             "additionalProperties": false,
             "properties": {
@@ -711,6 +730,19 @@
           }
         },
         {
+          "name": "The plugin's own settings",
+          "params": [
+            {
+              "name": "kind",
+              "value": "settings"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
           "name": "The folder a file is in",
           "params": [
             {
@@ -731,6 +763,14 @@
       "name": "ui.open",
       "paramStructure": "by-name",
       "params": [
+        {
+          "description": "The plugin's own window where the person sets it up, and never another plugin's.",
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/OwnWindow"
+          }
+        },
         {
           "description": "The id of the task.",
           "name": "task",
@@ -786,7 +826,7 @@
           "type": "null"
         }
       },
-      "summary": "Opens a task, a document, a tag or a file in Tisty.",
+      "summary": "Opens a task, a document, a tag, a file or the plugin's own settings in Tisty.",
       "tags": [
         {
           "name": "ui"
@@ -800,7 +840,7 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission.",
-        "invalid": "None of the four is named, or more than one is."
+        "invalid": "None of the five is named, or more than one is."
       },
       "x-tisty-limits": {
         "timeoutMs": 10000

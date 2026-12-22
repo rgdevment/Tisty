@@ -90,6 +90,8 @@ export interface MarkedIdea {
   readonly text: string;
 }
 
+export type OwnWindow = "settings";
+
 /** The task that was written. */
 export interface TaskWritten {
   /** The id of the task. */
@@ -112,7 +114,7 @@ export interface TasksCreateArgs {
 export type UiOpenArgs =
   | {
       /** The plugin's own window where the person sets it up, and never another plugin's. */
-      readonly kind: "settings";
+      readonly kind: OwnWindow;
       readonly task?: never;
       readonly doc?: never;
       readonly tag?: never;
@@ -122,39 +124,39 @@ export type UiOpenArgs =
   | {
       /** The id of the task. */
       readonly task: string;
+      readonly kind?: never;
       readonly doc?: never;
       readonly tag?: never;
       readonly file?: never;
       readonly folder?: never;
-      readonly kind?: never;
     }
   | {
       /** The id of the document, as docs.list or the links give it. */
       readonly doc: string;
+      readonly kind?: never;
       readonly task?: never;
       readonly tag?: never;
       readonly file?: never;
       readonly folder?: never;
-      readonly kind?: never;
     }
   | {
       /** The name of the tag, without its #. */
       readonly tag: string;
+      readonly kind?: never;
       readonly task?: never;
       readonly doc?: never;
       readonly file?: never;
       readonly folder?: never;
-      readonly kind?: never;
     }
   | {
       /** The id the links give the file. */
       readonly file: string;
       /** Whether to open the folder that holds the file instead of the file. */
       readonly folder?: boolean;
+      readonly kind?: never;
       readonly task?: never;
       readonly doc?: never;
       readonly tag?: never;
-      readonly kind?: never;
     };
 
 export interface TistyMethods {
@@ -169,9 +171,9 @@ export interface TistyMethods {
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
-   * Opens a task, a document, a tag or a file in Tisty. It answers the same whether or not there is
-   * such a thing, so a plugin learns nothing it could not read. Permission `ui.open` (minimal).
-   * Since 1.0.
+   * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
+   * same whether or not there is such a thing, so a plugin learns nothing it could not read.
+   * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
 }
