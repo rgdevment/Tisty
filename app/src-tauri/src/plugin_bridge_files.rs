@@ -14,6 +14,7 @@ use tisty_plugin::record::Installed;
 
 use super::lacks::Doors;
 use super::{Refused, admitted, json, sight};
+use crate::answers::sharing::turned;
 use crate::finding::{changed_at, where_it_lies};
 use crate::{Session, held};
 
@@ -100,13 +101,22 @@ pub fn thumb(id: &str, data: &Path, shared: Option<&Path>) -> Option<String> {
     if std::fs::metadata(&at).ok()?.len() > READ_AT_MOST {
         return None;
     }
-    let given = std::fs::read(&at).ok()?;
+    let given = match ends_in_heic(id) {
+        true => turned(&at)?,
+        false => std::fs::read(&at).ok()?,
+    };
     let (bytes, kind) = match pictures::shrunk(&given, THUMB_LONGEST) {
         Ok(made) => (made.bytes, made.kind.said()),
         Err(_) if given.len() <= SENT_AS_IS_AT_MOST => (given, drawn_as_is(id)?),
         Err(_) => return None,
     };
     Some(format!("data:{kind};base64,{}", STANDARD.encode(bytes)))
+}
+
+fn ends_in_heic(id: &str) -> bool {
+    Path::new(id)
+        .extension()
+        .is_some_and(|one| one.eq_ignore_ascii_case("heic"))
 }
 
 fn drawn_as_is(id: &str) -> Option<&'static str> {
