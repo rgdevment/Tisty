@@ -249,11 +249,11 @@
     "docs.list": [
       "docs.read"
     ],
-    "docs.moveEntry": [
-      "docs.write"
-    ],
     "docs.listFolders": [
       "docs.read"
+    ],
+    "docs.moveEntry": [
+      "docs.write"
     ],
     "docs.read": [
       "docs.read"
