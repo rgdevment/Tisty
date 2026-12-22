@@ -55,6 +55,16 @@
     }
   }
 
+  const writes = (event) => {
+    try {
+      const at = apply(composedPath, event, [])[0]
+      const name = apply(nameOf, at, [])
+      return name === 'input' || name === 'textarea' || apply(editableOf, at, [])
+    } catch {
+      return false
+    }
+  }
+
   const { performance: clock, navigator: { userActivation: activation } = {} } = self
   const { now } = clock
   const activeOf = activation && Reflect.getOwnPropertyDescriptor(Reflect.getPrototypeOf(activation), 'isActive')?.get
@@ -116,4 +126,8 @@
     },
     true,
   )
+  // Heard last, so a plugin with a menu of its own still meets the event as it came.
+  self.addEventListener('contextmenu', (event) => {
+    if (!writes(event)) apply(preventDefault, event, [])
+  })
 })()

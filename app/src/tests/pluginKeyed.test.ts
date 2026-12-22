@@ -115,6 +115,7 @@ describe("the keys in a plugin's frame", () => {
       ["pointerdown", true],
       ["pointerup", true],
       ["click", true],
+      ["contextmenu", undefined],
     ]);
     for (const [name, met] of others) met(new one.win.Event(name));
     expect(one.said).toEqual([]);
@@ -294,6 +295,30 @@ describe("the keys in a plugin's frame", () => {
     tell(told());
     press(win, body, { key: "k", code: "KeyK", ...CTRL });
     expect(said).toContain("find");
+  });
+
+  it("shows the browser's menu only where the person writes, as in the window", () => {
+    const { win, body, said } = one;
+    const menuOn = (tag: string, attribute?: string) => {
+      const at = win.document.createElement(tag);
+      if (attribute) at.setAttribute(attribute, "true");
+      body.append(at);
+      return !pointed(win, at, "contextmenu").defaultPrevented;
+    };
+    expect(["input", "textarea"].map((tag) => menuOn(tag))).toEqual([true, true]);
+    expect(menuOn("div", "contenteditable")).toBe(true);
+    expect(["p", "img", "a", "button", "select"].map((tag) => menuOn(tag))).toEqual(
+      Array(5).fill(false),
+    );
+    expect(said).toEqual([]);
+  });
+
+  it("leaves a plugin its own menu, whose event reaches it untouched", () => {
+    const { win, body } = one;
+    const met: boolean[] = [];
+    body.addEventListener("contextmenu", (event) => met.push(event.defaultPrevented));
+    expect(pointed(win, body, "contextmenu").defaultPrevented).toBe(true);
+    expect(met).toEqual([false]);
   });
 
   it("takes no held key, bare modifier nor Escape for a gesture", () => {
