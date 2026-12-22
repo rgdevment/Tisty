@@ -756,6 +756,12 @@
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
         }
       ],
       "examples": [
@@ -838,7 +844,9 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission, there is no such document, or it is out of its reach.",
-        "invalid": "The id is missing, empty or too long, or after is not what next said."
+        "invalid": "The id is missing, empty or too long, or after is not what next said.",
+        "missing": "The words of the document are not on this computer, or have not come down yet.",
+        "too-big": "The document is larger than Tisty opens."
       },
       "x-tisty-limits": {
         "bodyCharacters": 200000,
@@ -990,6 +998,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -1095,6 +1106,7 @@
         "$ref": "#/components/schemas/TasksCreateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the list is out of its reach.",
         "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."

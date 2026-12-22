@@ -90,6 +90,10 @@ mod told {
                     Refused::Closed,
                     "The person turned assistants off in Settings, Agents.",
                 ),
+                (
+                    Refused::Behind,
+                    "The person's computers do not run the same Tisty, and nothing is written until they do.",
+                ),
             ],
             limits: &[],
         };
