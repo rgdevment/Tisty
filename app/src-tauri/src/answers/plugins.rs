@@ -408,7 +408,24 @@ fn read_zip(at: &Path) -> std::io::Result<Result<BTreeMap<String, Vec<u8>>, Refu
     std::fs::File::open(at)?
         .take(LIMITS.packed_bytes + 1)
         .read_to_end(&mut bytes)?;
-    Ok(archive::contents(&bytes, LIMITS).map(unwrapped))
+    Ok(archive::contents(&bytes, LIMITS)
+        .and_then(slashed)
+        .map(unwrapped))
+}
+
+fn slashed(contents: BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, Vec<u8>>, Refused> {
+    let mut named = BTreeMap::new();
+    for (path, bytes) in contents {
+        if path.ends_with('\\') && bytes.is_empty() {
+            continue;
+        }
+        let path = path.replace('\\', "/");
+        if named.contains_key(&path) {
+            return Err(Refused::SamePath(path));
+        }
+        named.insert(path, bytes);
+    }
+    Ok(named)
 }
 
 fn unwrapped(mut contents: BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {

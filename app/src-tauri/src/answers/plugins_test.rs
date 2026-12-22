@@ -1261,6 +1261,61 @@ fn a_zip_made_of_the_folder_itself_is_the_same_package() {
     assert_eq!(said(&looked), said(&by_folder));
 }
 
+fn zip_holding(files: &[(&str, Vec<u8>)]) -> (tempfile::TempDir, PathBuf) {
+    let room = tempfile::tempdir().unwrap();
+    let at = room.path().join("kanban.zip");
+    std::fs::write(&at, crate::answers::directory::tests::zipped_owned(files)).unwrap();
+    (room, at)
+}
+
+#[test]
+fn a_zip_whose_folders_are_told_with_a_backslash_is_the_same_package() {
+    let folder = loose(&[perm("store.own", true)]);
+    std::fs::create_dir(folder.path().join("js")).unwrap();
+    std::fs::write(folder.path().join("js").join("more.js"), b"y").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let (by_folder, _) = looked_at(folder.path(), true, cache.path());
+    let manifest = std::fs::read(folder.path().join("manifest.json")).unwrap();
+    let (_room, at) = zip_holding(&[
+        ("kanban\\app.js", b"x".to_vec()),
+        ("kanban\\empty\\", Vec::new()),
+        ("kanban\\js\\more.js", b"y".to_vec()),
+        ("kanban\\manifest.json", manifest),
+    ]);
+
+    let (looked, judged) = looked_at(&at, true, cache.path());
+
+    assert_eq!(said(&looked), said(&by_folder));
+    let judged = judged.unwrap();
+    let kept = chosen(&judged, "all", false, true, cache.path()).unwrap();
+    written(cache.path(), &kept, &judged).unwrap();
+    let home = cache.path().join(PACKAGES).join(ID);
+    assert_eq!(
+        std::fs::read(home.join("js").join("more.js")).unwrap(),
+        b"y"
+    );
+}
+
+#[test]
+fn a_backslash_neither_hides_a_repeated_file_nor_climbs_out() {
+    let folder = loose(&[perm("store.own", true)]);
+    let manifest = std::fs::read(folder.path().join("manifest.json")).unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    for odd in [
+        &["js/a.js", "js\\a.js"][..],
+        &["..\\a.js"][..],
+        &["C:\\a.js"][..],
+    ] {
+        let mut files = vec![("manifest.json", manifest.clone())];
+        files.extend(odd.iter().map(|name| (*name, b"x".to_vec())));
+        let (_room, at) = zip_holding(&files);
+        let (looked, judged) = looked_at(&at, true, cache.path());
+        assert_eq!(said(&looked)["code"], "malformed", "{odd:?}");
+        assert!(judged.is_none());
+    }
+}
+
 #[test]
 fn a_zip_with_more_than_one_thing_at_its_top_or_its_manifest_further_down_is_no_package() {
     let folder = loose(&[perm("store.own", true)]);
