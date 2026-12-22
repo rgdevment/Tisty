@@ -397,13 +397,13 @@ fn changing_tisty(version: &str, permissions: &[&str]) -> Admission {
 
 #[test]
 fn a_new_required_permission_still_pauses_a_plugin_reviewed_to_change_tisty() {
-    let (a, b) = (perm("store.own", true), perm("settings.tisty", true));
+    let (a, b) = (perm("store.own", true), perm("platform.wsl", true));
     let was = installed(&changing_tisty("1.0.0", &[&a]), Path::All);
     assert_eq!(was.provenance, Provenance::ReviewedToChangeTisty);
 
     let paused = paused(update(&was, &changing_tisty("1.1.0", &[&a, &b])));
 
-    assert_eq!(ids(&paused.asks), ["settings.tisty"]);
+    assert_eq!(ids(&paused.asks), ["platform.wsl"]);
     assert_eq!(ids(&paused.record.granted), ["store.own"]);
 }
 
@@ -550,7 +550,7 @@ fn a_paused_update_carries_the_whys_of_the_new_version() {
 }
 
 fn showing(id: &str, kind: &str, required: bool) -> String {
-    format!(r#"{{"id":"{id}","why":"It shows them.","required":{required},"kind":"{kind}"}}"#)
+    format!(r#"{{"id":"{id}","why":"It shows them.","required":{required},"type":"{kind}"}}"#)
 }
 
 #[test]
@@ -561,7 +561,7 @@ fn an_update_that_starts_asking_to_show_a_kind_of_tisty_is_held_for_approval() {
     let paused = paused(update(&was, &listed_at("1.1.0", &[&asked])));
 
     assert_eq!(ids(&paused.asks), ["ui.sheets.others"]);
-    assert_eq!(paused.asks[0].reach, Reach::Kind("diary".to_owned()));
+    assert_eq!(paused.asks[0].reach, Reach::Type("diary".to_owned()));
     assert!(paused.record.granted.is_empty());
 }
 
@@ -574,11 +574,11 @@ fn an_update_asking_for_the_other_kind_of_tisty_is_held_though_the_first_was_gra
     let paused = paused(update(&was, &listed_at("1.1.0", &[&diary, &ideas])));
 
     assert_eq!(paused.asks.len(), 1);
-    assert_eq!(paused.asks[0].reach, Reach::Kind("ideas".to_owned()));
+    assert_eq!(paused.asks[0].reach, Reach::Type("ideas".to_owned()));
     assert_eq!(paused.record.granted.len(), 1);
     assert_eq!(
         paused.record.granted[0].reach,
-        Reach::Kind("diary".to_owned())
+        Reach::Type("diary".to_owned())
     );
 }
 
@@ -590,4 +590,27 @@ fn an_update_keeping_the_kind_of_tisty_it_held_goes_straight_through() {
     let record = ready(update(&was, &listed_at("1.1.0", &[&diary])));
 
     assert_eq!(record.granted.len(), 1);
+}
+
+#[test]
+fn a_required_permission_the_person_took_back_stays_so_through_an_update() {
+    let mut before = installed(&loose("1.0.0", &[&perm("tasks.read", true)]), Path::All);
+    before.granted.clear();
+
+    let after = ready(update(
+        &before,
+        &loose("1.1.0", &[&perm("tasks.read", true)]),
+    ));
+
+    assert!(after.granted.is_empty());
+    assert_eq!(after.version, "1.1.0");
+}
+
+#[test]
+fn a_required_permission_given_back_is_required_as_before() {
+    let whole = installed(&loose("1.0.0", &[&perm("tasks.read", true)]), Path::All);
+    let mut short = whole.clone();
+    let taken = short.granted.remove(0);
+
+    assert_eq!(allow(short, &taken, false), Ok(whole));
 }

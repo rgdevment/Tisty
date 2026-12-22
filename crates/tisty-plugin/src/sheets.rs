@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
-use crate::contributes::{Command, bad, entry, key_well_formed, keyed};
+use crate::contributes::{Command, bad, entry, keyed};
 use crate::documents::{DocumentType, Mode};
-use crate::manifest::{Permission, Reach, id_well_formed};
+use crate::manifest::{Permission, Reach, type_well_formed};
 use crate::record::Installed;
 
 pub const OWN: &str = "ui.sheets";
@@ -50,27 +50,23 @@ pub fn permission_for(plugin: &str, kind: &str) -> &'static str {
     }
 }
 
-pub(crate) fn kind_fits(kind: &str) -> bool {
-    match kind.split_once('/') {
-        Some((owner, name)) => id_well_formed(owner) && key_well_formed(name),
-        None => key_well_formed(kind),
-    }
-}
-
 fn asked_for_nothing(
     plugin: &str,
     said: &[SaidSheet],
     permissions: &[Permission],
 ) -> Option<Refusal> {
     permissions.iter().find_map(|one| {
-        let Reach::Kind(kind) = &one.reach else {
+        let Reach::Type(kind) = &one.reach else {
             return None;
         };
+        if ![OWN, OTHERS].contains(&one.rule.id) {
+            return None;
+        }
         let fits = one.rule.id == permission_for(plugin, kind)
             && said.iter().any(|sheet| sheet.kind == *kind);
         (!fits).then(|| Refusal::Unfitting {
             id: one.rule.id.to_owned(),
-            field: "kind",
+            field: "type",
         })
     })
 }
@@ -86,7 +82,7 @@ pub(crate) fn read(
         return Err(why);
     }
     keyed(said, KIND, MOST, |one| {
-        if !kind_fits(&one.kind) {
+        if !type_well_formed(&one.kind) {
             return Err(bad(KIND, &one.kind, "its kind is not the name of a type"));
         }
         let permission = permission_for(plugin, &one.kind);
@@ -99,7 +95,7 @@ pub(crate) fn read(
             ));
         }
         let asked = permissions.iter().any(|other| {
-            other.rule.id == permission && other.reach == Reach::Kind(one.kind.clone())
+            other.rule.id == permission && other.reach == Reach::Type(one.kind.clone())
         });
         if !asked {
             return Err(Refusal::ContributionUnasked {
@@ -141,7 +137,7 @@ pub(crate) fn read(
 pub fn may_show(record: &Installed, kind: &str) -> bool {
     let wanted = (
         permission_for(&record.id, kind),
-        Reach::Kind(kind.to_owned()),
+        Reach::Type(kind.to_owned()),
     );
     record.granted.iter().any(|grant| {
         (grant.id.as_str(), &grant.reach) == (wanted.0, &wanted.1) && record.within_ceiling(grant)

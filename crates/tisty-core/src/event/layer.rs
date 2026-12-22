@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use super::Op;
+use super::{Event, Op};
+use crate::model::TaskId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Layer {
@@ -132,9 +133,47 @@ fn lengths(print: &str) -> Vec<(PathBuf, u64)> {
 }
 
 /// What grew between two prints of the store, read only past where each segment stood.
-pub fn written_between(before: &str, now: &str) -> BTreeSet<Layer> {
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Written {
+    pub layers: BTreeSet<Layer>,
+    pub tasks: BTreeSet<TaskId>,
+    pub unnamed: bool,
+}
+
+impl Written {
+    fn whole(&mut self) {
+        self.layers.extend([Layer::Tasks, Layer::Docs]);
+        self.unnamed = true;
+    }
+
+    fn took(&mut self, event: &Event) {
+        let Some(layer) = event.op.layer() else {
+            return;
+        };
+        self.layers.insert(layer);
+        let of_a_list = matches!(
+            event.op,
+            Op::ListAdd { .. }
+                | Op::ListRename { .. }
+                | Op::ListLook { .. }
+                | Op::ListArchive { .. }
+                | Op::ListUnarchive { .. }
+                | Op::ListDelete { .. }
+        );
+        match (layer, event.op.about_whom()) {
+            (Layer::Tasks, Some(task)) if !of_a_list => {
+                self.tasks.insert(task);
+            }
+            (Layer::Tasks, _) => self.unnamed = true,
+            (Layer::Docs, _) => {}
+        }
+    }
+}
+
+pub fn written_between(before: &str, now: &str) -> Written {
     let was = lengths(before);
-    let mut layers = BTreeSet::new();
+    let mut written = Written::default();
+    let mut left = MOST_READ;
     for (at, len) in lengths(now) {
         let from = match was.iter().find(|(path, _)| *path == at) {
             Some((_, had)) if *had == len => continue,
@@ -142,19 +181,20 @@ pub fn written_between(before: &str, now: &str) -> BTreeSet<Layer> {
             _ => 0,
         };
         // A segment met whole, as from a machine first joined, is not parsed on the watch's thread: it wrote both.
-        if len - from > MOST_READ {
-            layers.extend([Layer::Tasks, Layer::Docs]);
+        if len - from > left {
+            written.whole();
             break;
         }
+        left -= len - from;
         let Ok(events) = crate::store::read_tail(&at, from) else {
+            written.whole();
             continue;
         };
-        layers.extend(events.iter().filter_map(|event| event.op.layer()));
-        if layers.len() == 2 {
-            break;
+        for event in &events {
+            written.took(event);
         }
     }
-    layers
+    written
 }
 
 #[cfg(test)]

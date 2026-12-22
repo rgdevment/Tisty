@@ -165,7 +165,7 @@ fn taking_a_file_puts_its_text_in_the_document_and_leaves_the_file() {
     assert_eq!(body_of(&room, &doc), "# Voice\n\nfile words\n");
     assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\nfile words\n");
     assert_eq!(standing(&room, &who, A), led::Said::Synced);
-    assert_eq!(room.book(&who).doc(&at), Some(doc.id.as_str()));
+    assert_eq!(room.book(&who).doc(&at), Some(doc.file.as_str()));
 }
 
 #[test]

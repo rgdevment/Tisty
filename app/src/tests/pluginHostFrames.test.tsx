@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 interface Made {
   id: string;
+  page: string;
   grants: Map<string, unknown>;
   stop: ReturnType<typeof vi.fn>;
   call: ReturnType<typeof vi.fn>;
@@ -22,13 +23,17 @@ vi.mock("../plugins/frame", async (original) => {
   return {
     ...real,
     mountPlugin: vi.fn(
-      (into: HTMLElement, plugin: { id: string }, wiring: { grants: Map<string, unknown> }) => {
+      (
+        into: HTMLElement,
+        plugin: { id: string; page: string },
+        wiring: { grants: Map<string, unknown> },
+      ) => {
         const frame = document.createElement("iframe");
         into.append(frame);
         const call = vi.fn().mockResolvedValue("done");
         const stop = vi.fn();
         const bridge = { call, stop, stopped: false, heard: true };
-        made.push({ id: plugin.id, grants: wiring.grants, stop, call, bridge });
+        made.push({ id: plugin.id, page: plugin.page, grants: wiring.grants, stop, call, bridge });
         return { frame, bridge, stop };
       },
     ),
@@ -72,6 +77,11 @@ describe("PluginHost frames follow the open list", () => {
     expect(mounted()).toHaveLength(1);
     await expect(runCommand("with-commands", { command: "run" })).resolves.toBe("done");
     expect(mounted()[0].call).toHaveBeenCalledWith("command", { command: "run" });
+  });
+
+  it("mounts the frame it keeps out of sight as the main page", async () => {
+    await mountedNow([plugin()]);
+    expect(mounted()[0].page).toBe("main");
   });
 
   it("stops the frame of a plugin that leaves the list and refuses its commands", async () => {

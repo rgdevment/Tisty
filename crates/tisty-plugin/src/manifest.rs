@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::api;
-use crate::contributes::{self, Contributes, SaidContributes};
+use crate::contributes::{self, Contributes, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
@@ -24,6 +24,7 @@ const LONGEST_ADDRESS: usize = 300;
 const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
 pub const DIARY: &str = "diary";
+const WRITE: &str = "docs.write";
 const LINKED: &str = "linked.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,9 +87,9 @@ pub enum Reach {
     Folder(String),
     Diary,
     Root(Root),
+    Type(String),
     Hosts(Vec<String>),
     Event(String),
-    Kind(String),
 }
 
 #[derive(Deserialize)]
@@ -143,7 +144,7 @@ struct SaidPermission {
     hosts: Option<Vec<String>>,
     #[serde(default)]
     on: Option<String>,
-    #[serde(default)]
+    #[serde(default, rename = "type")]
     kind: Option<String>,
 }
 
@@ -322,7 +323,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("folder", said.folder.is_some()),
         ("hosts", said.hosts.is_some()),
         ("on", said.on.is_some()),
-        ("kind", said.kind.is_some()),
+        ("type", said.kind.is_some()),
     ];
     let takes = match rule.narrowing {
         Narrowing::Nothing => None,
@@ -330,7 +331,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("on"),
-        Narrowing::RequiredKind => Some("kind"),
+        Narrowing::RequiredType => Some("type"),
     };
     if let Some((field, _)) = given
         .iter()
@@ -368,7 +369,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
                 .map(Reach::Root)
                 .ok_or_else(|| unfitting("root")),
             None => Ok(Reach::Everything),
-            Some(folder) if folder == DIARY => Ok(Reach::Diary),
+            Some(folder) if folder == DIARY && rule.id == WRITE => Ok(Reach::Diary),
             Some(folder) if text_well_formed(folder, LONGEST_PLACE) => {
                 Ok(Reach::Folder(folder.clone()))
             }
@@ -381,12 +382,12 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             .and_then(|on| EVENTS.iter().find(|one| **one == on))
             .map(|on| Reach::Event((*on).to_owned()))
             .ok_or_else(|| unfitting("on")),
-        Narrowing::RequiredKind => said
+        Narrowing::RequiredType => said
             .kind
             .as_deref()
-            .filter(|kind| sheets::kind_fits(kind))
-            .map(|kind| Reach::Kind(kind.to_owned()))
-            .ok_or_else(|| unfitting("kind")),
+            .filter(|kind| type_well_formed(kind))
+            .map(|kind| Reach::Type(kind.to_owned()))
+            .ok_or_else(|| unfitting("type")),
     }
 }
 
@@ -415,6 +416,13 @@ pub fn id_well_formed(id: &str) -> bool {
         && id
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+pub(crate) fn type_well_formed(kind: &str) -> bool {
+    match kind.split_once('/') {
+        Some((plugin, name)) => id_well_formed(plugin) && key_well_formed(name),
+        None => key_well_formed(kind),
+    }
 }
 
 pub(crate) fn text_well_formed(said: &str, longest: usize) -> bool {
