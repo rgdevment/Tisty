@@ -70,6 +70,9 @@ const drawnBy = (props: Readonly<Props>, asked: readonly CardAsked[]) =>
     examples: Boolean(props.cardsShown?.examples),
   }).catch(() => new Map<string, string>());
 
+// Only the sheet says what the blocks of its document may do; every other page is read.
+const ONLY_READ = { still: true } as const;
+
 const Undrawn = ({
   why,
   trying,
@@ -249,6 +252,7 @@ function Drawing(props: Readonly<Props>) {
           reach={() => ({
             ...reach.current,
             body: drawing.body,
+            blocks: reach.current.blocks ?? ONLY_READ,
             // A page with a newer drawing on its way names bytes nobody is writing any more.
             onBegin: current("onBegin"),
             onHintWords: current("onHintWords"),

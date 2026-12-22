@@ -124,6 +124,8 @@ export type BlockOpener = (
 ) => void;
 
 export interface BlockReach {
+  /** The page is only read, so a block its plugin draws a picture of stays that picture, with no frame to press. */
+  readonly still?: boolean;
   readonly open?: BlockOpener;
   readonly title?: () => string;
 }
@@ -314,7 +316,15 @@ export function pluginBlocks(
     };
     lentTo.set(drawn, lent);
     const standing =
-      by && pictureBlock({ drawn, language, source, by, open: start, shows: showsPicture });
+      by &&
+      pictureBlock({
+        drawn,
+        language,
+        source,
+        by,
+        open: reach.still ? undefined : start,
+        shows: showsPicture,
+      });
     const live = standing ? undefined : start();
     const drop = () => {
       here = false;
