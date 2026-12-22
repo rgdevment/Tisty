@@ -37,6 +37,26 @@ fn refused_why(locales: &[(&str, &str)]) -> &'static str {
 }
 
 #[test]
+fn a_plugin_is_named_in_the_tongue_asked_for_else_in_english_else_as_its_manifest_says() {
+    let said = |name: Option<&str>| Said {
+        name: name.map(str::to_owned),
+        ..Said::default()
+    };
+    let mut locales = Locales::new();
+    assert_eq!(named(&locales, "Board", "es"), "Board");
+
+    locales.insert("en".to_owned(), said(Some("Kanban")));
+    assert_eq!(named(&locales, "Board", "es"), "Kanban");
+
+    locales.insert("es".to_owned(), said(Some("Tablero")));
+    assert_eq!(named(&locales, "Board", "es"), "Tablero");
+    assert_eq!(named(&locales, "Board", "fr"), "Kanban");
+
+    locales.insert("es".to_owned(), said(None));
+    assert_eq!(named(&locales, "Board", "es"), "Kanban");
+}
+
+#[test]
 fn a_package_without_locales_has_none() {
     assert!(admitted(&[]).unwrap().locales().is_empty());
 }
