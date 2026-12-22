@@ -30,6 +30,7 @@ import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
+import { toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -147,6 +148,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
         .then((ended) => pluginCaptured(payload.ticket, ended))
         .catch(() => undefined);
     });
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 

@@ -66,6 +66,8 @@ pub enum Refused {
     Full,
     Failed,
     Closed,
+    Locked,
+    Behind,
     Lacks(Lacks),
 }
 
@@ -89,6 +91,8 @@ impl Refused {
             Self::Full => "full",
             Self::Failed => "failed",
             Self::Closed => "closed",
+            Self::Locked => "locked",
+            Self::Behind => "behind",
             Self::Lacks(lacks) => lacks.code(),
         }
     }
