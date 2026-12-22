@@ -4,9 +4,9 @@ import type { Seat } from "../ui/pageWriter";
 import { homeHands } from "../ui/sheetHome";
 
 const homed = (
-  over: { here?: boolean; ours?: boolean; keep?: boolean; now?: string | null } = {},
+  over: { here?: boolean; ours?: boolean; keep?: boolean; now?: string | null; last?: string } = {},
 ) => {
-  const { here = true, ours = true, keep = true, now = null } = over;
+  const { here = true, ours = true, keep = true, now = null, last } = over;
   const said = { written: vi.fn(), kept: vi.fn(), told: vi.fn(), lost: vi.fn(), landed: vi.fn() };
   const seat: Seat = {
     current:
@@ -20,7 +20,7 @@ const homed = (
           },
   };
   const hands = homeHands({
-    home: { file: "uno.md", keep: keep ? said.kept : undefined },
+    home: { file: "uno.md", keep: keep ? said.kept : undefined, last },
     seat,
     text: () => "uno\n",
     here: () => here,
@@ -67,6 +67,19 @@ it("lands on the sheet that shows the same document by now, over its newer words
   write("uno más\n");
   expect(landed).toHaveBeenCalledWith("de fuera\n\nuno más\n");
   expect(told).not.toHaveBeenCalled();
+});
+
+it("keeps what was typed on the document after the late words were asked for", () => {
+  const { late, kept } = homed({ here: false, last: "antes\n\nuno\n" });
+  late("uno\n", "uno más\n");
+  expect(kept.mock.calls).toEqual([["antes\n\nuno más\n"]]);
+});
+
+it("saves nothing over a document left saying something else, and says so", () => {
+  const { late, kept, lost } = homed({ here: false, last: "otra cosa\n" });
+  late("uno\n", "dos\n");
+  expect(kept).not.toHaveBeenCalled();
+  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
 });
 
 it("never saves over a sheet that shows the same document with words these no longer fit in", () => {

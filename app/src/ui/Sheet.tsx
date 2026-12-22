@@ -71,7 +71,7 @@ import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
 import { caretPlaced, pageHeard, useCaretWish, useWordsBackHere } from "./sheetCaret";
-import { type Home, homeHands } from "./sheetHome";
+import { type Home, homeHands, keptHome } from "./sheetHome";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { pageMenuOf } from "./sheetPageMenu";
 import type { SheetProps as Props } from "./sheetProps";
@@ -109,9 +109,6 @@ export default function Sheet(props: Readonly<Props>) {
   const room = useRef<HTMLDivElement>(null);
   const said = useRef(props);
   said.current = props;
-  const home = useRef<Home>({ file, keep: props.onKeep });
-  if (home.current.file === file) home.current.keep = props.onKeep;
-  else home.current = { file, keep: props.onKeep };
   // An agent's card scrolls as one with its words, so its page grows instead of scrolling inside.
   const lively = !props.inline && Boolean(props.wholeable) && !props.agent;
   // The whole-document page and what hangs below it take their width from the document's measure in index.css.
@@ -206,6 +203,12 @@ export default function Sheet(props: Readonly<Props>) {
     return inner ? (inner.document.scrollingElement as HTMLElement | null) : room.current;
   };
   const latest = useRef(value);
+  const home = useRef<Home>({ file, keep: props.onKeep });
+  if (home.current.file === file) home.current.keep = props.onKeep;
+  else {
+    home.current.last = latest.current;
+    home.current = { file, keep: props.onKeep };
+  }
   const echoes = useRef<string[]>([]);
   const shown = useRef<Window | null>(null);
   const putting = useRef(-1);
@@ -881,7 +884,7 @@ export default function Sheet(props: Readonly<Props>) {
     lost,
     keeps: () => {
       const own = home.current;
-      return own.keep ? (words) => own.keep?.(words) : null;
+      return own.keep ? (was, next) => keptHome(own, latest.current, was, next) : null;
     },
     aside: () => {
       const keep = said.current.onAside;
@@ -895,9 +898,12 @@ export default function Sheet(props: Readonly<Props>) {
   tablesNow.current = tables;
   useEffect(
     () =>
-      handsOver(async () => {
-        await new Promise<void>((done) => tablesNow.current.whenIdle(done));
-        return (await pageWriter.current?.hands.fieldHanded()) ?? true;
+      handsOver({
+        open: () => tablesNow.current.busy() || Boolean(pageWriter.current?.hands.fieldOpen()),
+        handed: async () => {
+          await new Promise<void>((done) => tablesNow.current.whenIdle(done));
+          return (await pageWriter.current?.hands.fieldHanded()) ?? true;
+        },
       }),
     [],
   );

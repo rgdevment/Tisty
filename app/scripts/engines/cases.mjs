@@ -730,7 +730,10 @@ const FIELDS_LEFT_OPEN = [
       await hands.typed("```widget");
       await hands.press("Enter");
       await hands.typed("<b>42</b>");
-      await writtenInPlace(hands.frame, "<b>42</b>");
+      await hands.frame.waitForFunction(() => {
+        const area = document.activeElement;
+        return area?.matches(".in-place textarea") && area.value === "<b>42</b>";
+      });
       await WAYS_OUT[way](hands);
     },
     want: "Antes\n\n```widget\n<b>42</b>\n```\n\nluego\n",

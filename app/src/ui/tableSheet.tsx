@@ -57,8 +57,8 @@ type Ways = {
   readonly fail: (problem: unknown) => void;
   readonly seat: () => Seated["seat"];
   readonly lost: (notice: string) => void;
-  /** Saves the document this one is by now, once the sheet has gone on to another. */
-  readonly keeps?: () => ((words: string) => void) | null;
+  /** Saves in the document this one is by now, once no sheet shows it; `false` when the change no longer fits. */
+  readonly keeps?: () => ((was: string, next: string) => boolean) | null;
   readonly aside: () => ((words: string) => void) | null;
   /** Counts each new drawing of the page. */
   readonly turned: number;
@@ -75,7 +75,7 @@ type Place = { readonly nth: number; readonly row: number; readonly column: numb
 
 type Started = Seated & {
   readonly was: string;
-  readonly keeps: ((words: string) => void) | null;
+  readonly keeps: ((was: string, next: string) => boolean) | null;
   readonly aside: ((words: string) => void) | null;
 };
 
@@ -244,8 +244,7 @@ export const useTables = (
   const keptAway = (here: Started, next: string) => {
     const shown = here.seat?.current;
     if (shown?.((now) => laidOver(here.was, next, now))) return;
-    // Words the page still shows are newer than these, so only a document nobody shows is saved whole.
-    if (!shown && here.keeps) return here.keeps(next);
+    if (!shown && here.keeps?.(here.was, next)) return;
     if (!here.aside) return said.current.lost(t("tableLost"));
     here.aside(next);
     said.current.lost(t("tableKept"));

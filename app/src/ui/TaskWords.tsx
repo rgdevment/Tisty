@@ -623,9 +623,10 @@ function Written({
   const keptLate = (next: string) => {
     typed.current = next;
     waiting.current = next;
+    const stays = live.current;
     live.current = true;
     parting.current();
-    live.current = false;
+    live.current = stays;
   };
 
   const mineStands = () => {

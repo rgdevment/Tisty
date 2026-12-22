@@ -486,6 +486,7 @@ export const inPlaceOn = (
     relaid,
     stop,
     handedOver,
+    writing: () => open !== null,
     typedInto,
     typedIn,
     steppedIn,

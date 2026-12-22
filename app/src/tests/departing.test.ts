@@ -47,10 +47,13 @@ describe("closing Tisty", () => {
   it("puts the words of an open field in its document before it saves and leaves", async () => {
     const steps: string[] = [];
     let held = false;
-    const field = handsOver(async () => {
-      steps.push("field");
-      held = true;
-      return true;
+    const field = handsOver({
+      open: () => true,
+      handed: async () => {
+        steps.push("field");
+        held = true;
+        return true;
+      },
     });
     const page = holds(
       () => {
@@ -65,12 +68,12 @@ describe("closing Tisty", () => {
     page();
 
     expect(steps).toEqual(["field", "saved"]);
-    expect(ipc.calls.slice(-1)).toEqual(["parted"]);
+    expect(ipc.calls).toEqual(["parting_waits", "parted"]);
   });
 
   it("asks before leaving words of an open field that found no place", async () => {
     const asked = answering(false);
-    const field = handsOver(async () => false);
+    const field = handsOver({ open: () => true, handed: async () => false });
 
     await departing();
     field();

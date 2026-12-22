@@ -38,6 +38,7 @@ export type PageWriting = {
   readonly stop: () => boolean;
   /** Writes in the page the words of the field open over it, which stays open; `false` when they found no place. */
   readonly fieldHanded: () => Promise<boolean>;
+  readonly fieldOpen: () => boolean;
   readonly format: (open: string, close: string) => void;
   readonly undo: () => void;
   readonly redo: () => void;
@@ -385,6 +386,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     heldAcross: overWords(laying.heldAcross),
     choseAll: fromHost(() => keys.choseAll()),
     fieldHanded: inPlace.handedOver,
+    fieldOpen: inPlace.writing,
     text: () => hands.text(),
     typed: fromHost(begun.typed),
     // Where the caret stood when a menu opened, so words it hands back land there whatever was clicked since.
