@@ -517,7 +517,7 @@ describe("the window that hears a plugin's frame", () => {
     drop();
   });
 
-  it("lets go of what is chosen elsewhere, whose menu it would be, and keeps a choice over the block", () => {
+  it("is pressed as a drawing of Tisty's is, and leaves the words chosen elsewhere as they were", () => {
     const { port, say, frame, drop } = met("block");
     const words = document.createElement("p");
     words.textContent = "chosen words";
@@ -529,17 +529,12 @@ describe("the window that hears a plugin's frame", () => {
         names.push(`${name} ${(event as MouseEvent).button}`),
       );
     const chosen = document.getSelection() as Selection;
-    const asked = () => port.onmessage?.({ data: [MENU, 0.5, 0.5] });
-
     chosen.selectAllChildren(words);
-    asked();
-    expect(chosen.isCollapsed).toBe(true);
-    expect(chosen.rangeCount).toBe(1);
-    expect(names).toEqual(["mousedown 2", "mouseup 2", "contextmenu 2"]);
 
-    chosen.setBaseAndExtent(words, 0, frame.parentNode as Node, document.body.childNodes.length);
-    asked();
-    expect(chosen.isCollapsed).toBe(false);
+    port.onmessage?.({ data: [MENU, 0.5, 0.5] });
+
+    expect(names).toEqual(["mousedown 2", "mouseup 2", "contextmenu 2"]);
+    expect(chosen.toString()).toBe("chosen words");
     drop();
   });
 
