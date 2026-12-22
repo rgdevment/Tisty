@@ -613,6 +613,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsAppend,
         Method::DocsCreate,
         Method::DocsUnflag,
+        Method::TasksListRecords,
+        Method::TasksListNotes,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -918,4 +920,22 @@ fn the_writes_on_documents_are_served_under_one_permission_and_wait_no_longer() 
     assert!(!NOT_YET.contains(&"docs.write"));
     assert_eq!(Method::named("docs.write"), None);
     assert!(NOT_YET.contains(&"mcp.tools"));
+}
+
+#[test]
+fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothing() {
+    for (name, method) in [
+        ("tasks.listRecords", Method::TasksListRecords),
+        ("tasks.listNotes", Method::TasksListNotes),
+    ] {
+        assert_eq!(Method::named(name), Some(method));
+        assert!(METHODS.iter().any(|(one, _)| *one == name));
+        assert_eq!(method.permission(), "tasks.journal");
+    }
+    for name in ["tasks.records", "tasks.notes"] {
+        assert_eq!(Method::named(name), None, "{name}");
+    }
+    assert!(!NOT_YET.contains(&"tasks.journal"));
+    assert!(!ELSEWHERE.contains(&"tasks.journal"));
+    assert!(!IN_WINDOW.contains(&"tasks.journal"));
 }
