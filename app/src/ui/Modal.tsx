@@ -10,6 +10,8 @@ interface Props {
   onClose?: () => void;
   /** The button Enter presses when the dialog opens; the first one when none is named. */
   first?: React.RefObject<HTMLElement | null>;
+  /** It comes up on its own: it opens at its title, so a key meant for what was there before presses no button. */
+  uncalled?: boolean;
   /** An X beside the title, for a notice whose buttons all do something. */
   closable?: boolean;
   children: React.ReactNode;
@@ -22,12 +24,14 @@ export default function Modal({
   onClose,
   closable,
   first,
+  uncalled,
   children,
 }: Readonly<Props>) {
   const box = useRef<HTMLDivElement>(null);
   const heading = useId();
+  const top = useRef<HTMLHeadingElement>(null);
 
-  const { wrapped, held } = useHeldFocus(box, first);
+  const { wrapped, held } = useHeldFocus(box, uncalled ? top : first);
 
   const kept = (event: React.KeyboardEvent) => {
     if (event.key === "Escape" && onClose) {
@@ -54,8 +58,10 @@ export default function Modal({
         {art}
         <div className="mb-3.5 flex items-start gap-3">
           <h2
+            ref={top}
             id={heading}
-            className={`flex-1 text-[21px] font-semibold ${art ? "text-center" : ""}`}
+            tabIndex={uncalled ? -1 : undefined}
+            className={`flex-1 text-[21px] font-semibold outline-none ${art ? "text-center" : ""}`}
           >
             {title}
           </h2>
