@@ -13,8 +13,8 @@ const SEAL: &str = concat!(
     include_str!("plugin_keys.js")
 );
 const LONGEST_PATH: usize = 512;
-// Among the installer's resources, a folder for each library Tisty brings.
-const LIBRARIES: &str = "resources/libraries";
+// Among what the window is served from, a folder for each library Tisty brings: the very files the window loads.
+const LIBRARIES: &str = "libraries";
 
 #[derive(Default)]
 pub struct Live {
@@ -28,11 +28,18 @@ pub struct Served {
     pub uses: Vec<String>,
 }
 
-/// Tisty's one copy of each shared library: where it lies and the table each file is held to.
-#[derive(Default)]
-pub struct Shelf {
-    pub root: PathBuf,
+/// Tisty's one copy of each shared library: how one of its files is read and the tables they are held to.
+pub struct Shelf<'a> {
+    pub read: &'a dyn Fn(&str) -> Option<Vec<u8>>,
     pub shared: &'static [Library],
+}
+
+#[cfg(test)]
+impl Shelf<'_> {
+    pub const EMPTY: Self = Self {
+        read: &|_| None,
+        shared: &[],
+    };
 }
 
 impl Live {
@@ -145,7 +152,7 @@ fn shared(live: &Live, shelf: &Shelf, path: &str) -> Option<(String, PathBuf, Ve
     if !live.served(id)?.uses.iter().any(|one| one == named) {
         return None;
     }
-    let bytes = libraries::copy(&shelf.root, shelf.shared, named, file)?;
+    let bytes = libraries::copy(shelf.read, shelf.shared, named, file)?;
     Some((id.to_owned(), PathBuf::from(file), bytes))
 }
 
@@ -198,12 +205,9 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>) -> tauri::Builder<
             let app = context.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
                 let live = app.state::<Live>();
+                let assets = app.asset_resolver();
                 let shelf = Shelf {
-                    root: app
-                        .path()
-                        .resource_dir()
-                        .unwrap_or_default()
-                        .join(LIBRARIES),
+                    read: &|at| Some(assets.get(format!("{LIBRARIES}/{at}"))?.bytes),
                     shared: SHARED,
                 };
                 responder.respond(serve(&live, &shelf, &request));

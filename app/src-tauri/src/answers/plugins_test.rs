@@ -1917,5 +1917,26 @@ fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
     assert_eq!(said["asks"][0]["why"], "To add cards, now.");
 }
 
+#[test]
+fn a_plugin_whose_library_tisty_no_longer_brings_says_which_one() {
+    let cache = tempfile::tempdir().unwrap();
+    let folder = cache.path().join(PACKAGES).join(ID);
+    std::fs::create_dir_all(&folder).unwrap();
+    let kept = record(ID, "1.0.0", Provenance::Loose);
+    let using = |named: &str| {
+        let text = manifest_text(ID, "").replace(
+            r#""contributes":{}"#,
+            &format!(r#""uses":["{named}"],"contributes":{{}}"#),
+        );
+        std::fs::write(folder.join("manifest.json"), text).unwrap();
+        unshared(cache.path(), &kept)
+    };
+
+    assert_eq!(using("mermaid@11"), Some("mermaid@11".to_owned()));
+    assert_eq!(using("mermaid@12"), None);
+    std::fs::remove_file(folder.join("manifest.json")).unwrap();
+    assert_eq!(unshared(cache.path(), &kept), None);
+}
+
 #[path = "plugins_mermaid_test.rs"]
 mod mermaid;

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build && npm run build -w tisty-light-viewer && npm run mobile:build",
+    "libraries": "node scripts/libraries.mjs",
     "mobile": "vite --config mobile/vite.config.ts",
     "mobile:build": "vite build --config mobile/vite.config.ts",
     "mobile:test": "vitest run --config mobile/vite.config.ts",

@@ -934,6 +934,15 @@ fn chosen_record(
     Ok(record)
 }
 
+// The library it declares as this Tisty no longer brings it: it never opens until its author catches up.
+fn unshared(cache: &Path, record: &Installed) -> Option<String> {
+    let manifest = cache.join(PACKAGES).join(&record.id).join("manifest.json");
+    match tisty_plugin::manifest::read(&std::fs::read(manifest).ok()?) {
+        Err(Refused::UnknownLibrary(library)) => Some(library),
+        _ => None,
+    }
+}
+
 fn standing(
     record: &Installed,
     community: bool,
@@ -957,12 +966,18 @@ fn standing(
 }
 
 fn row_of(
+    cache: &Path,
     record: &Installed,
     community: bool,
     launches: &tisty_plugin::safe::Launches,
     health: &tisty_plugin::health::Marks,
 ) -> Row {
-    let (standing, why, about) = standing(record, community, launches.safe().is_some());
+    let (standing, why, about) = match standing(record, community, launches.safe().is_some()) {
+        ("ready", ..) => unshared(cache, record).map_or(("ready", None, None), |library| {
+            ("disabled", Some("library"), Some(library))
+        }),
+        said => said,
+    };
     Row {
         id: record.id.clone(),
         name: record.name.clone(),
@@ -1014,7 +1029,7 @@ pub fn plugin_kept(
             .map(paused_update)
     });
     Ok(Kept {
-        row: row_of(&record, community, &launches, &health),
+        row: row_of(&cache, &record, community, &launches, &health),
         paused,
         package: crate::plugin_open::opened(&cache, &record),
     })
@@ -1029,7 +1044,7 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
     let health = crate::plugin_health::marks(&now.paths.plugins());
     let mut plugins: Vec<Row> = installed(&now.paths.plugins())
         .iter()
-        .map(|record| row_of(record, community, &launches, &health))
+        .map(|record| row_of(&now.paths.plugins(), record, community, &launches, &health))
         .collect();
     plugins.sort_by(|a, b| b.official.cmp(&a.official).then(a.name.cmp(&b.name)));
     let safe = safe.map(|safe| SafeStart {
