@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Listed } from "../api/pluginKeeping";
+import type { Kept } from "../api/pluginKeeping";
 import { type LinkedApproval, pluginLinkedApproved } from "../api/plugins";
 import { fill, t } from "../locales";
 import PathSaid from "./PathSaid";
@@ -7,14 +7,13 @@ import { mild } from "./Rows";
 
 interface Props {
   readonly id: string;
-  // The list the row came with: a new one, and what is approved is asked for again.
-  readonly listed: Listed;
+  readonly kept: Kept;
   readonly working: boolean;
   readonly onTake: (pattern: string) => void;
 }
 
 /** The files and folders outside Tisty the person allowed one plugin on this computer, each with its way back. */
-export default function PluginApproved({ id, listed, working, onTake }: Props) {
+export default function PluginApproved({ id, kept, working, onTake }: Props) {
   const [approved, setApproved] = useState<readonly LinkedApproval[]>([]);
   useEffect(() => {
     let here = true;
@@ -24,7 +23,7 @@ export default function PluginApproved({ id, listed, working, onTake }: Props) {
     return () => {
       here = false;
     };
-  }, [id, listed]);
+  }, [id, kept]);
 
   if (approved.length === 0) return null;
   const placeOf = (pattern: string) =>

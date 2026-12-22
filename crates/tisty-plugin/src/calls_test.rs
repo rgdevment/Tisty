@@ -197,6 +197,26 @@ fn ui_open_refuses_an_unknown_argument_two_targets_and_a_null_folder() {
     }
 }
 
+#[cfg(feature = "contract")]
+#[test]
+fn ui_copy_takes_one_task_or_one_document_and_nothing_else() {
+    use super::ui::UiCopy;
+
+    assert!(read::<UiCopy>(&json!({ "task": ULID })).is_ok());
+    assert!(read::<UiCopy>(&json!({ "doc": DOC })).is_ok());
+    for args in [
+        json!({ "task": ULID, "doc": DOC }),
+        json!({ "tag": "home" }),
+        json!({}),
+    ] {
+        assert_eq!(
+            read::<UiCopy>(&args).unwrap_err(),
+            Refused::Invalid,
+            "{args}"
+        );
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct Patch {
     #[serde(default)]

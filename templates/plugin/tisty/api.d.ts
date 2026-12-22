@@ -243,6 +243,8 @@ export interface MarkedIdea {
   readonly text: string;
 }
 
+export type OwnWindow = "settings";
+
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
   /** The message is not JSON, or weighs more than fits. Tisty lets the page go. */
@@ -313,10 +315,36 @@ export interface TasksCreateArgs {
   readonly steps?: readonly string[];
 }
 
-export type UiOpenArgs =
+export type UiCopyArgs =
   | {
       /** The id of the task. */
       readonly task: string;
+      readonly doc?: never;
+    }
+  | {
+      /** The id of the document, as docs.list or the links give it. */
+      readonly doc: string;
+      readonly task?: never;
+    };
+
+export type UiOpenArgs =
+  | {
+      /**
+       * The plugin's own window where the person sets it up, and never another plugin's. It opens
+       * once for a click or a key in the frame that asks, within a second, or once for a command
+       * they ran while it runs; otherwise nothing opens.
+       */
+      readonly kind: OwnWindow;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly tag?: never;
+      readonly file?: never;
+      readonly folder?: never;
+    }
+  | {
+      /** The id of the task. */
+      readonly task: string;
+      readonly kind?: never;
       readonly doc?: never;
       readonly tag?: never;
       readonly file?: never;
@@ -325,6 +353,7 @@ export type UiOpenArgs =
   | {
       /** The id of the document, as docs.list or the links give it. */
       readonly doc: string;
+      readonly kind?: never;
       readonly task?: never;
       readonly tag?: never;
       readonly file?: never;
@@ -333,6 +362,7 @@ export type UiOpenArgs =
   | {
       /** The name of the tag, without its #. */
       readonly tag: string;
+      readonly kind?: never;
       readonly task?: never;
       readonly doc?: never;
       readonly file?: never;
@@ -343,6 +373,7 @@ export type UiOpenArgs =
       readonly file: string;
       /** Whether to open the folder that holds the file instead of the file. */
       readonly folder?: boolean;
+      readonly kind?: never;
       readonly task?: never;
       readonly doc?: never;
       readonly tag?: never;
@@ -367,9 +398,15 @@ export interface TistyMethods {
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
-   * Opens a task, a document, a tag or a file in Tisty. It answers the same whether or not there is
-   * such a thing, so a plugin learns nothing it could not read. Permission `ui.open` (minimal).
-   * Since 1.0.
+   * Copies the link of a task or a document. It copies once for each click or key in the frame that
+   * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
+   * copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium). Since 1.0.
+   */
+  "ui.copy": { args: UiCopyArgs; value: null };
+  /**
+   * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
+   * same whether or not there is such a thing, so a plugin learns nothing it could not read.
+   * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
 }
@@ -616,8 +653,9 @@ export interface LinkedResolved {
 
 export interface LinkedMethods {
   // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
-  // Only right after they pressed something while its view is open, or while one of its commands runs, and
-  // "denied" otherwise. A no stands until Tisty opens again.
+  // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
+  // otherwise. Each click or key brings one question, and a yes makes room for one more. A no stands until Tisty
+  // opens again.
   "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
   // Asks the person to write a document's words into that file, or to take away a file the plugin wrote. Tisty
   // works out the bytes and shows what changes; the plugin learns only how it ended. Refused as "unfit" when
@@ -825,9 +863,7 @@ export interface Hello {
 export type OpenAsked = UiOpenArgs;
 
 // The tisty:// link of a task or a document the plugin reads, copied for the person.
-export type CopyAsked =
-  | { readonly task: string; readonly doc?: never }
-  | { readonly doc: string; readonly task?: never };
+export type CopyAsked = UiCopyArgs;
 
 // The licences a plugin and each library it bundles may be under, as SPDX writes them.
 export type PluginLicense =
@@ -1104,9 +1140,10 @@ export interface PermissionMethods {
   // "unknown" for a method Tisty does not have.
   "permissions.check": { args: PermissionAsked; value: { lacks: Lacks | null } };
   // Has Tisty ask the person for what that method lacks, in a dialog of its own, and answers with what is lacking after
-  // it, null when nothing. Only right after they pressed something while its view is open, or while one of its commands
-  // runs, and "denied" otherwise. Each thing is asked for once until Tisty opens again, and so many in all: past that,
-  // as with "never" and with "notifications", it answers what is lacking and asks nothing.
+  // it, null when nothing. Only within a second of a click or a key in the view that asks, or while one of its commands
+  // runs, and "denied" otherwise. Each click or key brings one question, and a yes makes room for one more. Each thing
+  // is asked for once until Tisty opens again, and so many in all: past that, as with "never" and with
+  // "notifications", it answers what is lacking and asks nothing.
   "permissions.ask": { args: PermissionAsked; value: { lacks: Lacks | null } };
 }
 
@@ -1396,7 +1433,8 @@ export interface BlockSource {
   readonly source: string;
 }
 
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
+// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window,
+// and opens it once for each click or key in the block, within a second of it, and is "denied" otherwise.
 export interface BlockMethods {
   "block.read": { args: Record<string, never>; value: BlockSource };
   "block.size": { args: { height: number }; value: null };
