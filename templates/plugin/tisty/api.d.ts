@@ -186,7 +186,11 @@ export interface TasksCreateArgs {
 
 export type UiOpenArgs =
   | {
-      /** The plugin's own window where the person sets it up, and never another plugin's. */
+      /**
+       * The plugin's own window where the person sets it up, and never another plugin's. It opens
+       * once for a click or a key in the frame that asks, within a second, or once for a command
+       * they ran while it runs; otherwise nothing opens.
+       */
       readonly kind: OwnWindow;
       readonly task?: never;
       readonly doc?: never;
