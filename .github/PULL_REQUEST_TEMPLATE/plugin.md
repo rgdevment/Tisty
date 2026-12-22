@@ -2,6 +2,10 @@
 byte the one of the commit below, and community-plugins/<id>/source.json. How it
 goes on from here is in community-plugins/README.md. -->
 
+Refs #
+
+<!-- The number of the open issue of this plugin goes after the #. -->
+
 ## What it does
 
 <!-- In a sentence or two, for someone who never saw it. -->

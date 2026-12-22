@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "js-yaml";
+import { read as linked } from "./issue-first.mjs";
 import { aboutPlugins, amiss, compared, look, proposing, reviewed, risk, round, whyAPerson } from "./community.mjs";
 
 const RULES = {
@@ -267,6 +268,12 @@ test("nothing runs while the switch is off, and what runs with it on is only for
     assert.ok(!job.if.includes("||"), name);
     assert.ok(job.if.split("&&").map((one) => one.trim()).includes("vars.COMMUNITY_PLUGINS == 'on'"), name);
   }
+});
+
+test("the text it is proposed with starts from an issue, as every pull request does", () => {
+  const text = readFileSync(new URL("../.github/PULL_REQUEST_TEMPLATE/plugin.md", import.meta.url), "utf8");
+  const { numbers, closes } = linked(text.replace("Refs #", "Refs #12"), "rgdevment/Tisty");
+  assert.deepEqual([numbers, closes], [[12], []]);
 });
 
 test("no other workflow knows of it, so none does anything else for it", () => {

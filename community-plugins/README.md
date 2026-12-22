@@ -14,7 +14,9 @@ pass.
 1. Publish the plugin in a public repository of yours on GitHub.
 2. Set its `version`, commit, and push a tag named after it: `v1.0.0` for
    `1.0.0`.
-3. Open a pull request here that adds or changes two files in
+3. Open an issue here that says which plugin it is and what it does. One serves
+   for all its versions, so leave it open.
+4. Open a pull request here that adds or changes two files in
    `community-plugins/<your-id>/`, and touches nothing else:
    - `manifest.json`, byte for byte the one of that commit.
    - `source.json`:
@@ -24,8 +26,8 @@ pass.
      ```
 
      `gh api repos/<owner>/<name> --jq .id` tells the number of your repository.
-4. Add `?template=plugin.md` to the address of the page where you open it, and
-   fill in what it asks.
+5. Add `?template=plugin.md` to the address of the page where you open it, and
+   fill in what it asks, with the number of your issue after `Refs #`.
 
 Title it `chore(plugins): add <your-id> 1.0.0`, and write each commit the same
 way, in one line. One pull request is for one plugin.
