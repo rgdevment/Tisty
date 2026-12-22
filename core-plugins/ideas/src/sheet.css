@@ -48,6 +48,15 @@ body {
   background: transparent;
 }
 
+html {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+html:hover {
+  scrollbar-color: var(--tisty-line) transparent;
+}
+
 body {
   color: var(--tisty-ink);
   font:
@@ -58,8 +67,6 @@ body {
     system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
-  scrollbar-width: thin;
-  scrollbar-color: var(--tisty-line) transparent;
 }
 
 main {
