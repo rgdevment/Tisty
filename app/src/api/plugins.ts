@@ -88,6 +88,17 @@ export const pluginProcessYes = (
   call: string,
 ): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
 
+export interface PluginRun {
+  readonly run: string;
+  readonly plugin: string;
+  readonly name: string;
+  readonly script: string;
+}
+
+export const pluginRuns = (): Promise<readonly PluginRun[]> => invoke("plugin_runs");
+
+export const pluginRunStop = (run: string): Promise<void> => invoke("plugin_run_stop", { run });
+
 export interface PluginStarted {
   readonly source: string;
   readonly fence: string;
