@@ -1,6 +1,10 @@
 #[path = "build/officials.rs"]
 mod officials;
 
+use std::path::Path;
+
+use tisty_plugin::package::Package;
+
 fn main() {
     let flags = tisty_flags::emit();
     officials_staged(flags.iter().any(|one| one.name == "plugins" && one.on));
@@ -16,15 +20,29 @@ fn main() {
 
 // Before `tauri_build`, which copies what `tauri.conf.json` names, as the bundler does after it.
 fn officials_staged(on: bool) {
-    let plugins = std::path::Path::new("../../core-plugins");
-    let ids = officials::staged(plugins, std::path::Path::new("officials"), on)
+    let (plugins, into) = (Path::new("../../core-plugins"), Path::new("officials"));
+    let ids = officials::staged(plugins, into, on)
         .unwrap_or_else(|why| panic!("\nthe officials could not be laid down: {why}\n"));
     println!("cargo:rerun-if-changed=build/officials.rs");
-    for id in ids {
-        for one in ["package", "review.json"] {
-            println!("cargo:rerun-if-changed=../../core-plugins/{id}/{one}");
-        }
+    let prints: Vec<(&str, String)> = ids
+        .iter()
+        .map(|id| (&**id, print_of(&into.join(id))))
+        .collect();
+    let said = format!("const PRINTS: Prints<'static> = &{prints:?};\n");
+    let out = std::env::var_os("OUT_DIR").expect("cargo says where to write");
+    std::fs::write(Path::new(&out).join("officials.rs"), said)
+        .unwrap_or_else(|why| panic!("\nthe prints of the officials could not be kept: {why}\n"));
+    for id in &ids {
+        println!("cargo:rerun-if-changed=../../core-plugins/{id}/package");
     }
+}
+
+fn print_of(laid: &Path) -> String {
+    let package = officials::contents(laid)
+        .map_err(|why| why.to_string())
+        .and_then(|all| Package::from_contents(all).map_err(|why| why.to_string()))
+        .unwrap_or_else(|why| panic!("\n{} is no plugin: {why}\n", laid.display()));
+    package.print()
 }
 
 fn feed_pq_keys() {

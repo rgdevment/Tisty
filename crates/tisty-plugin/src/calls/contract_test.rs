@@ -32,7 +32,6 @@ const UNDECLARED: &[&str] = &[
     "docs.create",
     "docs.list",
     "docs.listFolders",
-    "docs.moveEntry",
     "docs.search",
     "docs.unflag",
     "docs.update",

@@ -4,7 +4,7 @@ use tisty_core::{Reading, Tag};
 
 use crate::Refusal;
 
-#[derive(serde::Deserialize, Clone, Default)]
+#[derive(serde::Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct View {
     #[serde(default)]

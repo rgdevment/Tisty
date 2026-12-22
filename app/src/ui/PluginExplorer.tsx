@@ -98,19 +98,10 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
             </button>
           </div>
           {said && <p className="mt-4 text-[13px] text-faint">{t(said)}</p>}
-          {shelf?.standing === "ready" && found.length === 0 && (
+          {shelf?.standing === "ready" && shelf.community && found.length === 0 && (
             <p className="mt-4 text-[13px] text-faint">{t("explorerNone")}</p>
           )}
-          <Section
-            title={t("explorerOfficial")}
-            entries={found.filter((entry) => entry.official)}
-            onChoose={setChosen}
-          />
-          <Section
-            title={t("explorerCommunity")}
-            entries={found.filter((entry) => !entry.official)}
-            onChoose={setChosen}
-          />
+          <Entries entries={found} onChoose={setChosen} />
           {shelf && !shelf.community && shelf.standing === "ready" && (
             <p className="mt-4 text-[12.5px] text-faint">{t("explorerCommunityOff")}</p>
           )}
@@ -195,46 +186,42 @@ function Chosen({ entry, busy, onBack, onInstall }: ChosenProps) {
   );
 }
 
-interface SectionProps {
-  title: string;
+interface EntriesProps {
   entries: Shelved[];
   onChoose: (entry: Shelved) => void;
 }
 
-function Section({ title, entries, onChoose }: SectionProps) {
+function Entries({ entries, onChoose }: EntriesProps) {
   if (entries.length === 0) return null;
   return (
-    <section className="mt-4">
-      <h3 className="text-[12.5px] font-semibold text-soft">{title}</h3>
-      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            <button
-              type="button"
-              data-entry={entry.id}
-              onClick={() => onChoose(entry)}
-              className="flex h-full w-full flex-col rounded-[10px] border border-hair px-3 py-2.5 text-left hover:bg-hover"
-            >
-              <span className="flex items-baseline gap-2">
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-                  {entry.name}
-                </span>
-                {entry.installed !== null && (
-                  <span className="shrink-0 text-[11.5px] text-faint">
-                    {fill("explorerInstalledAt", entry.installed)}
-                  </span>
-                )}
+    <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <button
+            type="button"
+            data-entry={entry.id}
+            onClick={() => onChoose(entry)}
+            className="flex h-full w-full flex-col rounded-[10px] border border-hair px-3 py-2.5 text-left hover:bg-hover"
+          >
+            <span className="flex items-baseline gap-2">
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+                {entry.name}
               </span>
-              {entry.description && (
-                <span className="mt-0.5 line-clamp-2 block text-[12.5px] text-soft">
-                  {entry.description}
+              {entry.installed !== null && (
+                <span className="shrink-0 text-[11.5px] text-faint">
+                  {fill("explorerInstalledAt", entry.installed)}
                 </span>
               )}
-              <Tags tags={entry.tags} />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+            </span>
+            {entry.description && (
+              <span className="mt-0.5 line-clamp-2 block text-[12.5px] text-soft">
+                {entry.description}
+              </span>
+            )}
+            <Tags tags={entry.tags} />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

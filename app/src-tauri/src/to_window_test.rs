@@ -222,7 +222,6 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
         ToWindow::PluginDoc(crate::plugin_docs::Told {
             plugin: String::new(),
             doc: String::new(),
-            task: None,
         })
         .name()
         .to_string(),

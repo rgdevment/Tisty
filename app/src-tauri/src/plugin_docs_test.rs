@@ -226,6 +226,7 @@ fn plugin(id: &str, provenance: Provenance, writes: Reach, extra: &[&str]) -> In
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -248,7 +249,7 @@ fn within(folder: Ulid) -> Installed {
 }
 
 fn official(id: &str, writes: Reach) -> Installed {
-    let mut who = plugin(id, Provenance::Reviewed, writes, &[]);
+    let mut who = plugin(id, Provenance::ReviewedToChangeTisty, writes, &[]);
     for kind in ["diary", "ideas"] {
         let shows = grant("ui.sheets.others", Reach::Type(kind.to_owned()));
         who.declared.push(shows.clone());
@@ -1470,7 +1471,12 @@ fn an_official_that_does_not_show_ideas_writes_there_as_itself_and_is_told() {
     let room = room();
     room.sign_as("Ana");
     let doc = ideas_sheet(&room, &official("ideas", Reach::Everything));
-    let blind = plugin("brain", Provenance::Reviewed, Reach::Everything, &[]);
+    let blind = plugin(
+        "brain",
+        Provenance::ReviewedToChangeTisty,
+        Reach::Everything,
+        &[],
+    );
     let body = room.body(&doc);
     let was = brainstorm::ideas_on(&body)[0].text.clone();
 
@@ -1555,6 +1561,3 @@ fn a_reach_over_agents_makes_and_writes_there_and_nowhere_else() {
         Refused::Denied
     );
 }
-
-#[path = "plugin_docs_move_test.rs"]
-mod moving;

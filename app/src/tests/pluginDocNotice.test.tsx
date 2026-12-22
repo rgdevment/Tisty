@@ -48,15 +48,4 @@ describe("PluginHost hears of a document a plugin wrote", () => {
 
     expect(noticed()).toMatchObject([{ plugin: "notebook", docs: ["D1"], tasks: [] }]);
   });
-
-  it("also tells of the task an entry became, and opens that one", async () => {
-    render(<PluginHost load={() => Promise.resolve([])} />);
-    await act(async () => {});
-
-    act(() => heard.told.pluginDoc?.({ payload: { plugin: "notebook", doc: "D1", task: "T1" } }));
-
-    expect(noticed()).toMatchObject([
-      { plugin: "notebook", docs: ["D1"], tasks: ["T1"], last: { task: "T1" } },
-    ]);
-  });
 });

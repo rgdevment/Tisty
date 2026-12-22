@@ -104,6 +104,9 @@ async fn looked_now(
                 floor(c, one);
             }
         })?;
+        if let Some(one) = &believed {
+            keys_heard(session, one);
+        }
         if verdict.refused(pressed) {
             return Err(Refusal::of("updateUnanswered"));
         }
@@ -149,8 +152,24 @@ async fn looked_now(
         c.found_in_the_shop = None;
         floor(c, &manifest);
     })?;
+    keys_heard(session, &manifest);
     Ok(seen)
 }
+
+#[cfg(tisty_flag = "plugins")]
+fn keys_heard(session: &Mutex<Session>, one: &update::Accepted) {
+    let home = held(session).paths.plugins();
+    if crate::plugin_keys::from_feed(&home, &one.said) {
+        witness::note(
+            channel::UPDATE,
+            "a newer list of plugin keys was taken",
+            &[],
+        );
+    }
+}
+
+#[cfg(not(tisty_flag = "plugins"))]
+const fn keys_heard(_: &Mutex<Session>, _: &update::Accepted) {}
 
 pub(crate) fn standing(config: &tisty_core::config::Config) -> update::Standing {
     update::Standing {

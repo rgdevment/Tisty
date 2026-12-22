@@ -74,6 +74,7 @@ fn only_a_plugin_that_is_open_and_was_given_it_sets_one_out() {
         guides: Default::default(),
         linked: Vec::new(),
         stated: Default::default(),
+        sealed_by: None,
     };
     approved.open(record(vec![round.clone()]));
     assert_eq!(may(&approved, ONE), Ok(()));

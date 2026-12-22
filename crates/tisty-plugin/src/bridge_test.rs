@@ -22,6 +22,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -677,7 +678,6 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsAppend,
         Method::DocsCreate,
         Method::DocsUnflag,
-        Method::DocsMoveEntry,
         Method::TasksListRecords,
         Method::TasksListNotes,
         Method::AgentsListSessions,
@@ -996,7 +996,6 @@ fn the_writes_on_documents_are_served_under_one_permission_and_wait_no_longer() 
         "docs.addEntry",
         "docs.create",
         "docs.unflag",
-        "docs.moveEntry",
     ] {
         assert_eq!(Method::named(name).unwrap().permission(), "docs.write");
     }

@@ -41,6 +41,11 @@ const NOW: Lacks = { by: "system", permission: "folders", ask: "now" };
 const SETTINGS: Lacks = { ...NOW, ask: "settings" };
 const SHUT: Lacks = { ...NOW, ask: "never" };
 const GRANT: Lacks = { by: "person", permission: "linked.read", ask: "settings" };
+const SILENCED: readonly Lacks[] = [
+  { by: "person", permission: "notifications", ask: "settings" },
+  { by: "system", permission: "notifications", ask: "settings" },
+  { by: "system", permission: "notifications", ask: "now" },
+];
 
 const ask = async (acting = true, args: unknown = { method: "linked.read" }) => {
   const wired = { methods: {}, grants: new Map(), acting: () => acting };
@@ -121,27 +126,15 @@ describe("permissions.ask", () => {
     expect(page).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    { by: "system", permission: "notifications", ask: "now" },
-    { by: "system", permission: "notifications", ask: "settings" },
-    { by: "person", permission: "notifications", ask: "settings" },
-  ] as const)("answers what a notice lacks ($by, $ask) with no word of a folder", async (lacks) => {
+  it.each(SILENCED)("answers that notices are off, and asks nothing: %j", async (lacks) => {
+    const page = vi.fn();
+    setToPlugins(page);
     standing.mockResolvedValue(lacks);
-    folders.mockResolvedValue([{ folder: DOCUMENTS, ask: lacks.ask }]);
-    render(
-      <>
-        <PluginAsking />
-        <PluginWrote />
-      </>,
-    );
-    act(() =>
-      tellsLacking({ plugin: "acme", method: "notices.show", option: "notices.show", lacks }),
-    );
+    render(<PluginAsking />);
 
     expect(await ask(true, { method: "notices.show" })).toEqual(lacks);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(folders).not.toHaveBeenCalled();
+    for (const one of [folders, knock, settings, page]) expect(one).not.toHaveBeenCalled();
   });
 
   it("asks the same thing once, whatever the person said", async () => {
@@ -263,6 +256,12 @@ describe("the notice of what a plugin could not do", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it.each(SILENCED)("does not come up for notices the person silenced: %j", (lacks) => {
+    render(<PluginWrote />);
+    lacking(lacks, "notices.show");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("stays when its question cannot come up over another dialog", async () => {
     standing.mockResolvedValue(NOW);
     folders.mockResolvedValue([{ folder: DOCUMENTS, ask: "now" }]);
@@ -286,6 +285,30 @@ describe("the notice of what a plugin could not do", () => {
     standing.mockResolvedValue(null);
     await act(lookAgain);
     lacking(SETTINGS);
+    expect(screen.getByRole("status")).toBeTruthy();
+  });
+
+  it("keeps the word of a folder when it is the notices of the system that came back", async () => {
+    render(<PluginWrote />);
+    act(() =>
+      tellsLacking({
+        plugin: "acme",
+        method: "linked.read",
+        option: "linked.read",
+        lacks: SETTINGS,
+      }),
+    );
+    expect(screen.getByRole("status")).toBeTruthy();
+    follows("acme", "linked.read", undefined, SETTINGS);
+    follows("acme", "notices.show", undefined, {
+      by: "system",
+      permission: "notifications",
+      ask: "now",
+    });
+
+    standing.mockImplementation(async (_, method) => (method === "notices.show" ? null : SETTINGS));
+    await act(lookAgain);
+
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
