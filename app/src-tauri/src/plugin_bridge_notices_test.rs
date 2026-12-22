@@ -247,6 +247,10 @@ fn the_window_reads_what_a_press_opens_by_its_kind() {
     );
 }
 
+fn link(id: &str) -> String {
+    format!("tisty://notice?id={id}")
+}
+
 #[test]
 fn an_address_names_a_plugin_only_by_the_id_of_the_last_notice_it_showed() {
     let now = Instant::now();
