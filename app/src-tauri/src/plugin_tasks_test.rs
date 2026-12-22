@@ -864,7 +864,7 @@ fn tasks_create_takes_a_day_a_deadline_and_an_hour() {
         &mut state,
         json!({"title": "b", "day": "2026-12-24T09:30", "deadline": "2026-12-31T18:00"}),
     );
-    let bare = made_by_the_plugin(&mut state, json!({"title": "c", "day": null}));
+    let bare = made_by_the_plugin(&mut state, json!({"title": "c"}));
 
     let task = &state.tasks[&dated];
     assert!(!task.date.as_ref().unwrap().has_time);

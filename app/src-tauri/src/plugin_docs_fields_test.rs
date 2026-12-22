@@ -232,3 +232,41 @@ fn a_locked_sheet_keeps_its_marks_even_from_who_may_read_locked_documents() {
     assert_eq!(refused.unwrap_err(), Refused::Locked);
     assert_eq!(room.log().len(), before);
 }
+
+#[test]
+fn the_print_comes_only_with_the_whole_document_and_never_with_a_part_of_it() {
+    let room = room();
+    let who = scribe();
+    let short = room.doc(OLD);
+    let long = room.doc(&format!(
+        "# Long\n\n{}",
+        "word ".repeat(crate::plugin_bridge::LONGEST_BODY / 4)
+    ));
+    let read = |doc: &Doc, after: Option<&Value>| {
+        let mut args = json!({"id": doc.file});
+        if let Some(after) = after {
+            args["after"] = after.clone();
+        }
+        let never = || false;
+        crate::plugin_bridge::call_until(&room.session, &who, Method::DocsRead, &args, &never)
+            .unwrap()
+    };
+
+    let whole = read(&short, None);
+    assert_eq!(
+        (&whole["body"]["cut"], &whole["next"]),
+        (&json!(false), &Value::Null)
+    );
+    assert_eq!(whole["print"], json!(room.print(&who, &short)));
+
+    let first = read(&long, None);
+    assert_eq!(first["body"]["cut"], json!(true));
+    assert_eq!(first["print"], Value::Null);
+
+    let last = read(&long, Some(&first["next"]));
+    assert_eq!(
+        (&last["body"]["cut"], &last["next"]),
+        (&json!(false), &Value::Null)
+    );
+    assert_eq!(last["print"], Value::Null);
+}
