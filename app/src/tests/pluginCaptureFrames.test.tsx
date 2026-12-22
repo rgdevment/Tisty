@@ -17,6 +17,7 @@ const heard = vi.hoisted(() => ({
 vi.mock("../api/plugins", () => ({
   pluginItems: () => Promise.resolve([]),
   pluginItemsForget: () => Promise.resolve(),
+  pluginRuns: vi.fn(async () => []),
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),
   pluginWorked: vi.fn(async () => undefined),
