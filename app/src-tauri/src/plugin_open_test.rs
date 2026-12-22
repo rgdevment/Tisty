@@ -42,6 +42,7 @@ fn record_for(id: &str, files: &BTreeMap<String, Vec<u8>>) -> Installed {
         api: "1.0.0".to_owned(),
         print: Package::from_contents(files.clone()).unwrap().print(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: vec![grant("ui.views")],
         granted: vec![grant("ui.views")],
         guides: BTreeMap::new(),
@@ -551,7 +552,7 @@ fn ids_of(all: Vec<(Installed, Opened)>) -> Vec<String> {
 #[test]
 fn with_community_off_only_the_official_plugins_are_let_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "agents", Provenance::Reviewed);
+    install_as(tmp.path(), "agents", Provenance::ReviewedToChangeTisty);
     install_as(tmp.path(), "kanban-board", Provenance::Loose);
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     let all = listed(tmp.path());
@@ -604,7 +605,7 @@ fn only_the_officials_settled_as_paused_are_given_as_paused() {
 #[test]
 fn a_paused_official_is_left_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::Reviewed);
+    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
 
     let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["brain"]);
@@ -615,7 +616,7 @@ fn a_paused_official_is_left_out_and_the_rest_open() {
 #[test]
 fn after_a_safe_start_only_officials_open_though_community_is_on() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::Reviewed);
+    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: true,
@@ -630,7 +631,7 @@ fn after_a_safe_start_only_officials_open_though_community_is_on() {
 #[test]
 fn an_official_left_out_stays_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::Reviewed);
+    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: false,

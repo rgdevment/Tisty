@@ -10,7 +10,7 @@ use super::docs::DocsRead;
 use super::events::EventsChanged;
 use super::fault::InvalidData;
 use super::tasks::TasksCreate;
-use super::ui::{UiOpen, UiSave};
+use super::ui::{UiCopy, UiOpen, UiSave};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
@@ -372,6 +372,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<DocsRead>()?;
     made.method::<EventsChanged>()?;
     made.method::<TasksCreate>()?;
+    made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
     made.method::<UiSave>()?;
     made.whole()

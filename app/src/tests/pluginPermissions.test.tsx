@@ -135,29 +135,6 @@ describe("permissions.ask", () => {
     for (const one of [folders, knock, settings, configure]) expect(one).not.toHaveBeenCalled();
   });
 
-  it.each([
-    { by: "system", permission: "notifications", ask: "now" },
-    { by: "system", permission: "notifications", ask: "settings" },
-    { by: "person", permission: "notifications", ask: "settings" },
-  ] as const)("answers what a notice lacks ($by, $ask) with no word of a folder", async (lacks) => {
-    standing.mockResolvedValue(lacks);
-    folders.mockResolvedValue([{ folder: DOCUMENTS, ask: lacks.ask }]);
-    render(
-      <>
-        <PluginAsking />
-        <PluginWrote />
-      </>,
-    );
-    act(() =>
-      tellsLacking({ plugin: "acme", method: "notices.show", option: "notices.show", lacks }),
-    );
-
-    expect(await ask(true, { method: "notices.show" })).toEqual(lacks);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(folders).not.toHaveBeenCalled();
-  });
-
   it("asks the same thing once, whatever the person said", async () => {
     standing.mockResolvedValue(NOW);
     folders.mockResolvedValue([{ folder: DOCUMENTS, ask: "now" }]);
@@ -306,6 +283,30 @@ describe("the notice of what a plugin could not do", () => {
     standing.mockResolvedValue(null);
     await act(lookAgain);
     lacking(SETTINGS);
+    expect(screen.getByRole("status")).toBeTruthy();
+  });
+
+  it("keeps the word of a folder when it is the notices of the system that came back", async () => {
+    render(<PluginWrote />);
+    act(() =>
+      tellsLacking({
+        plugin: "acme",
+        method: "linked.read",
+        option: "linked.read",
+        lacks: SETTINGS,
+      }),
+    );
+    expect(screen.getByRole("status")).toBeTruthy();
+    follows("acme", "linked.read", undefined, SETTINGS);
+    follows("acme", "notices.show", undefined, {
+      by: "system",
+      permission: "notifications",
+      ask: "now",
+    });
+
+    standing.mockImplementation(async (_, method) => (method === "notices.show" ? null : SETTINGS));
+    await act(lookAgain);
+
     expect(screen.getByRole("status")).toBeTruthy();
   });
 

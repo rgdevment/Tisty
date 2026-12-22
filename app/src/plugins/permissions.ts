@@ -71,7 +71,7 @@ export async function requests(
   lacks: Lacks,
   { method, path, signal, waiting = (question) => question, allowed }: How = {},
 ): Promise<"yes" | "no" | undefined> {
-  if (lacks.by === "nowhere" || lacks.ask === "never") return undefined;
+  if (lacks.by === "nowhere" || lacks.ask === "never" || silenced(lacks)) return undefined;
   const folders: readonly FolderKept[] =
     lacks.by === "system"
       ? (await pluginFoldersKept(plugin, { method, path })).filter((one) => one.ask === lacks.ask)

@@ -446,10 +446,6 @@
     "ideas",
     "diagrams"
   ],
-  "seals": [
-    "review.json",
-    "listing.json"
-  ],
   "limits": {
     "packed_bytes": 2097152,
     "total_bytes": 134217728,

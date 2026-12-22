@@ -3608,6 +3608,7 @@
   "notAnUpdate": "Esa versión ya no es la que espera; abre Complementos otra vez.",
   "scopeGone": "La lista o carpeta elegida ya no existe. Elige otra.",
   "scopeMissing": "Primero elige una lista o carpeta.",
+  "sealRevoked": "La llave que lo firmó fue retirada, así que no se instala. Actualiza el directorio e inténtalo de nuevo.",
   "unwritable": "Tisty no pudo guardarlo en el disco.",
   "unreadable": "Tisty no pudo leerlo."
 }

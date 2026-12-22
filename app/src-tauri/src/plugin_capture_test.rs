@@ -35,6 +35,7 @@ fn record(id: &str, provenance: Provenance, granted: &[&str]) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        sealed_by: None,
         stated: tisty_plugin::runs::Stated::default(),
     }
 }
@@ -84,7 +85,7 @@ fn community(id: &str) -> (Installed, Opened) {
 
 fn official() -> (Installed, Opened) {
     (
-        record("diary", Provenance::Reviewed, &[PERMISSION]),
+        record("diary", Provenance::ReviewedToChangeTisty, &[PERMISSION]),
         opened("diary", vec![mode("note", None)]),
     )
 }
