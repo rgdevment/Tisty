@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -218,6 +218,23 @@ describe("PluginStage hands", () => {
 
     expect(got).toEqual(network);
     expect(pluginCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("covers the brain until its view asks for the network, and never without the permission", async () => {
+    const brain = { ...viewer, id: "brain" };
+    const opening = <p>opening</p>;
+    const stage = <PluginStage plugin="brain" view="main" opening={opening} onGone={() => {}} />;
+    setOpen([{ ...brain, granted: ["ui.views", "links.read"] }]);
+    const view = render(stage);
+    expect(view.queryByText("opening")).not.toBeNull();
+
+    await act(async () => {
+      await last()?.methods["links.getNetwork"].run({});
+    });
+
+    expect(view.queryByText("opening")).toBeNull();
+    act(() => setOpen([brain]));
+    expect(view.queryByText("opening")).toBeNull();
   });
 
   it("asks for nothing ahead for another plugin, nor for a brain without the permission", () => {

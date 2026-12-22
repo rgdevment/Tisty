@@ -7,8 +7,9 @@ import type { Snapshot } from "../core";
 import { t } from "../locales";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";
 import { setOpen } from "../plugins/host";
-import { PLUGINS_WITHIN_MS } from "../plugins/nativeBrain";
-import BrainstyView, { QUIET_WAIT_MS } from "../ui/BrainstyView";
+import { PLUGINS_WITHIN_MS, QUIET_WAIT_MS, useQuiet } from "../plugins/nativeBrain";
+import { OPENS_WITHIN_MS } from "../plugins/PluginStage";
+import { BrainOpening } from "../ui/BrainstyView";
 
 Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
 
@@ -115,6 +116,8 @@ function answer(cmd: string): Promise<unknown> {
   }
 }
 
+const Opened = () => <BrainOpening quiet={useQuiet(true)} />;
+
 const listing = () => ipc.listing as Listed[];
 const readings = () =>
   ipc.calls
@@ -155,18 +158,32 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
     await loads([brain]);
 
     expect(frames()).toBe(1);
-    expect(screen.queryByText(t("brainstyReading"))).toBeNull();
     expect(readings()).toEqual(["plugin_call"]);
   });
 
+  it("keeps the title and the notice while the plugin's page loads, and lets go of a page that never asks", async () => {
+    await openedBefore();
+    await screen.findByText(t("brainstyReading"));
+
+    await loads([brain]);
+
+    expect(screen.getByRole("heading", { name: t("brainsty") })).toBeTruthy();
+    expect(screen.getByText(t("brainstyReading"))).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(OPENS_WITHIN_MS));
+
+    expect(screen.queryByText(t("brainstyReading"))).toBeNull();
+    expect(frames()).toBe(1);
+  });
+
   it("says it is reading only when the wait is long enough to be noticed", async () => {
-    render(<BrainstyView waiting groups={[]} onOpen={() => {}} onLeave={() => {}} />);
+    render(<Opened />);
+    expect(screen.getByRole("heading", { name: t("brainsty") })).toBeTruthy();
     expect(screen.queryByText(t("brainstyReading"))).toBeNull();
 
     await act(() => vi.advanceTimersByTimeAsync(QUIET_WAIT_MS));
 
     expect(screen.getByText(t("brainstyReading"))).toBeTruthy();
-    expect(readings()).toEqual([]);
   });
 
   it("opens Tisty's own as soon as no plugin draws it, or none can be read", async () => {

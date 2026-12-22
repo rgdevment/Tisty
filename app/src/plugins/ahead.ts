@@ -6,7 +6,12 @@ export interface Ahead {
 }
 
 // Asked while the frame still loads and handed to the first call that asks for the same; any other call goes its own way.
-export function askedAhead(methods: Methods, name: string, args: unknown): Ahead {
+export function askedAhead(
+  methods: Methods,
+  name: string,
+  args: unknown,
+  onAsked: () => void = () => {},
+): Ahead {
   const method: Method | undefined = methods[name];
   if (!method) return { methods, stop: () => {} };
   const wanted = JSON.stringify(args);
@@ -18,6 +23,7 @@ export function askedAhead(methods: Methods, name: string, args: unknown): Ahead
     halt.abort();
   };
   const run: Method["run"] = async (asked, signal, waiting) => {
+    onAsked();
     const early = ahead;
     ahead = undefined;
     if (!early) return method.run(asked, signal, waiting);

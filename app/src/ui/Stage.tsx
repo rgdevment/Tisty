@@ -9,7 +9,7 @@ import { cameFrom as helpFrom } from "../guide/help";
 import { fill } from "../locales";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";
 import { brainViewOf, useHosted } from "../plugins/host";
-import { useBrainDrawer } from "../plugins/nativeBrain";
+import { useBrainDrawer, useQuiet } from "../plugins/nativeBrain";
 import PluginStage from "../plugins/PluginStage";
 import { saidPlainly } from "../refusal";
 import { afterMove } from "../relocation";
@@ -22,7 +22,7 @@ import { usePinned } from "../usePinned";
 import { title } from "../views";
 import About from "./About";
 import Board from "./Board";
-import BrainstyView, { openedHere } from "./BrainstyView";
+import BrainstyView, { BrainOpening, openedHere } from "./BrainstyView";
 import Detail from "./Detail";
 import Docs from "./Docs";
 import Folder from "./Folder";
@@ -130,6 +130,7 @@ export default function Stage() {
     brainView !== undefined &&
     ((chosen.named === "brainsty" && brainDrawer === "plugin") ||
       (chosen.named === "plugin" && chosen.plugin === brainView.plugin.id));
+  const quiet = useQuiet(chosen.named === "brainsty" || brainPlugged);
   useEffect(() => {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
   }, [brainPlugged]);
@@ -150,6 +151,7 @@ export default function Stage() {
       view={brainView.item.id}
       near={chosen.near}
       ownHeader
+      opening={<BrainOpening quiet={quiet} />}
       onGone={() => setChosen({ named: "tasks" })}
       onLeave={leaveBrain}
     />
@@ -157,6 +159,7 @@ export default function Stage() {
     <BrainstyView
       near={chosen.near}
       waiting={brainDrawer === "waiting"}
+      quiet={quiet}
       groups={groups}
       onOpen={(one) => {
         setCameFrom(null);

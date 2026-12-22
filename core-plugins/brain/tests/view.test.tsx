@@ -28,34 +28,40 @@ const sigma = vi.hoisted(() => ({
   focused: [] as number[],
   lit: [] as (number[] | null)[],
   hidden: [] as boolean[][],
+  saidAsDrawn: "" as string | null,
   hands: null as Hands | null,
   step: null as ((step: Step) => void) | null,
 }));
 
 vi.mock("../src/ui/brainsty/drawing", () => ({
-  drawNetwork: () => ({
-    place: () => sigma.placed++,
-    retheme: () => sigma.rethemed++,
-    zoom: () => sigma.zoom,
-    toScreen: (point: [number, number]) => point,
-    toGraph: (point: [number, number]) => point,
-    nodeOnScreen: () => undefined,
-    onFrame: () => () => {},
-    beforeFrame: () => () => {},
-    light: (nodes: ReadonlySet<number> | null) => sigma.lit.push(nodes ? [...nodes] : null),
-    hide: (hidden: boolean[]) => sigma.hidden.push(hidden),
-    beside: (node: number) => (node === 0 ? [1] : []),
-    heed: (hands: Hands) => {
-      sigma.hands = hands;
-      return () => {
-        sigma.hands = null;
-      };
-    },
-    focus: (node: number) => sigma.focused.push(node),
-    turn: (turn: unknown) => sigma.turns.push(turn),
-    turned: () => false,
-    kill: () => sigma.killed++,
-  }),
+  drawNetwork: () => {
+    sigma.saidAsDrawn = document.body.textContent;
+    return drawing;
+  },
+}));
+
+const drawing = vi.hoisted(() => ({
+  place: () => sigma.placed++,
+  retheme: () => sigma.rethemed++,
+  zoom: () => sigma.zoom,
+  toScreen: (point: [number, number]) => point,
+  toGraph: (point: [number, number]) => point,
+  nodeOnScreen: () => undefined,
+  onFrame: () => () => {},
+  beforeFrame: () => () => {},
+  light: (nodes: ReadonlySet<number> | null) => sigma.lit.push(nodes ? [...nodes] : null),
+  hide: (hidden: boolean[]) => sigma.hidden.push(hidden),
+  beside: (node: number) => (node === 0 ? [1] : []),
+  heed: (hands: Hands) => {
+    sigma.hands = hands;
+    return () => {
+      sigma.hands = null;
+    };
+  },
+  focus: (node: number) => sigma.focused.push(node),
+  turn: (turn: unknown) => sigma.turns.push(turn),
+  turned: () => false,
+  kill: () => sigma.killed++,
 }));
 
 vi.mock("../src/ui/brainsty/layingOut", () => ({
@@ -284,10 +290,18 @@ describe("the view in the panel", () => {
       });
     await mount(<BrainstyView />);
     shows(t("brainstyReading"));
+    await until(() => expect(asked("links.getNetwork")).toHaveLength(1));
 
     await act(async () => answer(null));
 
     await until(() => shows(t("brainstyNotYet")));
+  });
+
+  it("keeps saying it is reading until the network is drawn", async () => {
+    await drawn();
+
+    expect(sigma.saidAsDrawn).toContain(t("brainstyReading"));
+    expect(document.body.textContent).not.toContain(t("brainstyReading"));
   });
 
   it("says there is nothing to draw when nothing is in sight", async () => {

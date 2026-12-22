@@ -20,6 +20,8 @@ import { card } from "./card";
 
 const look = (dark: boolean) => ({ theme: {}, dark, language: "en" }) as unknown as Look;
 const theme = () => document.documentElement.dataset.theme;
+const networkAsked = () =>
+  act(() => vi.waitFor(() => expect(bridge.call).toHaveBeenCalledWith("links.getNetwork", {})));
 
 beforeEach(() => {
   for (const one of Object.values(bridge)) one.mockReset();
@@ -45,6 +47,7 @@ describe("the view as it starts", () => {
       for (const done of held) done({ items: [], next: null });
       await started;
     });
+    await networkAsked();
 
     expect(theme()).toBe("dark");
   });
@@ -59,6 +62,7 @@ describe("the browser's own menu", () => {
     const into = document.createElement("div");
     document.body.append(into);
     await act(() => start(into));
+    await networkAsked();
     const field = document.createElement("input");
     document.body.append(field);
     const opens = (on: Element) =>
