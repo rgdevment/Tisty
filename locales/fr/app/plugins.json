@@ -190,6 +190,7 @@
   "pluginWriteYes": "Écrire le fichier",
   "pluginWriteYesRemoves": "Supprimer le fichier",
   "pluginNoChanged": "Le fichier ou le document a changé pendant que vous regardiez, donc rien n'a été touché. L'extension peut le redemander.",
+  "pluginNoNotDone": "Le changement ne peut plus être fait, donc rien n'a été touché. L'extension peut le redemander.",
   "pluginNoNotWritten": "Tisty n'a pas pu enregistrer le changement.",
   "pluginWriteTakesTitle": "{{name}} veut modifier un document avec le contenu d'un fichier",
   "pluginWriteRestoresTitle": "{{name}} veut restaurer une copie d'un fichier hors de Tisty",

@@ -294,6 +294,18 @@ describe("a plugin proposes a file outside Tisty", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says that nothing was touched when the yes can no longer be done", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    yes.mockRejectedValueOnce({ code: "notDone" });
+    const answered = propose();
+    await answer("pluginWriteYes");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotDone"));
+    await userEvent.keyboard("{Escape}");
+    await expect(answered).resolves.toEqual(ended("declined"));
+  });
+
   it("does not silence the change of a yes that failed, but counts the no after it", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked());
