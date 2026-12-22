@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::DeviceId;
+use super::{DeviceId, Op};
 use crate::model::LogId;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -99,6 +99,25 @@ impl Handing {
 
     pub fn because(mut self, entry: Option<LogId>) -> Self {
         self.entry = entry;
+        self
+    }
+}
+
+impl Op {
+    pub fn unsigned(mut self) -> Self {
+        let said = match &mut self {
+            Self::DocAdd { d, .. } => {
+                d.by = None;
+                d.said.as_mut()
+            }
+            Self::DocSaid { d, .. } => Some(d),
+            _ => None,
+        };
+        if let Some(said) = said {
+            said.by = None;
+            said.agreed = false;
+            said.with_task_agreed = false;
+        }
         self
     }
 }

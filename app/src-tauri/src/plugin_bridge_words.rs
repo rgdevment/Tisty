@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
 use tisty_core::api::documents::history;
+use tisty_core::api::links::brainstorm;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_core::model::{DocId, Kept};
@@ -107,7 +108,7 @@ impl<'a> Words<'a> {
         let text = std::str::from_utf8(file).map_err(|_| Refused::Unfit)?;
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let will = ended_as(&was, docs::settled(&text.replace("\r\n", "\n")));
-        if will.trim().is_empty() || agents::claimed(&will) || !class_kept(&was, &will) {
+        if will.trim().is_empty() || agents::claimed(&will) || !class_kept(&was, &will, false) {
             return Err(Refused::Unfit);
         }
         Ok((was.into_bytes(), will.into_bytes()))
@@ -122,7 +123,7 @@ impl<'a> Words<'a> {
         if read.as_bytes() != was {
             return Err(Refused::Changed);
         }
-        if !class_kept(&read, body) {
+        if !class_kept(&read, body, false) {
             return Err(Refused::Unfit);
         }
         if writable(&now.state, file).is_err() {
@@ -173,18 +174,32 @@ impl<'a> Words<'a> {
 }
 
 // The lines that say what a document is, and so who reaches it, change only by the person's own hand: the diary's,
-// the Ideas sheet's, a plugin's type and the ideas it holds. A take that would put or take away one is refused whole.
-fn class_kept(was: &str, will: &str) -> bool {
+pub fn class_kept(was: &str, will: &str, holds_ideas: bool) -> bool {
     let marks = |body: &str| {
-        let mut kinds: Vec<String> = front::fields(body)
-            .into_iter()
-            .filter(|one| one.key.eq_ignore_ascii_case(tisty_plugin::documents::FIELD))
-            .flat_map(|one| one.values)
-            .map(|kind| kind.to_ascii_lowercase())
-            .collect();
-        kinds.sort();
-        let ideas = tisty_core::api::links::brainstorm::ideas(body) > 0;
-        (front::diary(body), front::brainstorm(body), ideas, kinds)
+        let ideas = !holds_ideas && brainstorm::ideas(body) > 0;
+        (
+            front::diary(body),
+            front::brainstorm(body),
+            ideas,
+            kinds(body),
+        )
     };
     marks(was) == marks(will)
+}
+
+fn kinds(body: &str) -> Vec<String> {
+    let mut kinds: Vec<String> = front::fields(body)
+        .into_iter()
+        .filter(|one| one.key.eq_ignore_ascii_case(tisty_plugin::documents::FIELD))
+        .flat_map(|one| one.values)
+        .map(|kind| kind.to_ascii_lowercase())
+        .collect();
+    kinds.sort();
+    kinds
+}
+
+pub fn own_kinds(body: &str, plugin: &str) -> bool {
+    let plain = !front::diary(body) && !front::brainstorm(body) && brainstorm::ideas(body) == 0;
+    let own = |kind: &String| kind.split_once('/').is_some_and(|(id, _)| id == plugin);
+    plain && kinds(body).iter().all(own)
 }
