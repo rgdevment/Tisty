@@ -144,7 +144,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
         <dt className="text-faint">{t("pluginRunSeconds")}</dt>
         <dd className="text-ink">{asked.seconds}</dd>
       </dl>
-      <pre className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-[10px] border border-hair px-3 py-2 font-mono text-[11.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+      <pre className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-[10px] border border-hair px-3 py-2 font-mono text-[12.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
         {asked.script}
       </pre>
       <Trouble said={trouble} />
