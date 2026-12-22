@@ -36,6 +36,8 @@ const EN = {
   replaced: "Replaced by «{{n}}»",
   gone: "something that no longer exists",
   lost: "It could not be done. Your ideas are as they were",
+  stayed:
+    "It got there, but it is still on this sheet too. Delete it here if you do not want it twice",
   unkept: "What you changed could not be kept. Copy it before you leave this sheet",
   reasons: {
     locked: "This document is locked or in the archive. Unlock it before writing in it",
@@ -90,6 +92,7 @@ const ES: Words = {
   replaced: "La reemplaza «{{n}}»",
   gone: "algo que ya no existe",
   lost: "No se pudo hacer. Tus ideas quedan como estaban",
+  stayed: "Ya llegó, pero también sigue en esta hoja. Bórrala aquí si no la quieres dos veces",
   unkept: "No se pudo guardar lo que cambiaste. Cópialo antes de salir de esta hoja",
   reasons: {
     locked: "Este documento está bloqueado o archivado. Desbloquéalo antes de escribir en él",
@@ -142,6 +145,8 @@ const FR: Words = {
   replaced: "Remplacée par « {{n}} »",
   gone: "quelque chose qui n'existe plus",
   lost: "Impossible. Tes idées restent telles quelles",
+  stayed:
+    "Elle est bien arrivée, mais elle reste aussi sur cette feuille. Supprime-la ici si tu ne la veux pas deux fois",
   unkept: "Impossible de garder tes changements. Copie-les avant de quitter cette feuille",
   reasons: {
     locked: "Ce document est verrouillé ou dans les archives. Déverrouille-le avant d'y écrire",

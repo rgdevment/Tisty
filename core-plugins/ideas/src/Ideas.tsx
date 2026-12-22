@@ -126,6 +126,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
     setTrouble(null);
     const made = await keep.current?.move(note.heading, note.text, to);
     if (!made) return;
+    if (!made.removed) setTrouble(words.stayed);
     if (to.kind === "task")
       send({
         text: filled(words.madeTask, made.title || note.text),
@@ -261,7 +262,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
           docs={docs.filter((one) => one.id !== id)}
           words={words}
           onClose={() => setFiling(null)}
-          onToday={() => run(carry(filing, { kind: "entry", to: "diary" }, words.today))}
+          onToday={() => run(carry(filing, { kind: "diary" }, words.today))}
           onDoc={(doc) =>
             run(carry(filing, { kind: "doc", to: doc.id }, doc.title || words.untitled))
           }

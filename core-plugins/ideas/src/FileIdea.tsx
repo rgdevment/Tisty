@@ -30,7 +30,7 @@ export default function FileIdea({ idea, docs, words, onDoc, onToday, onClose }:
     .filter((one) => folded(`${one.title || words.untitled} ${above(one)}`).includes(asked))
     .sort(
       (one, other) =>
-        (other.wrote ?? "").localeCompare(one.wrote ?? "") ||
+        (other.wroteAt ?? "").localeCompare(one.wroteAt ?? "") ||
         (one.title || "").localeCompare(other.title || ""),
     )
     .slice(0, MOST);

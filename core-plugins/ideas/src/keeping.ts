@@ -40,7 +40,7 @@ export function keeper(
     if (doc) shown({ doc, body });
   };
   const read = async () => {
-    doc = await call<DocRead>("docs.read", { id });
+    doc = await call<DocRead>("docs.get", { id });
     const there = doc.body.text;
     const had = waiting.length > 0;
     if (there === body) waiting = [];

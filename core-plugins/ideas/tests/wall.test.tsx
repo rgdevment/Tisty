@@ -18,7 +18,7 @@ const doc = (id: string, over: object = {}) => ({
   id,
   title: id,
   pageOf: null,
-  wrote: null,
+  wroteAt: null,
   locked: false,
   archived: false,
   ...over,
@@ -29,6 +29,7 @@ let marks: object[];
 let docs: object[];
 let cut: boolean;
 let refuse: Record<string, string | undefined>;
+let stays: boolean;
 let calls: { method: string; args: Record<string, unknown> }[];
 
 const asked = (method: string) => calls.filter((one) => one.method === method);
@@ -94,6 +95,7 @@ beforeEach(() => {
   docs = [];
   cut = false;
   refuse = {};
+  stays = false;
   calls = [];
   for (const one of Object.values(bridge)) one.mockReset();
   bridge.open.mockResolvedValue(undefined);
@@ -102,7 +104,7 @@ beforeEach(() => {
     const why = refuse[method];
     if (why) throw new Refused(why);
     const print = `print of ${kept}`;
-    if (method === "docs.read")
+    if (method === "docs.get")
       return { id: "sheet", title: "Ideas", print, body: { text: kept, cut }, ideasFlagged: marks };
     if (method === "docs.list")
       return args.after
@@ -114,8 +116,8 @@ beforeEach(() => {
       return { id: "sheet", print: `print of ${kept}` };
     }
     if (method === "docs.moveEntry") {
-      kept = kept.replace(new RegExp(`> \\[!IDEA\\] ${args.entry}\\n> .*\\n`), "");
-      return args.kind === "task" ? { id: "made", title: "Buy milk" } : { id: "made" };
+      if (!stays) kept = kept.replace(new RegExp(`> \\[!IDEA\\] ${args.entry}\\n> .*\\n`), "");
+      return { id: "made", removed: !stays, title: args.kind === "task" ? "Buy milk" : null };
     }
     if (method === "docs.unflag") marks = [];
     return null;
@@ -319,7 +321,7 @@ describe("where an idea may go", () => {
     await started();
     await press(button("File in a document", note("Milk")));
     await press(document.querySelector(".found button") as HTMLElement);
-    expect(asked("docs.moveEntry")[0]?.args).toMatchObject({ kind: "entry", to: "diary" });
+    expect(asked("docs.moveEntry")[0]?.args).toMatchObject({ kind: "diary" });
     await press(button("Open it"));
     expect(bridge.open).toHaveBeenCalledWith({ doc: "made" });
   });
@@ -327,8 +329,8 @@ describe("where an idea may go", () => {
   it("goes to a document, the last written first and never one that takes nothing", async () => {
     docs = [
       doc("sheet"),
-      doc("Old", { wrote: "2026-01-01" }),
-      doc("New", { wrote: "2026-12-01", pageOf: "Old" }),
+      doc("Old", { wroteAt: "2026-01-01" }),
+      doc("New", { wroteAt: "2026-12-01", pageOf: "Old" }),
       doc("Locked", { locked: true }),
       doc("Away", { archived: true }),
     ];
@@ -347,6 +349,16 @@ describe("where an idea may go", () => {
     await rest();
     expect(asked("docs.moveEntry")[0]?.args).toMatchObject({ kind: "doc", to: "New" });
     expect(document.querySelector('[role="status"]')?.textContent).toContain("end of «New»");
+  });
+
+  it("says it is on both sides when the sheet could not let go of it", async () => {
+    await started();
+    stays = true;
+    await press(button("Turn into a task", note("Milk")));
+    expect(words()).toEqual(["Milk", "Bread"]);
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Buy milk");
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("still on this sheet");
+    expect(asked("docs.moveEntry")).toHaveLength(1);
   });
 
   it("stays where it was when it could not go, and says why", async () => {

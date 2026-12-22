@@ -33,7 +33,7 @@ beforeEach(() => {
     calls.push({ method, args });
     const why = refuse[method];
     if (why) throw new Refused(why);
-    if (method === "docs.read") return { id: "sheet", print: print(), body: { text: kept } };
+    if (method === "docs.get") return { id: "sheet", print: print(), body: { text: kept } };
     if (method === "docs.update") {
       if (args.print !== print()) throw new Refused("changed");
       kept = args.text as string;
@@ -122,7 +122,7 @@ describe("an idea that goes somewhere else", () => {
     const keep = made();
     await keep.look();
     keep.change(say("b"));
-    expect(await keep.move("today", "Bread", { kind: "entry", to: "diary" })).toEqual({
+    expect(await keep.move("today", "Bread", { kind: "diary" })).toEqual({
       id: "made",
     });
     expect(asked("docs.moveEntry")[0]?.args).toEqual({
@@ -130,10 +130,9 @@ describe("an idea that goes somewhere else", () => {
       entry: "today",
       text: "Bread",
       print: "print of ab",
-      kind: "entry",
-      to: "diary",
+      kind: "diary",
     });
-    expect(calls.at(-1)?.method).toBe("docs.read");
+    expect(calls.at(-1)?.method).toBe("docs.get");
   });
 
   it("does not go while what was typed could not be written", async () => {
