@@ -423,6 +423,7 @@ describe("a plugin's own window", () => {
       }),
     ).toBeTruthy();
     expect(within(dialog).getByText(t("pluginWarnCritical"))).toBeTruthy();
+    expect(within(dialog).getByText(t("pluginClassCritical"))).toBeTruthy();
     const allow = within(dialog).getByRole("button", { name: t("pluginAllow") });
     expect(allow.hasAttribute("disabled")).toBe(true);
 

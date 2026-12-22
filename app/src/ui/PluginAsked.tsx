@@ -48,7 +48,11 @@ export default function PluginAsked({
       className={`flex items-start gap-3 ${titled ? "" : "border-b border-hair py-2"}`}
     >
       <span className="min-w-0 flex-1">
-        {!titled && <span className="block text-[13px]">{canOf(asked.id)}</span>}
+        {titled ? (
+          <Badge asked={asked} />
+        ) : (
+          <span className="block text-[13px]">{canOf(asked.id)}</span>
+        )}
         {reach && <span className="block text-[11.5px] text-faint">{reach}</span>}
         {asked.why && (
           <span data-why className="mt-0.5 block break-words text-[11.5px] text-soft">
