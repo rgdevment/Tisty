@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Mounted } from "../api/pluginSheets";
 import { fill, t } from "../locales";
-import { queued } from "../saving";
+import { queued, within } from "../saving";
 import { justActed } from "./asking";
 import { sized } from "./blocks";
-import type { Bridge, Method } from "./bridge";
+import { type Bridge, CALL_TIMEOUT_MS, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
 import { PING_METHOD } from "./health";
 import { grantsOf, useHosted } from "./host";
@@ -160,10 +160,12 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       bridge.current = null;
       framed.current = null;
       // Its answer comes after every key it had waiting and every word it had sent.
-      const lastWords = mount.bridge
-        .call(PING_METHOD, {}, answers.current ? SHEET_TIMEOUT_MS : ON_THEIR_WAY_MS)
+      const patience = answers.current ? SHEET_TIMEOUT_MS : ON_THEIR_WAY_MS;
+      // Each wait ends by itself: the bridge's own stands still while a question of the plugin is open.
+      const lastWords = within(mount.bridge.call(PING_METHOD, {}, patience), patience)
         .catch(() => undefined)
-        .then(written)
+        .then(() => within(written(), CALL_TIMEOUT_MS))
+        .catch(() => undefined)
         .finally(() => mount.stop());
       if (hold) hold.close(lastWords);
       else void queued(file, () => lastWords);

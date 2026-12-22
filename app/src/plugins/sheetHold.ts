@@ -1,6 +1,6 @@
 import type { DocRead, DocWritten } from "tisty-api";
 import { setAside } from "../keptAside";
-import { holds, queued } from "../saving";
+import { holds, queued, within } from "../saving";
 import { BridgeRefusal, type Method } from "./bridge";
 import { called } from "./methods";
 
@@ -79,17 +79,15 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
   };
 
   const land = async () => {
-    await writing;
+    // A page that is gone leaves its words to Tisty alone, so nothing here waits for good.
+    await (closed ? within(writing).catch(() => undefined) : writing);
     const words = text;
     if (words === null) return;
     if (landed !== words) {
       const on = basis ? basis.print : print;
       try {
-        const said = (await called(plugin, WRITE, {
-          id: doc,
-          print: on,
-          text: words,
-        })) as DocWritten;
+        const asked = called(plugin, WRITE, { id: doc, print: on, text: words });
+        const said = (await within(asked)) as DocWritten;
         over = print;
         print = said.print;
         landed = words;

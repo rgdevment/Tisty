@@ -172,6 +172,62 @@ describe("the last words of a page the person leaves at once", () => {
     expect(asideWords(FILE)).toBe("one, mine");
   });
 
+  describe("of a page that never answers", () => {
+    const passed = async (ms: number) => {
+      await act(() => vi.advanceTimersByTimeAsync(ms));
+      for (let turns = 0; turns < 5; turns += 1)
+        await act(() => new Promise<void>((done) => setImmediate(done)));
+    };
+    const silent = () => {
+      ports[ports.length - 1].onmessage = null;
+    };
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      (Element.prototype as { moveBefore?: unknown }).moveBefore = function (
+        this: Element,
+        one: Node,
+      ) {
+        this.append(one);
+      };
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      delete (Element.prototype as { moveBefore?: unknown }).moveBefore;
+    });
+
+    it("are kept as far as they were heard, and its frame is let go in two seconds", async () => {
+      const { view, its } = await opened();
+      await act(async () => void (await its.call("sheet.hold", { text: "zeta" })));
+      silent();
+      view.unmount();
+
+      await passed(1_900);
+      expect(document.querySelectorAll("iframe")).toHaveLength(1);
+      await passed(200);
+
+      expect(document.querySelectorAll("iframe")).toHaveLength(0);
+      expect(disk.text).toBe("zeta");
+    });
+
+    it("lets its frame go though a write of its own never ends, and sets the words aside", async () => {
+      const { view, its } = await opened();
+      await act(async () => void (await its.call("sheet.hold", { text: "zeta" })));
+      ipc.call.mockImplementation(() => new Promise(() => {}));
+      void its.call("docs.update", { id: DOC, print: disk.print, text: "zeta" });
+      await passed(0);
+      silent();
+      view.unmount();
+
+      await passed(2_100);
+      await passed(10_100);
+      expect(document.querySelectorAll("iframe")).toHaveLength(0);
+      await passed(30_100);
+      await passed(30_100);
+
+      expect(asideWords(FILE)).toBe("zeta");
+    });
+  });
+
   it("does not take back an entry already sent", async () => {
     const { view, its } = await opened();
     let kept = (_said: unknown) => {};
