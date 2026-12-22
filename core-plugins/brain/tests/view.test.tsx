@@ -8,6 +8,7 @@ import Brainsty, { AGENTS, SPIN, TRAVEL } from "../src/ui/Brainsty";
 import BrainstyView from "../src/ui/BrainstyView";
 import Corner from "../src/ui/brainsty/Corner";
 import { LEGEND } from "../src/ui/brainsty/Legend";
+import { bare } from "./card";
 
 type Step = { x: Float32Array; y: Float32Array; done: boolean; iterations: number; ms: number };
 
@@ -76,6 +77,8 @@ const small: Network = {
     [1, 2, 3],
   ],
   near: 1,
+  leftOut: null,
+  alike: [],
   groups: [PROJECTS],
 };
 
@@ -87,9 +90,9 @@ const guessing: Network = {
     { id: "01B", kind: "task", title: "buy milk", state: "open" },
   ],
   alike: [
-    [1, 4, 600, "buy groceries"],
-    [3, 1, 900, "plans bread"],
-    [3, 4, 500, "bread"],
+    { from: 1, to: 4, score: 0.6, shared: ["buy", "groceries"] },
+    { from: 3, to: 1, score: 0.9, shared: ["plans", "bread"] },
+    { from: 3, to: 4, score: 0.5, shared: ["bread"] },
   ],
 };
 
@@ -208,10 +211,11 @@ beforeEach(() => {
   bridge.ask.mockResolvedValue(undefined);
   bridge.copy.mockResolvedValue(undefined);
   bridge.call.mockImplementation((method: string) => {
-    if (method === "links.network") return tisty.network();
-    if (method === "links.card") return Promise.resolve(tisty.card);
-    if (method === "files.facts") return Promise.resolve(tisty.file);
-    if (method === "files.thumb") return Promise.resolve("data:image/png;base64,map");
+    if (method === "links.getNetwork") return tisty.network();
+    if (method === "links.getCard") return Promise.resolve(tisty.card);
+    if (method === "links.getFile") return Promise.resolve(tisty.file);
+    if (method === "links.getPreview")
+      return Promise.resolve({ image: "data:image/png;base64,map" });
     return Promise.resolve(null);
   });
   for (const key of [TRAVEL, SPIN, AGENTS, LEGEND]) keep(key, null);
@@ -221,6 +225,7 @@ beforeEach(() => {
   tisty.network = () => Promise.resolve(small);
   tisty.file = null;
   tisty.card = {
+    ...bare,
     id: "notes.md",
     kind: "doc",
     title: "Notes",
@@ -228,12 +233,12 @@ beforeEach(() => {
     address: "tisty://doc/notes",
     bytes: 2400,
     words: 380,
-    wrote: "2026-11-18T15:00:00Z",
-    made: "2026-11-02T15:00:00Z",
+    wroteAt: "2026-11-18T15:00:00Z",
+    madeAt: "2026-11-02T15:00:00Z",
     lang: "en",
     book: { id: "plans.md", kind: "doc", title: "Plans" },
     tags: ["home"],
-    cited_by: [{ id: "01A", kind: "task", title: "buy bread" }],
+    citedBy: [{ id: "01A", kind: "task", title: "buy bread" }],
   };
   Object.assign(sigma, {
     zoom: 0.5,
@@ -261,7 +266,7 @@ describe("the view in the panel", () => {
     await drawn();
 
     shows(fill("brainstyCounted", "3", "2"));
-    expect(asked("links.network")).toEqual([{ near: "01A" }]);
+    expect(asked("links.getNetwork")).toEqual([{ near: "01A" }]);
     await press("Escape");
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
@@ -269,7 +274,7 @@ describe("the view in the panel", () => {
   it("asks for what was last touched when nothing is open beside it", async () => {
     await mount(<BrainstyView onOpen={onOpen} onLeave={onLeave} />);
 
-    await until(() => expect(asked("links.network")).toEqual([{}]));
+    await until(() => expect(asked("links.getNetwork")).toEqual([{}]));
   });
 
   it("says it is reading until Tisty answers, then that the base is still being built", async () => {
@@ -295,7 +300,7 @@ describe("the view in the panel", () => {
   });
 
   it("tells what the cap left out", async () => {
-    tisty.network = () => Promise.resolve({ ...small, left_out: { nodes: 1200, edges: 34 } });
+    tisty.network = () => Promise.resolve({ ...small, leftOut: { nodes: 1200, edges: 34 } });
     await drawn();
 
     const out = fill("brainstyLeftOut", "1,200", "34");
@@ -440,7 +445,7 @@ describe("the card of a picked node", () => {
     expect(preview.textContent).toContain("Plans");
     expect(preview.textContent).toContain("tisty://doc/notes");
     expect(region(t("brainstyTiesTitle"), preview)?.textContent).toContain(t("brainstyTies_cite"));
-    expect(asked("links.card")).toEqual([{ id: "notes.md" }]);
+    expect(asked("links.getCard")).toEqual([{ id: "notes.md" }]);
     expect(sigma.lit.at(-1)).toEqual([0, 1]);
 
     await click(button(t("copyLink"), preview));
@@ -481,18 +486,18 @@ describe("the card of a picked node", () => {
 
   it("tells a task's state, days, steps and family, and nothing it does not know", async () => {
     tisty.card = {
+      ...bare,
       id: "01A",
       kind: "task",
       title: "buy bread",
       state: "open",
       standing: "late",
       address: "tisty://task?id=01A",
-      date: "2026-11-18",
+      day: "2026-11-18",
       deadline: "2026-11-20",
-      steps: [2, 5],
-      steps_said: 1,
+      steps: { done: 2, total: 5, saidDone: 1 },
       source: "sereno#12",
-      part_of: { id: "01Z", kind: "task", title: "the party" },
+      partOf: { id: "01Z", kind: "task", title: "the party" },
       parts: [{ id: "01Y", kind: "task", title: "the cake" }],
     };
     await drawn();
@@ -524,8 +529,9 @@ describe("the card of a picked node", () => {
 
   it("lists six of those that point here and counts the rest, linking only those in the network", async () => {
     tisty.card = {
-      cited_by: [{ id: "01A", kind: "task", title: "buy bread" }],
-      mentioned_by: [
+      ...bare,
+      citedBy: [{ id: "01A", kind: "task", title: "buy bread" }],
+      mentionedBy: [
         { id: "#gone", kind: "tag", title: "gone" },
         ...Array.from({ length: 6 }, (_, n) => ({ id: `x${n}`, kind: "doc", title: `Far ${n}` })),
       ],
@@ -556,13 +562,13 @@ describe("the card of a picked node", () => {
     await pick(2);
 
     expect(need(card("home")).querySelector("h2")?.textContent).toBe("#home");
-    expect(asked("links.card")).toEqual([]);
+    expect(asked("links.getCard")).toEqual([]);
     expect(region(t("brainstyFactLink"))).toBeUndefined();
   });
 
   it("shows a file's picture, kind and size, who uses it, and opens it or its folder", async () => {
     tisty.network = () => Promise.resolve(filed);
-    tisty.file = { bytes: 2400, changed: "2026-11-18T15:00:00Z" };
+    tisty.file = { bytes: 2400, changedAt: "2026-11-18T15:00:00Z" };
     await drawn();
 
     await pick(3);
@@ -577,7 +583,7 @@ describe("the card of a picked node", () => {
     expect(preview.textContent).toContain("2.4 kB");
     expect(preview.textContent).toContain(t("brainstyFactChanged"));
     expect(region(t("brainstyTiesTitle"), preview)).toBeUndefined();
-    expect(asked("files.facts")).toEqual([{ id: MAP }]);
+    expect(asked("links.getFile")).toEqual([{ id: MAP }]);
 
     await click(button(t("brainstyOpen"), preview));
     await click(button(t("brainstyShowInFolder"), preview));
@@ -596,13 +602,13 @@ describe("the card of a picked node", () => {
     await drawn();
 
     await pick(3);
-    await until(() => expect(asked("files.facts")).toHaveLength(1));
+    await until(() => expect(asked("links.getFile")).toHaveLength(1));
 
     const preview = need(card("map-1a2b3c4d.png"));
     expect(preview.querySelector("dl")).toBeNull();
     expect(preview.querySelector("img")).toBeNull();
     expect(named("button", t("brainstyOpen"), preview)).toBeUndefined();
-    expect(asked("files.thumb")).toEqual([]);
+    expect(asked("links.getPreview")).toEqual([]);
   });
 
   it("lists what Tisty guesses beside it, strongest first, with why, until the filter takes them", async () => {
@@ -722,8 +728,8 @@ describe("finding and filtering", () => {
       Promise.resolve({
         ...small,
         nodes: [
-          { ...small.nodes[0], when: today },
-          { ...small.nodes[1], state: "done", when: "2020-01-01" },
+          { ...small.nodes[0], day: today },
+          { ...small.nodes[1], state: "done", day: "2020-01-01" },
           small.nodes[2],
         ],
       });
