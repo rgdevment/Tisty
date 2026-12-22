@@ -17,6 +17,9 @@
   const repeatOf = getter(KEYS, 'repeat')
   const composingOf = getter(KEYS, 'isComposing')
   const dataOf = getter(self.MessageEvent, 'data')
+  const buttonOf = getter(self.MouseEvent, 'button')
+  const leftOf = getter(self.MouseEvent, 'clientX')
+  const topOf = getter(self.MouseEvent, 'clientY')
   const editableOf = getter(self.HTMLElement, 'isContentEditable')
   const nameOf = getter(self.Element, 'localName')
   const { preventDefault, stopImmediatePropagation, composedPath } = self.Event.prototype
@@ -71,16 +74,22 @@
   const ACTIVE_MS = 5000
 
   let touched = -ACTIVE_MS
+  // Over a block the menu is always Tisty's, and asking for it is no press the plugin may use.
+  let menus = false
+  let asking = false
   const real = (event) => event.isTrusted
   const touch = () => {
     touched = apply(now, clock, [])
   }
   const acted = () => apply(say, port1, ['acted'])
+  const asksMenu = (event, key) => menus && (key === 'ContextMenu' || (key === 'F10' && apply(shiftOf, event, [])))
   const idle = (key) =>
     key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
 
   port1.onmessage = (event) => {
-    list = apply(dataOf, event, [])
+    const told = apply(dataOf, event, [])
+    if (told === 'menu') menus = true
+    else list = told
   }
   self.addEventListener(
     'keydown',
@@ -90,7 +99,8 @@
       const held = apply(altOf, event, []) || apply(composingOf, event, [])
       const one = held ? null : asked(event)
       if (!one || written(event, one.keeps)) {
-        if (!apply(repeatOf, event, []) && !idle(apply(keyOf, event, []))) acted()
+        const key = apply(keyOf, event, [])
+        if (!apply(repeatOf, event, []) && !idle(key) && !asksMenu(event, key)) acted()
         return
       }
       apply(preventDefault, event, [])
@@ -102,7 +112,9 @@
   self.addEventListener(
     'pointerdown',
     (event) => {
-      if (real(event)) touch()
+      if (!real(event)) return
+      asking = false
+      touch()
     },
     true,
   )
@@ -111,7 +123,7 @@
     (event) => {
       if (!real(event)) return
       touch()
-      acted()
+      if (!asking && !(menus && apply(buttonOf, event, []) === 2)) acted()
     },
     true,
   )
@@ -123,6 +135,17 @@
       if (!activeOf || !apply(activeOf, activation, [])) return
       touch()
       acted()
+    },
+    true,
+  )
+  self.addEventListener(
+    'contextmenu',
+    (event) => {
+      if (!menus || !real(event) || writes(event)) return
+      asking = true
+      apply(preventDefault, event, [])
+      apply(stopImmediatePropagation, event, [])
+      apply(say, port1, [['menu', apply(leftOf, event, []) / self.innerWidth, apply(topOf, event, []) / self.innerHeight]])
     },
     true,
   )
