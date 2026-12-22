@@ -43,7 +43,7 @@ export const ANSWERS = {
   "docs.addEntry": WRITTEN,
   "docs.create": WRITTEN,
   "docs.unflag": WRITTEN,
-  "docs.moveEntry": { id: TASK.id, removed: true },
+  "docs.moveEntry": { id: TASK.id, removed: true, title: null },
   "permissions.ask": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],

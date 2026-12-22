@@ -327,7 +327,7 @@ impl Described for DocsUnflag {
 impl Described for DocsMoveEntry {
     const TEXT: Text = Text {
         summary: "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
-        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. It stays the person's own word where the type it leaves says so.",
+        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
         who: Who::Tisty,
         since: "1.0",
         result: "moved",
@@ -359,7 +359,7 @@ impl Described for DocsMoveEntry {
             (Refused::TooBig, "The other document would pass 500 KB."),
             (
                 Refused::Unfit,
-                "The document is not written by entries, two entries have that heading, the entry is empty, or one of the two documents does not take the change.",
+                "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change.",
             ),
             (
                 Refused::Closed,
@@ -380,6 +380,7 @@ impl Described for DocsMoveEntry {
             value: EntryMoved {
                 id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
                 removed: true,
+                title: Some("A map of every bus stop.".to_owned()),
             },
         }]
     }

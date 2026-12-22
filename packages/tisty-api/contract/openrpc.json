@@ -592,6 +592,10 @@
             "description": "The print docs.get or the last write gave: the entry goes only while it still names what the document says.",
             "type": "string"
           },
+          "text": {
+            "description": "What the entry says, to tell which one when several have that heading. Not needed when it is the only one.",
+            "type": "string"
+          },
           "to": {
             "description": "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none.",
             "maxLength": 200,
@@ -728,11 +732,19 @@
           "removed": {
             "description": "Whether it was taken off where it was. When false, that document changed or was being written meanwhile, and the entry is in both: do not move it again.",
             "type": "boolean"
+          },
+          "title": {
+            "description": "The title of the task it became, once Tisty read the days and tags in its words, or null when it went elsewhere.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "id",
-          "removed"
+          "removed",
+          "title"
         ],
         "type": "object"
       },
@@ -3918,7 +3930,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. It stays the person's own word where the type it leaves says so.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -3980,7 +3992,8 @@
             "name": "moved",
             "value": {
               "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
-              "removed": true
+              "removed": true,
+              "title": "A map of every bus stop."
             }
           }
         }
@@ -4018,6 +4031,14 @@
           "description": "The print docs.get or the last write gave: the entry goes only while it still names what the document says.",
           "name": "print",
           "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the entry says, to tell which one when several have that heading. Not needed when it is the only one.",
+          "name": "text",
+          "required": false,
           "schema": {
             "type": "string"
           }
@@ -4061,7 +4082,7 @@
         "locked": "One of the two documents, or what holds it, is locked or archived.",
         "missing": "There is no entry with that heading on it.",
         "too-big": "The other document would pass 500 KB.",
-        "unfit": "The document is not written by entries, two entries have that heading, the entry is empty, or one of the two documents does not take the change."
+        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,

@@ -407,7 +407,7 @@ pub(crate) fn from_an_idea(
     text: &str,
     spoken: &str,
     list: Option<tisty_core::model::ListId>,
-) -> Answer<tisty_core::TaskId> {
+) -> Answer<crate::plugin_docs::Made> {
     let now = jiff::ZonedDateTime::now();
     let mut draft: tisty_core::api::tasks::capture::Draft =
         tisty_nl::parse(text, &now, spoken).into();
@@ -419,7 +419,11 @@ pub(crate) fn from_an_idea(
     }
     let plan = tisty_core::api::tasks::capture::plan(&session.state, draft)?;
     session.commit_all(plan.ops)?;
-    Ok(plan.task)
+    let made = session.state.tasks.get(&plan.task);
+    Ok(crate::plugin_docs::Made {
+        id: plan.task,
+        title: made.map(|task| task.title.clone()).unwrap_or_default(),
+    })
 }
 
 fn short_enough(body: &str) -> Result<(), Refusal> {

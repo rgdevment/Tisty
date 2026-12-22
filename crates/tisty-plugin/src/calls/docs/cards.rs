@@ -277,4 +277,11 @@ pub struct EntryMoved {
         )
     )]
     pub removed: bool,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The title of the task it became, once Tisty read the days and tags in its words, or null when it went elsewhere."
+        )
+    )]
+    pub title: Option<String>,
 }

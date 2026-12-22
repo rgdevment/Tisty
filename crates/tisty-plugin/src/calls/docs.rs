@@ -192,6 +192,14 @@ pub struct DocsMoveEntry {
         schemars(description = "The heading of the entry, as the document writes it.")
     )]
     pub entry: String,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "What the entry says, to tell which one when several have that heading. Not needed when it is the only one."
+        )
+    )]
+    pub text: Maybe<String>,
     #[cfg_attr(feature = "contract", schemars(description = "What it becomes."))]
     pub kind: EntryGoes,
     #[serde(default)]

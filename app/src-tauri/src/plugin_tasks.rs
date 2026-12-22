@@ -14,8 +14,9 @@ use ulid::Ulid;
 
 use crate::plugin_bridge::cards::when;
 use crate::plugin_bridge::{Refused, admitted, caught_up, lacks};
+use crate::plugin_docs::Made;
 use crate::to_window::ToWindow;
-use crate::{Session, held, native};
+use crate::{Session, held};
 
 pub const PERMISSION: &str = "tasks.write";
 
@@ -136,7 +137,7 @@ pub fn from_an_entry(
     text: &str,
     list: Option<&str>,
     persons: bool,
-) -> Result<TaskId, Fault> {
+) -> Result<Made, Fault> {
     let list = list
         .map(|at| at.parse().map(Id).map_err(|_| Fault::invalid("to")))
         .transpose()?;
@@ -145,13 +146,12 @@ pub fn from_an_entry(
         _ => fault,
     })?;
     if persons {
-        let spoken = native::lang(now.config.locale.as_deref());
-        return crate::answers::tasks::from_an_idea(now, text, spoken, there).map_err(
-            |why| match why.code {
-                "untitled" | "pastDeadline" => Refused::Unfit.into(),
-                _ => Refused::Failed.into(),
-            },
-        );
+        let spoken = tisty_core::model::spoken(now.locale.as_deref());
+        let made = crate::answers::tasks::from_an_idea(now, text, &spoken, there);
+        return made.map_err(|why| match why.code {
+            "untitled" | "pastDeadline" => Refused::Unfit.into(),
+            _ => Refused::Failed.into(),
+        });
     }
     let agent = now.seated_agent().cloned().ok_or(Refused::Closed)?;
     let mut asked = json!({ "title": text });
@@ -160,9 +160,12 @@ pub fn from_an_entry(
     }
     let method = Method::TasksCreate;
     let planned = planned(&now.state, record, Some(&agent), method, &asked)?;
-    let task = planned.about;
+    let made = Made {
+        id: planned.about,
+        title: text.trim().to_owned(),
+    };
     written(&now.paths, &agent, record, planned)?;
-    Ok(task)
+    Ok(made)
 }
 
 fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task, Refused> {

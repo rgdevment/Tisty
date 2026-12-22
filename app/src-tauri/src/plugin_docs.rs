@@ -33,13 +33,19 @@ use crate::{Refusal, Session};
 
 pub const PERMISSION: &str = "docs.write";
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct Made {
+    pub id: TaskId,
+    pub title: String,
+}
+
 #[derive(Debug)]
 pub struct Written {
     pub said: Value,
     pub doc: String,
     pub stirred: Vec<Stirred>,
     pub told: bool,
-    pub task: Option<TaskId>,
+    pub task: Option<Made>,
 }
 
 pub fn answers(method: Method) -> bool {
@@ -86,15 +92,15 @@ pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Val
     for stirred in written.stirred {
         let _ = ToWindow::Stirred(Some(stirred)).to(app, "main");
     }
-    if let Some(task) = written.task {
+    if let Some(Made { id, title }) = written.task {
         let _ = ToWindow::Stirred(None).everywhere(app);
         if written.told {
             let told = crate::plugin_tasks::Told {
                 plugin: record.id.clone(),
-                task: task.to_string(),
+                task: id.to_string(),
             };
             let _ = ToWindow::PluginTask(told).to(app, "main");
-        } else if let Some(title) = title_of(app, task) {
+        } else {
             let _ = crate::herald::told(app, Happening::Filed { title });
         }
         return written.said;
@@ -107,13 +113,6 @@ pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Val
         let _ = ToWindow::PluginDoc(told).to(app, "main");
     }
     written.said
-}
-
-fn title_of(app: &tauri::AppHandle, task: TaskId) -> Option<String> {
-    use tauri::Manager;
-    let session = app.state::<Mutex<Session>>();
-    let now = crate::held(&session);
-    now.state.tasks.get(&task).map(|one| one.title.clone())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -279,7 +278,7 @@ impl Asked<'_> {
             if print != asked.print {
                 return Err(Fault::changed(print));
             }
-            let found = one_entry(was, &asked.entry)?;
+            let found = one_entry(was, &asked.entry, asked.text.0.as_deref())?;
             let left = brainstorm::without(was, &found).ok_or(Refused::Failed)?;
             entry = Some(found);
             Ok(left)
@@ -298,12 +297,21 @@ impl Asked<'_> {
             }
             (EntryGoes::Doc, to) => {
                 let filed = brainstorm::filed(&entry.text, &entry.heading);
-                let change = self.judged(&now, to.unwrap_or_default(), Ideas::Arriving, |was| {
+                let ideas = match persons {
+                    true => Ideas::Arriving,
+                    false => Ideas::AsTheyAre,
+                };
+                let change = self.judged(&now, to.unwrap_or_default(), ideas, |was| {
                     Ok(docs::appended(was, &filed))
                 })?;
-                let told = !self.persons(change.class);
+                if kinds::declared(change.class).is_some() {
+                    return Err(Refused::Unfit.into());
+                }
                 let there = self.put(&mut now, alone, change, persons);
-                there.map(|there| Written { told, ..there })
+                there.map(|there| Written {
+                    told: true,
+                    ..there
+                })
             }
             (EntryGoes::Diary, _) => self.to_the_diary(&mut now, alone, &entry, persons),
         }?;
@@ -313,6 +321,7 @@ impl Asked<'_> {
         let said = EntryMoved {
             id: arrived.doc.clone(),
             removed: left.is_some(),
+            title: arrived.task.as_ref().map(|made| made.title.clone()),
         };
         Ok(Written {
             said: json(&said)?,
@@ -332,13 +341,13 @@ impl Asked<'_> {
         list: Option<&str>,
         persons: bool,
     ) -> Result<Written, Fault> {
-        let task = crate::plugin_tasks::from_an_entry(now, self.record, text, list, persons)?;
+        let made = crate::plugin_tasks::from_an_entry(now, self.record, text, list, persons)?;
         Ok(Written {
             said: Value::Null,
-            doc: task.to_string(),
+            doc: made.id.to_string(),
             stirred: Vec::new(),
             told: !persons,
-            task: Some(task),
+            task: Some(made),
         })
     }
 
@@ -354,20 +363,13 @@ impl Asked<'_> {
         }
         let root = now.paths.docs();
         let today = crate::today();
-        let write = |now: &mut Session| -> Result<(String, String), Refused> {
-            let page = crate::answers::diary::opening(now, &alone, today)
-                .map_err(refused)?
-                .page;
-            kept_inside(now, &page)?;
-            let was = docs::read(&root, &page).unwrap_or_default();
-            crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, today)
-                .map_err(refused)?;
-            Ok((page, was))
-        };
-        let (page, was) = match persons {
-            true => write(now),
-            false => now.as_plugin(&self.record.id, write),
-        }?;
+        let page = crate::answers::diary::opening(now, &alone, today)
+            .map_err(refused)?
+            .page;
+        kept_inside(now, &page)?;
+        let was = docs::read(&root, &page).unwrap_or_default();
+        crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, today)
+            .map_err(refused)?;
         let whole = docs::read(&root, &page).map_err(|_| Refused::Failed)?;
         written(&page, &was, &whole, !persons)
     }
@@ -537,14 +539,22 @@ fn written(file: &str, was: &str, whole: &str, told: bool) -> Result<Written, Fa
     })
 }
 
-fn one_entry(body: &str, heading: &str) -> Result<Idea, Fault> {
-    let mut named = brainstorm::ideas_on(body)
-        .into_iter()
-        .filter(|one| one.heading == heading);
-    match (named.next(), named.next()) {
-        (Some(one), None) if !one.text.is_empty() => Ok(one),
-        (None, _) => Err(Refused::Missing.into()),
-        _ => Err(Refused::Unfit.into()),
+fn one_entry(body: &str, heading: &str, text: Option<&str>) -> Result<Idea, Fault> {
+    let mut named = brainstorm::ideas_on(body);
+    named.retain(|one| one.heading == heading);
+    named.dedup();
+    let several = named.len() > 1;
+    if several {
+        named.retain(|one| Some(one.text.as_str()) == text.map(str::trim));
+        named.truncate(1);
+    }
+    let one = named.pop().ok_or(match several {
+        true => Refused::Unfit,
+        false => Refused::Missing,
+    })?;
+    match one.text.is_empty() {
+        true => Err(Refused::Unfit.into()),
+        false => Ok(one),
     }
 }
 

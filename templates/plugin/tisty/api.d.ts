@@ -283,6 +283,11 @@ export interface DocsMoveEntryArgs {
    */
   readonly print: string;
   /**
+   * What the entry says, to tell which one when several have that heading. Not needed when it is
+   * the only one.
+   */
+  readonly text?: string;
+  /**
    * The id of the document it goes to, which kind doc always asks for, or of the list a task goes
    * in. The diary takes none.
    */
@@ -345,6 +350,11 @@ export interface EntryMoved {
    * meanwhile, and the entry is in both: do not move it again.
    */
   readonly removed: boolean;
+  /**
+   * The title of the task it became, once Tisty read the days and tags in its words, or null when
+   * it went elsewhere.
+   */
+  readonly title: string | null;
 }
 
 /** What a plugin may hear of. */
@@ -1210,8 +1220,9 @@ export interface TistyMethods {
   /**
    * Moves an entry from a document written by entries, such as the ideas, to a task, another
    * document or the diary. It is written there first and taken off here next, so it may be in both
-   * places, never in none: removed says which. A task also needs tasks.write. It stays the person's
-   * own word where the type it leaves says so. Permission `docs.write` (medium). Since 1.0.
+   * places, never in none: removed says which. A task also needs tasks.write. Through an official
+   * plugin it stays the person's own word, and in the diary it always is. Another plugin may take
+   * it only to a document that already has ideas. Permission `docs.write` (medium). Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
