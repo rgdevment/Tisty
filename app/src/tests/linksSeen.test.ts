@@ -15,33 +15,33 @@ afterEach(() => setGroups(null));
 describe("withGroups", () => {
   it("names only the groups some node stands in", () => {
     setGroups(() => [
-      { id: "f1", name: "Work" },
-      { id: "f2", name: "Home" },
+      { id: "f1", name: "Work", color: null, agents: false },
+      { id: "f2", name: "Home", color: null, agents: false },
     ]);
     const said = withGroups({ nodes: [{ id: "n", group: "f1" }], edges: [] });
     expect(said).toEqual({
       nodes: [{ id: "n", group: "f1" }],
       edges: [],
-      groups: [{ id: "f1", name: "Work" }],
+      groups: [{ id: "f1", name: "Work", color: null, agents: false }],
     });
   });
 
-  it("carries the color only when there is one and agents only when true", () => {
+  it("says null for a group with no colour", () => {
     setGroups(() => [
       { id: "a", name: "A", color: "coral", agents: true },
       { id: "b", name: "B", color: null, agents: false },
-      { id: "c", name: "C", color: "", agents: undefined },
+      { id: "c", name: "C", color: "", agents: false },
     ]);
     const said = withGroups({ nodes: [{ group: "a" }, { group: "b" }, { group: "c" }] });
     expect((said as { groups: unknown }).groups).toEqual([
       { id: "a", name: "A", color: "coral", agents: true },
-      { id: "b", name: "B" },
-      { id: "c", name: "C" },
+      { id: "b", name: "B", color: null, agents: false },
+      { id: "c", name: "C", color: null, agents: false },
     ]);
   });
 
   it("gives an empty list when no node has a group", () => {
-    setGroups(() => [{ id: "f1", name: "Work" }]);
+    setGroups(() => [{ id: "f1", name: "Work", color: null, agents: false }]);
     expect(withGroups({ nodes: [{ id: "n" }, { id: "m", group: 3 }, null] })).toEqual({
       nodes: [{ id: "n" }, { id: "m", group: 3 }, null],
       groups: [],
@@ -49,7 +49,7 @@ describe("withGroups", () => {
   });
 
   it("gives an empty list once the groups were cleared", () => {
-    setGroups(() => [{ id: "f1", name: "Work" }]);
+    setGroups(() => [{ id: "f1", name: "Work", color: null, agents: false }]);
     setGroups(null);
     expect((withGroups({ nodes: [{ group: "f1" }] }) as { groups: unknown }).groups).toEqual([]);
   });
@@ -68,8 +68,8 @@ describe("withGroups", () => {
 describe("withNames", () => {
   it("gives a folder or a list the name and the hue the window knows it by", () => {
     setGroups(() => [
-      { id: "f1", name: "Work", color: "coral" },
-      { id: "f2", name: "Home" },
+      { id: "f1", name: "Work", color: "coral", agents: false },
+      { id: "f2", name: "Home", color: null, agents: false },
     ]);
     const items = [{ id: "f1", name: "x" }, { id: "f2" }];
     expect(withNames({ items, next: null })).toEqual({
@@ -82,7 +82,7 @@ describe("withNames", () => {
   });
 
   it("leaves what the window does not know, and values that are no list, as they are", () => {
-    setGroups(() => [{ id: "f1", name: "Work" }]);
+    setGroups(() => [{ id: "f1", name: "Work", color: null, agents: false }]);
     const unknown = { id: "zz", name: "Kept" };
     const odd = { items: [unknown, null, "x", { id: 3 }], next: null };
     expect(withNames(odd)).toEqual(odd);
@@ -94,7 +94,7 @@ describe("withNames", () => {
   });
 
   it("is what tasks.listLists and docs.listFolders go through", () => {
-    setGroups(() => [{ id: "f1", name: "Work" }]);
+    setGroups(() => [{ id: "f1", name: "Work", color: null, agents: false }]);
     for (const method of ["tasks.listLists", "docs.listFolders"]) {
       expect(seen(method, { items: [{ id: "f1" }], next: null })).toEqual({
         items: [{ id: "f1", name: "Work", color: null }],
@@ -145,13 +145,13 @@ describe("withAddress", () => {
 });
 
 describe("seen", () => {
-  it("routes links.network to the groups and links.card to the address", async () => {
-    setGroups(() => [{ id: "f1", name: "Work" }]);
-    expect(seen("links.network", { nodes: [{ group: "f1" }] })).toEqual({
+  it("routes links.getNetwork to the groups and links.getCard to the address", async () => {
+    setGroups(() => [{ id: "f1", name: "Work", color: null, agents: false }]);
+    expect(seen("links.getNetwork", { nodes: [{ group: "f1" }] })).toEqual({
       nodes: [{ group: "f1" }],
-      groups: [{ id: "f1", name: "Work" }],
+      groups: [{ id: "f1", name: "Work", color: null, agents: false }],
     });
-    expect(await seen("links.card", { kind: "task", id: "t" })).toEqual({
+    expect(await seen("links.getCard", { kind: "task", id: "t" })).toEqual({
       kind: "task",
       id: "t",
       address: "tisty://task?id=t",

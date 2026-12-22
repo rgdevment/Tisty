@@ -37,10 +37,10 @@ beforeEach(() => {
 });
 
 describe("finderOf", () => {
-  it("reads a tag through links.card and opens the tags view", () => {
+  it("reads a tag through links.getCard and opens the tags view", () => {
     const { desk, find } = finder();
     const found = find({ tag: "work" });
-    expect(found?.read).toEqual(["links.card", "#work"]);
+    expect(found?.read).toEqual(["links.getCard", "#work"]);
     found?.open();
     expect(desk.choose).toHaveBeenCalledWith({ named: "tags", tags: ["work"] });
     expect(found?.address).toBeUndefined();
@@ -49,7 +49,7 @@ describe("finderOf", () => {
   it("finds a doc by its file and reads it by that file", () => {
     const { desk, find } = finder();
     const found = find({ doc: "dev_b-3" });
-    expect(found?.read).toEqual(["docs.read", "dev_b-3"]);
+    expect(found?.read).toEqual(["docs.get", "dev_b-3"]);
     found?.open();
     expect(desk.openDoc).toHaveBeenCalledWith("dev_b-3");
   });
@@ -94,10 +94,10 @@ describe("finderOf", () => {
     expect(desk.setChosen).not.toHaveBeenCalled();
   });
 
-  it("reads a file through files.facts and opens it in its own app", async () => {
+  it("reads a file through links.getFile and opens it in its own app", async () => {
     vi.mocked(opened).mockResolvedValue();
     const found = finder().find({ file: "kept/a.png" });
-    expect(found?.read).toEqual(["files.facts", "kept/a.png"]);
+    expect(found?.read).toEqual(["links.getFile", "kept/a.png"]);
     expect(found?.address).toBeUndefined();
     found?.open();
     await vi.waitFor(() => expect(opened).toHaveBeenCalledWith("kept/a.png"));

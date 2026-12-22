@@ -401,6 +401,31 @@ pub struct Carried {
     verbatim: Option<bool>,
 }
 
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn from_an_idea(
+    session: &mut Session,
+    text: &str,
+    spoken: &str,
+    list: Option<tisty_core::model::ListId>,
+) -> Answer<crate::plugin_docs::Made> {
+    let now = jiff::ZonedDateTime::now();
+    let mut draft: tisty_core::api::tasks::capture::Draft =
+        tisty_nl::parse(text, &now, spoken).into();
+    if let Some(list) = list {
+        draft.filing = Some(tisty_core::api::tasks::capture::Filing::Kept(list));
+    }
+    if let Some(spec) = &draft.deadline {
+        ahead(spec, &now, "pastDeadline")?;
+    }
+    let plan = tisty_core::api::tasks::capture::plan(&session.state, draft)?;
+    session.commit_all(plan.ops)?;
+    let made = session.state.tasks.get(&plan.task);
+    Ok(crate::plugin_docs::Made {
+        id: plan.task,
+        title: made.map(|task| task.title.clone()).unwrap_or_default(),
+    })
+}
+
 fn short_enough(body: &str) -> Result<(), Refusal> {
     tisty_core::state::short_enough(body).map_err(|e| match e {
         tisty_core::Error::TextTooLong { limit, .. } => {

@@ -22,7 +22,7 @@ const says = (text: string) => {
 };
 const rust = async (_id: string, name: string, args: unknown) => {
   const asked = args as { id: string; print?: string; text?: string };
-  if (name === "docs.read")
+  if (name === "docs.get")
     return { id: DOC, print: disk.print, body: { text: disk.text, cut: false } };
   if (disk.refuse) throw disk.refuse;
   if (asked.print !== disk.print) throw "changed";
@@ -37,7 +37,7 @@ const opened = (writable = true) => {
     run: (args) => ipc.call("ideas", name, args),
   });
   const methods: Record<string, Method> = {
-    "docs.read": relay("docs.read"),
+    "docs.get": relay("docs.get"),
     "docs.update": relay("docs.update"),
   };
   const shown = { plugin: "ideas", doc: DOC, file: FILE, writable: () => writable };
@@ -45,7 +45,7 @@ const opened = (writable = true) => {
   return {
     pending,
     say: (text: unknown) => pending.say({ text }),
-    read: () => methods["docs.read"].run({ id: DOC }) as Promise<{ print: string }>,
+    read: () => methods["docs.get"].run({ id: DOC }) as Promise<{ print: string }>,
     write: (print: string, text: string) =>
       methods["docs.update"].run({ id: DOC, print, text }) as Promise<{ print: string }>,
   };

@@ -6,10 +6,11 @@ use serde_json::Value;
 use tisty_core::api::tasks::seats::Standing;
 use tisty_core::model::{Task, TaskId};
 use tisty_core::state::State;
+use tisty_plugin::calls::tasks::Author;
 use tisty_plugin::record::Installed;
 
-use crate::plugin_bridge::Refused;
-use crate::plugin_journal::{Author, author, client, task_read};
+use crate::plugin_bridge::{Refused, text_arg};
+use crate::plugin_journal::{author, client, task_read};
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -51,7 +52,11 @@ pub struct Asked {
 }
 
 pub fn asked(state: &State, record: &Installed, args: &Value) -> Result<Asked, Refused> {
-    let task = task_read(state, record, args, "task")?;
+    let id: TaskId = text_arg(args, "task")?
+        .ok_or(Refused::Invalid)?
+        .parse()
+        .map_err(|_| Refused::Invalid)?;
+    let task = task_read(state, record, id)?;
     Ok(Asked {
         task: task.id,
         clients: clients(state, task),

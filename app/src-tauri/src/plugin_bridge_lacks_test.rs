@@ -144,13 +144,13 @@ fn any_linked_permission_opens_the_ask_for_files() {
 #[test]
 fn reading_documents_lacks_nothing_with_a_private_type_and_names_it_when_only_that_is_off() {
     let given = record(&["docs.private"], &["docs.private"], &[]);
-    assert_eq!(person(&given, Method::DocsRead), None);
+    assert_eq!(person(&given, Method::DocsGet), None);
 
-    let off = person(&record(&["docs.private"], &[], &[]), Method::DocsRead).unwrap();
+    let off = person(&record(&["docs.private"], &[], &[]), Method::DocsGet).unwrap();
     assert_eq!((off.permission, off.ask), ("docs.private", Ask::Settings));
     let both = person(
         &record(&["docs.read", "docs.private"], &[], &[]),
-        Method::DocsRead,
+        Method::DocsGet,
     )
     .unwrap();
     assert_eq!((both.permission, both.ask), ("docs.read", Ask::Settings));

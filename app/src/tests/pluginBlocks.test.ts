@@ -203,7 +203,7 @@ describe("pluginBlocks", () => {
 
   it("ui.open works until dropped, then is refused silently", async () => {
     const opened = vi.fn();
-    setOpener(() => ({ read: ["docs.read", "d1"], open: opened }));
+    setOpener(() => ({ read: ["docs.get", "d1"], open: opened }));
     const doc = pageDoc(FENCE("chart") + FENCE("chart"));
     const lent = pluginBlocks(doc, [good]);
     const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ doc: "d1" });

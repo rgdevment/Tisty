@@ -1,79 +1,5 @@
-import type { Body, DocRead, TistyMethods } from "./contract";
+import type { Body, DocCard, TaskCard, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
-
-// What a plugin's reads give back: only what its approved reach lets it see.
-export interface TaskCard {
-  readonly id: string;
-  readonly title: string;
-  readonly done: boolean;
-  readonly list: string | null;
-  readonly day: string | null;
-  readonly deadline: string | null;
-  readonly priority: "do" | "decide" | "delegate" | "minor" | null;
-  readonly tags: readonly string[];
-  readonly partOf: string | null;
-  readonly closedAt: string | null;
-  readonly owner: "person" | "agent";
-}
-
-export interface ListCard {
-  readonly id: string;
-  readonly name: string;
-  readonly color: string | null;
-  readonly archived: boolean;
-}
-
-export interface FolderCard {
-  readonly id: string;
-  readonly name: string;
-  readonly parent: string | null;
-  readonly icon: string | null;
-  readonly color: string | null;
-}
-
-export interface StepCard {
-  readonly id: string;
-  readonly text: string;
-  readonly done: boolean;
-}
-
-export interface TaskRead extends TaskCard {
-  readonly description: string | null;
-  readonly steps: readonly StepCard[];
-  readonly page: Body | null;
-}
-
-// A document without its words.
-export type DocCard = Omit<DocRead, "body" | "next" | "print" | "ideasFlagged">;
-
-export interface DocWritten {
-  readonly id: string;
-  readonly print: string;
-}
-
-// Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
-// "docs.update" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
-// "docs.append" adds it at the end of one. "docs.create" makes one, in a folder or loose. "docs.unflag" lifts the mark an
-// assistant left on an idea.
-// "docs.addEntry" adds an entry to a type within reach, the way that type is written: under today for one written by days,
-// or one more for one written by entries, on a sheet named by `title`, always asked for, if it is not made yet. `note` sticks
-// a note under today. The type says whose word an entry is: the person's own, signed as theirs, or the plugin's, as whatever
-// else it writes. The plugin never chooses.
-// A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
-// that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
-// accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
-// as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
-// plugin's type, or back.
-export interface DocWriteMethods {
-  "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
-  "docs.append": { args: { id: string; text: string }; value: DocWritten };
-  "docs.addEntry": {
-    args: { type: string; text: string; title?: string; note?: boolean };
-    value: DocWritten;
-  };
-  "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
-  "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
-}
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -100,14 +26,6 @@ export interface Found<Card> {
   readonly more: boolean;
 }
 
-export interface TasksAsked {
-  readonly list?: string;
-  readonly after?: string;
-  readonly status?: "open" | "closed";
-  readonly from?: string;
-  readonly to?: string;
-}
-
 export interface BlockFound {
   readonly doc: DocCard;
   readonly language: string;
@@ -120,42 +38,6 @@ export interface BlockFound {
 export interface BlocksFound {
   readonly found: readonly BlockFound[];
   readonly more: boolean;
-}
-
-// Who wrote it: the person, an assistant or another plugin, with the client's name or the plugin's id where it is known.
-// Never the computer it came from.
-export interface Written {
-  readonly at: string;
-  readonly by: "person" | "agent" | "plugin";
-  readonly client: string | null;
-  readonly step: string | null;
-}
-
-// A "pr" with no url is a branch with no pull request yet.
-export interface TaskRecord extends Written {
-  readonly id: string;
-  readonly kind: "pr" | "issue" | "pending";
-  readonly stage: "open" | "failed" | "fixed" | "merged" | "solved" | "discarded";
-  readonly title: string;
-  readonly url: string | null;
-  readonly repo: string | null;
-  readonly branch: string | null;
-  readonly commit: string | null;
-  readonly why: string | null;
-}
-
-export interface TaskNote extends Written {
-  readonly id: string;
-  readonly body: Body;
-  readonly replacedBy: string | null;
-}
-
-// What was written on a task, under tasks.journal and tasks.read both, each within its lists. A secret Tisty knows by its
-// shape comes cut out, and a task the person put out of sight is refused. Notes come 50 at a time, newest first, each cut
-// past 10,000 characters; records come all at once.
-export interface JournalMethods {
-  "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
-  "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
 }
 
 // Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
@@ -178,12 +60,12 @@ export interface SessionMethods {
 }
 
 export interface ReadMethods {
-  "tasks.list": { args: TasksAsked; value: Listed<TaskCard> };
-  "tasks.listLists": { args: Record<string, never>; value: Listed<ListCard> };
-  "tasks.get": { args: { id: string }; value: TaskRead };
-  "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
-  "docs.read": TistyMethods["docs.read"];
-  "docs.listFolders": { args: Record<string, never>; value: Listed<FolderCard> };
+  "tasks.list": TistyMethods["tasks.list"];
+  "tasks.listLists": TistyMethods["tasks.listLists"];
+  "tasks.get": TistyMethods["tasks.get"];
+  "docs.list": TistyMethods["docs.list"];
+  "docs.get": TistyMethods["docs.get"];
+  "docs.listFolders": TistyMethods["docs.listFolders"];
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
   "docs.blocks": { args: { language?: string }; value: BlocksFound };
@@ -241,29 +123,22 @@ export interface NetworkMethods {
   "network.fetch": { args: Fetching; value: Fetched };
 }
 
-// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
-// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
-// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
-// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is
-// YYYY-MM-DD, with THH:MM for an hour, or null to clear it.
-export interface WriteMethods {
-  "tasks.create": TistyMethods["tasks.create"];
-  "tasks.update": {
-    args: {
-      id: string;
-      title?: string;
-      day?: string | null;
-      deadline?: string | null;
-      list?: string;
-    };
-    value: { id: string };
-  };
-  "tasks.steps": {
-    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
-    value: { id: string };
-  };
-  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
-}
+export type WriteMethods = Pick<
+  TistyMethods,
+  "tasks.create" | "tasks.update" | "tasks.updateSteps" | "tasks.addNote"
+>;
+
+export type DocWriteMethods = Pick<
+  TistyMethods,
+  "docs.update" | "docs.append" | "docs.addEntry" | "docs.create" | "docs.unflag" | "docs.moveEntry"
+>;
+
+export type LinkMethods = Pick<
+  TistyMethods,
+  "links.getNetwork" | "links.getCard" | "links.getFile" | "links.getPreview"
+>;
+
+export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
 
 export interface BlockSource {
   readonly language: string;

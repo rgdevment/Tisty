@@ -575,7 +575,7 @@ describe("what a sheet leaves unwritten", () => {
       <PluginSheet file="ideas.md" mounted={own()} body="x" onFailed={() => {}} />,
     );
     const { methods } = made[made.length - 1];
-    await methods["docs.read"].run({ id: "doc-1" });
+    await methods["docs.get"].run({ id: "doc-1" });
     await methods["sheet.hold"].run({ text: "typed" });
 
     view.unmount();

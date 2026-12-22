@@ -57,6 +57,7 @@ export interface Told {
   blockWritten: { via: string; title: string };
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
+  pluginTask: { plugin: string; task: string };
   pluginSettings: string;
   pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;

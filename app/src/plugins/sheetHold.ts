@@ -4,7 +4,7 @@ import { holds, queued } from "../saving";
 import { BridgeRefusal, type Method } from "./bridge";
 import { called } from "./methods";
 
-const READ = "docs.read";
+const READ = "docs.get";
 const WRITE = "docs.update";
 const TEXT_AT_MOST = 500_000;
 

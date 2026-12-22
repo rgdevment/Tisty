@@ -156,3 +156,7 @@ test("the page of a method the plugin answers shows what Tisty sends, not a call
 test("with no data carried by any refusal there is no type for it", () => {
   assert.doesNotMatch(typesOf(broken((it) => (it["x-tisty-error-data"] = {}))), /RefusalData/);
 });
+
+test("arguments with nothing to name are typed as an empty object", () => {
+  assert.match(typesOf(contract), /export type TasksListListsArgs = Record<string, never>;/);
+});
