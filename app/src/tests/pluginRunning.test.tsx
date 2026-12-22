@@ -289,7 +289,7 @@ describe("a plugin asks to run a script", () => {
     const answered = run();
 
     await screen.findByRole("dialog");
-    expect(document.activeElement).toBe(button("pluginRunNo"));
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
     expect((button("pluginRunYes") as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(button("pluginRunYes"));
     await userEvent.click(button("pluginRunNo"));
