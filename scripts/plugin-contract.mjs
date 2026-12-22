@@ -226,6 +226,7 @@ export function pageOf(method, contract, words) {
     ]),
   );
   const answer = answered(method.result.schema, contract);
+  const nothing = method.result.schema.type === "null";
   const one = method.examples[0];
   const call = Object.fromEntries(one.params.map(({ name, value }) => [name, value]));
   const parts = [
@@ -237,7 +238,7 @@ export function pageOf(method, contract, words) {
     ...(shapes.length > 1 ? ["One of these shapes, never two at once."] : []),
     table(["Name", "Type", "Required", "Limit", "What it is"], asked),
     "## Answer",
-    ...(answer.length > 0 ? [table(["Name", "Type", "What it is"], answer)] : ["Nothing: it answers `null`."]),
+    ...(answer.length > 0 ? [table(["Name", "Type", "What it is"], answer)] : [nothing ? "Nothing: it answers `null`." : `One \`${typeOf(method.result.schema, method.name)}\`.`]),
     "## Errors",
     table(
       ["Error", "Code", "When"],
@@ -250,8 +251,8 @@ export function pageOf(method, contract, words) {
     "## Limits",
     table(["Limit", "Most"], limits),
     "## Example",
-    byPlugin(method) ? `Tisty calls the plugin with:\n\n${"```"}json\n${JSON.stringify(call, null, 2)}\n${"```"}` : `${"```"}ts\n${answer.length > 0 ? `const ${method.result.name} = ` : ""}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,
-    ...(answer.length > 0 ? ["It answers:", `${"```"}json\n${JSON.stringify(one.result.value, null, 2)}\n${"```"}`] : []),
+    byPlugin(method) ? `Tisty calls the plugin with:\n\n${"```"}json\n${JSON.stringify(call, null, 2)}\n${"```"}` : `${"```"}ts\n${nothing ? "" : `const ${method.result.name} = `}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,
+    ...(!nothing ? ["It answers:", `${"```"}json\n${JSON.stringify(one.result.value, null, 2)}\n${"```"}`] : []),
   ];
   return `${parts.join("\n\n")}\n`;
 }

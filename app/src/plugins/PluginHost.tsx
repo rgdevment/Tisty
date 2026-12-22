@@ -5,7 +5,13 @@ import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { BridgeRefusal } from "./bridge";
-import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, notKept } from "./captures";
+import {
+  CAPTURE_METHOD,
+  type CaptureEnded,
+  type CaptureHanded,
+  endedAs,
+  notKept,
+} from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
@@ -160,8 +166,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       if (!running()) await started(running);
       const frame = running();
       if (!frame || frame.bridge.stopped) return { how: "off" };
-      await tended(plugin, frame.bridge.call(CAPTURE_METHOD, { mode, text }));
-      return { how: "kept" };
+      return endedAs(await tended(plugin, frame.bridge.call(CAPTURE_METHOD, { mode, text })));
     };
     const heard = onTold("pluginCapture", ({ payload }) => {
       void handed(payload)

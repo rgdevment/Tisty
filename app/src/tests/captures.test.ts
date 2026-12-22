@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
   type CaptureModes,
+  endedAs,
   holdWords,
   isPluginMode,
   letWordsGo,
@@ -161,6 +162,13 @@ describe("the words not yet kept", () => {
 describe("how the plugin ended", () => {
   const theirs = (message: string, data?: unknown) =>
     notKept(new BridgeRefusal("failed", { theirs: { message, data } }));
+
+  it("is kept when it answers null, and any other answer leaves the words where they are", () => {
+    expect(endedAs(null)).toEqual({ how: "kept" });
+    for (const answer of [undefined, true, {}, { refused: "It is full" }]) {
+      expect(endedAs(answer)).toEqual({ how: "failed" });
+    }
+  });
 
   it("is refused with its reason when it answers unfit with one", () => {
     expect(theirs("unfit", { reason: "It is full" })).toEqual({

@@ -11,6 +11,7 @@ import type {
 export type Methods = ReadMethods & WriteMethods;
 
 const LATEST_ANSWER_MS = 12_000;
+const UNFIT = 10;
 
 export class Refused extends Error {
   readonly why: Refusal;
@@ -36,6 +37,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const send = (port: MessagePort, message: object) =>
   port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
 
+const refusalOf = (error: unknown) =>
+  error instanceof Refused && error.why === "unfit"
+    ? { code: UNFIT, message: error.why, data: error.data }
+    : { code: -32603, message: "failed" };
+
 async function answer(port: MessagePort, id: number, method: string, params: unknown) {
   const heard = answers.get(method);
   if (!heard) return send(port, { id, error: { code: -32601, message: "unknown" } });
@@ -43,7 +49,7 @@ async function answer(port: MessagePort, id: number, method: string, params: unk
     send(port, { id, result: (await heard(params)) ?? null });
   } catch (error) {
     console.warn(`${method} was not done`, error);
-    send(port, { id, error: { code: -32603, message: "failed" } });
+    send(port, { id, error: refusalOf(error) });
   }
 }
 

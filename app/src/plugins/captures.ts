@@ -114,7 +114,10 @@ export const withUnkept = (
 const isRecord = (said: unknown): said is Readonly<Record<string, unknown>> =>
   typeof said === "object" && said !== null;
 
-// Any answer that is not an error says the words are kept.
+// Null alone says the words are kept: any other answer leaves them in the capture, since they may come twice but never be lost.
+export const endedAs = (answer: unknown): CaptureEnded =>
+  answer === null ? { how: "kept" } : { how: "failed" };
+
 export const notKept = (error: unknown): CaptureEnded => {
   const theirs = error instanceof BridgeRefusal ? error.theirs : undefined;
   if (theirs?.message !== "unfit" || !isRecord(theirs.data)) return { how: "failed" };

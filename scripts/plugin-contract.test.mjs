@@ -189,3 +189,13 @@ test("each file of the types takes from the others only what it names", () => {
   assert.match(files["contract.ts"], /^\} from "\.\/args";$/m);
   for (const [name, code] of Object.entries(files)) assert.ok(code.split("\n").length < 1_500, name);
 });
+
+test("the page of a call that answers a map or may answer null shows it, and only null is nothing", () => {
+  const page = (name) => pageOf(contract.methods.find((one) => one.name === name), contract, words);
+  assert.match(page("settings.get"), /One `Readonly<Record<string, [^`]+>>`\./);
+  assert.match(page("settings.get"), /const settings = await call\("settings\.get"/);
+  assert.match(page("settings.get"), /It answers:\n\n```json\n\{\n {2}"columns": 3/);
+  assert.match(page("links.getCard"), /One `LinkCard \| null`\./);
+  assert.match(page("store.set"), /Nothing: it answers `null`\./);
+  assert.doesNotMatch(page("store.set"), /It answers:\n/);
+});

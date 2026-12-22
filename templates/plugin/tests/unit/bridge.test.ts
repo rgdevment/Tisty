@@ -129,3 +129,24 @@ test("a command hears its params, and one that throws says nothing of why", asyn
   });
   close();
 });
+
+test("what is not kept is told with its reason, and no other refusal goes back", async () => {
+  const { bridge, say, next, close } = await talking();
+  bridge.onCommand((asked) => {
+    if (asked.command === "full") throw new bridge.Refused("unfit", { reason: "It is full" });
+    throw new bridge.Refused("denied");
+  });
+  say({ id: 1, method: "command.run", params: { command: "full" } });
+  assert.deepEqual(await next(1), {
+    jsonrpc: "2.0",
+    id: 1,
+    error: { code: 10, message: "unfit", data: { reason: "It is full" } },
+  });
+  say({ id: 2, method: "command.run", params: { command: "other" } });
+  assert.deepEqual(await next(2), {
+    jsonrpc: "2.0",
+    id: 2,
+    error: { code: -32603, message: "failed" },
+  });
+  close();
+});
