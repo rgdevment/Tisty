@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ItemNow, Seen } from "../api/plugins";
 import { setOpen, setRunner } from "../plugins/host";
 import { countSaid, forgetItems, readItems, shownViewsOf } from "../plugins/items";
-import { barChoices, SEEN_WITHIN_MS, viewChoices, withBars } from "../plugins/pluginChoices";
+import {
+  barChoices,
+  dropWaiting,
+  SEEN_WITHIN_MS,
+  viewChoices,
+  withBars,
+} from "../plugins/pluginChoices";
 import SidePluginViews from "../plugins/SidePluginViews";
 import type { Choice } from "../ui/Menu";
 
@@ -214,6 +220,19 @@ describe("opening a menu plugins add to", () => {
     answers[0](seen({ alpha: "doc" }));
     await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     expect(first).not.toHaveBeenCalled();
+  });
+});
+
+describe("a menu opened while another waits", () => {
+  it("is not replaced by the one that waited", async () => {
+    setOpen([plugin("alpha", { bars: [bar("send")] })]);
+    let answer = (_now: Seen) => {};
+    rust.sees = () => new Promise<Seen>((ready) => (answer = ready));
+    const open = vi.fn();
+    withBars("doc", "f-1", { doc: "f-1" }, failWith, open);
+    dropWaiting();
+    await act(async () => answer(seen({ alpha: "doc" })));
+    expect(open).not.toHaveBeenCalled();
   });
 });
 

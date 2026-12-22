@@ -77,6 +77,11 @@ const seenSoon = (where: BarPlace, id: string): Promise<Seen> =>
 
 let latest = 0;
 
+/** Whatever menu opens, the one still waiting for Rust does not open over it. */
+export const dropWaiting = () => {
+  latest += 1;
+};
+
 /** Opens a menu with what plugins add to it at its end; with nothing to add, at once. */
 export const withBars = (
   where: Exclude<BarPlace, "view">,
