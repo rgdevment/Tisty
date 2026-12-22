@@ -18,7 +18,10 @@ vi.mock("@tauri-apps/api/event", () => ({
   emit: () => Promise.resolve(),
 }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (cmd: string) => (cmd === "plugins_open" ? open() : call(cmd)),
+  invoke: (cmd: string) => {
+    if (cmd === "plugins_open") return open();
+    return cmd === "plugin_runs" ? Promise.resolve([]) : call(cmd);
+  },
 }));
 
 import { handOf } from "../plugins/gesture";
