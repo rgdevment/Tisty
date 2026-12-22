@@ -32,6 +32,8 @@ ulid.workspace = true
 # The MCP sidecar starts on a Windows machine without the Visual C++ redistributable, like the app.
 [build-dependencies]
 tisty-flags.workspace = true
+# The prints of the officials are compiled in, as in the app.
+tisty-plugin.workspace = true
 static_vcruntime.workspace = true
 
 [dev-dependencies]

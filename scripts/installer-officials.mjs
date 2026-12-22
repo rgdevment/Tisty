@@ -32,10 +32,10 @@ export const judged = (paths, on) => {
     return ids.length === 0
       ? { ok: true, said: "the plugins flag is off and the installer carries no official plugin" }
       : { ok: false, said: `the plugins flag is off and the installer still carries ${ids.join(", ")}` };
-  const whole = ids.filter((id) => ["manifest.json", "review.json"].every((one) => found.get(id).includes(one)));
+  const whole = ids.filter((id) => found.get(id).includes("manifest.json"));
   return whole.length > 0 && whole.length === ids.length
     ? { ok: true, said: `the plugins flag is on and the installer carries ${ids.join(", ")}` }
-    : { ok: false, said: `the plugins flag is on and the installer carries ${ids.join(", ") || "no official"}, not each with its manifest and review` };
+    : { ok: false, said: `the plugins flag is on and the installer carries ${ids.join(", ") || "no official"}, not each with its manifest` };
 };
 
 const listed = (setup) => {

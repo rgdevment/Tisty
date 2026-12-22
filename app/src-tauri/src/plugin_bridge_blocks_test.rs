@@ -90,6 +90,7 @@ fn holding(who: &str, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        sealed_by: None,
         stated: tisty_plugin::runs::Stated::default(),
     }
 }
@@ -137,7 +138,7 @@ fn install(paths: &Paths, id: &str, languages: &[&str]) -> Installed {
         "id": id, "name": "Demo", "version": "1.0.0", "api": "1.0.0",
         "description": "Draws.", "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/demo", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"],
+        "platforms": ["windows", "macos", "linux"],
         "permissions": [
             {"id": "docs.read", "why": "It reads.", "required": true},
             {"id": "ui.blocks", "why": "It draws.", "required": true}

@@ -2,8 +2,6 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
-/// Lays under `into` the officials the bundle carries, each as its package and its review, and takes away whatever
-/// else is there: with the plugins flag off that is everything, so an installer nobody can use them in brings none.
 /// A file already as it should be is not written again, or cargo would build anew every time.
 pub fn staged(plugins: &Path, into: &Path, on: bool) -> io::Result<Vec<String>> {
     let mut ids = Vec::new();
@@ -11,18 +9,17 @@ pub fn staged(plugins: &Path, into: &Path, on: bool) -> io::Result<Vec<String>> 
     if on {
         for entry in std::fs::read_dir(plugins)? {
             let home = entry?.path();
-            let (package, review) = (home.join("package"), home.join("review.json"));
+            let package = home.join("package");
             let Some(id) = home.file_name().and_then(|one| one.to_str()) else {
                 continue;
             };
-            if !package.is_dir() || !review.is_file() {
+            if !package.is_dir() {
                 continue;
             }
             for file in files(&package)? {
                 let within = file.strip_prefix(&package).map_err(io::Error::other)?;
                 wanted.insert(into.join(id).join(within), file.clone());
             }
-            wanted.insert(into.join(id).join("review.json"), review);
             ids.push(id.to_owned());
         }
     }
@@ -44,6 +41,17 @@ pub fn staged(plugins: &Path, into: &Path, on: bool) -> io::Result<Vec<String>> 
     }
     ids.sort();
     Ok(ids)
+}
+
+pub fn contents(laid: &Path) -> io::Result<BTreeMap<String, Vec<u8>>> {
+    files(laid)?
+        .into_iter()
+        .map(|file| {
+            let within = file.strip_prefix(laid).map_err(io::Error::other)?;
+            let name = within.to_str().ok_or(io::ErrorKind::InvalidData)?;
+            Ok((name.replace('\\', "/"), std::fs::read(&file)?))
+        })
+        .collect()
 }
 
 fn files(folder: &Path) -> io::Result<Vec<PathBuf>> {

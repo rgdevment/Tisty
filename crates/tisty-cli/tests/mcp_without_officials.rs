@@ -131,7 +131,12 @@ impl Served {
         match stands {
             Stands::On | Stands::Back => {
                 let _ = std::fs::remove_file(&gone);
-                installs(&plugins, official, Provenance::Reviewed, "# Hi\n");
+                installs(
+                    &plugins,
+                    official,
+                    Provenance::ReviewedToChangeTisty,
+                    "# Hi\n",
+                );
             }
             Stands::Stopped => {
                 let mut marks = Marks::default();

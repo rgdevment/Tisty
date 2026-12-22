@@ -8,15 +8,12 @@ fn put(at: &Path, bytes: &[u8]) {
     std::fs::write(at, bytes).unwrap();
 }
 
-fn plugin(plugins: &Path, id: &str, review: bool) {
+fn plugin(plugins: &Path, id: &str) {
     put(
         &plugins.join(id).join("package/manifest.json"),
         id.as_bytes(),
     );
     put(&plugins.join(id).join("package/deep/view.js"), b"let a;");
-    if review {
-        put(&plugins.join(id).join("review.json"), b"{}");
-    }
 }
 
 fn names(folder: &Path) -> Vec<String> {
@@ -45,10 +42,10 @@ fn two() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
 }
 
 #[test]
-fn on_lays_each_package_and_its_review_and_returns_the_sorted_ids() {
+fn on_lays_each_package_and_returns_the_sorted_ids() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "zeta", true);
-    plugin(&plugins, "alfa", true);
+    plugin(&plugins, "zeta");
+    plugin(&plugins, "alfa");
 
     let ids = staged(&plugins, &into, true).unwrap();
 
@@ -58,10 +55,8 @@ fn on_lays_each_package_and_its_review_and_returns_the_sorted_ids() {
         [
             "alfa/deep/view.js",
             "alfa/manifest.json",
-            "alfa/review.json",
             "zeta/deep/view.js",
             "zeta/manifest.json",
-            "zeta/review.json",
         ]
     );
     assert_eq!(
@@ -71,23 +66,42 @@ fn on_lays_each_package_and_its_review_and_returns_the_sorted_ids() {
 }
 
 #[test]
-fn a_folder_without_package_or_without_review_is_left_out() {
+fn a_folder_without_a_package_is_left_out_and_nothing_outside_one_is_laid() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "whole", true);
-    plugin(&plugins, "unreviewed", false);
-    put(&plugins.join("bare/review.json"), b"{}");
+    plugin(&plugins, "whole");
+    put(&plugins.join("whole/seal.json"), b"{}");
+    put(&plugins.join("bare/manifest.json"), b"{}");
     put(&plugins.join("loose-file"), b"x");
 
     let ids = staged(&plugins, &into, true).unwrap();
 
     assert_eq!(ids, ["whole"]);
-    assert!(names(&into).iter().all(|one| one.starts_with("whole/")));
+    assert_eq!(names(&into), ["whole/deep/view.js", "whole/manifest.json"]);
+}
+
+#[test]
+fn what_is_laid_is_read_by_the_names_a_package_uses() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "brain");
+    staged(&plugins, &into, true).unwrap();
+
+    let all = contents(&into.join("brain")).unwrap();
+
+    let expected = [
+        ("deep/view.js", &b"let a;"[..]),
+        ("manifest.json", b"brain"),
+    ];
+    let said: Vec<_> = all
+        .iter()
+        .map(|(name, bytes)| (name.as_str(), &bytes[..]))
+        .collect();
+    assert_eq!(said, expected);
 }
 
 #[test]
 fn off_leaves_an_existing_empty_folder() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain", true);
+    plugin(&plugins, "brain");
     std::fs::create_dir_all(&into).unwrap();
 
     let ids = staged(&plugins, &into, false).unwrap();
@@ -100,7 +114,7 @@ fn off_leaves_an_existing_empty_folder() {
 #[test]
 fn off_creates_the_folder_when_there_was_none() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain", true);
+    plugin(&plugins, "brain");
 
     assert!(staged(&plugins, &into, false).unwrap().is_empty());
 
@@ -110,9 +124,9 @@ fn off_creates_the_folder_when_there_was_none() {
 #[test]
 fn off_removes_what_an_earlier_build_laid_down_nested_files_included() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain", true);
+    plugin(&plugins, "brain");
     staged(&plugins, &into, true).unwrap();
-    assert_eq!(names(&into).len(), 3);
+    assert_eq!(names(&into).len(), 2);
 
     let ids = staged(&plugins, &into, false).unwrap();
 
@@ -123,7 +137,7 @@ fn off_removes_what_an_earlier_build_laid_down_nested_files_included() {
 #[test]
 fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain", true);
+    plugin(&plugins, "brain");
     staged(&plugins, &into, true).unwrap();
     std::fs::remove_file(plugins.join("brain/package/deep/view.js")).unwrap();
     put(&plugins.join("brain/package/manifest.json"), b"changed");
@@ -131,10 +145,7 @@ fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
 
     staged(&plugins, &into, true).unwrap();
 
-    assert_eq!(
-        names(&into),
-        ["brain/manifest.json", "brain/new.css", "brain/review.json"]
-    );
+    assert_eq!(names(&into), ["brain/manifest.json", "brain/new.css"]);
     assert_eq!(
         std::fs::read(into.join("brain/manifest.json")).unwrap(),
         b"changed"
@@ -144,7 +155,7 @@ fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
 #[test]
 fn a_second_run_rewrites_nothing() {
     let (_room, plugins, into) = two();
-    plugin(&plugins, "brain", true);
+    plugin(&plugins, "brain");
     staged(&plugins, &into, true).unwrap();
     let past = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
     for file in files(&into).unwrap() {
@@ -175,23 +186,21 @@ fn the_repository_carries_cerebro_with_its_flag_and_nothing_without_it() {
         return;
     }
     let brain = manifest.join("../../core-plugins/brain");
-    let mut wanted: Vec<(String, std::path::PathBuf)> = names(&brain.join("package"))
+    let wanted: Vec<(String, std::path::PathBuf)> = names(&brain.join("package"))
         .into_iter()
-        .map(|one| (one.clone(), brain.join("package").join(one)))
+        .map(|one| (format!("brain/{one}"), brain.join("package").join(one)))
         .collect();
-    wanted.push(("review.json".to_owned(), brain.join("review.json")));
-    wanted.sort();
     let found = names(&carried);
     assert_eq!(
         found,
         wanted
             .iter()
-            .map(|(one, _)| format!("brain/{one}"))
+            .map(|(one, _)| one.clone())
             .collect::<Vec<_>>()
     );
     for (one, from) in wanted {
         assert_eq!(
-            std::fs::read(carried.join("brain").join(&one)).unwrap(),
+            std::fs::read(carried.join(&one)).unwrap(),
             std::fs::read(from).unwrap(),
             "{one}"
         );
