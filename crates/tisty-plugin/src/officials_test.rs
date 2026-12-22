@@ -10,7 +10,7 @@ use crate::runs::{Here, Platform};
 use crate::trust::Provenance;
 use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide, install};
 
-const IDS: [&str; 3] = ["agents", "brain", "diary"];
+const IDS: [&str; 4] = ["agents", "brain", "diary", "ideas"];
 const GUIDED: [&str; 2] = ["agents", "brain"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
 const CARRIED: [&str; 9] = [
@@ -471,4 +471,16 @@ fn the_diary_opens_one_type_and_reads_no_other_document() {
     assert_eq!(narrowed("docs.private"), [diary]);
     assert!(narrowed("docs.read").is_empty());
     assert_eq!(narrowed("docs.write"), [manifest::Reach::Diary]);
+}
+
+#[test]
+fn ideas_only_writes_in_the_diary_and_never_reads_it() {
+    let asked = manifest_of("ideas").permissions;
+
+    assert!(asked.iter().all(|one| one.rule.id != "docs.private"));
+    assert!(
+        asked
+            .iter()
+            .any(|one| one.rule.id == "docs.write" && one.reach == manifest::Reach::Diary)
+    );
 }
