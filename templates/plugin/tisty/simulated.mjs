@@ -9,6 +9,7 @@ export const ANSWER_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
 const TASK = { id: "01K00000000000000000000000" };
+const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
@@ -34,6 +35,11 @@ export const ANSWERS = {
   "tasks.steps": TASK,
   "tasks.note": TASK,
   "permissions.check": { lacks: null },
+  "docs.update": WRITTEN,
+  "docs.append": WRITTEN,
+  "docs.addEntry": WRITTEN,
+  "docs.create": WRITTEN,
+  "docs.unflag": WRITTEN,
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },

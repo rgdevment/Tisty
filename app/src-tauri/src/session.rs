@@ -417,9 +417,25 @@ impl Session {
         })
     }
 
-    /// The person at the window: no assistant's client answers for what it writes.
     pub fn writer(&self) -> history::Writer<'_> {
-        history::Writer::now(self.paths.data(), None)
+        history::Writer::now(self.paths.data(), self.store.via())
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    pub fn as_plugin<T>(&mut self, plugin: &str, run: impl FnOnce(&mut Self) -> T) -> T {
+        let was = self
+            .store
+            .speaks_through(Some(tisty_core::api::mcp::agent::through_plugin(plugin)));
+        let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(self)));
+        self.store.speaks_through(was);
+        done.unwrap_or_else(|broke| std::panic::resume_unwind(broke))
+    }
+
+    fn signed(&self, op: Op) -> Op {
+        match self.store.via() {
+            Some(_) => op.unsigned(),
+            None => op,
+        }
     }
 
     pub fn alive(&self) -> Vec<String> {
@@ -1137,7 +1153,7 @@ impl Session {
 
     pub fn commit(&mut self, op: Op) -> tisty_core::Result<()> {
         self.behind |= self.stale();
-        let event = self.store.write_one(op)?;
+        let event = self.store.write_one(self.signed(op))?;
         self.writes += 1;
         self.stepped();
         std::sync::Arc::make_mut(&mut self.state).apply(&event);
@@ -1149,6 +1165,7 @@ impl Session {
 
     pub fn commit_all(&mut self, ops: Vec<Op>) -> tisty_core::Result<()> {
         self.behind |= self.stale();
+        let ops = ops.into_iter().map(|op| self.signed(op)).collect();
         let events = self.store.write_batch(ops)?;
         self.writes += 1;
         self.stepped();

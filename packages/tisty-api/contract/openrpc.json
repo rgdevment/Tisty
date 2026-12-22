@@ -202,6 +202,13 @@
             "description": "The id of the document, the same the links and the other calls name it by.",
             "type": "string"
           },
+          "ideasFlagged": {
+            "description": "The ideas on it an assistant left a mark on, waiting for the person.",
+            "items": {
+              "$ref": "#/components/schemas/MarkedIdea"
+            },
+            "type": "array"
+          },
           "kind": {
             "description": "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc.",
             "type": "string"
@@ -226,6 +233,20 @@
           },
           "next": {
             "description": "What to send as after for the words that follow, or null when there are no more.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pageOf": {
+            "description": "The id of the document it is a page of, or null: it is none's, or the plugin may not read that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "print": {
+            "description": "Names these exact words, for docs.update to change them only while they stand. Null when they are not the whole document.",
             "type": [
               "string",
               "null"
@@ -257,6 +278,7 @@
           "id",
           "title",
           "folder",
+          "pageOf",
           "kind",
           "tags",
           "lang",
@@ -266,7 +288,9 @@
           "archived",
           "flagged",
           "body",
-          "next"
+          "next",
+          "print",
+          "ideasFlagged"
         ],
         "type": "object"
       },
@@ -341,6 +365,48 @@
         ],
         "type": "object"
       },
+      "IdeaMark": {
+        "description": "Why an assistant left a mark, waiting for the person.",
+        "properties": {
+          "at": {
+            "description": "When it was left.",
+            "type": "string"
+          },
+          "instead": {
+            "description": "What it points to in its place, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "description": "Why it asks for a look, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "said": {
+            "description": "What the assistant said.",
+            "type": "string"
+          },
+          "via": {
+            "description": "The assistant that left it, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "said",
+          "via",
+          "reason",
+          "instead"
+        ],
+        "type": "object"
+      },
       "InvalidData": {
         "description": "What comes with an invalid call.",
         "properties": {
@@ -399,6 +465,33 @@
         },
         "required": [
           "lacks"
+        ],
+        "type": "object"
+      },
+      "MarkedIdea": {
+        "description": "An idea with a mark on it.",
+        "properties": {
+          "heading": {
+            "description": "The heading of the idea.",
+            "type": "string"
+          },
+          "mark": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IdeaMark"
+              }
+            ],
+            "description": "The mark on it."
+          },
+          "text": {
+            "description": "What the idea says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading",
+          "text",
+          "mark"
         ],
         "type": "object"
       },
@@ -672,11 +765,14 @@
               "flagged": false,
               "folder": null,
               "id": "4nnctnme-0354",
+              "ideasFlagged": [],
               "kind": "doc",
               "lang": "en",
               "locked": false,
               "made": "2026-12-01T12:00:00Z",
               "next": null,
+              "pageOf": null,
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718",
               "tags": [
                 "travel"
               ],
