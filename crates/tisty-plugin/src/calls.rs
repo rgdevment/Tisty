@@ -12,6 +12,7 @@ pub mod docs;
 pub mod events;
 pub mod fault;
 mod held;
+pub mod items;
 mod lacks;
 pub mod links;
 mod maybe;

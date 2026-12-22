@@ -8,6 +8,7 @@ use super::docs::{
 };
 use super::events::EventsChanged;
 use super::fault::{ChangedData, InvalidData};
+use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
@@ -401,6 +402,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksListRecords>()?;
     made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
+    made.method::<UiSetItems>()?;
     made.whole()
 }
 
