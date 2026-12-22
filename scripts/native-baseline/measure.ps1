@@ -101,17 +101,22 @@ function Measure-Starts($file, [switch]$Cold) {
 
 # By its title in the search box: its link would open the viewer, which does not write.
 function Search-Doc($at, $title) {
+  $list = @(($at.Left + $views.found.x - 60), ($at.Top + $views.found.y - 20), 400, 32)
+  $before = [Probe]::Shown($list[0], $list[1], $list[2], $list[3])
   [Probe]::Press($at.Left + $views.search.x, $at.Top + $views.search.y)
   Start-Sleep -Milliseconds 500
   [Probe]::Chord(0x41)
   foreach ($one in $title.ToCharArray()) { [Probe]::Type($one); Start-Sleep -Milliseconds 30 }
+  # The first search of a launch may take many seconds, and a click on a list that is not there yet opens nothing.
   Start-Sleep -Seconds 2
+  $took = [Probe]::Written($before, $list[0], $list[1], $list[2], $list[3], 60000)
+  if ($took -lt 0) { Save-Shot 'not-listed'; throw "the search never listed '$title': see not-listed.png" }
+  Start-Sleep -Milliseconds 1000
 }
 
 # Each document is weighed as it opens and once more read to its end, as a diagram may be drawn only when it is reached.
-# It opens by its address: the first search of a launch takes as long as it likes, and a list that comes late looks like a page.
+# By the search, as its address opens the light viewer, where no plugin draws.
 function Measure-Diagrams {
-  $ids = Get-Content "$room\made\diagrams.json" -Raw | ConvertFrom-Json
   $many = $views.diagrams.Count
   $region = $views.region
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
@@ -125,7 +130,8 @@ function Measure-Diagrams {
       $at = [Probe]::Place($script:window)
       $left = $at.Left + $region.left; $top = $at.Top + $region.top
       $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
-      $row.open = Get-Drawn ([Probe]::Follow("tisty://doc?id=$($ids."$($doc.many)")", $left, $top, $width, $height, 3000, 60000))
+      Search-Doc $at $doc.title
+      $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000))
       Start-Sleep -Seconds 5
       $row.opened = Get-Weight $one.Process
       if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }

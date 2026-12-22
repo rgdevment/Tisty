@@ -197,14 +197,21 @@ public static class Probe {
     }
   }
 
-  // An address followed from outside, as a link in another app is, to its page drawn.
-  public static Drawn Follow(string address, int left, int top, int width, int height, double quiet, double most) {
+  public static Frame Shown(int left, int top, int width, int height) {
+    using (Eye eye = new Eye(left, top, width, height)) return eye.Look();
+  }
+
+  // Waits until a part of the screen has something written on it that is not what it had before: the ms it took, or -1.
+  public static double Written(Frame before, int left, int top, int width, int height, double most) {
     using (Eye eye = new Eye(left, top, width, height)) {
-      Frame before = eye.Look();
-      double acted = Now();
-      using (Process.Start(new ProcessStartInfo(address) { UseShellExecute = true })) { }
-      return Told(before, Watch(eye, acted, quiet, most), acted, quiet);
+      double from = Now();
+      while (Now() - from < most) {
+        Frame now = eye.Look();
+        if (Apart(before.Cells, now.Cells) > 0.3 && Apart(Bare(now), now.Cells) > 0.3) return Now() - from;
+        Thread.Sleep(20);
+      }
     }
+    return -1;
   }
 
   public static void Press(int x, int y) {
