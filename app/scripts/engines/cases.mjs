@@ -631,6 +631,32 @@ const cellsWalked = [
 ].map(({ walk, ...one }) => ({ ...one, entry: "sheet.tsx", run: (hands) => cellWalked(hands, walk) }));
 
 cellsWalked.push({
+  name: "keyPressedAsTheNextCellOpensIsWrittenInThatCell",
+  doc: TABLED,
+  entry: "sheet.tsx",
+  run: async ({ page, frame, clickAt, typed, press }) => {
+    await clickAt("1");
+    await frame.waitForSelector(".table-input", { timeout: CELL_PATIENCE_MS });
+    await typed("x");
+    await page.evaluate(() => window.engines.holdCells());
+    // The core's answer is let through by the key itself, so the cell opens between the page's own listeners.
+    await frame.evaluate(() => {
+      const opens = (event) => {
+        if (event.key !== "y") return;
+        window.removeEventListener("keydown", opens, true);
+        window.parent.engines.letCells();
+      };
+      window.addEventListener("keydown", opens, true);
+    });
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(() => window.engines.cellsHeld(), null, { timeout: CELL_PATIENCE_MS });
+    await typed("y");
+    await press("Tab");
+  },
+  want: "# Tabla\n\nAntes.\n\n| a | b |\n|---|---|\n| x | y |\n| 3 | 4 |\n\nDespués.\n",
+});
+
+cellsWalked.push({
   name: "escapeInTheCellATabWentToLeavesTheNextLetterUnderTheTable",
   doc: TABLED,
   entry: "sheet.tsx",
