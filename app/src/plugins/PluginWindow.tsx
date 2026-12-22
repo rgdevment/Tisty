@@ -95,17 +95,8 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
     <main className="tisty-own relative flex h-full flex-col bg-bg font-sans text-ink">
       <WindowChrome flush />
       <TitleBar title={name} under={t("pluginConfigureUnder")} />
-      {note && (
-        <p
-          className={`m-0 shrink-0 px-4 py-1.5 text-[12.5px] ${note.bad ? "text-urgent" : "text-faint"}`}
-          role={note.bad ? "alert" : "status"}
-          data-note
-        >
-          {note.text}
-        </p>
-      )}
       {kept && (
-        <div data-plugin={id} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <div data-plugin={id} className="scroller min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <Header
             kept={kept}
             name={name}
@@ -134,6 +125,15 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
           />
           <PluginSystem id={id} from={kept} onFailed={failed} />
         </div>
+      )}
+      {note && (
+        <p
+          className={`m-0 shrink-0 px-4 py-1.5 text-[12.5px] ${note.bad ? "text-urgent" : "text-faint"}`}
+          role={note.bad ? "alert" : "status"}
+          data-note
+        >
+          {note.text}
+        </p>
       )}
       {answering && (
         <PluginPaused
