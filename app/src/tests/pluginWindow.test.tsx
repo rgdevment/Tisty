@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { asksSure } from "../sure";
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   kept: null as unknown,
+  slow: null as Promise<unknown> | null,
   places: { lists: [], folders: [] } as unknown,
   held: {} as Record<string, unknown>,
   refuse: null as string | null,
@@ -21,6 +22,11 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
     if (cmd === ipc.refuse) return Promise.reject({ code: "notOffered", name: "docs.read" });
+    if (cmd === "plugin_kept" && ipc.slow) {
+      const { slow } = ipc;
+      ipc.slow = null;
+      return slow;
+    }
     if (cmd === "plugin_kept") return Promise.resolve(structuredClone(ipc.kept));
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
     if (cmd === "plugin_settings") return Promise.resolve(ipc.held);
@@ -103,6 +109,7 @@ beforeEach(() => {
   ipc.places = { lists: [], folders: [] };
   ipc.held = {};
   ipc.refuse = null;
+  ipc.slow = null;
   ipc.told.clear();
   sure = [];
   yes = true;
@@ -211,6 +218,28 @@ describe("a plugin's own window", () => {
     window.dispatchEvent(new Event("focus"));
 
     expect(await screen.findByRole("button", { name: t("pluginTurnOn") })).toBeTruthy();
+  });
+
+  it("keeps the last answer when an older look comes back after it", async () => {
+    const before = row({ granted: [asking("docs.read", { class: "medium" })] });
+    await mount(before);
+    let late: (kept: Kept) => void = () => {};
+    ipc.slow = new Promise<Kept>((done) => {
+      late = done;
+    });
+    window.dispatchEvent(new Event("focus"));
+    ipc.kept = {
+      row: row({ off: [asking("docs.read", { class: "medium" })] }),
+      paused: null,
+      package: null,
+    } satisfies Kept;
+
+    const knob = () => plugin("acme.tidy").getByRole("switch", { name: "Read your documents" });
+    await userEvent.click(knob());
+    await waitFor(() => expect(knob().getAttribute("aria-checked")).toBe("false"));
+    await act(async () => late({ row: before, paused: null, package: null }));
+
+    expect(knob().getAttribute("aria-checked")).toBe("false");
   });
 
   it("says why a change was refused and leaves things as they are", async () => {

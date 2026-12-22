@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { onTold } from "../api/events";
 import {
   type Asked,
@@ -45,8 +45,14 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
     (problem: unknown) => setNote({ text: troubleOf(problem), bad: true }),
     [],
   );
+  const looks = useRef(0);
   const look = useCallback(() => {
-    void pluginKept(id).then(setKept).catch(failed);
+    looks.current += 1;
+    const mine = looks.current;
+    const last = () => mine === looks.current;
+    pluginKept(id)
+      .then((now) => last() && setKept(now))
+      .catch((problem) => last() && failed(problem));
     pluginPlaces()
       .then(setPlaces)
       .catch(() => {});
