@@ -73,7 +73,7 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
     [agentsShown, groups],
   );
   const hasAgents = useMemo(
-    () => network.nodes.some((one) => one.group !== undefined && agentsFolders.has(one.group)),
+    () => network.nodes.some((one) => one.group !== null && agentsFolders.has(one.group)),
     [network, agentsFolders],
   );
   const hidden = useMemo(
@@ -128,7 +128,7 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
     const spots = seeded(network.nodes);
     const shaped = brainShaped(spots);
     const hueOf: HueOf = (group) => hues.current(group);
-    const outsideOf = (group?: string) => (group ? outside.current.has(group) : false);
+    const outsideOf = (group?: string | null) => (group ? outside.current.has(group) : false);
     const palette = paletteNow();
     const drawn = drawNetwork(
       container,
@@ -154,7 +154,7 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
       motions: live.current.motions,
     });
     const unturned = turnedByHand(container, living.turnBy);
-    const near = network.near;
+    const near = network.near ?? undefined;
     const pick = (node: number) => {
       setPicked(node);
       drawn.focus(node);

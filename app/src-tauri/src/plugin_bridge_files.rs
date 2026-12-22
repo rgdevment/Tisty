@@ -7,12 +7,14 @@ use serde_json::Value;
 use tisty_core::api::links::brainsty;
 use tisty_core::api::syncing::holes;
 use tisty_envelope::pictures;
-use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::links::{FileFacts, LinksGetFile, LinksGetPreview, Preview};
+use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 
 use super::lacks::Doors;
-use super::{Refused, json, sight, text_arg};
-use crate::finding::{FileFacts, changed_at, where_it_lies};
+use super::{Refused, admitted, json, sight};
+use crate::finding::{changed_at, where_it_lies};
 use crate::{Session, held};
 
 pub const THUMB_LONGEST: u32 = 640;
@@ -20,7 +22,7 @@ const READ_AT_MOST: u64 = 40 * 1024 * 1024;
 const SENT_AS_IS_AT_MOST: usize = 1024 * 1024;
 
 pub const fn answers(method: Method) -> bool {
-    matches!(method, Method::FilesFacts | Method::FilesThumb)
+    matches!(method, Method::LinksGetFile | Method::LinksGetPreview)
 }
 
 pub fn call(
@@ -29,12 +31,13 @@ pub fn call(
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Value, Refused> {
-    // These calls come here before planned() looks at the permission, so they look at it here.
-    if !holds(record, method.permission()) {
-        return Err(Refused::Denied);
-    }
-    let id = text_arg(args, "id")?.ok_or(Refused::Invalid)?.to_owned();
+) -> Result<Value, Fault> {
+    admitted(record, method)?;
+    let id = match method {
+        Method::LinksGetFile => read::<LinksGetFile>(args)?.id,
+        _ => read::<LinksGetPreview>(args)?.id,
+    };
+    let id = id.into_string();
     let (state, paths, shared) = {
         let session = held(session);
         (
@@ -49,25 +52,25 @@ pub fn call(
     let bytes = bytes.ok_or(Refused::Denied)?;
     let seen = brainsty::file_seen(&paths, &id, |one| !stopped() && sight.shows(one));
     if stopped() {
-        return Err(Refused::Cancelled);
+        return Err(Refused::Cancelled.into());
     }
     if !seen {
-        return Err(Refused::Denied);
+        return Err(Refused::Denied.into());
     }
     let data = paths.data();
     match method {
-        Method::FilesFacts => json(&FileFacts {
+        Method::LinksGetFile => Ok(json(&FileFacts {
             bytes,
-            changed: changed_at(&id, data, shared.as_deref()),
-        }),
+            changed_at: changed_at(&id, data, shared.as_deref()),
+        })?),
         _ => {
-            let made = thumb(&id, data, shared.as_deref());
+            let made = thumb(&id, data, shared.as_deref()).map(|image| Preview { image });
             match made
                 .is_none()
                 .then(|| kept_out(&id, &paths, shared.as_deref()))
             {
-                Some(Some(lacks)) => Err(Refused::Lacks(lacks)),
-                _ => json(&made),
+                Some(Some(lacks)) => Err(Refused::Lacks(lacks).into()),
+                _ => Ok(json(&made)?),
             }
         }
     }

@@ -1,14 +1,42 @@
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
-use super::{Call, Mark, Maybe, Text};
+use super::{Call, Id, Listed, Mark, Maybe, Text};
+
+pub mod cards;
+
+pub use cards::{
+    Body, DocCard, DocRead, DocWritten, EntryGoes, EntryMoved, FolderCard, IdeaMark, MarkedIdea,
+};
 
 pub const LONGEST_BODY: usize = 200_000;
+pub const MOST_BYTES: u64 = 500 * 1024;
 pub const LONGEST_DOC_ID: usize = 200;
+pub const LONGEST_NAME: usize = 200;
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-pub struct DocsRead {
+pub struct DocsList {
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The id of a folder, for the documents in it and in those below it."
+        )
+    )]
+    pub folder: Maybe<Id>,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What next said, for the page that follows.")
+    )]
+    pub after: Maybe<Text<LONGEST_DOC_ID>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsGet {
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The id of the document, as docs.list gives it.")
@@ -22,253 +50,212 @@ pub struct DocsRead {
     pub after: Maybe<Mark>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(
-    feature = "contract",
-    derive(schemars::JsonSchema),
-    schemars(description = "A document, without its words.")
-)]
-pub struct DocCard {
-    #[cfg_attr(
-        feature = "contract",
-        schemars(
-            description = "The id of the document, the same the links and the other calls name it by."
-        )
-    )]
-    pub id: String,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "Its title, or null when it has none.")
-    )]
-    pub title: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "The id of the folder it is in, or null when it is loose.")
-    )]
-    pub folder: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(
-            description = "The id of the document it is a page of, or null: it is none's, or the plugin may not read that one."
-        )
-    )]
-    pub page_of: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(
-            description = "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc."
-        )
-    )]
-    pub kind: String,
-    #[cfg_attr(feature = "contract", schemars(description = "Its tags."))]
-    pub tags: Vec<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "The language it is written in, or null when it says none.")
-    )]
-    pub lang: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "When it was made, or null when that is not known.")
-    )]
-    pub made: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "When it was last written, or null when that is not known.")
-    )]
-    pub wrote: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "Whether it is locked, by itself or by what holds it.")
-    )]
-    pub locked: bool,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "Whether it is archived, by itself or by what holds it.")
-    )]
-    pub archived: bool,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(
-            description = "Whether an assistant left a mark on it that waits for the person."
-        )
-    )]
-    pub flagged: bool,
-}
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsListFolders {}
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[cfg_attr(
-    feature = "contract",
-    derive(schemars::JsonSchema),
-    schemars(description = "Words that may be cut.")
-)]
-pub struct Body {
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsUpdate {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The words, up to 200,000 characters.", length(max = LONGEST_BODY))
+        schemars(description = "The id of the document, as docs.list gives it.")
+    )]
+    pub id: Text<LONGEST_DOC_ID>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The print docs.get or the last write gave: the text goes in only while it still names what the document says."
+        )
+    )]
+    pub print: String,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "What the whole document is to say, in Markdown.",
+            length(min = 1)
+        )
     )]
     pub text: String,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "Whether there was more than fits.")
-    )]
-    pub cut: bool,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[cfg_attr(
-    feature = "contract",
-    derive(schemars::JsonSchema),
-    schemars(description = "Why an assistant left a mark, waiting for the person.")
-)]
-pub struct IdeaMark {
-    #[cfg_attr(feature = "contract", schemars(description = "When it was left."))]
-    pub at: String,
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsAppend {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "What the assistant said.")
+        schemars(description = "The id of the document, as docs.list gives it.")
     )]
-    pub said: String,
+    pub id: Text<LONGEST_DOC_ID>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What to add at its end, in Markdown.", length(min = 1))
+    )]
+    pub text: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsAddEntry {
+    #[serde(rename = "type")]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The type that takes the entry, such as diary or ideas.")
+    )]
+    pub kind: Text<LONGEST_NAME>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What the entry says.", length(min = 1))
+    )]
+    pub text: String,
+    #[serde(default)]
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The name of the assistant that left it, as the person reads it, or null."
+            description = "How to name the document of a type written by entries, if there is none yet. Such a type always asks for it."
         )
     )]
-    pub via: Option<String>,
+    pub title: Maybe<Text<LONGEST_NAME>>,
+    #[serde(default)]
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Why it asks for a look, or null.")
+        schemars(
+            description = "In a type written by days, whether it is a short note stuck beside the day and not words of the day."
+        )
     )]
-    pub reason: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "What it points to in its place, or null.")
-    )]
-    pub instead: Option<String>,
+    pub note: bool,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[cfg_attr(
-    feature = "contract",
-    derive(schemars::JsonSchema),
-    schemars(description = "An idea with a mark on it.")
-)]
-pub struct MarkedIdea {
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsCreate {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The heading of the idea.")
+        schemars(
+            description = "What the document says, in Markdown. Its first heading is its title.",
+            length(min = 1)
+        )
+    )]
+    pub text: String,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The id of the folder it goes in. Left out, it is loose.")
+    )]
+    pub folder: Maybe<Id>,
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsUnflag {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The id of the document, as docs.list gives it.")
+    )]
+    pub id: Text<LONGEST_DOC_ID>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The heading of the idea, as ideasFlagged gives it.")
     )]
     pub heading: String,
-    #[cfg_attr(feature = "contract", schemars(description = "What the idea says."))]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What the idea says, as ideasFlagged gives it.")
+    )]
     pub text: String,
-    #[cfg_attr(feature = "contract", schemars(description = "The mark on it."))]
-    pub mark: IdeaMark,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(
-    feature = "contract",
-    derive(schemars::JsonSchema),
-    schemars(description = "A document with its words.")
-)]
-pub struct DocRead {
-    #[serde(flatten)]
-    pub card: DocCard,
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsMoveEntry {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "What the document says, in Markdown.")
+        schemars(description = "The id of the document the entry is on, as docs.list gives it.")
     )]
-    pub body: Body,
+    pub id: Text<LONGEST_DOC_ID>,
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "What to send as after for the words that follow, or null when there are no more."
+            description = "The print docs.get or the last write gave: the entry goes only while it still names what the document says."
         )
     )]
-    pub next: Option<String>,
+    pub print: String,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The heading of the entry, as the document writes it.")
+    )]
+    pub entry: String,
+    #[serde(default)]
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Names these exact words, for docs.update to change them only while they stand. Null when they are not the whole document."
+            description = "What the entry says, to tell which one when several have that heading. Not needed when it is the only one."
         )
     )]
-    pub print: Option<String>,
+    pub text: Maybe<String>,
+    #[cfg_attr(feature = "contract", schemars(description = "What it becomes."))]
+    pub kind: EntryGoes,
+    #[serde(default)]
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The ideas on it an assistant left a mark on, waiting for the person."
+            description = "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none."
         )
     )]
-    pub ideas_flagged: Vec<MarkedIdea>,
+    pub to: Maybe<Text<LONGEST_DOC_ID>>,
 }
 
-impl Call for DocsRead {
-    const NAME: &'static str = "docs.read";
+impl Call for DocsList {
+    const NAME: &'static str = "docs.list";
+    type Value = Listed<DocCard>;
+}
+
+impl Call for DocsGet {
+    const NAME: &'static str = "docs.get";
     type Value = DocRead;
 }
 
-#[cfg(feature = "contract")]
-mod told {
-    use serde_json::json;
-
-    use super::{Body, DocCard, DocRead, DocsRead, LONGEST_BODY};
-    use crate::calls::Refused;
-    use crate::calls::contract::{Described, Example, Text, Who};
-
-    impl Described for DocsRead {
-        const TEXT: Text = Text {
-            summary: "Reads one document the plugin reaches.",
-            description: "A locked or archived document is read only with docs.locked.",
-            who: Who::Tisty,
-            since: "1.0",
-            result: "document",
-            refusals: &[
-                (
-                    Refused::Denied,
-                    "The plugin lacks the permission, there is no such document, or it is out of its reach.",
-                ),
-                (
-                    Refused::Invalid,
-                    "The id is missing, empty or too long, or after is not what next said.",
-                ),
-            ],
-            limits: &[("bodyCharacters", LONGEST_BODY as u64)],
-        };
-
-        fn examples() -> Vec<Example<DocRead>> {
-            vec![Example {
-                name: "A short note",
-                args: json!({ "id": "4nnctnme-0354" }),
-                value: DocRead {
-                    card: DocCard {
-                        id: "4nnctnme-0354".to_owned(),
-                        title: Some("Trip to Valdivia".to_owned()),
-                        folder: None,
-                        page_of: None,
-                        kind: "doc".to_owned(),
-                        tags: vec!["travel".to_owned()],
-                        lang: Some("en".to_owned()),
-                        made: Some("2026-12-01T12:00:00Z".to_owned()),
-                        wrote: Some("2026-12-21T18:08:00Z".to_owned()),
-                        locked: false,
-                        archived: false,
-                        flagged: false,
-                    },
-                    body: Body {
-                        text: "# Trip to Valdivia\n\nThe bus leaves at nine.\n".to_owned(),
-                        cut: false,
-                    },
-                    next: None,
-                    print: Some(
-                        "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
-                            .to_owned(),
-                    ),
-                    ideas_flagged: Vec::new(),
-                },
-            }]
-        }
-    }
+impl Call for DocsListFolders {
+    const NAME: &'static str = "docs.listFolders";
+    type Value = Listed<FolderCard>;
 }
+
+impl Call for DocsUpdate {
+    const NAME: &'static str = "docs.update";
+    type Value = DocWritten;
+}
+
+impl Call for DocsAppend {
+    const NAME: &'static str = "docs.append";
+    type Value = DocWritten;
+}
+
+impl Call for DocsAddEntry {
+    const NAME: &'static str = "docs.addEntry";
+    type Value = DocWritten;
+}
+
+impl Call for DocsCreate {
+    const NAME: &'static str = "docs.create";
+    type Value = DocWritten;
+}
+
+impl Call for DocsUnflag {
+    const NAME: &'static str = "docs.unflag";
+    type Value = DocWritten;
+}
+
+impl Call for DocsMoveEntry {
+    const NAME: &'static str = "docs.moveEntry";
+    type Value = EntryMoved;
+}
+
+#[cfg(feature = "contract")]
+mod told;

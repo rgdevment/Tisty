@@ -1,6 +1,7 @@
+use std::path::Path;
 use std::sync::Mutex;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use tisty_core::State;
 use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
 use tisty_core::api::documents::kinds::{self, Mode, Rewrite};
@@ -8,8 +9,15 @@ use tisty_core::api::documents::places::Making;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainstorm;
 use tisty_core::api::syncing::agents;
-use tisty_core::model::{FolderId, Kept};
-use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches};
+use tisty_core::api::tasks::herald::Happening;
+use tisty_core::event::Idea;
+use tisty_core::model::{Kept, TaskId};
+use tisty_plugin::bridge::{Kind, Method, Seen, Target, reaches};
+use tisty_plugin::calls::docs::{
+    DocWritten, DocsAddEntry, DocsAppend, DocsCreate, DocsMoveEntry, DocsUnflag, DocsUpdate,
+    EntryGoes, EntryMoved,
+};
+use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 use tisty_plugin::sheets::may_show;
@@ -17,8 +25,8 @@ use tisty_plugin::sheets::may_show;
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
 use crate::plugin_bridge::{
-    Refused, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up, linked_to,
-    own_kinds, text_arg,
+    Refused, admitted, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up,
+    json, linked_to, own_kinds,
 };
 use crate::to_window::ToWindow;
 use crate::viewing::Stirred;
@@ -26,14 +34,19 @@ use crate::{Refusal, Session};
 
 pub const PERMISSION: &str = "docs.write";
 
-const TITLE_AT_MOST: usize = 200;
+#[derive(Debug, PartialEq, Eq)]
+pub struct Made {
+    pub id: TaskId,
+    pub title: String,
+}
 
 #[derive(Debug)]
 pub struct Written {
     pub said: Value,
     pub doc: String,
-    pub stirred: Stirred,
+    pub stirred: Vec<Stirred>,
     pub told: bool,
+    pub task: Option<Made>,
 }
 
 pub fn answers(method: Method) -> bool {
@@ -46,46 +59,28 @@ pub fn call(
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Written, Refused> {
-    if !holds(record, PERMISSION) {
-        return Err(Refused::Denied);
-    }
-    if !only_known(method, args) {
-        return Err(Refused::Invalid);
-    }
+) -> Result<Written, Fault> {
+    admitted(record, method)?;
     caught_up(session)?;
     let said = Asked {
         session,
         record,
-        args,
         stopped,
     };
     let written = match method {
-        Method::DocsUpdate => said.rewritten(),
-        Method::DocsAppend => said.appended(),
-        Method::DocsAddEntry => said.added().map_err(|why| match why {
-            Refused::TooBig => Refused::Unfit,
-            why => why,
+        Method::DocsUpdate => said.rewritten(&read(args)?),
+        Method::DocsAppend => said.appended(&read(args)?),
+        Method::DocsAddEntry => said.added(&read(args)?).map_err(|fault| match fault.why {
+            Refused::TooBig => Refused::Unfit.into(),
+            _ => fault,
         }),
-        Method::DocsCreate => said.created(),
-        Method::DocsUnflag => said.unflagged(),
-        _ => Err(Refused::Unknown),
+        Method::DocsCreate => said.created(&read(args)?),
+        Method::DocsUnflag => said.unflagged(read(args)?),
+        Method::DocsMoveEntry => said.moved(&read(args)?),
+        _ => Err(Refused::Unknown.into()),
     }?;
     let _ = caught_up(session);
     Ok(written)
-}
-
-fn only_known(method: Method, args: &Value) -> bool {
-    let known: &[&str] = match method {
-        Method::DocsUpdate => &["id", "print", "text"],
-        Method::DocsAppend => &["id", "text"],
-        Method::DocsAddEntry => &["type", "text", "title", "note"],
-        Method::DocsCreate => &["text", "folder"],
-        Method::DocsUnflag => &["id", "heading", "text"],
-        _ => return false,
-    };
-    args.as_object()
-        .is_some_and(|all| all.keys().all(|key| known.contains(&key.as_str())))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -95,7 +90,22 @@ pub struct Told {
 }
 
 pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Value {
-    let _ = ToWindow::Stirred(Some(written.stirred)).to(app, "main");
+    for stirred in written.stirred {
+        let _ = ToWindow::Stirred(Some(stirred)).to(app, "main");
+    }
+    if let Some(Made { id, title }) = written.task {
+        let _ = ToWindow::Stirred(None).everywhere(app);
+        if written.told {
+            let told = crate::plugin_tasks::Told {
+                plugin: record.id.clone(),
+                task: id.to_string(),
+            };
+            let _ = ToWindow::PluginTask(told).to(app, "main");
+        } else {
+            let _ = crate::herald::told(app, Happening::Filed { title });
+        }
+        return written.said;
+    }
     if written.told {
         let told = Told {
             plugin: record.id.clone(),
@@ -106,57 +116,79 @@ pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Val
     written.said
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Ideas {
+    AsTheyAre,
+    Arriving,
+}
+
+struct Change {
+    file: String,
+    was: String,
+    will: String,
+    class: &'static str,
+}
+
 struct Asked<'a> {
     session: &'a Mutex<Session>,
     record: &'a Installed,
-    args: &'a Value,
     stopped: &'a dyn Fn() -> bool,
 }
 
+fn body(said: &str) -> Result<&str, Fault> {
+    if said.len() as u64 > BODY_AT_MOST {
+        return Err(Refused::TooBig.into());
+    }
+    match said.trim().is_empty() || !plain(said) {
+        true => Err(Fault::invalid("text")),
+        false => Ok(said),
+    }
+}
+
 impl Asked<'_> {
-    fn text(&self, key: &str) -> Result<&str, Refused> {
-        text_arg(self.args, key)?.ok_or(Refused::Invalid)
-    }
-
-    fn body(&self) -> Result<&str, Refused> {
-        let said = self.text("text")?;
-        if said.len() as u64 > BODY_AT_MOST {
-            return Err(Refused::TooBig);
-        }
-        match said.trim().is_empty() || !plain(said) {
-            true => Err(Refused::Invalid),
-            false => Ok(said),
-        }
-    }
-
-    fn rewritten(&self) -> Result<Written, Refused> {
-        let (print, will) = (self.text("print")?, self.body()?);
-        self.changed(|was| match docs::print_of_text(was) == print {
-            true => Ok(will.to_owned()),
-            false => Err(Refused::Changed),
+    fn rewritten(&self, asked: &DocsUpdate) -> Result<Written, Fault> {
+        let will = body(&asked.text)?;
+        self.changed(asked.id.as_str(), |was| {
+            let print = docs::print_of_text(was);
+            match print == asked.print {
+                true => Ok(will.to_owned()),
+                false => Err(Fault::changed(print)),
+            }
         })
     }
 
-    fn appended(&self) -> Result<Written, Refused> {
-        let more = self.body()?;
-        self.changed(|was| Ok(docs::appended(was, more)))
+    fn appended(&self, asked: &DocsAppend) -> Result<Written, Fault> {
+        let more = body(&asked.text)?;
+        self.changed(asked.id.as_str(), |was| Ok(docs::appended(was, more)))
     }
 
     fn changed(
         &self,
-        make: impl FnOnce(&str) -> Result<String, Refused>,
-    ) -> Result<Written, Refused> {
-        let id = self.text("id")?;
+        id: &str,
+        make: impl FnOnce(&str) -> Result<String, Fault>,
+    ) -> Result<Written, Fault> {
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
+        let change = self.judged(&now, id, Ideas::AsTheyAre, make)?;
+        let persons = self.persons(change.class);
+        self.put(&mut now, alone, change, persons)
+    }
+
+    fn judged(
+        &self,
+        now: &Session,
+        id: &str,
+        ideas: Ideas,
+        make: impl FnOnce(&str) -> Result<String, Fault>,
+    ) -> Result<Change, Fault> {
         let root = now.paths.docs();
         let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
             .ok_or(Refused::Denied)?;
-        if agents::owns(&root, &now.state, kept) || linked_to(&now.paths, &kept.file) {
-            return Err(Refused::Unfit);
-        }
-        if kept.compacted.is_some() {
-            return Err(Refused::Unfit);
+        if agents::owns(&root, &now.state, kept)
+            || linked_to(&now.paths, &kept.file)
+            || kept.compacted.is_some()
+        {
+            return Err(Refused::Unfit.into());
         }
         writable(&now.state, &kept.file).map_err(refused)?;
         let class = policy::class_held(&root, &now.state, kept);
@@ -164,40 +196,53 @@ impl Asked<'_> {
         let was = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         let will = docs::settled(&make(&was)?);
         if will.len() as u64 > BODY_AT_MOST {
-            return Err(Refused::TooBig);
+            return Err(Refused::TooBig.into());
         }
         let declared = kinds::declared(class);
         if declared.is_some_and(|one| one.write.rewrite == Rewrite::No) {
-            return Err(Refused::Unfit);
+            return Err(Refused::Unfit.into());
         }
         if agents::claimed(&was)
             || agents::claimed(&will)
-            || !class_kept(&was, &will, declared.is_some())
+            || !class_kept(&was, &will, declared.is_some() || ideas == Ideas::Arriving)
         {
-            return Err(Refused::Unfit);
+            return Err(Refused::Unfit.into());
         }
         let most = declared.and_then(|one| Some(one.entries.as_ref()?.at_most));
         if most.is_some_and(|most| longer(&was, &will, most)) {
-            return Err(Refused::Invalid);
+            return Err(Fault::invalid("text"));
         }
         if (self.stopped)() {
-            return Err(Refused::Cancelled);
+            return Err(Refused::Cancelled.into());
         }
+        Ok(Change {
+            file,
+            was,
+            will,
+            class,
+        })
+    }
+
+    fn put(
+        &self,
+        now: &mut Session,
+        alone: docs::Alone,
+        change: Change,
+        persons: bool,
+    ) -> Result<Written, Fault> {
+        let Change {
+            file, was, will, ..
+        } = change;
+        let root = now.paths.docs();
         let print = docs::print_of_text(&was);
-        if self.persons(class) {
-            crate::answers::papers::written_open(
-                &mut now,
-                alone,
-                file.clone(),
-                will,
-                None,
-                Some(print),
-            )
-            .map_err(refused)?;
-            let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
-            return Ok(written(&file, &was, &whole, false));
+        if persons {
+            let body = will.clone();
+            crate::answers::papers::written_open(now, alone, file.clone(), body, None, Some(print))
+                .map_err(|why| fault_of(&root, &file, refused(why)))?;
+            let whole = docs::read(&root, &file).unwrap_or(will);
+            return written(&file, &was, &whole, false);
         }
-        let whole = now.as_plugin(&self.record.id, |now| {
+        let made = now.as_plugin(&self.record.id, |now| {
             let made = docs::rewrite(&alone, &now.writer(), &file, &will, &print)
                 .map_err(|_| Refused::Failed)?;
             let docs::Rewrite::Made { whole, .. } = made else {
@@ -209,15 +254,129 @@ impl Asked<'_> {
             now.retell(&file, &whole, None);
             named_anew(now, &alone, book, &file, &title);
             Ok(whole)
-        })?;
-        Ok(written(&file, &was, &whole, true))
+        });
+        let whole = made.map_err(|why| fault_of(&root, &file, why))?;
+        written(&file, &was, &whole, true)
     }
 
-    fn unflagged(&self) -> Result<Written, Refused> {
-        let id = self.text("id")?;
-        let idea = tisty_core::event::Idea {
-            heading: self.text("heading")?.to_owned(),
-            text: self.text("text")?.to_owned(),
+    fn moved(&self, asked: &DocsMoveEntry) -> Result<Written, Fault> {
+        let to = asked.to.0.as_ref().map(|to| to.as_str());
+        match (asked.kind, to) {
+            (EntryGoes::Doc, None) | (EntryGoes::Diary, Some(_)) => {
+                return Err(Fault::invalid("to"));
+            }
+            (EntryGoes::Doc, Some(to)) if to == asked.id.as_str() => {
+                return Err(Refused::Unfit.into());
+            }
+            _ => {}
+        }
+        if asked.kind == EntryGoes::Task {
+            crate::plugin_tasks::writes(self.record)?;
+        }
+        let (mut now, alone) = held_alone(self.session).map_err(refused)?;
+        let mut entry = None;
+        let leaving = self.judged(&now, asked.id.as_str(), Ideas::AsTheyAre, |was| {
+            let print = docs::print_of_text(was);
+            if print != asked.print {
+                return Err(Fault::changed(print));
+            }
+            let found = one_entry(was, &asked.entry, asked.text.0.as_deref())?;
+            let left = brainstorm::without(was, &found).ok_or(Refused::Failed)?;
+            entry = Some(found);
+            Ok(left)
+        })?;
+        let entry = entry.ok_or(Refused::Failed)?;
+        let by_entries =
+            kinds::declared(leaving.class).is_some_and(|one| one.write.mode == Mode::AppendEntries);
+        if !by_entries {
+            return Err(Refused::Unfit.into());
+        }
+        let persons = self.persons(leaving.class);
+        let arrived = match (asked.kind, to) {
+            (EntryGoes::Task, list) => {
+                drop(alone);
+                self.to_a_task(&mut now, &entry.text, list, persons)
+            }
+            (EntryGoes::Doc, to) => {
+                let filed = brainstorm::filed(&entry.text, &entry.heading);
+                let ideas = match persons {
+                    true => Ideas::Arriving,
+                    false => Ideas::AsTheyAre,
+                };
+                let change = self.judged(&now, to.unwrap_or_default(), ideas, |was| {
+                    Ok(docs::appended(was, &filed))
+                })?;
+                if kinds::declared(change.class).is_some() {
+                    return Err(Refused::Unfit.into());
+                }
+                self.put(&mut now, alone, change, persons)
+            }
+            (EntryGoes::Diary, _) => self.to_the_diary(&mut now, alone, &entry, persons),
+        }?;
+        let root = now.paths.docs();
+        let left =
+            docs::hold(&root).and_then(|alone| self.put(&mut now, alone, leaving, persons).ok());
+        let said = EntryMoved {
+            id: arrived.doc.clone(),
+            removed: left.is_some(),
+            title: arrived.task.as_ref().map(|made| made.title.clone()),
+        };
+        Ok(Written {
+            said: json(&said)?,
+            stirred: arrived
+                .stirred
+                .into_iter()
+                .chain(left.into_iter().flat_map(|one| one.stirred))
+                .collect(),
+            ..arrived
+        })
+    }
+
+    fn to_a_task(
+        &self,
+        now: &mut Session,
+        text: &str,
+        list: Option<&str>,
+        persons: bool,
+    ) -> Result<Written, Fault> {
+        let made = crate::plugin_tasks::from_an_entry(now, self.record, text, list, persons)?;
+        Ok(Written {
+            said: Value::Null,
+            doc: made.id.to_string(),
+            stirred: Vec::new(),
+            told: !persons,
+            task: Some(made),
+        })
+    }
+
+    fn to_the_diary(
+        &self,
+        now: &mut Session,
+        alone: docs::Alone,
+        entry: &Idea,
+        persons: bool,
+    ) -> Result<Written, Fault> {
+        if !class_reached(&now.state, self.record, policy::DIARY) {
+            return Err(Refused::Denied.into());
+        }
+        let root = now.paths.docs();
+        let today = crate::today();
+        let page = crate::answers::diary::opening(now, &alone, today)
+            .map_err(refused)?
+            .page;
+        kept_inside(now, &page)?;
+        let was = docs::read(&root, &page).unwrap_or_default();
+        crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, today)
+            .map_err(refused)?;
+        let whole = docs::read(&root, &page).unwrap_or_else(|_| was.clone());
+        written(&page, &was, &whole, !persons)
+    }
+
+    fn unflagged(&self, asked: DocsUnflag) -> Result<Written, Fault> {
+        let id = asked.id.as_str();
+        let idea = Idea {
+            heading: asked.heading,
+            text: asked.text,
         };
         let mut now = crate::held(self.session);
         let kept = doc_named(&now.state, id)
@@ -225,14 +384,14 @@ impl Asked<'_> {
             .ok_or(Refused::Denied)?;
         writable(&now.state, &kept.file).map_err(refused)?;
         if !kept.ideas_flagged.iter().any(|one| one.idea == idea) {
-            return Err(Refused::Missing);
+            return Err(Refused::Missing.into());
         }
         let root = now.paths.docs();
         let class = policy::class_held(&root, &now.state, kept);
         let file = kept.file.clone();
         let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         if (self.stopped)() {
-            return Err(Refused::Cancelled);
+            return Err(Refused::Cancelled.into());
         }
         let persons = self.persons(class);
         let lift = |now: &mut Session| crate::answers::brainstorming::unflagging(now, &file, idea);
@@ -241,84 +400,79 @@ impl Asked<'_> {
             false => now.as_plugin(&self.record.id, lift),
         }
         .map_err(refused)?;
-        Ok(written(&file, &whole, &whole, !persons))
+        written(&file, &whole, &whole, !persons)
     }
 
-    fn added(&self) -> Result<Written, Refused> {
-        let declared = kinds::declared(self.text("type")?).ok_or(Refused::Invalid)?;
+    fn added(&self, asked: &DocsAddEntry) -> Result<Written, Fault> {
+        let declared =
+            kinds::declared(asked.kind.as_str()).ok_or_else(|| Fault::invalid("type"))?;
         let class = declared.kind.as_str();
         let dated = match declared.write.mode {
             Mode::AppendDated => true,
             Mode::AppendEntries => false,
-            Mode::Free | Mode::None => return Err(Refused::Unfit),
+            Mode::Free | Mode::None => return Err(Refused::Unfit.into()),
         };
-        let words = match self.body() {
-            Err(Refused::TooBig) => return Err(Refused::Invalid),
-            words => words?,
-        };
-        let note = match &self.args["note"] {
-            Value::Null => false,
-            Value::Bool(asked) if dated || !asked => *asked,
-            _ => return Err(Refused::Invalid),
+        let words = body(&asked.text).map_err(|_| Fault::invalid("text"))?;
+        let note = match asked.note && !dated {
+            true => return Err(Fault::invalid("note")),
+            false => asked.note,
         };
         let most = match &declared.entries {
             Some(entries) => Some(entries.at_most),
             None => note.then_some(brainstorm::IDEA_AT_MOST),
         };
         if most.is_some_and(|most| too_long(words, most)) {
-            return Err(Refused::Invalid);
+            return Err(Fault::invalid("text"));
         }
-        let title = match text_arg(self.args, "title")? {
-            Some(title)
-                if title.trim().is_empty()
-                    || title.chars().count() > TITLE_AT_MOST
-                    || title.chars().any(char::is_control) =>
-            {
-                return Err(Refused::Invalid);
+        let title = match asked.title.0.as_ref().map(|title| title.as_str()) {
+            Some(title) if title.chars().any(char::is_control) => {
+                return Err(Fault::invalid("title"));
             }
-            Some(title) => title.trim(),
-            None if !dated => return Err(Refused::Invalid),
+            Some(title) => title,
+            None if !dated => return Err(Fault::invalid("title")),
             None => "",
         };
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         if !class_reached(&now.state, self.record, class) {
-            return Err(Refused::Denied);
+            return Err(Refused::Denied.into());
         }
         if (self.stopped)() {
-            return Err(Refused::Cancelled);
+            return Err(Refused::Cancelled.into());
         }
         let root = now.paths.docs();
         let (at, roll) = (jiff::ZonedDateTime::now().datetime(), brainstorm::roll());
-        let make = |now: &mut Session| match dated {
-            true => {
-                let day = at.date();
-                let page = crate::answers::diary::opening(now, &alone, day)
-                    .map_err(refused)?
-                    .page;
-                kept_inside(now, &page)?;
-                let was = docs::read(&root, &page).unwrap_or_default();
-                match note {
-                    true => crate::answers::diary::sticking(now, alone, words, at, roll),
-                    false => crate::answers::diary::writing(now, alone, words, day),
-                }
-                .map_err(refused)?;
-                Ok((page, was))
-            }
-            false => {
-                let known = now.brainstorm.clone();
-                let sheet = brainstorm::find(&root, &now.state, known.as_deref(), true)
-                    .map(|(kept, body)| (kept.file.clone(), body));
-                let was = match sheet {
-                    Some((file, body)) => {
-                        kept_inside(now, &file)?;
-                        body
+        let make = |now: &mut Session| -> Result<(String, String), Refused> {
+            match dated {
+                true => {
+                    let day = at.date();
+                    let page = crate::answers::diary::opening(now, &alone, day)
+                        .map_err(refused)?
+                        .page;
+                    kept_inside(now, &page)?;
+                    let was = docs::read(&root, &page).unwrap_or_default();
+                    match note {
+                        true => crate::answers::diary::sticking(now, alone, words, at, roll),
+                        false => crate::answers::diary::writing(now, alone, words, day),
                     }
-                    None => String::new(),
-                };
-                let made =
-                    crate::answers::brainstorming::jotting(now, alone, words, title, at, roll)
-                        .map_err(refused)?;
-                Ok((made.file, was))
+                    .map_err(refused)?;
+                    Ok((page, was))
+                }
+                false => {
+                    let known = now.brainstorm.clone();
+                    let sheet = brainstorm::find(&root, &now.state, known.as_deref(), true)
+                        .map(|(kept, body)| (kept.file.clone(), body));
+                    let was = match sheet {
+                        Some((file, body)) => {
+                            kept_inside(now, &file)?;
+                            body
+                        }
+                        None => String::new(),
+                    };
+                    let made =
+                        crate::answers::brainstorming::jotting(now, alone, words, title, at, roll)
+                            .map_err(refused)?;
+                    Ok((made.file, was))
+                }
             }
         };
         let (file, was) = match declared.write.persons {
@@ -326,17 +480,15 @@ impl Asked<'_> {
             false => now.as_plugin(&self.record.id, make),
         }?;
         let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
-        Ok(written(&file, &was, &whole, !self.persons(class)))
+        written(&file, &was, &whole, !self.persons(class))
     }
 
-    fn created(&self) -> Result<Written, Refused> {
-        let seed = self.body()?;
+    fn created(&self, asked: &DocsCreate) -> Result<Written, Fault> {
+        let seed = body(&asked.text)?;
         if agents::claimed(seed) || !own_kinds(seed, &self.record.id) {
-            return Err(Refused::Unfit);
+            return Err(Refused::Unfit.into());
         }
-        let folder: Option<FolderId> = text_arg(self.args, "folder")?
-            .map(|at| at.parse().map_err(|_| Refused::Invalid))
-            .transpose()?;
+        let folder = asked.folder.0.map(|at| at.0);
         let mut now = crate::held(self.session);
         let folders = folders_up(&now.state, folder);
         let target = Target::Doc {
@@ -350,7 +502,7 @@ impl Asked<'_> {
         if !reaches(self.record, PERMISSION, target)
             || folder.is_some_and(|at| !now.state.folders.contains_key(&at))
         {
-            return Err(Refused::Denied);
+            return Err(Refused::Denied.into());
         }
         if let Some(at) = folder {
             crate::folder_open(&now.state, at, true).map_err(refused)?;
@@ -358,12 +510,12 @@ impl Asked<'_> {
         crate::answers::placing::may_make(&now, folder, None, Making::Doc)
             .map_err(|_| Refused::Unfit)?;
         if (self.stopped)() {
-            return Err(Refused::Cancelled);
+            return Err(Refused::Cancelled.into());
         }
         let made = now
             .as_plugin(&self.record.id, |now| made_with(now, folder, None, seed))
             .map_err(refused)?;
-        Ok(written(&made.id, "", &docs::settled(seed), true))
+        written(&made.id, "", &docs::settled(seed), true)
     }
 
     fn persons(&self, class: &str) -> bool {
@@ -373,12 +525,43 @@ impl Asked<'_> {
     }
 }
 
-fn written(file: &str, was: &str, whole: &str, told: bool) -> Written {
-    Written {
-        said: json!({ "id": file, "print": docs::print_of_text(whole) }),
+fn written(file: &str, was: &str, whole: &str, told: bool) -> Result<Written, Fault> {
+    let said = DocWritten {
+        id: file.to_owned(),
+        print: docs::print_of_text(whole),
+    };
+    Ok(Written {
+        said: json(&said)?,
         doc: file.to_owned(),
-        stirred: Stirred::of(file, was, whole),
+        stirred: vec![Stirred::of(file, was, whole)],
         told,
+        task: None,
+    })
+}
+
+fn one_entry(body: &str, heading: &str, text: Option<&str>) -> Result<Idea, Fault> {
+    let mut named = brainstorm::ideas_on(body);
+    named.retain(|one| one.heading == heading);
+    named.dedup();
+    let several = named.len() > 1;
+    if several {
+        named.retain(|one| Some(one.text.as_str()) == text.map(str::trim));
+        named.truncate(1);
+    }
+    let one = named.pop().ok_or(match several {
+        true => Refused::Unfit,
+        false => Refused::Missing,
+    })?;
+    match one.text.is_empty() {
+        true => Err(Refused::Unfit.into()),
+        false => Ok(one),
+    }
+}
+
+fn fault_of(root: &Path, file: &str, why: Refused) -> Fault {
+    match (why, docs::read(root, file)) {
+        (Refused::Changed, Ok(now)) => Fault::changed(docs::print_of_text(&now)),
+        _ => why.into(),
     }
 }
 

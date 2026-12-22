@@ -1,27 +1,33 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Asked, Card, Listed, PausedUpdate, Row } from "../api/pluginKeeping";
+import type { Asked, Card, Kept, PausedUpdate, Row } from "../api/pluginKeeping";
 import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { mayLeave, reachSaid } from "../plugins/keeping";
+import PluginWindow from "../plugins/PluginWindow";
 import PluginInstall from "../ui/PluginInstall";
-import Plugins from "../ui/Plugins";
 
-const ipc = vi.hoisted(() => ({
-  listed: null as unknown,
-  paused: [] as unknown[],
-}));
+const ipc = vi.hoisted(() => ({ kept: null as unknown }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
-    if (cmd === "plugins_listed") return Promise.resolve(ipc.listed);
-    if (cmd === "plugins_paused") return Promise.resolve(ipc.paused);
+    if (cmd === "plugin_kept") return Promise.resolve(ipc.kept);
     if (cmd === "plugin_places") return Promise.resolve({ lists: [], folders: [] });
-    if (cmd === "plugins_away" || cmd === "plugins_community" || cmd === "plugins_open")
+    if (cmd === "plugin_linked_approved" || cmd === "plugin_folders_kept")
       return Promise.resolve([]);
     return Promise.resolve(null);
   },
+}));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: () => Promise.resolve(() => {}),
+  emit: () => Promise.resolve(),
+}));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({
+    isMaximized: () => Promise.resolve(false),
+    onResized: () => Promise.resolve(() => {}),
+  }),
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: () => Promise.resolve(null),
@@ -149,11 +155,9 @@ describe("the dialog of a paused update and what a sheet may send out", () => {
   });
 
   const look = async (granted: Asked[], asks: Asked[]) => {
-    const listed: Listed = { community: true, safe: null, plugins: [row(granted)] };
-    ipc.listed = listed;
-    const update: PausedUpdate = { id: "cerebro", version: "1.1.0", print: "p-1.1.0", asks };
-    ipc.paused = [update];
-    render(<Plugins tell={vi.fn()} fail={vi.fn()} />);
+    const paused: PausedUpdate = { id: "cerebro", version: "1.1.0", print: "p-1.1.0", asks };
+    ipc.kept = { row: row(granted), paused, package: null } satisfies Kept;
+    render(<PluginWindow id="cerebro" />);
     await userEvent.click(await screen.findByRole("button", { name: t("pluginPausedLook") }));
     await screen.findByRole("dialog");
   };
@@ -201,11 +205,8 @@ describe("the dialog that allows a permission left off and what a sheet may send
   });
 
   const turnOn = async (granted: Asked[], off: Asked[], id: string) => {
-    const listed: Listed = { community: true, safe: null, plugins: [acme(granted, off)] };
-    ipc.listed = listed;
-    ipc.paused = [];
-    render(<Plugins tell={vi.fn()} fail={vi.fn()} />);
-    await screen.findByRole("switch", { name: t("pluginsCommunity") });
+    ipc.kept = { row: acme(granted, off), paused: null, package: null } satisfies Kept;
+    render(<PluginWindow id="acme.tidy" />);
     const row = await waitFor(() => {
       const found = document.querySelector<HTMLElement>('[data-plugin="acme.tidy"]');
       if (!found) throw new Error("no row");

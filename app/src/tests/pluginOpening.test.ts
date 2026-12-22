@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn() }));
 vi.mock("../api/app", () => ({ copied: vi.fn() }));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: vi.fn() }));
 
 import type { OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
+import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall } from "../api/plugins";
-import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal } from "../plugins/bridge";
+import { handOf } from "../plugins/gesture";
 import {
   askedOf,
   COPY_METHOD,
@@ -24,6 +26,7 @@ import {
 
 const call = vi.mocked(pluginCall);
 const copy = vi.mocked(copied);
+const configure = vi.mocked(pluginConfigure);
 const opened = vi.fn();
 // The window knows a doc by its id or by its file, and reads it in Rust by its id.
 const FILES: Record<string, string> = { "dev_a-12": "d1" };
@@ -35,13 +38,13 @@ const opener = vi.fn((asked: OpenAsked): Found | undefined => {
       address: () => Promise.resolve(`tisty://task?id=${asked.task}`),
     };
   if (asked.tag !== undefined)
-    return { read: ["links.card", `#${asked.tag}`], open: () => opened(asked) };
+    return { read: ["links.getCard", `#${asked.tag}`], open: () => opened(asked) };
   const doc = asked.doc ?? "";
   const id = FILES[doc] ?? doc;
   return id === "unknown"
     ? undefined
     : {
-        read: ["docs.read", id],
+        read: ["docs.get", id],
         open: () => opened(asked),
         ...(id === "bare" ? {} : { address: () => Promise.resolve(`tisty://doc?file=${id}`) }),
       };
@@ -50,14 +53,13 @@ const opener = vi.fn((asked: OpenAsked): Found | undefined => {
 beforeEach(() => {
   call.mockReset().mockResolvedValue({});
   opened.mockReset();
+  configure.mockReset().mockResolvedValue(undefined);
   copy.mockReset().mockResolvedValue(undefined);
   opener.mockClear();
   setOpener(opener);
 });
 
 afterEach(() => setOpener(null));
-
-const BUSY = { code: NUMBERS.busy, message: "busy" };
 
 describe("askedOf", () => {
   it("accepts exactly a task or a doc id", () => {
@@ -118,6 +120,63 @@ describe("askedOf", () => {
   });
 });
 
+describe("ui.open with its own settings", () => {
+  const run = (allowed: () => boolean, args: unknown) =>
+    opens(
+      "my-plugin",
+      allowed,
+      handOf(() => true),
+    )[OPEN_METHOD].run(args);
+
+  it("opens the window of the plugin that calls and answers null", async () => {
+    await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("my-plugin");
+    expect(opener).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("takes no other plugin's name nor another kind", async () => {
+    for (const bad of [
+      { kind: "settings", plugin: "other" },
+      { kind: "settings", id: "other" },
+      { kind: "settings", task: "t1" },
+      { kind: "settings", folder: true },
+      { kind: "permissions" },
+      { kind: null },
+    ])
+      await expect(run(() => true, bad)).rejects.toMatchObject({ code: "invalid" });
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("opens nothing on its own, and answers the same", async () => {
+    await expect(run(() => false, { kind: "settings" })).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("waits for the person to act where opening the rest does not", async () => {
+    let acted = false;
+    const open = opens(
+      "my-plugin",
+      () => true,
+      handOf(() => acted),
+    )[OPEN_METHOD];
+
+    await expect(open.run({ kind: "settings" })).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+    await open.run({ task: "t1" });
+    expect(opened).toHaveBeenCalledOnce();
+
+    acted = true;
+    await open.run({ kind: "settings" });
+    expect(configure).toHaveBeenCalledExactlyOnceWith("my-plugin");
+  });
+
+  it("answers the same when the window would not open", async () => {
+    configure.mockRejectedValue({ code: "gone" });
+    await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
+  });
+});
+
 describe("copyAskedOf", () => {
   it("accepts a task or a doc", () => {
     expect(copyAskedOf({ task: "t1" })).toEqual({ task: "t1" });
@@ -134,10 +193,20 @@ describe("copyAskedOf", () => {
 
 describe("copies", () => {
   const run = (allowed: () => boolean, args: unknown) =>
-    copies("my-plugin", allowed)[COPY_METHOD].run(args);
+    copies(
+      "my-plugin",
+      allowed,
+      handOf(() => true),
+    )[COPY_METHOD].run(args);
 
   it("is guarded by a permission of its own", () => {
-    expect(copies("p", () => true)[COPY_METHOD].permission).toBe("ui.copy");
+    expect(
+      copies(
+        "p",
+        () => true,
+        handOf(() => true),
+      )[COPY_METHOD].permission,
+    ).toBe("ui.copy");
   });
 
   it("refuses bad arguments as invalid", async () => {
@@ -226,12 +295,22 @@ describe("leaves", () => {
 
 describe("opens", () => {
   const run = (allowed: () => boolean, args: unknown) => {
-    const method = opens("my-plugin", allowed)[OPEN_METHOD];
+    const method = opens(
+      "my-plugin",
+      allowed,
+      handOf(() => false),
+    )[OPEN_METHOD];
     return method.run(args);
   };
 
   it("is guarded by the ui.open permission", () => {
-    expect(opens("p", () => true)[OPEN_METHOD].permission).toBe("ui.open");
+    expect(
+      opens(
+        "p",
+        () => true,
+        handOf(() => false),
+      )[OPEN_METHOD].permission,
+    ).toBe("ui.open");
   });
 
   it("refuses bad arguments as invalid", async () => {
@@ -248,15 +327,15 @@ describe("opens", () => {
     expect(opened).toHaveBeenCalledWith({ task: "t1" });
   });
 
-  it("opens a tag it can read through links.card", async () => {
+  it("opens a tag it can read through links.getCard", async () => {
     await expect(run(() => true, { tag: "work" })).resolves.toBeNull();
-    expect(call).toHaveBeenCalledWith("my-plugin", "links.card", { id: "#work" });
+    expect(call).toHaveBeenCalledWith("my-plugin", "links.getCard", { id: "#work" });
     expect(opened).toHaveBeenCalledWith({ tag: "work" });
   });
 
   it("opens a doc through docs.read", async () => {
     await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
-    expect(call).toHaveBeenCalledWith("my-plugin", "docs.read", { id: "d1" });
+    expect(call).toHaveBeenCalledWith("my-plugin", "docs.get", { id: "d1" });
     expect(opened).toHaveBeenCalledWith({ doc: "d1" });
   });
 
@@ -298,7 +377,7 @@ describe("opens", () => {
 
   it("opens a doc named by the file its links give, read in Rust by its id", async () => {
     await expect(run(() => true, { doc: "dev_a-12" })).resolves.toBeNull();
-    expect(call).toHaveBeenCalledWith("my-plugin", "docs.read", { id: "d1" });
+    expect(call).toHaveBeenCalledWith("my-plugin", "docs.get", { id: "d1" });
     expect(opened).toHaveBeenCalledWith({ doc: "dev_a-12" });
   });
 
@@ -318,13 +397,13 @@ describe("withinReach", () => {
   it("keeps a doc and a task the plugin may read", async () => {
     const asked = { command: "c", doc: "D", task: "T" };
     expect(await withinReach("kanban", asked)).toEqual(asked);
-    expect(call).toHaveBeenCalledWith("kanban", "docs.read", { id: "D" });
+    expect(call).toHaveBeenCalledWith("kanban", "docs.get", { id: "D" });
     expect(call).toHaveBeenCalledWith("kanban", "tasks.get", { id: "T" });
   });
 
   it("leaves out the task when only the doc is readable, and the doc when only the task is", async () => {
     call.mockImplementation((_plugin, method) =>
-      method === "docs.read" ? Promise.resolve({}) : Promise.reject(new BridgeRefusal("denied")),
+      method === "docs.get" ? Promise.resolve({}) : Promise.reject(new BridgeRefusal("denied")),
     );
     expect(await withinReach("kanban", { command: "c", doc: "D", task: "T" })).toEqual({
       command: "c",
@@ -352,13 +431,14 @@ describe("withinReach", () => {
   it("asks again while the plugin is busy, and never says that nothing is open", async () => {
     vi.useFakeTimers();
     try {
-      call.mockRejectedValueOnce(BUSY).mockRejectedValueOnce(BUSY).mockResolvedValue({});
+      const busy = { code: 2, message: "busy" };
+      call.mockRejectedValueOnce(busy).mockRejectedValueOnce(busy).mockResolvedValue({});
       const told = withinReach("kanban", { command: "c", doc: "D" });
       await vi.runAllTimersAsync();
       expect(await told).toEqual({ command: "c", doc: "D" });
       expect(call).toHaveBeenCalledTimes(3);
 
-      call.mockReset().mockRejectedValue(BUSY);
+      call.mockReset().mockRejectedValue(busy);
       const never = withinReach("kanban", { command: "c", doc: "D" });
       const refused = expect(never).rejects.toMatchObject({ code: "busy" });
       await vi.runAllTimersAsync();

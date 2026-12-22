@@ -76,6 +76,10 @@ export default function Quick() {
   const mode = [chosen, meant].find((one) => one && modes.includes(one)) ?? "task";
   const place = [...stands].find(([, key]) => key === mode)?.[0] ?? mode;
   const plugin = plugged.find((one) => one.key === mode);
+  const coming = plugin?.plugin;
+  useEffect(() => {
+    if (coming && round >= 0) void tellWindows("capturing", coming).catch(() => undefined);
+  }, [coming, round]);
   const [handing, setHanding] = useState<ReadonlySet<ModeKey>>(() => new Set());
   const roundNow = useRef(0);
   const finished = useRef((_said: string) => {});

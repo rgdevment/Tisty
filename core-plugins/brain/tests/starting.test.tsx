@@ -16,6 +16,7 @@ vi.mock("../src/ui/Brainsty", () => ({ TRAVEL: "t", SPIN: "s", AGENTS: "a", defa
 import { t } from "../src/locales";
 import { start } from "../src/main";
 import Preview from "../src/ui/brainsty/Preview";
+import { card } from "./card";
 
 const look = (dark: boolean) => ({ theme: {}, dark, language: "en" }) as unknown as Look;
 const theme = () => document.documentElement.dataset.theme;
@@ -56,9 +57,16 @@ describe("copying a link from the card", () => {
 
   // Drawn with the plugin's own React, which in a checkout with its packages installed is not the app's.
   const pressed = async () => {
-    bridge.call.mockResolvedValue({ address: "tisty://task/one" });
+    bridge.call.mockResolvedValue({ ...card, address: "tisty://task/one" });
     const none = () => undefined;
-    const neuron = { id: "one", kind: "task", title: "One" } as const;
+    const neuron = {
+      id: "one",
+      kind: "task",
+      title: "One",
+      group: null,
+      state: "open",
+      day: null,
+    } as const;
     root = createRoot(into);
     await act(async () =>
       root.render(<Preview neuron={neuron} ties={0} tied={[]} onOpen={none} onClose={none} />),

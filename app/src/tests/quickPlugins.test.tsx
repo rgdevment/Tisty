@@ -27,6 +27,7 @@ const ipc = vi.hoisted(() => ({
 
 const win = vi.hoisted(() => ({
   hidden: 0,
+  told: [] as unknown[][],
   focus: null as ((state: { payload: boolean }) => void) | null,
   heard: {} as Record<string, (event: { payload: unknown }) => void>,
 }));
@@ -86,7 +87,10 @@ vi.mock("@tauri-apps/api/window", () => ({
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
-  emit: () => Promise.resolve(),
+  emit: (...said: unknown[]) => {
+    win.told.push(said);
+    return Promise.resolve();
+  },
   listen: (name: string, hear: (event: { payload: unknown }) => void) => {
     win.heard[name] = hear;
     return Promise.resolve(() => {});
@@ -119,6 +123,7 @@ beforeEach(() => {
   ipc.capture = "ok";
   ipc.waiting = [];
   win.hidden = 0;
+  win.told = [];
   win.focus = null;
   win.heard = {};
   localStorage.clear();
@@ -217,6 +222,21 @@ describe("the modes plugins add to the quick capture", () => {
 });
 
 describe("keeping words in a plugin's mode", () => {
+  it("says the plugin is coming when its mode is chosen, and says nothing for Tisty's own", async () => {
+    render(<Quick />);
+    await screen.findByRole("textbox");
+    await jotMode();
+    const coming = () => win.told.filter(([word]) => word === "capturing");
+
+    await userEvent.keyboard("{Tab}{Tab}");
+    expect(coming()).toEqual([]);
+    await userEvent.keyboard("{Tab}");
+    expect(coming()).toEqual([["capturing", "notebook"]]);
+
+    await act(async () => win.focus?.({ payload: true }));
+    await waitFor(() => expect(coming()).toHaveLength(2));
+  });
+
   it("hands them to that plugin and shows them kept", async () => {
     const field = await inJot();
 

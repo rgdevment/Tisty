@@ -97,7 +97,7 @@ test("a build or test script that is missing is named", () => {
 const METHODS = {
   "tasks.list": ["tasks.read"],
   "docs.list": ["docs.read"],
-  "links.network": ["links.read"],
+  "links.getNetwork": ["links.read"],
   "linked.status": ["linked.status", "linked.read", "linked.write", "linked.resolve"],
   "linked.ask": ["linked.status", "linked.read", "linked.write", "linked.resolve"],
   "linked.read": ["linked.read"],
@@ -118,10 +118,10 @@ const calling = (...names) => new Set(names);
 
 test("a method is found in any quotes and only when it is one of Tisty's", () => {
   const found = named(
-    [`call("tasks.list"); call('docs.list'); call(\`links.network\`);`, `const a = "not.a.method"; const b = "tasks.list";`],
+    [`call("tasks.list"); call('docs.list'); call(\`links.getNetwork\`);`, `const a = "not.a.method"; const b = "tasks.list";`],
     METHODS,
   );
-  assert.deepEqual([...found].sort(), ["docs.list", "links.network", "tasks.list"]);
+  assert.deepEqual([...found].sort(), ["docs.list", "links.getNetwork", "tasks.list"]);
 });
 
 test("a method named with a capital inside is found, so its permission is not told as asked for nothing", () => {
@@ -182,8 +182,8 @@ test("a call opened by a ui permission is matched by it", () => {
 
 test("tasks.read and docs.read are not spare beside links.read", () => {
   const ids = ["links.read", "tasks.read", "docs.read"];
-  assert.deepEqual(unmatched(told(ids), calling("links.network")), []);
-  const [wrong, ...rest] = unmatched(told(["tasks.read", "links.read"], {}), calling("links.network"));
+  assert.deepEqual(unmatched(told(ids), calling("links.getNetwork")), []);
+  const [wrong, ...rest] = unmatched(told(["tasks.read", "links.read"], {}), calling("links.getNetwork"));
   assert.deepEqual([wrong, rest.length], [undefined, 0]);
 });
 
@@ -515,7 +515,7 @@ const ASKS = `window.addEventListener("message", (event) => {
     if (method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, ...said }));
     else document.body.append(\`\${error ? \`\${error.code}:\${error.message}\` : JSON.stringify(result)} \`);
   };
-  for (const [at, method] of ["tasks.list", "tasks.create", "docs.read", "tasks.burn"].entries()) {
+  for (const [at, method] of ["tasks.list", "tasks.create", "docs.get", "tasks.burn"].entries()) {
     port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: at + 1, method, params: {} }));
   }
 });`;
@@ -523,7 +523,7 @@ const ASKS = `window.addEventListener("message", (event) => {
 test("a permission taken away denies its calls, and each other refusal says its own reason", async () => {
   const { built, told } = packed("page-asks", { "view.html": page(), "view.js": ASKS });
   const permissions = ["tasks.read", "tasks.write", "docs.read"].map((id) => ({ id }));
-  const methods = { "tasks.list": ["tasks.read"], "tasks.create": ["tasks.write"], "docs.read": ["docs.read"] };
+  const methods = { "tasks.list": ["tasks.read"], "tasks.create": ["tasks.write"], "docs.get": ["docs.read"] };
   const mine = await simulated({ built, told: { ...told, permissions, methods }, without: ["tasks.write"], answers: { "tasks.list": () => [1] } });
   const { frame, ask } = await mine.open("view.html");
   await frame.getByText("[1] 1:denied 8:missing -32601:unknown").waitFor({ timeout: 5000 });
@@ -531,7 +531,7 @@ test("a permission taken away denies its calls, and each other refusal says its 
   assert.equal((await ask("command", {})).ok, false);
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),
-    [["tasks.list", null], ["tasks.create", "denied"], ["docs.read", "missing"], ["tasks.burn", "unknown"]],
+    [["tasks.list", null], ["tasks.create", "denied"], ["docs.get", "missing"], ["tasks.burn", "unknown"]],
   );
   await mine.close();
 });

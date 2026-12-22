@@ -24,12 +24,7 @@ export function withGroups(value: unknown): unknown {
   );
   const groups = groupsNow()
     .filter((one) => used.has(one.id))
-    .map(({ id, name, color, agents }) => ({
-      id,
-      name,
-      ...(color ? { color } : {}),
-      ...(agents ? { agents } : {}),
-    }));
+    .map(({ id, name, color, agents }) => ({ id, name, color: color || null, agents }));
   return { ...value, groups };
 }
 
@@ -48,13 +43,13 @@ export function withNames(value: unknown): unknown {
   const known = new Map(groupsNow().map((one) => [one.id, one]));
   const items = value.items.map((one: unknown) => {
     const group = isRecord(one) && typeof one.id === "string" ? known.get(one.id) : undefined;
-    return isRecord(one) && group ? { ...one, name: group.name, color: group.color ?? null } : one;
+    return isRecord(one) && group ? { ...one, name: group.name, color: group.color || null } : one;
   });
   return { ...value, items };
 }
 
 export const seen = (method: string, value: unknown): unknown | Promise<unknown> => {
   if (method === "tasks.listLists" || method === "docs.listFolders") return withNames(value);
-  if (method === "links.network") return withGroups(value);
-  return method === "links.card" ? withAddress(value) : value;
+  if (method === "links.getNetwork") return withGroups(value);
+  return method === "links.getCard" ? withAddress(value) : value;
 };

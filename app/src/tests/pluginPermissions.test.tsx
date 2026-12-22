@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import type { Lacks, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const configure = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 vi.mock("../api/plugins", () => ({
   callToken: () => "token",
   pluginCall: vi.fn(),
@@ -16,6 +18,7 @@ vi.mock("../api/events", () => ({ onTold: async () => () => undefined }));
 
 import { openFilesSettings, pluginFoldersKept, pluginKnock, pluginStanding } from "../api/plugins";
 import { fill, t } from "../locales";
+import { handOf } from "../plugins/gesture";
 import { setOpen } from "../plugins/host";
 import { canOf } from "../plugins/keeping";
 import { follows, forgetLacking, lookAgain, onChange, tellsLacking } from "../plugins/lacking";
@@ -26,7 +29,6 @@ import {
   forgetRequests,
   MOST_QUESTIONS,
   REQUEST_METHOD,
-  setToPlugins,
 } from "../plugins/permissions";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
@@ -48,7 +50,7 @@ const SILENCED: readonly Lacks[] = [
 ];
 
 const ask = async (acting = true, args: unknown = { method: "linked.read" }) => {
-  const wired = { methods: {}, grants: new Map(), acting: () => acting };
+  const wired = { methods: {}, grants: new Map(), hand: handOf(() => acting) };
   const said = await asksPermissions("acme", wired)[REQUEST_METHOD].run(args);
   return (said as { lacks: Lacks | null }).lacks;
 };
@@ -60,6 +62,7 @@ const press = async (name: string) => {
 
 beforeEach(() => {
   forgetRequests();
+  configure.mockClear();
   forgetLacking();
   for (const one of [standing, folders, knock, settings]) one.mockReset();
   knock.mockResolvedValue(undefined);
@@ -71,7 +74,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   setOpen(null);
-  setToPlugins(null);
 });
 
 describe("permissions.ask", () => {
@@ -111,9 +113,7 @@ describe("permissions.ask", () => {
     expect(knock).not.toHaveBeenCalled();
   });
 
-  it("takes the person to Settings for a permission of the plugin's, and never gives it itself", async () => {
-    const page = vi.fn();
-    setToPlugins(page);
+  it("takes the person to the plugin's window for a permission of the plugin's, and never gives it itself", async () => {
     standing.mockResolvedValue(GRANT);
     render(<PluginAsking />);
     const said = ask();
@@ -123,18 +123,16 @@ describe("permissions.ask", () => {
     await press(t("pluginNeedsGrantGo"));
 
     expect(await said).toEqual(GRANT);
-    expect(page).toHaveBeenCalledOnce();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("acme");
   });
 
   it.each(SILENCED)("answers that notices are off, and asks nothing: %j", async (lacks) => {
-    const page = vi.fn();
-    setToPlugins(page);
     standing.mockResolvedValue(lacks);
     render(<PluginAsking />);
 
     expect(await ask(true, { method: "notices.show" })).toEqual(lacks);
     expect(screen.queryByRole("dialog")).toBeNull();
-    for (const one of [folders, knock, settings, page]) expect(one).not.toHaveBeenCalled();
+    for (const one of [folders, knock, settings, configure]) expect(one).not.toHaveBeenCalled();
   });
 
   it("asks the same thing once, whatever the person said", async () => {
@@ -212,7 +210,7 @@ describe("a question that comes too late", () => {
     const said = asksPermissions("acme", {
       methods: {},
       grants: new Map(),
-      acting: () => acting,
+      hand: handOf(() => acting),
     })[REQUEST_METHOD].run({ method: "linked.read" });
     await expect(said).rejects.toMatchObject({ code: "denied" });
     expect(screen.queryByRole("dialog")).toBeNull();

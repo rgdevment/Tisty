@@ -22,7 +22,7 @@ const says = (text: string) => {
 };
 const rust = async (_id: string, name: string, args: unknown) => {
   const asked = args as { id: string; print?: string; text?: string };
-  if (name === "docs.read")
+  if (name === "docs.get")
     return { id: DOC, print: disk.print, body: { text: disk.text, cut: false } };
   if (disk.refuse) throw disk.refuse;
   if (asked.print !== disk.print) throw "changed";
@@ -37,7 +37,7 @@ const opened = (writable = true) => {
     run: (args) => ipc.call("ideas", name, args),
   });
   const methods: Record<string, Method> = {
-    "docs.read": relay("docs.read"),
+    "docs.get": relay("docs.get"),
     "docs.update": relay("docs.update"),
   };
   const shown = { plugin: "ideas", doc: DOC, file: FILE, writable: () => writable };
@@ -45,7 +45,7 @@ const opened = (writable = true) => {
   return {
     pending,
     say: (text: unknown) => pending.say({ text }),
-    read: () => methods["docs.read"].run({ id: DOC }) as Promise<{ print: string }>,
+    read: () => methods["docs.get"].run({ id: DOC }) as Promise<{ print: string }>,
     write: (print: string, text: string) =>
       methods["docs.update"].run({ id: DOC, print, text }) as Promise<{ print: string }>,
   };
@@ -65,7 +65,7 @@ describe("what a sheet has not written yet", () => {
     await page.read();
     await page.say("one and two");
 
-    page.pending.close();
+    page.pending.close(Promise.resolve());
     expect(busy(FILE)).toBeDefined();
     await settled();
 
@@ -79,7 +79,7 @@ describe("what a sheet has not written yet", () => {
     await page.say("one and two");
     await page.write(print, "one and two");
 
-    page.pending.close();
+    page.pending.close(Promise.resolve());
     await settled();
 
     expect(disk.writes).toEqual(["one and two"]);
@@ -92,7 +92,7 @@ describe("what a sheet has not written yet", () => {
     const first = page.write(print, "one and");
     await page.say("one and two");
 
-    page.pending.close();
+    page.pending.close(Promise.resolve());
     await first;
     await settled();
 
@@ -107,7 +107,7 @@ describe("what a sheet has not written yet", () => {
     const first = page.write(next, "three");
     await page.say("two");
 
-    page.pending.close();
+    page.pending.close(Promise.resolve());
     await first;
     await settled();
 
@@ -122,7 +122,7 @@ describe("what a sheet has not written yet", () => {
     await page.read();
     await page.say("two");
 
-    page.pending.close();
+    page.pending.close(Promise.resolve());
     await settled();
 
     expect(disk.text).toBe("two");
@@ -134,7 +134,7 @@ describe("what a sheet has not written yet", () => {
     await page.say("one and two");
     says("another one");
 
-    page.pending.close();
+    page.pending.close(Promise.resolve());
     await settled();
 
     expect(disk.text).toBe("another one");
@@ -145,7 +145,7 @@ describe("what a sheet has not written yet", () => {
     const next = opened();
     await next.read();
     await next.say("mine");
-    next.pending.close();
+    next.pending.close(Promise.resolve());
     await settled();
     expect(asideWords(FILE)).toBe("mine");
   });

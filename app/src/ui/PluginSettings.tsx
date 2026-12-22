@@ -7,8 +7,7 @@ import { offered } from "../plugins/host";
 import { Knob } from "./Rows";
 
 interface Props {
-  // Only an open plugin has settings to show: one that is off or stopped keeps them until it opens again.
-  readonly plugin: OpenPlugin | undefined;
+  readonly plugin: OpenPlugin | null;
   readonly places: Places | null;
   readonly working: boolean;
   readonly onSaved: () => void;
