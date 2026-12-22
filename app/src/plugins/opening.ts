@@ -46,11 +46,14 @@ export function copyAskedOf(args: unknown): CopyAsked | undefined {
   return asked?.doc !== undefined ? { doc: asked.doc } : undefined;
 }
 
+// Within its reach, but with no words to hand over: the window opens it and tells the person itself.
+const WORDLESS: ReadonlySet<string> = new Set(["missing", "too-big"]);
+
 // Rust judges the reach, so a plugin opens only what it may already read.
 const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
   pluginCall(plugin, method, { id }).then(
     () => true,
-    () => false,
+    (error: unknown) => WORDLESS.has(refusalOf(error).code),
   );
 
 const BUSY_TRIES = 30;

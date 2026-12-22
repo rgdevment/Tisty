@@ -263,6 +263,19 @@ describe("opens", () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { message: "missing", opens: 1 },
+    { message: "too-big", opens: 1 },
+    { message: "denied", opens: 0 },
+  ])(
+    "lets the window tell the person of a doc in reach with no words here: $message",
+    async ({ message, opens: times }) => {
+      call.mockRejectedValue({ code: 8, message });
+      await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
+      expect(opened).toHaveBeenCalledTimes(times);
+    },
+  );
+
   it("does not even read when not allowed beforehand", async () => {
     await expect(run(() => false, { task: "t1" })).resolves.toBeNull();
     expect(call).not.toHaveBeenCalled();
