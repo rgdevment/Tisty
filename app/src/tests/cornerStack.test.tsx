@@ -13,7 +13,7 @@ vi.mock("../api/events", async (original) => ({
 
 import PluginWrote from "../plugins/PluginWrote";
 import { dismissed, told } from "../plugins/wrote";
-import CornerStack from "../ui/CornerStack";
+import CornerStack, { InCorner } from "../ui/CornerStack";
 import GuideReady from "../ui/GuideReady";
 
 afterEach(() => {
@@ -40,5 +40,19 @@ describe("the notices of the corner", () => {
     ]);
     const corner = seen.container.querySelector("[data-corner]");
     expect(notes.map((one) => one.parentElement)).toEqual([corner, corner]);
+  });
+
+  it("take in a notice with a look of its own", () => {
+    const seen = render(
+      <CornerStack>
+        <InCorner>
+          <p>Raised</p>
+        </InCorner>
+      </CornerStack>,
+    );
+
+    expect(screen.getByText("Raised").parentElement).toBe(
+      seen.container.querySelector("[data-corner]"),
+    );
   });
 });
