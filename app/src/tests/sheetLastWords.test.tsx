@@ -209,6 +209,25 @@ describe("the last words of a page the person leaves at once", () => {
       expect(disk.text).toBe("zeta");
     });
 
+    it("cannot take the keys from where the person went", async () => {
+      const { view } = await opened();
+      silent();
+      const field = document.createElement("input");
+      document.body.append(field);
+      view.unmount();
+      field.focus();
+
+      const leaving = document.querySelector("iframe");
+      leaving?.setAttribute("tabindex", "0");
+      leaving?.focus();
+      window.dispatchEvent(new Event("blur"));
+
+      expect(leaving).not.toBeNull();
+      expect(document.activeElement).toBe(field);
+      field.remove();
+      await passed(2_100);
+    });
+
     it("lets its frame go though a write of its own never ends, and sets the words aside", async () => {
       const { view, its } = await opened();
       await act(async () => void (await its.call("sheet.hold", { text: "zeta" })));

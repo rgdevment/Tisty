@@ -24,3 +24,23 @@ export function outOfSight(frame: HTMLIFrameElement): boolean {
   frame.blur();
   return true;
 }
+
+// A page can take the focus by itself, and one nobody sees would take the person's keys with it.
+export function keepsFocus(frame: HTMLIFrameElement, up: () => boolean): () => void {
+  let last: Element | null = document.activeElement;
+  const back = () => {
+    if (up() || document.activeElement !== frame) return;
+    frame.blur();
+    if (last instanceof HTMLElement && last.isConnected) last.focus({ preventScroll: true });
+  };
+  const seen = (event: FocusEvent) => {
+    if (event.target !== frame && event.target instanceof Element) last = event.target;
+    back();
+  };
+  document.addEventListener("focusin", seen);
+  window.addEventListener("blur", back);
+  return () => {
+    document.removeEventListener("focusin", seen);
+    window.removeEventListener("blur", back);
+  };
+}

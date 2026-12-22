@@ -11,7 +11,7 @@ import { grantsOf, useHosted } from "./host";
 import { DRAFTS, reads } from "./methods";
 import { copies, opens } from "./opening";
 import { holdOn } from "./sheetHold";
-import { outOfSight } from "./sheetLeaving";
+import { keepsFocus, outOfSight } from "./sheetLeaving";
 
 export const SHEET_CHANGED = "sheet.changed";
 export const SHEET_RESIZE = "sheet.resize";
@@ -159,6 +159,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       here = false;
       bridge.current = null;
       framed.current = null;
+      const away = keepsFocus(frame, () => false);
       // Its answer comes after every key it had waiting and every word it had sent.
       const patience = answers.current ? SHEET_TIMEOUT_MS : ON_THEIR_WAY_MS;
       // Each wait ends by itself: the bridge's own stands still while a question of the plugin is open.
@@ -166,7 +167,10 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
         .catch(() => undefined)
         .then(() => within(written(), CALL_TIMEOUT_MS))
         .catch(() => undefined)
-        .finally(() => mount.stop());
+        .finally(() => {
+          away();
+          mount.stop();
+        });
       if (hold) hold.close(lastWords);
       else void queued(file, () => lastWords);
     };
