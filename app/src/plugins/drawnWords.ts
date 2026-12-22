@@ -1,12 +1,8 @@
-import { measuringRoom } from "../ui/measuringRoom";
-import { addressOf, labelsIn, SVG, svgOf } from "./blockPicture";
-import { inert } from "./inert";
+import { SVG, svgOf } from "./blockPicture";
+import { type Box, placesOf, type Span } from "./wordPlaces";
 
 /** A word found in a drawing: which of its labels says it, and from where to where. */
-export interface Spot {
-  readonly label: number;
-  readonly from: number;
-  readonly to: number;
+export interface Spot extends Span {
   readonly here: boolean;
 }
 
@@ -16,13 +12,6 @@ export interface Marks {
   readonly viewBox: string;
   /** Where the word the person is at lies, in shares of the drawing. */
   readonly here: Box | null;
-}
-
-export interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
 }
 
 export const FOUND = "255 214 10";
@@ -38,76 +27,31 @@ const RULES = [
   `[data-ink="here"] ${LABELS}{fill:${HERE_INK}!important;color:${HERE_INK}!important}`,
 ].join("");
 
-let room: HTMLIFrameElement | null = null;
-const laid = new Map<string, SVGSVGElement>();
+type Places = readonly (readonly Box[])[] | null;
 
-export const forgetDrawnWords = () => {
-  laid.clear();
-  room?.remove();
-  room = null;
-};
+const known = new Map<string, { readonly key: string; readonly places: Places }>();
+let turn: Promise<unknown> = Promise.resolve();
 
-const roomNow = (): Document | null => {
-  if (!room?.isConnected) {
-    forgetDrawnWords();
-    room = measuringRoom();
-    document.body.append(room);
-  }
-  return room.contentDocument;
-};
+export const forgetDrawnWords = () => known.clear();
 
-const laidOut = (address: string): SVGSVGElement | null => {
-  const known = laid.get(address);
-  if (known?.isConnected) return known;
-  const said = svgOf(address);
-  // Its HTML would come alive here, and cleaning takes it out with the words it says.
-  if (said.querySelector("foreignObject")) return null;
-  const page = roomNow();
-  if (!page?.body) return null;
-  const clean = svgOf(addressOf(inert(new XMLSerializer().serializeToString(said))));
-  const root = page.importNode(clean, true) as unknown as SVGSVGElement;
-  page.body.append(root);
-  laid.set(address, root);
-  return root;
-};
-
-const boxOf = (node: Text, from: number, to: number): DOMRect | undefined => {
-  const range = node.ownerDocument.createRange();
-  range.setStart(node, from);
-  range.setEnd(node, to);
-  const box = range.getBoundingClientRect?.();
-  return box?.width && box.height ? box : undefined;
-};
-
-const BESIDE = 1;
-const within = (from: number, to: number, start: number, end: number) =>
-  from >= start - BESIDE && to <= end + BESIDE;
-
-// WebKit tells a part of a text where it lies across, and puts it at the top of the drawing.
-const partOf = (node: Text, from: number, to: number): Box | undefined => {
-  const whole = boxOf(node, 0, node.data.length);
-  const part = boxOf(node, from, to);
-  if (!whole || !part) return undefined;
-  const { x, y, width, height } = part;
-  if (!within(x, x + width, whole.left, whole.right)) return whole;
-  if (!within(y, y + height, whole.top, whole.bottom))
-    return { x, y: whole.y, width, height: whole.height };
-  return { x, y, width, height };
-};
-
-const boxesOf = (label: Element | undefined, { from, to }: Spot): Box[] => {
-  if (!label) return [];
-  const walker = label.ownerDocument.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-  const boxes: Box[] = [];
-  let before = 0;
-  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
-    const { length } = node.data;
-    const [start, end] = [Math.max(0, from - before), Math.min(length, to - before)];
-    before += length;
-    const box = start < end ? partOf(node, start, end) : undefined;
-    if (box) boxes.push(box);
-  }
-  return boxes;
+// One drawing at a time, so what the person typed over meanwhile is never looked for.
+const placed = (
+  address: string,
+  viewBox: Box,
+  spots: readonly Spot[],
+  wanted: () => boolean,
+): Promise<Places> | Places => {
+  const key = spots.map(({ label, from, to }) => `${label}:${from}:${to}`).join();
+  const last = known.get(address);
+  if (last?.key === key) return last.places;
+  const mine = turn.then(async () => {
+    if (!wanted()) return null;
+    const places = await placesOf(address, viewBox, spots).catch(() => null);
+    if (wanted()) known.set(address, { key, places });
+    return places;
+  });
+  turn = mine;
+  return mine;
 };
 
 const around = (boxes: readonly Box[]): Box => {
@@ -173,44 +117,33 @@ const painted = (address: string, viewBox: Box, all: readonly Box[], here: reado
   return new XMLSerializer().serializeToString(root);
 };
 
-const backOf = (root: SVGSVGElement | null): DOMMatrix | null => {
-  const there = root?.getScreenCTM?.();
-  return there && there.a * there.d - there.b * there.c !== 0 ? there.inverse() : null;
+const viewBoxOf = (address: string): readonly [said: string, box: Box] | null => {
+  const said = svgOf(address).getAttribute("viewBox")?.trim() ?? "";
+  const [x, y, width, height] = said.split(/[\s,]+/).map(Number);
+  const told = [x, y, width, height].every(Number.isFinite) && width > 0 && height > 0;
+  return told ? [said, { x, y, width, height }] : null;
 };
 
 /** Marks the words where they lie, or nothing when a word of them lies nowhere that can be told. */
-export const marksOn = (address: string, spots: readonly Spot[]): Marks | null => {
-  const root = laidOut(address);
-  const back = backOf(root);
-  const viewBox = root?.getAttribute("viewBox")?.trim() ?? "";
-  const [x, y, width, height] = viewBox.split(/[\s,]+/).map(Number);
-  if (!root || !back || !(width > 0) || !(height > 0)) return null;
-  const labels = labelsIn(root);
-  const placed = spots.map((spot) => ({
-    here: spot.here,
-    boxes: boxesOf(labels[spot.label], spot).map((one) => ({
-      x: back.a * one.x + back.e,
-      y: back.d * one.y + back.f,
-      width: back.a * one.width,
-      height: back.d * one.height,
-    })),
-  }));
-  if (placed.length === 0 || placed.some(({ boxes }) => boxes.length === 0)) return null;
-  const here = placed.filter((one) => one.here).flatMap(({ boxes }) => boxes);
+export const marksOn = async (
+  address: string,
+  spots: readonly Spot[],
+  wanted = () => true,
+): Promise<Marks | null> => {
+  const [viewBox, box] = viewBoxOf(address) ?? [];
+  if (!viewBox || !box || spots.length === 0) return null;
+  const places = await placed(address, box, spots, wanted);
+  if (!places) return null;
+  const here = places.filter((_, at) => spots[at].here).flat();
   const at = here.length ? around(here) : null;
   return {
-    svg: painted(
-      address,
-      { x, y, width, height },
-      placed.flatMap(({ boxes }) => boxes),
-      here,
-    ),
+    svg: painted(address, box, places.flat(), here),
     viewBox,
     here: at && {
-      x: (at.x - x) / width,
-      y: (at.y - y) / height,
-      width: at.width / width,
-      height: at.height / height,
+      x: (at.x - box.x) / box.width,
+      y: (at.y - box.y) / box.height,
+      width: at.width / box.width,
+      height: at.height / box.height,
     },
   };
 };

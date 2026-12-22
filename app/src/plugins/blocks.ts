@@ -4,7 +4,7 @@ import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
 import { addressOf, grounded, wordsIn } from "./blockPicture";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
-import { marksOn, type Spot } from "./drawnWords";
+import { type Marks, marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
@@ -320,6 +320,7 @@ export function pluginBlocks(
       shows(picture && (dark ? grounded(picture.svg, sheetOf(page)) : picture.svg));
     };
     let spots: readonly Spot[] = [];
+    let marking: { reveal: boolean } | undefined;
     const lent: Lent = {
       by: drawerOf(shown),
       open: opened,
@@ -334,12 +335,28 @@ export function pluginBlocks(
       },
       mark: (now) => {
         spots = now;
-        if (!standing) return outlined(drawn, spots);
-        const marks = spots.length && lent.shot ? marksOn(lent.shot, spots) : null;
-        if (!marks) outlined(drawn, spots);
-        standing.mark(marks);
+        const { shot } = lent;
+        const mine = { reveal: false };
+        marking = undefined;
+        const lay = (marks: Marks | null) => {
+          if (!marks) outlined(drawn, spots);
+          standing?.mark(marks);
+        };
+        if (!standing || !shot || spots.length === 0) return lay(null);
+        marking = mine;
+        const wanted = () => marking === mine && lent.shot === shot;
+        void marksOn(shot, spots, wanted).then((marks) => {
+          if (marking !== mine) return;
+          marking = undefined;
+          lay(lent.shot === shot ? marks : null);
+          if (mine.reveal) blockRevealed(drawn);
+        });
       },
-      reveal: () => standing?.reveal() ?? false,
+      reveal: () => {
+        if (!marking) return standing?.reveal() ?? false;
+        marking.reveal = true;
+        return true;
+      },
     };
     lentTo.set(drawn, lent);
     const standing =
@@ -356,6 +373,7 @@ export function pluginBlocks(
     const live = standing ? undefined : start();
     const drop = () => {
       here = false;
+      marking = undefined;
       standing?.drop();
       live?.stop();
     };
