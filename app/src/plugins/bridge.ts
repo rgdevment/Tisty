@@ -1,4 +1,4 @@
-import type { Refusal } from "tisty-api";
+import type { Lacks, Refusal, Refused } from "tisty-api";
 
 export const BRIDGE_VERSION = 1;
 export const CALL_TIMEOUT_MS = 10_000;
@@ -14,10 +14,12 @@ export type Fault = "silent" | "unreadable" | "flooded" | "navigated";
 
 export class BridgeRefusal extends Error {
   readonly code: Refusal;
+  readonly lacks?: Lacks;
 
-  constructor(code: Refusal) {
+  constructor(code: Refusal, lacks?: Lacks) {
     super(code);
     this.code = code;
+    this.lacks = lacks;
   }
 }
 
@@ -32,6 +34,7 @@ export type Waiting = <T>(asked: Promise<T>) => Promise<T>;
 
 export interface Method {
   permission: string;
+  free?: true;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
@@ -45,6 +48,7 @@ export type Methods = Readonly<Record<string, Method>>;
 export interface Wiring {
   methods: Methods;
   grants: Grants;
+  off?: readonly string[];
   timeoutMs?: number;
   mostPending?: number;
   mostPerSecond?: number;
@@ -60,7 +64,7 @@ export interface Bridge {
   readonly heard: boolean;
 }
 
-type Reply = { ok: true; value: unknown } | { ok: false; error: Refusal };
+type Reply = { ok: true; value: unknown } | Refused;
 
 function narrowed(declared?: readonly string[], approved?: readonly string[]) {
   if (!declared) return approved;
@@ -102,11 +106,22 @@ function decoded(text: unknown): unknown {
   return JSON.parse(text);
 }
 
-function allowed(method: Method, grant: Grant | undefined, args: unknown) {
-  if (!grant) return false;
+function allowed(method: Method, grant: Grant, args: unknown) {
   if (!grant.within) return true;
   const reached = method.reach?.(args);
   return reached !== undefined && grant.within.includes(reached);
+}
+
+export const ungranted = (permission: string, off: readonly string[] = []): Lacks => ({
+  by: "person",
+  permission,
+  ask: off.includes(permission) ? "settings" : "never",
+});
+
+function refusedAs(error: unknown): Refused {
+  if (!(error instanceof BridgeRefusal)) return { ok: false, error: "failed" };
+  const { code, lacks } = error;
+  return lacks ? { ok: false, error: code, lacks } : { ok: false, error: code };
 }
 
 function cutOff<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -156,7 +171,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       return { ok: true, value: encoded(value) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
-      return { ok: false, error: error instanceof BridgeRefusal ? error.code : "failed" };
+      return refusedAs(error);
     }
   };
 
@@ -197,8 +212,14 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       if (error instanceof Flooded) return end("unreadable");
       return reply({ ok: false, error: "invalid" });
     }
-    if (!allowed(method, wiring.grants.get(method.permission), args))
-      return reply({ ok: false, error: "denied" });
+    if (!method.free) {
+      const grant = wiring.grants.get(method.permission);
+      if (!grant)
+        return reply(
+          refusedAs(new BridgeRefusal("denied", ungranted(method.permission, wiring.off))),
+        );
+      if (!allowed(method, grant, args)) return reply({ ok: false, error: "denied" });
+    }
     running += 1;
     const halt = new AbortController();
     halting.add(halt);

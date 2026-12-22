@@ -63,6 +63,7 @@ export default function PluginStage({
           ...rounds(owner.id, () => here),
         },
         grants: grantsOf(owner),
+        off: owner.off,
       },
     );
     mounted.frame.className = "h-full w-full border-0";

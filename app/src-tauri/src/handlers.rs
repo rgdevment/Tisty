@@ -92,6 +92,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_call,
         #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::plugin_standing,
+        #[cfg(tisty_flag = "plugins")]
         plugin_settings::plugin_settings,
         #[cfg(tisty_flag = "plugins")]
         plugin_settings::plugin_setting_set,

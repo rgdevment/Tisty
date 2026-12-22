@@ -1,6 +1,14 @@
 {
   "components": {
     "errors": {
+      "absent": {
+        "code": 15,
+        "message": "absent"
+      },
+      "barred": {
+        "code": 14,
+        "message": "barred"
+      },
       "behind": {
         "code": 13,
         "message": "behind"

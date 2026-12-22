@@ -143,7 +143,7 @@ const drawnBy = async (
     const { frame, bridge } = mountPlugin(
       room,
       { id: plugin.id, entry: page },
-      { methods: reads(plugin.id), grants: grantsOf(plugin) },
+      { methods: reads(plugin.id), grants: grantsOf(plugin), off: plugin.off },
       room,
     );
     stop = () => bridge.stop();
