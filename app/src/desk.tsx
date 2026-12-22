@@ -1,5 +1,6 @@
 import { createContext, use, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { PluginView } from "tisty-api";
+import { pluginConfigure } from "./api/pluginKeeping";
 import { brainstormBegun } from "./brainstorm";
 import type { Filed, Folded, List, Snapshot, Task } from "./core";
 import { detailOf, erasing } from "./detailing";
@@ -200,7 +201,16 @@ export function deskOf(state: State, data: Snapshot) {
       at,
       on: pluginViewKey(plugin.id, item.id),
       label: `${item.title} · ${plugin.name}`,
-      choices: [{ ...hideChoice(pluginViewKey(plugin.id, item.id)), apart: false }],
+      choices: [
+        {
+          key: "configure",
+          icon: "⚙",
+          label: t("pluginConfigure"),
+          onPick: () =>
+            void pluginConfigure(plugin.id).catch((problem) => setError(saidPlainly(problem))),
+        },
+        hideChoice(pluginViewKey(plugin.id, item.id)),
+      ],
     });
 
   const docMenu = (doc: Filed, at: { x: number; y: number }, first: Choice[] = []) => {

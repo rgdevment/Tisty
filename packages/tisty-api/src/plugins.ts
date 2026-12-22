@@ -145,7 +145,8 @@ export interface BlockSource {
   readonly source: string;
 }
 
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
+// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window,
+// and opens it once for each click or key in the block, within a second of it, and is "denied" otherwise.
 export interface BlockMethods {
   "block.read": { args: Record<string, never>; value: BlockSource };
   "block.size": { args: { height: number }; value: null };

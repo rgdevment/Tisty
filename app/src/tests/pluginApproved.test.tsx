@@ -1,16 +1,15 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Listed, Row } from "../api/pluginKeeping";
+import type { Kept, Row } from "../api/pluginKeeping";
 import type { LinkedApproval } from "../api/plugins";
 import { adopt, fill, t } from "../locales";
-import { setOpen } from "../plugins/host";
+import PluginWindow from "../plugins/PluginWindow";
 import { asksSure } from "../sure";
-import Plugins from "../ui/Plugins";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
-  listed: null as unknown,
+  kept: null as unknown,
   approved: [] as unknown[],
   refuse: false,
 }));
@@ -18,7 +17,7 @@ const ipc = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
-    if (cmd === "plugins_listed") return Promise.resolve(structuredClone(ipc.listed));
+    if (cmd === "plugin_kept") return Promise.resolve(structuredClone(ipc.kept));
     if (cmd === "plugin_places") return Promise.resolve({ lists: [], folders: [] });
     if (cmd === "plugin_linked_approved") return Promise.resolve(ipc.approved);
     if (cmd === "plugin_linked_withdraw") {
@@ -27,14 +26,16 @@ vi.mock("@tauri-apps/api/core", () => ({
         (one) => one.pattern !== args?.pattern,
       );
     }
-    if (cmd === "plugins_away" || cmd === "plugins_community") return Promise.resolve([]);
+    if (cmd === "plugin_folders_kept") return Promise.resolve([]);
     return Promise.resolve(null);
   },
 }));
 
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-  open: () => Promise.resolve(null),
-  ask: () => Promise.resolve(true),
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({
+    isMaximized: () => Promise.resolve(false),
+    onResized: () => Promise.resolve(() => {}),
+  }),
 }));
 
 const SKILLS = "{home}/.claude/skills/**";
@@ -62,18 +63,12 @@ const row = (): Row => ({
   off: [],
 });
 
-const listing = (): Listed => ({ community: true, safe: null, plugins: [row()] });
-
 const called = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 
 const mount = async () => {
-  ipc.listed = listing();
-  const tell = vi.fn();
-  const fail = vi.fn();
-  render(<Plugins tell={tell} fail={fail} />);
-  await screen.findByRole("switch", { name: t("pluginsCommunity") });
+  ipc.kept = { row: row(), paused: null, package: null } satisfies Kept;
+  render(<PluginWindow id="acme.tidy" />);
   await waitFor(() => expect(called("plugin_linked_approved").length).toBeGreaterThan(0));
-  return { tell, fail };
 };
 
 const items = () => Array.from(document.querySelectorAll<HTMLElement>("[data-approved] > li"));
@@ -88,11 +83,10 @@ beforeEach(() => {
 
 afterEach(() => {
   asksSure(null);
-  setOpen(null);
   adopt("en");
 });
 
-describe("Settings > Plugins, what the person allowed outside Tisty", () => {
+describe("a plugin's own window, what the person allowed outside Tisty", () => {
   it("shows nothing when nothing is approved", async () => {
     await mount();
 
@@ -138,7 +132,7 @@ describe("Settings > Plugins, what the person allowed outside Tisty", () => {
 
   it("takes a place back, asks again and drops the row", async () => {
     ipc.approved = [place(NOTES, "C:\\CLAUDE.md"), place(SKILLS, "C:\\skills\\")];
-    const { tell } = await mount();
+    await mount();
     await screen.findByText(t("pluginApproved"));
     const before = called("plugin_linked_approved").length;
 
@@ -149,25 +143,21 @@ describe("Settings > Plugins, what the person allowed outside Tisty", () => {
     await waitFor(() => expect(items()).toHaveLength(1));
     expect(called("plugin_linked_withdraw")[0]?.args).toEqual({ id: "acme.tidy", pattern: NOTES });
     expect(called("plugin_linked_approved").length).toBeGreaterThan(before);
-    expect(tell).toHaveBeenCalledWith({
-      card: "plugins",
-      text: fill("pluginApprovedTaken", "Tidy Helper"),
-    });
+    expect(screen.getByText(fill("pluginApprovedTaken", "Tidy Helper"))).toBeTruthy();
     expect(items()[0]?.textContent).toContain("C:\\skills\\");
   });
 
   it("reports a refusal to take a place back and keeps the row", async () => {
     ipc.approved = [place(NOTES, "C:\\CLAUDE.md")];
     ipc.refuse = true;
-    const { fail } = await mount();
+    await mount();
     await screen.findByText(t("pluginApproved"));
 
     await userEvent.click(
       screen.getByRole("button", { name: `${t("pluginApprovedTake")}: C:\\CLAUDE.md` }),
     );
 
-    await waitFor(() => expect(fail).toHaveBeenCalled());
-    expect(fail.mock.calls[0]?.[0]).toMatchObject({ card: "plugins" });
+    expect(await screen.findByRole("alert")).toBeTruthy();
     expect(items()).toHaveLength(1);
   });
 });

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { Snapshot } from "../core";
 import { type Desk, type DeskActs, deskOf, useDeskActsHeld } from "../desk";
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
+const invoke = vi.hoisted(() => vi.fn((..._: unknown[]) => Promise.resolve(null)));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 const stand = (given: Record<string, unknown> = {}) => {
   const base: Record<string, unknown> = {
@@ -126,5 +127,24 @@ describe("the desk's hands", () => {
     render(<Probe desk={null} state={stand()} out={out} />);
 
     expect(() => (out[0].setMenu as (...args: unknown[]) => void)(null)).not.toThrow();
+  });
+});
+
+describe("the menu of what a plugin put in the sidebar", () => {
+  it("opens the window of that plugin, or hides the entry", () => {
+    const state = stand();
+    const desk = deskOf(state, data());
+
+    desk.pluginViewMenu(
+      { plugin: { id: "acme.tidy", name: "Tidy" }, item: { id: "board", title: "Board" } } as never,
+      { x: 1, y: 2 },
+    );
+
+    const { choices } = vi.mocked(state.setMenu).mock.calls[0][0] as {
+      choices: { key: string; onPick: () => void }[];
+    };
+    expect(choices.map((one) => one.key)).toEqual(["configure", "hide"]);
+    choices[0].onPick();
+    expect(invoke).toHaveBeenCalledWith("plugin_configure", { id: "acme.tidy" });
   });
 });
