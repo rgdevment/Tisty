@@ -172,7 +172,10 @@ fn a_why_is_found_by_its_id_and_its_reach() {
         Some("To show tasks.")
     );
     assert_eq!(stated.why(&grant("tasks.read", Reach::Everything)), None);
-    assert_eq!(stated.why(&grant("store.own", Reach::Diary)), None);
+    assert_eq!(
+        stated.why(&grant("store.own", Reach::Folder("A".to_owned()))),
+        None
+    );
     assert_eq!(stated.why(&grant("docs.write", Reach::Everything)), None);
 }
 

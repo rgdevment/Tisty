@@ -220,7 +220,7 @@ export type UiOpenArgs =
 export interface TistyMethods {
   /**
    * Reads one document the plugin reaches. A locked or archived document is read only with
-   * docs.locked. Permission `docs.read` (minimal). Since 1.0.
+   * docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky). Since 1.0.
    */
   "docs.read": { args: DocsReadArgs; value: DocRead };
   /**
@@ -951,13 +951,16 @@ export interface PluginPermission {
   readonly why: string;
   readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
-  // The name of a folder to suggest: the person picks the real one. "diary" is the diary itself.
+  // The name of a folder to suggest: the person picks the real one. "diary" with `docs.write` is
+  // the diary itself; to read it, `docs.private`.
   readonly folder?: string;
   // A folder Tisty itself knows, in place of `folder` and with nothing to pick: "agents" is the AGENTS folder, on
   // every computer, and never another one someone gives that name.
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly on?: "tasks" | "docs" | "links" | "sync";
+  // Only with `docs.private`, and required there: the one type of document it reads, `diary` or a plugin's `id/name`.
+  readonly type?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.
@@ -1237,27 +1240,55 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+export interface NoticeOpens {
+  readonly kind: "task" | "doc" | "view";
+  readonly id: string;
+}
+
+export interface Notice {
+  readonly text: string;
+  readonly open?: NoticeOpens;
+}
+
+export interface NoticeMethods {
+  "notices.show": { args: Notice; value: { shown: boolean } };
+}
+
 // What a refused call lacks. Two yeses are apart: the person's to the plugin, given and taken back in Tisty, and the
 // system's to Tisty, as macOS gives for the Documents folder. Tisty asks for both; a plugin never does.
 export interface Lacks {
   // "person": they did not give the plugin this permission. "system": the system does not let Tisty through.
   // "nowhere": this system has no such thing, as WSL on a Mac.
   readonly by: "person" | "system" | "nowhere";
-  // The manifest's id of it or, by the system, "folders": the files outside Tisty it keeps to the person.
+  // The manifest's id of it; by the system, "folders": the files outside Tisty it keeps to the person; and
+  // "notifications": the notices of Tisty's, turned off by the system or, by the person, in Tisty itself.
   readonly permission: string;
   // "now": Tisty can still ask. "settings": it was said no to, and changes only in Settings or in the system's own.
   // "never": nothing the person is asked would give it.
   readonly ask: "now" | "settings" | "never";
 }
 
+export interface PermissionAsked {
+  method: string;
+  path?: string;
+}
+
 export interface PermissionMethods {
-  // `lacks` is what a call of that method would lack, null when nothing, so an option can be left out or explained before it is
-  // offered. It needs no permission and brings up no question. `path` is a file as the "linked." methods name it; without
-  // one, it is null while any approved place is within reach. "unknown" for a method Tisty does not have.
-  "permissions.check": {
-    args: { method: string; path?: string };
-    value: { lacks: Lacks | null };
-  };
+  // `lacks` is what a call of that method would lack, null when nothing, so an option can be left out or explained before
+  // it is offered. It needs no permission and brings up no question. `path` is a file as the "linked." methods name it, or
+  // a name as "linked.list" says it is barred; without one, it is null while any approved place is within reach.
+  // "unknown" for a method Tisty does not have.
+  "permissions.check": { args: PermissionAsked; value: { lacks: Lacks | null } };
+  // Has Tisty ask the person for what that method lacks, in a dialog of its own, and answers with what is lacking after
+  // it, null when nothing. Only right after they pressed something while its view is open, or while one of its commands
+  // runs, and "denied" otherwise. Each thing is asked for once until Tisty opens again, and so many in all: past that,
+  // as with "never" and with "notifications", it answers what is lacking and asks nothing.
+  "permissions.ask": { args: PermissionAsked; value: { lacks: Lacks | null } };
+}
+
+// Tisty calls a plugin's page with it when what the system lets through may have changed: check again.
+export interface PermissionsChanged {
+  "permissions.changed": { args: Record<string, never>; value: null };
 }
 
 // What a plugin may know of the system Tisty runs on: only what it asked for, and never by starting anything.
@@ -1462,6 +1493,25 @@ export interface TaskNote extends Written {
 export interface JournalMethods {
   "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
   "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
+}
+
+// Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
+// computer alone and for a week: when it last wrote the task's state, whether it is still open, and whether it still
+// counts as leading. Nothing names a session: two of the same client on one computer are told as one in `items`.
+export interface TaskSessions extends Listed<TaskClient> {
+  readonly lead: { readonly at: string; readonly open: boolean; readonly leading: boolean } | null;
+}
+
+export interface TaskClient {
+  readonly client: string | null;
+  readonly firstAt: string;
+  readonly lastAt: string;
+  readonly notes: number;
+  readonly records: number;
+}
+
+export interface SessionMethods {
+  "agents.listSessions": { args: { task: string }; value: TaskSessions };
 }
 
 export interface ReadMethods {

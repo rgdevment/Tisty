@@ -84,21 +84,21 @@ fn a_listed_plugin_may_require_risky_but_not_critical() {
     assert_eq!(admission.provenance(), Provenance::Listed);
     assert_eq!(ids(admission.required()), ["sync.round"]);
     assert_eq!(
-        admitted(&[one("sync.linked", true)], Provenance::Listed),
-        Err(over("sync.linked", Class::Critical, Provenance::Listed))
+        admitted(&[one("platform.wsl", true)], Provenance::Listed),
+        Err(over("platform.wsl", Class::Critical, Provenance::Listed))
     );
 }
 
 #[test]
 fn a_listed_plugin_has_an_optional_critical_permission_withheld() {
-    let admission = admitted(&[one("sync.linked", false)], Provenance::Listed).unwrap();
+    let admission = admitted(&[one("platform.wsl", false)], Provenance::Listed).unwrap();
 
-    assert_eq!(ids(admission.withheld().iter()), ["sync.linked"]);
+    assert_eq!(ids(admission.withheld().iter()), ["platform.wsl"]);
 }
 
 #[test]
 fn a_reviewed_plugin_may_require_critical_but_not_to_change_tisty() {
-    let admission = admitted(&[one("sync.linked", true)], Provenance::Reviewed).unwrap();
+    let admission = admitted(&[one("platform.wsl", true)], Provenance::Reviewed).unwrap();
 
     assert_eq!(admission.provenance(), Provenance::Reviewed);
     assert_eq!(
@@ -119,18 +119,50 @@ fn a_reviewed_plugin_has_an_optional_change_to_tisty_withheld() {
 }
 
 #[test]
-fn a_review_to_change_tisty_allows_changing_tisty() {
+fn a_review_to_change_tisty_is_past_the_ceiling_on_changing_it() {
     let admission = admitted(
-        &[one("settings.tisty", true), one("docs.protect", true)],
+        &[one("settings.tisty", false), one("docs.protect", false)],
         Provenance::ReviewedToChangeTisty,
     )
     .unwrap();
 
     assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
+    assert!(admission.withheld().is_empty());
     assert_eq!(
-        ids(admission.required()),
+        ids(admission.waiting().iter()),
         ["settings.tisty", "docs.protect"]
     );
+}
+
+#[test]
+fn what_tisty_serves_nothing_under_yet_is_never_offered() {
+    for rule in permission::TABLE
+        .iter()
+        .filter(|rule| !bridge::served(rule.id))
+    {
+        let most = Provenance::ReviewedToChangeTisty;
+
+        assert_eq!(
+            admitted(&[one(rule.id, true)], most),
+            Err(Refusal::NotYet(rule.id.to_owned())),
+            "required, it does not install"
+        );
+        let admission = admitted(&[one("store.own", true), one(rule.id, false)], most).unwrap();
+        assert_eq!(ids(admission.offered().iter()), ["store.own"]);
+        assert_eq!(ids(admission.waiting().iter()), [rule.id]);
+        assert!(admission.withheld().is_empty(), "{}", rule.id);
+    }
+}
+
+#[test]
+fn past_the_ceiling_is_said_before_not_served_yet() {
+    assert_eq!(
+        admitted(&[one("mcp.guard", true)], Provenance::Listed),
+        Err(over("mcp.guard", Class::Critical, Provenance::Listed))
+    );
+    let admission = admitted(&[one("mcp.guard", false)], Provenance::Listed).unwrap();
+    assert_eq!(ids(admission.withheld().iter()), ["mcp.guard"]);
+    assert!(admission.waiting().is_empty());
 }
 
 #[test]

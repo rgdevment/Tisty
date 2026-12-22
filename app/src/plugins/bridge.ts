@@ -34,6 +34,7 @@ export type Waiting = <T>(asked: Promise<T>) => Promise<T>;
 
 export interface Method {
   permission: string;
+  beside?: string;
   free?: true;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
@@ -49,6 +50,8 @@ export interface Wiring {
   methods: Methods;
   grants: Grants;
   off?: readonly string[];
+  acting?: () => boolean;
+  onLacking?: (method: string, args: unknown, lacks: Lacks) => void;
   timeoutMs?: number;
   mostPending?: number;
   mostPerSecond?: number;
@@ -192,9 +195,11 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   const answer = async (data: Record<string, unknown>) => {
     const id = data.id;
     if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0 || unanswered.has(id)) return;
+    let args: unknown;
     const reply = (said: Reply) => {
       unanswered.delete(id);
       send({ kind: "reply", id, ...said });
+      if (!said.ok && said.lacks) wiring.onLacking?.(String(data.method), args, said.lacks);
     };
     unanswered.add(id);
     if (running >= mostPending) return reply({ ok: false, error: "busy" });
@@ -205,7 +210,6 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       ? wiring.methods[name]
       : undefined;
     if (!method) return reply({ ok: false, error: "unknown" });
-    let args: unknown;
     try {
       args = decoded(data.args);
     } catch (error) {
@@ -213,11 +217,14 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       return reply({ ok: false, error: "invalid" });
     }
     if (!method.free) {
-      const grant = wiring.grants.get(method.permission);
-      if (!grant)
+      const { permission, beside } = method;
+      const grant = wiring.grants.get(permission) ?? (beside && wiring.grants.get(beside));
+      if (!grant) {
+        const lacking = [permission, beside].find((one) => one && wiring.off?.includes(one));
         return reply(
-          refusedAs(new BridgeRefusal("denied", ungranted(method.permission, wiring.off))),
+          refusedAs(new BridgeRefusal("denied", ungranted(lacking ?? permission, wiring.off))),
         );
+      }
       if (!allowed(method, grant, args)) return reply({ ok: false, error: "denied" });
     }
     running += 1;

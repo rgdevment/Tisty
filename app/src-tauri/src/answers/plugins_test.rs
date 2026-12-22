@@ -4,6 +4,9 @@ use tisty_core::model::{Folder, List};
 use tisty_plugin::manifest;
 use tisty_plugin::package::sha256;
 
+#[path = "plugins_unserved_test.rs"]
+mod unserved;
+
 const ID: &str = "kanban-board";
 
 fn manifest_text(id: &str, permissions: &str) -> String {
@@ -103,15 +106,22 @@ fn chosen(
     cache: &Path,
 ) -> Answer<Installed> {
     let (state, _, _) = world();
-    chosen_record(
-        judged,
-        path,
-        warning_read,
-        &BTreeMap::new(),
-        community,
-        cache,
-        &state,
-    )
+    let every: Vec<String> = judged
+        .admission
+        .offered()
+        .iter()
+        .map(|one| key_of(one.rule.id, &one.reach))
+        .collect();
+    let marked = Marked {
+        taken: if path == "all" {
+            every.clone()
+        } else {
+            Vec::new()
+        },
+        accepted: if warning_read { every } else { Vec::new() },
+        within: BTreeMap::new(),
+    };
+    chosen_record(judged, &marked, community, cache, &state)
 }
 
 #[test]
@@ -265,7 +275,7 @@ fn a_loose_package_is_a_card_with_its_permissions_and_a_judged_package() {
     assert_eq!(card["optional"][0]["chosen"], "list");
     assert_eq!(card["optional"][1]["id"], "links.read");
     assert!(card["optional"][1]["chosen"].is_null());
-    assert!(card["warnedAll"].is_null());
+    assert!(card["warnedRequired"].is_null());
     let judged = judged.unwrap();
     assert!(matches!(&judged.source, Source::Folder(at) if at == folder.path()));
     assert_eq!(judged.admission.manifest().id, ID);
@@ -330,7 +340,7 @@ fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_wa
     assert_eq!(card["withheld"][0]["id"], "network");
     assert_eq!(card["withheld"][0]["class"], "risky");
     assert_eq!(card["optional"].as_array().unwrap().len(), 0);
-    assert!(card["warnedAll"].is_null());
+    assert!(card["warnedRequired"].is_null());
 }
 
 #[test]
@@ -557,14 +567,31 @@ fn the_all_path_keeps_the_optional_grants_too() {
 }
 
 #[test]
-fn a_path_that_is_not_all_or_required_is_invalid() {
-    let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
+fn only_what_was_marked_is_granted_beside_the_required() {
+    let (_folder, judged) = judged_loose(&[
+        perm("store.own", true),
+        perm("tasks.read", false),
+        perm("tasks.write", false),
+    ]);
     let cache = tempfile::tempdir().unwrap();
+    let (state, _, _) = world();
+    let taking = |id: &str| {
+        let marked = Marked {
+            taken: vec![key_of(id, &Reach::Everything)],
+            ..Marked::default()
+        };
+        chosen_record(&judged, &marked, true, cache.path(), &state)
+    };
 
-    for path in ["", "dontInstall", "ALL", "everything"] {
-        let refusal = chosen(&judged, path, false, true, cache.path()).unwrap_err();
-        assert_eq!(refusal.code, "invalid", "{path:?}");
-    }
+    assert_eq!(
+        granted_ids(&taking("tasks.write").unwrap()),
+        ["store.own", "tasks.write"]
+    );
+    assert_eq!(
+        taking("docs.read").unwrap_err().code,
+        "notOffered",
+        "what the manifest does not ask for is never granted"
+    );
 }
 
 #[test]
@@ -605,8 +632,12 @@ fn a_pick_for_a_list_that_is_gone_refuses_the_install() {
         ulid::Ulid::generate().to_string(),
     )]);
 
-    let refusal =
-        chosen_record(&judged, "all", false, &within, true, cache.path(), &state).unwrap_err();
+    let marked = Marked {
+        within,
+        ..Marked::default()
+    };
+
+    let refusal = chosen_record(&judged, &marked, true, cache.path(), &state).unwrap_err();
 
     assert_eq!(refusal.code, "scopeGone");
 }
@@ -852,11 +883,11 @@ fn the_agents_root_reach_offers_no_place() {
 }
 
 #[test]
-fn the_diary_reach_offers_no_place_and_keeps_none() {
+fn a_private_type_offers_no_place_and_keeps_none() {
     let (state, _, folder) = world();
-    let mut diary = grant("docs.read", Reach::Diary);
+    let mut diary = grant("docs.private", Reach::Type("diary".to_owned()));
 
-    assert_eq!(chosen_as("docs.read", &Reach::Diary), None);
+    assert_eq!(chosen_as("docs.private", &diary.reach), None);
     assert_eq!(chosen_as("docs.read", &Reach::Everything), Some("folder"));
     narrow(&mut diary, Some(&folder), &state).unwrap();
     assert!(diary.within.is_none());

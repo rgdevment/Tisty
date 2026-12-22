@@ -455,9 +455,17 @@ fn what_is_approved_now_follows_the_record_on_disk() {
     let mut record = install(tmp.path(), "kanban-board");
     assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record.clone()));
 
+    record.linked = vec!["{home}/.claude/skills/**".to_owned()];
+    write_record(tmp.path(), "kanban-board", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record.clone()));
+
     record.granted.clear();
     write_record(tmp.path(), "kanban-board", &record);
-    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record));
+    assert_eq!(
+        record_now(tmp.path(), "kanban-board"),
+        None,
+        "it needs what was taken back"
+    );
 
     std::fs::remove_file(tmp.path().join(RECORDS).join("kanban-board.json")).unwrap();
     assert_eq!(record_now(tmp.path(), "kanban-board"), None);
@@ -720,6 +728,7 @@ fn a_reviewed_plugin_that_is_installed_may_draw_it_and_one_that_is_not_may_not()
 fn a_reviewed_plugin_without_its_blocks_granted_does_not_draw_it() {
     let tmp = tempfile::tempdir().unwrap();
     let mut record = install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
+    record.declared[0].required = false;
     record.granted.clear();
     write_record(tmp.path(), "diagrams-one", &record);
 

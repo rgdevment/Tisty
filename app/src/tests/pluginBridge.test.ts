@@ -74,6 +74,24 @@ describe("the bridge answering the plugin", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("lets a call through by the other permission that opens it, and names the one that can still come", async () => {
+    const methods = {
+      "docs.read": { permission: "docs.read", beside: "docs.private", run: async () => 1 },
+    };
+    const given = granted([{ permission: "docs.private" }], [{ permission: "docs.private" }]);
+    expect(await connect(methods, { grants: given }).call(1, "docs.read")).toMatchObject({
+      ok: true,
+    });
+
+    const none = granted([], []);
+    const lacking = async (off: string[]) =>
+      connect(methods, { grants: none, off }).call(1, "docs.read");
+    expect(await lacking(["docs.private"])).toMatchObject({
+      lacks: { permission: "docs.private", ask: "settings" },
+    });
+    expect(await lacking([])).toMatchObject({ lacks: { permission: "docs.read", ask: "never" } });
+  });
+
   it("refuses a method that is approved but not declared and never runs it", async () => {
     const run = vi.fn(async () => 1);
     const { call } = connect(

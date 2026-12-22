@@ -1297,6 +1297,21 @@ the ones that will come, and for Tisty's own.
   when each was written, and whether by you, by an assistant or by a plugin,
   with its name. It never learns which computer wrote it. A password or key that
   Tisty recognizes is cut out first, and a task you hid is not shown.
+- **Who worked on your tasks.** With `agents.sessions`, always optional, a
+  plugin sees which assistants left notes or records on a task it may also read,
+  when the first and the last, and how many. On this computer it also sees when
+  the session that leads the task last wrote its state and whether it is still
+  open. It never gets anything that tells one session from another, nor which
+  computer it ran on.
+- **Notices.** With `notices.show`, which you can always say no to, a plugin
+  shows a notice of the system's with a line of its own, only while Tisty is
+  open. Tisty writes above it which plugin speaks. It makes no sound, never
+  goes as urgent, and stays out while you turned Tisty's notices off or are in
+  its focus mode: one every 30 seconds and 30 a day at most, each in the place
+  of the last. Pressing it opens only a task, a document or a view that plugin
+  may open, never a file or a web address. On a Mac that never asked you about
+  Tisty's notices, the first one brings up its question. The system keeps the
+  line in its own list of notices until you clear it or quit Tisty.
 - **What it writes in your documents.** With `docs.write`, a plugin makes and
   changes documents by itself, only where you approved it, and your diary only
   if you approved the diary itself. A notice in Tisty's window says which plugin

@@ -7,6 +7,10 @@ import Tree from "../ui/Tree";
 
 Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: false,
+}));
 vi.mock("../officialPlugins", () => ({ BRAINSTY_PLUGIN: true, AGENTS_PLUGIN: false }));
 
 const shot: Snapshot = {

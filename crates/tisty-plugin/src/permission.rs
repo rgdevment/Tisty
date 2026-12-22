@@ -37,6 +37,7 @@ pub enum Narrowing {
     OptionalFolder,
     RequiredHosts,
     RequiredEvent,
+    RequiredType,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +75,7 @@ pub const TABLE: &[Rule] = &[
     rule("tasks.write", Class::Medium, Narrowing::OptionalList),
     rule("tasks.journal", Class::Medium, Narrowing::OptionalList),
     rule("docs.read", Class::Minimal, Narrowing::OptionalFolder),
+    rule("docs.private", Class::Risky, Narrowing::RequiredType),
     rule("docs.write", Class::Medium, Narrowing::OptionalFolder),
     // Writes its own fence back with no diff shown first: only the block's text, judged in Rust against what was there.
     rule("blocks.write", Class::Medium, Narrowing::Nothing),
@@ -91,8 +93,13 @@ pub const TABLE: &[Rule] = &[
     rule("ui.bars", Class::Minimal, Narrowing::Nothing),
     rule("ui.blocks", Class::Minimal, Narrowing::Nothing),
     rule("ui.open", Class::Minimal, Narrowing::Nothing),
+    rule("ui.copy", Class::Medium, Narrowing::Nothing),
     // Handed the words the person confirmed in its own mode of the quick capture; the keys and the field stay Tisty's.
     rule("ui.capture", Class::Risky, Narrowing::Nothing),
+    Rule {
+        optional_only: true,
+        ..rule("notices.show", Class::Medium, Narrowing::Nothing)
+    },
     rule("sync.status", Class::Medium, Narrowing::Nothing),
     rule("sync.round", Class::Risky, Narrowing::Nothing),
     rule("sync.linked", Class::Critical, Narrowing::Nothing),
@@ -107,6 +114,10 @@ pub const TABLE: &[Rule] = &[
     rule("linked.write", Class::Critical, Narrowing::Nothing),
     rule("linked.resolve", Class::Critical, Narrowing::Nothing),
     rule("agents.read", Class::Medium, Narrowing::Nothing),
+    Rule {
+        optional_only: true,
+        ..rule("agents.sessions", Class::Medium, Narrowing::Nothing)
+    },
     rule("processes.run", Class::Critical, Narrowing::Nothing),
     rule("platform.wsl", Class::Critical, Narrowing::Nothing),
     rule("editor.inside", Class::Critical, Narrowing::Nothing),

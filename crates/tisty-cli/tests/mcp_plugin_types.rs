@@ -426,6 +426,23 @@ mod on {
         });
     }
 
+    #[test]
+    fn the_rules_hold_while_the_plugin_lacks_a_permission_it_needs() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "free", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+        kept_from_writing(&served.patches(&file, "uno", "dos"));
+
+        let mut record: tisty_plugin::record::Installed =
+            serde_json::from_slice(&std::fs::read(served.record_file()).unwrap()).unwrap();
+        record.granted.clear();
+        std::fs::write(served.record_file(), serde_json::to_vec(&record).unwrap()).unwrap();
+
+        let answer = served.patches(&file, "uno", "dos");
+        kept_from_writing(&answer);
+        assert!(!text(&answer).contains("Its guide"), "{answer}");
+    }
+
     fn a_byte_more(served: &Served) {
         let manifest = served.package_dir().join("manifest.json");
         let mut bytes = std::fs::read(&manifest).unwrap();

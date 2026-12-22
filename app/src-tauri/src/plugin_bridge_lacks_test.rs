@@ -6,7 +6,9 @@ use tisty_plugin::record::Grant;
 use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
-use super::testing::{MAC, barring, letting, missing, open, refusal, shut_on_top, untouched};
+use super::testing::{
+    MAC, barring, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
+};
 use super::*;
 
 const NOTES: &str = "{home}/Documents/notes/**";
@@ -130,6 +132,21 @@ fn any_linked_permission_opens_the_ask_for_files() {
         person(&off, Method::LinkedAsk).map(|one| one.ask),
         Some(Ask::Settings)
     );
+}
+
+#[test]
+fn reading_documents_lacks_nothing_with_a_private_type_and_names_it_when_only_that_is_off() {
+    let given = record(&["docs.private"], &["docs.private"], &[]);
+    assert_eq!(person(&given, Method::DocsRead), None);
+
+    let off = person(&record(&["docs.private"], &[], &[]), Method::DocsRead).unwrap();
+    assert_eq!((off.permission, off.ask), ("docs.private", Ask::Settings));
+    let both = person(
+        &record(&["docs.read", "docs.private"], &[], &[]),
+        Method::DocsRead,
+    )
+    .unwrap();
+    assert_eq!((both.permission, both.ask), ("docs.read", Ask::Settings));
 }
 
 #[test]
@@ -384,4 +401,117 @@ fn a_place_let_in_is_open_though_the_top_of_its_folder_cannot_be_listed() {
     doors.knock(Some(home), [notes.clone()]);
 
     assert_eq!(doors.lacking(Some(home), &notes), None);
+}
+
+#[test]
+fn the_person_is_shown_each_folder_once_and_how_it_stands() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path();
+    let names = [NOTES, "{home}/Documents/else/**", SKILLS].map(str::to_owned);
+    let folder = home.join("Documents").to_string_lossy().into_owned();
+    let told = |doors: &Doors| bases(home, |bases| kept(&names, doors, bases));
+    let one = |ask| {
+        vec![FolderKept {
+            folder: folder.clone(),
+            ask,
+        }]
+    };
+
+    assert_eq!(told(&letting(home)), one(Some(Ask::Now)));
+    letting(home).knock(Some(home), [home.join("Documents/notes")]);
+    assert_eq!(
+        told(&letting(home)),
+        one(None),
+        "let in, it is told as well"
+    );
+    assert_eq!(
+        told(&barring(home)).first().and_then(|one| one.ask),
+        Some(Ask::Settings)
+    );
+}
+
+#[test]
+fn where_the_system_keeps_nothing_only_a_shut_folder_is_shown() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path();
+    let skills = home.join(".claude").join("skills");
+    std::fs::create_dir_all(&skills).unwrap();
+    let names = [SKILLS.to_owned()];
+    let told = || bases(home, |bases| kept(&names, &open(), bases));
+
+    assert_eq!(told(), Vec::new());
+    let _shut = super::testing::Shut::at(&skills);
+    assert_eq!(told().first().and_then(|one| one.ask), Some(Ask::Never));
+}
+
+#[test]
+fn only_an_approved_file_is_named() {
+    let one = record(&["linked.read"], &["linked.read"], &[NOTES]);
+    let home = std::env::temp_dir();
+    let said = |path| bases(&home, |bases| named(&one, path, bases));
+    assert_eq!(said(None), Ok(vec![NOTES.to_owned()]));
+    let file = "{home}/Documents/notes/a.md";
+    assert_eq!(said(Some(file)), Ok(vec![file.to_owned()]));
+    assert_eq!(said(Some("{home}/.claude/x.md")), Err(Refused::Unapproved));
+    assert_eq!(
+        said(Some(NOTES)),
+        Ok(vec![NOTES.to_owned()]),
+        "a name is asked for as the list told it"
+    );
+    assert_eq!(
+        said(Some("{home}/Documents/else/**")),
+        Err(Refused::Invalid)
+    );
+}
+
+#[test]
+fn a_name_that_reaches_every_cloud_is_told_of_each_one() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path();
+    let clouds = home.join("Library").join("CloudStorage");
+    std::fs::create_dir_all(clouds.join("Dropbox")).unwrap();
+    std::fs::create_dir_all(clouds.join("OneDrive")).unwrap();
+    const CLOUDS: &str = "{home}/Library/CloudStorage/**";
+    let one = record(&["linked.read"], &["linked.read"], &[CLOUDS]);
+    let told = |doors: &Doors| {
+        bases(home, |bases| {
+            (
+                standing(&one, Method::LinkedList, None, doors, bases),
+                kept(&one.linked, doors, bases),
+            )
+        })
+    };
+
+    let (stands, folders) = told(&letting(home));
+    assert_eq!(stands, Ok(Some(system(Ask::Now))));
+    assert_eq!(folders.len(), 2);
+
+    letting(home).knock(Some(home), [clouds.join("Dropbox")]);
+    let (stands, folders) = told(&letting(home));
+    assert_eq!(stands, Ok(None), "one of them is enough");
+    let asks: Vec<_> = folders.iter().map(|one| one.ask).collect();
+    assert_eq!(asks, [None, Some(Ask::Now)]);
+}
+
+#[test]
+fn a_place_shut_by_its_own_permissions_does_not_shut_the_folder_it_is_in() {
+    let room = tempfile::tempdir().unwrap();
+    let home = room.path();
+    let names = [NOTES, "{home}/Documents/shut/**"].map(str::to_owned);
+    let doors = shut_inside(home);
+    doors.knock(Some(home), [home.join("Documents/notes")]);
+
+    let told = bases(home, |bases| kept(&names, &doors, bases));
+
+    let said: Vec<_> = told
+        .iter()
+        .map(|one| (Path::new(&one.folder).to_owned(), one.ask))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            (home.join("Documents"), None),
+            (home.join("Documents").join("shut"), Some(Ask::Never)),
+        ]
+    );
 }

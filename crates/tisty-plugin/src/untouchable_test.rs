@@ -25,7 +25,7 @@ fn reach_of(id: &str) -> Reach {
 fn grant(id: &str) -> Grant {
     Grant {
         id: id.to_owned(),
-        required: true,
+        required: false,
         reach: reach_of(id),
         within: None,
     }

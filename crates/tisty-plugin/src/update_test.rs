@@ -337,13 +337,13 @@ fn changing_tisty(version: &str, permissions: &[&str]) -> Admission {
 
 #[test]
 fn a_new_required_permission_still_pauses_a_plugin_reviewed_to_change_tisty() {
-    let (a, b) = (perm("store.own", true), perm("settings.tisty", true));
+    let (a, b) = (perm("store.own", true), perm("platform.wsl", true));
     let was = installed(&changing_tisty("1.0.0", &[&a]), Path::All);
     assert_eq!(was.provenance, Provenance::ReviewedToChangeTisty);
 
     let paused = paused(update(&was, &changing_tisty("1.1.0", &[&a, &b])));
 
-    assert_eq!(ids(&paused.asks), ["settings.tisty"]);
+    assert_eq!(ids(&paused.asks), ["platform.wsl"]);
     assert_eq!(ids(&paused.record.granted), ["store.own"]);
 }
 
@@ -487,4 +487,27 @@ fn a_paused_update_carries_the_whys_of_the_new_version() {
         paused.record.stated.why(&paused.asks[0]),
         Some("To add your tasks.")
     );
+}
+
+#[test]
+fn a_required_permission_the_person_took_back_stays_so_through_an_update() {
+    let mut before = installed(&loose("1.0.0", &[&perm("tasks.read", true)]), Path::All);
+    before.granted.clear();
+
+    let after = ready(update(
+        &before,
+        &loose("1.1.0", &[&perm("tasks.read", true)]),
+    ));
+
+    assert!(after.granted.is_empty());
+    assert_eq!(after.version, "1.1.0");
+}
+
+#[test]
+fn a_required_permission_given_back_is_required_as_before() {
+    let whole = installed(&loose("1.0.0", &[&perm("tasks.read", true)]), Path::All);
+    let mut short = whole.clone();
+    let taken = short.granted.remove(0);
+
+    assert_eq!(allow(short, &taken, false), Ok(whole));
 }

@@ -166,6 +166,8 @@ pub enum Refusal {
         class: Class,
         provenance: Provenance,
     },
+    #[error("{0} is required, and Tisty serves nothing under it yet")]
+    NotYet(String),
     #[error("mcp.guide is asked for and the package has no guide.md")]
     GuideMissing,
     #[error("the package carries a guide and does not ask for mcp.guide")]
@@ -203,6 +205,7 @@ pub struct Admission {
     locales: locale::Locales,
     offered: Vec<Permission>,
     withheld: Vec<Permission>,
+    waiting: Vec<Permission>,
 }
 
 impl Admission {
@@ -249,6 +252,10 @@ impl Admission {
     pub fn withheld(&self) -> &[Permission] {
         &self.withheld
     }
+
+    pub fn waiting(&self) -> &[Permission] {
+        &self.waiting
+    }
 }
 
 pub(crate) fn is_official(id: &str, provenance: Provenance) -> bool {
@@ -287,18 +294,27 @@ pub fn admit_on(
     }
     let mut offered = Vec::new();
     let mut withheld = Vec::new();
+    let mut waiting = Vec::new();
+    let mut unserved = None;
     for permission in &manifest.permissions {
-        if provenance.allows(permission.rule) {
-            offered.push(permission.clone());
-        } else if permission.required {
-            return Err(Refusal::OverCeiling {
-                id: permission.rule.id.to_owned(),
-                class: permission.rule.class,
-                provenance,
-            });
-        } else {
-            withheld.push(permission.clone());
+        let id = permission.rule.id;
+        let allowed = provenance.allows(permission.rule);
+        match (allowed, bridge::served(id), permission.required) {
+            (true, true, _) => offered.push(permission.clone()),
+            (false, _, true) => {
+                return Err(Refusal::OverCeiling {
+                    id: id.to_owned(),
+                    class: permission.rule.class,
+                    provenance,
+                });
+            }
+            (true, false, true) => unserved = unserved.or(Some(id)),
+            (false, _, false) => withheld.push(permission.clone()),
+            (true, false, false) => waiting.push(permission.clone()),
         }
+    }
+    if let Some(id) = unserved {
+        return Err(Refusal::NotYet(id.to_owned()));
     }
     Ok(Admission {
         manifest,
@@ -309,6 +325,7 @@ pub fn admit_on(
         locales,
         offered,
         withheld,
+        waiting,
     })
 }
 
