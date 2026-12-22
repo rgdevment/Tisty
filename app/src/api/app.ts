@@ -33,7 +33,8 @@ export type BlockShowing = {
 export type Showing =
   | PieceShowing
   | { kind: "diagram"; paper: Viewed; source: string }
-  | BlockShowing;
+  | BlockShowing
+  | { kind: "plugin"; id: string };
 
 export const viewShown = (): Promise<Showing> => invoke("view_shown");
 

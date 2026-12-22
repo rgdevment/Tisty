@@ -20,8 +20,8 @@ vi.mock("../api/events", () => ({
 
 import { pluginCall, pluginLinkedApprove } from "../api/plugins";
 import { fill, t } from "../locales";
-import { justActed } from "../plugins/asking";
-import { ASK_METHOD, asksTargets, forgetDeclined, withdraws } from "../plugins/linkedAsking";
+import { handOf } from "../plugins/gesture";
+import { ASK_METHOD, asksTargets, forgetDeclined, takenBack } from "../plugins/linkedAsking";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
 
@@ -48,7 +48,7 @@ const ask = (
     allowed?: () => boolean;
     signal?: AbortSignal;
   },
-) => asksTargets(plugin(granted), allowed)[ASK_METHOD].run(args, signal);
+) => asksTargets(plugin(granted), handOf(allowed))[ASK_METHOD].run(args, signal);
 
 const yesButton = (marked: number) =>
   screen.getByRole("button", {
@@ -304,7 +304,7 @@ describe("a plugin asks for files outside Tisty", () => {
 
   it("does not ask again for what the person took back", async () => {
     render(<PluginAsking />);
-    await withdraws("acme", RULES);
+    takenBack("acme", RULES);
     call.mockResolvedValue([told(RULES)]);
     await expect(ask()).resolves.toEqual({ approved: [] });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -393,28 +393,14 @@ describe("a plugin asks for files outside Tisty", () => {
   });
 
   it("asks under a permission the plugin holds, and runs no clock", () => {
-    const asked = (granted: string[]) => asksTargets(plugin(granted), () => true)[ASK_METHOD];
+    const asked = (granted: string[]) =>
+      asksTargets(
+        plugin(granted),
+        handOf(() => true),
+      )[ASK_METHOD];
     expect(asked(["linked.read"]).permission).toBe("linked.read");
     expect(asked(["linked.resolve"]).permission).toBe("linked.resolve");
     expect(asked([]).permission).toBe("linked.status");
     expect(asked(["linked.read"]).patient).toBe(true);
-  });
-});
-
-describe("a view that asks", () => {
-  it("counts as acted on only while the webview says the person just did something", () => {
-    expect(justActed()).toBe(false);
-    const isActive = vi.fn(() => true);
-    vi.stubGlobal("navigator", {
-      userActivation: {
-        get isActive() {
-          return isActive();
-        },
-      },
-    });
-    expect(justActed()).toBe(true);
-    isActive.mockReturnValue(false);
-    expect(justActed()).toBe(false);
-    vi.unstubAllGlobals();
   });
 });

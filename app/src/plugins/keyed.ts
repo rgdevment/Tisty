@@ -1,6 +1,8 @@
 import { modKey } from "../ui/macKeys";
 
 export const KEYS_SAID = "tisty-keys";
+export const ACTED = "acted";
+const SEALED_ORIGIN = "null";
 
 interface Shortcut {
   readonly name: string;
@@ -62,21 +64,25 @@ export const answersKeys = (yes: boolean) => {
   answering = yes;
 };
 
-export function hearsKeys(frame: HTMLIFrameElement): () => void {
+export function hearsKeys(frame: HTMLIFrameElement, onActed?: () => void): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
   let port: MessagePort | undefined;
   const met = (event: MessageEvent) => {
     if (!event.source || event.source !== frame.contentWindow) return;
     window?.removeEventListener("message", met);
-    if (!answering || event.data !== KEYS_SAID || !event.ports[0]) return;
+    if (event.origin !== SEALED_ORIGIN) return;
+    if (event.data !== KEYS_SAID || !event.ports[0]) return;
     port = event.ports[0];
+    const keyed = answering;
     port.onmessage = ({ data }) => {
+      if (data === ACTED) return onActed?.();
+      if (!keyed) return;
       const one = SHORTCUTS.find(({ name }) => name === data);
       if (one && page.activeElement === frame && page.hasFocus())
         document.body.dispatchEvent(pressed(one));
     };
-    port.postMessage(told());
+    if (keyed) port.postMessage(told());
   };
   window?.addEventListener("message", met);
   return () => {

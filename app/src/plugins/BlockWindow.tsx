@@ -10,9 +10,9 @@ import { mild, strong } from "../ui/Rows";
 import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
 import { argued } from "./argued";
-import { justActed } from "./asking";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
+import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
 import { namedAfter, saves } from "./saving";
@@ -93,6 +93,8 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   useEffect(() => {
     if (!room.current) return;
     let here = true;
+    const gesture = oneGesture();
+    const hand = handWhile(() => here, gesture);
     const written = (now: string) => {
       source.current = now;
       known.current = now;
@@ -102,7 +104,8 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       ...reads(plugin.id),
       ...saves(
         plugin.id,
-        () => here && justActed(),
+        () => here,
+        hand,
         async () => namedAfter(documentTitle, await pluginBlockOrder().catch(() => 0)),
       ),
       [BLOCK_GET]: {
@@ -179,6 +182,9 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         methods,
         grants: grantsOf(plugin),
         off: plugin.off,
+        acting: () => here && gesture.recent(),
+        hand,
+        onActed: gesture.made,
         onStopped: () => void holding(false).catch(() => {}),
       },
     );

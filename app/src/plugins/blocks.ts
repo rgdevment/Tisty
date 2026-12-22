@@ -2,9 +2,9 @@ import type { OpenPlugin, PluginBlock } from "tisty-api";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
-import { justActed } from "./asking";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
+import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
 import { opens } from "./opening";
@@ -150,6 +150,8 @@ export function pluginBlocks(
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);
     let here = true;
+    const gesture = oneGesture();
+    const hand = handWhile(() => here, gesture);
     const orderOf = () =>
       Array.from(page.querySelectorAll<HTMLElement>("figure.plugin-block"))
         .filter((one) => known.get(one.dataset.language ?? "")?.plugin.id === plugin.id)
@@ -164,10 +166,11 @@ export function pluginBlocks(
         : undefined;
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
-      ...opens(plugin.id, () => here),
+      ...opens(plugin.id, () => here, hand),
       ...saves(
         plugin.id,
-        () => here && justActed(),
+        () => here,
+        hand,
         () => namedAfter(title?.() ?? "", orderOf()),
       ),
       [BLOCK_GET]: {
@@ -197,10 +200,10 @@ export function pluginBlocks(
           if (clicks !== undefined && clicks !== 1 && clicks !== 2)
             throw new BridgeRefusal("invalid");
           if (!here) throw new BridgeRefusal("stopped");
-          if (navigator.userActivation?.isActive === false) throw new BridgeRefusal("denied");
-          if (clicks !== undefined) pressedOn(drawn, clicks);
-          else if (opened) opened();
-          else throw new BridgeRefusal("missing");
+          if (clicks === undefined && !opened) throw new BridgeRefusal("missing");
+          if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
+          if (clicks === undefined) opened?.();
+          else pressedOn(drawn, clicks);
           return null;
         },
       },
@@ -212,7 +215,9 @@ export function pluginBlocks(
         methods,
         grants: grantsOf(plugin),
         off: plugin.off,
-        acting: () => here && justActed(),
+        acting: () => here && gesture.recent(),
+        hand,
+        onActed: gesture.made,
       },
       page.documentElement,
     );

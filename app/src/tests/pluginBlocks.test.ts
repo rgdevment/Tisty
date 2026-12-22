@@ -6,11 +6,16 @@ vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginSave: vi.fn().mockResolvedValue({ answer: "done" }),
 }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 const mounts: {
   into: HTMLElement;
   plugin: { id: string; entry?: string };
-  wiring: { methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }> };
+  wiring: {
+    methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
+    onActed?: () => void;
+  };
   look: unknown;
   frame: HTMLIFrameElement;
   stop: ReturnType<typeof vi.fn>;
@@ -54,6 +59,7 @@ import {
 } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
 import { mountPlugin } from "../plugins/frame";
+import { GESTURE_MS } from "../plugins/gesture";
 import { forgetLacking, useLacking } from "../plugins/lacking";
 import { setOpener } from "../plugins/opening";
 import { DOUBLE_MS, wired } from "../ui/dressing";
@@ -249,21 +255,43 @@ describe("pluginBlocks", () => {
   });
 
   it("is denied a save once the block is dropped, whatever the person pressed", async () => {
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: { isActive: true },
-    });
-    try {
-      const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
-      lent.drop();
+    const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    lent.drop();
+    mounts[0].wiring.onActed?.();
 
-      await expect(
-        mounts[0].wiring.methods["ui.save"].run({ name: "a", kind: "txt", text: "x" }),
-      ).rejects.toMatchObject({ code: "denied" });
-      expect(pluginSave).not.toHaveBeenCalled();
-    } finally {
-      Reflect.deleteProperty(navigator, "userActivation");
-    }
+    await expect(
+      mounts[0].wiring.methods["ui.save"].run({ name: "a", kind: "txt", text: "x" }),
+    ).rejects.toMatchObject({ code: "denied" });
+    expect(pluginSave).not.toHaveBeenCalled();
+  });
+
+  it("saves once for each gesture in that block, and never for one in another", async () => {
+    vi.mocked(pluginSave).mockClear();
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const save = (at: number) =>
+      mounts[at].wiring.methods["ui.save"].run({ name: "a", kind: "txt", text: "x" });
+
+    mounts[1].wiring.onActed?.();
+    await expect(save(0)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginSave).not.toHaveBeenCalled();
+    await save(1);
+    await expect(save(1)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginSave).toHaveBeenCalledTimes(1);
+    mounts[1].wiring.onActed?.();
+    await save(1);
+    expect(pluginSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens the plugin's own settings once for a gesture in that block and in no other", async () => {
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ kind: "settings" });
+    await open(0);
+    mounts[1].wiring.onActed?.();
+    await open(0);
+    expect(configure).not.toHaveBeenCalled();
+    await open(1);
+    await open(1);
+    expect(configure).toHaveBeenCalledExactlyOnceWith("charts");
   });
 });
 
@@ -544,11 +572,7 @@ describe("a block asking for what its presses open", () => {
     return document;
   };
   const figure = () => document.querySelector("figure.plugin-block") as HTMLElement;
-  const acting = (value: boolean) =>
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: { isActive: value },
-    });
+  const press = () => mounts[0].wiring.onActed?.();
   const heard = () => {
     const events: [string, number][] = [];
     for (const name of ["click", "dblclick"])
@@ -563,7 +587,6 @@ describe("a block asking for what its presses open", () => {
     },
   };
   afterEach(() => {
-    Reflect.deleteProperty(navigator, "userActivation");
     vi.restoreAllMocks();
   });
 
@@ -576,7 +599,7 @@ describe("a block asking for what its presses open", () => {
   it("falls on the figure as a click with one, and answers nothing", async () => {
     const open = vi.fn();
     pluginBlocks(page(), [windowed], { open });
-    acting(true);
+    press();
     const events = heard();
 
     expect(await pressing().run({ clicks: 1 })).toBeNull();
@@ -587,7 +610,7 @@ describe("a block asking for what its presses open", () => {
 
   it("falls on it as a click and a double click with two", async () => {
     pluginBlocks(page(), [good]);
-    acting(true);
+    press();
     const events = heard();
 
     await pressing().run({ clicks: 2 });
@@ -600,7 +623,7 @@ describe("a block asking for what its presses open", () => {
 
   it("bubbles up to the page, as a press of the person does", async () => {
     pluginBlocks(page(), [good]);
-    acting(true);
+    press();
     const onPage = vi.fn();
     document.body.addEventListener("click", onPage);
 
@@ -613,7 +636,6 @@ describe("a block asking for what its presses open", () => {
 
   it("is refused as invalid for anything but one or two, before any other", async () => {
     const lent = pluginBlocks(page(), [good]);
-    acting(false);
     lent[0].drop();
 
     for (const args of [
@@ -634,7 +656,6 @@ describe("a block asking for what its presses open", () => {
     const open = vi.fn();
     pluginBlocks(page(), [windowed], { open });
     const events = heard();
-    acting(false);
 
     for (const args of [undefined, { clicks: 1 }, { clicks: 2 }])
       await expect(pressing().run(args)).rejects.toMatchObject({ code: "denied" });
@@ -643,13 +664,30 @@ describe("a block asking for what its presses open", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("is let through where the window cannot say whether the person pressed", async () => {
+  it("is refused where no click or key was heard in its frame", async () => {
     pluginBlocks(page(), [good]);
     const events = heard();
 
-    await pressing().run({ clicks: 1 });
+    await expect(pressing().run({ clicks: 1 })).rejects.toMatchObject({ code: "denied" });
 
-    expect(events).toEqual([["click", 1]]);
+    expect(events).toEqual([]);
+  });
+
+  it("opens once for each gesture in that block, and never for one in another", async () => {
+    document.body.innerHTML = FENCE("chart") + FENCE("chart", "b");
+    const open = vi.fn();
+    pluginBlocks(document, [windowed], { open });
+    const run = (at: number) => mounts[at].wiring.methods["block.open"].run(undefined);
+
+    mounts[1].wiring.onActed?.();
+    await expect(run(0)).rejects.toMatchObject({ code: "denied" });
+    expect(open).not.toHaveBeenCalled();
+    await run(1);
+    await expect(run(1)).rejects.toMatchObject({ code: "denied" });
+    expect(open).toHaveBeenCalledTimes(1);
+    mounts[1].wiring.onActed?.();
+    await run(1);
+    expect(open).toHaveBeenCalledTimes(2);
   });
 
   it("is stopped once the block is dropped, before asking about a press", async () => {
@@ -657,8 +695,8 @@ describe("a block asking for what its presses open", () => {
     const events = heard();
     lent[0].drop();
 
-    for (const pressed of [true, false]) {
-      acting(pressed);
+    for (const pressed of [false, true]) {
+      if (pressed) press();
       for (const args of [undefined, { clicks: 1 }])
         await expect(pressing().run(args)).rejects.toMatchObject({ code: "stopped" });
     }
@@ -668,7 +706,7 @@ describe("a block asking for what its presses open", () => {
 
   it("is missing with no clicks and no window to open, however it is asked", async () => {
     pluginBlocks(page(), [good], { open: vi.fn() });
-    acting(true);
+    press();
     const events = heard();
 
     for (const args of [undefined, null, {}])
@@ -683,7 +721,7 @@ describe("a block asking for what its presses open", () => {
 
   it("falls where the middle of the block is", async () => {
     pluginBlocks(page(), [good]);
-    acting(true);
+    press();
     vi.spyOn(figure(), "getBoundingClientRect").mockReturnValue({
       left: 10,
       top: 20,
@@ -728,6 +766,7 @@ describe("the clicks of a block, as the page's own handlers take them", () => {
   it("looks at its drawing large after one click", async () => {
     const { open, looked, run } = await wiredPage();
 
+    mounts[0].wiring.onActed?.();
     await run({ clicks: 1 });
     vi.advanceTimersByTime(DOUBLE_MS);
 
@@ -738,6 +777,7 @@ describe("the clicks of a block, as the page's own handlers take them", () => {
   it("opens its window after two, and does not look at it", async () => {
     const { open, looked, run } = await wiredPage();
 
+    mounts[0].wiring.onActed?.();
     await run({ clicks: 2 });
     vi.advanceTimersByTime(DOUBLE_MS * 3);
 
@@ -892,15 +932,17 @@ describe("the name of a file a block saves", () => {
     },
   };
   const saved = vi.mocked(pluginSave);
-  const save = (at: number) => mounts[at].wiring.methods["ui.save"].run({ kind: "txt", text: "x" });
+  const save = (at: number, name?: string) => {
+    mounts[at].wiring.onActed?.();
+    return mounts[at].wiring.methods["ui.save"].run({
+      ...(name && { name }),
+      kind: "txt",
+      text: "x",
+    });
+  };
   beforeEach(() => {
     saved.mockClear();
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: { isActive: true },
-    });
   });
-  afterEach(() => Reflect.deleteProperty(navigator, "userActivation"));
 
   it("is the document's, and which of the plugin's blocks it is, all its languages counted together", async () => {
     const doc = pageDoc(FENCE("chart") + FENCE("plot") + FENCE("rust") + FENCE("chart"));
@@ -947,7 +989,7 @@ describe("the name of a file a block saves", () => {
   it("names the file the plugin names, and takes the untitled word for one with no name where the page gives no title", async () => {
     const named = pageDoc(FENCE("chart"));
     pluginBlocks(named, [good], { title: () => "Doc" });
-    await mounts[0].wiring.methods["ui.save"].run({ name: "mine", kind: "txt", text: "x" });
+    await save(0, "mine");
     expect(saved.mock.calls[0][1]).toBe("mine");
 
     pluginBlocks(pageDoc(FENCE("chart")), [good], { open: vi.fn() });
@@ -969,28 +1011,26 @@ describe("the name of a file a block saves", () => {
 });
 
 describe("a block's frame telling what is lacking", () => {
-  const pressed = (value: boolean) =>
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: { isActive: value },
-    });
   afterEach(() => {
-    Reflect.deleteProperty(navigator, "userActivation");
+    vi.restoreAllMocks();
     forgetLacking();
     cleanup();
     vi.unstubAllGlobals();
   });
 
   it("counts the person as acting only right after a press, and no more once dropped", () => {
+    let now = 5_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
     const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
     const acting = () => (mounts[0].wiring as { acting?: () => boolean }).acting?.();
+    const press = () => mounts[0].wiring.onActed?.();
 
     expect(acting()).toBe(false);
-    pressed(true);
+    press();
     expect(acting()).toBe(true);
-    pressed(false);
+    now += GESTURE_MS;
     expect(acting()).toBe(false);
-    pressed(true);
+    press();
     lent.drop();
     expect(acting()).toBe(false);
   });
@@ -1013,6 +1053,7 @@ describe("a block's frame telling what is lacking", () => {
     const [lent] = pluginBlocks(document, [{ ...good, off: ["ui.save"] }]);
     const notice = renderHook(() => useLacking());
     const port = ports[0];
+    const wiring = vi.mocked(mountPlugin).mock.lastCall?.[2];
     const saving = (id: number) =>
       new Promise((done) => {
         port.onmessage = (event) => {
@@ -1023,13 +1064,12 @@ describe("a block's frame telling what is lacking", () => {
         port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method: "ui.save", params }));
       });
 
-    pressed(false);
     await act(async () => {
       expect(await saving(1)).toMatchObject({ error: { message: "denied" } });
     });
     expect(notice.result.current).toEqual([]);
 
-    pressed(true);
+    wiring?.onActed?.();
     await act(async () => {
       await saving(2);
     });

@@ -26,6 +26,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 type Wiring = {
   methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
   grants: Map<string, unknown>;
+  onActed?: () => void;
 };
 const mounts: {
   plugin: { id: string; entry?: string };
@@ -168,10 +169,13 @@ describe("block.open", () => {
     pluginBlocks(doc, [plugin(["ui.blocks"], "window.html")], { open: onOpen });
     const open = mounts[1].wiring.methods["block.open"];
     expect(open.permission).toBe("ui.blocks");
+    mounts[1].wiring.onActed?.();
     await open.run(undefined);
     expect(onOpen).toHaveBeenCalledWith("charts", "chart", 50, 1, "b");
+    mounts[0].wiring.onActed?.();
     await mounts[0].wiring.methods["block.open"].run(undefined);
     expect(onOpen).toHaveBeenLastCalledWith("charts", "chart", 3, 0, "x");
+    mounts[2].wiring.onActed?.();
     await mounts[2].wiring.methods["block.open"].run(undefined);
     expect(onOpen).toHaveBeenLastCalledWith("charts", "chart", 70, 2, "c");
   });
@@ -180,24 +184,13 @@ describe("block.open", () => {
     const onOpen = vi.fn();
     pluginBlocks(pageDoc(FENCE("1-2")), [plugin(["ui.blocks"], "w.html")], { open: onOpen });
     const open = mounts[0].wiring.methods["block.open"];
-    const active = vi.fn(() => false);
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: {
-        get isActive() {
-          return active();
-        },
-      },
-    });
-    try {
-      await expect(open.run(undefined)).rejects.toMatchObject({ code: "denied" });
-      expect(onOpen).not.toHaveBeenCalled();
-      active.mockReturnValue(true);
-      await open.run(undefined);
-      expect(onOpen).toHaveBeenCalledTimes(1);
-    } finally {
-      Reflect.deleteProperty(navigator, "userActivation");
-    }
+    await expect(open.run(undefined)).rejects.toMatchObject({ code: "denied" });
+    expect(onOpen).not.toHaveBeenCalled();
+
+    mounts[0].wiring.onActed?.();
+    await open.run(undefined);
+    await expect(open.run(undefined)).rejects.toMatchObject({ code: "denied" });
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it("is refused once the block is dropped", async () => {
@@ -661,27 +654,18 @@ describe("BlockWindow", () => {
   });
 
   describe("ui.save in its window", () => {
-    const active = vi.fn(() => true);
-    beforeEach(() => {
-      active.mockReturnValue(true);
-      Object.defineProperty(navigator, "userActivation", {
-        configurable: true,
-        value: {
-          get isActive() {
-            return active();
-          },
-        },
-      });
-    });
-    afterEach(() => Reflect.deleteProperty(navigator, "userActivation"));
-
+    const press = () => mounts[0].wiring.onActed?.();
     const save = (args: unknown) => methods()["ui.save"].run(args);
+    const pressedSave = (args: unknown) => {
+      press();
+      return save(args);
+    };
 
     it("names a file the plugin did not name after the document and which of its blocks it is", async () => {
       pluginBlockOrder.mockResolvedValue(2);
       render(<BlockWindow shown={shown()} />);
 
-      await save({ kind: "txt", text: "x" });
+      await pressedSave({ kind: "txt", text: "x" });
 
       expect(pluginSave).toHaveBeenCalledWith("charts", "Doc-3", "txt", expect.any(Array));
     });
@@ -689,7 +673,7 @@ describe("BlockWindow", () => {
     it("names the first block of the plugin as the document alone", async () => {
       render(<BlockWindow shown={shown()} />);
 
-      await save({ kind: "txt", text: "x" });
+      await pressedSave({ kind: "txt", text: "x" });
 
       expect(pluginSave.mock.calls[0][1]).toBe("Doc");
     });
@@ -698,7 +682,7 @@ describe("BlockWindow", () => {
       pluginBlockOrder.mockRejectedValue(new Error("gone"));
       render(<BlockWindow shown={shown()} />);
 
-      await save({ kind: "txt", text: "x" });
+      await pressedSave({ kind: "txt", text: "x" });
 
       expect(pluginSave.mock.calls[0][1]).toBe("Doc");
     });
@@ -706,14 +690,13 @@ describe("BlockWindow", () => {
     it("keeps the name the plugin gives, and asks Rust nothing", async () => {
       render(<BlockWindow shown={shown()} />);
 
-      await save({ name: "mine", kind: "txt", text: "x" });
+      await pressedSave({ name: "mine", kind: "txt", text: "x" });
 
       expect(pluginSave.mock.calls[0][1]).toBe("mine");
       expect(pluginBlockOrder).not.toHaveBeenCalled();
     });
 
     it("is denied without a press, and asks Rust nothing", async () => {
-      active.mockReturnValue(false);
       render(<BlockWindow shown={shown()} />);
 
       await expect(save({ kind: "txt", text: "x" })).rejects.toMatchObject({ code: "denied" });
@@ -722,10 +705,37 @@ describe("BlockWindow", () => {
       expect(pluginSave).not.toHaveBeenCalled();
     });
 
+    it("saves once for each gesture in its frame", async () => {
+      render(<BlockWindow shown={shown()} />);
+      const asked = { kind: "txt", text: "x" };
+
+      await pressedSave(asked);
+      await expect(save(asked)).rejects.toMatchObject({ code: "denied" });
+      expect(pluginSave).toHaveBeenCalledTimes(1);
+
+      await pressedSave(asked);
+      expect(pluginSave).toHaveBeenCalledTimes(2);
+    });
+
+    it("never saves for a gesture in a block of the page, nor lends its own to one", async () => {
+      render(<BlockWindow shown={shown()} />);
+      pluginBlocks(pageDoc(FENCE("0-5")), [plugin(["ui.blocks"])]);
+      const asked = { name: "a", kind: "txt", text: "x" };
+      const inBlock = () => mounts[1].wiring.methods["ui.save"].run(asked);
+
+      mounts[1].wiring.onActed?.();
+      await expect(save(asked)).rejects.toMatchObject({ code: "denied" });
+      await inBlock();
+      press();
+      await expect(inBlock()).rejects.toMatchObject({ code: "denied" });
+      expect(pluginSave).toHaveBeenCalledTimes(1);
+    });
+
     it("is denied once the window is gone, whatever the person pressed", async () => {
       const view = render(<BlockWindow shown={shown()} />);
       const gone = methods()["ui.save"];
       view.unmount();
+      press();
 
       await expect(gone.run({ kind: "txt", text: "x" })).rejects.toMatchObject({ code: "denied" });
 
@@ -735,7 +745,7 @@ describe("BlockWindow", () => {
     it("names the file after the title of the document with what a file cannot hold taken out", async () => {
       render(<BlockWindow shown={{ ...shown(), paper: { ...shown().paper, title: "A/B: C" } }} />);
 
-      await save({ kind: "txt", text: "x" });
+      await pressedSave({ kind: "txt", text: "x" });
 
       expect(pluginSave.mock.calls[0][1]).toBe("AB C");
     });

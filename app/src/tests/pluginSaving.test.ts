@@ -5,6 +5,7 @@ vi.mock("../api/plugins", () => ({ pluginSave: vi.fn() }));
 import { pluginSave } from "../api/plugins";
 import { t } from "../locales";
 import { BridgeRefusal } from "../plugins/bridge";
+import { handOf } from "../plugins/gesture";
 import { inert, namedAfter, painted, SAVE_METHOD, saves } from "../plugins/saving";
 import { fileName } from "../ui/drawing/exporting";
 
@@ -86,8 +87,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const pressed = handOf(() => true);
+
 const run = (args: unknown, allowed: () => boolean = () => true) =>
-  saves("my-plugin", allowed, () => "Doc")[SAVE_METHOD].run(args);
+  saves("my-plugin", allowed, pressed, () => "Doc")[SAVE_METHOD].run(args);
 
 const refusal = async (promise: Promise<unknown>) => {
   const refused = (await promise.catch((error) => error)) as BridgeRefusal;
@@ -100,6 +103,7 @@ describe("saves", () => {
     const method = saves(
       "p",
       () => true,
+      pressed,
       () => "Doc",
     )[SAVE_METHOD];
     expect(SAVE_METHOD).toBe("ui.save");
@@ -174,6 +178,7 @@ describe("saves", () => {
     const { run: asked } = saves(
       "probe",
       () => true,
+      pressed,
       () => title,
     )[SAVE_METHOD];
     await asked({ ...named, kind: "txt", text: "x" });
@@ -484,7 +489,7 @@ describe("inert", () => {
 describe("saves without a name", () => {
   const named = vi.fn<() => Promise<string>>();
   const runNamed = (args: unknown, allowed: () => boolean = () => true) =>
-    saves("my-plugin", allowed, named)[SAVE_METHOD].run(args);
+    saves("my-plugin", allowed, pressed, named)[SAVE_METHOD].run(args);
 
   beforeEach(() => named.mockReset().mockResolvedValue("Doc-2"));
 

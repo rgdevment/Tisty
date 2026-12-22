@@ -2,6 +2,7 @@ import type { OpenPlugin, ProcessEnded } from "tisty-api";
 import { callToken, pluginCancel, pluginProcessYes } from "../api/plugins";
 import { askPerson, oneAtATime, type ProcessAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
+import type { Hand } from "./gesture";
 import { called, refused } from "./methods";
 import { saidEnough, saidNo, saidNoTo, saidYes } from "./noes";
 
@@ -21,35 +22,40 @@ function ran(plugin: string, ticket: string, signal?: AbortSignal) {
 
 async function askedToRun(
   plugin: OpenPlugin,
-  allowed: () => boolean,
+  hand: Hand,
   args: unknown,
   signal?: AbortSignal,
   waiting: Waiting = (asked) => asked,
 ): Promise<ProcessEnded> {
-  if (!allowed()) throw new BridgeRefusal("denied");
+  const claim = await hand.claimToAsk();
+  if (!claim) throw new BridgeRefusal("denied");
   if (saidEnough(plugin.id)) return { answer: "declined" };
   const { ticket, print, ...shown } = (await called(plugin.id, RUN_METHOD, args, signal)) as Looked;
-  // A command may have ended while Rust looked.
-  if (!allowed()) throw new BridgeRefusal("denied");
   if (saidNoTo(plugin.id, print)) return { answer: "declined" };
+  // A command may have ended while Rust looked, or the gesture gone to another call.
+  if (!claim()) throw new BridgeRefusal("denied");
   const question = { ...shown, kind: "process", plugin: plugin.name } as const;
   const yes = await waiting(askPerson(question, async () => undefined, signal));
   if (!yes) {
-    if (!signal?.aborted) saidNo(plugin.id, print);
+    if (!signal?.aborted) {
+      saidNo(plugin.id, print);
+      hand.refused();
+    }
     return { answer: "declined" };
   }
   saidYes(plugin.id);
+  hand.agreed();
   return { answer: "ran", ...(await waiting(ran(plugin.id, ticket, signal))) };
 }
 
 // Asked for on every run and never remembered: the person reads the whole script each time it is to run.
-export function runs(plugin: OpenPlugin, allowed: () => boolean): Methods {
+export function runs(plugin: OpenPlugin, hand: Hand): Methods {
   return {
     [RUN_METHOD]: {
       permission: "processes.run",
       patient: true,
       run: (args, signal, waiting) =>
-        oneAtATime(plugin.id, () => askedToRun(plugin, allowed, args, signal, waiting)),
+        oneAtATime(plugin.id, () => askedToRun(plugin, hand, args, signal, waiting)),
     },
   };
 }

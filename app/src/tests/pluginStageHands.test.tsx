@@ -6,6 +6,7 @@ type Method = { run: (args: unknown) => Promise<unknown> };
 const mounts: {
   plugin: { id: string; page?: string; near?: string };
   methods: Record<string, Method>;
+  onActed?: () => void;
   frame: HTMLIFrameElement;
 }[] = [];
 
@@ -17,11 +18,11 @@ vi.mock("../plugins/frame", async (original) => {
       (
         into: HTMLElement,
         plugin: { id: string; page?: string; near?: string },
-        wiring: { methods: Record<string, Method> },
+        wiring: { methods: Record<string, Method>; onActed?: () => void },
       ) => {
         const frame = document.createElement("iframe");
         into.append(frame);
-        mounts.push({ plugin, methods: wiring.methods, frame });
+        mounts.push({ plugin, methods: wiring.methods, onActed: wiring.onActed, frame });
         const stop = vi.fn(() => frame.remove());
         return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
       },
@@ -34,6 +35,8 @@ vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginSave: (...asked: unknown[]) => pluginSave(...asked),
 }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 import { setOpen } from "../plugins/host";
 import PluginStage from "../plugins/PluginStage";
@@ -58,7 +61,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   setOpen(null);
+  configure.mockClear();
+  Reflect.deleteProperty(navigator, "userActivation");
 });
+
+const acting = (isActive: boolean) =>
+  Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive } });
 
 const last = () => mounts[mounts.length - 1];
 
@@ -95,6 +103,20 @@ describe("PluginStage hands", () => {
     expect(last()?.plugin).toMatchObject({ id: "viewer", page: "view" });
   });
 
+  it("opens the plugin's own settings once for a gesture in its frame, never for one elsewhere", async () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    const open = () => last()?.methods["ui.open"].run({ kind: "settings" });
+
+    acting(true);
+    await expect(open()).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+
+    last()?.onActed?.();
+    await open();
+    await open();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("viewer");
+  });
+
   it("passes near in the hello", () => {
     render(<PluginStage plugin="viewer" view="main" near="task-1" onGone={() => {}} />);
     expect(last()?.plugin.near).toBe("task-1");
@@ -122,19 +144,12 @@ describe("PluginStage hands", () => {
   });
 
   it("names a file a view saves without a name after the plugin", async () => {
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: { isActive: true },
-    });
-    try {
-      render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
 
-      await last()?.methods["ui.save"].run({ kind: "txt", text: "x" });
+    last()?.onActed?.();
+    await last()?.methods["ui.save"].run({ kind: "txt", text: "x" });
 
-      expect(pluginSave).toHaveBeenCalledWith("viewer", "Viewer", "txt", [120]);
-    } finally {
-      Reflect.deleteProperty(navigator, "userActivation");
-    }
+    expect(pluginSave).toHaveBeenCalledWith("viewer", "Viewer", "txt", [120]);
   });
 
   it("is denied a save without a press, and once the view is gone", async () => {
@@ -142,16 +157,9 @@ describe("PluginStage hands", () => {
     const save = () => last()?.methods["ui.save"].run({ kind: "txt", text: "x" });
     await expect(save()).rejects.toMatchObject({ code: "denied" });
 
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: { isActive: true },
-    });
-    try {
-      view.unmount();
-      await expect(save()).rejects.toMatchObject({ code: "denied" });
-    } finally {
-      Reflect.deleteProperty(navigator, "userActivation");
-    }
+    last()?.onActed?.();
+    view.unmount();
+    await expect(save()).rejects.toMatchObject({ code: "denied" });
     expect(pluginSave).not.toHaveBeenCalled();
   });
 

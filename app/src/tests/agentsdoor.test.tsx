@@ -6,6 +6,10 @@ import { IDLE } from "../ui/working";
 import { knownFor } from "./knownFor";
 
 const wire = vi.hoisted(() => ({ calls: [] as string[] }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PICK_UP_AND_RELAY: false,
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
     wire.calls.push(cmd);

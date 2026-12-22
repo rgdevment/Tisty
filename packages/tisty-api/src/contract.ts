@@ -266,6 +266,8 @@ export interface MarkedIdea {
   readonly text: string;
 }
 
+export type OwnWindow = "settings";
+
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
   /** The message is not JSON, or weighs more than fits. Tisty lets the page go. */
@@ -341,8 +343,22 @@ export interface TasksCreateArgs {
 
 export type UiOpenArgs =
   | {
+      /**
+       * The plugin's own window where the person sets it up, and never another plugin's. It opens
+       * once for a click or a key in the frame that asks, within a second, or once for a command
+       * they ran while it runs; otherwise nothing opens.
+       */
+      readonly kind: OwnWindow;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly tag?: never;
+      readonly file?: never;
+      readonly folder?: never;
+    }
+  | {
       /** The id of the task. */
       readonly task: string;
+      readonly kind?: never;
       readonly doc?: never;
       readonly tag?: never;
       readonly file?: never;
@@ -351,6 +367,7 @@ export type UiOpenArgs =
   | {
       /** The id of the document, as docs.list or the links give it. */
       readonly doc: string;
+      readonly kind?: never;
       readonly task?: never;
       readonly tag?: never;
       readonly file?: never;
@@ -359,6 +376,7 @@ export type UiOpenArgs =
   | {
       /** The name of the tag, without its #. */
       readonly tag: string;
+      readonly kind?: never;
       readonly task?: never;
       readonly doc?: never;
       readonly file?: never;
@@ -369,6 +387,7 @@ export type UiOpenArgs =
       readonly file: string;
       /** Whether to open the folder that holds the file instead of the file. */
       readonly folder?: boolean;
+      readonly kind?: never;
       readonly task?: never;
       readonly doc?: never;
       readonly tag?: never;
@@ -448,9 +467,9 @@ export interface TistyMethods {
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
-   * Opens a task, a document, a tag or a file in Tisty. It answers the same whether or not there is
-   * such a thing, so a plugin learns nothing it could not read. Permission `ui.open` (minimal).
-   * Since 1.0.
+   * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
+   * same whether or not there is such a thing, so a plugin learns nothing it could not read.
+   * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
   /**

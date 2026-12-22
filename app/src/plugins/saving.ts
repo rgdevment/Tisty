@@ -3,6 +3,7 @@ import { pluginSave } from "../api/plugins";
 import { t } from "../locales";
 import { argued } from "./argued";
 import { BridgeRefusal, type Methods } from "./bridge";
+import type { Hand } from "./gesture";
 import { pictured } from "./pictures";
 
 export const SAVE_METHOD = "ui.save";
@@ -107,6 +108,7 @@ export const namedAfter = (title: string, nth: number): string => {
 export const saves = (
   plugin: string,
   allowed: () => boolean,
+  hand: Hand,
   named: () => string | Promise<string>,
 ): Methods => ({
   [SAVE_METHOD]: {
@@ -114,7 +116,7 @@ export const saves = (
     patient: true,
     run: async (args) => {
       const asked = askedOf(args);
-      if (!allowed()) throw new BridgeRefusal("denied");
+      if (!allowed() || !(await hand.claim())?.()) throw new BridgeRefusal("denied");
       const [bytes, given] = await Promise.all([made(asked), asked.name ?? named()]);
       const name = given.replace(HALVED, "");
       return pluginSave(plugin, name, asked.kind, Array.from(bytes)).catch((error: unknown) => {
