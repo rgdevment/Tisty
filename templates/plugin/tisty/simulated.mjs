@@ -11,7 +11,9 @@ const SEAL = join(import.meta.dirname, "seal.js");
 const TASK = { id: "01K00000000000000000000000" };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
+  "tasks.listLists": { items: [], next: null },
   "docs.list": { items: [], next: null },
+  "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },
   "docs.search": { found: [], more: false },
   "docs.blocks": { found: [], more: false },
@@ -29,8 +31,10 @@ export const ANSWERS = {
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
   "tasks.update": TASK,
-  "tasks.steps": TASK,
-  "tasks.note": TASK,
+  "tasks.updateSteps": TASK,
+  "tasks.addNote": { id: "01K00000000000000000000001" },
+  "tasks.listNotes": { items: [], next: null },
+  "tasks.listRecords": { items: [], next: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },

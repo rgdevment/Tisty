@@ -8,7 +8,9 @@ import { told } from "./wrote";
 export const READS = {
   "tasks.list": "tasks.read",
   "tasks.get": "tasks.read",
+  "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
+  "docs.listFolders": "docs.read",
   "docs.read": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
@@ -23,6 +25,8 @@ export const READS = {
   "linked.list": "linked.read",
   "linked.read": "linked.read",
   "linked.status": "linked.status",
+  "tasks.listRecords": "tasks.journal",
+  "tasks.listNotes": "tasks.journal",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
@@ -42,8 +46,8 @@ export const SENDS = {
 export const WRITES = {
   "tasks.create": "tasks.write",
   "tasks.update": "tasks.write",
-  "tasks.steps": "tasks.write",
-  "tasks.note": "tasks.write",
+  "tasks.updateSteps": "tasks.write",
+  "tasks.addNote": "tasks.write",
 } as const;
 
 const isRefusal = (word: unknown): word is Refusal =>
@@ -66,7 +70,8 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
     .then((value) => {
-      const task = name in WRITES ? (value as { id?: unknown } | null)?.id : undefined;
+      const about = (args as { task?: unknown } | null)?.task ?? (value as { id?: unknown })?.id;
+      const task = name in WRITES ? about : undefined;
       if (typeof task === "string") told(plugin, task);
       return seen(name, value);
     }, refused)

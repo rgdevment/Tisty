@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, Text};
+use super::{Call, Mark, Maybe, Text};
 
 pub const LONGEST_BODY: usize = 200_000;
 pub const LONGEST_DOC_ID: usize = 200;
@@ -14,6 +14,12 @@ pub struct DocsRead {
         schemars(description = "The id of the document, as docs.list gives it.")
     )]
     pub id: Text<LONGEST_DOC_ID>,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What next said, to go on from where the last answer was cut.")
+    )]
+    pub after: Maybe<Mark>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -40,9 +46,50 @@ pub struct DocCard {
         schemars(description = "The id of the folder it is in, or null when it is loose.")
     )]
     pub folder: Option<String>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc."
+        )
+    )]
+    pub kind: String,
+    #[cfg_attr(feature = "contract", schemars(description = "Its tags."))]
+    pub tags: Vec<String>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The language it is written in, or null when it says none.")
+    )]
+    pub lang: Option<String>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "When it was made, or null when that is not known.")
+    )]
+    pub made: Option<String>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "When it was last written, or null when that is not known.")
+    )]
+    pub wrote: Option<String>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Whether it is locked, by itself or by what holds it.")
+    )]
+    pub locked: bool,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Whether it is archived, by itself or by what holds it.")
+    )]
+    pub archived: bool,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Whether an assistant left a mark on it that waits for the person."
+        )
+    )]
+    pub flagged: bool,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[cfg_attr(
     feature = "contract",
     derive(schemars::JsonSchema),
@@ -75,6 +122,13 @@ pub struct DocRead {
         schemars(description = "What the document says, in Markdown.")
     )]
     pub body: Body,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "What to send as after for the words that follow, or null when there are no more."
+        )
+    )]
+    pub next: Option<String>,
 }
 
 impl Call for DocsRead {
@@ -102,7 +156,10 @@ mod told {
                     Refused::Denied,
                     "The plugin lacks the permission, there is no such document, or it is out of its reach.",
                 ),
-                (Refused::Invalid, "The id is missing or is not one."),
+                (
+                    Refused::Invalid,
+                    "The id is missing, empty or too long, or after is not what next said.",
+                ),
             ],
             limits: &[("bodyCharacters", LONGEST_BODY as u64)],
         };
@@ -116,11 +173,20 @@ mod told {
                         id: "4nnctnme-0354".to_owned(),
                         title: Some("Trip to Valdivia".to_owned()),
                         folder: None,
+                        kind: "doc".to_owned(),
+                        tags: vec!["travel".to_owned()],
+                        lang: Some("en".to_owned()),
+                        made: Some("2026-12-01T12:00:00Z".to_owned()),
+                        wrote: Some("2026-12-21T18:08:00Z".to_owned()),
+                        locked: false,
+                        archived: false,
+                        flagged: false,
                     },
                     body: Body {
                         text: "# Trip to Valdivia\n\nThe bus leaves at nine.\n".to_owned(),
                         cut: false,
                     },
+                    next: None,
                 },
             }]
         }

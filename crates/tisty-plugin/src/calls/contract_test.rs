@@ -20,6 +20,7 @@ const UNDECLARED: &[&str] = &[
     "command",
     "docs.blocks",
     "docs.list",
+    "docs.listFolders",
     "docs.search",
     "files.facts",
     "files.thumb",
@@ -48,12 +49,7 @@ const UNDECLARED: &[&str] = &[
     "store.set",
     "sync.round",
     "sync.status",
-    "tasks.get",
-    "tasks.list",
-    "tasks.note",
     "tasks.search",
-    "tasks.steps",
-    "tasks.update",
     "ui.copy",
     "ui.leave",
 ];
@@ -151,26 +147,100 @@ fn declared_names(document: &Value) -> BTreeSet<&str> {
         .collect()
 }
 
-#[test]
-fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
-    let document = document();
-    let declared = declared_names(&document);
-    let served: BTreeSet<&str> = METHODS
+fn uncovered<'a>(
+    served: &BTreeSet<&'a str>,
+    declared: &BTreeSet<&str>,
+    listed: &BTreeSet<&'a str>,
+) -> (Vec<&'a str>, Vec<&'a str>) {
+    let missing: BTreeSet<&str> = served
+        .iter()
+        .copied()
+        .filter(|name| !declared.contains(name))
+        .collect();
+    let unlisted = missing.difference(listed).copied().collect();
+    let stale = listed.difference(&missing).copied().collect();
+    (unlisted, stale)
+}
+
+fn served() -> BTreeSet<&'static str> {
+    METHODS
         .iter()
         .map(|(name, _)| *name)
         .chain(WINDOW_METHODS.iter().map(|(name, _)| *name))
         .chain(PLUGIN_METHODS.iter().map(|(name, _)| *name))
-        .collect();
-    let missing: BTreeSet<&str> = served.difference(&declared).copied().collect();
+        .collect()
+}
+
+#[test]
+fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
+    let document = document();
+    let declared = declared_names(&document);
+    let served = served();
     let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
-    let unlisted: Vec<&str> = missing.difference(&listed).copied().collect();
-    let stale: Vec<&str> = listed.difference(&missing).copied().collect();
+    let (unlisted, stale) = uncovered(&served, &declared, &listed);
     assert!(
         unlisted.is_empty() && stale.is_empty(),
         "{} of {} methods declared.\nNot declared and not listed (declare it, or add it to UNDECLARED): {unlisted:?}\nListed but declared already or not a method (take it off UNDECLARED): {stale:?}",
-        served.intersection(&declared).count(),
+        served
+            .iter()
+            .filter(|name| declared.contains(*name))
+            .count(),
         served.len(),
     );
+}
+
+#[test]
+fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
+    let document = document();
+    let mut declared = declared_names(&document);
+    let served = served();
+    let mut listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
+    declared.remove("tasks.addNote");
+    listed.insert("tasks.create");
+    let (unlisted, stale) = uncovered(&served, &declared, &listed);
+    assert_eq!(unlisted, ["tasks.addNote"]);
+    assert_eq!(stale, ["tasks.create"]);
+}
+
+#[test]
+fn nine_methods_of_the_tasks_area_are_declared() {
+    let document = document();
+    let tasks: BTreeSet<&str> = declared_names(&document)
+        .into_iter()
+        .filter(|name| name.starts_with("tasks."))
+        .collect();
+    let expected = BTreeSet::from([
+        "tasks.addNote",
+        "tasks.create",
+        "tasks.get",
+        "tasks.list",
+        "tasks.listLists",
+        "tasks.listNotes",
+        "tasks.listRecords",
+        "tasks.update",
+        "tasks.updateSteps",
+    ]);
+    assert_eq!(tasks, expected);
+}
+
+#[test]
+fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
+    let document = document();
+    for method in document["methods"].as_array().unwrap() {
+        let name = method["name"].as_str().unwrap();
+        let ids: Vec<&str> = method["x-tisty-permissions"]["of"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["id"].as_str().unwrap())
+            .collect();
+        match name {
+            "tasks.listNotes" | "tasks.listRecords" => {
+                assert_eq!(ids, ["tasks.journal", "tasks.read"], "{name}");
+            }
+            _ => assert!(ids.len() <= 1, "{name}"),
+        }
+    }
 }
 
 #[test]
@@ -389,7 +459,12 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let params = method["params"].as_array().unwrap();
-        assert!(!params.is_empty());
+        assert_eq!(
+            params.is_empty(),
+            method["name"] == "tasks.listLists",
+            "{}",
+            method["name"]
+        );
         let mut optional_seen = false;
         for param in params {
             let said = param["description"].as_str().unwrap();

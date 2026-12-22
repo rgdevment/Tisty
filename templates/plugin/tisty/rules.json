@@ -12,6 +12,11 @@
       "not_yet": false
     },
     {
+      "id": "tasks.journal",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "docs.read",
       "class": "minimal",
       "not_yet": false
@@ -202,6 +207,9 @@
     "docs.list": [
       "docs.read"
     ],
+    "docs.listFolders": [
+      "docs.read"
+    ],
     "docs.read": [
       "docs.read"
     ],
@@ -274,6 +282,9 @@
     "sync.status": [
       "sync.status"
     ],
+    "tasks.addNote": [
+      "tasks.write"
+    ],
     "tasks.create": [
       "tasks.write"
     ],
@@ -283,16 +294,22 @@
     "tasks.list": [
       "tasks.read"
     ],
-    "tasks.note": [
-      "tasks.write"
+    "tasks.listLists": [
+      "tasks.read"
+    ],
+    "tasks.listNotes": [
+      "tasks.journal"
+    ],
+    "tasks.listRecords": [
+      "tasks.journal"
     ],
     "tasks.search": [
       "tasks.read"
     ],
-    "tasks.steps": [
+    "tasks.update": [
       "tasks.write"
     ],
-    "tasks.update": [
+    "tasks.updateSteps": [
       "tasks.write"
     ],
     "ui.copy": [

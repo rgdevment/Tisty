@@ -58,6 +58,20 @@ describe("reads", () => {
     expect(methods["docs.search"].permission).toBe("docs.read");
   });
 
+  it("asks tasks.read for tasks.listLists and docs.read for docs.listFolders", () => {
+    const methods = reads("kanban-board");
+    expect(methods["tasks.listLists"].permission).toBe("tasks.read");
+    expect(methods["docs.listFolders"].permission).toBe("docs.read");
+  });
+
+  it("asks tasks.journal for the records and the notes of a task", () => {
+    const methods = reads("kanban-board");
+    for (const name of ["tasks.listRecords", "tasks.listNotes"] as const) {
+      expect(READS[name]).toBe("tasks.journal");
+      expect(methods[name].permission).toBe("tasks.journal");
+    }
+  });
+
   it("asks platform.wsl for the list of WSL distros", () => {
     expect(READS["platform.wsl.list"]).toBe("platform.wsl");
     expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");
@@ -207,7 +221,7 @@ describe("reads", () => {
 
   it("asks for tasks.write on every task write", () => {
     const methods = reads("kanban-board");
-    for (const name of ["tasks.create", "tasks.update", "tasks.steps", "tasks.note"]) {
+    for (const name of ["tasks.create", "tasks.update", "tasks.updateSteps", "tasks.addNote"]) {
       expect(methods[name].permission).toBe("tasks.write");
     }
   });
@@ -220,12 +234,27 @@ describe("reads", () => {
     expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T1"] }]);
   });
 
+  it.each([
+    ["tasks.addNote", { task: "T9", text: "x" }, "N1"],
+    ["tasks.updateSteps", { task: "T9", tick: ["S1"] }, "T9"],
+  ])("tells the person of the task %s named, not of the answer's id", async (name, args, id) => {
+    call.mockResolvedValue({ id });
+    await reads("kanban-board")[name].run(args);
+    expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T9"] }]);
+  });
+
+  it("tells the person of the answered task when the call names none", async () => {
+    call.mockResolvedValue({ id: "T2" });
+    await reads("kanban-board")["tasks.update"].run({ id: "T2", title: "x" });
+    expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T2"] }]);
+  });
+
   it("tells nothing of a read, nor of a write that was refused", async () => {
     call.mockResolvedValueOnce([{ id: "T1" }]);
     await reads("kanban-board")["tasks.list"].run({});
     call.mockRejectedValueOnce("denied");
     await reads("kanban-board")
-      ["tasks.note"].run({ id: "T1", body: "x" })
+      ["tasks.addNote"].run({ task: "T1", text: "x" })
       .catch(() => undefined);
     expect(noticed()).toEqual([]);
   });
@@ -233,7 +262,7 @@ describe("reads", () => {
   it("passes closed through as Tisty's own word, never as a failure of the plugin", async () => {
     call.mockRejectedValue("closed");
     const error = await reads("p")
-      ["tasks.note"].run({ id: "x", body: "y" })
+      ["tasks.addNote"].run({ task: "x", text: "y" })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BridgeRefusal);
     expect((error as BridgeRefusal).code).toBe("closed");

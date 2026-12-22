@@ -4,6 +4,7 @@ use super::*;
 use serde_json::json;
 use tisty_core::Op;
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, ListAdd, TaskAdd};
+use tisty_core::model::TaskId;
 use tisty_platform::{Current, Folders};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
@@ -666,7 +667,12 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_id_invalid() {
         ),
         Err(Refused::Denied)
     );
-    for args in [json!({}), json!({"id": ""}), json!({"id": 1})] {
+    for args in [
+        json!({}),
+        json!({"id": ""}),
+        json!({"id": 1}),
+        json!({"id": null}),
+    ] {
         assert_eq!(
             ask(&state, tmp.path(), &everything(), Method::DocsRead, args),
             Err(Refused::Invalid)
@@ -2406,21 +2412,19 @@ fn a_write_sees_what_was_written_beside_it_and_the_session_holds_it_after() {
     let said = call_until(
         &session,
         &record,
-        Method::TasksNote,
-        &json!({"id": task.to_string(), "body": "from the board"}),
+        Method::TasksAddNote,
+        &json!({"task": task.to_string(), "text": "from the board"}),
         &|| {
             free.set(session.try_lock().is_ok());
             false
         },
     );
 
-    assert_eq!(said, Ok(json!({"id": task.to_string()})));
     assert!(free.get(), "the session is free while a plugin writes");
     let now = session.lock().unwrap();
-    assert_eq!(
-        now.state.tasks[&task].log.last().unwrap().body,
-        "from the board"
-    );
+    let entry = now.state.tasks[&task].log.last().unwrap();
+    assert_eq!(said, Ok(json!({"id": entry.id.to_string()})));
+    assert_eq!(entry.body, "from the board");
 }
 
 fn told_after_the_cut(state: &mut State, kind: &str, word: Value) {
@@ -2861,12 +2865,16 @@ fn a_list_past_the_limit_says_so_and_goes_on_until_each_came_once() {
     let mut after = Value::Null;
     let mut rounds = 0;
     loop {
+        let args = match after.is_null() {
+            true => json!({}),
+            false => json!({"after": after}),
+        };
         let said = ask(
             &state,
             Path::new("."),
             &everything(),
             Method::TasksList,
-            json!({"after": after}),
+            args,
         )
         .unwrap();
         rounds += 1;
@@ -2922,5 +2930,260 @@ fn a_list_goes_on_from_an_id_that_is_gone_and_refuses_what_is_no_id() {
     );
     for method in [Method::TasksList, Method::DocsList] {
         assert_eq!(go_on(method, "not an id"), Err(Refused::Invalid));
+    }
+    assert_eq!(
+        ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            json!({"after": null}),
+        ),
+        Err(Refused::Invalid)
+    );
+}
+
+fn declared_examples(method: &str) -> Vec<(Value, Value)> {
+    let document: Value = serde_json::from_str(include_str!(
+        "../../../packages/tisty-api/contract/openrpc.json"
+    ))
+    .unwrap();
+    let declared = document["methods"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["name"] == method)
+        .unwrap();
+    declared["examples"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|example| {
+            let args = example["params"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|one| {
+                    (
+                        one["name"].as_str().unwrap().to_owned(),
+                        one["value"].clone(),
+                    )
+                })
+                .collect::<serde_json::Map<_, _>>();
+            (Value::Object(args), example["result"]["value"].clone())
+        })
+        .collect()
+}
+
+const EXAMPLE_TASK: &str = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
+const EXAMPLE_LIST: &str = "01JH2ZB7E5T8QH3MWK6XVN4D0R";
+
+fn keys(value: &Value) -> Vec<&str> {
+    value
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect()
+}
+
+fn example_state() -> State {
+    let mut state = State::default();
+    let list = EXAMPLE_LIST.parse().unwrap();
+    let d = ListAdd {
+        name: "Home".into(),
+        order: "a0".into(),
+        color: Some("green".into()),
+    };
+    apply(&mut state, Op::ListAdd { id: list, d });
+    let id = EXAMPLE_TASK.parse().unwrap();
+    let mut d = TaskAdd::new("Vaccinate Rina", "a0");
+    d.list = Some(list);
+    apply(&mut state, Op::TaskAdd { id, d });
+    state
+}
+
+#[test]
+fn every_declared_example_of_tasks_list_and_get_is_answered_in_its_declared_shape() {
+    let state = example_state();
+
+    for (args, value) in declared_examples("tasks.list") {
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            args.clone(),
+        )
+        .unwrap();
+        assert_eq!(keys(&said), keys(&value), "{args}");
+        for card in said["items"].as_array().unwrap() {
+            assert_eq!(keys(card), keys(&value["items"][0]), "{args}");
+        }
+    }
+    let get = declared_examples("tasks.get");
+    assert!(!get.is_empty());
+    for (args, value) in get {
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksGet,
+            args.clone(),
+        )
+        .unwrap();
+        assert_eq!(keys(&said), keys(&value), "{args}");
+    }
+}
+
+#[test]
+fn a_task_and_its_list_are_told_field_by_field() {
+    let mut state = example_state();
+    let id: TaskId = EXAMPLE_TASK.parse().unwrap();
+    let step = Ulid::generate();
+    let d = tisty_core::event::StepAdd {
+        step,
+        text: "Book the visit".into(),
+        order: "a0".into(),
+    };
+    apply(&mut state, Op::StepAdd { id, d });
+    let card = json!({
+        "id": EXAMPLE_TASK,
+        "title": "Vaccinate Rina",
+        "done": false,
+        "list": EXAMPLE_LIST,
+        "day": null,
+        "deadline": null,
+        "priority": null,
+        "tags": [],
+        "partOf": null,
+        "closedAt": null,
+        "owner": "person",
+    });
+    let told = |method, args| ask(&state, Path::new("."), &everything(), method, args).unwrap();
+
+    assert_eq!(
+        told(Method::TasksList, json!({})),
+        json!({"items": [card], "next": null})
+    );
+    let mut whole = card.clone();
+    whole["description"] = Value::Null;
+    whole["steps"] = json!([{"id": step.to_string(), "text": "Book the visit", "done": false}]);
+    whole["page"] = Value::Null;
+    assert_eq!(told(Method::TasksGet, json!({"id": EXAMPLE_TASK})), whole);
+    assert_eq!(
+        told(Method::TasksListLists, json!({})),
+        json!({
+            "items": [{"id": EXAMPLE_LIST, "name": "Home", "color": "green", "archived": false}],
+            "next": null,
+        })
+    );
+}
+
+#[test]
+fn no_read_of_the_tasks_area_takes_an_argument_it_does_not_know() {
+    let state = example_state();
+    let mut record = everything();
+    record
+        .granted
+        .push(grant("tasks.journal", Reach::Everything));
+    record
+        .declared
+        .push(grant("tasks.journal", Reach::Everything));
+
+    for (method, mut args) in [
+        (Method::TasksList, json!({})),
+        (Method::TasksGet, json!({"id": EXAMPLE_TASK})),
+        (Method::TasksListLists, json!({})),
+        (Method::TasksListNotes, json!({"task": EXAMPLE_TASK})),
+        (Method::TasksListRecords, json!({"task": EXAMPLE_TASK})),
+    ] {
+        assert!(
+            ask(&state, Path::new("."), &record, method, args.clone()).is_ok(),
+            "{method:?}"
+        );
+        args["colour"] = json!("red");
+        assert_eq!(
+            plan_until(&state, &record, method, &args, &|| false).err(),
+            Some(Fault::invalid("colour")),
+            "{method:?}"
+        );
+    }
+}
+
+#[test]
+fn an_added_note_is_answered_with_the_id_that_list_notes_then_gives() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let agent = tisty_core::DeviceId("dev_agent".into());
+    let paths = {
+        let mut now = session.lock().unwrap();
+        now.config.agent_id = Some(agent.clone());
+        now.paths.clone()
+    };
+    let task = Ulid::generate();
+    let mut beside = tisty_core::Store::open(paths.store(), agent.clone()).unwrap();
+    beside
+        .append(Op::DeviceJoin {
+            d: agent.clone(),
+            k: Some(tisty_core::event::DeviceKind::Agent),
+            p: None,
+        })
+        .unwrap();
+    beside
+        .append(Op::TaskAdd {
+            id: task,
+            d: TaskAdd::new("call the vet", "a0"),
+        })
+        .unwrap();
+    let record = holding(vec![
+        grant("tasks.read", Reach::Everything),
+        grant("tasks.write", Reach::Everything),
+        grant("tasks.journal", Reach::Everything),
+    ]);
+    let call = |method, args: Value| call_until(&session, &record, method, &args, &|| false);
+
+    let written = call(
+        Method::TasksAddNote,
+        json!({"task": task.to_string(), "text": "The vet opens at nine."}),
+    )
+    .unwrap();
+    let notes = call(Method::TasksListNotes, json!({"task": task.to_string()})).unwrap();
+
+    assert_ne!(written["id"], task.to_string());
+    let at = notes["items"][0]["at"].clone();
+    assert!(at.is_string());
+    assert_eq!(
+        notes,
+        json!({
+            "items": [{
+                "id": written["id"],
+                "body": {"text": "The vet opens at nine.", "cut": false},
+                "replacedBy": null,
+                "at": at,
+                "by": "plugin",
+                "client": "kanban-board",
+                "step": null,
+            }],
+            "next": null,
+        })
+    );
+}
+
+#[test]
+fn a_range_without_the_closed_status_names_from_or_to() {
+    let state = State::default();
+    let day = "2026-12-01";
+
+    for (args, field) in [
+        (json!({"from": day}), "from"),
+        (json!({"to": day}), "to"),
+        (json!({"status": "open", "to": day}), "to"),
+    ] {
+        assert_eq!(
+            plan_until(&state, &everything(), Method::TasksList, &args, &|| false).err(),
+            Some(Fault::invalid(field)),
+            "{args}"
+        );
     }
 }

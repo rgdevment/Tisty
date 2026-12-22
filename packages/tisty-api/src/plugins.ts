@@ -1,27 +1,16 @@
-import type { Body, DocRead, TistyMethods } from "./contract";
+import type { Body, DocRead, TaskCard, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
 
 // What a plugin's reads give back: only what its approved reach lets it see.
-export interface TaskCard {
+export interface FolderCard {
   readonly id: string;
-  readonly title: string;
-  readonly done: boolean;
-  readonly list: string | null;
+  readonly name: string;
+  readonly parent: string | null;
+  readonly icon: string | null;
+  readonly color: string | null;
 }
 
-export interface StepCard {
-  readonly id: string;
-  readonly text: string;
-  readonly done: boolean;
-}
-
-export interface TaskRead extends TaskCard {
-  readonly description: string | null;
-  readonly steps: readonly StepCard[];
-  readonly page: Body | null;
-}
-
-export type DocCard = Omit<DocRead, "body">;
+export type DocCard = Omit<DocRead, "body" | "next">;
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -30,7 +19,7 @@ export interface Listed<Card> {
 }
 
 // Tisty's own search, over what the plugin may read and nothing else, under the permission that reads it: tasks.read
-// or docs.read. A task is found by what tasks.get gives (title, description, steps and page), open or done; a document by
+// or docs.read. A task is found by what tasks.get gives (title, description, tags, steps and page), open or done; a document by
 // its title and words, a locked or archived one only with docs.locked. The query is up to 200 characters, and every word
 // of it must be there, a "quoted phrase" whole; `limit` goes from 1 to 50, 20 when left out. One search of each kind
 // at a time and 20 every 10 seconds: past that it is refused "busy".
@@ -63,10 +52,12 @@ export interface BlocksFound {
 }
 
 export interface ReadMethods {
-  "tasks.list": { args: { list?: string; after?: string }; value: Listed<TaskCard> };
-  "tasks.get": { args: { id: string }; value: TaskRead };
+  "tasks.list": TistyMethods["tasks.list"];
+  "tasks.listLists": TistyMethods["tasks.listLists"];
+  "tasks.get": TistyMethods["tasks.get"];
   "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": TistyMethods["docs.read"];
+  "docs.listFolders": { args: Record<string, never>; value: Listed<FolderCard> };
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
   "docs.blocks": { args: { language?: string }; value: BlocksFound };
@@ -124,28 +115,12 @@ export interface NetworkMethods {
   "network.fetch": { args: Fetching; value: Fetched };
 }
 
-// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
-// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
-// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
-// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is YYYY-MM-DD, or null to clear it.
-export interface WriteMethods {
-  "tasks.create": TistyMethods["tasks.create"];
-  "tasks.update": {
-    args: {
-      id: string;
-      title?: string;
-      day?: string | null;
-      deadline?: string | null;
-      list?: string;
-    };
-    value: { id: string };
-  };
-  "tasks.steps": {
-    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
-    value: { id: string };
-  };
-  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
-}
+export type WriteMethods = Pick<
+  TistyMethods,
+  "tasks.create" | "tasks.update" | "tasks.updateSteps" | "tasks.addNote"
+>;
+
+export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
 
 export interface BlockSource {
   readonly language: string;

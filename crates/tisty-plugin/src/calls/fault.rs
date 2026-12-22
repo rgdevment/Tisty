@@ -36,6 +36,12 @@ pub struct InvalidData {
     pub field: String,
 }
 
+impl Fault {
+    pub fn invalid(field: &str) -> Self {
+        Self::from(Wrong::at(field))
+    }
+}
+
 impl From<Refused> for Fault {
     fn from(why: Refused) -> Self {
         Self { why, data: None }

@@ -20,7 +20,7 @@ pub mod ui;
 
 pub use answers::{Answer, Answered, Listed, Partly};
 pub use fault::Fault;
-pub use held::{Few, Id, Text, plain};
+pub use held::{Day, Few, Id, Mark, Text, WholeDay, plain};
 pub use maybe::{Change, Maybe};
 pub use refused::Refused;
 

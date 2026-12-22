@@ -4,7 +4,10 @@ use serde_json::{Map, Value, json};
 
 use super::docs::DocsRead;
 use super::events::EventsChanged;
-use super::tasks::TasksCreate;
+use super::tasks::{
+    TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
+    TasksListRecords, TasksUpdate, TasksUpdateSteps,
+};
 use super::ui::UiOpen;
 use super::{Call, LONGEST_WAIT_MS, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
@@ -46,6 +49,7 @@ where
     Self::Value: JsonSchema,
 {
     const TEXT: Text;
+    const ALSO: &'static [&'static str] = &[];
 
     fn examples() -> Vec<Example<Self::Value>>;
 }
@@ -225,7 +229,11 @@ impl Made {
         C::Value: JsonSchema,
     {
         let (name, text) = (C::NAME, C::TEXT);
-        let rule = permission(name)?;
+        let also = C::ALSO.iter().map(|id| {
+            rule_of(id).ok_or_else(|| format!("{name} asks for {id}, which is not a permission"))
+        });
+        let own = permission(name)?.into_iter().map(Ok);
+        let rules = own.chain(also).collect::<Result<Vec<_>, String>>()?;
         told(name, text.summary)?;
         let type_name = C::schema_name();
         self.asked.subschema_for::<C>();
@@ -281,7 +289,7 @@ impl Made {
                 Who::Plugin => "plugin",
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
-            "x-tisty-permissions": { "needs": "all", "of": rule.iter().map(|one| asked_for(one)).collect::<Vec<_>>() },
+            "x-tisty-permissions": { "needs": "all", "of": rules.iter().map(|one| asked_for(one)).collect::<Vec<_>>() },
             "x-tisty-limits": limits(&text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
@@ -342,7 +350,15 @@ pub fn openrpc() -> Result<Value, String> {
     }
     made.method::<DocsRead>()?;
     made.method::<EventsChanged>()?;
+    made.method::<TasksList>()?;
+    made.method::<TasksGet>()?;
+    made.method::<TasksListLists>()?;
     made.method::<TasksCreate>()?;
+    made.method::<TasksUpdate>()?;
+    made.method::<TasksUpdateSteps>()?;
+    made.method::<TasksAddNote>()?;
+    made.method::<TasksListNotes>()?;
+    made.method::<TasksListRecords>()?;
     made.method::<UiOpen>()?;
     made.whole()
 }

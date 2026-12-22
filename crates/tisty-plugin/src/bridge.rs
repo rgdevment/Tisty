@@ -20,8 +20,8 @@ pub enum Method {
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
-    TasksSteps,
-    TasksNote,
+    TasksUpdateSteps,
+    TasksAddNote,
     LinkedList,
     LinkedRead,
     LinkedStatus,
@@ -31,8 +31,12 @@ pub enum Method {
     ProcessesRun,
     SettingsGet,
     TasksSearch,
+    TasksListLists,
+    DocsListFolders,
     DocsSearch,
     DocsBlocks,
+    TasksListRecords,
+    TasksListNotes,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -53,8 +57,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
-    ("tasks.steps", Method::TasksSteps),
-    ("tasks.note", Method::TasksNote),
+    ("tasks.updateSteps", Method::TasksUpdateSteps),
+    ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
@@ -64,6 +68,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
     ("tasks.search", Method::TasksSearch),
+    ("tasks.listLists", Method::TasksListLists),
+    ("tasks.listRecords", Method::TasksListRecords),
+    ("tasks.listNotes", Method::TasksListNotes),
+    ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
 ];
@@ -144,8 +152,14 @@ impl Method {
 
     pub const fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksListLists | Self::TasksSearch => {
+                "tasks.read"
+            }
+            Self::DocsList
+            | Self::DocsRead
+            | Self::DocsListFolders
+            | Self::DocsSearch
+            | Self::DocsBlocks => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"
@@ -156,7 +170,7 @@ impl Method {
             Self::WslList => "platform.wsl",
             Self::SyncStatus => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
-            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
             }
             Self::LinkedList | Self::LinkedRead => "linked.read",
@@ -166,6 +180,7 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
         }
     }
 }

@@ -73,6 +73,8 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::DocsRead.permission(), "docs.read");
     assert_eq!(Method::TasksSearch.permission(), "tasks.read");
     assert_eq!(Method::DocsSearch.permission(), "docs.read");
+    assert_eq!(Method::TasksListLists.permission(), "tasks.read");
+    assert_eq!(Method::DocsListFolders.permission(), "docs.read");
     assert_eq!(Method::DocsBlocks.permission(), "docs.read");
     assert_eq!(Method::LinksNetwork.permission(), "links.read");
     assert_eq!(Method::LinksCard.permission(), "links.read");
@@ -585,8 +587,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
-        Method::TasksSteps,
-        Method::TasksNote,
+        Method::TasksUpdateSteps,
+        Method::TasksAddNote,
         Method::LinkedList,
         Method::LinkedRead,
         Method::LinkedStatus,
@@ -597,7 +599,11 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::SettingsGet,
         Method::TasksSearch,
         Method::DocsSearch,
+        Method::TasksListLists,
+        Method::DocsListFolders,
         Method::DocsBlocks,
+        Method::TasksListRecords,
+        Method::TasksListNotes,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -858,4 +864,22 @@ fn no_window_method_repeats_a_name_of_tisty() {
         assert!(METHODS.iter().all(|(one, _)| one != name), "{name}");
         assert!(seen.insert(*name), "{name} is listed twice");
     }
+}
+
+#[test]
+fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothing() {
+    for (name, method) in [
+        ("tasks.listRecords", Method::TasksListRecords),
+        ("tasks.listNotes", Method::TasksListNotes),
+    ] {
+        assert_eq!(Method::named(name), Some(method));
+        assert!(METHODS.iter().any(|(one, _)| *one == name));
+        assert_eq!(method.permission(), "tasks.journal");
+    }
+    for name in ["tasks.records", "tasks.notes"] {
+        assert_eq!(Method::named(name), None, "{name}");
+    }
+    assert!(!NOT_YET.contains(&"tasks.journal"));
+    assert!(!ELSEWHERE.contains(&"tasks.journal"));
+    assert!(!IN_WINDOW.contains(&"tasks.journal"));
 }
