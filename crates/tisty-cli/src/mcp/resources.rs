@@ -2,7 +2,8 @@ use serde_json::{Value, json};
 use tisty_core::model::{DocId, Kept};
 use tisty_core::{Paths, State};
 
-use super::{Refused, TOOLS_STAY_FRESH, admitted, doc_titled, outline_of, read_doc, trail};
+use super::papers::reading::read_as_resource;
+use super::{Refused, TOOLS_STAY_FRESH, admitted, doc_titled, outline_of, trail};
 use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
@@ -123,16 +124,20 @@ pub(super) fn read(paths: &Paths, params: &Value) -> Result<Value, (i32, String)
     if let Some(to) = asked.to {
         args["to"] = json!(to);
     }
-    let said = read_doc(paths, &args).map_err(refused)?;
+    let said = read_as_resource(paths, &args).map_err(refused)?;
     let held = &said["structuredContent"];
     let (text, mime) = match held.get("body") {
         Some(_) => (with_the_rest(&said, &asked), MARKDOWN),
         None => (outlined(paths, &asked, held)?, "text/plain"),
     };
-    Ok(json!({
+    let mut answer = json!({
         "resultType": "complete",
         "contents": [{ "uri": uri, "mimeType": mime, "text": text }],
-    }))
+    });
+    if let Some(guide) = held.get("plugin_guide") {
+        answer["plugin_guide"] = guide.clone();
+    }
+    Ok(answer)
 }
 
 fn addressed(uri: &str) -> Result<Address, (i32, String)> {

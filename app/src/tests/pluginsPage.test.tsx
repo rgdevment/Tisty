@@ -16,6 +16,7 @@ const ipc = vi.hoisted(() => ({
   listed: null as unknown,
   looked: null as unknown,
   folder: null as string | null,
+  asked: [] as unknown[],
   places: { lists: [], folders: [] } as unknown,
   away: [] as unknown,
   stopped: [] as string[],
@@ -36,7 +37,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
-  open: () => Promise.resolve(ipc.folder),
+  open: (how: unknown) => {
+    ipc.asked.push(how);
+    return Promise.resolve(ipc.folder);
+  },
   ask: () => Promise.resolve(true),
 }));
 
@@ -99,6 +103,7 @@ beforeEach(() => {
   ipc.calls = [];
   ipc.looked = null;
   ipc.folder = null;
+  ipc.asked = [];
   ipc.places = { lists: [], folders: [] };
   ipc.away = [];
   ipc.stopped = [];
@@ -548,7 +553,7 @@ describe("Settings > Plugins", () => {
     await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
 
     await waitFor(() => expect(called("plugin_look")).toHaveLength(1));
-    expect(called("plugin_look")[0].args).toEqual({ folder: "C:/plugins/tidy" });
+    expect(called("plugin_look")[0].args).toEqual({ at: "C:/plugins/tidy" });
     expect(await screen.findByRole("dialog", { name: "Install Tidy Helper" })).toBeTruthy();
   });
 
@@ -621,6 +626,39 @@ describe("Settings > Plugins", () => {
     const dialog = await screen.findByRole("dialog", { name: "Install Tidy Helper" });
     expect(dialog.closest(".tisty-own")).toBe(own);
     expect(dialog.querySelector("[data-permission]")?.closest(".tisty-own")).toBe(own);
+  });
+
+  it("looks at the .zip chosen, asking only for one file of that kind", async () => {
+    ipc.folder = "C:/plugins/tidy.zip";
+    ipc.looked = { kind: "refused", code: "unreadable", about: null };
+    await mount(listing([]));
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsInstallZip") }));
+
+    await waitFor(() => expect(called("plugin_look")).toHaveLength(1));
+    expect(called("plugin_look")[0].args).toEqual({ at: "C:/plugins/tidy.zip" });
+    expect(ipc.asked).toEqual([
+      { multiple: false, filters: [{ name: "Zip", extensions: ["zip"] }] },
+    ]);
+    const dialog = await screen.findByRole("dialog", { name: t("pluginRefusedTitle") });
+    expect(within(dialog).getByText(t("pluginNoUnreadable"))).toBeTruthy();
+  });
+
+  it("asks for a folder when a folder is what the person installs from", async () => {
+    await mount(listing([]));
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
+
+    await waitFor(() => expect(ipc.asked).toEqual([{ directory: true }]));
+  });
+
+  it("looks at nothing when no .zip is chosen", async () => {
+    await mount(listing([]));
+
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsInstallZip") }));
+
+    await waitFor(() => expect(ipc.asked).toHaveLength(1));
+    expect(called("plugin_look")).toEqual([]);
   });
 
   it("says why a folder was refused", async () => {
