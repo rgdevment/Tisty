@@ -146,8 +146,9 @@ export interface Lacks {
   /** Whose yes is missing. */
   readonly by: By;
   /**
-   * The permission as the manifest names it or, by the system, folders: the files outside Tisty it
-   * keeps to the person.
+   * The permission as the manifest names it or one of two others: folders, the files outside Tisty
+   * the system keeps to the person, and notifications, the notices of Tisty, turned off by the
+   * system or by the person.
    */
   readonly permission: string;
 }

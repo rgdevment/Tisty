@@ -121,6 +121,29 @@ describe("permissions.ask", () => {
     expect(page).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    { by: "system", permission: "notifications", ask: "now" },
+    { by: "system", permission: "notifications", ask: "settings" },
+    { by: "person", permission: "notifications", ask: "settings" },
+  ] as const)("answers what a notice lacks ($by, $ask) with no word of a folder", async (lacks) => {
+    standing.mockResolvedValue(lacks);
+    folders.mockResolvedValue([{ folder: DOCUMENTS, ask: lacks.ask }]);
+    render(
+      <>
+        <PluginAsking />
+        <PluginWrote />
+      </>,
+    );
+    act(() =>
+      tellsLacking({ plugin: "acme", method: "notices.show", option: "notices.show", lacks }),
+    );
+
+    expect(await ask(true, { method: "notices.show" })).toEqual(lacks);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(folders).not.toHaveBeenCalled();
+  });
+
   it("asks the same thing once, whatever the person said", async () => {
     standing.mockResolvedValue(NOW);
     folders.mockResolvedValue([{ folder: DOCUMENTS, ask: "now" }]);

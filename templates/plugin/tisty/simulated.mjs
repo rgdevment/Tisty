@@ -13,6 +13,7 @@ const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
+  "agents.listSessions": { items: [], next: null, lead: null },
   "docs.list": { items: [], next: null },
   "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },
@@ -55,6 +56,7 @@ export const ANSWERS = {
   "agents.readers": { readers: [], short: [] },
   "agents.plan": [],
   "agents.meters": { hooks: [], skills: [], countsSkills: false },
+  "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,

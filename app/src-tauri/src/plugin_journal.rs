@@ -3,7 +3,7 @@ use tisty_core::api::documents::out_of_sight::masked;
 use tisty_core::api::mcp::agent::{client_named, from_a_plugin};
 use tisty_core::api::sharing::secrets_out::all_cut;
 use tisty_core::event::DeviceId;
-use tisty_core::model::{LogEntry, Record, RecordKind, RecordStage, Task};
+use tisty_core::model::{LogEntry, Record, RecordKind, RecordStage, Task, TaskId};
 use tisty_core::state::State;
 use tisty_plugin::bridge::{Method, Target, reaches};
 use tisty_plugin::calls::tasks::journal::{LONGEST_NOTE_SHOWN, NOTES_AT_ONCE};
@@ -39,15 +39,24 @@ pub fn answered(
 }
 
 fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task, Refused> {
+    let task = task_read(state, record, id.0)?;
+    let list = list_of(task);
+    let list = list.as_deref();
+    match reaches(record, PERMISSION, Target::Task { list }) {
+        true => Ok(task),
+        false => Err(Refused::Denied),
+    }
+}
+
+pub fn task_read<'a>(
+    state: &'a State,
+    record: &Installed,
+    id: TaskId,
+) -> Result<&'a Task, Refused> {
     state
         .tasks
-        .get(&id.0)
+        .get(&id)
         .filter(|task| !task.folded() && task_reached(record, task))
-        .filter(|task| {
-            let list = list_of(task);
-            let list = list.as_deref();
-            reaches(record, PERMISSION, Target::Task { list })
-        })
         .ok_or(Refused::Denied)
 }
 
@@ -127,7 +136,7 @@ fn told(state: &State, text: &str) -> String {
     masked(state, &text).unwrap_or(text)
 }
 
-fn author(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Author {
+pub fn author(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Author {
     match by.is_some_and(|one| state.assistants.contains(one)) {
         false => Author::Person,
         true if via.is_some_and(from_a_plugin) => Author::Plugin,
@@ -135,7 +144,7 @@ fn author(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Author {
     }
 }
 
-fn client(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Option<String> {
+pub fn client(state: &State, by: Option<&DeviceId>, via: Option<&str>) -> Option<String> {
     let via = via?;
     match author(state, by, Some(via)) {
         Author::Person => None,

@@ -219,8 +219,9 @@ export interface Lacks {
   /** Whose yes is missing. */
   readonly by: By;
   /**
-   * The permission as the manifest names it or, by the system, folders: the files outside Tisty it
-   * keeps to the person.
+   * The permission as the manifest names it or one of two others: folders, the files outside Tisty
+   * the system keeps to the person, and notifications, the notices of Tisty, turned off by the
+   * system or by the person.
    */
   readonly permission: string;
 }
@@ -1726,6 +1727,20 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+export interface NoticeOpens {
+  readonly kind: "task" | "doc" | "view";
+  readonly id: string;
+}
+
+export interface Notice {
+  readonly text: string;
+  readonly open?: NoticeOpens;
+}
+
+export interface NoticeMethods {
+  "notices.show": { args: Notice; value: { shown: boolean } };
+}
+
 export interface PermissionAsked {
   method: string;
   path?: string;
@@ -1839,6 +1854,25 @@ export interface BlockFound {
 export interface BlocksFound {
   readonly found: readonly BlockFound[];
   readonly more: boolean;
+}
+
+// Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
+// computer alone and for a week: when it last wrote the task's state, whether it is still open, and whether it still
+// counts as leading. Nothing names a session: two of the same client on one computer are told as one in `items`.
+export interface TaskSessions extends Listed<TaskClient> {
+  readonly lead: { readonly at: string; readonly open: boolean; readonly leading: boolean } | null;
+}
+
+export interface TaskClient {
+  readonly client: string | null;
+  readonly firstAt: string;
+  readonly lastAt: string;
+  readonly notes: number;
+  readonly records: number;
+}
+
+export interface SessionMethods {
+  "agents.listSessions": { args: { task: string }; value: TaskSessions };
 }
 
 export interface ReadMethods {
