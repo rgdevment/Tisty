@@ -4,6 +4,7 @@ import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
 import { addressOf, grounded, wordsIn } from "./blockPicture";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
+import { marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
@@ -47,6 +48,8 @@ type Lent = {
   words: readonly string[] | null;
   readonly stopped: () => boolean;
   readonly undrawn: () => void;
+  readonly mark: (spots: readonly Spot[]) => void;
+  readonly reveal: () => boolean;
 };
 
 const lentTo = new WeakMap<Element, Lent>();
@@ -60,6 +63,26 @@ const drawerOf = ({ plugin, item }: Shown<PluginBlock>) =>
     item.window ?? "",
     item.picture ?? "",
   ]);
+
+type SpotAt = Omit<Spot, "here">;
+
+const outlined = (drawn: HTMLElement, spots: readonly Spot[]) => {
+  if (spots.length === 0) delete drawn.dataset.sought;
+  else drawn.dataset.sought = spots.some(({ here }) => here) ? "here" : "found";
+};
+
+/** Marks the words found in what a block draws, each where it lies, or the whole block when that cannot be told. */
+export const blockMarked = (drawn: HTMLElement, spots: readonly SpotAt[], here?: SpotAt) => {
+  const lent = lentTo.get(drawn);
+  const all = spots.map((one) => ({ ...one, here: one === here }));
+  if (lent) lent.mark(all);
+  else outlined(drawn, all);
+};
+
+/** Brings into view the word the person is at. */
+export const blockRevealed = (drawn: HTMLElement) => {
+  if (!lentTo.get(drawn)?.reveal()) drawn.scrollIntoView({ block: "center" });
+};
 
 export const blockShot = (drawn: Element): string | null => lentTo.get(drawn)?.shot ?? null;
 
@@ -269,6 +292,7 @@ export function pluginBlocks(
           },
           onMoved: () => {
             moved = true;
+            told?.moved();
           },
           onStopped: told?.stopped,
         },
@@ -295,6 +319,7 @@ export function pluginBlocks(
       const dark = page.documentElement.classList.contains("dark");
       shows(picture && (dark ? grounded(picture.svg, sheetOf(page)) : picture.svg));
     };
+    let spots: readonly Spot[] = [];
     const lent: Lent = {
       by: drawerOf(shown),
       open: opened,
@@ -307,10 +332,27 @@ export function pluginBlocks(
         placeTakenBack(figure, drawn);
         drawn.replaceWith(figure);
       },
+      mark: (now) => {
+        spots = now;
+        if (!standing) return outlined(drawn, spots);
+        const marks = spots.length && lent.shot ? marksOn(lent.shot, spots) : null;
+        if (!marks) outlined(drawn, spots);
+        standing.mark(marks);
+      },
+      reveal: () => standing?.reveal() ?? false,
     };
     lentTo.set(drawn, lent);
     const standing =
-      by && pictureBlock({ drawn, language, source, by, open: start, shows: showsPicture });
+      by &&
+      pictureBlock({
+        drawn,
+        language,
+        source,
+        by,
+        open: start,
+        shows: showsPicture,
+        marked: (are) => outlined(drawn, are ? [] : spots),
+      });
     const live = standing ? undefined : start();
     const drop = () => {
       here = false;

@@ -2,6 +2,22 @@ import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+let markedBox = "0 0 40 20";
+let measured = false;
+vi.mock("../plugins/drawnWords", async (original) => {
+  const real = await original<typeof import("../plugins/drawnWords")>();
+  return {
+    ...real,
+    marksOn: (...asked: Parameters<typeof real.marksOn>) =>
+      measured
+        ? real.marksOn(...asked)
+        : {
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>',
+            viewBox: markedBox,
+            here: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 },
+          },
+  };
+});
 
 type Method = { run(args: unknown): Promise<unknown> };
 type Mount = {
@@ -50,6 +66,8 @@ vi.mock("../plugins/frame", () => ({
 import {
   BLOCK_DRAWN,
   blockChanged,
+  blockMarked,
+  blockRevealed,
   blockShot,
   blockWords,
   pluginBlocks,
@@ -59,6 +77,7 @@ import { BridgeRefusal } from "../plugins/bridge";
 import { forgetPictures, LINGERS_MS } from "../plugins/gallery";
 import { tellsChange } from "../plugins/lacking";
 import { DWELLS_MS, RESTS_MS } from "../plugins/pictureBlock";
+import { pageSeeker } from "../ui/pageSeeking";
 import type { Lending } from "../ui/widgeting";
 
 const svg = (inside = "") =>
@@ -82,6 +101,7 @@ const plugin = (picture: string | null): OpenPlugin => ({
 
 let pageWide = 600;
 let stands = 100;
+let wordAt = 0;
 let resizes: { heard: () => void; on: Element[] }[] = [];
 let sights: { heard: (all: { isIntersecting: boolean }[]) => void; on: Element[] }[] = [];
 
@@ -197,10 +217,22 @@ beforeEach(() => {
   draw = words;
   pageWide = 600;
   stands = 100;
+  wordAt = 0;
+  markedBox = "0 0 40 20";
+  measured = false;
   observe("ResizeObserver", Sizes);
   observe("IntersectionObserver", undefined);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    const width = this.matches("figure") ? pageWide : 0;
+    const marking = (this.getRootNode() as ShadowRoot).host?.className === "plugin-block-marks";
+    const word = marking && (this as HTMLElement).style.left.endsWith("%");
+    const sheet = marking && this.parentNode === this.getRootNode();
+    if (word) {
+      const zoom = Number(document.documentElement.style.zoom || 1);
+      const scrolled = this.parentElement?.parentElement?.scrollLeft ?? 0;
+      const left = (wordAt - scrolled) * zoom;
+      return { left, right: left + 10 * zoom, width: 10 * zoom, height: 10 } as DOMRect;
+    }
+    const width = this.matches("figure") || sheet ? pageWide : 0;
     const height = this.matches(".plugin-block-picture") ? stands : 0;
     return { x: 0, y: 0, top: 0, left: 0, right: width, bottom: 10, width, height } as DOMRect;
   });
@@ -813,5 +845,145 @@ describe("a picture block let go", () => {
     await flush();
     expect(asked).toHaveLength(1);
     expect(live()).toHaveLength(1);
+  });
+});
+
+const SPOT = { label: 0, from: 0, to: 1 };
+const seek = (figure: HTMLElement) => blockMarked(figure, [SPOT], SPOT);
+const layerIn = (figure: HTMLElement) => figure.querySelector<HTMLElement>(".plugin-block-marks");
+const scrolls = (one: Element) => {
+  Object.defineProperty(one, "scrollLeft", { configurable: true, writable: true, value: 0 });
+  return one as HTMLElement;
+};
+
+describe("the words marked over a block's picture", () => {
+  it("lie in a layer over it that takes no press and no reader", async () => {
+    const [figure] = await drawnOn();
+    seek(figure);
+    const layer = layerIn(figure) as HTMLElement;
+    expect(layer.style.pointerEvents).toBe("none");
+    expect(layer.getAttribute("aria-hidden")).toBe("true");
+    expect(layer.shadowRoot?.querySelector("img")).not.toBeNull();
+    expect(figure.dataset.sought).toBeUndefined();
+    expect(document.querySelectorAll("img")).toHaveLength(0);
+  });
+
+  it("stay marked when the frame takes the picture's place", async () => {
+    const [figure] = await drawnOn();
+    seek(figure);
+    await opened(figure);
+    expect(isFront(figure)).toBe(true);
+    expect(layerIn(figure)).not.toBeNull();
+    expect(figure.dataset.sought).toBeUndefined();
+  });
+
+  it("give way to an outline once something scrolls inside the frame", async () => {
+    const [figure] = await drawnOn();
+    seek(figure);
+    const one = await opened(figure);
+    one.wiring.onMoved?.();
+    expect(layerIn(figure)).toBeNull();
+    expect(figure.dataset.sought).toBe("here");
+  });
+
+  it("are an outline when the drawing of the moment is not the one the picture shows", async () => {
+    markedBox = "0 0 99 99";
+    const [figure] = await drawnOn();
+    seek(figure);
+    expect(layerIn(figure)).toBeNull();
+    expect(figure.dataset.sought).toBe("here");
+  });
+
+  it("keep the pointer from opening a frame that would hide a word out of sight, but not a press", async () => {
+    wordAt = 5_000;
+    const [figure] = await drawnOn();
+    seek(figure);
+    point(figure, "pointerenter");
+    point(figure, "pointermove");
+    await pass(1_000);
+    expect(live()).toHaveLength(0);
+    expect(figure.dataset.sought).toBeUndefined();
+    press(figure);
+    await relay(figure);
+    release("pointerup");
+    await pass(500);
+    expect(isFront(figure)).toBe(true);
+    expect(figure.dataset.sought).toBe("here");
+  });
+
+  it("leave no layer nor outline once the search closes", async () => {
+    const [figure] = await drawnOn();
+    seek(figure);
+    await opened(figure);
+    blockMarked(figure, []);
+    expect(layerIn(figure)).toBeNull();
+    expect(figure.dataset.sought).toBeUndefined();
+  });
+
+  it("scroll with the picture, and take it along to the word sought", async () => {
+    const [figure] = await drawnOn();
+    seek(figure);
+    const picture = scrolls(hostIn(figure).shadowRoot?.firstElementChild as Element);
+    const over = scrolls(layerIn(figure)?.shadowRoot?.lastElementChild as Element);
+    picture.scrollLeft = 30;
+    picture.dispatchEvent(new Event("scroll"));
+    expect(over.scrollLeft).toBe(30);
+    over.scrollLeft = 70;
+    blockRevealed(figure);
+    expect(picture.scrollLeft).toBe(70);
+  });
+
+  it("count a word out of sight as out however the layer was scrolled and the page zoomed", async () => {
+    document.documentElement.style.zoom = "2";
+    const [figure] = await drawnOn();
+    seek(figure);
+    const picture = scrolls(hostIn(figure).shadowRoot?.firstElementChild as Element);
+    const over = scrolls(layerIn(figure)?.shadowRoot?.lastElementChild as Element);
+    picture.scrollLeft = 200;
+    over.scrollLeft = 200;
+    wordAt = 350;
+    seek(figure);
+    expect(over.scrollLeft).toBe(200);
+    expect(picture.scrollLeft).toBe(200);
+    point(figure, "pointerenter");
+    point(figure, "pointermove");
+    await pass(1_000);
+    expect(live()).toHaveLength(0);
+  });
+
+  it("leave the rest of the page counted and marked when a drawing is squashed flat", async () => {
+    measured = true;
+    const [figure] = await drawnOn();
+    expect(imageIn(figure)).not.toBeNull();
+    const append = document.body.append.bind(document.body);
+    vi.spyOn(document.body, "append").mockImplementation((...nodes) => {
+      append(...nodes);
+      const view = (nodes[0] as HTMLIFrameElement).contentWindow as unknown as typeof globalThis;
+      Object.assign(view.Element.prototype, {
+        getScreenCTM: () => ({
+          a: 0,
+          b: 0,
+          c: 0,
+          d: 1,
+          inverse: () => {
+            throw new Error("not invertible");
+          },
+        }),
+      });
+    });
+    const written = document.createElement("p");
+    written.textContent = "a";
+    document.body.prepend(written);
+    const seeker = pageSeeker(document.body);
+    expect(seeker.seek("a")).toEqual({ at: 1, of: 2 });
+    expect(figure.dataset.sought).toBe("found");
+    seeker.done(false);
+  });
+
+  it("are only an outline on a block whose plugin draws no pictures", async () => {
+    const [figure] = await drawnOn(["a"], null);
+    seek(figure);
+    expect(layerIn(figure)).toBeNull();
+    expect(figure.dataset.sought).toBe("here");
   });
 });

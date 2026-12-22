@@ -78,7 +78,7 @@ describe("words sought in a plugin's block", () => {
     await drawings[0]({ svg: LABELS("uva") });
     const [before, block, after] = hitsIn(sheet, "uva");
     expect((before as Range).startContainer.textContent).toBe("uva antes");
-    expect(block).toBe(blocks[0]);
+    expect(block).toEqual({ drawn: blocks[0], label: 0, from: 0, to: 3 });
     expect((after as Range).startContainer.textContent).toBe("uva después");
   });
 
@@ -95,6 +95,20 @@ describe("words sought in a plugin's block", () => {
     expect(marks(blocks)).toEqual(["found", "here"]);
     expect(seeker.step(1)).toEqual({ at: 4, of: 4 });
     expect(marks(blocks)).toEqual(["found", "found"]);
+  });
+
+  it("are each a place of their own when two lie in one drawing", async () => {
+    const { sheet, blocks } = pageOf(FENCE("x"));
+    await drawings[0]({ svg: LABELS("uva y uva", "uva") });
+    expect(hitsIn(sheet, "uva")).toEqual([
+      { drawn: blocks[0], label: 0, from: 0, to: 3 },
+      { drawn: blocks[0], label: 0, from: 6, to: 9 },
+      { drawn: blocks[0], label: 1, from: 0, to: 3 },
+    ]);
+    const seeker = pageSeeker(sheet);
+    expect(seeker.seek("uva")).toEqual({ at: 1, of: 3 });
+    expect(seeker.step(1)).toEqual({ at: 2, of: 3 });
+    expect(marks(blocks)).toEqual(["here"]);
   });
 
   it("are never found across two labels", async () => {
@@ -134,7 +148,10 @@ describe("words sought in a plugin's block", () => {
 
   it("are read from its fence when it has no drawing", () => {
     const { sheet, blocks } = pageOf(FENCE("Éxito, exito"));
-    expect(hitsIn(sheet, "exito")).toEqual([blocks[0], blocks[0]]);
+    expect(hitsIn(sheet, "exito")).toEqual([
+      { drawn: blocks[0], label: 0, from: 0, to: 5 },
+      { drawn: blocks[0], label: 0, from: 7, to: 12 },
+    ]);
   });
 
   it("are not read from its fence once its drawing has none, until it takes the drawing back", async () => {
@@ -142,7 +159,7 @@ describe("words sought in a plugin's block", () => {
     await drawings[0]({ svg: SVG('<rect width="9"/>') });
     expect(hitsIn(sheet, "secreto")).toHaveLength(0);
     await drawings[0]({ svg: null });
-    expect(hitsIn(sheet, "secreto")).toEqual([blocks[0]]);
+    expect(hitsIn(sheet, "secreto")).toEqual([{ drawn: blocks[0], label: 0, from: 0, to: 7 }]);
   });
 
   it("are not found in a block the page does not show", () => {
