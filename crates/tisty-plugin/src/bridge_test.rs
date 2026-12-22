@@ -47,6 +47,7 @@ fn every_method_is_found_by_its_name() {
     assert_eq!(Method::named("docs.search"), Some(Method::DocsSearch));
     assert_eq!(Method::named("links.network"), Some(Method::LinksNetwork));
     assert_eq!(Method::named("links.card"), Some(Method::LinksCard));
+    assert_eq!(Method::named("notices.show"), Some(Method::NoticesShow));
 }
 
 #[test]
@@ -69,6 +70,7 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::DocsBlocks.permission(), "docs.read");
     assert_eq!(Method::LinksNetwork.permission(), "links.read");
     assert_eq!(Method::LinksCard.permission(), "links.read");
+    assert_eq!(Method::NoticesShow.permission(), "notices.show");
 }
 
 #[test]
@@ -602,6 +604,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksListRecords,
         Method::TasksListNotes,
         Method::AgentsListSessions,
+        Method::NoticesShow,
     ];
     for method in all {
         let names: Vec<&str> = METHODS

@@ -23,6 +23,7 @@ import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
+import { notices, onPressed, openPressed } from "./noticing";
 import { type Found, opens, setOpener, withinReach } from "./opening";
 import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
@@ -34,6 +35,7 @@ import { useThemeChosen, wearTheme } from "./theming";
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
   readonly onOpen?: (asked: OpenAsked) => Found | undefined;
+  readonly onView?: (plugin: string, view: string) => void;
   readonly groups?: () => readonly LinkGroup[];
 }
 
@@ -74,10 +76,12 @@ const unanswered = (error: unknown): boolean =>
   error instanceof BridgeRefusal && (error.code === "timeout" || error.code === "stopped");
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.
-export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props) {
+export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups }: Props) {
   const keep = useRef<HTMLDivElement>(null);
   const opened = useRef(onOpen);
   opened.current = onOpen;
+  const viewed = useRef(onView);
+  viewed.current = onView;
   const grouped = useRef(groups);
   grouped.current = groups;
 
@@ -91,6 +95,14 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
       setGroups(null);
     };
   }, []);
+
+  useEffect(
+    () =>
+      onPressed((plugin, open) => {
+        void openPressed(plugin, open, (id, view) => viewed.current?.(id, view));
+      }),
+    [],
+  );
 
   const { plugins } = useHosted();
   const wanted = useThemeChosen();
@@ -216,6 +228,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
             ...proposes(plugin, commanded),
             ...runs(plugin, commanded),
             ...rounds(plugin.id, commanded),
+            ...notices(plugin.id),
           },
           grants: grantsOf(plugin),
           off: plugin.off,

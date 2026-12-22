@@ -91,6 +91,7 @@
   "pluginCanSettingsTisty": "Modifier les réglages de Tisty",
   "pluginCanDocsProtect": "Protéger des documents",
   "pluginCanLibrariesBundled": "Apporter des bibliothèques tierces, chacune avec sa propre licence",
+  "pluginCanNoticesShow": "Vous montrer des notifications du système, toujours sous son nom",
   "pluginCanUiCommands": "Ajouter des commandes à la palette",
   "pluginCanUiViews": "Ajouter ses propres vues",
   "pluginCanUiBars": "Ajouter des éléments aux barres",

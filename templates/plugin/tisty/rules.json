@@ -92,6 +92,11 @@
       "not_yet": false
     },
     {
+      "id": "notices.show",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "sync.status",
       "class": "medium",
       "not_yet": false
@@ -285,6 +290,9 @@
     ],
     "network.fetch": [
       "network"
+    ],
+    "notices.show": [
+      "notices.show"
     ],
     "permissions.check": [],
     "platform.wsl.list": [

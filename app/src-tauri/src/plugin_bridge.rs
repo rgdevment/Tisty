@@ -43,6 +43,8 @@ mod linked;
 // What a plugin sends off this computer, kept here so only the bridge can call it.
 #[path = "plugin_bridge_net.rs"]
 mod net;
+#[path = "plugin_bridge_notices.rs"]
+mod notices;
 #[path = "plugin_bridge_process.rs"]
 pub mod process;
 #[path = "plugin_bridge_proposed.rs"]
@@ -56,6 +58,11 @@ use words::Words;
 
 pub use asked::Approval;
 use lacks::{Doors, Lacks, Said};
+#[allow(unused_imports, reason = "Windows brings a press back by an address")]
+pub use notices::pressed as notice_pressed;
+pub use notices::{
+    Pressed as NoticePressed, gone as notices_gone, link as notice_link, told as notices_told,
+};
 
 pub fn linked_approved(record: &Installed) -> Vec<Approval> {
     linked::with_bases_here(|bases| asked::approved(record, bases))
@@ -795,7 +802,9 @@ fn planned(
         Method::WslList => Ok(Planned::Distros),
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
         // Told from the session's settings and places, which a plan on the state does not hold.
-        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
+        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb | Method::NoticesShow => {
+            Err(Refused::Unknown)
+        }
         Method::AgentsState
         | Method::AgentsRows
         | Method::AgentsWaiting
@@ -1095,7 +1104,11 @@ pub async fn plugin_call(
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        call_until(&session, &record, method, &args, &stopped).map_err(|why| match why {
+        let said = match notices::answers(method) {
+            true => notices::call(&app, &record, &args, &stopped),
+            false => call_until(&session, &record, method, &args, &stopped),
+        };
+        said.map_err(|why| match why {
             Refused::Cancelled if !ticket.stopped() => {
                 lacks::taken_back(approved.record(&record.id).as_ref(), method)
             }
@@ -1125,9 +1138,14 @@ pub async fn plugin_standing(
         let _place = ticket;
         let private = held(&app.state::<Mutex<Session>>()).paths.private();
         let doors = Doors::here(&private);
-        linked::with_bases_here(|bases| {
+        let lacks = linked::with_bases_here(|bases| {
             lacks::standing(&record, method, path.as_deref(), &doors, bases)
-        })
+        })?;
+        Ok::<_, Refused>(lacks.or_else(|| {
+            notices::answers(method)
+                .then(|| notices::lacking_now(&app))
+                .flatten()
+        }))
     });
     Ok(said.await.map_err(|_| Refused::Failed)??)
 }

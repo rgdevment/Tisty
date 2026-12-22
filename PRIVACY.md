@@ -1298,6 +1298,15 @@ the ones that will come, and for Tisty's own.
   the session that leads the task last wrote its state and whether it is still
   open. It never gets anything that tells one session from another, nor which
   computer it ran on.
+- **Notices.** With `notices.show`, which you can always say no to, a plugin
+  shows a notice of the system's with a line of its own, only while Tisty is
+  open. Tisty writes above it which plugin speaks. It makes no sound, never
+  goes as urgent, and stays out while you turned Tisty's notices off or are in
+  its focus mode: one every 30 seconds and 30 a day at most, each in the place
+  of the last. Pressing it opens only a task, a document or a view that plugin
+  may open, never a file or a web address. On a Mac that never asked you about
+  Tisty's notices, the first one brings up its question. The system keeps the
+  line in its own list of notices until you clear it or quit Tisty.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole
