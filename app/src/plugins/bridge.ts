@@ -41,6 +41,7 @@ export interface Method {
   free?: true;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
+  longestAnswer?: number;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
   // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
   run(args: unknown, signal?: AbortSignal, waiting?: Waiting): Promise<unknown>;
@@ -99,9 +100,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 class Flooded extends Error {}
 
-function encoded(value: unknown): string {
+function encoded(value: unknown, longest = LARGEST_MESSAGE): string {
   const text = JSON.stringify(value ?? null);
-  if (text === undefined || text.length > LARGEST_MESSAGE) throw new BridgeRefusal("invalid");
+  if (text === undefined || text.length > longest) throw new BridgeRefusal("invalid");
   return text;
 }
 
@@ -177,11 +178,11 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   const outcome = async (
     work: Promise<unknown>,
     halt: AbortController,
-    patient?: true,
+    { patient, longestAnswer }: Pick<Method, "patient" | "longestAnswer">,
   ): Promise<Unsaid> => {
     try {
       const value = await (patient ? work : cutOff(work, timeoutMs));
-      return { ok: true, value: encoded(value) };
+      return { ok: true, value: encoded(value, longestAnswer) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
       return refusedAs(error);
@@ -247,7 +248,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       halting.delete(halt);
     };
     work.then(release, release);
-    reply(await outcome(work, halt, method.patient));
+    reply(await outcome(work, halt, method));
   };
 
   const settle = (data: Record<string, unknown>) => {

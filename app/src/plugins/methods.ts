@@ -54,6 +54,12 @@ export const READS = {
   "agents.meters": "agents.read",
 } as const;
 
+const LONGEST_BOUNDED_IN_RUST = 8_000_000;
+const LONGEST_ANSWER: Readonly<Record<string, number>> = {
+  "links.network": LONGEST_BOUNDED_IN_RUST,
+  "files.thumb": LONGEST_BOUNDED_IN_RUST,
+};
+
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
   "docs.read": "docs.private",
@@ -117,6 +123,7 @@ export function reads(plugin: string): Methods {
     methods[name] = {
       permission,
       beside: BESIDE[name],
+      longestAnswer: LONGEST_ANSWER[name],
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }
