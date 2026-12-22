@@ -154,18 +154,19 @@ Only two places:
 A build from anywhere else is not ours, however it is named.
 
 There is a third check, and it is the only one the program enforces on its own:
-an update Tisty offers to install is verified against a public key compiled into
-the copy already on the machine. A build signed with any other key is refused,
-whatever it claims to be. A release is not published until every update in it
-has been checked against that same key. The private half is held by the
-maintainer alone and cannot be rotated — if it were lost, every installed copy
-would go on working
-and simply stop being able to update itself.
+an update Tisty offers to install is verified against the public keys compiled
+into the copy already on the machine: the one releases are signed with and,
+since 1.51, a second one kept apart, so releases can move to it if the first is
+lost or compromised. A build signed with any other key is refused, whatever it
+claims to be. A release is not published until every update in it has been
+checked against the key that signed it. The private halves are held by the
+maintainer alone. [SECURITY.md](../SECURITY.md) says what that means for a copy
+older than 1.51.
 
 A copy kept by the Microsoft Store is the one exception, because it downloads
 nothing itself: it asks the Store what it has and lets the Store install it. What
-signs the package there is the Store, on publication, and the key above never
-comes into it.
+signs the package there is the Store, on publication, and the keys above never
+come into it.
 
 ## What a build of your own leaves out
 
