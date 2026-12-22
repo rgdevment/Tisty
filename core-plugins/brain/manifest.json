@@ -33,7 +33,7 @@
     {
       "id": "store.own",
       "required": true,
-      "why": "Remember if the graph turns, and what it shows."
+      "why": "Remember if the graph turns, what it shows, and if its legend is open."
     },
     { "id": "mcp.guide", "required": true, "why": "Explain to assistants what the graph shows." }
   ],
@@ -49,6 +49,6 @@
     { "name": "sigma", "version": "4.0.6", "license": "MIT", "modified": true }
   ],
   "contributes": {
-    "views": [{ "id": "brain", "title": "Brain", "icon": "map", "entry": "index.html" }]
+    "views": [{ "id": "brain", "title": "Brainsty", "icon": "map", "entry": "index.html" }]
   }
 }

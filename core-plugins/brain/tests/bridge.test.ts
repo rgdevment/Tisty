@@ -78,6 +78,43 @@ describe("the line to Tisty", () => {
     await expect(network).resolves.toEqual({ nodes: [], edges: [] });
   });
 
+  it("asks again while Tisty is busy, and hands on the answer it gets then", async () => {
+    await met();
+    const card = bridge.call("links.getCard", { id: "a" });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    refused(heard[0].id, "busy");
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+
+    expect(heard[1]).toMatchObject({ method: "links.getCard", params: heard[0].params });
+    answered(heard[1].id, null);
+    await expect(card).resolves.toBeNull();
+  });
+
+  it("gives up on a Tisty that stays busy", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      host = greeted(HELLO);
+      host.onmessage = ({ data }) => {
+        const said: Said = JSON.parse(data);
+        heard.push(said);
+        refused(said.id, "busy");
+      };
+      const last = bridge.call("links.getCard", { id: "a" }).catch((why: unknown) => why);
+      let why: unknown;
+      void last.then((said) => {
+        why = said;
+      });
+      while (!why) {
+        await new Promise((done) => setImmediate(done));
+        vi.advanceTimersByTime(200);
+      }
+      expect(why).toEqual(new Error("busy"));
+      expect(heard).toHaveLength(31);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("answers that it lives, and hands on each new look until told to stop", async () => {
     await met();
     const worn = vi.fn();

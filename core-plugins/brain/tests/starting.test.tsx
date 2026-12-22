@@ -28,25 +28,44 @@ beforeEach(() => {
 describe("the view as it starts", () => {
   it("wears a look that comes while it still reads what the person left", async () => {
     let heard: ((look: Look) => void) | undefined;
-    const held: ((stored: { value: null }) => void)[] = [];
+    const held: ((there: { items: string[]; next: null }) => void)[] = [];
     bridge.hello.mockResolvedValue({ look: look(false) });
     bridge.onLook.mockImplementation((hear: (look: Look) => void) => {
       heard = hear;
     });
     bridge.call.mockImplementation((method: string) =>
-      method === "store.get" ? new Promise((done) => held.push(done)) : Promise.resolve(null),
+      method === "store.list" ? new Promise((done) => held.push(done)) : Promise.resolve(null),
     );
 
     const started = start(document.createElement("div"));
-    await vi.waitFor(() => expect(held).toHaveLength(3));
+    await vi.waitFor(() => expect(held).toHaveLength(1));
     expect(theme()).toBe("light");
     heard?.(look(true));
     await act(async () => {
-      for (const done of held) done({ value: null });
+      for (const done of held) done({ items: [], next: null });
       await started;
     });
 
     expect(theme()).toBe("dark");
+  });
+});
+
+describe("the browser's own menu", () => {
+  it("stays out of the view, except where the person writes", async () => {
+    bridge.hello.mockResolvedValue({ look: look(false) });
+    bridge.call.mockImplementation(async (method: string) =>
+      method === "store.list" ? { items: [], next: null } : null,
+    );
+    const into = document.createElement("div");
+    document.body.append(into);
+    await act(() => start(into));
+    const field = document.createElement("input");
+    document.body.append(field);
+    const opens = (on: Element) =>
+      on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+    expect(opens(into)).toBe(false);
+    expect(opens(field)).toBe(true);
   });
 });
 
