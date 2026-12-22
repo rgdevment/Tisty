@@ -33,13 +33,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wrong = [];
   for (const id of built(root)) {
     const at = join(root, id);
+    const { scripts } = JSON.parse(readFileSync(join(at, "package.json"), "utf8"));
     const steps = [
       ["npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]],
-      ...(JSON.parse(readFileSync(join(at, "package.json"), "utf8")).scripts?.check ? [["npm", ["run", "check"]]] : []),
+      ...(scripts.check ? [["npm", ["run", "check"]]] : []),
       ["npm", ["run", "build"]],
+      ...(scripts.test ? [["npm", ["test"]]] : []),
     ];
     if (!steps.every(([command, args]) => run(at, command, args))) {
-      wrong.push(`${id}: its code does not install, check or build`);
+      wrong.push(`${id}: its code does not install, check, build or pass its tests`);
     } else if (changed(at)) {
       spawnSync("git", ["status", "--short", "--", "package"], { cwd: at, stdio: "inherit" });
       wrong.push(
