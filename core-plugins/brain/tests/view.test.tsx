@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Group, Network } from "../src/brainsty";
-import { keep } from "../src/keeping";
+import { keep, recalled } from "../src/keeping";
 import { adopt, fill, t } from "../src/locales";
 import Brainsty, { AGENTS, SPIN, TRAVEL } from "../src/ui/Brainsty";
 import BrainstyView from "../src/ui/BrainstyView";
@@ -802,6 +802,36 @@ describe("the corner of the view", () => {
     await click(toggle(t("brainstyTravellers")));
     expect(bridge.call).toHaveBeenCalledWith("store.delete", { key: SPIN });
     expect(bridge.call).toHaveBeenCalledWith("store.delete", { key: TRAVEL });
+  });
+
+  it("opens as the person left Tisty's own view in 1.60.0, by the names it kept each choice under", async () => {
+    const left: Record<string, string> = {
+      "tisty.brainstyTravellers": "off",
+      "tisty.brainstySpin": "off",
+      "tisty.brainstyAgents": "shown",
+      "tisty.brainstyLegend": "open",
+    };
+    const answers = bridge.call.getMockImplementation();
+    bridge.call.mockImplementation((method: string, args: { key: string }) =>
+      method === "store.get" ? Promise.resolve(left[args.key] ?? null) : answers?.(method, args),
+    );
+    tisty.network = () =>
+      Promise.resolve({
+        ...small,
+        nodes: [...small.nodes, { id: "CLAUDE.md", kind: "doc", title: "CLAUDE", group: "a1" }],
+        groups: [PROJECTS, { id: "a1", name: "AGENTS", agents: true }],
+      });
+    await recalled([TRAVEL, SPIN, AGENTS, LEGEND]);
+
+    await drawn();
+    await laid();
+    await frames();
+
+    expect(button(t("brainstyLegend")).getAttribute("aria-expanded")).toBe("true");
+    expect(toggle(t("brainstyTravellers")).getAttribute("aria-checked")).toBe("false");
+    expect(toggle(t("brainstyTurning")).getAttribute("aria-checked")).toBe("false");
+    expect(sigma.turns.filter((one) => one !== null)).toEqual([]);
+    expect(sigma.hidden.at(-1)).toEqual([false, false, false, false]);
   });
 
   it("shows what a frame costs with Ctrl+Shift+M on any layout, and hides it again", async () => {
