@@ -20,8 +20,8 @@ pub enum Method {
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
-    TasksSteps,
-    TasksNote,
+    TasksUpdateSteps,
+    TasksAddNote,
     LinkedList,
     LinkedRead,
     LinkedStatus,
@@ -70,8 +70,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
-    ("tasks.steps", Method::TasksSteps),
-    ("tasks.note", Method::TasksNote),
+    ("tasks.updateSteps", Method::TasksUpdateSteps),
+    ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
@@ -215,7 +215,7 @@ impl Method {
             Self::WslList => "platform.wsl",
             Self::SyncStatus => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
-            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
             }
             Self::LinkedList | Self::LinkedRead => "linked.read",

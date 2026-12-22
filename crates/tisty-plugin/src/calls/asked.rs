@@ -10,7 +10,7 @@ pub struct Wrong {
 }
 
 impl Wrong {
-    fn at(field: &str) -> Self {
+    pub fn at(field: &str) -> Self {
         Self {
             field: Some(field.to_owned()),
         }
