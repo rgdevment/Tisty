@@ -1108,7 +1108,7 @@ jobs:
         run: node scripts/plugin-kit.mjs --check
       - run: node --test scripts/plugin-contract.test.mjs scripts/contract-apart.test.mjs
       - run: node scripts/contract-apart.mjs
-      - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs
+      - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 
   # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for; the owner's own pull requests leave macOS to main.
