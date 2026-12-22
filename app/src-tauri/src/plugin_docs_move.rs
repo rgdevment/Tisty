@@ -68,6 +68,7 @@ impl Asked<'_> {
         let gone = Stirred::of(&sheet.file, &sheet.was, &whole);
         Ok(Written {
             said: json!({ "id": landed.id }),
+            task: landed.doc.is_none().then_some(landed.id),
             doc: landed.doc.unwrap_or_else(|| id.to_string()),
             stirred: landed.stirred.into_iter().chain([gone]).collect(),
             told: !persons,

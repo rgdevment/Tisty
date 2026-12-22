@@ -32,7 +32,7 @@ import { rounds } from "./rounds";
 import { seeWays } from "./sheets";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
-import { toldDoc } from "./wrote";
+import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -157,7 +157,10 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
   }, []);
 
   useEffect(() => {
-    const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
+    const heard = onTold("pluginDoc", ({ payload: { plugin, doc, task } }) => {
+      toldDoc(plugin, doc);
+      if (task !== undefined) told(plugin, task);
+    });
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 

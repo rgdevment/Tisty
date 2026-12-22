@@ -35,6 +35,7 @@ const TITLE_AT_MOST: usize = 200;
 pub struct Written {
     pub said: Value,
     pub doc: String,
+    pub task: Option<String>,
     pub stirred: Vec<Stirred>,
     pub told: bool,
 }
@@ -97,6 +98,8 @@ fn only_known(method: Method, args: &Value) -> bool {
 pub struct Told {
     pub plugin: String,
     pub doc: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task: Option<String>,
 }
 
 pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Value {
@@ -107,6 +110,7 @@ pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Val
         let told = Told {
             plugin: record.id.clone(),
             doc: written.doc,
+            task: written.task,
         };
         let _ = ToWindow::PluginDoc(told).to(app, "main");
     }
@@ -409,6 +413,7 @@ fn written(id: DocId, file: &str, was: &str, whole: &str, told: bool) -> Written
     Written {
         said: json!({ "id": id.to_string(), "print": docs::print_of_text(whole) }),
         doc: id.to_string(),
+        task: None,
         stirred: vec![Stirred::of(file, was, whole)],
         told,
     }

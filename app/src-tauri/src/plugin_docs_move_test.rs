@@ -287,6 +287,8 @@ fn what_a_community_plugin_moves_to_a_task_or_a_document_is_signed_by_it_and_tol
         let written = room.shift(&guest(), &sheet, SECOND, kind, at).unwrap();
 
         assert!(written.told, "{kind}");
+        let made = (kind == "task").then(|| written.said["id"].as_str().unwrap().to_owned());
+        assert_eq!(written.task, made, "{kind}");
         let via = Some(through_plugin(WRITER));
         let log = room.log();
         assert!(log.len() > before);
