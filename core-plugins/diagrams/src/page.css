@@ -92,6 +92,9 @@ figure.diagram:hover .diagram-bar,
   opacity: 1;
   pointer-events: auto;
 }
+.fresh > .diagram-bar {
+  transition: none;
+}
 @media (hover: none) {
   .diagram-bar {
     opacity: 1;
