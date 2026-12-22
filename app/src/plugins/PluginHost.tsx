@@ -11,6 +11,7 @@ import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
 import { reopened } from "./health";
 import {
+  awaitPlugins,
   COMMAND_METHOD,
   grantsOf,
   offered,
@@ -215,6 +216,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         await noted(pluginLoaded());
       }
     };
+    awaitPlugins();
     setTurns(new Set());
     void load()
       .catch((): readonly OpenPlugin[] => [])
