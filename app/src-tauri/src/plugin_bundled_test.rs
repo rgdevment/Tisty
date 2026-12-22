@@ -34,7 +34,66 @@ fn the_carried_copy_installs_once_and_opens_from_the_cache() {
     assert_eq!(opened.len(), 1);
     assert_eq!(opened[0].1.id, "brain");
     assert_eq!(opened[0].1.contributes.views[0].entry, "index.html");
-    assert!(!opened[0].1.granted.contains(&"docs.locked".to_owned()));
+    assert!(shows_locked(cache.path()));
+}
+
+fn shows_locked(cache: &Path) -> bool {
+    let record = record_in(cache, "brain").unwrap();
+    record.granted.iter().any(|one| one.id == "docs.locked")
+}
+
+fn locked_turned_off(cache: &Path) {
+    let mut record = record_in(cache, "brain").unwrap();
+    record.granted.retain(|one| one.id != "docs.locked");
+    let at = cache.join(RECORDS).join("brain.json");
+    std::fs::write(at, serde_json::to_vec(&record).unwrap()).unwrap();
+}
+
+#[test]
+fn what_the_person_turned_off_stays_off_when_the_copy_is_repaired_or_brought_back() {
+    let resources = resources_with(carried());
+    let carried = resources.join(CARRIED);
+    let record = |cache: &Path| cache.join(RECORDS).join("brain.json");
+    let package = |cache: &Path| cache.join(PACKAGES).join("brain");
+    let repaired = |cache: &Path| {
+        settle_one(&carried, cache, "brain", PRINTS).unwrap();
+    };
+    let after: [&dyn Fn(&Path); 5] = [
+        &|cache| {
+            std::fs::write(package(cache).join("view.js"), b"x").unwrap();
+            repaired(cache);
+        },
+        &|cache| {
+            std::fs::remove_dir_all(package(cache)).unwrap();
+            repaired(cache);
+        },
+        &|cache| {
+            std::fs::write(record(cache), b"{not json").unwrap();
+            repaired(cache);
+        },
+        &|cache| {
+            std::fs::remove_file(record(cache)).unwrap();
+            repaired(cache);
+        },
+        &|cache| {
+            mark_removed(cache, "brain").unwrap();
+            std::fs::remove_file(record(cache)).unwrap();
+            std::fs::remove_dir_all(package(cache)).unwrap();
+            restored(&resources, cache, "brain").unwrap();
+        },
+    ];
+
+    for (which, happens) in after.iter().enumerate() {
+        let cache = tempfile::tempdir().unwrap();
+        settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+        assert!(shows_locked(cache.path()), "{which}");
+        locked_turned_off(cache.path());
+
+        happens(cache.path());
+
+        assert_eq!(listed(cache.path()).len(), 1, "{which}");
+        assert!(!shows_locked(cache.path()), "{which}");
+    }
 }
 
 #[test]
@@ -200,22 +259,7 @@ fn another_plugin_removed_does_not_keep_the_official_from_installing() {
 #[test]
 fn a_damaged_cache_copy_is_laid_down_again_and_keeps_its_grants() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    let Settled::Installed(mut record) =
-        settle_one(&carried, cache.path(), "brain", PRINTS).unwrap()
-    else {
-        panic!("not installed");
-    };
-    record.granted.push(Grant {
-        id: "docs.locked".to_owned(),
-        required: false,
-        reach: tisty_plugin::manifest::Reach::Everything,
-        within: None,
-    });
-    std::fs::write(
-        cache.path().join(RECORDS).join("brain.json"),
-        serde_json::to_vec(&record).unwrap(),
-    )
-    .unwrap();
+    settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
     std::fs::write(cache.path().join(PACKAGES).join("brain/view.js"), b"x").unwrap();
     assert!(listed(cache.path()).is_empty());
 
