@@ -7,9 +7,10 @@ export const MERMAID = "mermaid";
 // Goes with `HANDED_TO_PLUGINS` in `crates/tisty-markdown/src/diagrams.rs`, which says it to the core.
 export const MERMAID_HANDED: boolean = false;
 
+// Tisty always shows a diagram; this is whether it also makes them, opens their window and puts their buttons.
 export const tistyDrawsMermaid = (): boolean => !(MERMAID_HANDED && PLUGINS);
 
-// With the fence handed over and nobody to draw it, a new diagram would stay as its code.
+// What a plugin brings goes with it: with the fence handed over and nobody to take it, none is made.
 export const makesDiagrams = (
   plugins: readonly OpenPlugin[],
   own: boolean = tistyDrawsMermaid(),

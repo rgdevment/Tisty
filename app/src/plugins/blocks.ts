@@ -1,4 +1,5 @@
 import type { OpenPlugin, PluginBlock } from "tisty-api";
+import { undrawn as asWritten } from "tisty-sheet";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
@@ -7,6 +8,7 @@ import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { type Marks, marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
+import { MERMAID } from "./handed";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
 import { copies, opens } from "./opening";
@@ -21,6 +23,7 @@ export const BLOCK_SET_DRAWING = "block.setDrawing";
 export const BLOCK_CHANGED = "block.changed";
 export const BLOCK_DRAWN = "tisty:block-drawn";
 const BLOCKS = "ui.blocks";
+const FENCES = "figure.code > pre > code, figure.diagram > pre > code";
 const SHORTEST = 40;
 const TALLEST = 12_000;
 const CLIMBS_AT_MOST = 3;
@@ -182,7 +185,8 @@ const sheetOf = (page: Document) =>
     .getPropertyValue("--tisty-sheet")
     .trim();
 
-// The fence is drawn by the plugin that declares its language; without it the page keeps the code.
+// The fence is drawn by the plugin that declares its language; without it the page keeps the code, or the drawing Tisty
+// makes of a diagram.
 export function pluginBlocks(
   page: Document,
   plugins = openPlugins(),
@@ -191,7 +195,7 @@ export function pluginBlocks(
   const known = languages(plugins);
   if (known.size === 0) return [];
   const drawers = pages(plugins);
-  return Array.from(page.querySelectorAll("figure.code > pre > code")).flatMap((code) => {
+  return Array.from(page.querySelectorAll(FENCES)).flatMap((code) => {
     const language = languageOf(code);
     const shown = language === undefined ? undefined : known.get(language);
     const figure = code.closest("figure");
@@ -199,7 +203,7 @@ export function pluginBlocks(
     const { plugin, item } = shown;
     const source = code.textContent ?? "";
     const drawn = page.createElement("figure");
-    drawn.className = figure.className.replace(/\bcode\b/, "plugin-block");
+    drawn.className = figure.className.replace(/\b(?:code|diagram)\b/, "plugin-block");
     placeCopied(figure, drawn);
     drawn.dataset.language = language;
     written.set(drawn, { language, source });
@@ -382,7 +386,7 @@ export function pluginBlocks(
 }
 
 // The plugins open changed under a page already drawn: a block whose plugin is gone, or is another now, reads as
-// its code again, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands,
+// before any plugin took it, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands,
 // unless its frame stopped, as when a plugin that failed is put back.
 export function pluginBlocksAgain(
   page: Document,
@@ -395,5 +399,6 @@ export function pluginBlocksAgain(
     const now = known.get(written.get(drawn)?.language ?? "");
     if (lent && (!now || drawerOf(now) !== lent.by || lent.stopped())) lent.undrawn();
   }
+  if (known.has(MERMAID)) for (const one of page.querySelectorAll("figure.diagram")) asWritten(one);
   return pluginBlocks(page, plugins, reach);
 }

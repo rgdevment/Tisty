@@ -117,16 +117,19 @@ export default function Frame(props: Readonly<Props>) {
       const mine = drawing;
       dressedUp = worn(page, () => live && drawing === mine, said.current.reach());
     };
-    const retheme = () => {
-      const page = held.contentDocument;
-      if (!page?.documentElement) return;
-      dressedAsWindow(page, said.current.design);
+    const diagramsDrawn = (page: Document) => {
       const mine = drawing;
       void diagrams(
         page,
         page.documentElement.classList.contains("dark"),
         () => live && drawing === mine,
       );
+    };
+    const retheme = () => {
+      const page = held.contentDocument;
+      if (!page?.documentElement) return;
+      dressedAsWindow(page, said.current.design);
+      diagramsDrawn(page);
     };
     // A frame moved in the page loads its first words again, so whatever is newer is put back.
     const loaded = () => {
@@ -196,6 +199,7 @@ export default function Frame(props: Readonly<Props>) {
       steady(() => {
         dressedUp.lent.push(...pluginBlocksAgain(page, undefined, said.current.reach().blocks));
       });
+      diagramsDrawn(page);
       laid.current();
     };
     const unfollow = followTheme(retheme);
