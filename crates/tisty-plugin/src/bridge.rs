@@ -268,9 +268,6 @@ pub enum Target<'a> {
 // The list or folder the person chose wins over the reach the plugin declared.
 pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool {
     let covers = |grant: &Grant| match (&grant.within, &grant.reach, target) {
-        (_, Reach::Diary, Target::Doc { kind, .. }) => {
-            permission == WRITE && kind.types.iter().any(|one| one == DIARY)
-        }
         (_, Reach::Root(asked), Target::Doc { root, .. }) => root == Some(*asked),
         (Some(chosen), _, Target::Task { list: Some(at) }) => chosen == at,
         (Some(chosen), _, Target::Doc { folders, .. }) => folders.contains(chosen),
