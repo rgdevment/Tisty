@@ -431,3 +431,179 @@ describe("BlockWindow", () => {
     expect(mounts[0].stop).toHaveBeenCalled();
   });
 });
+
+describe("BlockWindow says what is not saved", () => {
+  const shown = (): BlockShowing => ({
+    kind: "block",
+    paper: { id: "", file: "f.md", title: "Doc", place: "" },
+    source: "one",
+    language: "chart",
+    window: "window.html",
+    plugin: plugin(["ui.blocks"], "window.html"),
+  });
+  const hold = () => mounts[0].wiring.methods["block.hold"];
+  const stopped = () =>
+    (mounts[0].wiring as unknown as { onStopped: (fault?: unknown) => void }).onStopped;
+  const told = () => pluginBlock.mock.calls.map(([asked]) => asked);
+
+  it("is a method of ui.blocks, and nothing is told while nothing is held", async () => {
+    render(<BlockWindow shown={shown()} />);
+    expect(hold().permission).toBe("ui.blocks");
+    await act(async () => {
+      await hold().run({ source: null });
+    });
+    expect(pluginBlock).not.toHaveBeenCalled();
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("tells Rust and says so in the title bar, and takes it back when it is saved", async () => {
+    render(<BlockWindow shown={shown()} />);
+    let answer: unknown = "unset";
+    await act(async () => {
+      answer = await hold().run({ source: "words" });
+    });
+    expect(answer).toBeNull();
+    expect(told()).toEqual([{ kind: "unsaved", unsaved: true }]);
+    expect(screen.getByText("Not saved yet")).toBeTruthy();
+
+    await act(async () => {
+      await hold().run({ source: null });
+    });
+    expect(told()).toEqual([
+      { kind: "unsaved", unsaved: true },
+      { kind: "unsaved", unsaved: false },
+    ]);
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("holds an empty text too, and only null lets go", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await hold().run({ source: "" });
+    });
+    expect(told()).toEqual([{ kind: "unsaved", unsaved: true }]);
+    expect(screen.getByText("Not saved yet")).toBeTruthy();
+
+    await act(async () => {
+      await hold().run({ source: null });
+    });
+    expect(told()).toEqual([
+      { kind: "unsaved", unsaved: true },
+      { kind: "unsaved", unsaved: false },
+    ]);
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("holds a text as long as the longest a block takes", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await hold().run({ source: "a".repeat(200_000) });
+    });
+    expect(told()).toEqual([{ kind: "unsaved", unsaved: true }]);
+  });
+
+  it("refuses a missing source, another type or a too long text as invalid, telling nothing", async () => {
+    render(<BlockWindow shown={shown()} />);
+    for (const args of [
+      null,
+      undefined,
+      {},
+      { unsaved: true },
+      { source: undefined },
+      { source: true },
+      { source: false },
+      { source: 1 },
+      { source: ["words"] },
+      { source: {} },
+      { source: "a".repeat(200_001) },
+      true,
+      "words",
+    ])
+      await expect(hold().run(args)).rejects.toMatchObject({ code: "invalid" });
+    expect(pluginBlock).not.toHaveBeenCalled();
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("tells Rust only when it changes", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await hold().run({ source: "words" });
+      await hold().run({ source: "words" });
+      await hold().run({ source: null });
+      await hold().run({ source: null });
+    });
+    expect(told()).toEqual([
+      { kind: "unsaved", unsaved: true },
+      { kind: "unsaved", unsaved: false },
+    ]);
+  });
+
+  it("tells one after another, so an older word never lands after a newer one", async () => {
+    const gates: (() => void)[] = [];
+    pluginBlock.mockImplementation(() => new Promise<void>((open) => gates.push(() => open())));
+    render(<BlockWindow shown={shown()} />);
+    let both: Promise<unknown[]> = Promise.resolve([]);
+    await act(async () => {
+      both = Promise.all([hold().run({ source: "words" }), hold().run({ source: null })]);
+      await Promise.resolve();
+    });
+    expect(told()).toEqual([{ kind: "unsaved", unsaved: true }]);
+    await act(async () => {
+      gates[0]();
+      await vi.waitFor(() => expect(gates).toHaveLength(2));
+    });
+    expect(told()).toEqual([
+      { kind: "unsaved", unsaved: true },
+      { kind: "unsaved", unsaved: false },
+    ]);
+    await act(async () => {
+      gates[1]();
+      await both;
+    });
+  });
+
+  it("can tell again what a failed telling did not carry, and the next ones still go", async () => {
+    pluginBlock.mockRejectedValueOnce(new Error("moved"));
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await expect(hold().run({ source: "words" })).rejects.toThrow("moved");
+    });
+    await act(async () => {
+      await hold().run({ source: "words" });
+    });
+    expect(told()).toEqual([
+      { kind: "unsaved", unsaved: true },
+      { kind: "unsaved", unsaved: true },
+    ]);
+  });
+
+  it("holds nothing once the plugin stops: Rust is told it is saved, and the title bar says nothing", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await hold().run({ source: "words" });
+    });
+    await act(async () => {
+      stopped()("silent");
+      await vi.waitFor(() => expect(pluginBlock).toHaveBeenCalledTimes(2));
+    });
+    expect(told()[told().length - 1]).toEqual({ kind: "unsaved", unsaved: false });
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("tells nothing when a plugin that held nothing stops, and a failed telling is let be", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      stopped()();
+    });
+    expect(pluginBlock).not.toHaveBeenCalled();
+    await act(async () => {
+      await hold().run({ source: "words" });
+    });
+    pluginBlock.mockRejectedValue(new Error("gone"));
+    await act(async () => {
+      stopped()("silent");
+      await Promise.resolve();
+    });
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+});

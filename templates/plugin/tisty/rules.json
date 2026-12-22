@@ -178,6 +178,9 @@
     }
   ],
   "methods": {
+    "block.hold": [
+      "ui.blocks"
+    ],
     "block.open": [
       "ui.blocks"
     ],
@@ -197,6 +200,9 @@
       "docs.read"
     ],
     "docs.list": [
+      "docs.read"
+    ],
+    "docs.listFolders": [
       "docs.read"
     ],
     "docs.read": [
@@ -278,6 +284,9 @@
       "tasks.read"
     ],
     "tasks.list": [
+      "tasks.read"
+    ],
+    "tasks.listLists": [
       "tasks.read"
     ],
     "tasks.note": [
