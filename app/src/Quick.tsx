@@ -16,6 +16,9 @@ import {
   letWordsGo,
   type ModeKey,
   modesOf,
+  type OwnMode,
+  STANDS_FOR,
+  standing,
   unkept,
   withUnkept,
 } from "./plugins/captures";
@@ -30,10 +33,9 @@ import { winksNow } from "./wink";
 
 const invited = (): string => (winksNow() ? t("taskWink") : turnOf(every(), Math.random()));
 
-type Own = "task" | "idea" | "diary";
-type Mode = Own | ModeKey;
+type Mode = OwnMode | ModeKey;
 
-const MODES: readonly Own[] = ["task", "idea", "diary"];
+const MODES: readonly OwnMode[] = ["task", "idea", "diary"];
 
 const turned = (modes: readonly Mode[], was: Mode, back: boolean): Mode =>
   modes[(modes.indexOf(was) + (back ? modes.length - 1 : 1)) % modes.length] ?? "task";
@@ -61,27 +63,36 @@ export default function Quick() {
   const [added, setAdded] = useState<readonly CaptureMode[]>([]);
   const held = useStored(unkept);
   const plugged = withUnkept(added, held);
-  const modes: readonly Mode[] = [...MODES, ...plugged.map((one) => one.key)];
+  const stands = standing(added);
+  const standIns = [...stands.values()];
+  const modes: readonly Mode[] = [
+    ...MODES.map((one) => stands.get(one) ?? one),
+    ...plugged.map((one) => one.key).filter((key) => !standIns.includes(key)),
+  ];
   const modesNow = useRef(modes);
   modesNow.current = modes;
-  // A mode whose plugin went away while it was chosen gives way to a task.
-  const mode = modes.includes(chosen) ? chosen : "task";
+  // A mode whose plugin went away while it was chosen gives way to Tisty's own, or to a task.
+  const meant = isPluginMode(chosen) ? STANDS_FOR[chosen] : stands.get(chosen);
+  const mode = [chosen, meant].find((one) => one && modes.includes(one)) ?? "task";
+  const place = [...stands].find(([, key]) => key === mode)?.[0] ?? mode;
   const plugin = plugged.find((one) => one.key === mode);
   const [handing, setHanding] = useState<ReadonlySet<ModeKey>>(() => new Set());
   const roundNow = useRef(0);
   const finished = useRef((_said: string) => {});
   const modeNow = useRef<Mode>("task");
   modeNow.current = mode;
+  const placeNow = useRef<Mode>("task");
+  placeNow.current = place;
   roundNow.current = round;
   const going = useRef<ReturnType<typeof setTimeout>>(null);
   const [keys, setKeys] = useState<string | null>(null);
   useEffect(() => {
     if (round < 0) return;
-    if (mode === "diary" || isPluginMode(mode)) return setKeys(null);
-    shortcut(mode)
+    if (place === "diary" || isPluginMode(place)) return setKeys(null);
+    shortcut(place)
       .then(setKeys)
       .catch(() => setKeys(null));
-  }, [mode, round]);
+  }, [place, round]);
   const [example, setExample] = useState(() => t("addTask"));
 
   useEffect(() => {
@@ -126,7 +137,7 @@ export default function Quick() {
 
     const opened = onTold("door", ({ payload }) => {
       const asked: Mode = payload.door === "idea" ? "idea" : "task";
-      if (payload.again && modeNow.current === asked) {
+      if (payload.again && placeNow.current === asked) {
         away();
         return;
       }
@@ -206,7 +217,16 @@ export default function Quick() {
 
   return (
     <Frame>
-      {!kept && <Modes mode={mode} plugged={plugged} keys={keys} onSwitch={switched} />}
+      {!kept && (
+        <Modes
+          mode={mode}
+          place={place}
+          modes={modes}
+          plugged={plugged}
+          keys={keys}
+          onSwitch={switched}
+        />
+      )}
       {kept ? (
         <p className="flex items-baseline gap-2.5 text-[21px] leading-snug -tracking-[0.011em]">
           <span className="text-[13px] text-accent">✓</span> {kept}
@@ -217,7 +237,7 @@ export default function Quick() {
         </p>
       ) : plugin ? (
         <QuickField
-          key={`${plugin.key}-${round}`}
+          key={`${held[plugin.key] ? plugin.key : place}-${round}`}
           icon={GLYPHS[plugin.icon] ?? <Glyph name={plugin.icon} />}
           hint={plugin.hint}
           most={plugin.most}
@@ -288,11 +308,15 @@ export default function Quick() {
 
 function Modes({
   mode,
+  place,
+  modes,
   plugged,
   keys,
   onSwitch,
 }: Readonly<{
   mode: Mode;
+  place: Mode;
+  modes: readonly Mode[];
   plugged: readonly CaptureMode[];
   keys: string | null;
   onSwitch: (mode: Mode) => void;
@@ -302,30 +326,26 @@ function Modes({
     `rounded-md px-2 py-px ${on ? "bg-accent-soft text-accent" : "text-faint hover:text-soft"}`;
   return (
     <div className="mb-2 flex items-center gap-1 px-1 text-[11.5px]">
-      {MODES.map((one) => (
-        <button
-          key={one}
-          type="button"
-          aria-pressed={one === mode}
-          title={t(plugged.length > 0 ? "modeNext" : "modeSwitch")}
-          onClick={() => onSwitch(one)}
-          className={pill(one === mode)}
-        >
-          {t(NAMED[one])}
-        </button>
-      ))}
-      {plugged.map((one) => (
-        <button
-          key={one.key}
-          type="button"
-          aria-pressed={one === chosen}
-          title={`${one.name} · ${one.to}`}
-          onClick={() => onSwitch(one.key)}
-          className={`max-w-32 shrink truncate ${pill(one === chosen)}`}
-        >
-          {one.title}
-        </button>
-      ))}
+      {modes.map((one, at) => {
+        const added = plugged.find((mode) => mode.key === one);
+        const extra = at >= MODES.length;
+        return (
+          <button
+            key={one}
+            type="button"
+            aria-pressed={one === mode}
+            title={
+              added && extra
+                ? `${added.name} · ${added.to}`
+                : t(modes.length > MODES.length ? "modeNext" : "modeSwitch")
+            }
+            onClick={() => onSwitch(one)}
+            className={`${extra ? "max-w-32 shrink truncate " : ""}${pill(one === mode)}`}
+          >
+            {isPluginMode(one) ? added?.title : t(NAMED[one])}
+          </button>
+        );
+      })}
       {/* Whose mode it is and where the words go, so none passes for one of Tisty's. */}
       {chosen && !chosen.official && (
         <span className="ml-auto min-w-0 truncate text-soft">
@@ -334,7 +354,7 @@ function Modes({
       )}
       {keys && (
         <kbd
-          title={t(mode === "idea" ? "quickIdeaKeys" : "quickKeys")}
+          title={t(place === "idea" ? "quickIdeaKeys" : "quickKeys")}
           className="ml-auto rounded-md bg-hover px-1.5 py-px font-sans text-[11.5px] text-soft"
         >
           {keys}
