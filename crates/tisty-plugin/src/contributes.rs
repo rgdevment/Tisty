@@ -89,6 +89,7 @@ pub struct Contributes {
     pub captures: Vec<Capture>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sheets: Vec<Sheet>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub create: Vec<Create>,
 }
 
@@ -133,6 +134,7 @@ pub(crate) struct SaidContributes {
     captures: Vec<SaidCapture>,
     #[serde(default)]
     sheets: Vec<SaidSheet>,
+    #[serde(default)]
     create: Vec<SaidCreate>,
 }
 
