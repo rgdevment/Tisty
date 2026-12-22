@@ -77,6 +77,11 @@ impl Described for DocsGet {
                 Refused::Invalid,
                 "The id is missing, empty or too long, or after is not what next said.",
             ),
+            (
+                Refused::Missing,
+                "The words of the document are not on this computer, or have not come down yet.",
+            ),
+            (Refused::TooBig, "The document is larger than Tisty opens."),
         ],
         limits: &[("bodyCharacters", LONGEST_BODY as u64)],
     };
