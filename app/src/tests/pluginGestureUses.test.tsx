@@ -247,7 +247,9 @@ describe("a person who says no, or takes their time", () => {
     await say("pluginRunYes");
     await expect(first).resolves.toMatchObject({ answer: "ran" });
     await call("ui.copy", { task: "t1" });
+    await call("ui.open", { kind: "settings" });
     expect(copied).not.toHaveBeenCalled();
+    expect(configured()).toHaveLength(0);
 
     const halt = new AbortController();
     const second = call("processes.run", {}, halt.signal);
@@ -255,6 +257,26 @@ describe("a person who says no, or takes their time", () => {
     act(() => halt.abort());
     await second;
     await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
+  });
+
+  it("brings no question once the person left the view while a script ran", async () => {
+    const { call, press, unmount } = shown();
+    let end = (_said: unknown) => {};
+    tauri.invoke.mockImplementation(async (cmd: string, args?: { method?: string }) => {
+      if (cmd === "plugin_call") return LOOKED[args?.method ?? ""] ?? {};
+      return cmd === "plugin_process_yes" ? new Promise((done) => (end = done)) : null;
+    });
+    press();
+    const first = call("processes.run");
+    await screen.findByRole("dialog");
+    await say("pluginRunYes");
+    unmount();
+    render(<PluginAsking />);
+    end({ code: 0, said: "", timedOut: false, tookMs: 10 });
+    await first;
+
+    await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("brings no question after a script that was cut short", async () => {
