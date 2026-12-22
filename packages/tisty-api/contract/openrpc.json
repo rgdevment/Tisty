@@ -919,7 +919,7 @@
             "additionalProperties": false,
             "properties": {
               "task": {
-                "description": "The id of the task.",
+                "description": "The id of a task the plugin reads, to copy its link.",
                 "maxLength": 200,
                 "minLength": 1,
                 "type": "string"
@@ -934,7 +934,7 @@
             "additionalProperties": false,
             "properties": {
               "doc": {
-                "description": "The id of the document, as docs.list or the links give it.",
+                "description": "The id of a document the plugin reads, to copy its link.",
                 "maxLength": 200,
                 "minLength": 1,
                 "type": "string"
@@ -942,6 +942,36 @@
             },
             "required": [
               "doc"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "description": "Words to copy as plain text, never as HTML and without control characters.",
+                "maxLength": 900000,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "png": {
+                "description": "One SVG that says its size, which Tisty paints and copies as a PNG image.",
+                "maxLength": 900000,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "png"
             ],
             "type": "object"
           }
@@ -1445,7 +1475,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Only right after the person pressed something. Do not send it for a press on a control of the block's own.",
+      "description": "Once for a click or a key in the block's own frame, within a second. Do not send it for a press on a control of the block's own.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -1517,7 +1547,7 @@
         "$ref": "#/components/schemas/BlockOpenArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, or the person pressed nothing just now.",
+        "denied": "The plugin lacks the permission, or no click or key in its frame is left to spend.",
         "invalid": "The clicks are neither one nor two.",
         "missing": "It was asked with no clicks, and there is no window to open from here.",
         "stopped": "The block is no longer on the page."
@@ -2236,13 +2266,19 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It copies once for each click or key in the frame that asks, within a second of it, and otherwise nothing. It answers the same whether or not it copied, so a plugin learns nothing it could not read.",
+      "description": "Once for a click or a key in the frame that asks, within a second. A link is answered the same whether or not it was copied, so a plugin learns nothing it could not read.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/failed"
         }
       ],
       "examples": [
@@ -2258,13 +2294,39 @@
             "name": "nothing",
             "value": null
           }
+        },
+        {
+          "name": "A text",
+          "params": [
+            {
+              "name": "text",
+              "value": "create table customer (id int primary key);"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "A drawing as an image",
+          "params": [
+            {
+              "name": "png",
+              "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
         }
       ],
       "name": "ui.copy",
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The id of the task.",
+          "description": "The id of a task the plugin reads, to copy its link.",
           "name": "task",
           "required": false,
           "schema": {
@@ -2274,11 +2336,31 @@
           }
         },
         {
-          "description": "The id of the document, as docs.list or the links give it.",
+          "description": "The id of a document the plugin reads, to copy its link.",
           "name": "doc",
           "required": false,
           "schema": {
             "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Words to copy as plain text, never as HTML and without control characters.",
+          "name": "text",
+          "required": false,
+          "schema": {
+            "maxLength": 900000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "One SVG that says its size, which Tisty paints and copies as a PNG image.",
+          "name": "png",
+          "required": false,
+          "schema": {
+            "maxLength": 900000,
             "minLength": 1,
             "type": "string"
           }
@@ -2290,7 +2372,7 @@
           "type": "null"
         }
       },
-      "summary": "Copies the link of a task or a document.",
+      "summary": "Copies the link of a task or a document, a text or an image for the person to paste.",
       "tags": [
         {
           "name": "ui"
@@ -2303,10 +2385,13 @@
         "$ref": "#/components/schemas/UiCopyArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission.",
-        "invalid": "Neither of the two is named, or both are."
+        "denied": "The plugin lacks the permission or, for a text or an image, no click or key in its frame is left to spend.",
+        "failed": "The clipboard did not take it.",
+        "invalid": "None of the four is named, or more than one is, or the image is not one SVG that says its size.",
+        "too-big": "The text, or the image painted from it, does not fit."
       },
       "x-tisty-limits": {
+        "textCharacters": 900000,
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
@@ -2472,7 +2557,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Only right after the person pressed something. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",
+      "description": "Once for a click or a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -2584,7 +2669,7 @@
       },
       "x-tisty-errors": {
         "busy": "Another file waits for the person to say where.",
-        "denied": "The plugin lacks the permission, or the person pressed nothing just now.",
+        "denied": "The plugin lacks the permission, or no click or key in its frame is left to spend.",
         "failed": "It could not be written there.",
         "invalid": "The kind is not one of these, the name is too long, or the text is not one SVG that says its size where the kind asks for it.",
         "too-big": "The text, or the image painted from it, does not fit."

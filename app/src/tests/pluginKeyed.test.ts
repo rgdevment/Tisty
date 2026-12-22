@@ -182,7 +182,7 @@ describe("the keys in a plugin's frame", () => {
   it("tells the window of the page's search only where the window asked for it", () => {
     const init = { key: "f", code: "KeyF", ...CTRL };
     expect(press(one.win, one.body, init).defaultPrevented).toBe(false);
-    expect(one.said).toEqual([]);
+    expect(one.said).toEqual([ACTED]);
     const block = framed();
     block.tell(told("block"));
     expect(press(block.win, block.body, init).defaultPrevented).toBe(true);

@@ -501,6 +501,46 @@ fn a_file_to_save_needs_its_kind_and_text_and_takes_no_other_argument() {
     assert!(read::<UiSave>(&json!({ "kind": "txt", "name": null, "text": "x" })).is_err());
 }
 
+#[cfg(feature = "contract")]
+#[test]
+fn ui_copy_reads_each_of_its_four_shapes_and_refuses_two_together_none_or_an_unknown_one() {
+    use super::ui::UiCopy;
+
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "task": ULID })),
+        Ok(UiCopy::Task { task }) if task == ULID
+    ));
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "doc": DOC })),
+        Ok(UiCopy::Doc { doc }) if doc == DOC
+    ));
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "text": "a" })),
+        Ok(UiCopy::Text { text }) if text == "a"
+    ));
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "png": "<svg/>" })),
+        Ok(UiCopy::Png { png }) if png == "<svg/>"
+    ));
+    for args in [
+        json!({ "task": ULID, "doc": DOC }),
+        json!({ "task": ULID, "text": "a" }),
+        json!({ "text": "a", "png": "<svg/>" }),
+        json!({ "text": "a", "colour": "red" }),
+        json!({ "tag": "home" }),
+        json!({ "html": "<b>a</b>" }),
+        json!({ "text": null }),
+        json!({ "png": 1 }),
+        json!({}),
+    ] {
+        assert_eq!(
+            read::<UiCopy>(&args).unwrap_err(),
+            Refused::Invalid,
+            "{args}"
+        );
+    }
+}
+
 #[test]
 fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
     let id = |said: &str| serde_json::from_value::<Id>(json!(said));

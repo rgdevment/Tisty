@@ -54,6 +54,8 @@ use tisty_plugin as _;
 #[path = "../build/officials.rs"]
 mod officials;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_copy;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_docs;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_events;

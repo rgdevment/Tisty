@@ -88,6 +88,11 @@ export const pluginProcessYes = (
   call: string,
 ): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
 
+export const pluginCopy = (
+  id: string,
+  content: { readonly text: string } | { readonly png: readonly number[] },
+): Promise<null> => invoke("plugin_copy", { id, content });
+
 export const pluginSave = (
   id: string,
   name: string,

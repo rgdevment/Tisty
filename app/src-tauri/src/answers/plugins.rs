@@ -797,8 +797,14 @@ pub fn plugins_away(app: tauri::AppHandle, session: tauri::State<'_, Mutex<Sessi
     let Ok(resources) = app.path().resource_dir() else {
         return Vec::new();
     };
-    let cache = held(&session).paths.plugins();
-    crate::plugin_bundled::away(&resources, &cache)
+    let (cache, tongue) = {
+        let now = held(&session);
+        (
+            now.paths.plugins(),
+            crate::native::lang(now.locale.as_deref()),
+        )
+    };
+    crate::plugin_bundled::away(&resources, &cache, tongue)
         .into_iter()
         .map(|(id, name)| Away { id, name })
         .collect()

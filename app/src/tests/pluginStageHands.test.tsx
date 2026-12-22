@@ -31,9 +31,11 @@ vi.mock("../plugins/frame", async (original) => {
 });
 vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
 const pluginSave = vi.fn();
+const pluginCopy = vi.fn();
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginSave: (...asked: unknown[]) => pluginSave(...asked),
+  pluginCopy: (...asked: unknown[]) => pluginCopy(...asked),
 }));
 const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
@@ -56,6 +58,7 @@ const viewer: OpenPlugin = {
 beforeEach(() => {
   mounts.length = 0;
   pluginSave.mockReset().mockResolvedValue({ answer: "done" });
+  pluginCopy.mockReset().mockResolvedValue(null);
   setOpen([viewer]);
 });
 afterEach(() => {
@@ -161,6 +164,28 @@ describe("PluginStage hands", () => {
     view.unmount();
     await expect(save()).rejects.toMatchObject({ code: "denied" });
     expect(pluginSave).not.toHaveBeenCalled();
+  });
+
+  it("copies a view's text once for each gesture in its frame", async () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    const copy = () => last()?.methods["ui.copy"].run({ text: "x" });
+
+    await expect(copy()).rejects.toMatchObject({ code: "denied" });
+    last()?.onActed?.();
+    await copy();
+    await expect(copy()).rejects.toMatchObject({ code: "denied" });
+    expect(pluginCopy).toHaveBeenCalledExactlyOnceWith("viewer", { text: "x" });
+  });
+
+  it("is denied a copy once the view is gone", async () => {
+    const view = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    last()?.onActed?.();
+    view.unmount();
+
+    await expect(last()?.methods["ui.copy"].run({ text: "x" })).rejects.toMatchObject({
+      code: "denied",
+    });
+    expect(pluginCopy).not.toHaveBeenCalled();
   });
 
   it("focuses the frame of a view standing in for one of Tisty's own", () => {

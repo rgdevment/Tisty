@@ -97,15 +97,32 @@ impl Described for UiOpen {
 #[serde(untagged, deny_unknown_fields)]
 pub enum UiCopy {
     Task {
-        #[schemars(description = "The id of the task.", length(min = 1, max = LONGEST_ID))]
+        #[schemars(
+            description = "The id of a task the plugin reads, to copy its link.",
+            length(min = 1, max = LONGEST_ID)
+        )]
         task: String,
     },
     Doc {
         #[schemars(
-            description = "The id of the document, as docs.list or the links give it.",
+            description = "The id of a document the plugin reads, to copy its link.",
             length(min = 1, max = LONGEST_ID)
         )]
         doc: String,
+    },
+    Text {
+        #[schemars(
+            description = "Words to copy as plain text, never as HTML and without control characters.",
+            length(min = 1, max = LONGEST_FILE)
+        )]
+        text: String,
+    },
+    Png {
+        #[schemars(
+            description = "One SVG that says its size, which Tisty paints and copies as a PNG image.",
+            length(min = 1, max = LONGEST_FILE)
+        )]
+        png: String,
     },
 }
 
@@ -116,27 +133,47 @@ impl Call for UiCopy {
 
 impl Described for UiCopy {
     const TEXT: Text = Text {
-        summary: "Copies the link of a task or a document.",
-        description: "It copies once for each click or key in the frame that asks, within a second of it, and otherwise nothing. It answers the same whether or not it copied, so a plugin learns nothing it could not read.",
+        summary: "Copies the link of a task or a document, a text or an image for the person to paste.",
+        description: "Once for a click or a key in the frame that asks, within a second. A link is answered the same whether or not it was copied, so a plugin learns nothing it could not read.",
         who: Who::Window,
         since: "1.0",
         result: "nothing",
         refusals: &[
-            (Refused::Denied, "The plugin lacks the permission."),
+            (
+                Refused::Denied,
+                "The plugin lacks the permission or, for a text or an image, no click or key in its frame is left to spend.",
+            ),
             (
                 Refused::Invalid,
-                "Neither of the two is named, or both are.",
+                "None of the four is named, or more than one is, or the image is not one SVG that says its size.",
             ),
+            (
+                Refused::TooBig,
+                "The text, or the image painted from it, does not fit.",
+            ),
+            (Refused::Failed, "The clipboard did not take it."),
         ],
-        limits: &[],
+        limits: &[("textCharacters", LONGEST_FILE as u64)],
     };
 
     fn examples() -> Vec<Example<()>> {
-        vec![Example {
-            name: "The link of a task",
-            args: json!({ "task": "01JH2Z8Q4W3N7RV5KX0M9TCDEF" }),
-            value: (),
-        }]
+        vec![
+            Example {
+                name: "The link of a task",
+                args: json!({ "task": "01JH2Z8Q4W3N7RV5KX0M9TCDEF" }),
+                value: (),
+            },
+            Example {
+                name: "A text",
+                args: json!({ "text": "create table customer (id int primary key);" }),
+                value: (),
+            },
+            Example {
+                name: "A drawing as an image",
+                args: json!({ "png": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>" }),
+                value: (),
+            },
+        ]
     }
 }
 
@@ -166,14 +203,14 @@ impl Call for UiSave {
 impl Described for UiSave {
     const TEXT: Text = Text {
         summary: "Saves a file the plugin made where the person says, in Tisty's own dialog.",
-        description: "Only right after the person pressed something. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",
+        description: "Once for a click or a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",
         who: Who::Window,
         since: "1.0",
         result: "answer",
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or the person pressed nothing just now.",
+                "The plugin lacks the permission, or no click or key in its frame is left to spend.",
             ),
             (
                 Refused::Invalid,

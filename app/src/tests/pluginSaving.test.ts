@@ -6,7 +6,8 @@ import { pluginSave } from "../api/plugins";
 import { t } from "../locales";
 import { BridgeRefusal } from "../plugins/bridge";
 import { handOf } from "../plugins/gesture";
-import { inert, namedAfter, painted, SAVE_METHOD, saves } from "../plugins/saving";
+import { painted } from "../plugins/painting";
+import { inert, namedAfter, SAVE_METHOD, saves } from "../plugins/saving";
 import { fileName } from "../ui/drawing/exporting";
 
 const save = vi.mocked(pluginSave);

@@ -44,8 +44,10 @@ async function askedToRun(
     return { answer: "declined" };
   }
   saidYes(plugin.id);
-  hand.agreed();
-  return { answer: "ran", ...(await waiting(ran(plugin.id, ticket, signal))) };
+  const ended = await waiting(ran(plugin.id, ticket, signal));
+  // The plugin hears of the yes only now, so its room for one more question starts here, and one cut short leaves none.
+  if (ended.code !== null) hand.agreed();
+  return { answer: "ran", ...ended };
 }
 
 // Asked for on every run and never remembered: the person reads the whole script each time it is to run.

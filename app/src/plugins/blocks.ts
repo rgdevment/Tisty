@@ -7,7 +7,7 @@ import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
-import { opens } from "./opening";
+import { copies, opens } from "./opening";
 import { pictured } from "./pictures";
 import { namedAfter, saves } from "./saving";
 
@@ -44,6 +44,7 @@ type Lent = {
   readonly open?: () => void;
   readonly changed: (source: string) => void;
   shot: string | null;
+  words: readonly string[] | null;
   readonly stopped: () => boolean;
   readonly undrawn: () => void;
 };
@@ -56,14 +57,19 @@ const drawerOf = ({ plugin, item }: Shown<PluginBlock>) =>
 
 export const blockShot = (drawn: Element): string | null => lentTo.get(drawn)?.shot ?? null;
 
-export const blockWords = (drawn: Element): readonly string[] => {
-  const shot = blockShot(drawn);
-  if (!shot) return [written.get(drawn)?.source ?? ""];
+const wordsIn = (shot: string): readonly string[] => {
   const svg = decodeURIComponent(shot.slice(DRAWING.length));
   const read = new DOMParser().parseFromString(svg, "image/svg+xml");
   return Array.from(read.querySelectorAll(LABELS))
     .filter((one) => one.localName !== "text" || !one.matches("switch > foreignObject ~ *"))
     .map((one) => one.textContent ?? "");
+};
+
+export const blockWords = (drawn: Element): readonly string[] => {
+  const lent = lentTo.get(drawn);
+  if (!lent?.shot) return [written.get(drawn)?.source ?? ""];
+  lent.words ??= wordsIn(lent.shot);
+  return lent.words;
 };
 
 export const blockOpens = (drawn: Element): (() => void) | undefined => lentTo.get(drawn)?.open;
@@ -180,6 +186,7 @@ export function pluginBlocks(
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
       ...opens(plugin.id, () => here, hand),
+      ...copies(plugin.id, () => here, hand),
       ...saves(
         plugin.id,
         () => here,
@@ -200,6 +207,7 @@ export function pluginBlocks(
           const { svg } = argued(args, ["svg"]);
           const shot = svg === null ? null : pictured({ svg });
           lent.shot = shot && `${DRAWING}${encodeURIComponent(shot)}`;
+          lent.words = null;
           drawn.classList.add("shows");
           drawn.classList.toggle("drawn", shot !== null);
           drawn.dispatchEvent(new Event(BLOCK_DRAWN, { bubbles: true }));
@@ -248,6 +256,7 @@ export function pluginBlocks(
       changed: (now) =>
         void mounted.bridge.call(BLOCK_CHANGED, { source: now }, CHANGED_WITHIN_MS).catch(() => {}),
       shot: null,
+      words: null,
       stopped: () => mounted.bridge.stopped,
       undrawn: () => {
         drop();
