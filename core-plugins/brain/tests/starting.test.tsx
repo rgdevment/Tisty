@@ -49,6 +49,23 @@ describe("the view as it starts", () => {
   });
 });
 
+describe("the browser's own menu", () => {
+  it("stays out of the view, except where the person writes", async () => {
+    bridge.hello.mockResolvedValue({ look: look(false) });
+    bridge.call.mockResolvedValue(null);
+    const into = document.createElement("div");
+    document.body.append(into);
+    await act(() => start(into));
+    const field = document.createElement("input");
+    document.body.append(field);
+    const opens = (on: Element) =>
+      on.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+    expect(opens(into)).toBe(false);
+    expect(opens(field)).toBe(true);
+  });
+});
+
 describe("copying a link from the card", () => {
   const into = document.createElement("div");
   let root: Root;

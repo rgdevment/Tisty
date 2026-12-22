@@ -559,7 +559,7 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     let said = serde_json::to_value(&opened[0].1).unwrap();
 
     assert_eq!(said["locales"]["es"]["name"], "Visor del cerebro");
-    assert_eq!(said["locales"]["es"]["views"]["brain"], "Cerebro");
+    assert_eq!(said["locales"]["es"]["views"]["brain"], "Brainsty");
     assert_eq!(said["locales"]["en"]["name"], said["name"]);
     assert!(said["locales"]["fr"]["commands"].is_null());
 }

@@ -2,6 +2,8 @@ import type { CopyAsked, Hello, LinkMethods, Look, Refusal, StoreMethods } from 
 
 const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
+const BUSY_TRIES = 30;
+const BUSY_WAIT_MS = 200;
 
 type Methods = LinkMethods & StoreMethods;
 type Reply = {
@@ -121,10 +123,21 @@ function sent(method: string, args: unknown): Promise<unknown> {
   });
 }
 
-export const call = <M extends keyof Methods>(
+const isBusy = (why: unknown): boolean => why instanceof Refused && why.code === "busy";
+
+export async function call<M extends keyof Methods>(
   method: M,
   args: Methods[M]["args"],
-): Promise<Methods[M]["value"]> => sent(method, args) as Promise<Methods[M]["value"]>;
+): Promise<Methods[M]["value"]> {
+  for (let left = BUSY_TRIES; ; left -= 1) {
+    try {
+      return (await sent(method, args)) as Methods[M]["value"];
+    } catch (why) {
+      if (left === 0 || !isBusy(why)) throw why;
+    }
+    await new Promise((done) => setTimeout(done, BUSY_WAIT_MS));
+  }
+}
 
 // Refused when the clipboard took nothing, so the card never says a link was copied when it was not.
 export const copy = (args: CopyAsked): Promise<void> => sent("ui.copy", args).then(() => undefined);

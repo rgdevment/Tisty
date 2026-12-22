@@ -5,7 +5,9 @@ vi.mock("../src/bridge", () => ({ call }));
 
 import { serve } from "../src/inUse";
 
-beforeEach(() => call.mockReset());
+beforeEach(() => {
+  call.mockReset();
+});
 
 describe("the pictures asked of Tisty", () => {
   it("asks for each picture once and hands the same one to everyone", async () => {
@@ -16,6 +18,32 @@ describe("the pictures asked of Tisty", () => {
       "data:one",
     ]);
     expect(call.mock.calls).toEqual([["files.thumb", { id: "one.png" }]]);
+  });
+
+  it("asks for two at a time, and for the latest first as each one comes", async () => {
+    const coming = new Map<string, (said: string) => void>();
+    call.mockImplementation(
+      (_: string, { id }: { id: string }) => new Promise((done) => coming.set(id, done)),
+    );
+    const shown = ["a.png", "b.png", "c.png", "d.png"].map(serve);
+    expect([...coming.keys()]).toEqual(["a.png", "b.png"]);
+
+    coming.get("a.png")?.("data:a");
+    await vi.waitFor(() => expect([...coming.keys()]).toEqual(["a.png", "b.png", "d.png"]));
+    coming.get("b.png")?.("data:b");
+    await vi.waitFor(() => expect(coming.size).toBe(4));
+    coming.get("d.png")?.("data:d");
+    coming.get("c.png")?.("data:c");
+
+    expect(await Promise.all(shown)).toEqual(["data:a", "data:b", "data:c", "data:d"]);
+  });
+
+  it("goes on with the next picture when one is refused", async () => {
+    call.mockRejectedValueOnce(new Error("refused")).mockResolvedValue("data:next");
+
+    const shown = await Promise.allSettled(["e.png", "f.png", "g.png"].map(serve));
+
+    expect(shown.map((one) => one.status)).toEqual(["rejected", "fulfilled", "fulfilled"]);
   });
 
   it("asks again after a refusal", async () => {
