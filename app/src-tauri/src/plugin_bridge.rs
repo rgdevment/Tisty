@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 use tisty_core::Paths;
 use tisty_core::api::documents::docs::print_of_text;
-use tisty_core::api::documents::policy::{self, Plugins};
+use tisty_core::api::documents::policy::{self, Index, Plugins};
 use tisty_core::api::links::{brainstorm, brainsty};
 use tisty_core::api::tasks::seats::standing_here;
 use tisty_core::api::tasks::task_docs;
@@ -549,6 +549,26 @@ impl Sight {
         self.shown.contains(id)
             || (!self.known.contains(id) && (id.starts_with('#') || id.contains('/')))
     }
+
+    pub fn in_the_brain(mut self, docs: &Path, state: &State) -> Self {
+        let kept_out = |class: &str| !policy::of(state, class).counts(Index::Brain);
+        let mut classes = [policy::DOC, policy::IDEAS]
+            .into_iter()
+            .chain(policy::marked::chosen(state));
+        if !classes.any(kept_out) {
+            return self;
+        }
+        let judged = policy::Classes::read(docs, state);
+        for kept in state.docs.values() {
+            if self.shown.contains(&kept.file)
+                && policy::class_unread(state, kept) != policy::DIARY
+                && !judged.policy(state, kept).counts(Index::Brain)
+            {
+                self.shown.remove(&kept.file);
+            }
+        }
+        self
+    }
 }
 
 pub fn sight(state: &State, record: &Installed) -> Sight {
@@ -612,7 +632,7 @@ pub fn plan(
     args: &Value,
 ) -> Result<Planned, Refused> {
     admitted(record, method)?;
-    plan_until(state, record, method, args, &|| false).map_err(|fault| fault.why)
+    plan_until(state, Path::new(""), record, method, args, &|| false).map_err(|fault| fault.why)
 }
 
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
@@ -632,12 +652,13 @@ pub(crate) fn admitted(record: &Installed, method: Method) -> Result<(), Refused
 // Decided on a snapshot of the state, never under the session lock; a stopped call gives up between items.
 pub fn plan_until(
     state: &State,
+    docs: &Path,
     record: &Installed,
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Planned, Fault> {
-    let planned = planned(state, record, method, args, stopped)?;
+    let planned = planned(state, docs, record, method, args, stopped)?;
     if stopped() {
         return Err(Refused::Cancelled.into());
     }
@@ -657,6 +678,7 @@ fn linked_change(
 
 fn planned(
     state: &State,
+    docs: &Path,
     record: &Installed,
     method: Method,
     args: &Value,
@@ -765,7 +787,7 @@ fn planned(
         Method::LinksGetNetwork => {
             let LinksGetNetwork { near } = tisty_plugin::calls::read(args)?;
             let near = near.0.map(Text::into_string);
-            let sight = sight(state, record);
+            let sight = sight(state, record).in_the_brain(docs, state);
             // As the person's own view does, it starts beside what was touched last, among what the plugin sees.
             let unseen: HashSet<String> = sight.known.difference(&sight.shown).cloned().collect();
             let touched = brainsty::touched_last(state, &unseen);
@@ -791,7 +813,7 @@ fn planned(
             {
                 return Err(Refused::Denied.into());
             }
-            let sight = sight(state, record);
+            let sight = sight(state, record).in_the_brain(docs, state);
             if !sight.shows(&id) {
                 return Err(Refused::Denied.into());
             }
@@ -1130,7 +1152,7 @@ pub fn call_until(
         let session = held(session);
         (Arc::clone(&session.state), session.paths.clone())
     };
-    let planned = plan_until(&state, record, method, args, stopped);
+    let planned = plan_until(&state, &paths.docs(), record, method, args, stopped);
     drop(state);
     let words = Words::of(session, record);
     Ok(finish_until(planned?, &paths, Some(&words), stopped)?)
