@@ -56,5 +56,4 @@ export interface Hello {
 
 export type OpenAsked = UiOpenArgs;
 
-// The tisty:// link of a task or a document the plugin reads, copied for the person.
 export type CopyAsked = UiCopyArgs;

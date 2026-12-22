@@ -1,10 +1,12 @@
 import type { CommandAsked, CopyAsked, OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
-import { pluginCall } from "../api/plugins";
+import { pluginCall, pluginCopy } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
 import type { Hand } from "./gesture";
 import { refusalOf } from "./methods";
+import { LONGEST_TEXT, painted, saidBy } from "./painting";
+import { pictured } from "./pictures";
 
 export const OPEN_METHOD = "ui.open";
 export const COPY_METHOD = "ui.copy";
@@ -43,7 +45,20 @@ export function askedOf(args: unknown): OpenAsked | undefined {
   return undefined;
 }
 
+const CONTENTS = ["text", "png"] as const;
+
+const contentOf = (args: unknown): CopyAsked | undefined => {
+  if (typeof args !== "object" || args === null) return undefined;
+  const [[key, said] = [], ...rest] = Object.entries(args);
+  const kind = CONTENTS.find((one) => one === key);
+  if (!kind || rest.length > 0 || typeof said !== "string" || !said) return undefined;
+  if (said.length > LONGEST_TEXT) throw new BridgeRefusal("too-big");
+  return kind === "text" ? { text: said } : { png: said };
+};
+
 export function copyAskedOf(args: unknown): CopyAsked | undefined {
+  const content = contentOf(args);
+  if (content) return content;
   const asked = askedOf(args);
   if (asked?.task !== undefined) return { task: asked.task };
   return asked?.doc !== undefined ? { doc: asked.doc } : undefined;
@@ -101,7 +116,14 @@ export function opens(plugin: string, allowed: () => boolean, hand: Hand): Metho
   };
 }
 
-// Only a link the plugin could already read, and only right after the person pressed something in its frame.
+const copiesContent = async (plugin: string, content: { text: string } | { png: string }) => {
+  if ("text" in content) return pluginCopy(plugin, content);
+  const svg = pictured({ svg: content.png }, Number.POSITIVE_INFINITY);
+  if (!svg) throw new BridgeRefusal("invalid");
+  return pluginCopy(plugin, { png: Array.from(await painted(svg, "image/png")) });
+};
+
+// A link only of what the plugin could already read, and anything only right after the person pressed something in its frame.
 export function copies(plugin: string, allowed: () => boolean, hand: Hand): Methods {
   return {
     [COPY_METHOD]: {
@@ -110,7 +132,15 @@ export function copies(plugin: string, allowed: () => boolean, hand: Hand): Meth
         const asked = copyAskedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
         // Spent whether or not it could be read, which the plugin would learn otherwise.
-        const found = (await hand.claim())?.() && allowed() ? finder?.(asked) : undefined;
+        const pressed = (await hand.claim())?.() && allowed();
+        if (asked.text !== undefined || asked.png !== undefined) {
+          if (!pressed) throw new BridgeRefusal("denied");
+          await copiesContent(plugin, asked).catch((error: unknown) => {
+            throw error instanceof BridgeRefusal ? error : saidBy(error);
+          });
+          return null;
+        }
+        const found = pressed ? finder?.(asked) : undefined;
         if (found?.address && (await readable(plugin, found.read)) && allowed())
           await copied(await found.address());
         return null;

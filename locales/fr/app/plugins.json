@@ -104,7 +104,7 @@
   "pluginCanUiBars": "Ajouter des éléments aux barres",
   "pluginCanUiBlocks": "Ajouter des blocs aux documents",
   "pluginCanUiOpen": "Ouvrir vos tâches et documents dans la fenêtre",
-  "pluginCanUiCopy": "Copier dans le presse-papiers le lien de ce qu'elle lit",
+  "pluginCanUiCopy": "Copier dans le presse-papiers un texte, une image ou le lien de ce qu'elle lit",
   "pluginCanUiSave": "Enregistrer un fichier où vous le choisissez",
   "pluginCanUiCapture": "Recevoir ce que vous écrivez dans son mode de la capture rapide",
   "pluginNoMalformed": "Le paquet n'est pas une extension lisible par Tisty : son manifeste ou ses fichiers sont incorrects.",

@@ -15,6 +15,7 @@ import { mountPlugin, type PluginFrame } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
+import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
 
 export const BLOCK_GET = "block.get";
@@ -102,6 +103,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
+      ...copies(plugin.id, () => here, hand),
       ...saves(
         plugin.id,
         () => here,

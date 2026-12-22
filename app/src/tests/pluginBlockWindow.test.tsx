@@ -6,10 +6,12 @@ import type { BlockShowing } from "../api/app";
 const pluginBlock = vi.fn();
 const pluginBlockOrder = vi.fn();
 const pluginSave = vi.fn();
+const pluginCopy = vi.fn();
 vi.mock("../api/plugins", () => ({
   pluginBlock: (asked: unknown) => pluginBlock(asked),
   pluginBlockOrder: () => pluginBlockOrder(),
   pluginSave: (...asked: unknown[]) => pluginSave(...asked),
+  pluginCopy: (...asked: unknown[]) => pluginCopy(...asked),
   pluginCall: vi.fn().mockResolvedValue({}),
 }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -83,6 +85,7 @@ beforeEach(() => {
   pluginBlock.mockReset().mockResolvedValue(null);
   pluginBlockOrder.mockReset().mockResolvedValue(0);
   pluginSave.mockReset().mockResolvedValue({ answer: "done" });
+  pluginCopy.mockReset().mockResolvedValue(null);
 });
 afterEach(() => cleanup());
 
@@ -651,6 +654,50 @@ describe("BlockWindow", () => {
     await expect(
       methods()["ui.save"].run({ name: "a", kind: "txt", text: "x" }),
     ).rejects.toMatchObject({ code: "denied" });
+  });
+
+  describe("ui.copy in its window", () => {
+    const press = () => mounts[0].wiring.onActed?.();
+    const copy = () => methods()["ui.copy"].run({ text: "x" });
+
+    it("copies once for each gesture in its frame, under its permission", async () => {
+      render(<BlockWindow shown={shown()} />);
+
+      expect(methods()["ui.copy"].permission).toBe("ui.copy");
+      await expect(copy()).rejects.toMatchObject({ code: "denied" });
+      expect(pluginCopy).not.toHaveBeenCalled();
+      press();
+      await copy();
+      await expect(copy()).rejects.toMatchObject({ code: "denied" });
+      expect(pluginCopy).toHaveBeenCalledExactlyOnceWith("charts", { text: "x" });
+      press();
+      await copy();
+      expect(pluginCopy).toHaveBeenCalledTimes(2);
+    });
+
+    it("never copies for a gesture in a block of the page, nor lends its own to one", async () => {
+      render(<BlockWindow shown={shown()} />);
+      pluginBlocks(pageDoc(FENCE("0-5")), [plugin(["ui.blocks"])]);
+      const inBlock = () => mounts[1].wiring.methods["ui.copy"].run({ text: "x" });
+
+      mounts[1].wiring.onActed?.();
+      await expect(copy()).rejects.toMatchObject({ code: "denied" });
+      await inBlock();
+      press();
+      await expect(inBlock()).rejects.toMatchObject({ code: "denied" });
+      expect(pluginCopy).toHaveBeenCalledTimes(1);
+    });
+
+    it("is denied once the window is gone, whatever the person pressed", async () => {
+      const view = render(<BlockWindow shown={shown()} />);
+      const gone = methods()["ui.copy"];
+      view.unmount();
+      press();
+
+      await expect(gone.run({ text: "x" })).rejects.toMatchObject({ code: "denied" });
+
+      expect(pluginCopy).not.toHaveBeenCalled();
+    });
   });
 
   describe("ui.save in its window", () => {

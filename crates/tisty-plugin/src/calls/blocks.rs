@@ -124,14 +124,14 @@ impl Call for BlockOpen {
 impl Described for BlockOpen {
     const TEXT: Text = Text {
         summary: "Opens the block: its window, or what a press on it opens.",
-        description: "Only right after the person pressed something. Do not send it for a press on a control of the block's own.",
+        description: "Once for a click or a key in the block's own frame, within a second. Do not send it for a press on a control of the block's own.",
         who: Who::Window,
         since: "1.0",
         result: "nothing",
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or the person pressed nothing just now.",
+                "The plugin lacks the permission, or no click or key in its frame is left to spend.",
             ),
             (Refused::Invalid, "The clicks are neither one nor two."),
             (Refused::Stopped, "The block is no longer on the page."),

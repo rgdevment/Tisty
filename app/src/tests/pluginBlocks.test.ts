@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginSave: vi.fn().mockResolvedValue({ answer: "done" }),
+  pluginCopy: vi.fn().mockResolvedValue(null),
 }));
 const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
@@ -45,7 +46,7 @@ vi.mock("../plugins/frame", async (original) => {
   };
 });
 
-import { pluginSave } from "../api/plugins";
+import { pluginCopy, pluginSave } from "../api/plugins";
 import {
   BLOCK_DRAWN,
   blockChanged,
@@ -241,6 +242,35 @@ describe("pluginBlocks", () => {
     await expect(save.run({ name: "a", kind: "txt", text: "x" })).rejects.toMatchObject({
       code: "denied",
     });
+  });
+
+  it("offers copy, and copies once for each gesture in that block, never for one in another", async () => {
+    vi.mocked(pluginCopy).mockClear();
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const copy = (at: number) => mounts[at].wiring.methods["ui.copy"].run({ text: "x" });
+
+    expect(mounts[0].wiring.methods["ui.copy"].permission).toBe("ui.copy");
+    mounts[1].wiring.onActed?.();
+    await expect(copy(0)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginCopy).not.toHaveBeenCalled();
+    await copy(1);
+    await expect(copy(1)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginCopy).toHaveBeenCalledExactlyOnceWith("charts", { text: "x" });
+    mounts[1].wiring.onActed?.();
+    await copy(1);
+    expect(pluginCopy).toHaveBeenCalledTimes(2);
+  });
+
+  it("is denied a copy once the block is dropped, whatever the person pressed", async () => {
+    vi.mocked(pluginCopy).mockClear();
+    const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    lent.drop();
+    mounts[0].wiring.onActed?.();
+
+    await expect(mounts[0].wiring.methods["ui.copy"].run({ text: "x" })).rejects.toMatchObject({
+      code: "denied",
+    });
+    expect(pluginCopy).not.toHaveBeenCalled();
   });
 
   it("ui.open works until dropped, then is refused silently", async () => {

@@ -78,7 +78,7 @@ describe("mountPlugin", () => {
       document.body.append(into);
       const { frame } = mountPlugin(into, { id: "abc", page }, wiring());
       const port = { postMessage: vi.fn(), close: vi.fn() };
-      const event = new MessageEvent("message", { data: KEYS_SAID });
+      const event = new MessageEvent("message", { data: KEYS_SAID, origin: "null" });
       Object.defineProperties(event, {
         source: { value: frame.contentWindow },
         ports: { value: [port] },

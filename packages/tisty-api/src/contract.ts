@@ -343,14 +343,32 @@ export interface TasksCreateArgs {
 
 export type UiCopyArgs =
   | {
-      /** The id of the task. */
+      /** The id of a task the plugin reads, to copy its link. */
       readonly task: string;
       readonly doc?: never;
+      readonly text?: never;
+      readonly png?: never;
     }
   | {
-      /** The id of the document, as docs.list or the links give it. */
+      /** The id of a document the plugin reads, to copy its link. */
       readonly doc: string;
       readonly task?: never;
+      readonly text?: never;
+      readonly png?: never;
+    }
+  | {
+      /** Words to copy as plain text, never as HTML and without control characters. */
+      readonly text: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly png?: never;
+    }
+  | {
+      /** One SVG that says its size, which Tisty paints and copies as a PNG image. */
+      readonly png: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly text?: never;
     };
 
 export type UiOpenArgs =
@@ -440,9 +458,9 @@ export interface TistyMethods {
    */
   "block.hold": { args: BlockHoldArgs; value: null };
   /**
-   * Opens the block: its window, or what a press on it opens. Only right after the person pressed
-   * something. Do not send it for a press on a control of the block's own. Permission `ui.blocks`
-   * (minimal). Since 1.0.
+   * Opens the block: its window, or what a press on it opens. Once for a click or a key in the
+   * block's own frame, within a second. Do not send it for a press on a control of the block's own.
+   * Permission `ui.blocks` (minimal). Since 1.0.
    */
   "block.open": { args: BlockOpenArgs; value: null };
   /**
@@ -479,9 +497,10 @@ export interface TistyMethods {
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
-   * Copies the link of a task or a document. It copies once for each click or key in the frame that
-   * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
-   * copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium). Since 1.0.
+   * Copies the link of a task or a document, a text or an image for the person to paste. Once for a
+   * click or a key in the frame that asks, within a second. A link is answered the same whether or
+   * not it was copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium).
+   * Since 1.0.
    */
   "ui.copy": { args: UiCopyArgs; value: null };
   /**
@@ -491,10 +510,10 @@ export interface TistyMethods {
    */
   "ui.open": { args: UiOpenArgs; value: null };
   /**
-   * Saves a file the plugin made where the person says, in Tisty's own dialog. Only right after the
-   * person pressed something. Tisty paints a png or a jpg from the SVG, at twice its size where
-   * that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is
-   * never told where it was saved. Permission `ui.save` (medium). Since 1.0.
+   * Saves a file the plugin made where the person says, in Tisty's own dialog. Once for a click or
+   * a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at
+   * twice its size where that fits and a jpg on white; an svg is saved without what it could run or
+   * fetch. The plugin is never told where it was saved. Permission `ui.save` (medium). Since 1.0.
    */
   "ui.save": { args: UiSaveArgs; value: Answered };
 }

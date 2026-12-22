@@ -104,7 +104,7 @@
   "pluginCanUiBars": "Add items to the bars",
   "pluginCanUiBlocks": "Add blocks to documents",
   "pluginCanUiOpen": "Open your tasks and documents in the window",
-  "pluginCanUiCopy": "Copy the link of what it reads to the clipboard",
+  "pluginCanUiCopy": "Copy a text, an image or the link of what it reads to the clipboard",
   "pluginCanUiSave": "Save a file where you choose",
   "pluginCanUiCapture": "Take what you write in its mode of the quick capture",
   "pluginNoMalformed": "The package is not a plugin Tisty can read: its manifest or its files are wrong.",

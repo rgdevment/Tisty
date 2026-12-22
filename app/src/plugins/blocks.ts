@@ -7,7 +7,7 @@ import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
-import { opens } from "./opening";
+import { copies, opens } from "./opening";
 import { pictured } from "./pictures";
 import { namedAfter, saves } from "./saving";
 
@@ -180,6 +180,7 @@ export function pluginBlocks(
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
       ...opens(plugin.id, () => here, hand),
+      ...copies(plugin.id, () => here, hand),
       ...saves(
         plugin.id,
         () => here,

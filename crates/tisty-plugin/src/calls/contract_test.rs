@@ -461,6 +461,26 @@ fn no_param_of_ui_open_is_required_because_its_shapes_exclude_each_other() {
 }
 
 #[test]
+fn copying_is_told_with_four_params_none_required_under_its_permission_and_limit() {
+    let document = document();
+    let copy = method_of(&document, "ui.copy");
+    let params = copy["params"].as_array().unwrap();
+    let names: Vec<&str> = params
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+
+    assert_eq!(names, ["task", "doc", "text", "png"]);
+    assert!(params.iter().all(|one| one["required"] == false));
+    assert_eq!(params[2]["schema"]["maxLength"], 900_000);
+    assert_eq!(params[3]["schema"]["maxLength"], 900_000);
+    assert_eq!(copy["x-tisty-permissions"]["of"][0]["id"], "ui.copy");
+    assert_eq!(copy["x-tisty-permissions"]["of"][0]["risk"], "medium");
+    assert_eq!(copy["x-tisty-limits"]["textCharacters"], 900_000);
+    assert!(copy["x-tisty-limits"].get("runningAtOnce").is_none());
+}
+
+#[test]
 fn saving_a_file_is_told_with_its_kind_and_text_required_and_its_name_optional() {
     let document = document();
     let save = method_of(&document, "ui.save");
