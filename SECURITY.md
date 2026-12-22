@@ -249,9 +249,12 @@ earlier release does not receive them. Always use the
   program or any other file that says what runs, wherever it sits, nor
   anything in a folder such as `.git`, `hooks` or `bin`, nor a credential, a
   private key or a folder like `.ssh`. None reaches the folders where Tisty
-  keeps its own data, settings and cache, judged where they really are on disk,
-  and a package that names files only there is refused before it installs. A
-  script a plugin asks to run behind
+  keeps its own data, settings and cache, the window's web storage, nor what
+  Tisty writes in the folder you sync through, judged where they really are on
+  disk, and a package with a name that points only there is refused before it
+  installs. Tisty cannot know the folders you chose by hand for another copy of
+  it, nor a folder you no longer sync through: approve no name that reaches
+  them. A script a plugin asks to run behind
   `processes.run` is the exception to all of this: it runs outside the frame
   with your own permissions, so it reaches what you do. That is why the dialog
   shows it whole and for every run, why Tisty refuses one with a line end the

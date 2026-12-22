@@ -225,17 +225,26 @@ fn home_roots() -> Option<crate::moving::Roots> {
     Some(crate::moving::Roots { new, real, private })
 }
 
-/// Every folder Tisty keeps its things in on this computer: the running one's, wherever it was told to keep them, the
-/// installed one's, and those it kept them in before.
-pub fn own_folders() -> Vec<PathBuf> {
+/// The settings files of the running Tisty and of the installed one.
+pub fn own_settings() -> Vec<PathBuf> {
+    own_roots()
+        .map(|one| Paths::new(one.data, one.config).config_file())
+        .collect()
+}
+
+fn own_roots() -> impl Iterator<Item = Roots> {
     let running = Paths::resolve().ok().map(|one| Roots {
         data: one.data,
         config: one.config,
         cache: one.cache,
     });
-    let mut all: Vec<PathBuf> = running
-        .into_iter()
-        .chain(Current.defaults())
+    running.into_iter().chain(Current.defaults())
+}
+
+/// Every folder Tisty keeps its things in on this computer: the running one's, wherever it was told to keep them, the
+/// installed one's, and those it kept them in before.
+pub fn own_folders() -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = own_roots()
         .flat_map(|one| [one.data, one.config, one.cache])
         .collect();
     // Only a system with a shared home ever kept the store in another folder.

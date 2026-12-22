@@ -1,34 +1,33 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use tisty_core::config::Config;
+use tisty_core::paths::{own_folders, own_settings};
 use tisty_plugin::targets::inside;
 
-/// Tisty's own folders, as they are named and as they are on disk, so a link to one is no way into it.
+use crate::platform::Current;
+
+const APP: &str = "dev.rgdevment.tisty";
+
+/// All that is Tisty's on this computer, as it is named and as it is on disk, so a link to it is no way in. It is
+/// worked out the first time a place is judged: most calls judge none.
+#[derive(Default)]
 pub struct OwnFolders {
-    folders: Vec<PathBuf>,
+    all: OnceCell<Vec<PathBuf>>,
     seen: RefCell<BTreeMap<PathBuf, PathBuf>>,
 }
 
 impl OwnFolders {
-    pub fn here() -> Self {
-        Self::of(tisty_core::paths::own_folders())
-    }
-
-    fn of(named: Vec<PathBuf>) -> Self {
-        let real: Vec<PathBuf> = named.iter().map(|one| settled(one)).collect();
-        Self {
-            folders: named.into_iter().chain(real).collect(),
-            seen: RefCell::default(),
-        }
-    }
-
     pub fn hold(&self, at: &Path) -> bool {
         self.named(at) || self.named(&self.real(at))
     }
 
     fn named(&self, at: &Path) -> bool {
-        self.folders.iter().any(|folder| inside(folder, at))
+        self.all
+            .get_or_init(|| with_the_real(all_here()))
+            .iter()
+            .any(|one| inside(one, at))
     }
 
     // A walk asks for each file of a folder, so where the folder is gets worked out once.
@@ -44,6 +43,30 @@ impl OwnFolders {
             _ => settled(at),
         }
     }
+}
+
+fn all_here() -> Vec<PathBuf> {
+    use tisty_platform::Folders;
+    let synced = own_settings()
+        .into_iter()
+        .flat_map(|file| laid_out_by(&file));
+    own_folders()
+        .into_iter()
+        .chain(Current.window_homes(APP))
+        .chain(synced)
+        .collect()
+}
+
+// The folder synced through is the person's own and may hold anything else, so only what Tisty writes in it counts.
+fn laid_out_by(settings: &Path) -> Vec<PathBuf> {
+    tisty_carrier::place_of(Config::sync_in(settings).as_ref())
+        .map(|at| tisty_carrier::LAID_OUT.map(|one| at.join(one)).to_vec())
+        .unwrap_or_default()
+}
+
+fn with_the_real(named: Vec<PathBuf>) -> Vec<PathBuf> {
+    let real: Vec<PathBuf> = named.iter().map(|one| settled(one)).collect();
+    named.into_iter().chain(real).collect()
 }
 
 // Links followed as far as the path is there: a file about to be written has none of its own yet.

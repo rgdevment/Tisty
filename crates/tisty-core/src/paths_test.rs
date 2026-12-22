@@ -288,6 +288,7 @@ fn every_folder_of_the_installed_tisty_is_its_own() {
     use tisty_platform::{Current, Folders};
     let all = super::own_folders();
     let installed = Current.defaults().unwrap();
+    let installed_settings = installed.config.join("config.toml");
 
     for one in [installed.data, installed.config, installed.cache] {
         assert!(all.contains(&one), "{one:?}");
@@ -296,4 +297,5 @@ fn every_folder_of_the_installed_tisty_is_its_own() {
         assert!(all.contains(&shared));
     }
     assert!(all.iter().all(|one| Current.home().as_ref() != Some(one)));
+    assert!(super::own_settings().contains(&installed_settings));
 }

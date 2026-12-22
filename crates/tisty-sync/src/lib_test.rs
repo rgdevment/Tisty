@@ -55,6 +55,23 @@ impl Shared {
     }
 }
 
+// Every case ends here, so a round that starts to leave something new in the folder fails until `LAID_OUT` names it.
+impl Drop for Shared {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            return;
+        }
+        for one in std::fs::read_dir(self.path())
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let named = one.file_name().to_string_lossy().into_owned();
+            assert!(LAID_OUT.contains(&named.as_str()), "{named}");
+        }
+    }
+}
+
 macro_rules! both_sides {
     ($($case:ident),* $(,)?) => {
         mod folder {

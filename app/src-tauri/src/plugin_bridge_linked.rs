@@ -39,7 +39,7 @@ pub struct LinkedList {
 pub fn with_bases_here<T>(run: impl FnOnce(&Bases<'_>) -> T) -> T {
     let home = Current.home();
     let env = |name: &str| std::env::var_os(name).map(PathBuf::from);
-    let own = OwnFolders::here();
+    let own = OwnFolders::default();
     run(&Bases {
         home: home.as_deref(),
         wsl: &[],
