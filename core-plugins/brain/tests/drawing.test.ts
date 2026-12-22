@@ -4,6 +4,7 @@ import type { Network } from "../src/brainsty";
 import { drawNetwork } from "../src/ui/brainsty/drawing";
 import { depthOf, radiusOf, rotated, trigOf } from "../src/ui/brainsty/globe";
 import { type Palette, paletteFrom } from "../src/ui/brainsty/looks";
+import { edgesOf, seeded, settle, weightsOf } from "../src/ui/brainsty/settling";
 
 type Styled = (
   attributes: Record<string, unknown>,
@@ -461,6 +462,36 @@ describe("the drawing of the network", () => {
     expect(front).not.toBe(back);
     expect(hands.pick).toHaveBeenCalledWith(front);
     expect(hands.open).toHaveBeenCalledWith(back);
+  });
+
+  it("leaves every node where the layout put it at each step, with the rest of its look as it was", () => {
+    const wide: Network = {
+      nodes: Array.from({ length: 40 }, (_, n) => ({
+        id: `one-${n}`,
+        kind: n % 4 ? "task" : "doc",
+        title: `One ${n}`,
+        group: `g${n % 3}`,
+      })),
+      edges: Array.from({ length: 60 }, (_, n) => [n % 40, (n * 7 + 1) % 40, n % 5]),
+    };
+    const start = seeded(wide.nodes);
+    const drawing = drawNetwork(document.body, wide, start, () => undefined, light, "Inter");
+    const graph = drawn.graph as Graph;
+    const told = vi.fn();
+    graph.on("eachNodeAttributesUpdated", told);
+    let looks = graph.mapNodes((_, at) => ({ ...at }));
+    let steps = 0;
+
+    settle({ ...start, edges: edgesOf(wide.edges), weights: weightsOf(wide.edges) }, (step) => {
+      steps++;
+      looks = looks.map((at, n) => ({ ...at, x: step.x[n], y: step.y[n] }));
+      drawing.place(step);
+      expect(graph.mapNodes((_, at) => at)).toEqual(looks);
+    });
+
+    expect(steps).toBeGreaterThan(1);
+    expect(told).toHaveBeenCalledTimes(steps);
+    expect(told).toHaveBeenLastCalledWith({ hints: { attributes: ["x", "y"] } });
   });
 
   it("waits for sigma to frame the places it was given before the camera follows a node", () => {

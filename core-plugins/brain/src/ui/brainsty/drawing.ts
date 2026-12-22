@@ -260,7 +260,9 @@ export function drawNetwork(
       graph.updateEachNodeAttributes(
         (key, at) => {
           const n = Number(key);
-          return { ...at, x: x[n], y: y[n] };
+          at.x = x[n];
+          at.y = y[n];
+          return at;
         },
         { attributes: ["x", "y"] },
       );
