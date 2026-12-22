@@ -163,10 +163,6 @@ export const viewsOf = (
     .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
     .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
 
-// The brain plugin's view takes Brainsty's own entry, so it gets none of its own.
-export const listedViewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
-  viewsOf(plugins).filter((one) => one.plugin.id !== BRAIN_PLUGIN);
-
 export const brainViewOf = (
   plugins: readonly OpenPlugin[],
   ready: boolean = BRAIN_VIEW_READY,

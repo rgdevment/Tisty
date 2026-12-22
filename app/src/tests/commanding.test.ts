@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type Acting, actions, sifted } from "../commanding";
 import type { Hands } from "../docMenus";
 import { t } from "../locales";
+import { BRAIN_PLUGIN, setOpen } from "../plugins/host";
 import { TRASH_OPEN } from "../trashing";
 import { WHOLE_ASKED } from "../ui/wholeKeys";
 
@@ -104,6 +105,27 @@ describe("the window's own actions", () => {
     const all = actions(acting({ board: null }));
 
     expect(all.some((one) => one.key === "brainstorm")).toBe(false);
+  });
+
+  it("go to the brain by the entry its plugin declares", () => {
+    const view = { id: "brain", title: "Brain", icon: "map", entry: "index.html" };
+    setOpen([
+      {
+        id: BRAIN_PLUGIN,
+        name: "Brain viewer",
+        contributes: { commands: [], views: [view], bars: [], blocks: [] },
+        granted: ["ui.views"],
+      },
+    ]);
+    const a = acting();
+    named(actions(a), "Brain").onPick();
+    setOpen(null);
+
+    expect(a.choose).toHaveBeenCalledExactlyOnceWith({
+      named: "plugin",
+      plugin: BRAIN_PLUGIN,
+      view: "brain",
+    });
   });
 
   it("offer the document's own only while one is open", () => {
