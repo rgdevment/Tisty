@@ -23,10 +23,13 @@ type Message = {
 
 const rpc = (message: object) => JSON.stringify({ jsonrpc: "2.0", ...message });
 const result = (id: number, value: unknown) => ({ jsonrpc: "2.0", id, result: value });
-const error = (id: number | null, code: number, message: string) => ({
+const error = (id: number | null, code: number, message: string, data?: unknown) => ({
   jsonrpc: "2.0",
   id,
-  error: { code, message },
+  error: data === undefined ? { code, message } : { code, message, data },
+});
+const notGiven = (permission: string) => ({
+  lacks: { by: "person", permission, ask: "never" },
 });
 const textOfLength = (length: number) => {
   const empty = rpc({ id: 1, method: "m", params: { text: "" } });
@@ -117,7 +120,7 @@ describe("the bridge answering the plugin", () => {
       { x: { permission: "write", run } },
       { grants: granted([{ permission: "write" }], []) },
     );
-    expect(await call(1, "x")).toEqual(error(1, 1, "denied"));
+    expect(await call(1, "x")).toEqual(error(1, 1, "denied", notGiven("write")));
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -127,7 +130,7 @@ describe("the bridge answering the plugin", () => {
       { x: { permission: "write", run } },
       { grants: granted([], [{ permission: "write" }]) },
     );
-    expect(await call(1, "x")).toEqual(error(1, 1, "denied"));
+    expect(await call(1, "x")).toEqual(error(1, 1, "denied", notGiven("write")));
     expect(run).not.toHaveBeenCalled();
   });
 

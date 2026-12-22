@@ -336,14 +336,23 @@ struct Extra {
 }
 
 #[test]
-fn only_an_invalid_call_carries_data_and_it_names_a_field() {
+fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let document = document();
     let data = document["x-tisty-error-data"].as_object().unwrap();
-    assert_eq!(data.keys().collect::<Vec<_>>(), ["invalid"]);
-    let reference = data["invalid"]["$ref"].as_str().unwrap();
-    let name = reference.strip_prefix("#/components/schemas/").unwrap();
-    let shape = &document["components"]["schemas"][name];
-    assert_eq!(shape["properties"]["field"]["type"], "string");
+    let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
+    assert_eq!(
+        words,
+        BTreeSet::from(["absent", "barred", "denied", "invalid"])
+    );
+    let shape = |word: &str| {
+        let reference = data[word]["$ref"].as_str().unwrap();
+        let name = reference.strip_prefix("#/components/schemas/").unwrap();
+        &document["components"]["schemas"][name]
+    };
+    assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
+    for word in ["absent", "barred", "denied"] {
+        assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
+    }
 }
 
 #[test]
