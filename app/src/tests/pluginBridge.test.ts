@@ -1,3 +1,4 @@
+import type { Lacks } from "tisty-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Bridge,
@@ -12,10 +13,34 @@ import {
 const nap = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const open: { close(): void }[] = [];
 
+type Message = {
+  jsonrpc?: string;
+  id?: number | null;
+  method?: string;
+  params?: unknown;
+  result?: unknown;
+  error?: { code: number; message: string; data?: unknown };
+};
+
+const rpc = (message: object) => JSON.stringify({ jsonrpc: "2.0", ...message });
+const result = (id: number, value: unknown) => ({ jsonrpc: "2.0", id, result: value });
+const error = (id: number | null, code: number, message: string, data?: unknown) => ({
+  jsonrpc: "2.0",
+  id,
+  error: data === undefined ? { code, message } : { code, message, data },
+});
+const notGiven = (permission: string) => ({
+  lacks: { by: "person", permission, ask: "never" },
+});
+const textOfLength = (length: number) => {
+  const empty = rpc({ id: 1, method: "m", params: { text: "" } });
+  return rpc({ id: 1, method: "m", params: { text: "x".repeat(length - empty.length) } });
+};
+
 function connect(methods: Methods, extra: Partial<Wiring> = {}, grants?: Grant[]) {
   const channel = new MessageChannel();
-  const seen: Record<string, unknown>[] = [];
-  channel.port2.onmessage = (event) => seen.push(event.data);
+  const seen: Message[] = [];
+  channel.port2.onmessage = (event) => seen.push(JSON.parse(event.data));
   const approved =
     grants ??
     [...new Set(Object.values(methods).map((m) => m.permission))].map((permission) => ({
@@ -33,13 +58,18 @@ function connect(methods: Methods, extra: Partial<Wiring> = {}, grants?: Grant[]
     for (let i = 0; i < 200 && seen.length < count; i++) await nap(5);
     return seen;
   };
-  const call = async (id: unknown, method: unknown, args?: unknown) => {
-    channel.port2.postMessage({ kind: "call", id, method, args });
+  const stopped = async () => {
+    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
+    return bridge.stopped;
+  };
+  const say = (message: object) => channel.port2.postMessage(rpc(message));
+  const call = async (id: unknown, method: unknown, params?: unknown) => {
     const before = seen.length;
+    say({ id, method, params });
     await settled(before + 1);
     return seen[before];
   };
-  return { bridge, plugin: channel.port2, seen, settled, call, onStopped };
+  return { bridge, plugin: channel.port2, seen, settled, stopped, say, call, onStopped };
 }
 
 const echo: Methods = { echo: { permission: "read", run: async (args) => args } };
@@ -51,18 +81,39 @@ afterEach(() => {
 describe("the bridge answering the plugin", () => {
   it("answers a granted call with its value", async () => {
     const { call } = connect(echo);
-    expect(await call(1, "echo", JSON.stringify({ a: [1, 2] }))).toEqual({
-      kind: "reply",
-      id: 1,
-      ok: true,
-      value: JSON.stringify({ a: [1, 2] }),
-    });
+    expect(await call(1, "echo", { a: [1, 2] })).toEqual(result(1, { a: [1, 2] }));
   });
 
-  it("treats omitted args as null", async () => {
-    const { call } = connect(echo);
-    expect(await call(1, "echo")).toEqual({ kind: "reply", id: 1, ok: true, value: "null" });
+  it("speaks to the plugin in JSON text", async () => {
+    const { plugin, say } = connect(echo);
+    const raw: unknown[] = [];
+    plugin.onmessage = (event) => raw.push(event.data);
+    say({ id: 1, method: "echo" });
+    await vi.waitFor(() => expect(raw).toHaveLength(1));
+    expect(raw[0]).toBe('{"jsonrpc":"2.0","id":1,"result":{}}');
   });
+
+  it("takes params left out as none", async () => {
+    const run = vi.fn(async (args: unknown) => args);
+    const { call } = connect({ m: { permission: "read", run } });
+    expect(await call(1, "m")).toEqual(result(1, {}));
+    expect(run.mock.calls[0]?.[0]).toEqual({});
+  });
+
+  it("answers null when a method returns nothing", async () => {
+    const { call } = connect({ m: { permission: "read", run: async () => undefined } });
+    expect(await call(1, "m")).toEqual(result(1, null));
+  });
+
+  it.each([[[]], [null], [5], ["text"]])(
+    "answers invalid to params %j and never runs the method",
+    async (params) => {
+      const run = vi.fn(async () => 1);
+      const { call } = connect({ m: { permission: "read", run } });
+      expect(await call(1, "m", params)).toEqual(error(1, -32602, "invalid"));
+      expect(run).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses a method that is declared but not approved and never runs it", async () => {
     const run = vi.fn(async () => 1);
@@ -70,7 +121,7 @@ describe("the bridge answering the plugin", () => {
       { x: { permission: "write", run } },
       { grants: granted([{ permission: "write" }], []) },
     );
-    expect(await call(1, "x")).toMatchObject({ ok: false, error: "denied" });
+    expect(await call(1, "x")).toEqual(error(1, 1, "denied", notGiven("write")));
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -79,17 +130,42 @@ describe("the bridge answering the plugin", () => {
       "docs.read": { permission: "docs.read", beside: "docs.private", run: async () => 1 },
     };
     const given = granted([{ permission: "docs.private" }], [{ permission: "docs.private" }]);
-    expect(await connect(methods, { grants: given }).call(1, "docs.read")).toMatchObject({
-      ok: true,
-    });
+    expect(await connect(methods, { grants: given }).call(1, "docs.read")).toEqual(result(1, 1));
 
     const none = granted([], []);
     const lacking = async (off: string[]) =>
       connect(methods, { grants: none, off }).call(1, "docs.read");
-    expect(await lacking(["docs.private"])).toMatchObject({
-      lacks: { permission: "docs.private", ask: "settings" },
+    expect(await lacking(["docs.private"])).toEqual(
+      error(1, 1, "denied", {
+        lacks: { by: "person", permission: "docs.private", ask: "settings" },
+      }),
+    );
+    expect(await lacking([])).toEqual(error(1, 1, "denied", notGiven("docs.read")));
+  });
+
+  it("tells the window which permission a refused call lacks, and nothing of any other refusal", async () => {
+    const lacks: Lacks = { by: "system", permission: "folders", ask: "now" };
+    const onLacking = vi.fn();
+    const refusing = (why: BridgeRefusal) => ({
+      permission: "read",
+      run: () => Promise.reject(why),
     });
-    expect(await lacking([])).toMatchObject({ lacks: { permission: "docs.read", ask: "never" } });
+    const { call } = connect(
+      {
+        shut: refusing(new BridgeRefusal("barred", { data: { lacks } })),
+        bad: refusing(new BridgeRefusal("invalid", { data: { field: "id" } })),
+        off: { permission: "write", run: async () => 1 },
+      },
+      { onLacking },
+      [{ permission: "read" }],
+    );
+    await call(1, "shut", { path: "a" });
+    await call(2, "bad");
+    await call(3, "off", { id: "b" });
+    expect(onLacking.mock.calls).toEqual([
+      ["shut", { path: "a" }, lacks],
+      ["off", { id: "b" }, notGiven("write").lacks],
+    ]);
   });
 
   it("refuses a method that is approved but not declared and never runs it", async () => {
@@ -98,7 +174,7 @@ describe("the bridge answering the plugin", () => {
       { x: { permission: "write", run } },
       { grants: granted([], [{ permission: "write" }]) },
     );
-    expect(await call(1, "x")).toMatchObject({ ok: false, error: "denied" });
+    expect(await call(1, "x")).toEqual(error(1, 1, "denied", notGiven("write")));
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -106,7 +182,7 @@ describe("the bridge answering the plugin", () => {
     let finish: (value: unknown) => void = () => {};
     const run = () => new Promise((resolve) => (finish = resolve));
     const { call, seen } = connect({ hang: { permission: "read", run } }, { timeoutMs: 30 });
-    expect(await call(1, "hang")).toMatchObject({ id: 1, ok: false, error: "timeout" });
+    expect(await call(1, "hang")).toEqual(error(1, 3, "timeout"));
     finish("late");
     await nap(50);
     expect(seen).toHaveLength(1);
@@ -120,7 +196,7 @@ describe("the bridge answering the plugin", () => {
     };
     const { call } = connect({ hang: { permission: "read", run } }, { timeoutMs: 30 });
     expect(given).toBeUndefined();
-    expect(await call(1, "hang")).toMatchObject({ error: "timeout" });
+    expect(await call(1, "hang")).toMatchObject({ error: { message: "timeout" } });
     expect(given?.aborted).toBe(true);
   });
 
@@ -131,7 +207,7 @@ describe("the bridge answering the plugin", () => {
       return args;
     };
     const { call } = connect({ quick: { permission: "read", run } }, { timeoutMs: 1_000 });
-    expect(await call(1, "quick", '"x"')).toMatchObject({ ok: true });
+    expect(await call(1, "quick", { a: "x" })).toEqual(result(1, { a: "x" }));
     expect(given?.aborted).toBe(false);
   });
 
@@ -141,9 +217,9 @@ describe("the bridge answering the plugin", () => {
       if (signal) signals.push(signal);
       return new Promise(() => {});
     };
-    const { bridge, plugin } = connect({ hang: { permission: "read", run } }, { timeoutMs: 5_000 });
-    plugin.postMessage({ kind: "call", id: 1, method: "hang" });
-    plugin.postMessage({ kind: "call", id: 2, method: "hang" });
+    const { bridge, say } = connect({ hang: { permission: "read", run } }, { timeoutMs: 5_000 });
+    say({ id: 1, method: "hang" });
+    say({ id: 2, method: "hang" });
     for (let i = 0; i < 100 && signals.length < 2; i++) await nap(5);
     bridge.stop();
     expect(signals).toHaveLength(2);
@@ -152,7 +228,7 @@ describe("the bridge answering the plugin", () => {
 
   it("answers unknown to a method nobody wired", async () => {
     const { call } = connect(echo);
-    expect(await call(1, "nope")).toMatchObject({ ok: false, error: "unknown" });
+    expect(await call(1, "nope")).toEqual(error(1, -32601, "unknown"));
   });
 
   it("answers unknown to a name inherited from Object.prototype", async () => {
@@ -160,74 +236,92 @@ describe("the bridge answering the plugin", () => {
     let id = 0;
     for (const name of ["toString", "__proto__", "constructor", "hasOwnProperty", "valueOf"]) {
       id += 1;
-      expect(await call(id, name)).toMatchObject({ ok: false, error: "unknown" });
+      expect(await call(id, name)).toEqual(error(id, -32601, "unknown"));
     }
   });
 
-  it("answers invalid to a method that is not a string or is too long", async () => {
-    const { call } = connect(echo);
-    expect(await call(1, 5)).toMatchObject({ ok: false, error: "invalid" });
-    expect(await call(2, undefined)).toMatchObject({ ok: false, error: "invalid" });
-    expect(await call(3, "a".repeat(65))).toMatchObject({ ok: false, error: "invalid" });
-  });
-
-  it("answers invalid to args that are not a string and never runs the method", async () => {
+  it("answers unknown to a method name that is too long, even a wired one", async () => {
+    const name = "a".repeat(65);
     const run = vi.fn(async () => 1);
-    const { call } = connect({ m: { permission: "read", run } });
-    expect(await call(1, "m", { a: 1 })).toMatchObject({ id: 1, ok: false, error: "invalid" });
-    expect(await call(2, "m", 1n)).toMatchObject({ id: 2, ok: false, error: "invalid" });
-    expect(await call(3, "m", 5)).toMatchObject({ id: 3, ok: false, error: "invalid" });
+    const { call } = connect({ [name]: { permission: "read", run } });
+    expect(await call(1, name)).toEqual(error(1, -32601, "unknown"));
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("answers invalid to args that are not valid JSON", async () => {
-    const run = vi.fn(async () => 1);
-    const { call } = connect({ m: { permission: "read", run } });
-    expect(await call(1, "m", "{nope")).toMatchObject({ id: 1, ok: false, error: "invalid" });
-    expect(run).not.toHaveBeenCalled();
+  it.each([
+    ["a batch", "[]", null],
+    ["a bare word", '"call"', null],
+    ["a number", "7", null],
+    ["null", "null", null],
+    ["no version", '{"id":1,"method":"echo"}', null],
+    ["another version", '{"jsonrpc":"1.0","id":1,"method":"echo"}', null],
+    ["a negative id", '{"jsonrpc":"2.0","id":-1,"method":"echo"}', null],
+    ["a fractional id", '{"jsonrpc":"2.0","id":1.5,"method":"echo"}', null],
+    ["a written id", '{"jsonrpc":"2.0","id":"1","method":"echo"}', null],
+    ["no id", '{"jsonrpc":"2.0","method":"echo"}', null],
+    ["a method that is no word", '{"jsonrpc":"2.0","id":4,"method":5}', 4],
+    ["neither method nor answer", '{"jsonrpc":"2.0","id":6}', 6],
+  ])("answers malformed to %s and stays open", async (_, text, id) => {
+    const { plugin, seen, settled, call, bridge, onStopped } = connect(echo);
+    plugin.postMessage(text);
+    await settled(1);
+    expect(seen).toEqual([error(id, -32600, "malformed")]);
+    expect(await call(9, "echo")).toEqual(result(9, {}));
+    expect(bridge.stopped).toBe(false);
+    expect(onStopped).not.toHaveBeenCalled();
   });
 
-  it("stops the bridge without a reply when args are over the cap", async () => {
+  it.each([
+    ["something that is not text", { jsonrpc: "2.0", id: 1, method: "m" }],
+    ["text that is not JSON", "{nope"],
+    ["text over the cap", textOfLength(1_000_001)],
+  ])("answers unreadable to %s and lets the page go", async (_, sent) => {
     const run = vi.fn(async () => 1);
-    const { bridge, plugin, seen, onStopped } = connect({ m: { permission: "read", run } });
-    plugin.postMessage({ kind: "call", id: 1, method: "m", args: "x".repeat(1_000_001) });
-    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
-    expect(bridge.stopped).toBe(true);
-    plugin.postMessage({ kind: "call", id: 2, method: "m", args: "1" });
+    const { plugin, seen, settled, stopped, say, onStopped } = connect({
+      m: { permission: "read", run },
+    });
+    plugin.postMessage(sent);
+    expect(await stopped()).toBe(true);
+    await settled(1);
+    say({ id: 2, method: "m" });
     await nap(40);
-    expect(seen).toEqual([]);
+    expect(seen).toEqual([error(null, -32700, "unreadable")]);
     expect(onStopped).toHaveBeenCalledTimes(1);
     expect(onStopped).toHaveBeenCalledWith("unreadable");
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("accepts args of exactly the cap", async () => {
-    const run = vi.fn(async () => 1);
-    const { call, bridge } = connect({ m: { permission: "read", run } });
-    const text = JSON.stringify("x".repeat(999_998));
+  it("accepts a message of exactly the cap", async () => {
+    const { plugin, seen, settled, bridge } = connect({
+      m: { permission: "read", run: async () => 1 },
+    });
+    const text = textOfLength(1_000_000);
     expect(text).toHaveLength(1_000_000);
-    expect(await call(1, "m", text)).toMatchObject({ ok: true, value: "1" });
+    plugin.postMessage(text);
+    await settled(1);
+    expect(seen).toEqual([result(1, 1)]);
     expect(bridge.stopped).toBe(false);
   });
 
-  it("rejects a host call whose args hold a BigInt", async () => {
+  it("rejects a host call whose args hold a BigInt or weigh too much", async () => {
     const { bridge } = connect(echo);
     await expect(bridge.call("echo", { n: 1n })).rejects.toThrow();
     await expect(bridge.call("echo", "x".repeat(1_000_001))).rejects.toMatchObject({
-      code: "invalid",
+      code: "too-big",
     });
   });
 
   it("answers failed when the value a method returns cannot be serialised", async () => {
     const { call } = connect({ m: { permission: "read", run: async () => 1n } });
-    expect(await call(1, "m")).toMatchObject({ ok: false, error: "failed" });
+    expect(await call(1, "m")).toEqual(error(1, -32603, "failed"));
   });
 
-  it("answers invalid when the value a method returns is over the cap", async () => {
-    const { call } = connect({
+  it("answers too-big when the value a method returns is over the cap", async () => {
+    const { call, bridge } = connect({
       m: { permission: "read", run: async () => "x".repeat(1_000_001) },
     });
-    expect(await call(1, "m")).toMatchObject({ ok: false, error: "invalid" });
+    expect(await call(1, "m")).toEqual(error(1, 9, "too-big"));
+    expect(bridge.stopped).toBe(false);
   });
 
   it("answers failed to a run that throws and leaks none of its text", async () => {
@@ -239,7 +333,7 @@ describe("the bridge answering the plugin", () => {
         },
       },
     });
-    expect(await call(1, "boom")).toEqual({ kind: "reply", id: 1, ok: false, error: "failed" });
+    expect(await call(1, "boom")).toEqual(error(1, -32603, "failed"));
     expect(JSON.stringify(seen)).not.toContain("secret");
   });
 
@@ -252,7 +346,7 @@ describe("the bridge answering the plugin", () => {
         },
       },
     });
-    expect(await call(1, "boom")).toMatchObject({ ok: false, error: "failed" });
+    expect(await call(1, "boom")).toEqual(error(1, -32603, "failed"));
   });
 
   it("answers full to a store call that Rust refused as full", async () => {
@@ -264,24 +358,34 @@ describe("the bridge answering the plugin", () => {
         },
       },
     });
-    expect(await call(1, "store.set", JSON.stringify({ key: "k", value: 1 }))).toEqual({
-      kind: "reply",
+    expect(await call(1, "store.set", { key: "k", value: 1 })).toEqual(error(1, 6, "full"));
+  });
+
+  it("tells the plugin the data a refusal carries", async () => {
+    const { call } = connect({
+      m: {
+        permission: "read",
+        run: async () => {
+          throw new BridgeRefusal("invalid", { data: { field: "id" } });
+        },
+      },
+    });
+    expect(await call(1, "m")).toEqual({
+      jsonrpc: "2.0",
       id: 1,
-      ok: false,
-      error: "full",
+      error: { code: -32602, message: "invalid", data: { field: "id" } },
     });
   });
 
   it("answers busy to calls beyond the most pending", async () => {
     const run = () => new Promise<never>(() => {});
-    const { plugin, seen, settled } = connect(
+    const { say, seen, settled } = connect(
       { hang: { permission: "read", run } },
       { mostPending: 2, timeoutMs: 5_000 },
     );
-    for (const id of [1, 2, 3, 4]) plugin.postMessage({ kind: "call", id, method: "hang" });
+    for (const id of [1, 2, 3, 4]) say({ id, method: "hang" });
     await settled(2);
-    expect(seen.map((one) => one.error)).toEqual(["busy", "busy"]);
-    expect(seen.map((one) => one.id)).toEqual([3, 4]);
+    expect(seen).toEqual([error(3, 2, "busy"), error(4, 2, "busy")]);
   });
 
   it("keeps a timed-out run's slot until the run itself ends", async () => {
@@ -290,56 +394,43 @@ describe("the bridge answering the plugin", () => {
       new Promise((resolve) => {
         finish = () => resolve("late");
       });
-    const { plugin, seen, settled } = connect(
+    const { say, seen, settled } = connect(
       { hang: { permission: "read", run } },
       { mostPending: 1, timeoutMs: 20 },
     );
-    plugin.postMessage({ kind: "call", id: 1, method: "hang" });
+    say({ id: 1, method: "hang" });
     await settled(1);
-    expect(seen[0]).toMatchObject({ id: 1, ok: false, error: "timeout" });
-    plugin.postMessage({ kind: "call", id: 2, method: "hang" });
+    expect(seen[0]).toEqual(error(1, 3, "timeout"));
+    say({ id: 2, method: "hang" });
     await settled(2);
-    expect(seen[1]).toMatchObject({ id: 2, ok: false, error: "busy" });
+    expect(seen[1]).toEqual(error(2, 2, "busy"));
     finish();
     await nap(10);
-    plugin.postMessage({ kind: "call", id: 3, method: "hang" });
+    say({ id: 3, method: "hang" });
     await settled(3);
-    expect(seen[2]).toMatchObject({ id: 3, ok: false, error: "timeout" });
+    expect(seen[2]).toEqual(error(3, 3, "timeout"));
     expect(seen).toHaveLength(3);
   });
 
   it("ignores a repeated call id while the first is unanswered", async () => {
     let finish: (value: unknown) => void = () => {};
-    const run = () => new Promise((resolve) => (finish = resolve));
-    const { plugin, seen, settled } = connect({ w: { permission: "read", run } });
-    plugin.postMessage({ kind: "call", id: 7, method: "w" });
-    plugin.postMessage({ kind: "call", id: 7, method: "w" });
+    const run = vi.fn(() => new Promise((resolve) => (finish = resolve)));
+    const { say, seen, settled } = connect({ w: { permission: "read", run } });
+    say({ id: 7, method: "w" });
+    say({ id: 7, method: "w" });
     await nap(30);
     finish(1);
     await settled(1);
     await nap(30);
-    expect(seen).toEqual([{ kind: "reply", id: 7, ok: true, value: "1" }]);
+    expect(seen).toEqual([result(7, 1)]);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it("produces no reply and no throw for malformed messages", async () => {
-    const { plugin, seen, bridge } = connect(echo);
-    const bad: unknown[] = [
-      null,
-      [],
-      [1, 2],
-      "call",
-      7,
-      {},
-      { id: 1 },
-      { kind: "other", id: 1 },
-      { kind: "call", id: -1, method: "echo" },
-      { kind: "call", id: 1.5, method: "echo" },
-      { kind: "call", id: "1", method: "echo" },
-      { kind: "call", method: "echo" },
-      { kind: "reply" },
-    ];
-    for (const one of bad) expect(() => plugin.postMessage(one)).not.toThrow();
-    await nap(60);
+  it("stays silent to an answer for a call it never made", async () => {
+    const { say, seen, bridge } = connect(echo);
+    say({ id: 999, result: 1 });
+    say({ id: 999, error: { code: 1, message: "denied" } });
+    await nap(40);
     expect(seen).toEqual([]);
     expect(bridge.stopped).toBe(false);
   });
@@ -361,14 +452,8 @@ describe("narrowing a grant to a few things", () => {
       {},
       [list],
     );
-    expect(await call(1, "reach", JSON.stringify({ list: "inbox" }))).toMatchObject({
-      ok: true,
-      value: JSON.stringify("ok"),
-    });
-    expect(await call(2, "reach", JSON.stringify({ list: "work" }))).toMatchObject({
-      ok: false,
-      error: "denied",
-    });
+    expect(await call(1, "reach", { list: "inbox" })).toEqual(result(1, "ok"));
+    expect(await call(2, "reach", { list: "work" })).toEqual(error(2, 1, "denied"));
   });
 
   it("denies when reach returns undefined", async () => {
@@ -377,15 +462,12 @@ describe("narrowing a grant to a few things", () => {
       {},
       [list],
     );
-    expect(await call(1, "reach", "{}")).toMatchObject({ ok: false, error: "denied" });
+    expect(await call(1, "reach", {})).toEqual(error(1, 1, "denied"));
   });
 
   it("denies when the method has no reach", async () => {
     const { call } = connect(reaching(), {}, [list]);
-    expect(await call(1, "reach", JSON.stringify({ list: "inbox" }))).toMatchObject({
-      ok: false,
-      error: "denied",
-    });
+    expect(await call(1, "reach", { list: "inbox" })).toEqual(error(1, 1, "denied"));
   });
 });
 
@@ -426,63 +508,61 @@ describe("granted", () => {
 });
 
 describe("the bridge calling the plugin", () => {
+  const answering = (plugin: MessagePort, answer: (asked: Message) => object) => {
+    plugin.onmessage = (event) => {
+      const asked: Message = JSON.parse(event.data);
+      plugin.postMessage(rpc({ id: asked.id, ...answer(asked) }));
+    };
+  };
+
   it("resolves with the value the plugin answers", async () => {
     const { bridge, plugin } = connect(echo);
-    plugin.onmessage = (event) => {
-      plugin.postMessage({ kind: "reply", id: event.data.id, ok: true, value: event.data.args });
-    };
+    answering(plugin, (asked) => ({ result: asked.params }));
     await expect(bridge.call("ping", { a: 1 })).resolves.toEqual({ a: 1 });
   });
 
-  it("posts the args as a JSON string", async () => {
+  it("posts a JSON-RPC call as one text, with empty params when none are given", async () => {
     const { bridge, plugin } = connect(echo, { timeoutMs: 50 });
-    const sent: Record<string, unknown>[] = [];
+    const sent: unknown[] = [];
     plugin.onmessage = (event) => sent.push(event.data);
     await expect(bridge.call("ping", { a: [1] })).rejects.toMatchObject({ code: "timeout" });
-    expect(sent[0]).toMatchObject({ kind: "call", method: "ping", args: '{"a":[1]}' });
     await expect(bridge.call("ping")).rejects.toMatchObject({ code: "timeout" });
-    expect(sent[1]).toMatchObject({ args: "null" });
+    expect(sent).toEqual([
+      '{"jsonrpc":"2.0","id":1,"method":"ping","params":{"a":[1]}}',
+      '{"jsonrpc":"2.0","id":2,"method":"ping","params":{}}',
+    ]);
   });
 
-  it("rejects invalid when the plugin answers with a value that is not a string", async () => {
-    const { bridge, plugin, onStopped } = connect(echo);
-    plugin.onmessage = (event) => {
-      plugin.postMessage({ kind: "reply", id: event.data.id, ok: true, value: { a: 1 } });
-    };
+  it("rejects invalid when the plugin answers with neither a result nor an error", async () => {
+    const { bridge, plugin, seen, onStopped } = connect(echo);
+    answering(plugin, () => ({}));
     await expect(bridge.call("ping")).rejects.toMatchObject({ code: "invalid" });
     expect(bridge.stopped).toBe(false);
     expect(onStopped).not.toHaveBeenCalled();
+    expect(seen).toEqual([]);
   });
 
-  it("rejects invalid when the plugin answers with text that is not JSON", async () => {
-    const { bridge, plugin } = connect(echo);
-    plugin.onmessage = (event) => {
-      plugin.postMessage({ kind: "reply", id: event.data.id, ok: true, value: "{nope" });
-    };
-    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "invalid" });
-  });
-
-  it("stops the bridge when the plugin answers with a value over the cap", async () => {
-    const { bridge, plugin, onStopped } = connect(echo, { timeoutMs: 5_000 });
-    plugin.onmessage = (event) => {
-      plugin.postMessage({
-        kind: "reply",
-        id: event.data.id,
-        ok: true,
-        value: "x".repeat(1_000_001),
-      });
-    };
-    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "stopped" });
-    expect(bridge.stopped).toBe(true);
-    expect(onStopped).toHaveBeenCalledTimes(1);
-    expect(onStopped).toHaveBeenCalledWith("unreadable");
-  }, 2_000);
+  it.each([
+    ["text that is not JSON", "{nope"],
+    ["a text over the cap", rpc({ id: 1, result: "x".repeat(1_000_001) })],
+    ["something that is not text", { jsonrpc: "2.0", id: 1, result: 1 }],
+  ])(
+    "stops the bridge when the plugin answers with %s",
+    async (_, answer) => {
+      const { bridge, plugin, onStopped } = connect(echo, { timeoutMs: 5_000 });
+      plugin.onmessage = () => plugin.postMessage(answer);
+      await expect(bridge.call("ping")).rejects.toMatchObject({ code: "stopped" });
+      expect(bridge.stopped).toBe(true);
+      expect(onStopped).toHaveBeenCalledTimes(1);
+      expect(onStopped).toHaveBeenCalledWith("unreadable");
+    },
+    2_000,
+  );
 
   it("says flooded when the plugin sends past the messages it may in a second", async () => {
-    const { bridge, plugin, onStopped } = connect(echo, { mostPerSecond: 3 });
-    for (let i = 0; i < 6; i++) plugin.postMessage({ kind: "reply", id: 999 });
-    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
-    expect(bridge.stopped).toBe(true);
+    const { say, stopped, onStopped } = connect(echo, { mostPerSecond: 3 });
+    for (let i = 0; i < 6; i++) say({ id: 999, result: null });
+    expect(await stopped()).toBe(true);
     expect(onStopped).toHaveBeenCalledWith("flooded");
   });
 
@@ -501,24 +581,34 @@ describe("the bridge calling the plugin", () => {
     expect(bridge.heard).toBe(true);
   });
 
-  it("rejects with failed when the plugin answers not ok", async () => {
+  it.each([
+    [
+      { code: 1, message: "own words", data: { a: 1 } },
+      { message: "own words", data: { a: 1 } },
+    ],
+    [{ code: -32603, message: "denied" }, { message: "denied" }],
+    [{ code: 1 }, undefined],
+    ["whatever", undefined],
+    [null, undefined],
+  ])("rejects with failed and keeps what the plugin said of %j", async (said, theirs) => {
     const { bridge, plugin } = connect(echo);
-    plugin.onmessage = (event) => {
-      plugin.postMessage({ kind: "reply", id: event.data.id, ok: false, error: "whatever" });
-    };
-    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "failed" });
+    answering(plugin, () => ({ error: said }));
+    const refusal = await bridge.call("ping").catch((thrown: BridgeRefusal) => thrown);
+    expect(refusal).toMatchObject({ code: "failed" });
+    expect((refusal as BridgeRefusal).theirs).toEqual(theirs);
+    expect((refusal as BridgeRefusal).data).toBeUndefined();
   });
 
   it("rejects with timeout when the plugin never answers and ignores a late reply", async () => {
     const { bridge, plugin } = connect(echo, { timeoutMs: 30 });
-    const sent: Record<string, unknown>[] = [];
-    plugin.onmessage = (event) => sent.push(event.data);
+    const sent: Message[] = [];
+    plugin.onmessage = (event) => sent.push(JSON.parse(event.data));
     const outcome = bridge.call("ping").then(
       () => "resolved",
       (error: BridgeRefusal) => error.code,
     );
     expect(await outcome).toBe("timeout");
-    plugin.postMessage({ kind: "reply", id: sent[0].id, ok: true, value: "1" });
+    plugin.postMessage(rpc({ id: sent[0]?.id, result: 1 }));
     await nap(40);
     expect(bridge.stopped).toBe(false);
     expect(sent).toHaveLength(1);
@@ -538,7 +628,7 @@ describe("the bridge calling the plugin", () => {
 describe("stopping the bridge", () => {
   it("rejects pending host calls with stopped, ignores later messages and fires onStopped once", async () => {
     const run = vi.fn(async () => 1);
-    const { bridge, plugin, seen, onStopped } = connect(
+    const { bridge, say, seen, onStopped } = connect(
       { m: { permission: "read", run } },
       {
         timeoutMs: 5_000,
@@ -553,10 +643,10 @@ describe("stopping the bridge", () => {
     expect((error as BridgeRefusal).code).toBe("stopped");
     expect(bridge.stopped).toBe(true);
     expect(onStopped).toHaveBeenCalledTimes(1);
-    expect(() => plugin.postMessage({ kind: "call", id: 1, method: "m" })).not.toThrow();
+    expect(() => say({ id: 1, method: "m" })).not.toThrow();
     await nap(40);
     expect(run).not.toHaveBeenCalled();
-    expect(seen.filter((one) => one.kind === "reply")).toEqual([]);
+    expect(seen.filter((one) => one.method === undefined)).toEqual([]);
     await expect(bridge.call("again")).rejects.toMatchObject({ code: "stopped" });
   });
 });
@@ -566,11 +656,11 @@ describe("the rate of messages", () => {
 
   it("stops the bridge on the message past the most per second", async () => {
     at(0);
-    const { bridge, plugin, seen, settled, onStopped } = connect(echo, { mostPerSecond: 5 });
-    for (let id = 1; id <= 5; id++) plugin.postMessage({ kind: "call", id, method: "echo" });
+    const { bridge, say, seen, settled, onStopped } = connect(echo, { mostPerSecond: 5 });
+    for (let id = 1; id <= 5; id++) say({ id, method: "echo" });
     await settled(5);
     expect(bridge.stopped).toBe(false);
-    plugin.postMessage({ kind: "call", id: 6, method: "echo" });
+    say({ id: 6, method: "echo" });
     for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
     expect(bridge.stopped).toBe(true);
     expect(onStopped).toHaveBeenCalledTimes(1);
@@ -580,19 +670,19 @@ describe("the rate of messages", () => {
 
   it("counts malformed messages too", async () => {
     at(0);
-    const { bridge, plugin } = connect(echo, { mostPerSecond: 5 });
-    for (let i = 0; i < 6; i++) plugin.postMessage("noise");
-    for (let i = 0; i < 200 && !bridge.stopped; i++) await nap(5);
-    expect(bridge.stopped).toBe(true);
+    const { plugin, stopped, onStopped } = connect(echo, { mostPerSecond: 5 });
+    for (let i = 0; i < 6; i++) plugin.postMessage("[]");
+    expect(await stopped()).toBe(true);
+    expect(onStopped).toHaveBeenCalledWith("flooded");
   });
 
   it("does not stop when each second holds no more than the limit", async () => {
     at(0);
-    const { bridge, plugin, settled } = connect(echo, { mostPerSecond: 5 });
+    const { bridge, say, settled } = connect(echo, { mostPerSecond: 5 });
     let id = 0;
     for (const second of [0, 1, 2]) {
       at(second * 1000);
-      for (let i = 0; i < 5; i++) plugin.postMessage({ kind: "call", id: ++id, method: "echo" });
+      for (let i = 0; i < 5; i++) say({ id: ++id, method: "echo" });
       await settled(id);
     }
     expect(bridge.stopped).toBe(false);
@@ -612,36 +702,36 @@ describe("a method that waits on the person", () => {
 
   it("runs past the time any other method has", async () => {
     const asked = waits();
-    const { plugin, seen, settled } = connect(asked.methods, { timeoutMs: 20 });
-    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    const { say, seen, settled } = connect(asked.methods, { timeoutMs: 20 });
+    say({ id: 1, method: "ask" });
     await nap(80);
     expect(seen).toEqual([]);
     asked.answer("yes");
-    expect(await settled(1)).toEqual([{ kind: "reply", id: 1, ok: true, value: '"yes"' }]);
+    expect(await settled(1)).toEqual([result(1, "yes")]);
   });
 
   it("holds the clock of what Tisty awaits from the plugin, which may wait for that answer", async () => {
     const asked = waits();
-    const { bridge, plugin, seen } = connect(asked.methods, { timeoutMs: 40 });
+    const { bridge, say, seen } = connect(asked.methods, { timeoutMs: 40 });
     const command = bridge.call("command", null);
     const ended = vi.fn();
     command.then(ended, ended);
-    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    say({ id: 1, method: "ask" });
     await nap(120);
     expect(ended).not.toHaveBeenCalled();
 
     asked.answer("yes");
     await nap(15);
-    plugin.postMessage({ kind: "reply", id: seen[0].id, ok: true, value: "1" });
+    say({ id: seen[0]?.id, result: 1 });
     await expect(command).resolves.toBe(1);
   });
 
   it("counts again once the person answered, so a silent plugin is still found out", async () => {
     const asked = waits();
-    const { bridge, plugin } = connect(asked.methods, { timeoutMs: 30 });
+    const { bridge, say } = connect(asked.methods, { timeoutMs: 30 });
     const command = bridge.call("command", null);
     command.catch(() => undefined);
-    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    say({ id: 1, method: "ask" });
     await nap(80);
     asked.answer("yes");
     await expect(command).rejects.toMatchObject({ code: "timeout" });
@@ -651,9 +741,9 @@ describe("a method that waits on the person", () => {
     const methods: Methods = {
       ask: { permission: "read", patient: true, run: () => new Promise(() => {}) },
     };
-    const { bridge, plugin } = connect(methods, { timeoutMs: 30 });
+    const { bridge, say } = connect(methods, { timeoutMs: 30 });
     const command = bridge.call("command", null);
-    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    say({ id: 1, method: "ask" });
     await expect(command).rejects.toMatchObject({ code: "timeout" });
   });
 
@@ -672,8 +762,8 @@ describe("a method that waits on the person", () => {
           }),
       },
     };
-    const { bridge, plugin } = connect(methods);
-    plugin.postMessage({ kind: "call", id: 1, method: "ask" });
+    const { bridge, say } = connect(methods);
+    say({ id: 1, method: "ask" });
     await nap(20);
     bridge.stop();
     expect(heard).toHaveBeenCalledOnce();

@@ -2,6 +2,7 @@ import { type Event, emit, listen, type UnlistenFn } from "@tauri-apps/api/event
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { NoticeOpens } from "tisty-api";
 import type { CaptureHanded } from "../plugins/captures";
+import type { Changes } from "../plugins/events";
 import type { Freeing } from "./attachments";
 import type { SealTold } from "./sync";
 import type { Priority } from "./tasks";
@@ -12,6 +13,11 @@ export interface Up {
   part: number;
   sent: number;
   weighs: number;
+}
+
+export interface Saved {
+  kinds: string[];
+  tasks: Record<string, Changes>;
 }
 
 export interface Bringing {
@@ -74,7 +80,7 @@ export interface Told {
   rung: null;
   brain: null;
   relayed: string;
-  saved: string[];
+  saved: Saved;
   sealing: SealTold | null;
   showdoc: string;
   showtask: null;

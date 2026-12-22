@@ -1,99 +1,66 @@
-use serde::Serialize;
+use super::Lacks;
 
-pub const FOLDERS: &str = "folders";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum By {
-    Person,
-    System,
-    Nowhere,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Ask {
-    Now,
-    Settings,
-    Never,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct Lacks {
-    pub by: By,
-    pub permission: &'static str,
-    pub ask: Ask,
-}
-
-impl Lacks {
-    pub const fn code(self) -> &'static str {
-        match self.by {
-            By::Person => "denied",
-            By::System => "barred",
-            By::Nowhere => "absent",
+macro_rules! refusals {
+    ($($name:ident = $number:literal, $word:literal, $when:literal;)*) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Refused {
+            $($name,)*
+            Lacks(Lacks),
         }
-    }
 
-    pub const fn system(ask: Ask) -> Self {
-        Self {
-            by: By::System,
-            permission: FOLDERS,
-            ask,
-        }
-    }
+        impl Refused {
+            pub fn code(self) -> String {
+                self.word().to_owned()
+            }
 
-    pub const fn nowhere(permission: &'static str) -> Self {
-        Self {
-            by: By::Nowhere,
-            permission,
-            ask: Ask::Never,
+            pub fn word(self) -> &'static str {
+                match self {
+                    $(Self::$name => $word,)*
+                    Self::Lacks(lacks) => lacks.why().word(),
+                }
+            }
+
+            pub fn number(self) -> i32 {
+                match self {
+                    $(Self::$name => $number,)*
+                    Self::Lacks(lacks) => lacks.why().number(),
+                }
+            }
         }
-    }
+
+        #[cfg(feature = "contract")]
+        impl Refused {
+            pub const ALL: &'static [Self] = &[$(Self::$name,)*];
+
+            pub fn when(self) -> &'static str {
+                match self {
+                    $(Self::$name => $when,)*
+                    Self::Lacks(lacks) => lacks.why().when(),
+                }
+            }
+        }
+    };
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refused {
-    Unknown,
-    Denied,
-    Invalid,
-    Busy,
-    Cancelled,
-    Unapproved,
-    Missing,
-    TooBig,
-    Unfit,
-    Changed,
-    Full,
-    Failed,
-    Closed,
-    Locked,
-    Behind,
-    Lacks(Lacks),
-}
-
-impl Refused {
-    pub fn code(self) -> String {
-        self.word().to_owned()
-    }
-
-    pub fn word(self) -> &'static str {
-        match self {
-            Self::Unknown => "unknown",
-            Self::Denied => "denied",
-            Self::Invalid => "invalid",
-            Self::Busy => "busy",
-            Self::Cancelled => "cancelled",
-            Self::Unapproved => "unapproved",
-            Self::Missing => "missing",
-            Self::TooBig => "too-big",
-            Self::Unfit => "unfit",
-            Self::Changed => "changed",
-            Self::Full => "full",
-            Self::Failed => "failed",
-            Self::Closed => "closed",
-            Self::Locked => "locked",
-            Self::Behind => "behind",
-            Self::Lacks(lacks) => lacks.code(),
-        }
-    }
+refusals! {
+    Unreadable = -32700, "unreadable", "The message is not JSON, or weighs more than fits. Tisty lets the page go.";
+    Malformed = -32600, "malformed", "The message is JSON, but no call: it has no method, or no id that serves.";
+    Unknown = -32601, "unknown", "Tisty has no such method.";
+    Invalid = -32602, "invalid", "The arguments are not what the method takes.";
+    Failed = -32603, "failed", "Tisty could not do it.";
+    Denied = 1, "denied", "The plugin lacks the permission, or what it asks for is out of its reach.";
+    Busy = 2, "busy", "Too many calls of the plugin are running, or it asks again too soon.";
+    Cancelled = 3, "timeout", "The call took longer than its limit.";
+    Stopped = 4, "stopped", "The page that called was let go before the answer came.";
+    Closed = 5, "closed", "The person turned assistants off in Settings, Agents, so no plugin writes tasks either.";
+    Full = 6, "full", "What the plugin may keep, or do in a day, is at its limit.";
+    Unapproved = 7, "unapproved", "The person has not approved that file outside Tisty.";
+    Missing = 8, "missing", "What it names is not there.";
+    TooBig = 9, "too-big", "It is larger than Tisty takes.";
+    Unfit = 10, "unfit", "What it names may not take that change.";
+    Changed = 11, "changed", "It changed meanwhile, so nothing was written over it.";
+    Locked = 12, "locked", "It is locked or put away.";
+    Behind = 13, "behind", "Another computer may hold something newer.";
+    Barred = 14, "barred", "The system does not let Tisty through.";
+    Absent = 15, "absent", "This system has no such thing.";
 }

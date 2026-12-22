@@ -3,7 +3,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::contract::{Described, Example, Text, Who};
-use super::{Call, Refused};
+use super::{Call, Maybe, Refused};
 
 const LONGEST_ID: usize = 200;
 
@@ -28,10 +28,11 @@ pub enum UiOpen {
     File {
         #[schemars(description = "The id the links give the file.", length(min = 1, max = LONGEST_ID))]
         file: String,
+        #[serde(default)]
         #[schemars(
             description = "Whether to open the folder that holds the file instead of the file."
         )]
-        folder: Option<bool>,
+        folder: Maybe<bool>,
     },
 }
 

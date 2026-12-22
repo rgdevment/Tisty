@@ -65,6 +65,10 @@ fn doc_in(state: &mut State, docs: &Path, body: &str, folder: Ulid) -> Ulid {
     kept(state, docs, body, add)
 }
 
+fn file_of(state: &State, id: Ulid) -> String {
+    state.docs[&id].file.clone()
+}
+
 fn grant(id: &str, reach: Reach) -> Grant {
     Grant {
         id: id.to_owned(),
@@ -257,7 +261,7 @@ fn a_doc_outside_the_granted_folder_is_never_found_and_its_absence_changes_nothi
     doc(&mut state, tmp.path(), WITH_DEMO);
     let crowded = gather(&state, tmp.path(), &only_top, &["demo"]);
 
-    assert_eq!(doc_ids(&crowded), [inside.to_string()]);
+    assert_eq!(doc_ids(&crowded), [file_of(&state, inside)]);
     assert_eq!(crowded, alone);
 }
 
@@ -271,7 +275,7 @@ fn a_put_away_doc_never_appears_even_with_docs_locked() {
 
     for record in [drawer("archived-a"), unlocked("archived-b")] {
         let said = gather(&state, tmp.path(), &record, &["demo"]);
-        assert_eq!(doc_ids(&said), [plain.to_string()], "{}", record.id);
+        assert_eq!(doc_ids(&said), [file_of(&state, plain)], "{}", record.id);
     }
 }
 
@@ -286,10 +290,10 @@ fn a_locked_doc_appears_only_with_docs_locked() {
     let without = gather(&state, tmp.path(), &drawer("locked-a"), &["demo"]);
     let with = gather(&state, tmp.path(), &unlocked("locked-b"), &["demo"]);
 
-    assert_eq!(doc_ids(&without), [plain.to_string()]);
+    assert_eq!(doc_ids(&without), [file_of(&state, plain)]);
     let mut both = doc_ids(&with);
     both.sort();
-    assert_eq!(both, [plain.to_string(), locked.to_string()]);
+    assert_eq!(both, [file_of(&state, plain), file_of(&state, locked)]);
 }
 
 #[test]
@@ -325,7 +329,7 @@ fn the_diary_appears_only_to_a_reach_that_approves_it() {
     let diary = gather(&state, tmp.path(), &only_diary, &["demo"]);
 
     assert!(doc_ids(&broad).is_empty());
-    assert_eq!(doc_ids(&diary), [book.to_string()]);
+    assert_eq!(doc_ids(&diary), [file_of(&state, book)]);
 }
 
 #[test]
@@ -346,7 +350,7 @@ fn a_doc_the_person_hides_from_plugins_is_not_listed() {
     ));
     let after = gather(&state, tmp.path(), &record, &["demo"]);
 
-    assert_eq!(doc_ids(&before), [id.to_string()]);
+    assert_eq!(doc_ids(&before), [file_of(&state, id)]);
     assert!(doc_ids(&after).is_empty());
 }
 

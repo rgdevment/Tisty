@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::json;
+use tisty_plugin::calls::Fault;
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::targets::Case;
@@ -55,40 +56,46 @@ fn system(ask: Ask) -> Lacks {
 }
 
 #[test]
-fn a_refusal_with_nothing_lacking_reaches_the_window_as_its_code_alone() {
-    for (why, code) in [
-        (Refused::Denied, "denied"),
-        (Refused::Busy, "busy"),
-        (Refused::TooBig, "too-big"),
+fn a_refusal_with_nothing_lacking_reaches_the_window_as_its_number_and_word_alone() {
+    for (why, code, word) in [
+        (Refused::Denied, 1, "denied"),
+        (Refused::Busy, 2, "busy"),
+        (Refused::TooBig, 9, "too-big"),
     ] {
-        assert_eq!(serde_json::to_value(Said::from(why)).unwrap(), json!(code));
+        assert_eq!(
+            serde_json::to_value(Fault::from(why)).unwrap(),
+            json!({ "code": code, "message": word })
+        );
     }
 }
 
 #[test]
-fn what_is_lacking_goes_beside_the_code() {
-    let told = |lacks| serde_json::to_value(Said::from(Refused::Lacks(lacks))).unwrap();
+fn what_is_lacking_goes_in_the_data_of_the_refusal() {
+    let told = |lacks| serde_json::to_value(Fault::from(Refused::Lacks(lacks))).unwrap();
     assert_eq!(
         told(system(Ask::Now)),
         json!({
-            "code": "barred",
-            "lacks": { "by": "system", "permission": "folders", "ask": "now" },
+            "code": 14,
+            "message": "barred",
+            "data": { "lacks": { "by": "system", "permission": "folders", "ask": "now" } },
         })
     );
     let off = person(&record(&["linked.read"], &[], &[]), Method::LinkedRead).unwrap();
     assert_eq!(
         told(off),
         json!({
-            "code": "denied",
-            "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" },
+            "code": 1,
+            "message": "denied",
+            "data": { "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" } },
         })
     );
     let none = nowhere_on(Method::WslList, Os::Macos).unwrap();
     assert_eq!(
         told(none),
         json!({
-            "code": "absent",
-            "lacks": { "by": "nowhere", "permission": "platform.wsl", "ask": "never" },
+            "code": 15,
+            "message": "absent",
+            "data": { "lacks": { "by": "nowhere", "permission": "platform.wsl", "ask": "never" } },
         })
     );
 }
