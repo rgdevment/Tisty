@@ -18,6 +18,18 @@ const SHEET_TIMEOUT_MS = 2_000;
 const sheetPermission = (plugin: string, kind: string): string =>
   kind.startsWith(`${plugin}/`) ? "ui.sheets" : "ui.sheets.others";
 
+const lastTall = new Map<string, string>();
+
+const sizedAsLast = (frame: HTMLIFrameElement, page: string): Method["run"] => {
+  const size = sized(frame);
+  frame.style.height = lastTall.get(page) ?? "";
+  return async (args) => {
+    const done = await size(args);
+    lastTall.set(page, frame.style.height);
+    return done;
+  };
+};
+
 const useOwner = (id: string) => useHosted().plugins.find((one) => one.id === id);
 
 interface BorderProps {
@@ -96,7 +108,8 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     const { frame } = mount;
     frame.title = owner.name;
     frame.className = layout === "own" ? "h-full w-full border-0" : "block w-full border-0";
-    if (layout === "days") methods[SHEET_RESIZE] = { permission, run: sized(frame) };
+    if (layout === "days")
+      methods[SHEET_RESIZE] = { permission, run: sizedAsLast(frame, `${owner.id}/${entry}`) };
     bridge.current = mount.bridge;
     return () => {
       here = false;

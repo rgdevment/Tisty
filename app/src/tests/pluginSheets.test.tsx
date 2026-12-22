@@ -416,6 +416,27 @@ describe("PluginSheet", () => {
     expect(last().frame.className).toContain("h-full");
   });
 
+  it("opens a sheet by days as tall as its page last asked, and another page at its own", async () => {
+    const show = (over: Partial<Mounted> = {}) =>
+      render(<PluginSheet file="monday.md" mounted={mounted(over)} body="x" onFailed={() => {}} />);
+    const first = show({ entry: "tall.html" });
+    expect(last().frame.style.height).toBe("");
+    await last().methods["sheet.resize"].run({ height: 168 });
+    first.unmount();
+
+    const again = show({ entry: "tall.html", sheet: told({ doc: "doc-2" }) });
+    expect(last().frame.style.height).toBe("168px");
+    await expect(last().methods["sheet.resize"].run({ height: "tall" })).rejects.toThrow();
+    again.unmount();
+
+    const once = show({ entry: "tall.html" });
+    expect(last().frame.style.height).toBe("168px");
+    once.unmount();
+
+    show({ entry: "other.html" });
+    expect(last().frame.style.height).toBe("");
+  });
+
   it("asks the lighter permission for the height of a sheet of a kind of the plugin's own name", () => {
     render(
       <PluginSheet
