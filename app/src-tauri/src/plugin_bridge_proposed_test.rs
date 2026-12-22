@@ -1,4 +1,5 @@
 use super::*;
+use crate::housed::Housed;
 use crate::plugin_bridge::lacks::testing::Shut;
 use serde_json::json;
 use tisty_core::event::DocAdd;
@@ -15,9 +16,8 @@ pub(super) const A: &str = "{home}/.claude/skills/a.md";
 pub(super) const B: &str = "{home}/.claude/skills/b.md";
 
 pub(super) struct Room {
-    _tmp: tempfile::TempDir,
+    pub(super) session: Housed<Mutex<crate::Session>>,
     pub(super) home: tempfile::TempDir,
-    pub(super) session: Mutex<crate::Session>,
 }
 
 pub(super) struct Doc {
@@ -26,13 +26,14 @@ pub(super) struct Doc {
 }
 
 pub(super) fn room() -> Room {
-    let tmp = tempfile::tempdir().unwrap();
-    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
-    std::fs::create_dir_all(paths.docs()).unwrap();
+    let session = Housed::new(|at| {
+        let paths = Paths::new(at.join("data"), at.join("config"));
+        std::fs::create_dir_all(paths.docs()).unwrap();
+        Mutex::new(crate::Session::at(paths).unwrap())
+    });
     Room {
-        session: Mutex::new(crate::Session::at(paths).unwrap()),
+        session,
         home: tempfile::tempdir().unwrap(),
-        _tmp: tmp,
     }
 }
 
