@@ -43,7 +43,13 @@ async function start() {
   const read = await call("block.get", {});
   let { source } = read;
   const figure = document.createElement("figure");
-  figure.className = "diagram";
+  figure.className = "diagram fresh";
+  // Tisty opens this page once the pointer is over it, so its buttons already come late and do not fade in that first time.
+  document.documentElement.addEventListener(
+    "pointerleave",
+    () => figure.classList.remove("fresh"),
+    { once: true },
+  );
   const sheet = document.createElement("div");
   sheet.className = "diagram-sheet";
   const bar = document.createElement("div");

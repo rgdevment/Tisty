@@ -117,6 +117,16 @@ describe("the block as it starts", () => {
     expect(buttons().map((one) => one.textContent)).toEqual([en.export, en.open]);
   });
 
+  it("shows its buttons without a fade until the pointer first leaves the page", async () => {
+    await started();
+    const fresh = () => document.querySelector("figure.diagram")?.classList.contains("fresh");
+    expect(fresh()).toBe(true);
+
+    document.documentElement.dispatchEvent(new MouseEvent("pointerleave"));
+
+    expect(fresh()).toBe(false);
+  });
+
   it("leaves out the open button when the page cannot open the block's window", async () => {
     await started(FLOW, false);
 
