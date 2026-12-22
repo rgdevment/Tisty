@@ -2,13 +2,15 @@ import type { OpenPlugin, PluginBlock } from "tisty-api";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
-import { BridgeRefusal, type Method } from "./bridge";
+import { addressOf, grounded, wordsIn } from "./blockPicture";
+import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
 import { copies, opens } from "./opening";
-import { pictured } from "./pictures";
+import { type Live, pictureBlock, type Told } from "./pictureBlock";
+import { type Picture, pages, pictured } from "./pictures";
 import { namedAfter, saves } from "./saving";
 
 export const BLOCK_GET = "block.get";
@@ -18,8 +20,6 @@ export const BLOCK_SET_DRAWING = "block.setDrawing";
 export const BLOCK_CHANGED = "block.changed";
 export const BLOCK_DRAWN = "tisty:block-drawn";
 const BLOCKS = "ui.blocks";
-const DRAWING = "data:image/svg+xml;charset=utf-8,";
-const LABELS = "text, foreignObject";
 const SHORTEST = 40;
 const TALLEST = 12_000;
 const CLIMBS_AT_MOST = 3;
@@ -53,17 +53,15 @@ const lentTo = new WeakMap<Element, Lent>();
 
 // Another plugin, another version of it or another page of its own draws the block otherwise.
 const drawerOf = ({ plugin, item }: Shown<PluginBlock>) =>
-  JSON.stringify([plugin.id, plugin.print ?? "", item.entry, item.window ?? ""]);
+  JSON.stringify([
+    plugin.id,
+    plugin.print ?? "",
+    item.entry,
+    item.window ?? "",
+    item.picture ?? "",
+  ]);
 
 export const blockShot = (drawn: Element): string | null => lentTo.get(drawn)?.shot ?? null;
-
-const wordsIn = (shot: string): readonly string[] => {
-  const svg = decodeURIComponent(shot.slice(DRAWING.length));
-  const read = new DOMParser().parseFromString(svg, "image/svg+xml");
-  return Array.from(read.querySelectorAll(LABELS))
-    .filter((one) => one.localName !== "text" || !one.matches("switch > foreignObject ~ *"))
-    .map((one) => one.textContent ?? "");
-};
 
 export const blockWords = (drawn: Element): readonly string[] => {
   const lent = lentTo.get(drawn);
@@ -93,7 +91,7 @@ export const holdsPluginBlock = (one: Element, plugins = openPlugins()): boolean
 };
 
 // A frame says how tall it wants to be; one that keeps climbing stops where it got to.
-const sized = (framed: () => HTMLIFrameElement) => {
+const sized = (framed: () => HTMLIFrameElement, heard?: (height: number) => void) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const frame = framed();
@@ -101,6 +99,8 @@ const sized = (framed: () => HTMLIFrameElement) => {
     if (typeof height !== "number" || !Number.isFinite(height)) throw new BridgeRefusal("invalid");
     const now = Math.min(TALLEST, Math.max(SHORTEST, Math.ceil(height)));
     const was = Number.parseFloat(frame.style.height) || SHORTEST;
+    heard?.(now);
+    if (Math.ceil(was) === now) return null;
     if (now > was) {
       const at = Date.now();
       while (climbs.length && at - climbs[0] > CLIMBING_MS) climbs.shift();
@@ -153,6 +153,12 @@ const laidOut = (drawn: Element) => {
   if (top) top.style.contentVisibility = "visible";
 };
 
+const sheetOf = (page: Document) =>
+  (page.defaultView ?? window)
+    .getComputedStyle(page.documentElement)
+    .getPropertyValue("--tisty-sheet")
+    .trim();
+
 // The fence is drawn by the plugin that declares its language; without it the page keeps the code.
 export function pluginBlocks(
   page: Document,
@@ -161,6 +167,7 @@ export function pluginBlocks(
 ): Lending[] {
   const known = languages(plugins);
   if (known.size === 0) return [];
+  const drawers = pages(plugins);
   return Array.from(page.querySelectorAll("figure.code > pre > code")).flatMap((code) => {
     const language = languageOf(code);
     const shown = language === undefined ? undefined : known.get(language);
@@ -174,10 +181,7 @@ export function pluginBlocks(
     drawn.dataset.language = language;
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);
-    laidOut(drawn);
     let here = true;
-    const gesture = oneGesture();
-    const hand = handWhile(() => here, gesture);
     const orderOf = () =>
       Array.from(page.querySelectorAll<HTMLElement>("figure.plugin-block"))
         .filter((one) => known.get(one.dataset.language ?? "")?.plugin.id === plugin.id)
@@ -190,81 +194,114 @@ export function pluginBlocks(
             open(plugin.id, language, at, nth, source);
           }
         : undefined;
-    const methods: Record<string, Method> = {
-      ...reads(plugin.id),
-      ...opens(plugin.id, () => here, hand),
-      ...copies(plugin.id, () => here, hand),
-      ...saves(
-        plugin.id,
-        () => here,
-        hand,
-        () => namedAfter(title?.() ?? "", orderOf()),
-      ),
-      [BLOCK_GET]: {
-        permission: BLOCKS,
-        run: async (args) => {
-          argued(args, []);
-          return { language, source, opens: opened !== undefined };
-        },
-      },
-      [BLOCK_RESIZE]: { permission: BLOCKS, run: sized(() => mounted.frame) },
-      [BLOCK_SET_DRAWING]: {
-        permission: BLOCKS,
-        run: async (args) => {
-          const { svg } = argued(args, ["svg"]);
-          const shot = svg === null ? null : pictured({ svg });
-          lent.shot = shot && `${DRAWING}${encodeURIComponent(shot)}`;
-          lent.words = null;
-          drawn.classList.add("shows");
-          drawn.classList.toggle("drawn", shot !== null);
-          drawn.dispatchEvent(new Event(BLOCK_DRAWN, { bubbles: true }));
-          if (svg !== null && !shot) throw new BridgeRefusal("invalid");
-          return null;
-        },
-      },
-      [BLOCK_OPEN]: {
-        permission: BLOCKS,
-        run: async (args) => {
-          const { clicks } = argued(args, ["clicks"]);
-          if (clicks !== undefined && clicks !== 1 && clicks !== 2)
-            throw new BridgeRefusal("invalid");
-          if (!here) throw new BridgeRefusal("stopped");
-          if (clicks === undefined && !opened) throw new BridgeRefusal("missing");
-          if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
-          if (clicks === undefined) opened?.();
-          else pressedOn(drawn, clicks);
-          return null;
-        },
-      },
+    const shows = (shot: string | null) => {
+      lent.shot = shot && addressOf(shot);
+      lent.words = null;
+      drawn.classList.add("shows");
+      drawn.classList.toggle("drawn", shot !== null);
+      drawn.dispatchEvent(new Event(BLOCK_DRAWN, { bubbles: true }));
     };
-    const mounted = mountPlugin(
-      drawn,
-      { id: plugin.id, page: "block", entry: item.entry },
-      {
-        methods,
-        grants: grantsOf(plugin),
-        off: plugin.off,
-        acting: () => here && gesture.recent(),
-        hand,
-        onActed: gesture.made,
-      },
-      page.documentElement,
-    );
-    mounted.frame.className = "plugin-block-frame";
-    mounted.frame.setAttribute("aria-label", item.title);
-    mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;
-    const drop = () => {
-      here = false;
-      mounted.stop();
+    const start = (told?: Told, now = source): Live & { readonly bridge: Bridge } => {
+      const gesture = oneGesture();
+      const hand = handWhile(() => here, gesture);
+      let words = now;
+      let acts = 0;
+      let moved = false;
+      const methods: Record<string, Method> = {
+        ...reads(plugin.id),
+        ...opens(plugin.id, () => here, hand),
+        ...copies(plugin.id, () => here, hand),
+        ...saves(
+          plugin.id,
+          () => here,
+          hand,
+          () => namedAfter(title?.() ?? "", orderOf()),
+        ),
+        [BLOCK_GET]: {
+          permission: BLOCKS,
+          run: async (args) => {
+            argued(args, []);
+            return { language, source: words, opens: opened !== undefined };
+          },
+        },
+        [BLOCK_RESIZE]: { permission: BLOCKS, run: sized(() => mounted.frame, told?.resized) },
+        [BLOCK_SET_DRAWING]: {
+          permission: BLOCKS,
+          run: async (args) => {
+            const { svg } = argued(args, ["svg"]);
+            const shot = svg === null ? null : pictured({ svg });
+            shows(shot);
+            told?.drawn();
+            if (svg !== null && !shot) throw new BridgeRefusal("invalid");
+            return null;
+          },
+        },
+        [BLOCK_OPEN]: {
+          permission: BLOCKS,
+          run: async (args) => {
+            const { clicks } = argued(args, ["clicks"]);
+            if (clicks !== undefined && clicks !== 1 && clicks !== 2)
+              throw new BridgeRefusal("invalid");
+            if (!here) throw new BridgeRefusal("stopped");
+            if (clicks === undefined && !opened) throw new BridgeRefusal("missing");
+            if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
+            acts = Math.max(0, acts - 1);
+            if (clicks === undefined) opened?.();
+            else pressedOn(drawn, clicks);
+            return null;
+          },
+        },
+      };
+      laidOut(drawn);
+      const mounted = mountPlugin(
+        drawn,
+        { id: plugin.id, page: "block", entry: item.entry },
+        {
+          methods,
+          grants: grantsOf(plugin),
+          off: plugin.off,
+          acting: () => here && gesture.recent(),
+          hand,
+          onActed: (walking) => {
+            if (walking) told?.walked();
+            else acts += 1;
+            gesture.made();
+          },
+          onMoved: () => {
+            moved = true;
+          },
+          onStopped: told?.stopped,
+        },
+        page.documentElement,
+      );
+      mounted.frame.className = "plugin-block-frame";
+      mounted.frame.setAttribute("aria-label", item.title);
+      mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;
+      return {
+        frame: mounted.frame,
+        bridge: mounted.bridge,
+        changed: (next) => {
+          words = next;
+          void mounted.bridge
+            .call(BLOCK_CHANGED, { source: next }, CHANGED_WITHIN_MS)
+            .catch(() => {});
+        },
+        used: () => moved || acts > 0,
+        stop: mounted.stop,
+      };
+    };
+    const by = drawers.get(language);
+    const showsPicture = (picture: Picture | null) => {
+      const dark = page.documentElement.classList.contains("dark");
+      shows(picture && (dark ? grounded(picture.svg, sheetOf(page)) : picture.svg));
     };
     const lent: Lent = {
       by: drawerOf(shown),
       open: opened,
-      changed: (now) =>
-        void mounted.bridge.call(BLOCK_CHANGED, { source: now }, CHANGED_WITHIN_MS).catch(() => {}),
+      changed: (now) => (standing ?? live)?.changed(now),
       shot: null,
       words: null,
-      stopped: () => mounted.bridge.stopped,
+      stopped: () => standing?.unanswered() ?? live?.bridge.stopped ?? false,
       undrawn: () => {
         drop();
         placeTakenBack(figure, drawn);
@@ -272,6 +309,14 @@ export function pluginBlocks(
       },
     };
     lentTo.set(drawn, lent);
+    const standing =
+      by && pictureBlock({ drawn, language, source, by, open: start, shows: showsPicture });
+    const live = standing ? undefined : start();
+    const drop = () => {
+      here = false;
+      standing?.drop();
+      live?.stop();
+    };
     return [{ retheme: () => {}, shade: () => {}, drop }];
   });
 }

@@ -86,6 +86,8 @@
   const acted = () => apply(say, port1, ['acted'])
   const share = (event, placeOf, sizeOf) => (sizeOf ? apply(placeOf, event, []) / apply(sizeOf, self, []) : 0)
   const asksMenu = (event, key) => menus && (key === 'ContextMenu' || (key === 'F10' && apply(shiftOf, event, [])))
+  // A step to the next button is a press, and leaves nothing done in the page.
+  const stepped = () => apply(say, port1, ['stepped'])
   const idle = (key) =>
     key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
 
@@ -103,7 +105,7 @@
       const one = held ? null : asked(event)
       if (!one || written(event, one.keeps)) {
         const key = apply(keyOf, event, [])
-        if (!apply(repeatOf, event, []) && !idle(key) && !asksMenu(event, key)) acted()
+        if (!apply(repeatOf, event, []) && !idle(key) && !asksMenu(event, key)) (key === 'Tab' ? stepped : acted)()
         return
       }
       apply(preventDefault, event, [])
@@ -149,6 +151,17 @@
       apply(preventDefault, event, [])
       apply(stopImmediatePropagation, event, [])
       apply(say, port1, [['menu', share(event, leftOf, wideOf), share(event, topOf, tallOf)]])
+    },
+    true,
+  )
+  // Where the person left it is lost with the frame, so Tisty is told once that it moved.
+  let moved = false
+  self.addEventListener(
+    'scroll',
+    (event) => {
+      if (moved || !real(event)) return
+      moved = true
+      apply(say, port1, ['moved'])
     },
     true,
   )

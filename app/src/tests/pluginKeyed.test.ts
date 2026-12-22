@@ -1,6 +1,16 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACTED, answersKeys, hearsKeys, KEYS_SAID, MENU, SHORTCUTS, told } from "../plugins/keyed";
+import {
+  ACTED,
+  answersKeys,
+  hearsKeys,
+  KEYS_SAID,
+  MENU,
+  MOVED,
+  SHORTCUTS,
+  STEPPED,
+  told,
+} from "../plugins/keyed";
 import { quickly } from "../ui/quickly";
 import { findAsked } from "../ui/wholeKeys";
 import { inTheRepo } from "./repo";
@@ -130,6 +140,7 @@ describe("the keys in a plugin's frame", () => {
       ["pointerup", true],
       ["click", true],
       ["contextmenu", true],
+      ["scroll", true],
       ["contextmenu", undefined],
     ]);
     for (const [name, met] of others) met(new one.win.Event(name));
@@ -274,6 +285,26 @@ describe("the keys in a plugin's frame", () => {
     const real = pointed(win, button);
     button.dispatchEvent(real);
     expect(one.said).toEqual([ACTED]);
+  });
+
+  it("tells Tab as a step, and any other key as a press", () => {
+    press(one.win, one.body, { key: "Tab", code: "Tab" });
+    press(one.win, one.body, { key: "Tab", code: "Tab", shiftKey: true });
+    press(one.win, one.body, { key: "Enter", code: "Enter" });
+    press(one.win, one.body, { key: "Tab", code: "Tab", repeat: true });
+    expect(one.said).toEqual([STEPPED, STEPPED, ACTED]);
+  });
+
+  it("tells once that the person scrolled something in it, and nothing of a made-up scroll", () => {
+    const { win, body } = one;
+    const list = win.document.createElement("div");
+    body.append(list);
+    list.dispatchEvent(new win.Event("scroll"));
+    expect(one.said).toEqual([]);
+    pointed(win, list, "scroll");
+    pointed(win, list, "scroll");
+    pointed(win, body, "scroll");
+    expect(one.said).toEqual([MOVED]);
   });
 
   it("tells a button pressed by a screen reader, with no key nor pointer", () => {
@@ -447,7 +478,7 @@ describe("the window that hears a plugin's frame", () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
     const acted = vi.fn();
-    const drop = hearsKeys(frame, kind, acted);
+    const drop = hearsKeys(frame, kind, { onActed: acted });
     const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
     const say = (
       data: unknown,
@@ -615,6 +646,29 @@ describe("the window that hears a plugin's frame", () => {
       expect(heard).not.toHaveBeenCalled();
       drop();
     }
+  });
+
+  it("hands a press, a step and a scroll each to its own hearer", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const onActed = vi.fn();
+    const onMoved = vi.fn();
+    const drop = hearsKeys(frame, "block", { onActed, onMoved });
+    const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
+    const event = new MessageEvent("message", { data: KEYS_SAID, origin: "null" });
+    Object.defineProperties(event, {
+      source: { value: frame.contentWindow },
+      ports: { value: [port] },
+    });
+    window.dispatchEvent(event);
+    port.onmessage?.({ data: ACTED });
+    port.onmessage?.({ data: STEPPED });
+    expect(onActed.mock.calls).toEqual([[false], [true]]);
+    expect(onMoved).not.toHaveBeenCalled();
+    port.onmessage?.({ data: MOVED });
+    expect(onMoved).toHaveBeenCalledOnce();
+    expect(onActed).toHaveBeenCalledTimes(2);
+    drop();
   });
 
   const names = (port: { postMessage: ReturnType<typeof vi.fn> }) =>
