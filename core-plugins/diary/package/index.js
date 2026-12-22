@@ -1,0 +1,1 @@
+import{a as e,i as t,n,r,t as i}from"./words.js";t(`capture`,async({text:t})=>{try{return await r({type:`diary`,text:t}),null}catch(t){let{look:r}=await e();return{refused:i(n(r.language),t)}}});

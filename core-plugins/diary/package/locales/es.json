@@ -1,0 +1,7 @@
+{
+  "name": "Diario",
+  "description": "Tu diario: escribe lo que pasó hoy, pega notas cortas en el día y guárdalo todo como Markdown.",
+  "captures": {
+    "day": { "title": "Diario", "hint": "¿Qué pasó hoy?", "to": "la página de hoy de tu diario" }
+  }
+}

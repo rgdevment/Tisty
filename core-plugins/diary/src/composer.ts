@@ -1,0 +1,123 @@
+import { NOTE, SEND } from "./icons";
+import { type Words, whyNot } from "./words";
+
+export const NOTE_AT_MOST = 140;
+
+export interface Written {
+  readonly text: string;
+  readonly note: boolean;
+}
+
+export interface Composer {
+  readonly box: HTMLFormElement;
+  say(words: Words): void;
+}
+
+const NAMESPACE = "http://www.w3.org/2000/svg";
+
+function drawn(paths: readonly string[]): SVGSVGElement {
+  const picture = document.createElementNS(NAMESPACE, "svg");
+  picture.setAttribute("viewBox", "0 0 24 24");
+  picture.setAttribute("aria-hidden", "true");
+  for (const path of paths) {
+    const line = document.createElementNS(NAMESPACE, "path");
+    line.setAttribute("d", path);
+    picture.append(line);
+  }
+  return picture;
+}
+
+const button = (type: "button" | "submit", paths: readonly string[]): HTMLButtonElement => {
+  const made = document.createElement("button");
+  made.type = type;
+  made.className = type;
+  made.append(drawn(paths));
+  return made;
+};
+
+const named = (one: HTMLElement, said: string) => {
+  one.title = said;
+  one.setAttribute("aria-label", said);
+};
+
+const onMac = (): boolean => /mac/i.test(navigator.userAgent);
+
+export function composer(first: Words, keep: (written: Written) => Promise<unknown>): Composer {
+  const box = document.createElement("form");
+  const text = document.createElement("textarea");
+  const stick = button("button", NOTE);
+  const send = button("submit", SEND);
+  const trouble = document.createElement("p");
+  let words = first;
+  let note = false;
+  let keeping = false;
+
+  text.rows = 1;
+  trouble.setAttribute("role", "alert");
+  trouble.hidden = true;
+
+  const drawAll = () => {
+    const asks = note ? words.note.replace("{{most}}", String(NOTE_AT_MOST)) : words.writing;
+    text.placeholder = asks;
+    text.setAttribute("aria-label", note ? words.stick : words.writing);
+    if (note) text.maxLength = NOTE_AT_MOST;
+    else text.removeAttribute("maxlength");
+    stick.setAttribute("aria-pressed", String(note));
+    named(stick, words.stick);
+    named(send, words.keep);
+    send.disabled = keeping || !text.value.trim();
+  };
+
+  const turn = (to: boolean) => {
+    note = to;
+    if (note) text.value = text.value.replace(/\s*\n\s*/g, " ").slice(0, NOTE_AT_MOST);
+    drawAll();
+    text.focus();
+  };
+
+  const kept = async () => {
+    const said = text.value.trim();
+    if (!said || keeping) return;
+    keeping = true;
+    trouble.hidden = true;
+    drawAll();
+    try {
+      await keep({ text: said, note });
+      text.value = "";
+      note = false;
+    } catch (problem) {
+      trouble.textContent = whyNot(words, problem);
+      trouble.hidden = false;
+    } finally {
+      keeping = false;
+      drawAll();
+    }
+  };
+
+  box.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void kept();
+  });
+  text.addEventListener("input", drawAll);
+  text.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && note) turn(false);
+    if (event.key !== "Enter" || event.isComposing) return;
+    if (!note && !(onMac() ? event.metaKey : event.ctrlKey)) return;
+    event.preventDefault();
+    void kept();
+  });
+  stick.addEventListener("click", () => turn(!note));
+
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(text, stick, send);
+  box.append(row, trouble);
+  drawAll();
+  return {
+    box,
+    say(said) {
+      words = said;
+      drawAll();
+    },
+  };
+}
