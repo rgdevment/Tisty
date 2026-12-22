@@ -1,6 +1,6 @@
+import type { Body } from "./contract";
 import type { AgentDoc, Line, SkillReader, Whom } from "./linkedFiles";
 import type { Meter, SkillMeter } from "./meters";
-import type { Body } from "./contract";
 
 // A document of the AGENTS folder that carries an agent's rule, skill, memory or hook, read from its first lines.
 export interface AgentRow {
@@ -80,7 +80,10 @@ export interface AgentsMethods {
 // Nothing with a secret in it is told.
 export interface AgentsResolveMethods {
   // What the file says now against what Tisty would write there; empty when both agree.
-  "agents.getDiff": { args: { id: string; at: string }; value: { readonly items: readonly Line[] } };
+  "agents.getDiff": {
+    args: { id: string; at: string };
+    value: { readonly items: readonly Line[] };
+  };
   // The whole text of the file, or of one of the copies kept of it.
   "agents.getCopy": {
     args: { id: string; at: string; copy?: number };
