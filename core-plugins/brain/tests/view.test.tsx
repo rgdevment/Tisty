@@ -812,9 +812,10 @@ describe("the corner of the view", () => {
       "tisty.brainstyLegend": "open",
     };
     const answers = bridge.call.getMockImplementation();
-    bridge.call.mockImplementation((method: string, args: { key: string }) =>
-      method === "store.get" ? Promise.resolve(left[args.key] ?? null) : answers?.(method, args),
-    );
+    bridge.call.mockImplementation((method: string, args: { key: string }) => {
+      if (method === "store.keys") return Promise.resolve(Object.keys(left));
+      return method === "store.get" ? Promise.resolve(left[args.key]) : answers?.(method, args);
+    });
     tisty.network = () =>
       Promise.resolve({
         ...small,

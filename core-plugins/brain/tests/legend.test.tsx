@@ -16,7 +16,7 @@ const network = { nodes: [], edges: [] };
 let into: HTMLElement;
 let root: Root;
 const drawn = async (left: string | null) => {
-  call.mockResolvedValue(left);
+  call.mockImplementation(async (method: string) => (method === "store.keys" ? [LEGEND] : left));
   await recalled([LEGEND]);
   root = createRoot(into);
   await act(async () => root.render(<Legend network={network} groups={[]} />));

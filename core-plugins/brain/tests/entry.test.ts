@@ -4,7 +4,7 @@ import { t } from "../src/locales";
 vi.mock("../src/bridge", () => ({
   hello: () => Promise.resolve({ look: { theme: {}, dark: true, language: "en" } }),
   onLook: () => () => {},
-  call: () => Promise.resolve(null),
+  call: (method: string) => Promise.resolve(method === "store.keys" ? [] : null),
   copy: () => Promise.resolve(),
   ask: () => Promise.resolve(),
 }));

@@ -27,21 +27,21 @@ beforeEach(() => {
 describe("the view as it starts", () => {
   it("wears a look that comes while it still reads what the person left", async () => {
     let heard: ((look: Look) => void) | undefined;
-    const held: ((value: null) => void)[] = [];
+    const held: ((value: string[]) => void)[] = [];
     bridge.hello.mockResolvedValue({ look: look(false) });
     bridge.onLook.mockImplementation((hear: (look: Look) => void) => {
       heard = hear;
     });
     bridge.call.mockImplementation((method: string) =>
-      method === "store.get" ? new Promise((done) => held.push(done)) : Promise.resolve(null),
+      method === "store.keys" ? new Promise((done) => held.push(done)) : Promise.resolve(null),
     );
 
     const started = start(document.createElement("div"));
-    await vi.waitFor(() => expect(held).toHaveLength(4));
+    await vi.waitFor(() => expect(held).toHaveLength(1));
     expect(theme()).toBe("light");
     heard?.(look(true));
     await act(async () => {
-      for (const done of held) done(null);
+      for (const done of held) done([]);
       await started;
     });
 
@@ -52,7 +52,7 @@ describe("the view as it starts", () => {
 describe("the browser's own menu", () => {
   it("stays out of the view, except where the person writes", async () => {
     bridge.hello.mockResolvedValue({ look: look(false) });
-    bridge.call.mockResolvedValue(null);
+    bridge.call.mockImplementation(async (method: string) => (method === "store.keys" ? [] : null));
     const into = document.createElement("div");
     document.body.append(into);
     await act(() => start(into));

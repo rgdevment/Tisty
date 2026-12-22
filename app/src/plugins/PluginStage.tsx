@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
+import { askedAhead } from "./ahead";
 import { justActed } from "./asking";
 import { mountPlugin } from "./frame";
-import { grantsOf, useHosted, viewOf } from "./host";
+import { BRAIN_PLUGIN, grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
@@ -46,12 +47,19 @@ export default function PluginStage({
     if (!owner || !entry || !into.current) return;
     // A view the person already left may not move the window when its answer comes late.
     let here = true;
+    const reading = reads(owner.id);
+    const grants = grantsOf(owner);
+    // Tisty's own view asks for its network as it opens, so this one waits for no frame to load either.
+    const ahead =
+      owner.id === BRAIN_PLUGIN && grants.has("links.read")
+        ? askedAhead(reading, "links.network", near === undefined ? {} : { near })
+        : undefined;
     const mounted = mountPlugin(
       into.current,
       { id: owner.id, page: "view", entry, hears: owner.hears, near },
       {
         methods: {
-          ...reads(owner.id),
+          ...(ahead?.methods ?? reading),
           ...opens(owner.id, () => here),
           ...copies(owner.id, () => here && justActed()),
           ...leaves(
@@ -64,7 +72,7 @@ export default function PluginStage({
           ...rounds(owner.id, () => here),
           ...notices(owner.id),
         },
-        grants: grantsOf(owner),
+        grants,
         off: owner.off,
         acting: () => here && justActed(),
       },
@@ -73,6 +81,7 @@ export default function PluginStage({
     if (ownHeader) mounted.frame.focus({ preventScroll: true });
     return () => {
       here = false;
+      ahead?.stop();
       mounted.stop();
     };
   }, [owner, entry, near, ownHeader]);
