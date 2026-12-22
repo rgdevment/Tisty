@@ -244,7 +244,8 @@ impl Method {
             | Self::DocsAddEntry
             | Self::DocsAppend
             | Self::DocsCreate
-            | Self::DocsUnflag => "docs.write",
+            | Self::DocsUnflag
+            | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
         }
     }
