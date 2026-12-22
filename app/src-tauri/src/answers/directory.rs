@@ -301,4 +301,4 @@ pub async fn directory_install(
 
 #[cfg(test)]
 #[path = "directory_test.rs"]
-mod tests;
+pub(crate) mod tests;

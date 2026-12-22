@@ -4,61 +4,96 @@ import { drawing, matched } from "tisty-editor/read";
 import { useAttended } from "../attended";
 import { diagramsEverywhere, type FoundDiagram } from "../drawing";
 import { locale, t } from "../locales";
+import { type Creating, MERMAID } from "../plugins/creating";
+import { openPlugins } from "../plugins/host";
+import { blockPictures, pictureKey } from "../plugins/pictures";
 import { darkNow } from "./theming";
 
 const titled = (one: FoundDiagram) => one.title.trim() || t("untitledDoc");
 const placed = (one: FoundDiagram) =>
   one.section ? `${titled(one)} › ${one.section}` : titled(one);
+const PREVIEW_ACROSS = 480;
+const RESTED_MS = 180;
+const firstLine = (source: string) =>
+  source
+    .split("\n")
+    .find((line) => line.trim())
+    ?.trim() ?? "";
 const named = (one: FoundDiagram) => titleOf(one.source) || firstWords(one.source);
 
 // Only the diagram being looked at is drawn: drawing every one at once would hold the list back.
-const usePreview = (source: string | undefined) => {
+const usePreview = (source: string | undefined, language: string | undefined) => {
   const [shot, setShot] = useState<string | null>(null);
   useEffect(() => {
     if (source === undefined) return setShot(null);
     let live = true;
-    const font = getComputedStyle(document.body).fontFamily || "sans-serif";
-    svgFor(source, darkNow(), false, font, drawing)
-      .then((drawn) => {
-        if (live) setShot(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawn.svg)}`);
-      })
-      .catch(() => {
-        if (live) setShot(null);
-      });
+    const shown = (drawn: Promise<string | undefined>) =>
+      drawn
+        .then((svg) => {
+          if (live)
+            setShot(svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null);
+        })
+        .catch(() => {
+          if (live) setShot(null);
+        });
+    if (!language) {
+      const font = getComputedStyle(document.body).fontFamily || "sans-serif";
+      void shown(svgFor(source, darkNow(), false, font, drawing).then((one) => one.svg));
+      return () => {
+        live = false;
+      };
+    }
+    setShot(null);
+    const rested = setTimeout(() => {
+      void shown(
+        blockPictures([{ language, source }], PREVIEW_ACROSS, openPlugins(), darkNow()).then(
+          (all) => all.get(pictureKey({ language, source }))?.svg,
+        ),
+      );
+    }, RESTED_MS);
     return () => {
       live = false;
+      clearTimeout(rested);
     };
-  }, [source]);
+  }, [source, language]);
   return shot;
 };
 
 export default function DiagramFinder({
+  create,
   onPick,
   onError,
-}: Readonly<{ onPick: (source: string) => void; onError?: (problem: unknown) => void }>) {
+}: Readonly<{
+  create?: Creating;
+  onPick: (source: string) => void;
+  onError?: (problem: unknown) => void;
+}>) {
+  const language = create?.item.language;
+  const other = language !== undefined && language !== MERMAID;
   const [found, setFound] = useState<FoundDiagram[] | null>(null);
   const [word, setWord] = useState("");
   const [chosen, setChosen] = useState(0);
   const held = useAttended<HTMLInputElement>();
 
   useEffect(() => {
-    diagramsEverywhere()
+    diagramsEverywhere(other ? language : undefined)
       .then(setFound)
       .catch((problem) => {
         setFound([]);
         onError?.(problem);
       });
-  }, [onError]);
+  }, [onError, other, language]);
 
+  const kindSaid = (one: FoundDiagram) =>
+    other ? (create?.item.title ?? "") : kindName(kindOf(one.source), locale());
+  const called = (one: FoundDiagram) => (other ? firstLine(one.source) : named(one));
   const shown = (found ?? []).filter((one) =>
-    matched(
-      `${placed(one)} ${titleOf(one.source)} ${kindName(kindOf(one.source), locale())}`,
-      word,
-    ),
+    matched(`${placed(one)} ${other ? "" : titleOf(one.source)} ${kindSaid(one)}`, word),
   );
   const current = shown[Math.min(chosen, shown.length - 1)];
-  const shot = usePreview(current?.source);
+  const shot = usePreview(current?.source, language);
 
+  const sought = t(other ? "pluginCreateFind" : "diagramFind");
   const keyed = (e: React.KeyboardEvent) => {
     const moves: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
     if (e.key in moves) {
@@ -76,8 +111,8 @@ export default function DiagramFinder({
       <input
         ref={held}
         value={word}
-        aria-label={t("diagramFind")}
-        placeholder={t("diagramFind")}
+        aria-label={sought}
+        placeholder={sought}
         onChange={(e) => {
           setWord(e.target.value);
           setChosen(0);
@@ -88,13 +123,13 @@ export default function DiagramFinder({
       <div className="flex min-h-0 gap-2">
         <div
           role="listbox"
-          aria-label={t("diagramExisting")}
+          aria-label={t(other ? "pluginCreateExisting" : "diagramExisting")}
           className="scroller h-[300px] w-[260px] shrink-0"
         >
           {found === null && <p className="px-2.5 py-1.5 text-faint">{t("opening")}</p>}
           {found !== null && shown.length === 0 && (
             <p className="px-2.5 py-1.5 text-faint">
-              {found.length ? t("noneHere") : t("diagramNoneYet")}
+              {t(found.length ? "noneHere" : other ? "pluginCreateNoneYet" : "diagramNoneYet")}
             </p>
           )}
           {shown.map((one, at) => (
@@ -109,7 +144,7 @@ export default function DiagramFinder({
             >
               <span className="truncate text-ink">{placed(one)}</span>
               <span className="truncate text-[11.5px] text-faint">
-                {`${kindName(kindOf(one.source), locale())} · ${named(one)}`}
+                {`${kindSaid(one)} · ${called(one)}`}
               </span>
             </button>
           ))}

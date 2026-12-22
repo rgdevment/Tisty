@@ -38,6 +38,8 @@ import { fill, perCount, t, type Word } from "./locales";
 import { measureChoice, widens } from "./measureMenu";
 import { AGENTS_PLUGIN } from "./officialPlugins";
 import { folderPlace, type Place, placeOf, rulesOf } from "./places";
+import { askedAs, type Creating, MERMAID } from "./plugins/creating";
+import { createsOf, openPlugins } from "./plugins/host";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
 import type { Choice } from "./ui/Menu";
@@ -48,6 +50,7 @@ export interface Hands {
   showing: string | null;
   newDoc: (folder?: string, pageOf?: string) => void;
   newDiagram: (folder?: string) => void;
+  newFrom: (create: Creating, folder?: string) => void;
   bringIn: (folder?: string) => void;
   makeFolderIn: (folder?: string) => void;
   rename: (folder: Folded) => void;
@@ -102,6 +105,31 @@ const placeWhy = (place: Place, rule: Rule): string | null => {
   return word ? t(word) : null;
 };
 
+const creates = (h: Hands, folder?: string): Choice[] => {
+  const all = createsOf(openPlugins());
+  const own = all.some(({ item }) => item.language === MERMAID)
+    ? []
+    : [
+        {
+          key: "newDiagram",
+          icon: "+",
+          label: t("newDiagram"),
+          onPick: () => h.newDiagram(folder),
+        },
+      ];
+  return [
+    ...own,
+    ...all.map((one) => ({
+      key: askedAs(one),
+      icon: "+",
+      label: one.item.title,
+      hint: one.item.language === MERMAID ? undefined : one.plugin.name,
+      mark: one.item.language === MERMAID ? undefined : one.plugin.name,
+      onPick: () => h.newFrom(one, folder),
+    })),
+  ];
+};
+
 const moreToMake = (h: Hands, folder?: string, off: string | null = null): Choice =>
   unless(
     h,
@@ -112,12 +140,7 @@ const moreToMake = (h: Hands, folder?: string, off: string | null = null): Choic
       into: {
         label: t("moreToMake"),
         choices: [
-          {
-            key: "newDiagram",
-            icon: "+",
-            label: t("newDiagram"),
-            onPick: () => h.newDiagram(folder),
-          },
+          ...creates(h, folder),
           { key: "import", icon: "↧", label: t("importDoc"), onPick: () => h.bringIn(folder) },
         ],
       },
@@ -147,7 +170,7 @@ export const hereChoices = (h: Hands, folder?: string): Choice[] => {
   return [
     newDocChoice(h, folder),
     { key: "newFolder", icon: "+", label: t("newFolder"), onPick: () => h.makeFolderIn(folder) },
-    { key: "newDiagram", icon: "+", label: t("newDiagram"), onPick: () => h.newDiagram(folder) },
+    ...creates(h, folder),
     {
       key: "import",
       icon: "↧",

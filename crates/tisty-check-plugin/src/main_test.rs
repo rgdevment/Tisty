@@ -315,6 +315,9 @@ fn the_rules_tell_what_is_known_of_any_package() {
     assert!(said.licenses.iter().all(|one| license::fits(one)));
     assert!(said.licenses.iter().any(|one| one == "GPL-3.0-or-later"));
     assert_eq!(said.limits.packed_bytes, LIMITS.packed_bytes);
+    assert_eq!(said.limits.creates, create::MOST);
+    assert_eq!(said.limits.starts, create::MOST_STARTS);
+    assert_eq!(said.limits.start_bytes, create::LONGEST_START);
     assert_eq!(said.api, "1.0.0");
 }
 

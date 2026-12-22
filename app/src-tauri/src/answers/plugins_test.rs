@@ -963,6 +963,26 @@ fn a_removed_plugin_takes_its_store_with_it_and_leaves_the_others_alone() {
 }
 
 #[test]
+fn a_removal_that_cannot_take_the_record_leaves_the_package_and_the_mark_that_stopped_it() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let kept = laid(&paths, ID);
+    let record = records_at(&paths.plugins()).join(format!("{ID}.json"));
+    std::fs::remove_file(&record).unwrap();
+    std::fs::create_dir_all(record.join("held")).unwrap();
+    stopped_for_failing(&paths, &[ID]);
+
+    assert!(removed(&paths, &kept).is_err());
+
+    assert!(paths.plugins().join(PACKAGES).join(ID).exists());
+    assert!(
+        crate::plugin_health::marks(&paths.plugins())
+            .stopped(ID)
+            .is_some()
+    );
+}
+
+#[test]
 fn a_removed_official_loses_its_store_and_is_kept_away() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
@@ -1191,6 +1211,211 @@ fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
         ("off", Some("communityOff"), None)
     );
     assert_eq!(standing(&ours, true, true), ("ready", None, None));
+}
+
+fn zip_of(folder: &Path) -> (tempfile::TempDir, PathBuf) {
+    zip_under(folder, "", &[])
+}
+
+fn zip_under(folder: &Path, top: &str, beside: &[&str]) -> (tempfile::TempDir, PathBuf) {
+    let contents = read_folder(folder).unwrap().unwrap();
+    let named: Vec<(String, Vec<u8>)> = contents
+        .into_iter()
+        .map(|(name, bytes)| (format!("{top}{name}"), bytes))
+        .chain(
+            beside
+                .iter()
+                .map(|name| ((*name).to_owned(), b"x".to_vec())),
+        )
+        .collect();
+    let files: Vec<(&str, Vec<u8>)> = named
+        .iter()
+        .map(|(name, bytes)| (name.as_str(), bytes.clone()))
+        .collect();
+    let room = tempfile::tempdir().unwrap();
+    let at = room.path().join("kanban.zip");
+    std::fs::write(&at, crate::answers::directory::tests::zipped_owned(&files)).unwrap();
+    (room, at)
+}
+
+#[test]
+fn a_zip_is_judged_like_its_folder_and_installs_from_the_bytes_that_were_judged() {
+    let folder = loose(&[perm("store.own", true)]);
+    let (_room, at) = zip_of(folder.path());
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(&at, true, cache.path());
+    let (by_folder, _) = looked_at(folder.path(), true, cache.path());
+
+    assert_eq!(said(&looked), said(&by_folder));
+    assert_eq!(said(&looked)["provenance"], "loose");
+    let judged = judged.unwrap();
+    assert!(matches!(judged.source, Source::Held(_)));
+    let kept = chosen(&judged, "all", false, true, cache.path()).unwrap();
+    std::fs::remove_file(&at).unwrap();
+    written(cache.path(), &kept, &judged).unwrap();
+    assert_eq!(
+        std::fs::read(cache.path().join(PACKAGES).join(ID).join("app.js")).unwrap(),
+        b"x"
+    );
+}
+
+#[test]
+fn a_zip_made_of_the_folder_itself_is_the_same_package() {
+    let folder = loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+    let (by_folder, _) = looked_at(folder.path(), true, cache.path());
+    let finder = [
+        "__MACOSX/kanban/._app.js",
+        "__MACOSX/._kanban",
+        "kanban/.DS_Store",
+    ];
+
+    for beside in [&[][..], &finder[..]] {
+        let (_room, at) = zip_under(folder.path(), "kanban/", beside);
+        let (looked, _) = looked_at(&at, true, cache.path());
+        assert_eq!(said(&looked), said(&by_folder), "{beside:?}");
+    }
+    let (_room, at) = zip_under(folder.path(), "", &finder[..2]);
+    let (looked, _) = looked_at(&at, true, cache.path());
+    assert_eq!(said(&looked), said(&by_folder));
+}
+
+fn zip_holding(files: &[(&str, Vec<u8>)]) -> (tempfile::TempDir, PathBuf) {
+    let room = tempfile::tempdir().unwrap();
+    let at = room.path().join("kanban.zip");
+    std::fs::write(&at, crate::answers::directory::tests::zipped_owned(files)).unwrap();
+    (room, at)
+}
+
+#[test]
+fn a_zip_whose_folders_are_told_with_a_backslash_is_the_same_package() {
+    let folder = loose(&[perm("store.own", true)]);
+    std::fs::create_dir(folder.path().join("js")).unwrap();
+    std::fs::write(folder.path().join("js").join("more.js"), b"y").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let (by_folder, _) = looked_at(folder.path(), true, cache.path());
+    let manifest = std::fs::read(folder.path().join("manifest.json")).unwrap();
+    let (_room, at) = zip_holding(&[
+        ("kanban\\app.js", b"x".to_vec()),
+        ("kanban\\empty\\", Vec::new()),
+        ("kanban\\js\\more.js", b"y".to_vec()),
+        ("kanban\\manifest.json", manifest),
+    ]);
+
+    let (looked, judged) = looked_at(&at, true, cache.path());
+
+    assert_eq!(said(&looked), said(&by_folder));
+    let judged = judged.unwrap();
+    let kept = chosen(&judged, "all", false, true, cache.path()).unwrap();
+    written(cache.path(), &kept, &judged).unwrap();
+    let home = cache.path().join(PACKAGES).join(ID);
+    assert_eq!(
+        std::fs::read(home.join("js").join("more.js")).unwrap(),
+        b"y"
+    );
+}
+
+#[test]
+fn a_backslash_neither_hides_a_repeated_file_nor_climbs_out() {
+    let folder = loose(&[perm("store.own", true)]);
+    let manifest = std::fs::read(folder.path().join("manifest.json")).unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    for odd in [
+        &["js/a.js", "js\\a.js"][..],
+        &["..\\a.js"][..],
+        &["C:\\a.js"][..],
+    ] {
+        let mut files = vec![("manifest.json", manifest.clone())];
+        files.extend(odd.iter().map(|name| (*name, b"x".to_vec())));
+        let (_room, at) = zip_holding(&files);
+        let (looked, judged) = looked_at(&at, true, cache.path());
+        assert_eq!(said(&looked)["code"], "malformed", "{odd:?}");
+        assert!(judged.is_none());
+    }
+}
+
+#[test]
+fn a_zip_with_more_than_one_thing_at_its_top_or_its_manifest_further_down_is_no_package() {
+    let folder = loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+
+    for (top, beside) in [
+        ("kanban/", &["other/app.js"][..]),
+        ("kanban/", &["notes.txt"][..]),
+        ("release/kanban/", &[][..]),
+    ] {
+        let (_room, at) = zip_under(folder.path(), top, beside);
+        let (looked, judged) = looked_at(&at, true, cache.path());
+        assert_eq!(said(&looked)["code"], "malformed", "{top} {beside:?}");
+        assert!(judged.is_none());
+    }
+}
+
+#[test]
+fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_above_the_medium_ceiling() {
+    let cache = tempfile::tempdir().unwrap();
+    let (folder, _) = judged_listed(&[perm("store.own", true)]);
+    let (_room, at) = zip_of(folder.path());
+    let (risky, _) = judged_listed(&[
+        perm("store.own", true),
+        r#"{"id":"network","required":true,"why":"It needs it.","hosts":["api.example.com"]}"#
+            .to_owned(),
+    ]);
+    let (_other, over) = zip_of(risky.path());
+
+    let (looked, _) = looked_at(&at, true, cache.path());
+    let (refused, judged) = looked_at(&over, true, cache.path());
+
+    assert_eq!(said(&looked)["provenance"], "loose");
+    assert_eq!(said(&refused)["code"], "overCeiling");
+    assert!(judged.is_none());
+}
+
+#[test]
+fn a_zip_waits_for_community_plugins_like_any_other() {
+    let folder = loose(&[perm("store.own", true)]);
+    let (_room, at) = zip_of(folder.path());
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(&at, false, cache.path());
+
+    assert_eq!(said(&looked)["code"], "communityOff");
+    assert!(judged.is_none());
+}
+
+#[test]
+fn a_file_that_is_no_zip_and_one_past_the_weight_are_refused() {
+    let room = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let no_zip = room.path().join("notes.zip");
+    std::fs::write(&no_zip, b"not a zip at all").unwrap();
+    let huge = room.path().join("huge.zip");
+    std::fs::File::create(&huge)
+        .unwrap()
+        .set_len(LIMITS.packed_bytes + 1)
+        .unwrap();
+
+    let code = |at: &Path| said(&looked_at(at, true, cache.path()).0)["code"].clone();
+
+    assert_eq!(code(&no_zip), "unreadable");
+    assert_eq!(code(&huge), "tooMuch");
+    assert_eq!(code(&room.path().join("gone.zip")), "unreadable");
+}
+
+#[test]
+fn a_zip_that_names_a_file_outside_its_package_is_refused() {
+    let room = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let at = room.path().join("kanban.zip");
+    let files = [("../app.js", b"x".to_vec())];
+    std::fs::write(&at, crate::answers::directory::tests::zipped_owned(&files)).unwrap();
+
+    let (looked, judged) = looked_at(&at, true, cache.path());
+
+    assert_eq!(said(&looked)["kind"], "refused");
+    assert!(judged.is_none());
 }
 
 fn opened_both() -> (

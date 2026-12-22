@@ -68,6 +68,18 @@ export const pluginProcessYes = (
   call: string,
 ): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
 
+export interface PluginStarted {
+  readonly source: string;
+  readonly fence: string;
+}
+
+export const pluginStart = (
+  plugin: string,
+  create: string,
+  start: string,
+  tongue: string,
+): Promise<PluginStarted> => invoke("plugin_start", { plugin, create, start, tongue });
+
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);
