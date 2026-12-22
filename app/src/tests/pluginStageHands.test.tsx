@@ -101,6 +101,20 @@ describe("PluginStage hands", () => {
     expect(onLeave).not.toHaveBeenCalled();
   });
 
+  it("opens the plugin's own settings once for a gesture in its frame, never for one elsewhere", async () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    const open = () => last()?.methods["ui.open"].run({ kind: "settings" });
+
+    acting(true);
+    await expect(open()).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+
+    last()?.onActed?.();
+    await open();
+    await open();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("viewer");
+  });
+
   it("mounts its frame as a view page", () => {
     render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
     expect(last()?.plugin).toMatchObject({ id: "viewer", page: "view" });

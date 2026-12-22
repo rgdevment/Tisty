@@ -451,3 +451,15 @@ fn the_probe_of_the_end_to_end_checks_is_admitted_under_the_seal_its_permissions
     assert!(admission.is_ok(), "{admission:?}");
     assert!(weighed(&probe_contents(), LIMITS).is_ok());
 }
+
+#[test]
+fn an_official_starts_with_the_optional_ones_it_already_used_before_being_a_plugin() {
+    for (id, named) in [("agents", "platform.wsl"), ("brain", "docs.locked")] {
+        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
+        let more = crate::bundled::as_before(&admission);
+
+        let ids: Vec<&str> = more.iter().map(|one| one.id.as_str()).collect();
+        assert_eq!(ids, [named], "{id}");
+        assert!(more.iter().all(|one| !one.required), "{id}");
+    }
+}

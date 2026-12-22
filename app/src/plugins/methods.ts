@@ -1,9 +1,8 @@
 import type { RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
-import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
+import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
-import { told } from "./wrote";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -11,14 +10,14 @@ export const READS = {
   "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
   "docs.listFolders": "docs.read",
-  "docs.read": "docs.read",
+  "docs.get": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
   "docs.blocks": "docs.read",
-  "links.network": "links.read",
-  "links.card": "links.read",
-  "files.facts": "links.read",
-  "files.thumb": "links.read",
+  "links.getNetwork": "links.read",
+  "links.getCard": "links.read",
+  "links.getFile": "links.read",
+  "links.getPreview": "links.read",
   "platform.wsl.list": "platform.wsl",
   "sync.status": "sync.status",
   "settings.get": "settings.own",
@@ -38,7 +37,7 @@ export const READS = {
 
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
-  "docs.read": "docs.private",
+  "docs.get": "docs.private",
   "docs.search": "docs.private",
   "docs.blocks": "docs.private",
 };
@@ -60,8 +59,8 @@ export const SENDS = {
 export const WRITES = {
   "tasks.create": "tasks.write",
   "tasks.update": "tasks.write",
-  "tasks.steps": "tasks.write",
-  "tasks.note": "tasks.write",
+  "tasks.updateSteps": "tasks.write",
+  "tasks.addNote": "tasks.write",
 } as const;
 
 export const DRAFTS = {
@@ -70,7 +69,13 @@ export const DRAFTS = {
   "docs.addEntry": "docs.write",
   "docs.create": "docs.write",
   "docs.unflag": "docs.write",
+  "docs.moveEntry": "docs.write",
 } as const;
+
+const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
+
+const writes = (name: string): boolean =>
+  name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
 
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
@@ -92,14 +97,14 @@ export function refused(error: unknown): never {
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
   const call = callToken();
-  const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
+  const stop = () => {
+    // What was asked to be written before the person left the page is still theirs; Rust ends it if the plugin itself goes.
+    if (signal?.reason === PAGE_GONE && writes(name)) return;
+    void pluginCancel(plugin, call).catch(() => undefined);
+  };
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
-    .then((value) => {
-      const task = name in WRITES ? (value as { id?: unknown } | null)?.id : undefined;
-      if (typeof task === "string") told(plugin, task);
-      return seen(name, value);
-    }, refused)
+    .then((value) => seen(name, value), refused)
     .finally(() => signal?.removeEventListener("abort", stop));
 }
 

@@ -36,6 +36,35 @@ pub struct InvalidData {
     pub field: String,
 }
 
+#[derive(Debug, Serialize)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(
+        description = "What comes with a write on a document that says something else by now."
+    )
+)]
+pub struct ChangedData {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Names what the document says now.")
+    )]
+    pub print: String,
+}
+
+impl Fault {
+    pub fn invalid(field: &str) -> Self {
+        Self::from(Wrong::at(field))
+    }
+
+    pub fn changed(print: String) -> Self {
+        Self {
+            why: Refused::Changed,
+            data: serde_json::to_value(ChangedData { print }).ok(),
+        }
+    }
+}
+
 impl From<Refused> for Fault {
     fn from(why: Refused) -> Self {
         match why {

@@ -4,12 +4,12 @@ use std::path::Path as Folder;
 use semver::Version;
 
 use crate::approved::laid;
-use crate::install::{self, Path};
+use crate::install;
 use crate::package::Package;
-use crate::record::Installed;
+use crate::record::{Grant, Installed};
 use crate::trust::Provenance;
 use crate::update::{self, Update};
-use crate::{Refusal, admit, manifest};
+use crate::{Admission, Refusal, admit, manifest};
 
 pub type Prints<'a> = &'a [(&'a str, &'a str)];
 
@@ -30,6 +30,18 @@ pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
     }
     all.sort();
     Ok(all)
+}
+
+// What each official did in 1.60.0, before it was a plugin, without asking: named here one by one, so a new optional is asked for.
+const AS_BEFORE: &[(&str, &[&str])] = &[("agents", &["platform.wsl"]), ("brain", &["docs.locked"])];
+
+/// What this computer knows of an official before its copy is laid down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Before<'a> {
+    Never,
+    Lost,
+    Removed,
+    Installed(&'a Installed),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,13 +65,8 @@ fn answered_for(package: &Package, prints: Prints<'_>) -> Result<Provenance, Ref
 }
 
 // The installer's copy of an official plugin: installed once, brought up to date, never back after the person removed it.
-pub fn settle(
-    package: &Package,
-    prints: Prints<'_>,
-    current: Option<&Installed>,
-    removed: bool,
-) -> Settled {
-    if removed {
+pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Settled {
+    if before == Before::Removed {
         return Settled::Declined;
     }
     let admission = match answered_for(package, prints).and_then(|by| admit(package, by)) {
@@ -69,8 +76,8 @@ pub fn settle(
     if !admission.is_official() {
         return Settled::Refused(Refusal::ReservedId(admission.manifest().id.clone()));
     }
-    match current {
-        Some(was) if was.print == admission.print() => {
+    match before {
+        Before::Installed(was) if was.print == admission.print() => {
             if was.is_official() {
                 return Settled::Current;
             }
@@ -80,7 +87,7 @@ pub fn settle(
                 ..was.clone()
             })
         }
-        Some(was) => match update::update(was, &admission) {
+        Before::Installed(was) => match update::update(was, &admission) {
             Ok(Update::Ready(record)) => Settled::Updated(record),
             Ok(Update::Paused(paused)) => Settled::Paused(paused),
             // Other bytes under the same version is a bundle that forgot its bump: said, not kept quiet.
@@ -93,11 +100,29 @@ pub fn settle(
             Err(Refusal::NotNewer(_)) => Settled::Current,
             Err(why) => Settled::Refused(why),
         },
-        None => match install::choose(&admission, Path::RequiredOnly, false, &[]) {
-            Ok(Some(record)) => Settled::Installed(record),
-            Ok(None) => Settled::Declined,
-            Err(why) => Settled::Refused(why),
-        },
+        Before::Never => laid_down(&admission, &as_before(&admission)),
+        Before::Lost => laid_down(&admission, &[]),
+        Before::Removed => Settled::Declined,
+    }
+}
+
+pub(crate) fn as_before(admission: &Admission) -> Vec<Grant> {
+    let id = admission.manifest().id.as_str();
+    let named = AS_BEFORE
+        .iter()
+        .find(|(official, _)| *official == id)
+        .map_or(&[][..], |(_, all)| *all);
+    admission
+        .optional()
+        .filter(|one| named.contains(&one.rule.id))
+        .map(Grant::of)
+        .collect()
+}
+
+fn laid_down(admission: &Admission, more: &[Grant]) -> Settled {
+    match install::choose_each(admission, more, &[], &[]) {
+        Ok(record) => Settled::Installed(record),
+        Err(why) => Settled::Refused(why),
     }
 }
 

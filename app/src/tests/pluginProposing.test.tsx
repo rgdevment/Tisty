@@ -371,7 +371,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     const answered = propose();
 
     await screen.findByRole("dialog");
-    expect(document.activeElement).toBe(button("pluginWriteNo"));
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
     expect((button("pluginWriteYes") as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(button("pluginWriteYes"));
     await userEvent.click(button("pluginWriteNo"));
