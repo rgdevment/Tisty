@@ -39,8 +39,9 @@ export interface PictureBlock {
   drop(): void;
 }
 
-// A pointer that only crosses the page on its way, or a page that scrolls under it, opens nothing.
-export const DWELLS_MS = 80;
+// The person moves to a block to use it, while a page that scrolls under a still pointer mostly goes on.
+export const DWELLS_MS = 40;
+export const STAYS_MS = 250;
 export const RESTS_MS = 4_000;
 const RESIZED_MS = 250;
 const UNTOLD_MS = 1_500;
@@ -53,7 +54,12 @@ const ACROSS = 740;
 const FRONT = "display:block;width:100%;border:0;";
 const BEHIND = `${FRONT}position:absolute;left:0;top:0;opacity:0;pointer-events:none;`;
 
-type Reached = { readonly drawn: HTMLElement; readonly wake: () => void };
+type Reached = {
+  readonly drawn: HTMLElement;
+  readonly wake: () => void;
+  /** Closes its frame, unless it holds something of the person's. */
+  readonly yields: () => void;
+};
 const reachable = new WeakMap<Document, Set<Reached>>();
 
 // The next stop of the Tab key is a button inside a block's frame, so the frame is there before the key arrives.
@@ -152,13 +158,17 @@ export const pictureBlock = ({
     page.activeElement === one.frame ||
     (picture === null && inView);
 
+  const yields = () => {
+    if (!live || inUse(live)) return;
+    live.stop();
+    back();
+  };
+
   const rest = () => {
     clearTimeout(resting);
     resting = setTimeout(() => {
-      if (!live) return;
-      if (inUse(live)) return rest();
-      live.stop();
-      back();
+      yields();
+      if (live) rest();
     }, RESTS_MS);
   };
 
@@ -260,10 +270,27 @@ export const pictureBlock = ({
       if (inView && picture === null) wake();
     });
 
+  const reached: Reached = { drawn, wake, yields };
+  const all = reachedOn(page);
+  // One frame at a time is lent to the pointer, however many blocks it goes over.
+  const reach = () => {
+    for (const one of all) if (one !== reached) one.yields();
+    wake();
+  };
+  let moving = false;
+  const dwells = (ms: number) => {
+    clearTimeout(dwelling);
+    dwelling = setTimeout(reach, ms);
+  };
   drawn.addEventListener("pointerenter", (event) => {
     over = true;
-    clearTimeout(dwelling);
-    if (event.pointerType === "mouse") dwelling = setTimeout(wake, DWELLS_MS);
+    moving = false;
+    if (event.pointerType === "mouse") dwells(STAYS_MS);
+  });
+  drawn.addEventListener("pointermove", (event) => {
+    if (moving || event.pointerType !== "mouse") return;
+    moving = true;
+    dwells(DWELLS_MS);
   });
   const released = () => {
     if (!pressed) return;
@@ -276,7 +303,7 @@ export const pictureBlock = ({
   drawn.addEventListener("pointerdown", () => {
     clearTimeout(pressing);
     pressed = true;
-    wake();
+    reach();
   });
   page.addEventListener("pointerup", released);
   page.addEventListener("pointercancel", released);
@@ -286,8 +313,6 @@ export const pictureBlock = ({
   });
   shown.host.addEventListener("focus", wake);
 
-  const reached: Reached = { drawn, wake };
-  const all = reachedOn(page);
   all.add(reached);
   const unwatch = gallery.watch(by.plugin, () => ask());
   drawn.append(shown.host);
