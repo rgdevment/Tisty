@@ -20,6 +20,8 @@ export type Reading = {
   readonly brought?: () => void;
   /** Web links drawn as cards of their sites, with the glimpses the host keeps, if it keeps any. */
   readonly sites?: { readonly glimpses?: Glimpses };
+  /** The host cannot tell yet who draws the diagrams, and asks for them once it can. */
+  readonly drawsLater?: boolean;
 };
 
 export type Read = { readonly kept: (() => void)[]; readonly drawn: Promise<void> };
@@ -48,7 +50,9 @@ export const readAs = (page: Document, reading: Reading): Read => {
   if (reading.sites) webCarded(page, say, live, reading.sites.glimpses);
   const drawn = Promise.all([
     icons,
-    diagrams(page, page.documentElement.classList.contains("dark"), live),
+    reading.drawsLater
+      ? undefined
+      : diagrams(page, page.documentElement.classList.contains("dark"), live),
   ]).then(() => {});
   // Code the grammars could not reach for stays as written.
   colored(page, live).catch(() => {});

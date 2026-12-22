@@ -186,6 +186,7 @@ export interface Hosted {
 
 let hosted: Hosted = { plugins: [], loaded: false };
 let opened: readonly OpenPlugin[] | null = null;
+let coming = false;
 let runner: Runner | null = null;
 const listeners = new Set<() => void>();
 
@@ -194,8 +195,16 @@ const told = () => {
   for (const one of listeners) one();
 };
 
+/** Whether this window has still to hear which plugins are open. One with no host of theirs never waits. */
+export const pluginsComing = (): boolean => coming;
+
+export const awaitPlugins = () => {
+  coming = true;
+};
+
 export function setOpen(plugins: readonly OpenPlugin[] | null) {
   opened = plugins;
+  coming = false;
   told();
 }
 

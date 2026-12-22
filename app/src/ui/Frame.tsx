@@ -4,6 +4,7 @@ import { platform } from "tisty-platform";
 import { caught } from "../broke";
 import { foldsRestored, foldsWatched } from "../foldsKept";
 import { pluginBlocksAgain } from "../plugins/blocks";
+import { diagramsWait } from "../plugins/handed";
 import { useHosted } from "../plugins/host";
 import { unnavigated } from "../unnavigated";
 import { fitted, type Reaching, type Worn, wired, worn } from "./dressing";
@@ -118,6 +119,7 @@ export default function Frame(props: Readonly<Props>) {
       dressedUp = worn(page, () => live && drawing === mine, said.current.reach());
     };
     const diagramsDrawn = (page: Document) => {
+      if (diagramsWait()) return;
       const mine = drawing;
       void diagrams(
         page,

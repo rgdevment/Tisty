@@ -18,6 +18,7 @@ import { askAgain, serve, showing } from "../inUse";
 import { locale, t, told } from "../locales";
 import type { Held, PiecePlace } from "../pieceWindow";
 import { type BlockReach, blockOpens, pluginBlocks } from "../plugins/blocks";
+import { diagramsWait } from "../plugins/handed";
 import { pictured } from "../previews";
 import { plainly } from "../refusal";
 import { type Attaching, attachedAs, pressed } from "./attached";
@@ -335,6 +336,7 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     locale: locale(),
     live,
     writable,
+    drawsLater: diagramsWait(),
     brought: () => {
       held = pictures(page, live, { more: Boolean(reach?.onMore) });
       lent = [...widgets(page, reach), ...pluginBlocks(page, undefined, reach?.blocks)];

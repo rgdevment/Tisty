@@ -22,7 +22,16 @@ vi.mock("../plugins/frame", () => ({
   },
 }));
 
+const side = vi.hoisted(() => ({ handed: true }));
+vi.mock("../plugins/handed", async (whole) => {
+  const real = await whole<typeof import("../plugins/handed")>();
+  const { pluginsComing } = await import("../plugins/host");
+  return { ...real, diagramsWait: () => side.handed && pluginsComing() };
+});
+
 import { holdsPluginBlock, pluginBlocks, pluginBlocksAgain } from "../plugins/blocks";
+import { awaitPlugins, setOpen } from "../plugins/host";
+import { worn } from "../ui/dressing";
 
 const block = (language: string) => ({ language, title: "Diagrama", entry: "b.html" });
 const official = {
@@ -62,6 +71,8 @@ beforeEach(() => {
   mounts.length = 0;
 });
 afterEach(() => {
+  setOpen(null);
+  side.handed = true;
   document.body.innerHTML = "";
 });
 
@@ -124,5 +135,29 @@ describe("a diagram of the page and the plugin of diagrams", () => {
 
     expect(pluginBlocksAgain(page, [other])).toEqual([]);
     expect(figures()).toEqual(DRAWN);
+  });
+
+  const dressed = async () => {
+    worn(pageWith(TWO), () => true);
+    await vi.waitFor(() => expect(document.querySelectorAll("figure.drawn")).toHaveLength(2));
+  };
+
+  it("waits, before the window hears which plugins are open, for whoever is to draw it", async () => {
+    awaitPlugins();
+    const page = pageWith(TWO);
+    worn(page, () => true);
+    await new Promise((done) => setTimeout(done, 50));
+    expect(figures().map(({ says }) => says)).toEqual([null, null]);
+
+    setOpen([official]);
+    expect(pluginBlocksAgain(page)).toHaveLength(2);
+    expect(await read(0)).toMatchObject({ source: "gantt" });
+  });
+
+  it("waits for nobody in a window that brings no plugins, nor while Tisty keeps its diagrams", async () => {
+    await dressed();
+    awaitPlugins();
+    side.handed = false;
+    await dressed();
   });
 });
