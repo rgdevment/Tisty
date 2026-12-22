@@ -6,6 +6,7 @@ import { fileWith, holds, newDocument, typedLines } from "./kit.mjs";
 
 const run = driving("e10-general");
 const TITLE = "Uso general";
+const LINK = "[gamma](https://tisty.app)";
 
 const formatted = async (word, key) => {
   await keyed(run.browser, word);
@@ -32,8 +33,8 @@ describe("E-10 everyday use", { concurrency: false }, () => {
     await formatted("gamma", "k");
     await keyed(run.browser, "https://tisty.app");
     await keyed(run.browser, ["Enter"]);
-    saved = await fileWith(run, "gamma");
-    holds(saved, `# ${TITLE}`, "**alpha**", "*beta*", "[gamma](https://tisty.app)");
+    saved = await fileWith(run, LINK);
+    holds(saved, `# ${TITLE}`, "**alpha**", "*beta*", LINK);
   });
 
   it("keeps the files as they were after closing and opening again", async () => {
@@ -47,6 +48,6 @@ describe("E-10 everyday use", { concurrency: false }, () => {
     await (await run.browser.$$(`//*[text()="${TITLE}"]`)).at(-1).click();
     await written(run.browser, "gamma");
     await run.browser.pause(3000);
-    assert.equal(await fileWith(run, "gamma"), saved, "opening the app again changed the file");
+    assert.equal(await fileWith(run, LINK), saved, "opening the app again changed the file");
   });
 });

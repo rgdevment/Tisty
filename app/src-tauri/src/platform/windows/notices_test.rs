@@ -1,4 +1,6 @@
 use super::{NAMED, joined, page, ticks, toast, urgent_on};
+#[cfg(tisty_flag = "plugins")]
+use super::{NotificationSetting, Shows, plugins};
 use crate::booking::Ring;
 
 const TASK: &str = "01KA7B3VJ9RZ0Q8M5N2X4Y6W1T";
@@ -108,4 +110,47 @@ fn the_name_toasts_go_out_under_is_the_app_s_own() {
     let config = include_str!("../../../tauri.conf.json");
 
     assert!(config.contains(&format!("\"identifier\": \"{NAMED}\"")));
+}
+
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn a_plugin_s_notice_stays_text_with_no_address_no_sound_and_no_urgency() {
+    let page = super::plugins::toast(&crate::platform::Notice {
+        id: TASK.to_owned(),
+        plugin: "pomodoro".to_string(),
+        heading: "Plugin “Pomodoro”".to_string(),
+        text: "</text><action arguments=\"https://example.com\"/>".to_string(),
+    });
+
+    assert!(
+        page.contains("&lt;/text&gt;&lt;action arguments=&quot;"),
+        "{page}"
+    );
+    assert!(page.contains(r#"<audio silent="true"/>"#));
+    assert!(page.contains(&format!(
+        r#"launch="tisty://notice?id={TASK}" activationType="protocol""#
+    )));
+    for never in ["scenario", "<action"] {
+        assert!(!page.contains(never), "{never}");
+    }
+    joined();
+    assert!(super::loaded(&page).is_ok());
+}
+
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn a_program_windows_never_heard_from_may_show_its_first_notice_and_one_turned_off_may_not() {
+    assert_eq!(plugins::shows(None), Shows::Yes);
+    assert_eq!(
+        plugins::shows(Some(NotificationSetting::Enabled)),
+        Shows::Yes
+    );
+    for off in [
+        NotificationSetting::DisabledForApplication,
+        NotificationSetting::DisabledForUser,
+        NotificationSetting::DisabledByGroupPolicy,
+        NotificationSetting::DisabledByManifest,
+    ] {
+        assert_eq!(plugins::shows(Some(off)), Shows::Off);
+    }
 }

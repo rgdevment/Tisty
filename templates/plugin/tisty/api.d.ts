@@ -1237,13 +1237,28 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+export interface NoticeOpens {
+  readonly kind: "task" | "doc" | "view";
+  readonly id: string;
+}
+
+export interface Notice {
+  readonly text: string;
+  readonly open?: NoticeOpens;
+}
+
+export interface NoticeMethods {
+  "notices.show": { args: Notice; value: { shown: boolean } };
+}
+
 // What a refused call lacks. Two yeses are apart: the person's to the plugin, given and taken back in Tisty, and the
 // system's to Tisty, as macOS gives for the Documents folder. Tisty asks for both; a plugin never does.
 export interface Lacks {
   // "person": they did not give the plugin this permission. "system": the system does not let Tisty through.
   // "nowhere": this system has no such thing, as WSL on a Mac.
   readonly by: "person" | "system" | "nowhere";
-  // The manifest's id of it or, by the system, "folders": the files outside Tisty it keeps to the person.
+  // The manifest's id of it; by the system, "folders": the files outside Tisty it keeps to the person; and
+  // "notifications": the notices of Tisty's, turned off by the system or, by the person, in Tisty itself.
   readonly permission: string;
   // "now": Tisty can still ask. "settings": it was said no to, and changes only in Settings or in the system's own.
   // "never": nothing the person is asked would give it.
@@ -1462,6 +1477,25 @@ export interface TaskNote extends Written {
 export interface JournalMethods {
   "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
   "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
+}
+
+// Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
+// computer alone and for a week: when it last wrote the task's state, whether it is still open, and whether it still
+// counts as leading. Nothing names a session: two of the same client on one computer are told as one in `items`.
+export interface TaskSessions extends Listed<TaskClient> {
+  readonly lead: { readonly at: string; readonly open: boolean; readonly leading: boolean } | null;
+}
+
+export interface TaskClient {
+  readonly client: string | null;
+  readonly firstAt: string;
+  readonly lastAt: string;
+  readonly notes: number;
+  readonly records: number;
+}
+
+export interface SessionMethods {
+  "agents.listSessions": { args: { task: string }; value: TaskSessions };
 }
 
 export interface ReadMethods {

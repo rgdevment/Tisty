@@ -13,6 +13,7 @@
   "capture": "Capturar…",
   "due": "Recordatorio",
   "missed": "{{n}} recordatorios mientras no estabas",
+  "pluginNotice": "Complemento «{{name}}»",
   "otherVersion": "otra versión",
   "behindSaid": "Una versión más nueva de Tisty actualizó tus datos.\n\nActualiza este Tisty para que los dos vuelvan a entenderse: abrirlos con esta versión perdería trabajo.",
   "behindBy": "\n\nLa escribió la máquina «{{name}}».",
