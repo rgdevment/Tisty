@@ -495,6 +495,12 @@
         ],
         "type": "object"
       },
+      "OwnWindow": {
+        "enum": [
+          "settings"
+        ],
+        "type": "string"
+      },
       "Refusal": {
         "description": "Why a call was refused. None of them counts against the plugin.",
         "oneOf": [
@@ -656,8 +662,55 @@
         ],
         "type": "object"
       },
+      "UiCopyArgs": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "task": {
+                "description": "The id of the task.",
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "task"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "doc": {
+                "description": "The id of the document, as docs.list or the links give it.",
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "doc"
+            ],
+            "type": "object"
+          }
+        ]
+      },
       "UiOpenArgs": {
         "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "$ref": "#/components/schemas/OwnWindow",
+                "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens."
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
           {
             "additionalProperties": false,
             "properties": {
@@ -1103,6 +1156,91 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "It copies once for each click or key in the frame that asks, within a second of it, and otherwise nothing. It answers the same whether or not it copied, so a plugin learns nothing it could not read.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The link of a task",
+          "params": [
+            {
+              "name": "task",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "ui.copy",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "task",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document, as docs.list or the links give it.",
+          "name": "doc",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Copies the link of a task or a document.",
+      "tags": [
+        {
+          "name": "ui"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/UiCopyArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "Neither of the two is named, or both are."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.copy",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read.",
       "errors": [
         {
@@ -1119,6 +1257,19 @@
             {
               "name": "task",
               "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "The plugin's own settings",
+          "params": [
+            {
+              "name": "kind",
+              "value": "settings"
             }
           ],
           "result": {
@@ -1147,6 +1298,14 @@
       "name": "ui.open",
       "paramStructure": "by-name",
       "params": [
+        {
+          "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens.",
+          "name": "kind",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/OwnWindow"
+          }
+        },
         {
           "description": "The id of the task.",
           "name": "task",
@@ -1202,7 +1361,7 @@
           "type": "null"
         }
       },
-      "summary": "Opens a task, a document, a tag or a file in Tisty.",
+      "summary": "Opens a task, a document, a tag, a file or the plugin's own settings in Tisty.",
       "tags": [
         {
           "name": "ui"
@@ -1216,7 +1375,7 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission.",
-        "invalid": "None of the four is named, or more than one is."
+        "invalid": "None of the five is named, or more than one is."
       },
       "x-tisty-limits": {
         "timeoutMs": 10000

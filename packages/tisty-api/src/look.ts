@@ -1,4 +1,4 @@
-import type { UiOpenArgs } from "./contract";
+import type { UiCopyArgs, UiOpenArgs } from "./contract";
 
 // The window's colors and language, handed to every plugin frame so it can look like Tisty.
 export type ThemeToken =
@@ -57,6 +57,4 @@ export interface Hello {
 export type OpenAsked = UiOpenArgs;
 
 // The tisty:// link of a task or a document the plugin reads, copied for the person.
-export type CopyAsked =
-  | { readonly task: string; readonly doc?: never }
-  | { readonly doc: string; readonly task?: never };
+export type CopyAsked = UiCopyArgs;

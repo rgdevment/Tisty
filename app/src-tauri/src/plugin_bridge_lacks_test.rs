@@ -431,10 +431,7 @@ fn the_person_is_shown_each_folder_once_and_how_it_stands() {
         one(None),
         "let in, it is told as well"
     );
-    assert_eq!(
-        told(&barring(home)).first().and_then(|one| one.ask),
-        Some(Ask::Settings)
-    );
+    assert!(told(&barring(home)).contains(&one(Some(Ask::Settings))[0]));
 }
 
 #[test]

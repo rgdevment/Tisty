@@ -13,6 +13,7 @@
   "capture": "Saisir…",
   "due": "Rappel",
   "missed": "{{n}} rappels pendant ton absence",
+  "pluginConfigure": "{{name}} · Configuration",
   "pluginNotice": "Extension «{{name}}»",
   "otherVersion": "autre version",
   "behindSaid": "Un Tisty plus récent a mis à jour tes données.\n\nMets à jour celui-ci pour que les deux s'accordent à nouveau : l'ouvrir avec cette version ferait perdre du travail.",

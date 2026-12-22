@@ -1,5 +1,3 @@
-import type { Backup, Said } from "./linkedFiles";
-
 // What a plugin may read of the files outside Tisty the person approved on this computer, named from their base.
 export interface LinkedFile {
   readonly path: string;
@@ -23,9 +21,17 @@ export interface LinkedText {
 // "unwritten", whether or not there is one on disk. One the system keeps from Tisty is "unreadable" with "barred" for why.
 export type LinkedSaid =
   | { state: "unwritten" }
-  | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
+  | { state: "synced" }
+  | { state: "pending" }
+  | { state: "outside"; mine: boolean; gone: boolean }
+  | { state: "both" }
+  | { state: "linked" }
+  | { state: "unreadable"; why: string };
 
-export interface LinkedBackup extends Backup {
+export interface LinkedBackup {
+  readonly n: number;
+  readonly bytes: number;
+  readonly pinned: boolean;
   readonly when?: string;
 }
 
@@ -52,8 +58,9 @@ export interface LinkedResolved {
 
 export interface LinkedMethods {
   // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
-  // Only right after they pressed something while its view is open, or while one of its commands runs, and
-  // "denied" otherwise. A no stands until Tisty opens again.
+  // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
+  // otherwise. Each click or key brings one question, and a yes makes room for one more. A no stands until Tisty
+  // opens again.
   "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
   // Asks the person to write a document's words into that file, or to take away a file the plugin wrote. Tisty
   // works out the bytes and shows what changes; the plugin learns only how it ended. Refused as "unfit" when

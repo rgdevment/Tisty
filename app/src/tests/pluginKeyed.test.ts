@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answersKeys, hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
+import { ACTED, answersKeys, hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
 import { inTheRepo } from "./repo";
 
 const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
@@ -17,6 +17,14 @@ const press = (win: Win, on: Element, init: KeyboardEventInit) => {
     composed: true,
     ...init,
   });
+  pressedOnes.add(event);
+  on.dispatchEvent(event);
+  pressedOnes.delete(event);
+  return event;
+};
+
+const pointed = (win: Win, on: Element, name = "pointerup") => {
+  const event = new win.Event(name, { bubbles: true, cancelable: true, composed: true });
   pressedOnes.add(event);
   on.dispatchEvent(event);
   pressedOnes.delete(event);
@@ -44,6 +52,12 @@ const framed = (origin = "null", protocol = "http:") => {
   const said: unknown[] = [];
   const port1 = { onmessage: null, said } as unknown as Port;
   const parent = { postMessage: vi.fn() };
+  const woken = { at: 60_000, active: false };
+  class Activation {
+    get isActive() {
+      return woken.active;
+    }
+  }
   const self = {
     origin,
     location: { protocol },
@@ -65,11 +79,13 @@ const framed = (origin = "null", protocol = "http:") => {
     },
     addEventListener: win.addEventListener.bind(win),
     trusts: (event: Event) => pressedOnes.has(event),
+    performance: { now: () => woken.at },
+    navigator: { userActivation: new Activation() },
   };
   runs(self);
   const tell = (list: unknown) =>
     port1.onmessage?.(new win.MessageEvent("message", { data: list }) as never);
-  return { frame, win, body: win.document.body, said, parent, self, tell };
+  return { frame, win, body: win.document.body, said, parent, self, tell, woken };
 };
 
 const CTRL = { ctrlKey: true };
@@ -86,7 +102,7 @@ describe("the keys in a plugin's frame", () => {
     one.tell(told());
   });
 
-  it("asks the engine itself, once, whether a key was pressed", () => {
+  it("asks the engine itself, once, whether the person acted", () => {
     expect(SCRIPT.split(TRUSTED)).toHaveLength(2);
     const heard = vi.fn();
     runs({ ...one.self, addEventListener: heard }, SCRIPT);
@@ -94,6 +110,14 @@ describe("the keys in a plugin's frame", () => {
     expect([kind, first]).toEqual(["keydown", true]);
     const made = new one.win.KeyboardEvent("keydown", { key: "n", code: "KeyN", ...CTRL });
     hears(made);
+    const others = heard.mock.calls.slice(1);
+    expect(others.map(([name, , before]) => [name, before])).toEqual([
+      ["pointerdown", true],
+      ["pointerup", true],
+      ["click", true],
+      ["contextmenu", undefined],
+    ]);
+    for (const [name, met] of others) met(new one.win.Event(name));
     expect(one.said).toEqual([]);
   });
 
@@ -141,14 +165,15 @@ describe("the keys in a plugin's frame", () => {
     ["a new document with Shift", { key: "N", code: "KeyN", shiftKey: true, ...CTRL }],
     ["AltGr", { key: "k", code: "KeyK", altKey: true, ...CTRL }],
     ["a word being composed", { key: "k", code: "KeyK", isComposing: true, ...CTRL }],
+    ["a button pressed with Enter", { key: "Enter", code: "Enter" }],
     ["a letter where others print a sign", { key: "ظ", code: "Slash", ...CTRL }],
     ["F1 with Ctrl", { key: "F1", code: "F1", ...CTRL }],
     ["a letter of another key in Latin", { key: "ş", code: "KeyP", ...CTRL }],
-  ])("leaves %s to the plugin and tells nothing", (_, init) => {
+  ])("leaves %s to the plugin and tells only that the person acted", (_, init) => {
     const heard = vi.fn();
     one.win.addEventListener("keydown", heard);
     const event = press(one.win, one.body, init);
-    expect(one.said).toEqual([]);
+    expect(one.said).toEqual([ACTED]);
     expect(event.defaultPrevented).toBe(false);
     expect(heard).toHaveBeenCalledOnce();
   });
@@ -156,7 +181,7 @@ describe("the keys in a plugin's frame", () => {
   it("leaves every key to the plugin until the window tells which ones are its own", () => {
     const untold = framed();
     const event = press(untold.win, untold.body, { key: "k", code: "KeyK", ...CTRL });
-    expect(untold.said).toEqual([]);
+    expect(untold.said).toEqual([ACTED]);
     expect(event.defaultPrevented).toBe(false);
   });
 
@@ -177,7 +202,8 @@ describe("the keys in a plugin's frame", () => {
     press(one.win, field, { key: "/", code: "Slash", ...CTRL });
     press(one.win, rich, { key: "b", code: "KeyB", ...CTRL });
     press(one.win, rich, { key: "k", code: "KeyK", ...CTRL });
-    expect(one.said).toEqual([]);
+    expect(one.said).toEqual([ACTED, ACTED, ACTED, ACTED]);
+    one.said.length = 0;
     press(one.win, field, { key: "k", code: "KeyK", ...CTRL });
     press(one.win, rich, { key: "p", code: "KeyP", ...CTRL });
     expect(one.said).toEqual(["find", "palette"]);
@@ -189,6 +215,116 @@ describe("the keys in a plugin's frame", () => {
     expect(one.said).toEqual([]);
     const kept = press(one.win, one.body, { key: "x", code: "KeyX" });
     one.body.dispatchEvent(kept);
+    expect(one.said).toEqual([ACTED]);
+  });
+
+  it("tells each click once, before the plugin hears it, whatever the plugin does with it", () => {
+    const order: string[] = [];
+    one.win.addEventListener(
+      "pointerup",
+      (event) => {
+        order.push(`plugin after ${one.said.length}`);
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+    pointed(one.win, one.body);
+    pointed(one.win, one.body);
+    expect(order).toEqual(["plugin after 1", "plugin after 2"]);
+    expect(one.said).toEqual([ACTED, ACTED]);
+  });
+
+  it("tells nothing of a gesture the plugin makes up, in any way it has", () => {
+    const { win, body } = one;
+    const button = win.document.createElement("button");
+    body.append(button);
+    button.click();
+    const forged = (name: string) => new win.Event(name, { bubbles: true, composed: true });
+    for (const name of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "touchend"])
+      button.dispatchEvent(forged(name));
+    button.dispatchEvent(
+      new win.KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }),
+    );
+    expect(one.said).toEqual([]);
+    const real = pointed(win, button);
+    button.dispatchEvent(real);
+    expect(one.said).toEqual([ACTED]);
+  });
+
+  it("tells a button pressed by a screen reader, with no key nor pointer", () => {
+    const { win, body, woken } = one;
+    pointed(win, body, "click");
+    expect(one.said).toEqual([]);
+    woken.active = true;
+    pointed(win, body, "click");
+    expect(one.said).toEqual([ACTED]);
+  });
+
+  it("takes no click a plugin brings about through a label while a gesture still wakes the frame", () => {
+    const { win, body, woken } = one;
+    const wakes = [
+      () => pointed(win, body),
+      () => pointed(win, body, "pointerdown"),
+      () => press(win, body, { key: "x", code: "KeyX", repeat: true }),
+      () => press(win, body, { key: "k", code: "KeyK", ...CTRL }),
+      () => {
+        woken.at += 10_000;
+        pointed(win, body, "click");
+      },
+    ];
+    for (const wake of wakes) {
+      woken.active = true;
+      wake();
+      one.said.length = 0;
+      for (const later of [0, 1_000, 4_000]) {
+        woken.at += later;
+        pointed(win, body, "click");
+      }
+      expect(one.said, String(wake)).toEqual([]);
+      woken.active = false;
+      woken.at += 1;
+      pointed(win, body, "click");
+      expect(one.said, String(wake)).toEqual([]);
+    }
+  });
+
+  it("keeps the shortcuts where the engine tells no activation", () => {
+    const { self, win, body, said, tell } = framed();
+    said.length = 0;
+    expect(() => runs({ ...self, navigator: {} })).not.toThrow();
+    tell(told());
+    press(win, body, { key: "k", code: "KeyK", ...CTRL });
+    expect(said).toContain("find");
+  });
+
+  it("shows the browser's menu only where the person writes, as in the window", () => {
+    const { win, body, said } = one;
+    const menuOn = (tag: string, attribute?: string) => {
+      const at = win.document.createElement(tag);
+      if (attribute) at.setAttribute(attribute, "true");
+      body.append(at);
+      return !pointed(win, at, "contextmenu").defaultPrevented;
+    };
+    expect(["input", "textarea"].map((tag) => menuOn(tag))).toEqual([true, true]);
+    expect(menuOn("div", "contenteditable")).toBe(true);
+    expect(["p", "img", "a", "button", "select"].map((tag) => menuOn(tag))).toEqual(
+      Array(5).fill(false),
+    );
+    expect(said).toEqual([]);
+  });
+
+  it("leaves a plugin its own menu, whose event reaches it untouched", () => {
+    const { win, body } = one;
+    const met: boolean[] = [];
+    body.addEventListener("contextmenu", (event) => met.push(event.defaultPrevented));
+    expect(pointed(win, body, "contextmenu").defaultPrevented).toBe(true);
+    expect(met).toEqual([false]);
+  });
+
+  it("takes no held key, bare modifier nor Escape for a gesture", () => {
+    for (const key of ["Shift", "Control", "Alt", "AltGraph", "Meta", "Escape"])
+      press(one.win, one.body, { key, code: key });
+    press(one.win, one.body, { key: "x", code: "KeyX", repeat: true });
     expect(one.said).toEqual([]);
   });
 
@@ -200,12 +336,12 @@ describe("the keys in a plugin's frame", () => {
     lie(win.KeyboardEvent.prototype, "code", "KeyN");
     lie(win.KeyboardEvent.prototype, "ctrlKey", true);
     press(win, one.body, { key: "x", code: "KeyX" });
-    expect(one.said).toEqual([]);
+    expect(one.said).toEqual([ACTED]);
     const spied = vi.fn();
     one.self.MessagePort.prototype.postMessage = spied;
     win.Event.prototype.stopImmediatePropagation = spied;
     press(win, one.body, { key: "k", code: "KeyK", ...CTRL });
-    expect(one.said).toEqual(["find"]);
+    expect(one.said).toEqual([ACTED, "find"]);
     expect(spied).not.toHaveBeenCalled();
   });
 });
@@ -215,7 +351,8 @@ describe("the window that hears a plugin's frame", () => {
   const met = () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
-    const drop = hearsKeys(frame);
+    const acted = vi.fn();
+    const drop = hearsKeys(frame, acted);
     const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
     const say = (
       data: unknown,
@@ -235,6 +372,7 @@ describe("the window that hears a plugin's frame", () => {
     const inFront = vi.spyOn(document, "hasFocus").mockReturnValue(true);
     return {
       inFront,
+      acted,
       frame,
       port,
       say,
@@ -277,11 +415,30 @@ describe("the window that hears a plugin's frame", () => {
 
   it("leaves the frame all its keys in a window with no shortcuts of Tisty's", () => {
     answersKeys(false);
-    const { port, say, drop } = met();
+    const { port, say, heard, drop } = met();
     say(KEYS_SAID, [port]);
     expect(port.postMessage).not.toHaveBeenCalled();
-    expect(port.onmessage).toBeNull();
+    answersKeys(true);
+    port.onmessage?.({ data: "palette" });
+    expect(heard).not.toHaveBeenCalled();
     drop();
+  });
+
+  it("hears that the person acted in any window, and only from Tisty's own port", () => {
+    for (const keys of [true, false]) {
+      answersKeys(keys);
+      const { port, say, acted, heard, drop } = met();
+      say(KEYS_SAID, [port]);
+      const forged = { postMessage: vi.fn(), onmessage: null };
+      say(ACTED, []);
+      say(KEYS_SAID, [forged]);
+      expect(forged.onmessage).toBeNull();
+      expect(acted).not.toHaveBeenCalled();
+      port.onmessage?.({ data: ACTED });
+      expect(acted).toHaveBeenCalledOnce();
+      expect(heard).not.toHaveBeenCalled();
+      drop();
+    }
   });
 
   it("takes the first message of the frame and never a second", () => {
