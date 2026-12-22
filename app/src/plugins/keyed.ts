@@ -78,10 +78,6 @@ const asksMenu = (frame: HTMLIFrameElement, across: unknown, down: unknown) => {
     clientY: box.top + share(down) * box.height,
   };
   for (const name of ["mousedown", "mouseup"]) frame.dispatchEvent(new MouseEvent(name, pressed));
-  // The press fell in the frame, so the engine left the words chosen elsewhere, whose menu this is not.
-  const chosen = frame.ownerDocument.getSelection();
-  if (chosen && !chosen.isCollapsed && !chosen.getRangeAt(0).intersectsNode(frame))
-    chosen.collapseToEnd();
   frame.dispatchEvent(new MouseEvent("contextmenu", pressed));
 };
 
