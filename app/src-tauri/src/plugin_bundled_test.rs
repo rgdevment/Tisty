@@ -578,6 +578,22 @@ fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_langua
 }
 
 #[test]
+fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
+    let resources = resources_with(carried());
+    let cache = tempfile::tempdir().unwrap();
+    settle_one(&resources.join(CARRIED), cache.path(), "brain", PRINTS).unwrap();
+    let mut record = record_in(cache.path(), "brain").unwrap();
+    record.name = "Another".to_owned();
+
+    assert_eq!(named(&resources, &record, "es"), "Visor del cerebro");
+    assert_ne!(named(&resources, &record, "en"), "Another");
+    assert_eq!(named(cache.path(), &record, "es"), "Another");
+
+    record.id = "kanban-board".to_owned();
+    assert_eq!(named(&resources, &record, "es"), "Another");
+}
+
+#[test]
 fn nothing_is_listed_away_when_no_official_was_removed() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());

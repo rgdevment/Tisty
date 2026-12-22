@@ -329,16 +329,26 @@ pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, 
     OFFICIALS
         .into_iter()
         .filter(|id| removed_at(cache, id).exists())
-        .filter_map(|id| {
-            let mut contents = BTreeMap::new();
-            read(&resources.join(CARRIED).join(id), "", &mut contents)?;
-            let package = Package::from_contents(contents).ok()?;
-            let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
-            let locales = locale::read(&manifest, &package).unwrap_or_default();
-            let named = locale::named(&locales, &manifest.name, tongue).to_owned();
-            Some((id, named))
-        })
+        .filter_map(|id| Some((id, carried_name(resources, id, tongue)?)))
         .collect()
+}
+
+fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
+    let mut contents = BTreeMap::new();
+    read(&resources.join(CARRIED).join(id), "", &mut contents)?;
+    let package = Package::from_contents(contents).ok()?;
+    let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
+    let locales = locale::read(&manifest, &package).unwrap_or_default();
+    Some(locale::named(&locales, &manifest.name, tongue).to_owned())
+}
+
+/// What a plugin is called while its package is closed: one of Tisty's own goes by what the installer's copy says.
+pub fn named(resources: &Path, record: &Installed, tongue: &str) -> String {
+    OFFICIALS
+        .contains(&record.id.as_str())
+        .then(|| carried_name(resources, &record.id, tongue))
+        .flatten()
+        .unwrap_or_else(|| record.name.clone())
 }
 
 // The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.

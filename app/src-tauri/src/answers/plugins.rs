@@ -1034,7 +1034,10 @@ pub fn plugin_kept(
     let backs = backs_at(&cache);
     let (record, backed) = judged_now(&cache, record, &backs, |_| paused.is_some())?;
     Ok(Kept {
-        row: row_of(&record, community, &launches, &health, backed),
+        row: Row {
+            name: name_of(&app, &session, &record),
+            ..row_of(&record, community, &launches, &health, backed)
+        },
         paused,
         package: crate::plugin_open::opened(&cache, &record, &backs),
     })
@@ -1058,7 +1061,10 @@ pub fn plugins_listed(
         .filter_map(|record| {
             let waits = |id: &str| waits_for_an_answer(&app, &cache, id);
             let (record, backed) = judged_now(&cache, record, &backs, waits).ok()?;
-            Some(row_of(&record, community, &launches, &health, backed))
+            Some(Row {
+                name: name_of(&app, &session, &record),
+                ..row_of(&record, community, &launches, &health, backed)
+            })
         })
         .collect();
     plugins.sort_by(|a, b| b.official.cmp(&a.official).then(a.name.cmp(&b.name)));
@@ -1091,6 +1097,19 @@ fn judged_now(
     let now = record_of(cache, &record.id)?;
     let backed = as_said(cache, &now, backs);
     Ok((now, backed))
+}
+
+pub(crate) fn name_of(
+    app: &tauri::AppHandle,
+    session: &Mutex<Session>,
+    record: &Installed,
+) -> String {
+    use tauri::Manager;
+    let tongue = crate::native::lang(held(session).locale.as_deref());
+    app.path().resource_dir().map_or_else(
+        |_| record.name.clone(),
+        |resources| crate::plugin_bundled::named(&resources, record, tongue),
+    )
 }
 
 fn waits_for_an_answer(app: &tauri::AppHandle, cache: &Path, id: &str) -> bool {
