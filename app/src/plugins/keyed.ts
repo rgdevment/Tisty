@@ -1,3 +1,4 @@
+import type { PageKind } from "tisty-api";
 import { modKey } from "../ui/macKeys";
 
 export const KEYS_SAID = "tisty-keys";
@@ -9,6 +10,7 @@ interface Shortcut {
   readonly shift: boolean | null;
   readonly command: boolean;
   readonly keeps: "nowhere" | "rich" | "fields";
+  readonly only?: PageKind;
 }
 
 const letter = (name: string, key: string, more: Partial<Shortcut> = {}): Shortcut => ({
@@ -29,12 +31,16 @@ export const SHORTCUTS: readonly Shortcut[] = [
   letter("fold", "b", { keeps: "fields" }),
   letter("shortcuts", "/", { code: "Slash", shift: null, keeps: "fields" }),
   letter("help", "F1", { code: "F1", shift: null, command: false }),
+  letter("seek", "f", { only: "block" }),
 ];
 
 const ctrlCommands = modKey({ ctrlKey: true, metaKey: false });
 
-export const told = () =>
-  SHORTCUTS.map(({ name, key, code, shift, command, keeps }) => ({
+const heardIn = (kind: PageKind, whole: boolean) =>
+  SHORTCUTS.filter(({ only }) => (only ? only === kind : whole));
+
+export const told = (kind: PageKind = "view", whole = true) =>
+  heardIn(kind, whole).map(({ name, key, code, shift, command, keeps }) => ({
     name,
     lower: key.length === 1 ? key.toLowerCase() : key,
     upper: key.toUpperCase(),
@@ -62,21 +68,22 @@ export const answersKeys = (yes: boolean) => {
   answering = yes;
 };
 
-export function hearsKeys(frame: HTMLIFrameElement): () => void {
+export function hearsKeys(frame: HTMLIFrameElement, kind: PageKind = "view"): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
   let port: MessagePort | undefined;
   const met = (event: MessageEvent) => {
     if (!event.source || event.source !== frame.contentWindow) return;
     window?.removeEventListener("message", met);
-    if (!answering || event.data !== KEYS_SAID || !event.ports[0]) return;
+    const heard = heardIn(kind, answering);
+    if (event.data !== KEYS_SAID || !event.ports[0] || !heard.length) return;
     port = event.ports[0];
     port.onmessage = ({ data }) => {
-      const one = SHORTCUTS.find(({ name }) => name === data);
+      const one = heard.find(({ name }) => name === data);
       if (one && page.activeElement === frame && page.hasFocus())
         document.body.dispatchEvent(pressed(one));
     };
-    port.postMessage(told());
+    port.postMessage(told(kind, answering));
   };
   window?.addEventListener("message", met);
   return () => {

@@ -16,7 +16,10 @@ export const BLOCK_RESIZE = "block.resize";
 export const BLOCK_OPEN = "block.open";
 export const BLOCK_SET_DRAWING = "block.setDrawing";
 export const BLOCK_CHANGED = "block.changed";
+export const BLOCK_DRAWN = "tisty:block-drawn";
 const BLOCKS = "ui.blocks";
+const DRAWING = "data:image/svg+xml;charset=utf-8,";
+const LABELS = "text, foreignObject";
 const SHORTEST = 40;
 const TALLEST = 12_000;
 const CLIMBS_AT_MOST = 3;
@@ -52,6 +55,16 @@ const drawerOf = ({ plugin, item }: Shown<PluginBlock>) =>
   JSON.stringify([plugin.id, plugin.print ?? "", item.entry, item.window ?? ""]);
 
 export const blockShot = (drawn: Element): string | null => lentTo.get(drawn)?.shot ?? null;
+
+export const blockWords = (drawn: Element): readonly string[] => {
+  const shot = blockShot(drawn);
+  if (!shot) return [written.get(drawn)?.source ?? ""];
+  const svg = decodeURIComponent(shot.slice(DRAWING.length));
+  const read = new DOMParser().parseFromString(svg, "image/svg+xml");
+  return Array.from(read.querySelectorAll(LABELS))
+    .filter((one) => one.localName !== "text" || !one.matches("switch > foreignObject ~ *"))
+    .map((one) => one.textContent ?? "");
+};
 
 export const blockOpens = (drawn: Element): (() => void) | undefined => lentTo.get(drawn)?.open;
 
@@ -183,9 +196,10 @@ export function pluginBlocks(
         run: async (args) => {
           const { svg } = argued(args, ["svg"]);
           const shot = svg === null ? null : pictured({ svg });
-          lent.shot = shot && `data:image/svg+xml;charset=utf-8,${encodeURIComponent(shot)}`;
+          lent.shot = shot && `${DRAWING}${encodeURIComponent(shot)}`;
           drawn.classList.add("shows");
           drawn.classList.toggle("drawn", shot !== null);
+          drawn.dispatchEvent(new Event(BLOCK_DRAWN, { bubbles: true }));
           if (svg !== null && !shot) throw new BridgeRefusal("invalid");
           return null;
         },
