@@ -29,6 +29,7 @@ struct Landed {
 impl Asked<'_> {
     pub(super) fn moved(&self) -> Result<Written, Refused> {
         let (entry, print) = (self.text("entry")?, self.text("print")?);
+        let words = text_arg(self.args, "text")?;
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         let sheet = self.sheet(&now, self.text("id")?)?;
         let by_entries =
@@ -39,7 +40,7 @@ impl Asked<'_> {
         if docs::print_of_text(&sheet.was) != print {
             return Err(Refused::Changed);
         }
-        let idea = named(&sheet.was, entry)?;
+        let idea = named(&sheet.was, entry, words)?;
         if idea.text.trim().is_empty() {
             return Err(Refused::Invalid);
         }
@@ -66,7 +67,11 @@ impl Asked<'_> {
         )?;
         let gone = Stirred::of(&sheet.file, &sheet.was, &whole);
         let (said, task, doc) = match landed.title {
-            Some(_) => (json!({ "id": landed.id }), Some(landed.id), sheet.file),
+            Some(title) => (
+                json!({ "id": landed.id, "title": title }),
+                Some(landed.id),
+                sheet.file,
+            ),
             None => (json!({ "id": landed.id }), None, landed.id),
         };
         Ok(Written {
@@ -206,13 +211,15 @@ impl Asked<'_> {
     }
 }
 
-fn named(body: &str, entry: &str) -> Result<Idea, Refused> {
-    let mut there = brainstorm::ideas_on(body)
+fn named(body: &str, entry: &str, words: Option<&str>) -> Result<Idea, Refused> {
+    let mut there: Vec<Idea> = brainstorm::ideas_on(body)
         .into_iter()
-        .filter(|one| one.heading == entry);
-    let idea = there.next().ok_or(Refused::Invalid)?;
-    match there.any(|one| one != idea) {
-        true => Err(Refused::Unfit),
-        false => Ok(idea),
+        .filter(|one| one.heading == entry)
+        .collect();
+    let idea = there.first().cloned().ok_or(Refused::Invalid)?;
+    if there.iter().all(|one| *one == idea) {
+        return Ok(idea);
     }
+    there.retain(|one| Some(one.text.as_str()) == words);
+    there.into_iter().next().ok_or(Refused::Unfit)
 }

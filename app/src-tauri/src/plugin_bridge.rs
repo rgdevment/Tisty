@@ -24,6 +24,7 @@ use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 use ulid::Ulid;
 
+use crate::plugin_journal::hand_named;
 use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
@@ -475,7 +476,7 @@ fn idea_marked(one: &FlaggedIdea) -> MarkedIdea {
         mark: IdeaMark {
             at: one.mark.at.to_string(),
             said: one.mark.body.clone(),
-            via: one.mark.via.clone(),
+            via: one.mark.via.as_deref().map(hand_named),
             reason: one.mark.reason.clone(),
             instead: one.mark.instead.clone(),
         },

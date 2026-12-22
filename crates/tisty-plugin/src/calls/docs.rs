@@ -132,7 +132,9 @@ pub struct IdeaMark {
     pub said: String,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The assistant that left it, or null.")
+        schemars(
+            description = "The name of the assistant that left it, as the person reads it, or null."
+        )
     )]
     pub via: Option<String>,
     #[cfg_attr(

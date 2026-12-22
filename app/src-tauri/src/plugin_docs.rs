@@ -87,7 +87,7 @@ fn only_known(method: Method, args: &Value) -> bool {
         Method::DocsAddEntry => &["type", "text", "title", "note"],
         Method::DocsCreate => &["text", "folder"],
         Method::DocsUnflag => &["id", "heading", "text"],
-        Method::DocsMoveEntry => &["id", "entry", "print", "kind", "to"],
+        Method::DocsMoveEntry => &["id", "entry", "text", "print", "kind", "to"],
         _ => return false,
     };
     args.as_object()

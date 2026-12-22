@@ -165,6 +165,7 @@ fn an_idea_moved_to_a_task_leaves_the_sheet_and_answers_with_the_task() {
 
         let task = room.task(&written.said);
         assert_eq!(task.title, "Second idea");
+        assert_eq!(written.said["title"], "Second idea");
         assert_eq!(task.list, Some(list));
         assert_eq!(room.tasks(), 1);
         assert_eq!(room.body(&sheet), LEFT);
@@ -458,6 +459,45 @@ fn two_different_ideas_under_one_heading_move_nothing() {
     room.stays(&shower(), &twins, "task", None, Refused::Unfit);
     room.stays(&shower(), &twins, "doc", to(&there), Refused::Unfit);
     room.stays(&shower(), &twins, "entry", diary(), Refused::Unfit);
+}
+
+fn moved_by_words(room: &Room, sheet: &Doc, text: Value) -> Result<Value, Refused> {
+    let args = json!({
+        "id": sheet.file,
+        "entry": SECOND,
+        "text": text,
+        "print": tisty_core::docs::print_of_text(&room.body(sheet)),
+        "kind": "task",
+    });
+    room.run(&shower(), Method::DocsMoveEntry, args)
+        .map(|one| one.said)
+}
+
+#[test]
+fn of_two_ideas_under_one_heading_its_words_say_which_one_goes() {
+    let room = seated();
+    let twins = room.sheet(&format!("{SHEET}\n> [!IDEA] {SECOND}\n> Another idea\n"));
+
+    assert_eq!(
+        moved_by_words(&room, &twins, json!("Neither")),
+        Err(Refused::Unfit)
+    );
+    assert_eq!(room.tasks(), 0);
+
+    let said = moved_by_words(&room, &twins, json!("Another idea")).unwrap();
+    assert_eq!(room.task(&said).title, "Another idea");
+    assert_eq!(room.body(&twins), SHEET);
+}
+
+#[test]
+fn the_words_of_an_idea_alone_under_its_heading_are_not_needed() {
+    let room = seated();
+    let sheet = room.sheet(SHEET);
+
+    let said = moved_by_words(&room, &sheet, json!("Something else")).unwrap();
+
+    assert_eq!(room.task(&said).title, "Second idea");
+    assert_eq!(room.body(&sheet), LEFT);
 }
 
 #[test]

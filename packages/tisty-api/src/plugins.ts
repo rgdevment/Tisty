@@ -82,11 +82,12 @@ export interface DocWriteMethods {
     args: {
       id: string;
       entry: string;
+      text?: string;
       print: string;
       kind: "task" | "doc" | "entry";
       to?: string;
     };
-    value: { id: string };
+    value: { id: string; title?: string };
   };
 }
 
