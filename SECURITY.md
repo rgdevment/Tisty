@@ -284,16 +284,16 @@ earlier release does not receive them. Always use the
   is refused, so an old list does not bring back a plugin withdrawn since, and
   so is one dated more than two days ahead of this computer. A computer that has
   believed none yet has nothing to compare with: it takes any that the key in
-  force signed, however old. A plugin withdrawn, or one that asks for a permission
-  this version does not know, is left out of what you see. All of it comes over
-  HTTPS alone, on each redirect too: the directory is read to 4 MiB and a signature to 32 KiB, each
-  within thirty seconds, and a package to the size the directory gives, 2 MiB at
-  most, within ten minutes. A package has to match that size and its SHA-256
-  before it is unpacked, and then it is judged like any other: its own signature,
-  its manifest and what it asks for. One you install from a folder or a `.zip` of
-  your own carries no such backing and is held to a lower ceiling: it is never
-  given a risky or a critical permission, and one that cannot do without them is
-  not installed.
+  force signed, however old. A plugin withdrawn, or one that asks for a
+  permission this version does not know, is left out of what you see. All of it
+  comes over HTTPS alone, on each redirect too: the directory is read to 4 MiB
+  and a signature to 32 KiB, each within thirty seconds, and a package to the
+  size the directory gives, 2 MiB at most, within ten minutes. A package has to
+  match that size and its SHA-256 before it is unpacked, and then it is judged
+  like any other: its own signature, its manifest and what it asks for. One you
+  install from a folder or a `.zip` of your own carries no such backing and is
+  held to a lower ceiling: it is never given a risky or a critical permission,
+  and one that cannot do without them is not installed.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,
