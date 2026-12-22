@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use super::*;
 use crate::answers::agents_sync::round_here;
 use crate::answers::agents_sync::tests::{
-    HERE, Room, doc_here, file_brought_from, moved_out, put, room,
+    HERE, Room, doc_here, doc_of_file, file_brought_from, moved_out, put, room,
 };
 use crate::answers::laying;
 use crate::plugin_agents::tests::hide_from_plugins;
@@ -991,4 +991,101 @@ fn a_yes_that_fails_while_writing_keeps_its_ticket_and_the_same_yes_works_once_t
     assert_eq!(desk.yes(&ticket), Ok(false));
     assert_eq!(desk.file_now(), MINE);
     assert!(!waiting("yes-fails"));
+}
+
+const SHARED: &str = ".agents/skills/x/SKILL.md";
+
+fn twins(id: &str, before_lending: impl FnOnce(&mut Room, &str)) -> (Desk, String) {
+    let mut room = room();
+    std::fs::create_dir_all(room.home.join(".dsh")).unwrap();
+    room.bring(&[]);
+    let first = doc_here(&mut room, "codex", Kind::Skill, "x/SKILL.md", "Body.\n");
+    let twin = doc_here(&mut room, "dsh", Kind::Skill, "x/SKILL.md", "Body.\n");
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    put(&room.home.join(SHARED), "Changed.\n");
+    before_lending(&mut room, &twin);
+    let desk = Desk {
+        file: first,
+        at: from_home(&room.homes, &room.at(SHARED)),
+        on_disk: PathBuf::from(room.at(SHARED)),
+        record: plugin(id),
+        lent: lend(room),
+    };
+    (desk, twin)
+}
+
+fn words_of(desk: &Desk, file: &str) -> String {
+    tisty_core::docs::read(&held(&desk.lent.session).paths.docs(), file).unwrap()
+}
+
+#[test]
+fn taking_the_file_of_a_twin_skill_names_both_documents_and_changes_both() {
+    let (desk, twin) = twins("twins-both", |_, _| {});
+
+    let question = desk.question("file");
+    let title = question["title"].as_str().unwrap();
+    for level in ["codex", "dsh"] {
+        let name = crate::wiring::agents::assistant(level).unwrap().name;
+        assert!(title.contains(name), "{title}");
+    }
+
+    assert!(
+        desk.yes(question["ticket"].as_str().unwrap()).unwrap(),
+        "a document changed"
+    );
+    assert!(desk.doc_now().contains("Changed."));
+    assert!(words_of(&desk, &twin).contains("Changed."));
+}
+
+#[test]
+fn the_file_of_a_twin_skill_is_not_taken_when_the_twin_is_out_of_reach() {
+    let (desk, twin) = twins("twins-hidden", hide_from_plugins);
+
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Denied)
+    );
+    assert!(!waiting("twins-hidden"));
+    assert!(words_of(&desk, &twin).contains("Body."));
+}
+
+#[test]
+fn the_file_of_a_twin_skill_is_not_taken_when_the_twin_is_locked() {
+    let (mut desk, twin) = twins("twins-locked", |room, twin| {
+        let id = doc_of_file(room, twin);
+        room.session.commit(Op::DocLock { id }).unwrap();
+    });
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Denied)
+    );
+
+    desk.record
+        .granted
+        .push(grant("docs.locked", Reach::Everything));
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Unfit)
+    );
+    assert!(words_of(&desk, &twin).contains("Body."));
+}
+
+#[test]
+fn a_twin_changed_after_the_question_refuses_the_yes_and_writes_nothing() {
+    let (desk, twin) = twins("twins-changed", |_, _| {});
+    let ticket = desk.ticket("file");
+    let own = words_of(&desk, &twin).replace("Body.", "Its own.");
+    let saved = laying::saved(
+        &desk.lent.session,
+        twin.clone(),
+        own.clone(),
+        None,
+        None,
+        None,
+    );
+    assert!(saved.is_ok());
+
+    assert_eq!(desk.yes(&ticket), Err(Refused::Changed));
+    assert!(desk.doc_now().contains("Body."));
+    assert_eq!(words_of(&desk, &twin), own);
 }

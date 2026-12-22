@@ -403,6 +403,8 @@ pub(crate) struct Spot {
     pub(crate) print: String,
     pub(crate) title: String,
     pub(crate) memory: bool,
+    pub(crate) twins: BTreeSet<String>,
+    pub(crate) taken_into: String,
 }
 
 #[cfg(tisty_flag = "plugins")]
@@ -420,11 +422,34 @@ pub(crate) fn spot(
         .into_iter()
         .find(|(target, _)| wanted(&target.at))
         .ok_or_else(|| Refusal::of("agentNoPlace"))?;
+    let twins: BTreeSet<String> = crate::wiring::shared_skills::twins_of(&opened.gate, file)
+        .into_iter()
+        .filter(|one| one != file)
+        .collect();
+    let title = titled(&session.state, file);
+    let of_whom = |one: &str| {
+        let whose = opened
+            .gate
+            .card_here(one)
+            .and_then(|card| crate::wiring::agents::assistant(&card.level));
+        let title = titled(&session.state, one);
+        whose.map_or(title.clone(), |whose| format!("{title} ({})", whose.name))
+    };
+    let taken_into = match twins.is_empty() {
+        true => title.clone(),
+        false => std::iter::once(file)
+            .chain(twins.iter().map(String::as_str))
+            .map(of_whom)
+            .collect::<Vec<_>>()
+            .join(", "),
+    };
     Ok(Spot {
         target,
         piece,
         memory: opened.card.kind == agents::Kind::Memory,
-        title: titled(&session.state, file),
+        twins,
+        taken_into,
+        title,
         data: opened.data,
         ledger: opened.ledger,
         body: opened.body,

@@ -374,6 +374,19 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["rust"])
         self.assertFalse(scope["window"])
 
+    def test_issue_first_workflow_only_sets_workflows(self) -> None:
+        scope, unclassified = ci_scope.classify([".github/workflows/issue-first.yml"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["workflows"])
+        self.assertFalse(scope["rust"])
+        self.assertFalse(scope["window"])
+
+    def test_outside_sonar_workflow_only_sets_workflows(self) -> None:
+        scope, unclassified = ci_scope.classify([".github/workflows/outside-sonar.yml"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["workflows"])
+        self.assertFalse(scope["rust"])
+
     def test_android_workflow_only_sets_workflows(self) -> None:
         scope, unclassified = ci_scope.classify([".github/workflows/android.yml"], "pull_request")
         self.assertEqual(unclassified, [])
@@ -412,6 +425,7 @@ class ClassifyTest(unittest.TestCase):
             "scripts/check-plugin.mjs",
             "scripts/plugin-kit.mjs",
             "scripts/plugin-away.mjs",
+            "scripts/community.mjs",
             "crates/tisty-plugin/src/bridge.rs",
             "packages/tisty-api/types.d.ts",
             "app/scripts/plugin-deps.mjs",
@@ -433,6 +447,18 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["template"])
         self.assertTrue(scope["window"])
+
+    def test_a_proposed_plugin_is_only_data_and_runs_nothing(self) -> None:
+        scope, unclassified = ci_scope.classify(
+            ["community-plugins/chess-board/manifest.json", "community-plugins/chess-board/source.json"],
+            "pull_request",
+        )
+        self.assertEqual(unclassified, [])
+        self.assertEqual([flag for flag in ci_scope.FLAGS if scope[flag]], [])
+
+    def test_anything_else_beside_a_proposed_plugin_runs_everything(self) -> None:
+        _, unclassified = ci_scope.classify(["community-plugins/chess-board/build.mjs"], "pull_request")
+        self.assertEqual(unclassified, ["community-plugins/chess-board/build.mjs"])
 
     def test_an_unrelated_path_does_not_run_the_template_check(self) -> None:
         scope, _ = ci_scope.classify(["app/src/marking.tsx"], "pull_request")

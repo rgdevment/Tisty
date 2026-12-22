@@ -56,7 +56,7 @@ pub fn asked(
         .papers()
         .take_while(|_| !stopped())
         .filter(|kept| !state.held_away(kept) && doc_reached(state, record, kept))
-        .map(|kept| (doc_card(kept), kept.file.clone()))
+        .map(|kept| (doc_card(state, record, kept), kept.file.clone()))
         .collect();
     Ok(Asked {
         record: record.clone(),

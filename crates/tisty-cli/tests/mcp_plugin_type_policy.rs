@@ -353,8 +353,13 @@ mod on {
 
             let patched = served.patches(&marked, SECRET, "monto sesenta mil");
 
-            assert!(!refused(&patched), "{plugin:?}: {patched}");
-            assert!(served.body(&marked).contains("sesenta"), "{plugin:?}");
+            let shut = matches!(plugin, Plugin::ByteChanged);
+            assert_eq!(refused(&patched), shut, "{plugin:?}: {patched}");
+            assert_eq!(
+                served.body(&marked).contains("sesenta"),
+                !shut,
+                "{plugin:?}"
+            );
         }
     }
 
@@ -392,9 +397,11 @@ mod on {
 
             let closed = served.rewrites(&file, &marked_as("kanban-board/narrow", plain));
 
-            assert!(!refused(&closed), "{plugin:?}: {closed}");
-            assert!(
+            let shut = matches!(plugin, Plugin::ByteChanged);
+            assert_eq!(refused(&closed), shut, "{plugin:?}: {closed}");
+            assert_eq!(
                 served.body(&file).contains("kanban-board/narrow"),
+                !shut,
                 "{plugin:?}"
             );
         }

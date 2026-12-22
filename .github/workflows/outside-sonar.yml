@@ -1,0 +1,254 @@
+name: Sonar on outside pull requests
+
+on: # zizmor: ignore[dangerous-triggers] what the pull request brings is only read as files, and nothing of it is run or installed
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+env:
+  CONTEXT: Sonar quality gate
+
+jobs:
+  announce:
+    name: the Sonar status waits, or is not required
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Pending on an outside pull request, passed on any other
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXEMPT: >-
+            ${{ github.event.pull_request.author_association == 'OWNER'
+            || github.event.pull_request.user.login == 'dependabot[bot]' }}
+        run: |
+          set -euo pipefail
+          say() {
+            gh api -X POST "repos/$GH_REPO/statuses/$HEAD_SHA" \
+              -f state="$1" -f context="$CONTEXT" -f description="$2" > /dev/null
+          }
+          if [ "$EXEMPT" = "true" ]; then
+            say success "Not required on this pull request"
+            exit 0
+          fi
+          said=$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/status?per_page=100" \
+            --jq '.statuses[] | select(.context == env.CONTEXT) | .state')
+          if [ -n "$said" ]; then
+            echo "this commit already carries the status: $said"
+            exit 0
+          fi
+          say pending "SonarCloud reads this pull request once CI passes"
+
+  resolve:
+    name: the outside pull request CI ran for
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.event == 'pull_request'
+      && (github.event.workflow_run.path == '.github/workflows/ci.yml'
+      || startsWith(github.event.workflow_run.path, '.github/workflows/ci.yml@'))
+      && github.event.workflow_run.conclusion != 'action_required'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      number: ${{ steps.look.outputs.number }}
+    steps:
+      - name: The open pull request whose last commit is the one CI ran on
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.id }}
+        run: |
+          set -euo pipefail
+          ending=$(gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" --jq '
+            .[]
+            | select(.head.sha == env.HEAD_SHA)
+            | if .author_association == "OWNER" or .user.login == "dependabot[bot]" then "exempt"
+              elif .base.ref == env.BASE and .head.ref == env.HEAD_REF
+                and (.head.repo.id | tostring) == env.HEAD_REPO then .number
+              else empty end')
+          if grep -qx exempt <<< "$ending"; then
+            echo "$HEAD_SHA also ends a pull request Sonar is not required on, so its status is left alone"
+            exit 0
+          fi
+          number=$ending
+          if [ -z "$number" ]; then
+            echo "no open pull request from outside ends in $HEAD_SHA"
+            exit 0
+          fi
+          [[ "$number" =~ ^[0-9]+$ ]] || { echo "::error::one pull request was expected, not: $number"; exit 1; }
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+  scan:
+    name: SonarCloud reads the outside pull request
+    needs: resolve
+    if: needs.resolve.outputs.number != '' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: outside-sonar-${{ needs.resolve.outputs.number }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: trusted
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: The pull request's code, written as plain files
+        env:
+          BASE: ${{ github.event.repository.default_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REMOTE: ${{ github.server_url }}/${{ github.repository }}.git
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: "1"
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a commit: $HEAD_SHA"; exit 1; }
+          git init --quiet --template= source
+          cd source
+          git config core.symlinks false
+          git config core.hooksPath /dev/null
+          git remote add origin "$REMOTE"
+          git fetch --quiet --no-tags --no-recurse-submodules origin \
+            "+refs/heads/$BASE:refs/remotes/origin/$BASE" "$HEAD_SHA"
+          git update-ref --no-deref HEAD "$HEAD_SHA"
+          git reset --quiet
+          hidden=()
+          for at in crates app packages; do
+            for one in sonar-project.properties 'node_modules/**' '.cargo/**' 'rust-toolchain*'; do
+              hidden+=(":(glob)$at/**/$one")
+            done
+          done
+          unread=$(git ls-files -- "${hidden[@]}")
+          if [ -n "$unread" ]; then
+            printf '%s\n' "$unread" | sed 's/^/  /'
+            echo "::error::SonarCloud would never read these paths, so nothing under crates, app or packages may use them"
+            exit 1
+          fi
+          git checkout --quiet -- crates app packages \
+            ':(exclude,glob)**/sonar-project.properties' \
+            ':(exclude,glob)**/node_modules/**' \
+            ':(exclude,glob)**/.cargo/**' \
+            ':(exclude,glob)**/rust-toolchain*'
+
+      - name: The coverage CI measured, one known file at a time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          MOST_ZIPPED: "16777216"
+          MOST_READ: "134217728"
+        run: |
+          set -euo pipefail
+          reports="$RUNNER_TEMP/reports"
+          mkdir "$reports"
+          gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | [.id, .name, .size_in_bytes] | @tsv' > "$RUNNER_TEMP/artifacts.tsv"
+          take() {
+            local name=$1 file=$2 id size
+            read -r id size < <(awk -F '\t' -v name="$name" \
+              '$2 == name && $1 + 0 > id + 0 { id = $1; size = $3 } END { print id, size }' "$RUNNER_TEMP/artifacts.tsv") || true
+            if [ -z "$id" ]; then
+              echo "::warning::CI left no $name, so its lines count as uncovered"
+              return
+            fi
+            [ "$size" -le "$MOST_ZIPPED" ] || { echo "::error::$name weighs $size bytes"; exit 1; }
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$name.zip"
+            unzip -p "$RUNNER_TEMP/$name.zip" "$file" | head -c "$((MOST_READ + 1))" > "$reports/$file"
+            [ "$(stat -c %s "$reports/$file")" -le "$MOST_READ" ] || { echo "::error::$file is past $MOST_READ bytes"; exit 1; }
+          }
+          take coverage-crates-1 lcov-rust-1.info
+          take coverage-crates-2 lcov-rust-2.info
+          take coverage-window-1 lcov-app-1.info
+          take coverage-window-2 lcov-app-2.info
+          take coverage-window-1 lcov-viewer.info
+          join() {
+            local out=$1
+            shift
+            if [ "$#" -eq 0 ]; then : > "$out"; else node trusted/scripts/lcov-merge.mjs "$out" "$@"; fi
+          }
+          shopt -s nullglob
+          join source/lcov-rust.info "$reports"/lcov-rust-*.info
+          join source/lcov-app.info "$reports"/lcov-app-*.info
+          join source/lcov-viewer.info "$reports"/lcov-viewer*.info
+
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: safe.bareRepository
+          GIT_CONFIG_VALUE_0: explicit
+        with:
+          projectBaseDir: source
+          args: >
+            -Dsonar.host.url=https://sonarcloud.io
+            -Dproject.settings=/dev/null
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.scm.exclusions.disabled=true
+            -Dsonar.sca.enabled=false
+            -Dsonar.sources=crates,app/src,app/src-tauri/src,packages/tisty-diagrams/src,packages/tisty-editor/src,packages/tisty-sheet/src,packages/tisty-light-viewer/src,packages/tisty-platform/src,packages/tisty-api/src
+            -Dsonar.tests=crates,app/src,packages/tisty-diagrams/tests,packages/tisty-editor/tests,packages/tisty-sheet/tests,packages/tisty-light-viewer/tests,packages/tisty-platform/tests,packages/tisty-api/tests
+            -Dsonar.test.inclusions=crates/*/tests/**,app/src/tests/**,packages/*/tests/**
+            -Dsonar.exclusions=crates/*/tests/**,app/src/tests/**,packages/*/tests/**,locales/**
+            -Dsonar.cpd.exclusions=locales/**,packages/tisty-diagrams/src/words.ts,packages/tisty-light-viewer/src/words.ts,packages/tisty-sheet/src/glyphs.ts,app/src/marks.ts,crates/tisty-core/src/model/icon.rs,crates/tisty-markdown/src/vocab.rs,crates/tisty-core/src/model/mark.rs,crates/tisty-cli/src/mcp/tool_list.rs
+            -Dsonar.rust.clippy.enabled=false
+            -Dsonar.jasmin.internal.js.ts.disabled=true
+            -Dsonar.coverage.exclusions=app/src/main.tsx,app/src-tauri/src/**,crates/*/examples/**,packages/tisty-light-viewer/src/main.tsx,packages/tisty-light-viewer/src/host.ts
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+            -Dsonar.rust.lcov.reportPaths=lcov-rust.info
+            -Dsonar.javascript.lcov.reportPaths=lcov-app.info,lcov-viewer.info
+            -Dsonar.pullrequest.provider=github
+            -Dsonar.pullrequest.github.repository=${{ github.repository }}
+            -Dsonar.pullrequest.base=${{ github.event.repository.default_branch }}
+            -Dsonar.pullrequest.key=${{ needs.resolve.outputs.number }}
+            -Dsonar.pullrequest.branch=pull/${{ needs.resolve.outputs.number }}
+            -Dsonar.scm.revision=${{ github.event.workflow_run.head_sha }}
+
+  report:
+    name: the outside pull request is told what SonarCloud said
+    needs: [resolve, scan]
+    if: always() && needs.resolve.outputs.number != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Passed only when CI and the quality gate passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          ENDED: ${{ github.event.workflow_run.conclusion }}
+          ENDED_RUN: ${{ github.event.workflow_run.html_url }}
+          SCAN: ${{ needs.scan.result }}
+          SCAN_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SONAR: https://sonarcloud.io/dashboard?id=${{ vars.SONAR_PROJECT_KEY }}&pullRequest=${{ needs.resolve.outputs.number }}
+        run: |
+          set -euo pipefail
+          case "$ENDED/$SCAN" in
+            success/success) state=success where=$SONAR said="The quality gate passed" ;;
+            success/failure) state=failure where=$SCAN_RUN said="The quality gate failed, or the analysis did not finish" ;;
+            success/*) state=error where=$SCAN_RUN said="The analysis ended as $SCAN" ;;
+            *) state=failure where=$ENDED_RUN said="CI ended as $ENDED, and SonarCloud waits for it to pass" ;;
+          esac
+          gh api -X POST "repos/$GH_REPO/statuses/$HEAD_SHA" \
+            -f state="$state" -f context="$CONTEXT" -f description="$said" -f target_url="$where" > /dev/null

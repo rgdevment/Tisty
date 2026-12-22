@@ -45,6 +45,7 @@ fn standing(room: &Room, who: &Installed, path: &str) -> led::Said {
         approved: &who.linked,
         said: Some(path),
         want: &want,
+        doors: &crate::plugin_bridge::lacks::testing::open(),
     };
     let book = room.book(who);
     let told = led::status(&room.folder(who), &book, &asked, &bases, &|| false).unwrap();

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin, ProcessRan, SettingValue } from "tisty-api";
+import type { Lacks, OpenPlugin, ProcessRan, SettingValue } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 
@@ -18,6 +18,9 @@ export const callToken = (): string =>
 // `call` names this one call, so the window can stop it in Rust once it stops waiting.
 export const pluginCall = (id: string, method: string, args: unknown, call: string = callToken()) =>
   invoke<unknown>("plugin_call", { id, call, method, args: args ?? null });
+
+export const pluginStanding = (id: string, method: string, path?: string): Promise<Lacks | null> =>
+  invoke("plugin_standing", { id, method, path: path ?? null });
 
 export type SettingsHeld = Readonly<Record<string, SettingValue>>;
 
@@ -67,6 +70,18 @@ export const pluginProcessYes = (
   ticket: string,
   call: string,
 ): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
+
+export interface PluginStarted {
+  readonly source: string;
+  readonly fence: string;
+}
+
+export const pluginStart = (
+  plugin: string,
+  create: string,
+  start: string,
+  tongue: string,
+): Promise<PluginStarted> => invoke("plugin_start", { plugin, create, start, tongue });
 
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>

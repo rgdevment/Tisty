@@ -93,8 +93,6 @@ mod worded;
 
 use ended::{history, named};
 
-use papers::reading::read_doc;
-
 use asked::{Takes, only_what_it_takes, short_and_plain, text, what_it_takes, without_nulls};
 
 use catalogue::{instructions, tools};

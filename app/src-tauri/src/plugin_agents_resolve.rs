@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
@@ -36,6 +36,7 @@ struct Asked {
 struct Change {
     asked: Asked,
     print: String,
+    twins: BTreeSet<String>,
     disk: Option<Vec<u8>>,
     was: Vec<u8>,
     will: Vec<u8>,
@@ -108,10 +109,7 @@ fn spot(
     file: &str,
     at: &str,
 ) -> Result<Spot, Refused> {
-    let reached = |file: &str| {
-        let mut all = session.state.docs.values();
-        all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
-    };
+    let reached = |file: &str| reached(session, record, file);
     if !reached(file) {
         return Err(Refused::Denied);
     }
@@ -125,6 +123,11 @@ fn spot(
         true => Ok(spot),
         false => Err(Refused::Denied),
     }
+}
+
+fn reached(session: &Session, record: &Installed, file: &str) -> bool {
+    let mut all = session.state.docs.values();
+    all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
 }
 
 fn stuck(why: Refusal) -> Refused {
@@ -179,7 +182,11 @@ fn look(
     if change.was == change.will {
         return Ok(Looked::Settled);
     }
-    let title = (!matches!(change.asked.side, Side::Copy(_))).then(|| spot.title.clone());
+    let title = match change.asked.side {
+        Side::File => Some(spot.taken_into.clone()),
+        Side::Tisty => Some(spot.title.clone()),
+        Side::Copy(_) => None,
+    };
     let ticket = ulid::Ulid::generate().to_string();
     let looked = asked_for(
         &ticket,
@@ -217,6 +224,16 @@ fn worked_out(
     let there = disk.clone().unwrap_or_default();
     let (was, will) = match asked.side {
         Side::File if brings => {
+            if !spot.twins.iter().all(|one| reached(session, record, one)) {
+                return Err(Refused::Denied);
+            }
+            if spot
+                .twins
+                .iter()
+                .any(|one| writable(&session.state, one).is_err())
+            {
+                return Err(Refused::Unfit);
+            }
             let body = agents::bring(&spot.ledger, &spot.target, spot.piece)
                 .map_err(|_| Refused::Unfit)?;
             let will = as_brought(&spot.body, &body);
@@ -235,9 +252,14 @@ fn worked_out(
         }
         _ => return Err(Refused::Unfit),
     };
+    let twins = match asked.side {
+        Side::File => spot.twins.clone(),
+        _ => BTreeSet::new(),
+    };
     let change = Change {
         asked,
         print: spot.print.clone(),
+        twins,
         disk,
         was,
         will,

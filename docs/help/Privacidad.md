@@ -70,9 +70,9 @@ Tisty busca una versión nueva en este orden, y pasa a la siguiente dirección s
 
 - **Qué ve cada una**: la dirección de red de este equipo y `tisty/<versión>`. Nada más.
 - **Quién es**: los dos dominios pasan por Cloudflare y redirigen a GitHub; raw y las descargas son de GitHub.
-- **Cada cuánto**: al abrir Tisty y cada seis horas mientras está abierto. **Buscar actualizaciones** consulta todas las direcciones y se queda con la más nueva.
+- **Cada cuánto**: al abrir Tisty y, mientras está abierto, cuando ya pasó un día desde la última respuesta. **Buscar actualizaciones** consulta todas las direcciones y se queda con la más nueva.
 - **Todo va firmado**: el manifiesto y los archivos del canal con SLH-DSA y con Ed25519, las dos, y el instalador con su propia clave. Un archivo con una firma que no es válida nunca se usa, así que una dirección equivocada solo puede fallar.
-- **Para desactivarlo**: apaga **Buscar actualizaciones automáticamente** en *Ayuda y acerca de*. Tisty solo pregunta cuando pulsas **Buscar actualizaciones**.
+- **Para desactivarlo**: apaga **Buscar actualizaciones automáticamente** en *Ayuda y acerca de*. Tisty solo pregunta cuando presionas **Buscar actualizaciones**.
 
 [Cada petición en detalle](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-request-tisty-makes-on-its-own).
 

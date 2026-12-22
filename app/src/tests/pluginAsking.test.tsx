@@ -24,7 +24,7 @@ import { justActed } from "../plugins/asking";
 import { granted, openBridge } from "../plugins/bridge";
 import { ASK_METHOD, asksTargets, forgetDeclined, withdraws } from "../plugins/linkedAsking";
 import { proposes } from "../plugins/linkedProposing";
-import { CHECK_METHOD, reads } from "../plugins/methods";
+import { CHECK_LINKED, reads } from "../plugins/methods";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
 
@@ -53,7 +53,7 @@ const ask = (
   },
 ) => asksTargets(plugin(granted), allowed)[ASK_METHOD].run(args, signal);
 
-async function checked(held: string[], method: string = CHECK_METHOD) {
+async function checked(held: string[], method: string = CHECK_LINKED) {
   const channel = new MessageChannel();
   const grants = held.map((permission) => ({ permission }));
   openBridge(channel.port1, {
@@ -444,7 +444,7 @@ describe("a plugin asks for files outside Tisty", () => {
     async (permission) => {
       const status = { items: [], next: null };
       call.mockResolvedValue(status);
-      const method = asksTargets(plugin([permission]), () => false)[CHECK_METHOD];
+      const method = asksTargets(plugin([permission]), () => false)[CHECK_LINKED];
       expect(method.permission).toBe(permission);
       expect(method.patient).toBeUndefined();
 
@@ -452,7 +452,7 @@ describe("a plugin asks for files outside Tisty", () => {
         ok: true,
         value: JSON.stringify(status),
       });
-      expect(call).toHaveBeenCalledExactlyOnceWith("acme", CHECK_METHOD, null, "token");
+      expect(call).toHaveBeenCalledExactlyOnceWith("acme", CHECK_LINKED, null, "token");
     },
   );
 

@@ -12,6 +12,9 @@ export interface LinkedList {
   readonly items: readonly LinkedFile[];
   // Whether there are more than the 2,000 it goes through.
   readonly more: boolean;
+  // The approved names the system keeps from Tisty, whole or in part: what they hold is missing from `items`. With
+  // nothing left to list, the call is refused as "barred" instead.
+  readonly barred?: readonly string[];
 }
 
 export interface LinkedText {
@@ -20,7 +23,7 @@ export interface LinkedText {
 }
 
 // Where a file stands against what Tisty last wrote there for the plugin. A file it never wrote is
-// "unwritten", whether or not there is one on disk.
+// "unwritten", whether or not there is one on disk. One the system keeps from Tisty is "unreadable" with "barred" for why.
 export type LinkedSaid =
   | { state: "unwritten" }
   | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
@@ -56,6 +59,7 @@ export type LinkedAnswer =
   | "unfit"
   | "too-big"
   | "missing"
+  | "barred"
   | "denied";
 
 // How each file ended. "done" when at least one was.

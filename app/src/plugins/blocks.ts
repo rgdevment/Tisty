@@ -130,7 +130,7 @@ export function pluginBlocks(
     const mounted = mountPlugin(
       drawn,
       { id: plugin.id, entry: item.entry },
-      { methods, grants: grantsOf(plugin) },
+      { methods, grants: grantsOf(plugin), off: plugin.off },
       page.documentElement,
     );
     methods[BLOCK_SIZE] = { permission: BLOCKS, run: sized(mounted.frame) };

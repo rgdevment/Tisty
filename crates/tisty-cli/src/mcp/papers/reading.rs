@@ -505,6 +505,20 @@ fn boxes_as_its_steps(
 }
 
 pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Refused> {
+    read_as_asked(paths, args, Guide::Told)
+}
+
+pub(in crate::mcp) fn read_as_resource(paths: &Paths, args: &Value) -> Result<Value, Refused> {
+    read_as_asked(paths, args, Guide::Apart)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Guide {
+    Told,
+    Apart,
+}
+
+fn read_as_asked(paths: &Paths, args: &Value, guide: Guide) -> Result<Value, Refused> {
     let Some(which) = text(args, "doc") else {
         return Err(Refused::Tool(
             "reading a document needs its `doc` name.".into(),
@@ -631,6 +645,13 @@ pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
     if stale {
         kept_of.insert("changed".into(), json!(true));
     }
+    let guided = match from_the_top(args) {
+        true => super::super::guards::plugin_kinds::guide_of(paths, &state, kept, &body),
+        false => None,
+    };
+    if let Some(guided) = &guided {
+        kept_of.insert("plugin_guide".into(), guided.clone());
+    }
     if super::outward::asked(args)? {
         let named = match super::super::written_title(&state, &which, &body).is_empty() {
             true => "This document".to_string(),
@@ -685,6 +706,10 @@ pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
             kept.task_of.is_some(),
         );
     }
+    let warned = match guided.as_ref().and_then(|one| one["said"].as_str()) {
+        Some(line) if guide == Guide::Told => format!("{warned}({line})\n\n"),
+        _ => warned,
+    };
 
     by_parts(
         Reading {
@@ -876,6 +901,13 @@ fn asks_a_part(args: &Value) -> bool {
         .any(|key| args.get(*key).is_some())
 }
 
+fn from_the_top(args: &Value) -> bool {
+    !["section", "from", "to", "marks"]
+        .iter()
+        .any(|key| args.get(*key).is_some())
+        && args.get("cursor").and_then(Value::as_u64).unwrap_or(1) <= 1
+}
+
 fn carried_on(args: &Value) -> bool {
     args.get("chars").is_some() && args.get("cursor").and_then(Value::as_u64).unwrap_or(1) > 1
 }
@@ -956,6 +988,7 @@ pub(super) fn in_this_order(paths: &Paths, args: &Value) -> Result<Value, Refuse
     if state.held_away(up) {
         return Err(super::put_away(&state, up, &doc_named(&state, &said)));
     }
+    super::super::guards::plugin_kinds::not_shut(paths, &state, &up.file)?;
     let over = up.id;
     ordered(paths, &state, &mut store, over, &order)?;
     Ok(told(

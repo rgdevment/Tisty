@@ -10,7 +10,11 @@ const SEAL = join(import.meta.dirname, "seal.js");
 const TASK = { id: "01K00000000000000000000000" };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
+  "tasks.listLists": { items: [], next: null },
+  "tasks.listRecords": { items: [], next: null },
+  "tasks.listNotes": { items: [], next: null },
   "docs.list": { items: [], next: null },
+  "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },
   "docs.search": { found: [], more: false },
   "docs.blocks": { found: [], more: false },
@@ -30,6 +34,7 @@ export const ANSWERS = {
   "tasks.update": TASK,
   "tasks.steps": TASK,
   "tasks.note": TASK,
+  "permissions.check": { lacks: null },
   "linked.list": { items: [], more: false },
   "linked.check": { items: [], next: null },
   "linked.ask": { answer: "done", approved: [] },
@@ -167,7 +172,11 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
     return no("invalid");
   }
   heard(args);
-  if (!told.methods[method].some((one) => granted.has(one))) return no("denied");
+  const opens = told.methods[method];
+  if (opens.length > 0 && !opens.some((one) => granted.has(one))) {
+    const ask = told.permissions.some((one) => one.id === opens[0]) ? "settings" : "never";
+    return { ...no("denied"), lacks: { by: "person", permission: opens[0], ask } };
+  }
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
