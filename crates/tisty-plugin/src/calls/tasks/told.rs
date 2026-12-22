@@ -157,6 +157,10 @@ impl Described for TasksCreate {
                 Refused::Closed,
                 "The person turned assistants off in Settings, Agents.",
             ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
+            ),
         ],
         limits: &[],
     };
@@ -189,6 +193,10 @@ impl Described for TasksUpdate {
             (
                 Refused::Closed,
                 "The person turned assistants off in Settings, Agents.",
+            ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
         ],
         limits: &[],
@@ -223,6 +231,10 @@ impl Described for TasksUpdateSteps {
                 Refused::Closed,
                 "The person turned assistants off in Settings, Agents.",
             ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
+            ),
         ],
         limits: &[],
     };
@@ -252,6 +264,10 @@ impl Described for TasksAddNote {
             (
                 Refused::Closed,
                 "The person turned assistants off in Settings, Agents.",
+            ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
         ],
         limits: &[],
