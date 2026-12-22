@@ -1297,6 +1297,7 @@ export interface Look {
   readonly lift: string;
   readonly dark: boolean;
   readonly language: string;
+  readonly size?: number;
 }
 
 export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet";
