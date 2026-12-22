@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tisty_plugin::archive::{LIMITS, weighed};
+use tisty_plugin::archive::{self, LIMITS, weighed};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
@@ -402,23 +402,82 @@ pub(crate) fn community_waits(session: &Session) -> bool {
             .any(|record| !record.is_official())
 }
 
-fn looked_at(folder: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
+fn read_zip(at: &Path) -> std::io::Result<Result<BTreeMap<String, Vec<u8>>, Refused>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    std::fs::File::open(at)?
+        .take(LIMITS.packed_bytes + 1)
+        .read_to_end(&mut bytes)?;
+    Ok(archive::contents(&bytes, LIMITS)
+        .and_then(slashed)
+        .map(unwrapped))
+}
+
+fn slashed(contents: BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, Vec<u8>>, Refused> {
+    let mut named = BTreeMap::new();
+    for (path, bytes) in contents {
+        if path.ends_with('\\') && bytes.is_empty() {
+            continue;
+        }
+        let path = path.replace('\\', "/");
+        if named.contains_key(&path) {
+            return Err(Refused::SamePath(path));
+        }
+        named.insert(path, bytes);
+    }
+    Ok(named)
+}
+
+fn unwrapped(mut contents: BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
+    use tisty_plugin::package::MANIFEST;
+    contents.retain(|path, _| {
+        !path.starts_with("__MACOSX/") && path.rsplit('/').next() != Some(".DS_Store")
+    });
+    if contents.contains_key(MANIFEST) {
+        return contents;
+    }
+    let Some(top) = contents
+        .keys()
+        .next()
+        .and_then(|path| path.split_once('/'))
+        .map(|(top, _)| format!("{top}/"))
+    else {
+        return contents;
+    };
+    if !contents.contains_key(&format!("{top}{MANIFEST}"))
+        || !contents.keys().all(|path| path.starts_with(&top))
+    {
+        return contents;
+    }
+    contents
+        .into_iter()
+        .map(|(path, bytes)| (path[top.len()..].to_owned(), bytes))
+        .collect()
+}
+
+fn looked_at(at: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
     let mut judged = None;
-    let looked = judging(folder, community, cache, &mut judged);
+    let looked = judging(at, community, cache, &mut judged);
     (looked, judged)
 }
 
 // A directory's attestation counts only on the explorer's road, against the index in force: here it is left
 // out, so a package withdrawn from the directory installs as a loose one, under the medium ceiling.
-fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
-    let mut contents = match read_folder(folder) {
-        Ok(Some(contents)) => contents,
-        Ok(None) => return spoken("tooMuch"),
+fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
+    let folder = (!at.is_file()).then_some(at);
+    let read = match folder {
+        Some(folder) => read_folder(folder).map(|found| {
+            let contents = found.ok_or(Refused::ArchiveTooBig("files"))?;
+            weighed(&contents, LIMITS)?;
+            Ok(contents)
+        }),
+        None => read_zip(at),
+    };
+    let mut contents = match read {
+        Ok(Ok(contents)) => contents,
+        Ok(Err(why)) => return refused(&why),
         Err(_) => return spoken("unreadable"),
     };
-    if let Err(why) = weighed(&contents, LIMITS) {
-        return refused(&why);
-    }
     contents.remove(tisty_plugin::package::LISTING);
     let roots = Roots {
         maker: tisty_core::api::documents::guide_seal::MAKER_ROOT,
@@ -430,7 +489,7 @@ fn judging(folder: &Path, community: bool, cache: &Path, judged: &mut Option<Jud
         community,
         cache,
     };
-    judged_from(contents, Some(folder), &looking, judged)
+    judged_from(contents, folder, &looking, judged)
 }
 
 pub struct LookingAt<'a> {
@@ -498,7 +557,7 @@ pub fn judged_from(
 
 #[tauri::command]
 pub async fn plugin_look(
-    folder: String,
+    at: String,
     session: tauri::State<'_, Mutex<Session>>,
     looking: tauri::State<'_, Looking>,
 ) -> Answer<Looked> {
@@ -509,7 +568,7 @@ pub async fn plugin_look(
         let now = held(&session);
         (community_on(&now), now.paths.plugins())
     };
-    let at = PathBuf::from(folder);
+    let at = PathBuf::from(at);
     let (looked, judged) = elsewhere(move || looked_at(&at, community, &cache)).await?;
     *looking
         .0
@@ -908,7 +967,7 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record last.
+// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record before its package.
 fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = &paths.plugins();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
@@ -918,10 +977,11 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
+    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))?;
     // Installed again later, it starts without the mark that stopped it.
     let _ = crate::plugin_health::cleared(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
-    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
+    Ok(())
 }
 
 #[tauri::command]
