@@ -37,8 +37,8 @@ pub enum Opens {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Pressed {
-    plugin: String,
-    open: Option<Opens>,
+    pub plugin: String,
+    pub open: Option<Opens>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

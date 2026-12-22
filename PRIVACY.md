@@ -1307,6 +1307,13 @@ the ones that will come, and for Tisty's own.
   may open, never a file or a web address. On a Mac that never asked you about
   Tisty's notices, the first one brings up its question. The system keeps the
   line in its own list of notices until you clear it or quit Tisty.
+- **What it writes in your documents.** With `docs.write`, a plugin makes and
+  changes documents by itself, only where you approved it, and your diary only
+  if you approved the diary itself. A notice in Tisty's window says which plugin
+  did it and opens the document, and the text it replaces stays in the
+  document's history. An entry it adds to your diary or your ideas is signed as
+  yours, and one of Tisty's own plugins writes there with no notice. A locked or
+  archived document is never changed.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole

@@ -50,6 +50,7 @@ export interface Told {
   brought: unknown;
   blockWritten: { via: string; title: string };
   pluginCapture: CaptureHanded;
+  pluginDoc: { plugin: string; doc: string };
   pluginSettings: string;
   pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;

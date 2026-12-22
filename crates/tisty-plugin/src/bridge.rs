@@ -41,6 +41,11 @@ pub enum Method {
     DocsListFolders,
     DocsSearch,
     DocsBlocks,
+    DocsUpdate,
+    DocsAppend,
+    DocsAddEntry,
+    DocsCreate,
+    DocsUnflag,
     TasksListRecords,
     TasksListNotes,
     AgentsListSessions,
@@ -86,6 +91,11 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
+    ("docs.update", Method::DocsUpdate),
+    ("docs.append", Method::DocsAppend),
+    ("docs.addEntry", Method::DocsAddEntry),
+    ("docs.create", Method::DocsCreate),
+    ("docs.unflag", Method::DocsUnflag),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
     ("agents.listSessions", Method::AgentsListSessions),
@@ -143,7 +153,7 @@ pub const ELSEWHERE: &[&str] = &[
     "libraries.bundled",
 ];
 
-pub const NOT_YET: &[&str] = &["docs.write", "share.folio", "mcp.tools"];
+pub const NOT_YET: &[&str] = &["share.folio", "mcp.tools"];
 
 impl Method {
     pub fn named(said: &str) -> Option<Self> {
@@ -183,6 +193,11 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::DocsUpdate
+            | Self::DocsAddEntry
+            | Self::DocsAppend
+            | Self::DocsCreate
+            | Self::DocsUnflag => "docs.write",
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
             Self::AgentsListSessions => "agents.sessions",
             Self::AgentsState

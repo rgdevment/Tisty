@@ -21,6 +21,8 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     PluginCapture(crate::plugin_capture::Handed),
     #[cfg(tisty_flag = "plugins")]
+    PluginDoc(crate::plugin_docs::Told),
+    #[cfg(tisty_flag = "plugins")]
     PluginSettings(String),
     #[cfg(tisty_flag = "plugins")]
     PluginNotice(crate::plugin_bridge::NoticePressed),
@@ -81,6 +83,8 @@ impl ToWindow {
             Self::BlockWritten(_) => "blockWritten",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginCapture(_) => "pluginCapture",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginDoc(_) => "pluginDoc",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginSettings(_) => "pluginSettings",
             #[cfg(tisty_flag = "plugins")]

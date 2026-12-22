@@ -75,6 +75,8 @@ impl Refused {
         Self::TooBig,
         Self::Unfit,
         Self::Changed,
+        Self::Locked,
+        Self::Behind,
         Self::Lacks(Lacks::system(Ask::Never)),
         Self::Lacks(Lacks::nowhere("platform.wsl")),
     ];
@@ -94,10 +96,12 @@ impl Refused {
             Self::TooBig => 9,
             Self::Unfit => 10,
             Self::Changed => 11,
+            Self::Locked => 12,
+            Self::Behind => 13,
             Self::Lacks(lacks) => match lacks.by {
                 By::Person => Self::Denied.number(),
-                By::System => 12,
-                By::Nowhere => 13,
+                By::System => 14,
+                By::Nowhere => 15,
             },
         }
     }
