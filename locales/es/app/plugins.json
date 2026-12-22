@@ -300,7 +300,7 @@
   "pluginSaidTooBig": "Es demasiado grande.",
   "pluginSaidUnfit": "Ese archivo no admite el cambio.",
   "pluginSaidChanged": "Cambió mientras tanto. Míralo otra vez antes de seguir.",
-  "pluginSaidBehind": "Otro de tus equipos puede tener algo más nuevo. Deja que se sincronicen antes de seguir.",
+  "pluginSaidBehind": "Tus equipos no tienen la misma versión de Tisty. Actualiza el que quedó atrás para seguir.",
   "pluginSaidBarred": "El sistema no deja que Tisty entre ahí.",
   "pluginSaidAbsent": "Este equipo no tiene eso.",
   "pluginSaidLocked": "Está bloqueado o archivado, así que queda como está.",

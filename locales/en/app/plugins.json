@@ -300,7 +300,7 @@
   "pluginSaidTooBig": "It is too big.",
   "pluginSaidUnfit": "That file cannot take the change.",
   "pluginSaidChanged": "It changed in the meantime. Look at it again before you go on.",
-  "pluginSaidBehind": "Another of your computers may have something newer. Let them sync before you go on.",
+  "pluginSaidBehind": "Your computers do not run the same version of Tisty. Update the one left behind to go on.",
   "pluginSaidBarred": "The system does not let Tisty in there.",
   "pluginSaidAbsent": "This computer does not have that.",
   "pluginSaidLocked": "It is locked or put away, so it stays as it is.",
