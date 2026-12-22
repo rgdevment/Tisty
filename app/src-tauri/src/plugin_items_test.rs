@@ -262,6 +262,28 @@ fn a_call_stopped_meanwhile_changes_nothing() {
 }
 
 #[test]
+fn whether_a_call_still_stands_is_asked_while_nothing_else_can_forget() {
+    let room = room();
+    let args = json!({ "items": [{ "kind": "view", "id": "board", "hidden": true }] });
+    let held = std::cell::Cell::new(false);
+    let stands = || {
+        held.set(room.items.0.try_lock().is_err());
+        false
+    };
+    let cache = room.cache.path();
+    set(
+        &room.items,
+        cache,
+        &room.record,
+        &args,
+        Instant::now(),
+        &stands,
+    )
+    .unwrap();
+    assert!(held.get());
+}
+
+#[test]
 fn a_page_that_starts_again_finds_its_entries_as_declared_and_its_pace_as_it_was() {
     let room = room();
     let start = Instant::now();

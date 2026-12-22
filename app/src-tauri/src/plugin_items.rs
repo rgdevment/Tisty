@@ -125,8 +125,17 @@ impl Items {
         Ok(())
     }
 
-    fn change(&self, record: &Installed, changes: &[(Named, ItemChange)]) {
+    // Asked with the lock held, a stop that came before `forget` never lets the old page write after it.
+    fn change(
+        &self,
+        record: &Installed,
+        changes: &[(Named, ItemChange)],
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<(), Refused> {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if stopped() {
+            return Err(Refused::Cancelled);
+        }
         let said = all.entry(record.id.clone()).or_default();
         if said.print != record.print {
             said.print.clone_from(&record.print);
@@ -136,6 +145,7 @@ impl Items {
             let now = said.now.entry(named.clone()).or_default();
             *now = now.with(change);
         }
+        Ok(())
     }
 
     fn forget(&self, id: &str) {
@@ -178,11 +188,7 @@ fn set(
     items.paced(record, now)?;
     let manifest = crate::plugin_open::approved_manifest(cache, record).ok_or(Refused::Failed)?;
     let changes = judged(record, &manifest.contributes, asked)?;
-    if stopped() {
-        return Err(Refused::Cancelled.into());
-    }
-    items.change(record, &changes);
-    Ok(())
+    Ok(items.change(record, &changes, stopped)?)
 }
 
 pub fn call(
