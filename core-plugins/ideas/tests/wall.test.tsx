@@ -115,7 +115,7 @@ beforeEach(() => {
     }
     if (method === "docs.moveEntry") {
       kept = kept.replace(new RegExp(`> \\[!IDEA\\] ${args.entry}\\n> .*\\n`), "");
-      return { id: "made" };
+      return args.kind === "task" ? { id: "made", title: "Buy milk" } : { id: "made" };
     }
     if (method === "docs.unflag") marks = [];
     return null;
@@ -301,10 +301,13 @@ describe("where an idea may go", () => {
     await press(button("Turn into a task", note("Milk")));
     expect(asked("docs.moveEntry")[0]?.args).toMatchObject({
       entry: "2026-12-21 09:30 · coral",
+      text: "Milk",
       kind: "task",
     });
     expect(words()).toEqual(["Bread"]);
-    expect(document.querySelector('[role="status"]')?.textContent).toContain("Now a task: «Milk»");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain(
+      "Now a task: «Buy milk»",
+    );
     await press(button("See the task"));
     expect(bridge.open).toHaveBeenCalledWith({ task: "made" });
 

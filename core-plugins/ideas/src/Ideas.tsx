@@ -124,11 +124,11 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
   const carry = async (note: Note, to: To, where = "") => {
     setFiling(null);
     setTrouble(null);
-    const made = await keep.current?.move(note.heading, to);
+    const made = await keep.current?.move(note.heading, note.text, to);
     if (!made) return;
     if (to.kind === "task")
       send({
-        text: filled(words.madeTask, note.text),
+        text: filled(words.madeTask, made.title || note.text),
         action: words.seeTask,
         open: () => void open({ task: made.id }),
       });

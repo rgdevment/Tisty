@@ -102,10 +102,13 @@ describe("an idea that goes somewhere else", () => {
     const keep = made();
     await keep.look();
     keep.change(say("b"));
-    expect(await keep.move("today", { kind: "entry", to: "diary" })).toEqual({ id: "made" });
+    expect(await keep.move("today", "Bread", { kind: "entry", to: "diary" })).toEqual({
+      id: "made",
+    });
     expect(asked("docs.moveEntry")[0]?.args).toEqual({
       id: "sheet",
       entry: "today",
+      text: "Bread",
       print: "print of ab",
       kind: "entry",
       to: "diary",
@@ -118,7 +121,7 @@ describe("an idea that goes somewhere else", () => {
     await keep.look();
     refuse["docs.update"] = "busy";
     keep.change(say("b"));
-    await expect(keep.move("today", { kind: "task" })).rejects.toThrow("changed");
+    await expect(keep.move("today", "Bread", { kind: "task" })).rejects.toThrow("changed");
     expect(asked("docs.moveEntry")).toHaveLength(0);
   });
 });

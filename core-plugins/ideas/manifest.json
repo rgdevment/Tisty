@@ -16,7 +16,7 @@
     {
       "id": "ui.sheets.others",
       "required": true,
-      "kind": "ideas",
+      "type": "ideas",
       "why": "Show your ideas as notes on a wall."
     },
     {

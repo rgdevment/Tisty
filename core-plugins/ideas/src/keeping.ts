@@ -17,7 +17,7 @@ export interface Keeper {
   change(change: Change): void;
   flush(): Promise<void>;
   look(): Promise<void>;
-  move(entry: string, to: To): Promise<Move["value"]>;
+  move(entry: string, text: string, to: To): Promise<Move["value"]>;
 }
 
 const hold = (text: string | null) =>
@@ -84,12 +84,13 @@ export function keeper(
     },
     flush,
     look,
-    async move(entry, to) {
+    async move(entry, text, to) {
       await flush();
       if (waiting.length > 0 || !doc?.print) throw new Refused("changed");
       const made = await call<Move["value"]>("docs.moveEntry", {
         id,
         entry,
+        text,
         print: doc.print,
         ...to,
       });
