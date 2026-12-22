@@ -191,10 +191,6 @@ export interface CommandAsked {
   readonly left?: number;
 }
 
-export interface MenuClosed {
-  readonly back: boolean;
-}
-
 // What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
 // they are kept, so answer once they are written. An error, a refusal or no answer leaves them in the capture, and the
 // person may send them again: the same words can arrive twice, never be lost.
