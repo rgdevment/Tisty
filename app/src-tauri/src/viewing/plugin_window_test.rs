@@ -89,6 +89,47 @@ fn a_plugin_turned_off_writes_nothing() {
     assert!(may_write(None, false).is_err());
 }
 
+fn installed(id: &str, provenance: Provenance) -> Installed {
+    Installed {
+        id: id.into(),
+        provenance,
+        ..record(&[])
+    }
+}
+
+fn told_of(record: Option<&Installed>, accepted: bool) -> Option<(String, String)> {
+    Hand::of(record, accepted)
+        .told("probe", "Page")
+        .map(|one| (one.via, one.title))
+}
+
+#[test]
+fn what_an_official_plugin_writes_is_told_to_nobody() {
+    for provenance in [Provenance::Reviewed, Provenance::ReviewedToChangeTisty] {
+        let official = installed("diagrams", provenance);
+        assert_eq!(told_of(Some(&official), false), None);
+        assert_eq!(told_of(Some(&official), true), None);
+    }
+}
+
+#[test]
+fn what_a_community_plugin_writes_is_told_with_its_name_and_the_page() {
+    let told = Some(("probe".to_owned(), "Page".to_owned()));
+    let community = installed("probe", Provenance::Reviewed);
+    let posing = installed("diagrams", Provenance::Listed);
+    for accepted in [false, true] {
+        assert_eq!(told_of(Some(&community), accepted), told);
+        assert_eq!(told_of(Some(&posing), accepted), told);
+        assert_eq!(told_of(None, accepted), told);
+    }
+}
+
+#[test]
+fn a_hand_keeps_whether_the_person_accepted_the_change() {
+    assert!(Hand::of(None, true).accepted);
+    assert!(!Hand::of(None, false).accepted);
+}
+
 fn doc_under(state: &mut State, folder: Option<Ulid>, page_of: Option<Ulid>, diary: bool) -> Ulid {
     let id = Ulid::generate();
     let d = DocAdd {

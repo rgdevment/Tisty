@@ -100,6 +100,27 @@ pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
         .ok_or_else(|| Refusal::of("blockDenied"))
 }
 
+struct Hand {
+    accepted: bool,
+    official: bool,
+}
+
+impl Hand {
+    fn of(record: Option<&Installed>, accepted: bool) -> Self {
+        Self {
+            accepted,
+            official: record.is_some_and(Installed::is_official),
+        }
+    }
+
+    fn told(&self, via: &str, title: &str) -> Option<BlockWritten> {
+        (!self.official).then(|| BlockWritten {
+            via: via.to_owned(),
+            title: title.to_owned(),
+        })
+    }
+}
+
 pub(crate) fn asks_first(
     root: &std::path::Path,
     state: &State,
@@ -207,13 +228,17 @@ pub fn plugin_block(
         }
         BlockAsked::Write { now, over } => {
             let fenced = fenced_in(&views, &window)?;
-            may_write(granted_now(&session, &approved, &fenced), true)?;
-            write(&app, &window, &session, &views, fenced, &now, over, false)
+            let record = granted_now(&session, &approved, &fenced);
+            let hand = Hand::of(record.as_ref(), false);
+            may_write(record, true)?;
+            write(&app, &window, &session, &views, fenced, &now, over, &hand)
         }
         BlockAsked::Accept { now, over } => {
             let fenced = fenced_in(&views, &window)?;
-            may_write(granted_now(&session, &approved, &fenced), false)?;
-            write(&app, &window, &session, &views, fenced, &now, over, true)
+            let record = granted_now(&session, &approved, &fenced);
+            let hand = Hand::of(record.as_ref(), true);
+            may_write(record, false)?;
+            write(&app, &window, &session, &views, fenced, &now, over, &hand)
         }
         BlockAsked::Unsaved { unsaved } => {
             fenced_in(&views, &window)?;
@@ -326,7 +351,7 @@ fn write(
     fenced: Fenced,
     now: &str,
     over: Option<String>,
-    accepted: bool,
+    hand: &Hand,
 ) -> Answer<Option<String>> {
     let was = over.map_or_else(|| fenced.was.clone(), |said| known_as(&fenced.was, said));
     let file = fenced.paper.file.clone();
@@ -339,7 +364,7 @@ fn write(
             &session.state,
             &file,
             &fenced.plugin,
-            accepted,
+            hand.accepted,
         )?;
         let mut written = Err(Unwritten::Moved);
         let mut before = String::new();
@@ -369,10 +394,7 @@ fn write(
                 return Ok(Some(says));
             }
         };
-        let told = BlockWritten {
-            via: via.clone(),
-            title: fenced.paper.title.clone(),
-        };
+        let told = hand.told(&via, &fenced.paper.title);
         let kept = Fenced {
             place,
             was: diagrams::as_read(now),
@@ -387,7 +409,9 @@ fn write(
         (viewing::Stirred::of(&file, &before, &body), told)
     };
     let _ = ToWindow::Stirred(Some(stirred)).to(app, "main");
-    let _ = ToWindow::BlockWritten(told).to(app, "main");
+    if let Some(told) = told {
+        let _ = ToWindow::BlockWritten(told).to(app, "main");
+    }
     Ok(None)
 }
 
