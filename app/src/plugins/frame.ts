@@ -65,7 +65,7 @@ export function mountPlugin(
   let unkeyed = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
-    methods: { ...wiring.methods, ...asksStanding(plugin.id, wiring) },
+    methods: Object.assign(wiring.methods, asksStanding(plugin.id, wiring)),
     onStopped: (fault) => {
       unwatch();
       letGo();

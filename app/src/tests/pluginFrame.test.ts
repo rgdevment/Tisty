@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Method } from "../plugins/bridge";
 import { mountPlugin, PLUGIN_ORIGIN, pluginAddress } from "../plugins/frame";
 
 const wiring = () => ({ methods: {}, grants: new Map() });
@@ -100,6 +101,34 @@ describe("mountPlugin", () => {
     expect(transfer).toHaveLength(1);
     expect(transfer[0]).toBeInstanceOf(MessagePort);
     expect(bridge.stopped).toBe(false);
+  });
+
+  it("answers a method its maker added once the frame was there, as the height of a block or a sheet", async () => {
+    const into = document.createElement("div");
+    document.body.append(into);
+    const methods: Record<string, Method> = {};
+    const grants = new Map([["ui.blocks", { permission: "ui.blocks" }]]);
+    const { frame } = mountPlugin(into, { id: "abc" }, { methods, grants });
+    methods["block.size"] = {
+      permission: "ui.blocks",
+      run: async (args) => {
+        frame.style.height = `${(args as { height: number }).height}px`;
+        return null;
+      },
+    };
+    const post = vi
+      .spyOn(frame.contentWindow as Window, "postMessage")
+      .mockImplementation(() => {});
+    frame.dispatchEvent(new Event("load"));
+    const [port] = (post.mock.calls[0] as unknown as [unknown, string, MessagePort[]])[2];
+    const heard = new Promise((done) => {
+      port.onmessage = ({ data }) => done(data);
+    });
+
+    port.postMessage({ kind: "call", id: 1, method: "block.size", args: '{"height":168}' });
+
+    expect(await heard).toMatchObject({ kind: "reply", id: 1, ok: true });
+    expect(frame.style.height).toBe("168px");
   });
 
   it("stops the bridge and removes the frame on a second load", () => {
