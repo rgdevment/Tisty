@@ -34,8 +34,7 @@ export function asksStanding(
           const why = refusalOf(error);
           if (why.code === "unknown") return inWindow(method);
           throw why;
-        },
-        );
+        });
         return { lacks };
       },
     },
