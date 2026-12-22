@@ -152,6 +152,7 @@ export interface Drawer {
   // Null for a block its page cannot draw; a page that is silent or stopped throws.
   draw(about: BlockDrawArgs, withinMs: number): Promise<Picture | null>;
   stop(): void;
+  readonly stopped: boolean;
 }
 
 export const drawer = (
@@ -159,8 +160,10 @@ export const drawer = (
   width: number,
   dark: boolean,
   look?: HTMLElement,
+  zoom = 1,
 ): Drawer => {
   const room = roomFor(width, dark);
+  room.style.zoom = String(zoom);
   try {
     const { frame, bridge } = mountPlugin(
       room,
@@ -184,6 +187,9 @@ export const drawer = (
       stop() {
         bridge.stop();
         room.remove();
+      },
+      get stopped() {
+        return bridge.stopped;
       },
     };
   } catch (error) {

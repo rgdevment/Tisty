@@ -13,7 +13,7 @@ vi.mock("../api/events", async (original) => ({
 }));
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
 
-const mounts: { stopped: boolean; into: HTMLElement }[] = [];
+const mounts: { stopped: boolean; into: HTMLElement; stop: () => void }[] = [];
 let openAtOnce = 0;
 let mostAtOnce = 0;
 let asked: BlockDrawArgs[] = [];
@@ -25,7 +25,7 @@ vi.mock("../plugins/frame", () => ({
     if (failMount) throw new Error("cannot mount");
     const frame = into.ownerDocument.createElement("iframe");
     into.append(frame);
-    const one = { stopped: false, into };
+    const one = { stopped: false, into, stop: () => {} };
     mounts.push(one);
     openAtOnce += 1;
     mostAtOnce = Math.max(mostAtOnce, openAtOnce);
@@ -34,11 +34,20 @@ vi.mock("../plugins/frame", () => ({
       one.stopped = true;
       openAtOnce -= 1;
     };
-    const call = (_: string, about: BlockDrawArgs) => {
+    one.stop = stop;
+    const call = async (_: string, about: BlockDrawArgs) => {
+      if (one.stopped) throw new BridgeRefusal("stopped");
       asked.push(about);
       return draw(about);
     };
-    return { frame, bridge: { call, stop, stopped: false }, stop };
+    const bridge = {
+      call,
+      stop,
+      get stopped() {
+        return one.stopped;
+      },
+    };
+    return { frame, bridge, stop };
   },
 }));
 
@@ -261,6 +270,31 @@ describe("a plugin that cannot draw", () => {
     expect(later.got[0]?.svg).toContain("e");
   });
 
+  it("opens another frame when the one it had was stopped from outside", async () => {
+    ask("a");
+    await flush();
+    mounts[0].stop();
+    const next = ask("b");
+    await flush();
+    expect(next.got[0]?.svg).toContain("b");
+    expect(mounts).toHaveLength(2);
+  });
+
+  it("says a block went unanswered only when its page was silent, not when it refused", async () => {
+    const unanswered: Record<string, boolean | undefined> = {};
+    draw = async (about) => {
+      throw new BridgeRefusal(about.source === "no" ? "failed" : "timeout");
+    };
+    for (const source of ["no", "late", "later", "left"])
+      ask(source, {
+        done: (_, silent) => {
+          unanswered[source] = silent;
+        },
+      });
+    await flush();
+    expect(unanswered).toEqual({ no: false, late: true, later: true, left: true });
+  });
+
   it("answers null for each when its frame cannot be mounted", async () => {
     failMount = true;
     const all = ["a", "b", "c"].map((source) => ask(source));
@@ -294,6 +328,21 @@ describe("what makes a picture old", () => {
     const off = gallery().watch(by().plugin, again);
     return { again, off };
   };
+
+  it("draws again in a new frame, as large as the text, once the text size changes", async () => {
+    const { again, off } = watched();
+    ask("same");
+    await flush();
+    document.documentElement.style.zoom = "1.25";
+    await flush();
+    expect(again).toHaveBeenCalledOnce();
+    ask("same");
+    await flush();
+    expect(asked).toHaveLength(2);
+    expect(mounts.map((one) => one.stopped)).toEqual([true, false]);
+    expect(mounts[1].into.style.zoom).toBe("1.25");
+    off();
+  });
 
   it("is heard when the page turns dark or its theme changes", async () => {
     const { again, off } = watched();

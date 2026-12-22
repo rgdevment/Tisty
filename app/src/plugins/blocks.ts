@@ -201,9 +201,10 @@ export function pluginBlocks(
       drawn.classList.toggle("drawn", shot !== null);
       drawn.dispatchEvent(new Event(BLOCK_DRAWN, { bubbles: true }));
     };
-    const start = (told?: Told): Live & { readonly bridge: Bridge } => {
+    const start = (told?: Told, now = source): Live & { readonly bridge: Bridge } => {
       const gesture = oneGesture();
       const hand = handWhile(() => here, gesture);
+      let words = now;
       let acts = 0;
       let moved = false;
       const methods: Record<string, Method> = {
@@ -220,7 +221,7 @@ export function pluginBlocks(
           permission: BLOCKS,
           run: async (args) => {
             argued(args, []);
-            return { language, source, opens: opened !== undefined };
+            return { language, source: words, opens: opened !== undefined };
           },
         },
         [BLOCK_RESIZE]: { permission: BLOCKS, run: sized(() => mounted.frame, told?.resized) },
@@ -279,10 +280,12 @@ export function pluginBlocks(
       return {
         frame: mounted.frame,
         bridge: mounted.bridge,
-        changed: (now) =>
+        changed: (next) => {
+          words = next;
           void mounted.bridge
-            .call(BLOCK_CHANGED, { source: now }, CHANGED_WITHIN_MS)
-            .catch(() => {}),
+            .call(BLOCK_CHANGED, { source: next }, CHANGED_WITHIN_MS)
+            .catch(() => {});
+        },
         used: () => moved || acts > 0,
         stop: mounted.stop,
       };
@@ -298,7 +301,7 @@ export function pluginBlocks(
       changed: (now) => (standing ?? live)?.changed(now),
       shot: null,
       words: null,
-      stopped: () => live?.bridge.stopped ?? false,
+      stopped: () => standing?.unanswered() ?? live?.bridge.stopped ?? false,
       undrawn: () => {
         drop();
         placeTakenBack(figure, drawn);

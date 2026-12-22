@@ -47,7 +47,14 @@ vi.mock("../plugins/frame", () => ({
   },
 }));
 
-import { BLOCK_DRAWN, blockChanged, blockShot, blockWords, pluginBlocks } from "../plugins/blocks";
+import {
+  BLOCK_DRAWN,
+  blockChanged,
+  blockShot,
+  blockWords,
+  pluginBlocks,
+  pluginBlocksAgain,
+} from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
 import { forgetPictures, LINGERS_MS } from "../plugins/gallery";
 import { tellsChange } from "../plugins/lacking";
@@ -133,9 +140,18 @@ const codeIn = (figure: HTMLElement) => hostIn(figure).shadowRoot?.querySelector
 const live = () => mounts.filter((one) => one.page === "block");
 const hidden = () => mounts.filter((one) => one.page === "block-picture");
 const liveOf = (figure: HTMLElement) => live().find((one) => one.into === figure) as Mount;
-const reach = (figure: HTMLElement) => figure.dispatchEvent(new MouseEvent("pointerdown"));
 const point = (figure: HTMLElement, type: "pointerenter" | "pointerleave") =>
   figure.dispatchEvent(Object.assign(new MouseEvent(type), { pointerType: "mouse" }));
+const reach = async (figure: HTMLElement) => {
+  point(figure, "pointerenter");
+  await pass(DWELLS_MS);
+  point(figure, "pointerleave");
+};
+const press = (figure: HTMLElement) => figure.dispatchEvent(new MouseEvent("pointerdown"));
+const release = (type: string) =>
+  document.body.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+const getsOf = async (one: Mount) =>
+  ((await one.wiring.methods["block.get"].run(undefined)) as { source: string }).source;
 const tells = (one: Mount, inside = "<text>live</text>") =>
   one.wiring.methods["block.setDrawing"].run({ svg: svg(inside) });
 const sizes = (one: Mount, height: number) => one.wiring.methods["block.resize"].run({ height });
@@ -146,7 +162,7 @@ const relay = async (figure: HTMLElement, height = 100) => {
   return one;
 };
 const opened = async (figure: HTMLElement) => {
-  reach(figure);
+  await reach(figure);
   return relay(figure);
 };
 const isFront = (figure: HTMLElement) => hostIn(figure).style.display === "none";
@@ -357,7 +373,7 @@ describe("opening the live frame behind the picture", () => {
 
   it("stays behind, inert and unseen, until it has said its drawing and its height", async () => {
     const [figure] = await drawnOn();
-    reach(figure);
+    await reach(figure);
     const one = liveOf(figure);
     expect(one.frame.inert).toBe(true);
     expect(one.frame.style.opacity).toBe("0");
@@ -393,11 +409,11 @@ describe("opening the live frame behind the picture", () => {
 
   it("gives a second frame its own wait when the first stopped before saying its drawing", async () => {
     const [figure] = await drawnOn();
-    reach(figure);
+    await reach(figure);
     await sizes(liveOf(figure), 100);
     await pass(500);
     liveOf(figure).bridge.stop();
-    reach(figure);
+    await reach(figure);
     const second = live()[1];
     await sizes(second, 100);
     await pass(1_499);
@@ -409,18 +425,18 @@ describe("opening the live frame behind the picture", () => {
   it("leaves the picture in place when the frame cannot be mounted", async () => {
     const [figure] = await drawnOn();
     refusesLive = true;
-    reach(figure);
+    await reach(figure);
     expect(live()).toHaveLength(0);
     expect(imageIn(figure)).not.toBeNull();
     expect(isFront(figure)).toBe(false);
     refusesLive = false;
-    reach(figure);
+    await reach(figure);
     expect(live()).toHaveLength(1);
   });
 
   it("takes the picture's place after a while when it says its height and no drawing", async () => {
     const [figure] = await drawnOn();
-    reach(figure);
+    await reach(figure);
     await sizes(liveOf(figure), 100);
     await pass(1_499);
     expect(isFront(figure)).toBe(false);
@@ -431,7 +447,7 @@ describe("opening the live frame behind the picture", () => {
   it("keeps the picture's very height when its own rounds to the same", async () => {
     stands = 100.4;
     const [figure] = await drawnOn();
-    reach(figure);
+    await reach(figure);
     const one = await relay(figure, 101);
     expect(isFront(figure)).toBe(true);
     expect(one.frame.style.height).toBe("100.4px");
@@ -439,10 +455,115 @@ describe("opening the live frame behind the picture", () => {
 
   it("opens one only, however it is reached", async () => {
     const [figure] = await drawnOn();
-    reach(figure);
-    reach(figure);
+    await reach(figure);
+    await reach(figure);
     hostIn(figure).focus();
     expect(live()).toHaveLength(1);
+  });
+});
+
+describe("a press on a block while its frame opens", () => {
+  it.each(["pointerup", "pointercancel"])(
+    "keeps the picture until a while after %s",
+    async (type) => {
+      const [figure] = await drawnOn();
+      press(figure);
+      await relay(figure);
+      await pass(2_000);
+      expect(isFront(figure)).toBe(false);
+      release(type);
+      await pass(499);
+      expect(isFront(figure)).toBe(false);
+      await pass(1);
+      expect(isFront(figure)).toBe(true);
+    },
+  );
+});
+
+describe("what a frame is opened with and leaves behind", () => {
+  it("does not take the focus to the frame while the window has none", async () => {
+    const [figure] = await drawnOn();
+    hostIn(figure).focus();
+    const one = liveOf(figure);
+    const focused = vi.spyOn(one.frame, "focus");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    await relay(figure);
+    expect(isFront(figure)).toBe(true);
+    expect(focused).not.toHaveBeenCalled();
+  });
+
+  it("opens over the words the block has now, told once and not as a change", async () => {
+    const [figure] = await drawnOn();
+    blockChanged(figure, "new");
+    await flush();
+    await reach(figure);
+    const one = liveOf(figure);
+    expect(await getsOf(one)).toBe("new");
+    expect(one.bridge.call).not.toHaveBeenCalled();
+    blockChanged(figure, "newer");
+    expect(await getsOf(one)).toBe("newer");
+  });
+
+  it("measures in the page's own lengths when its text is zoomed", async () => {
+    document.documentElement.style.zoom = "2";
+    stands = 200;
+    const [figure] = await drawnOn();
+    expect(asked.map((one) => one.width)).toEqual([300]);
+    await reach(figure);
+    const one = liveOf(figure);
+    expect(one.frame.style.height).toBe("100px");
+    await relay(figure, 100);
+    expect(isFront(figure)).toBe(true);
+    expect(one.frame.style.height).toBe("100px");
+  });
+
+  it.each([
+    ["another drawing", svg("<text>other</text>")],
+    ["no drawing", null],
+  ])("shows the picture again when a frame still behind said %s and closed", async (_, said) => {
+    const [figure] = await drawnOn();
+    await reach(figure);
+    await liveOf(figure).wiring.methods["block.setDrawing"].run({ svg: said });
+    await pass(RESTS_MS);
+    expect(liveOf(figure).bridge.stopped).toBe(true);
+    expect(figure.classList.contains("drawn")).toBe(true);
+    expect(blockWords(figure)).toEqual(["a"]);
+  });
+});
+
+describe("a block whose picture was never answered", () => {
+  const again = () => {
+    lent.push(...pluginBlocksAgain(document, [plugin("p.html")]));
+    return flush();
+  };
+  const silent = (code: "timeout" | "failed") => {
+    draw = async () => {
+      throw new BridgeRefusal(code);
+    };
+  };
+
+  it("is drawn anew when the plugins are looked at again", async () => {
+    watchSights();
+    silent("timeout");
+    const [before] = await drawnOn();
+    draw = words;
+    await again();
+    const after = document.querySelector("figure.plugin-block") as HTMLElement;
+    expect(after).not.toBe(before);
+    expect(imageIn(after)?.alt).toBe("a");
+  });
+
+  it.each([
+    ["its plugin said it cannot draw it", "failed", false],
+    ["its own frame is open", "timeout", true],
+  ] as const)("is left as it stands when %s", async (_, code, sight) => {
+    watchSights();
+    silent(code);
+    const [before] = await drawnOn();
+    if (sight) seen(before, true);
+    await again();
+    expect(document.querySelector("figure.plugin-block")).toBe(before);
+    expect(asked).toHaveLength(1);
   });
 });
 

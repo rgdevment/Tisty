@@ -1,3 +1,4 @@
+import { zoomOf } from "tisty-editor/read";
 import { shownIn } from "./blockPicture";
 import { galleryOf } from "./gallery";
 import type { Picture, Pictured } from "./pictures";
@@ -25,13 +26,16 @@ interface Needs {
   readonly language: string;
   readonly source: string;
   readonly by: Pictured;
-  readonly open: (told: Told) => Live;
+  /** Opens its frame, over the words the block has now. */
+  readonly open: (told: Told, source: string) => Live;
   /** What stands in the block's place now, or null for its words. */
   readonly shows: (picture: Picture | null) => void;
 }
 
 export interface PictureBlock {
   changed(source: string): void;
+  /** Nothing answered when its picture was asked for, and no frame of its own is open. */
+  unanswered(): boolean;
   drop(): void;
 }
 
@@ -42,6 +46,8 @@ const RESIZED_MS = 250;
 const UNTOLD_MS = 1_500;
 // A plugin may say what it shows before how tall that is.
 const SETTLES_MS = 120;
+// A press and its click, or two of them, belong to whichever stood there when they began.
+const PRESSED_MS = 500;
 const ACROSS = 740;
 
 const FRONT = "display:block;width:100%;border:0;";
@@ -104,6 +110,8 @@ export const pictureBlock = ({
   let told = false;
   let over = false;
   let edited = false;
+  let pressed = false;
+  let silent = false;
   let inView = !View?.IntersectionObserver;
   let gone = false;
   let unwanted = () => {};
@@ -111,9 +119,18 @@ export const pictureBlock = ({
   let resting: ReturnType<typeof setTimeout> | undefined;
   let untold: ReturnType<typeof setTimeout> | undefined;
   let settling: ReturnType<typeof setTimeout> | undefined;
+  let pressing: ReturnType<typeof setTimeout> | undefined;
   let resizing: ReturnType<typeof setTimeout> | undefined;
 
+  // Boxes come back zoomed with the page's text, while a frame's own lengths do not.
+  const boxOf = (one: HTMLElement) => {
+    const { width, height } = one.getBoundingClientRect();
+    const zoom = zoomOf(page);
+    return { width: width / zoom, height: height / zoom };
+  };
+
   const back = () => {
+    const spoke = told;
     clearTimeout(resting);
     clearTimeout(untold);
     clearTimeout(settling);
@@ -121,10 +138,10 @@ export const pictureBlock = ({
     live = undefined;
     height = undefined;
     told = false;
-    if (!forth || gone) return;
+    if (gone) return;
+    if (forth) shown.host.style.display = "block";
     forth = false;
-    shown.host.style.display = "block";
-    if (picture !== undefined) shows(picture);
+    if (spoke && picture !== undefined) shows(picture);
   };
 
   const inUse = (one: Live) =>
@@ -146,10 +163,10 @@ export const pictureBlock = ({
   };
 
   const front = () => {
-    if (!live || forth || height === undefined || !told) return;
+    if (!live || forth || pressed || height === undefined || !told) return;
     const { frame } = live;
-    const stood = shown.host.getBoundingClientRect().height;
-    const reached = page.activeElement === shown.host;
+    const stood = boxOf(shown.host).height;
+    const reached = page.hasFocus() && page.activeElement === shown.host;
     forth = true;
     clearTimeout(untold);
     frame.style.cssText = `${FRONT}height:${Math.ceil(stood) === height ? stood : height}px`;
@@ -160,31 +177,34 @@ export const pictureBlock = ({
 
   const settled = () => {
     clearTimeout(settling);
-    if (Math.ceil(shown.host.getBoundingClientRect().height) === height) front();
+    if (Math.ceil(boxOf(shown.host).height) === height) front();
     else settling = setTimeout(front, SETTLES_MS);
   };
 
   const opened = (): Live =>
-    open({
-      drawn: () => {
-        told = true;
-        settled();
-      },
-      resized: (now) => {
-        height = now;
-        if (forth) return;
-        untold ??= setTimeout(() => {
+    open(
+      {
+        drawn: () => {
           told = true;
-          front();
-        }, UNTOLD_MS);
-        settled();
+          settled();
+        },
+        resized: (now) => {
+          height = now;
+          if (forth) return;
+          untold ??= setTimeout(() => {
+            told = true;
+            front();
+          }, UNTOLD_MS);
+          settled();
+        },
+        walked: () => {
+          wakeBeside(page, drawn, false);
+          wakeBeside(page, drawn, true);
+        },
+        stopped: back,
       },
-      walked: () => {
-        wakeBeside(page, drawn, false);
-        wakeBeside(page, drawn, true);
-      },
-      stopped: back,
-    });
+      source,
+    );
 
   const wake = () => {
     clearTimeout(dwelling);
@@ -195,15 +215,14 @@ export const pictureBlock = ({
       return;
     }
     if (!drawn.style.position) drawn.style.position = "relative";
-    live.frame.style.cssText = `${BEHIND}height:${Math.max(40, Math.ceil(shown.host.getBoundingClientRect().height))}px`;
+    live.frame.style.cssText = `${BEHIND}height:${Math.max(40, Math.ceil(boxOf(shown.host).height))}px`;
     live.frame.inert = true;
-    if (edited) live.changed(source);
     rest();
   };
 
   const ask = (writing = false) => {
     unwanted();
-    const across = Math.round(drawn.getBoundingClientRect().width);
+    const across = Math.round(boxOf(drawn).width);
     fresh = false;
     if (across <= 0 && View?.ResizeObserver) return;
     width = across || ACROSS;
@@ -212,8 +231,9 @@ export const pictureBlock = ({
       block: { language, source },
       width,
       near: () => nearView(drawn),
-      done: (one) => {
+      done: (one, unanswered = false) => {
         fresh = true;
+        silent = unanswered;
         if (writing && !one) return;
         picture = one;
         if (one) void shown.put(one);
@@ -227,7 +247,7 @@ export const pictureBlock = ({
   const sizes =
     View?.ResizeObserver &&
     new View.ResizeObserver(() => {
-      const now = Math.round(drawn.getBoundingClientRect().width);
+      const now = Math.round(boxOf(drawn).width);
       if (now <= 0 || now === width) return;
       clearTimeout(resizing);
       if (width === 0) ask();
@@ -245,7 +265,21 @@ export const pictureBlock = ({
     clearTimeout(dwelling);
     if (event.pointerType === "mouse") dwelling = setTimeout(wake, DWELLS_MS);
   });
-  drawn.addEventListener("pointerdown", wake);
+  const released = () => {
+    if (!pressed) return;
+    clearTimeout(pressing);
+    pressing = setTimeout(() => {
+      pressed = false;
+      front();
+    }, PRESSED_MS);
+  };
+  drawn.addEventListener("pointerdown", () => {
+    clearTimeout(pressing);
+    pressed = true;
+    wake();
+  });
+  page.addEventListener("pointerup", released);
+  page.addEventListener("pointercancel", released);
   drawn.addEventListener("pointerleave", () => {
     over = false;
     clearTimeout(dwelling);
@@ -268,9 +302,13 @@ export const pictureBlock = ({
       live?.changed(now);
       ask(true);
     },
+    unanswered: () => silent && !live,
     drop() {
       gone = true;
-      for (const one of [dwelling, resting, untold, settling, resizing]) clearTimeout(one);
+      for (const one of [dwelling, resting, untold, settling, pressing, resizing])
+        clearTimeout(one);
+      page.removeEventListener("pointerup", released);
+      page.removeEventListener("pointercancel", released);
       unwanted();
       unwatch();
       all.delete(reached);

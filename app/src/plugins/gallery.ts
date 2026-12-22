@@ -1,4 +1,5 @@
 import type { OpenPlugin } from "tisty-api";
+import { zoomOf } from "tisty-editor/read";
 import { inert } from "./inert";
 import { onChange } from "./lacking";
 import { lookNow, onLook } from "./look";
@@ -53,13 +54,14 @@ export interface Wanted {
   readonly width: number;
   /** Whether it is worth drawing before the others. */
   readonly near: () => boolean;
-  /** Null for one its page cannot draw. */
-  readonly done: (picture: Picture | null) => void;
+  /** Null for one its page cannot draw, or was silent or stopped when asked. */
+  readonly done: (picture: Picture | null, unanswered?: boolean) => void;
 }
 
 type Line = {
   readonly queue: { readonly key: string; readonly one: Wanted; gone: boolean }[];
   open?: Drawer;
+  zoom?: number;
   running: boolean;
   closing?: ReturnType<typeof setTimeout>;
   silent: number;
@@ -84,11 +86,25 @@ const inSight = (page: Document) =>
       )
     : Promise.resolve();
 
+const onZoom = (page: Document, hear: () => void): (() => void) => {
+  let last = zoomOf(page);
+  const Watching = page.defaultView?.MutationObserver ?? MutationObserver;
+  const watching = new Watching(() => {
+    const now = zoomOf(page);
+    if (now === last) return;
+    last = now;
+    hear();
+  });
+  watching.observe(page.documentElement, { attributes: true, attributeFilter: ["style"] });
+  return () => watching.disconnect();
+};
+
 /** One unseen frame of each plugin draws, in turn, what a page shows as pictures, and goes once nothing waits. */
 const made = (page: Document): Gallery => {
   const root = page.documentElement;
   const lines = new Map<string, Line>();
-  const lookKey = () => JSON.stringify(lookNow(root));
+  // Letters measure otherwise under another text size, so a drawing is of the size it was made under.
+  const lookKey = () => JSON.stringify([lookNow(root), zoomOf(page)]);
   const darkNow = () => root.dataset.theme === "dark" || root.classList.contains("dark");
 
   const watching = new Map<string, Watched>();
@@ -101,7 +117,12 @@ const made = (page: Document): Gallery => {
       forgetPictures(plugin);
       again();
     };
-    const all = [onLook(again, root), onChange(plugin, renewed), onSettings(plugin, renewed)];
+    const all = [
+      onLook(again, root),
+      onZoom(page, again),
+      onChange(plugin, renewed),
+      onSettings(plugin, renewed),
+    ];
     return {
       heard,
       off: () => {
@@ -117,10 +138,14 @@ const made = (page: Document): Gallery => {
   };
 
   // A block that fails to take its picture leaves the others theirs.
-  const told = ({ gone, one }: Line["queue"][number], picture: Picture | null) => {
+  const told = (
+    { gone, one }: Line["queue"][number],
+    picture: Picture | null,
+    unanswered = false,
+  ) => {
     if (gone) return;
     try {
-      one.done(picture);
+      one.done(picture, unanswered);
     } catch (error) {
       console.error(error);
     }
@@ -131,7 +156,11 @@ const made = (page: Document): Gallery => {
     const since = () => `${renewals.get(by.plugin.id) ?? 0} ${lookKey()}`;
     const began = since();
     const dark = darkNow();
-    line.open ??= drawer(by, width, dark, root);
+    const zoom = zoomOf(page);
+    // A page may keep what its letters measured, so one opened under another text size is not asked again.
+    if (line.open?.stopped || line.zoom !== zoom) shut(line);
+    line.zoom = zoom;
+    line.open ??= drawer(by, width, dark, root, zoom);
     const drawn = await line.open.draw({ ...block, width, dark }, PICTURE_WITHIN_MS);
     if (!drawn || FOREIGN.test(drawn.svg)) return null;
     const picture = { ...drawn, svg: inert(drawn.svg) };
@@ -156,9 +185,9 @@ const made = (page: Document): Gallery => {
       } catch {
         shut(line);
         line.silent += 1;
-        told(next, null);
+        told(next, null, true);
         if (line.silent < SILENT_AT_MOST) continue;
-        for (const left of line.queue.splice(0)) told(left, null);
+        for (const left of line.queue.splice(0)) told(left, null, true);
         line.silent = 0;
       }
     }
