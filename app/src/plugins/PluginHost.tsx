@@ -4,10 +4,11 @@ import { onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
-import { BridgeRefusal } from "./bridge";
+import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
+import { type Gesture, oneGesture } from "./gesture";
 import { answered, failed, faultOf, reopened, worked } from "./health";
 import {
   COMMAND_METHOD,
@@ -54,6 +55,7 @@ interface Kept {
   readonly frame: PluginFrame;
   // What its frame was made with: the same, and the frame stays.
   readonly made: string;
+  readonly gesture: Gesture;
 }
 
 // A call answered in time shows the plugin works; silence or garbage counts against it.
@@ -114,11 +116,14 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
     const count = (plugin: string, by: number) =>
       running.current.set(plugin, (running.current.get(plugin) ?? 0) + by);
     setRunner((plugin, asked) => {
-      const frame = kept.get(plugin)?.frame;
+      const { frame, gesture } = kept.get(plugin) ?? {};
       if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
       count(plugin, 1);
       return withinReach(plugin, asked)
-        .then((told) => tended(plugin, frame.bridge.call(COMMAND_METHOD, told)))
+        .then((told) => {
+          gesture?.made();
+          return tended(plugin, frame.bridge.call(COMMAND_METHOD, told));
+        })
         .finally(() => count(plugin, -1));
     });
     setProviders((id) => {
@@ -222,6 +227,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      const gesture = oneGesture(CALL_TIMEOUT_MS);
       const frame = mountPlugin(
         keep.current,
         { id: plugin.id, hears: plugin.hears },
@@ -229,7 +235,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
           // Out of sight, a plugin moves the window, asks the person or sets out a round only while one of its commands runs.
           methods: {
             ...reads(plugin.id),
-            ...opens(plugin.id, commanded),
+            ...opens(plugin.id, commanded, gesture.spent),
             ...asksTargets(plugin, commanded),
             ...proposes(plugin, commanded),
             ...runs(plugin, commanded),
@@ -240,7 +246,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
           acting: commanded,
         },
       );
-      frames.current.set(plugin.id, { frame, made });
+      frames.current.set(plugin.id, { frame, made, gesture });
     }
   }, [plugins, turns]);
 

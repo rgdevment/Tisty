@@ -55,18 +55,34 @@
     }
   }
 
+  const real = (event) => event.isTrusted
+  const acted = () => apply(say, port1, ['acted'])
+  const idle = (key) =>
+    key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
+
   port1.onmessage = (event) => {
     list = apply(dataOf, event, [])
   }
   self.addEventListener(
     'keydown',
     (event) => {
-      if (!event.isTrusted || apply(altOf, event, []) || apply(composingOf, event, [])) return
-      const one = asked(event)
-      if (!one || written(event, one.keeps)) return
+      if (!real(event)) return
+      const held = apply(altOf, event, []) || apply(composingOf, event, [])
+      const one = held ? null : asked(event)
+      if (!one || written(event, one.keeps)) {
+        if (!apply(repeatOf, event, []) && !idle(apply(keyOf, event, []))) acted()
+        return
+      }
       apply(preventDefault, event, [])
       apply(stopImmediatePropagation, event, [])
       if (!apply(repeatOf, event, [])) apply(say, port1, [one.name])
+    },
+    true,
+  )
+  self.addEventListener(
+    'pointerup',
+    (event) => {
+      if (real(event)) acted()
     },
     true,
   )

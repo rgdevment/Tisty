@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { justActed } from "./asking";
 import { mountPlugin } from "./frame";
+import { oneGesture } from "./gesture";
 import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
@@ -45,17 +46,14 @@ export default function PluginStage({
     if (!owner || !entry || !into.current) return;
     // A view the person already left may not move the window when its answer comes late.
     let here = true;
+    const gesture = oneGesture();
     const mounted = mountPlugin(
       into.current,
       { id: owner.id, entry, hears: owner.hears, near },
       {
         methods: {
           ...reads(owner.id),
-          ...opens(
-            owner.id,
-            () => here,
-            () => here && justActed(),
-          ),
+          ...opens(owner.id, () => here, gesture.spent),
           ...copies(owner.id, () => here && justActed()),
           ...leaves(
             () => (leaving.current ?? gone.current)(),
@@ -69,6 +67,7 @@ export default function PluginStage({
         grants: grantsOf(owner),
         off: owner.off,
         acting: () => here && justActed(),
+        onActed: gesture.made,
       },
     );
     mounted.frame.className = "h-full w-full border-0";

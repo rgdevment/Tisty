@@ -1,9 +1,9 @@
 import type { OpenPlugin, PluginBlock } from "tisty-api";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
-import { justActed } from "./asking";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
+import { oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
 import { opens } from "./opening";
@@ -110,13 +110,10 @@ export function pluginBlocks(
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);
     let here = true;
+    const gesture = oneGesture();
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
-      ...opens(
-        plugin.id,
-        () => here,
-        () => here && justActed(),
-      ),
+      ...opens(plugin.id, () => here, gesture.spent),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
     };
     if (item.window && onOpen)
@@ -134,7 +131,7 @@ export function pluginBlocks(
     const mounted = mountPlugin(
       drawn,
       { id: plugin.id, entry: item.entry },
-      { methods, grants: grantsOf(plugin), off: plugin.off },
+      { methods, grants: grantsOf(plugin), off: plugin.off, onActed: gesture.made },
       page.documentElement,
     );
     methods[BLOCK_SIZE] = { permission: BLOCKS, run: sized(mounted.frame) };

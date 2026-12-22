@@ -6,6 +6,7 @@ type Method = { run: (args: unknown) => Promise<unknown> };
 const mounts: {
   plugin: { id: string; near?: string };
   methods: Record<string, Method>;
+  onActed?: () => void;
   frame: HTMLIFrameElement;
 }[] = [];
 
@@ -17,11 +18,11 @@ vi.mock("../plugins/frame", async (original) => {
       (
         into: HTMLElement,
         plugin: { id: string; near?: string },
-        wiring: { methods: Record<string, Method> },
+        wiring: { methods: Record<string, Method>; onActed?: () => void },
       ) => {
         const frame = document.createElement("iframe");
         into.append(frame);
-        mounts.push({ plugin, methods: wiring.methods, frame });
+        mounts.push({ plugin, methods: wiring.methods, onActed: wiring.onActed, frame });
         const stop = vi.fn(() => frame.remove());
         return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
       },
@@ -92,16 +93,17 @@ describe("PluginStage hands", () => {
     expect(onLeave).not.toHaveBeenCalled();
   });
 
-  it("opens the plugin's own settings only after a gesture of the person", async () => {
+  it("opens the plugin's own settings once for a gesture in its frame, never for one elsewhere", async () => {
     render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
     const open = () => last()?.methods["ui.open"].run({ kind: "settings" });
 
-    acting(false);
+    acting(true);
     await expect(open()).resolves.toBeNull();
     expect(configure).not.toHaveBeenCalled();
 
-    acting(true);
-    await expect(open()).resolves.toBeNull();
+    last()?.onActed?.();
+    await open();
+    await open();
     expect(configure).toHaveBeenCalledExactlyOnceWith("viewer");
   });
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answersKeys, hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
+import { ACTED, answersKeys, hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
 import { inTheRepo } from "./repo";
 
 const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
@@ -17,6 +17,14 @@ const press = (win: Win, on: Element, init: KeyboardEventInit) => {
     composed: true,
     ...init,
   });
+  pressedOnes.add(event);
+  on.dispatchEvent(event);
+  pressedOnes.delete(event);
+  return event;
+};
+
+const pointed = (win: Win, on: Element) => {
+  const event = new win.Event("pointerup", { bubbles: true, cancelable: true, composed: true });
   pressedOnes.add(event);
   on.dispatchEvent(event);
   pressedOnes.delete(event);
@@ -86,7 +94,7 @@ describe("the keys in a plugin's frame", () => {
     one.tell(told());
   });
 
-  it("asks the engine itself, once, whether a key was pressed", () => {
+  it("asks the engine itself, once, whether the person acted", () => {
     expect(SCRIPT.split(TRUSTED)).toHaveLength(2);
     const heard = vi.fn();
     runs({ ...one.self, addEventListener: heard }, SCRIPT);
@@ -94,6 +102,9 @@ describe("the keys in a plugin's frame", () => {
     expect([kind, first]).toEqual(["keydown", true]);
     const made = new one.win.KeyboardEvent("keydown", { key: "n", code: "KeyN", ...CTRL });
     hears(made);
+    const [pointer, clicked, before] = heard.mock.calls[1];
+    expect([pointer, before]).toEqual(["pointerup", true]);
+    clicked(new one.win.Event("pointerup"));
     expect(one.said).toEqual([]);
   });
 
@@ -141,14 +152,15 @@ describe("the keys in a plugin's frame", () => {
     ["a new document with Shift", { key: "N", code: "KeyN", shiftKey: true, ...CTRL }],
     ["AltGr", { key: "k", code: "KeyK", altKey: true, ...CTRL }],
     ["a word being composed", { key: "k", code: "KeyK", isComposing: true, ...CTRL }],
+    ["a button pressed with Enter", { key: "Enter", code: "Enter" }],
     ["a letter where others print a sign", { key: "ظ", code: "Slash", ...CTRL }],
     ["F1 with Ctrl", { key: "F1", code: "F1", ...CTRL }],
     ["a letter of another key in Latin", { key: "ş", code: "KeyP", ...CTRL }],
-  ])("leaves %s to the plugin and tells nothing", (_, init) => {
+  ])("leaves %s to the plugin and tells only that the person acted", (_, init) => {
     const heard = vi.fn();
     one.win.addEventListener("keydown", heard);
     const event = press(one.win, one.body, init);
-    expect(one.said).toEqual([]);
+    expect(one.said).toEqual([ACTED]);
     expect(event.defaultPrevented).toBe(false);
     expect(heard).toHaveBeenCalledOnce();
   });
@@ -156,7 +168,7 @@ describe("the keys in a plugin's frame", () => {
   it("leaves every key to the plugin until the window tells which ones are its own", () => {
     const untold = framed();
     const event = press(untold.win, untold.body, { key: "k", code: "KeyK", ...CTRL });
-    expect(untold.said).toEqual([]);
+    expect(untold.said).toEqual([ACTED]);
     expect(event.defaultPrevented).toBe(false);
   });
 
@@ -177,7 +189,8 @@ describe("the keys in a plugin's frame", () => {
     press(one.win, field, { key: "/", code: "Slash", ...CTRL });
     press(one.win, rich, { key: "b", code: "KeyB", ...CTRL });
     press(one.win, rich, { key: "k", code: "KeyK", ...CTRL });
-    expect(one.said).toEqual([]);
+    expect(one.said).toEqual([ACTED, ACTED, ACTED, ACTED]);
+    one.said.length = 0;
     press(one.win, field, { key: "k", code: "KeyK", ...CTRL });
     press(one.win, rich, { key: "p", code: "KeyP", ...CTRL });
     expect(one.said).toEqual(["find", "palette"]);
@@ -189,6 +202,46 @@ describe("the keys in a plugin's frame", () => {
     expect(one.said).toEqual([]);
     const kept = press(one.win, one.body, { key: "x", code: "KeyX" });
     one.body.dispatchEvent(kept);
+    expect(one.said).toEqual([ACTED]);
+  });
+
+  it("tells each click once, before the plugin hears it, whatever the plugin does with it", () => {
+    const order: string[] = [];
+    one.win.addEventListener(
+      "pointerup",
+      (event) => {
+        order.push(`plugin after ${one.said.length}`);
+        event.stopImmediatePropagation();
+      },
+      true,
+    );
+    pointed(one.win, one.body);
+    pointed(one.win, one.body);
+    expect(order).toEqual(["plugin after 1", "plugin after 2"]);
+    expect(one.said).toEqual([ACTED, ACTED]);
+  });
+
+  it("tells nothing of a gesture the plugin makes up, in any way it has", () => {
+    const { win, body } = one;
+    const button = win.document.createElement("button");
+    body.append(button);
+    button.click();
+    const forged = (name: string) => new win.Event(name, { bubbles: true, composed: true });
+    for (const name of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "touchend"])
+      button.dispatchEvent(forged(name));
+    button.dispatchEvent(
+      new win.KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }),
+    );
+    expect(one.said).toEqual([]);
+    const real = pointed(win, button);
+    button.dispatchEvent(real);
+    expect(one.said).toEqual([ACTED]);
+  });
+
+  it("takes no held key, bare modifier nor Escape for a gesture", () => {
+    for (const key of ["Shift", "Control", "Alt", "AltGraph", "Meta", "Escape"])
+      press(one.win, one.body, { key, code: key });
+    press(one.win, one.body, { key: "x", code: "KeyX", repeat: true });
     expect(one.said).toEqual([]);
   });
 
@@ -200,12 +253,12 @@ describe("the keys in a plugin's frame", () => {
     lie(win.KeyboardEvent.prototype, "code", "KeyN");
     lie(win.KeyboardEvent.prototype, "ctrlKey", true);
     press(win, one.body, { key: "x", code: "KeyX" });
-    expect(one.said).toEqual([]);
+    expect(one.said).toEqual([ACTED]);
     const spied = vi.fn();
     one.self.MessagePort.prototype.postMessage = spied;
     win.Event.prototype.stopImmediatePropagation = spied;
     press(win, one.body, { key: "k", code: "KeyK", ...CTRL });
-    expect(one.said).toEqual(["find"]);
+    expect(one.said).toEqual([ACTED, "find"]);
     expect(spied).not.toHaveBeenCalled();
   });
 });
@@ -215,7 +268,8 @@ describe("the window that hears a plugin's frame", () => {
   const met = () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
-    const drop = hearsKeys(frame);
+    const acted = vi.fn();
+    const drop = hearsKeys(frame, acted);
     const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
     const say = (data: unknown, ports: unknown[], source: unknown = frame.contentWindow) => {
       const event = new MessageEvent("message", { data });
@@ -230,6 +284,7 @@ describe("the window that hears a plugin's frame", () => {
     const inFront = vi.spyOn(document, "hasFocus").mockReturnValue(true);
     return {
       inFront,
+      acted,
       frame,
       port,
       say,
@@ -272,11 +327,30 @@ describe("the window that hears a plugin's frame", () => {
 
   it("leaves the frame all its keys in a window with no shortcuts of Tisty's", () => {
     answersKeys(false);
-    const { port, say, drop } = met();
+    const { port, say, heard, drop } = met();
     say(KEYS_SAID, [port]);
     expect(port.postMessage).not.toHaveBeenCalled();
-    expect(port.onmessage).toBeNull();
+    answersKeys(true);
+    port.onmessage?.({ data: "palette" });
+    expect(heard).not.toHaveBeenCalled();
     drop();
+  });
+
+  it("hears that the person acted in any window, and only from Tisty's own port", () => {
+    for (const keys of [true, false]) {
+      answersKeys(keys);
+      const { port, say, acted, heard, drop } = met();
+      say(KEYS_SAID, [port]);
+      const forged = { postMessage: vi.fn(), onmessage: null };
+      say(ACTED, []);
+      say(KEYS_SAID, [forged]);
+      expect(forged.onmessage).toBeNull();
+      expect(acted).not.toHaveBeenCalled();
+      port.onmessage?.({ data: ACTED });
+      expect(acted).toHaveBeenCalledOnce();
+      expect(heard).not.toHaveBeenCalled();
+      drop();
+    }
   });
 
   it("takes the first message of the frame and never a second", () => {

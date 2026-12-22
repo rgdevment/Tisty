@@ -51,6 +51,7 @@ export interface Wiring {
   grants: Grants;
   off?: readonly string[];
   acting?: () => boolean;
+  onActed?: () => void;
   onLacking?: (method: string, args: unknown, lacks: Lacks) => void;
   timeoutMs?: number;
   mostPending?: number;

@@ -121,7 +121,7 @@ describe("askedOf", () => {
 
 describe("ui.open with its own settings", () => {
   const run = (allowed: () => boolean, args: unknown) =>
-    opens("my-plugin", allowed)[OPEN_METHOD].run(args);
+    opens("my-plugin", allowed, () => true)[OPEN_METHOD].run(args);
 
   it("opens the window of the plugin that calls and answers null", async () => {
     await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
@@ -280,12 +280,18 @@ describe("leaves", () => {
 
 describe("opens", () => {
   const run = (allowed: () => boolean, args: unknown) => {
-    const method = opens("my-plugin", allowed)[OPEN_METHOD];
+    const method = opens("my-plugin", allowed, () => false)[OPEN_METHOD];
     return method.run(args);
   };
 
   it("is guarded by the ui.open permission", () => {
-    expect(opens("p", () => true)[OPEN_METHOD].permission).toBe("ui.open");
+    expect(
+      opens(
+        "p",
+        () => true,
+        () => false,
+      )[OPEN_METHOD].permission,
+    ).toBe("ui.open");
   });
 
   it("refuses bad arguments as invalid", async () => {

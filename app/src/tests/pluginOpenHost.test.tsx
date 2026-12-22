@@ -16,6 +16,8 @@ vi.mock("../api/plugins", () => ({
   pluginWorked: vi.fn(async () => undefined),
   pluginFailed: vi.fn(async () => "again"),
 }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 vi.mock("../plugins/frame", async (original) => {
   const real = await original<typeof import("../plugins/frame")>();
   return {
@@ -103,6 +105,26 @@ describe("PluginHost ui.open", () => {
     await running;
     await expect(open()?.run({ task: "t2" })).resolves.toBeNull();
     expect(opened).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens its own settings once for each command the person runs", async () => {
+    render(<PluginHost load={() => Promise.resolve([one])} />);
+    await waitFor(() => expect(open()).toBeDefined());
+    const asks = () => open()?.run({ kind: "settings" });
+    await asks();
+    expect(configure).not.toHaveBeenCalled();
+
+    calls.get("with-commands")?.mockImplementation(async () => {
+      await asks();
+      await asks();
+    });
+    await runCommand("with-commands", { command: "run" });
+    expect(configure).toHaveBeenCalledExactlyOnceWith("with-commands");
+
+    calls.get("with-commands")?.mockResolvedValue(null);
+    await runCommand("with-commands", { command: "run" });
+    await asks();
+    expect(configure).toHaveBeenCalledOnce();
   });
 
   it("does not open when the command ends while reading", async () => {

@@ -8,7 +8,10 @@ vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 const mounts: {
   into: HTMLElement;
   plugin: { id: string; entry?: string };
-  wiring: { methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }> };
+  wiring: {
+    methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
+    onActed?: () => void;
+  };
   look: unknown;
   frame: HTMLIFrameElement;
   stop: ReturnType<typeof vi.fn>;
@@ -216,24 +219,16 @@ describe("pluginBlocks", () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the plugin's own settings only after a gesture of the person", async () => {
-    const acting = (isActive: boolean) =>
-      Object.defineProperty(navigator, "userActivation", {
-        configurable: true,
-        value: { isActive },
-      });
-    try {
-      pluginBlocks(pageDoc(FENCE("chart")), [good]);
-      const open = () => mounts[0].wiring.methods["ui.open"].run({ kind: "settings" });
-      acting(false);
-      await open();
-      expect(configure).not.toHaveBeenCalled();
-      acting(true);
-      await open();
-      expect(configure).toHaveBeenCalledExactlyOnceWith("charts");
-    } finally {
-      Reflect.deleteProperty(navigator, "userActivation");
-    }
+  it("opens the plugin's own settings once for a gesture in that block and in no other", async () => {
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ kind: "settings" });
+    await open(0);
+    mounts[1].wiring.onActed?.();
+    await open(0);
+    expect(configure).not.toHaveBeenCalled();
+    await open(1);
+    await open(1);
+    expect(configure).toHaveBeenCalledExactlyOnceWith("charts");
   });
 });
 

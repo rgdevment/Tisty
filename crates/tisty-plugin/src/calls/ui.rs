@@ -18,7 +18,7 @@ pub enum OwnWindow {
 pub enum UiOpen {
     Own {
         #[schemars(
-            description = "The plugin's own window where the person sets it up, and never another plugin's."
+            description = "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens."
         )]
         kind: OwnWindow,
     },
