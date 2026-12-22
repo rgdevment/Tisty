@@ -9,19 +9,46 @@ export interface Body {
 
 /** A document with its words. */
 export interface DocRead {
+  /** Whether it is archived, by itself or by what holds it. */
+  readonly archived: boolean;
   /** What the document says, in Markdown. */
   readonly body: Body;
+  /**
+   * What links and the links inside a document name it by. docs.read takes either this or its id.
+   */
+  readonly file: string;
+  /** Whether an assistant left a mark on it that waits for the person. */
+  readonly flagged: boolean;
   /** The id of the folder it is in, or null when it is loose. */
   readonly folder: string | null;
   /** The id of the document. */
   readonly id: string;
+  /**
+   * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
+   * doc.
+   */
+  readonly kind: string;
+  /** The language it is written in, or null when it says none. */
+  readonly lang: string | null;
+  /** Whether it is locked, by itself or by what holds it. */
+  readonly locked: boolean;
+  /** When it was made, or null when that is not known. */
+  readonly made: string | null;
+  /** What to send as after for the words that follow, or null when there are no more. */
+  readonly next: string | null;
+  /** Its tags. */
+  readonly tags: readonly string[];
   /** Its title, or null when it has none. */
   readonly title: string | null;
+  /** When it was last written, or null when that is not known. */
+  readonly wrote: string | null;
 }
 
 export interface DocsReadArgs {
-  /** The id of the document, as docs.list gives it. */
+  /** The id of the document or its file, as docs.list gives them. */
   readonly id: string;
+  /** What next said, to go on from where the last answer was cut. */
+  readonly after?: string;
 }
 
 /** The task that was written. */
@@ -33,6 +60,10 @@ export interface TaskWritten {
 export interface TasksCreateArgs {
   /** What the task says, with no control characters. */
   readonly title: string;
+  /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
+  readonly day?: string;
+  /** The day it is due by, written as day is. */
+  readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
   /** Its first steps, in order. */

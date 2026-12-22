@@ -2249,7 +2249,7 @@ Tisty no la vuelve a poner por su cuenta, porque borrarla es tu decisión. Mira 
 
 **No aparece Traer el cambio.**
 
-El archivo no es de ese solo documento: lo nombran dos documentos. Elige con **Sobrescribir con Tisty**, o edita el documento. Mira [Cuándo aparece Traer el cambio](#cuándo-aparece-traer-el-cambio).
+El archivo no es de ese solo documento: lo nombran dos documentos. Elige con **Sobrescribir con Tisty**, o edita el documento. Mira [Cuándo aparece Traer el cambio](#un-cambio-por-fuera-traer-o-sobrescribir).
 
 **«El archivo cambió mientras Tisty lo escribía, así que no lo tocó.»**
 

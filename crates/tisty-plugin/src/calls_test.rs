@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 
-use super::docs::DocsRead;
+use super::docs::{DocsRead, LONGEST_NAMED};
 use super::tasks::{LONGEST_STEP, LONGEST_TITLE, MOST_STEPS, TasksCreate};
 use super::*;
 
@@ -138,20 +138,64 @@ fn a_task_with_an_unknown_field_is_still_read_for_now() {
 }
 
 #[test]
-fn a_document_id_that_is_a_ulid_passes() {
-    assert!(read::<DocsRead>(&json!({ "id": ULID })).is_ok());
+fn a_document_is_asked_for_by_its_id_or_by_its_file() {
+    for said in [ULID, "4nnctnme-0354"] {
+        let asked = read::<DocsRead>(&json!({ "id": said })).unwrap();
+        assert_eq!(asked.id.as_str(), said);
+        assert_eq!(asked.after, None);
+    }
 }
 
 #[test]
-fn a_document_id_that_is_missing_or_not_one_is_invalid() {
+fn a_document_goes_on_from_what_next_said_and_from_nothing_else() {
+    let after = |said: Value| read::<DocsRead>(&json!({ "id": ULID, "after": said }));
+    assert_eq!(after(json!("200000")).unwrap().after, Some(Mark(200_000)));
+    assert_eq!(after(json!(null)).unwrap().after, None);
+    assert_eq!(Mark(200_000).to_string(), "200000");
+    for said in [
+        json!(200_000),
+        json!(""),
+        json!("-1"),
+        json!("+1"),
+        json!("1.5"),
+        json!(" 1"),
+        json!("x"),
+        json!("9".repeat(40)),
+    ] {
+        assert_eq!(after(said).unwrap_err(), Refused::Invalid);
+    }
+}
+
+#[test]
+fn a_task_day_is_a_whole_day_or_one_with_its_hour() {
+    let day = |said: Value| task(json!({ "title": "a", "day": said, "deadline": said }));
+    let whole = day(json!("2026-12-21")).unwrap();
+    let date = jiff::civil::date(2026, 12, 21);
+    assert_eq!(whole.day, Some(Day::Whole(date)));
+    assert_eq!(whole.deadline, whole.day);
+    let at = day(json!("2026-12-21T09:30")).unwrap();
+    assert_eq!(at.day, Some(Day::At(date.at(9, 30, 0, 0))));
+    assert_eq!(day(json!(null)).unwrap().day, None);
+    for said in [
+        json!(""),
+        json!("2026-13-01"),
+        json!("2026-12-21T25:00"),
+        json!("2026-12-21T09:30:00Z"),
+        json!("tomorrow"),
+        json!(20_261_221),
+    ] {
+        assert_eq!(day(said).unwrap_err(), Refused::Invalid);
+    }
+}
+
+#[test]
+fn a_document_id_that_is_missing_empty_or_too_long_is_invalid() {
     for args in [
         json!({}),
         json!({ "id": null }),
         json!({ "id": 7 }),
-        json!({ "id": "not-an-id" }),
         json!({ "id": "" }),
-        json!({ "id": format!(" {ULID} ") }),
-        json!({ "id": format!("{ULID}0") }),
+        json!({ "id": "a".repeat(LONGEST_NAMED + 1) }),
     ] {
         assert_eq!(read::<DocsRead>(&args).unwrap_err(), Refused::Invalid);
     }
@@ -181,14 +225,13 @@ fn every_refusal_has_its_own_code_word() {
 
 #[test]
 fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
-    for said in ["01JH2Z8Q4W3N7RV5KX0M9TCDEF", "01jh2z8q4w3n7rv5kx0m9tcdef"] {
-        assert!(read::<docs::DocsRead>(&serde_json::json!({ "id": said })).is_ok());
+    let id = |said: &str| serde_json::from_value::<Id>(json!(said));
+    for said in [ULID, &ULID.to_lowercase()] {
+        assert!(id(said).is_ok());
     }
     for letter in ["I", "L", "O", "U"] {
-        let said = format!("01JH2Z8Q4W3N7RV5KX0M9TCDE{letter}");
-        assert_eq!(
-            read::<docs::DocsRead>(&serde_json::json!({ "id": said })).err(),
-            Some(Refused::Invalid)
-        );
+        assert!(id(&format!("01JH2Z8Q4W3N7RV5KX0M9TCDE{letter}")).is_err());
     }
+    assert!(id(&format!(" {ULID} ")).is_err());
+    assert!(id(&format!("{ULID}0")).is_err());
 }

@@ -81,6 +81,10 @@
       "DocRead": {
         "description": "A document with its words.",
         "properties": {
+          "archived": {
+            "description": "Whether it is archived, by itself or by what holds it.",
+            "type": "boolean"
+          },
           "body": {
             "allOf": [
               {
@@ -88,6 +92,14 @@
               }
             ],
             "description": "What the document says, in Markdown."
+          },
+          "file": {
+            "description": "What links and the links inside a document name it by. docs.read takes either this or its id.",
+            "type": "string"
+          },
+          "flagged": {
+            "description": "Whether an assistant left a mark on it that waits for the person.",
+            "type": "boolean"
           },
           "folder": {
             "description": "The id of the folder it is in, or null when it is loose.",
@@ -100,8 +112,51 @@
             "description": "The id of the document.",
             "type": "string"
           },
+          "kind": {
+            "description": "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "The language it is written in, or null when it says none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locked": {
+            "description": "Whether it is locked, by itself or by what holds it.",
+            "type": "boolean"
+          },
+          "made": {
+            "description": "When it was made, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next": {
+            "description": "What to send as after for the words that follow, or null when there are no more.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "description": "Its tags.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "title": {
             "description": "Its title, or null when it has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wrote": {
+            "description": "When it was last written, or null when that is not known.",
             "type": [
               "string",
               "null"
@@ -112,15 +167,31 @@
           "id",
           "title",
           "folder",
-          "body"
+          "file",
+          "kind",
+          "tags",
+          "lang",
+          "made",
+          "wrote",
+          "locked",
+          "archived",
+          "flagged",
+          "body",
+          "next"
         ],
         "type": "object"
       },
       "DocsReadArgs": {
         "properties": {
+          "after": {
+            "description": "What next said, to go on from where the last answer was cut.",
+            "pattern": "^[0-9]{1,15}$",
+            "type": "string"
+          },
           "id": {
-            "description": "The id of the document, as docs.list gives it.",
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "description": "The id of the document or its file, as docs.list gives them.",
+            "maxLength": 200,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -144,6 +215,16 @@
       },
       "TasksCreateArgs": {
         "properties": {
+          "day": {
+            "description": "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone.",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            "type": "string"
+          },
+          "deadline": {
+            "description": "The day it is due by, written as day is.",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            "type": "string"
+          },
           "list": {
             "description": "The id of the list it goes in. Left out, the task goes in no list.",
             "maxLength": 64,
@@ -273,13 +354,25 @@
           "result": {
             "name": "document",
             "value": {
+              "archived": false,
               "body": {
                 "cut": false,
                 "text": "# Trip to Valdivia\n\nThe bus leaves at nine.\n"
               },
+              "file": "4nnctnme-0354",
+              "flagged": false,
               "folder": null,
               "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
-              "title": "Trip to Valdivia"
+              "kind": "doc",
+              "lang": "en",
+              "locked": false,
+              "made": "2026-12-01T12:00:00Z",
+              "next": null,
+              "tags": [
+                "travel"
+              ],
+              "title": "Trip to Valdivia",
+              "wrote": "2026-12-21T18:08:00Z"
             }
           }
         }
@@ -288,11 +381,21 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The id of the document, as docs.list gives it.",
+          "description": "The id of the document or its file, as docs.list gives them.",
           "name": "id",
           "required": true,
           "schema": {
-            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What next said, to go on from where the last answer was cut.",
+          "name": "after",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-9]{1,15}$",
             "type": "string"
           }
         }
@@ -317,7 +420,7 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission, there is no such document, or it is out of its reach.",
-        "invalid": "The id is missing or is not one."
+        "invalid": "The id is missing, empty or too long, or after is not what next said."
       },
       "x-tisty-limits": {
         "bodyCharacters": 200000,
@@ -354,6 +457,10 @@
           "name": "A task with two steps",
           "params": [
             {
+              "name": "day",
+              "value": "2026-12-21T09:30"
+            },
+            {
               "name": "steps",
               "value": [
                 "Book the visit",
@@ -383,6 +490,24 @@
           "schema": {
             "maxLength": 500,
             "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone.",
+          "name": "day",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "The day it is due by, written as day is.",
+          "name": "deadline",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
             "type": "string"
           }
         },
