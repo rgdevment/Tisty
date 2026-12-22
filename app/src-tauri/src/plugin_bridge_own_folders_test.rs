@@ -108,13 +108,29 @@ fn of_the_folder_synced_through_only_what_tisty_writes_is_out_of_reach() {
 }
 
 #[test]
+fn a_synced_folder_named_by_a_link_is_out_of_reach_by_both_names() {
+    let room = tempfile::tempdir().unwrap();
+    let real = made(room.path().join("disk").join("shared"));
+    let named = room.path().join("shared");
+    if !link(&real, &named) {
+        return;
+    }
+    let own = OwnFolders::of(laid_out_by(&synced_through(room.path(), &named)));
+
+    for at in [&named, &real] {
+        assert!(own.hold(&at.join("docs").join("a.md")), "{at:?}");
+        assert!(!own.hold(&at.join("b.md")), "{at:?}");
+    }
+}
+
+#[test]
 fn reading_what_the_settings_sync_through_leaves_them_as_they_were() {
     let room = tempfile::tempdir().unwrap();
     let settings = synced_through(room.path(), &room.path().join("shared"));
     let before = std::fs::read(&settings).unwrap();
     let missing = room.path().join("nowhere").join("config.toml");
 
-    assert_eq!(laid_out_by(&settings).len(), tisty_carrier::LAID_OUT.len());
+    assert!(laid_out_by(&settings).contains(&room.path().join("shared").join("docs")));
     assert!(laid_out_by(&missing).is_empty());
 
     assert_eq!(std::fs::read(&settings).unwrap(), before);

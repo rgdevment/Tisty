@@ -25,7 +25,7 @@ impl OwnFolders {
 
     fn named(&self, at: &Path) -> bool {
         self.all
-            .get_or_init(|| with_the_real(all_here()))
+            .get_or_init(all_here)
             .iter()
             .any(|one| inside(one, at))
     }
@@ -47,21 +47,25 @@ impl OwnFolders {
 
 fn all_here() -> Vec<PathBuf> {
     use tisty_platform::Folders;
-    let synced = own_settings()
+    let mut settings = own_settings();
+    settings.dedup();
+    let synced = settings.iter().flat_map(|file| laid_out_by(file));
+    let kept = own_folders().into_iter().chain(Current.window_homes(APP));
+    with_the_real(kept.collect())
         .into_iter()
-        .flat_map(|file| laid_out_by(&file));
-    own_folders()
-        .into_iter()
-        .chain(Current.window_homes(APP))
         .chain(synced)
         .collect()
 }
 
 // The folder synced through is the person's own and may hold anything else, so only what Tisty writes in it counts.
+// It may be on a network that is out of reach, so it is resolved once and not for each name.
 fn laid_out_by(settings: &Path) -> Vec<PathBuf> {
     tisty_carrier::place_of(Config::sync_in(settings).as_ref())
-        .map(|at| tisty_carrier::LAID_OUT.map(|one| at.join(one)).to_vec())
+        .map(|at| with_the_real(vec![at]))
         .unwrap_or_default()
+        .iter()
+        .flat_map(|at| tisty_carrier::LAID_OUT.map(|one| at.join(one)))
+        .collect()
 }
 
 fn with_the_real(named: Vec<PathBuf>) -> Vec<PathBuf> {
