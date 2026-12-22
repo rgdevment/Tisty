@@ -13,7 +13,7 @@ How each kind of diagram is written is in the Tisty Markdown guide: [diagrams, f
 
 **Outside a document**
 
-1. In the Library's **+**, or in a folder's menu, choose **New diagram**.
+1. In the Library's **+**, or in a folder's menu under **More to make**, choose **New diagram**.
 2. Type a name.
 3. Choose the kind: mind map, database schema, freeform diagram, class diagram, bar chart, pie chart, Gantt or other (Mermaid text).
 4. Tisty makes a plain document with a short example of that kind, or a blank one for a freeform diagram.
@@ -46,8 +46,8 @@ From then on each is its own: changing one does not change the other.
 1. Hover over a diagram.
 2. Press **Open in the diagram window**. You can also double-click it.
 
-- Its Mermaid text is changed in the Markdown view (`Ctrl`/`⌘` + `E`).
-- A single click still opens it large, to look at.
+- A single click opens its Mermaid text right under the drawing, to change it there. It can also be changed in the Markdown view (`Ctrl`/`⌘` + `E`).
+- In a document that only reads, a single click opens it large, to look at.
 - The window only opens in documents you can write.
 - Each diagram has just one window.
 

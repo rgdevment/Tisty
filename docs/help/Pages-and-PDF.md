@@ -85,7 +85,7 @@ A sheet that fills up turns on its own. On screen, as on paper.
 - Sheets are off until you turn them on.
 - When you turn them off, the paper stays chosen, and its PDF comes out on it.
 - What you pick travels with the file in its [properties](https://markdown.tisty.app/properties).
-- In a read-only window, **Sheets** changes only how you see it and its PDF. The file stays as it was.
+- In a document that only reads, **Sheets** is not offered. The paper you choose there changes only how you see it and its PDF. The file stays as it was.
 
 **To split the sheet yourself**
 
@@ -170,5 +170,5 @@ Tisty makes its own PDF, and shows it to you before you export it.
 - Its pictures carried inside. Any other attachment is named where it sits.
 - Optionally, **A cover with author, version and dates**: a first page with the title, who wrote it, its version and when it was created and last written. A PDF leaves Tisty for good, so what goes in it is your choice.
 - Optionally, **A quiet “Made with Tisty” at the end**: one small grey line that links to the Tisty site.
-- The page with everything it draws on screen: code colours, callouts, diagrams, formulas and icons.
+- The page with everything it draws on screen: code colours, callouts, diagrams, widgets, formulas and icons.
 - The type it has with **Sheets** on.
