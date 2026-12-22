@@ -142,7 +142,9 @@ impl Approved {
     pub fn stands(&self, record: &Installed, method: Method) -> bool {
         let of = |one: &Installed| {
             let its = one.granted.iter().filter(|it| {
-                it.id == method.permission() || method.beside() == Some(it.id.as_str())
+                it.id == method.permission()
+                    || method.beside() == Some(it.id.as_str())
+                    || (method == Method::DocsMoveEntry && it.id == crate::plugin_tasks::PERMISSION)
             });
             its.cloned().collect::<Vec<_>>()
         };

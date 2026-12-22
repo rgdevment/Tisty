@@ -236,9 +236,10 @@ impl Asked<'_> {
         let root = now.paths.docs();
         let print = docs::print_of_text(&was);
         if persons {
-            crate::answers::papers::written_open(now, alone, file.clone(), will, None, Some(print))
+            let body = will.clone();
+            crate::answers::papers::written_open(now, alone, file.clone(), body, None, Some(print))
                 .map_err(|why| fault_of(&root, &file, refused(why)))?;
-            let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
+            let whole = docs::read(&root, &file).unwrap_or(will);
             return written(&file, &was, &whole, false);
         }
         let made = now.as_plugin(&self.record.id, |now| {
@@ -308,11 +309,7 @@ impl Asked<'_> {
                 if kinds::declared(change.class).is_some() {
                     return Err(Refused::Unfit.into());
                 }
-                let there = self.put(&mut now, alone, change, persons);
-                there.map(|there| Written {
-                    told: true,
-                    ..there
-                })
+                self.put(&mut now, alone, change, persons)
             }
             (EntryGoes::Diary, _) => self.to_the_diary(&mut now, alone, &entry, persons),
         }?;
@@ -371,7 +368,7 @@ impl Asked<'_> {
         let was = docs::read(&root, &page).unwrap_or_default();
         crate::answers::diary::filing(now, alone, &entry.text, &entry.heading, today)
             .map_err(refused)?;
-        let whole = docs::read(&root, &page).map_err(|_| Refused::Failed)?;
+        let whole = docs::read(&root, &page).unwrap_or_else(|_| was.clone());
         written(&page, &was, &whole, !persons)
     }
 
