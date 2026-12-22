@@ -9,6 +9,7 @@ import { cameFrom as helpFrom } from "../guide/help";
 import { fill } from "../locales";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";
 import { brainViewOf, useHosted } from "../plugins/host";
+import { useBrainDrawer } from "../plugins/nativeBrain";
 import PluginStage from "../plugins/PluginStage";
 import { saidPlainly } from "../refusal";
 import { afterMove } from "../relocation";
@@ -93,6 +94,7 @@ export default function Stage() {
   const pinned = usePinned(papers);
   // A tip or a kept place that asks for the brain lands on the plugin's view while it draws one.
   const brainView = brainViewOf(useHosted().plugins);
+  const brainDrawer = useBrainDrawer(chosen.named === "brainsty");
   const rounds = useRounds(carried);
   const groups = useMemo(
     () => brainGroups(papers.folders, data.every ?? data.lists),
@@ -126,7 +128,7 @@ export default function Stage() {
   useEffect(() => afterMove(() => fresh.current()), []);
   const brainPlugged =
     brainView !== undefined &&
-    (chosen.named === "brainsty" ||
+    ((chosen.named === "brainsty" && brainDrawer === "plugin") ||
       (chosen.named === "plugin" && chosen.plugin === brainView.plugin.id));
   useEffect(() => {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
@@ -154,6 +156,7 @@ export default function Stage() {
   ) : chosen.named === "brainsty" && BRAINSTY_PLUGIN ? (
     <BrainstyView
       near={chosen.near}
+      waiting={brainDrawer === "waiting"}
       groups={groups}
       onOpen={(one) => {
         setCameFrom(null);

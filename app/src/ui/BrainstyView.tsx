@@ -29,12 +29,14 @@ export const openedHere = (one: Neuron, { setChosen, choose, opening, setError }
 
 interface Props {
   readonly near?: string;
+  // Until it is known who draws the brain, the view stands without reading anything.
+  readonly waiting?: boolean;
   readonly groups: readonly Group[];
   readonly onOpen: (neuron: Neuron) => void;
   readonly onLeave: () => void;
 }
 
-export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
+export default function BrainstyView({ near, waiting = false, groups, onOpen, onLeave }: Props) {
   const [read, setRead] = useState<Read | null>(null);
   const [Drawn, setDrawn] = useState<LoadedBrainsty | null>(null);
   const escaping: Escaping = useRef(null);
@@ -43,10 +45,11 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
   leaving.current = onLeave;
 
   useEffect(() => {
-    tipUsed("brainsty").catch(() => {});
-  }, []);
+    if (!waiting) tipUsed("brainsty").catch(() => {});
+  }, [waiting]);
 
   useEffect(() => {
+    if (waiting) return;
     performance.mark(OPENED);
     let live = true;
     brainNetwork(near).then(
@@ -57,7 +60,7 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
     return () => {
       live = false;
     };
-  }, [near]);
+  }, [near, waiting]);
 
   useEffect(() => {
     // Heard after the rest of the window, so a menu or a dialog open over the view shuts first.
