@@ -3,7 +3,6 @@ import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
-import { told } from "./wrote";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -60,8 +59,8 @@ export const SENDS = {
 export const WRITES = {
   "tasks.create": "tasks.write",
   "tasks.update": "tasks.write",
-  "tasks.steps": "tasks.write",
-  "tasks.note": "tasks.write",
+  "tasks.updateSteps": "tasks.write",
+  "tasks.addNote": "tasks.write",
 } as const;
 
 export const DRAFTS = {
@@ -95,11 +94,7 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
   const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
-    .then((value) => {
-      const task = name in WRITES ? (value as { id?: unknown } | null)?.id : undefined;
-      if (typeof task === "string") told(plugin, task);
-      return seen(name, value);
-    }, refused)
+    .then((value) => seen(name, value), refused)
     .finally(() => signal?.removeEventListener("abort", stop));
 }
 

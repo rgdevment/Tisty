@@ -97,7 +97,7 @@ pub struct DocCard {
     pub flagged: bool,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[cfg_attr(
     feature = "contract",
     derive(schemars::JsonSchema),

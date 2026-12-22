@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
-import { onTold } from "../api/events";
+import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
@@ -34,7 +34,7 @@ import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
-import { toldDoc } from "./wrote";
+import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -93,14 +93,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     answersKeys(true);
     setOpener((asked) => opened.current?.(asked));
     setGroups(() => grouped.current?.() ?? []);
-    const again = () => void lookAgain();
-    window.addEventListener("focus", again);
     return () => {
       answersKeys(false);
-      window.removeEventListener("focus", again);
       setOpener(null);
       setGroups(null);
     };
+  }, []);
+
+  useEffect(() => {
+    const heard = onFocused(() => void lookAgain());
+    return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
   useEffect(
@@ -187,6 +189,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
 
   useEffect(() => {
     const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginTask", ({ payload }) => told(payload.plugin, payload.task));
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 

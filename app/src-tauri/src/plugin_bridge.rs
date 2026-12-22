@@ -12,7 +12,7 @@ use tisty_core::api::links::{brainstorm, brainsty};
 use tisty_core::api::tasks::seats::standing_here;
 use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{FlaggedIdea, FolderId, Kept};
-use tisty_core::{State, Status, Task, TaskId};
+use tisty_core::{State, Task};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
@@ -20,6 +20,9 @@ use tisty_plugin::bridge::{
 use tisty_plugin::calls::Mark;
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
 use tisty_plugin::calls::docs::{DocsRead, IdeaMark, MarkedIdea};
+use tisty_plugin::calls::tasks::{
+    StepCard, TaskCard, TaskRead, TasksGet, TasksList, TasksListLists,
+};
 pub use tisty_plugin::calls::{Fault, Listed, MOST_RUNNING_EACH, Refused};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
@@ -55,6 +58,7 @@ mod search;
 #[path = "plugin_bridge_words.rs"]
 mod words;
 
+use cards::task_card;
 use words::Words;
 pub use words::{class_kept, own_kinds};
 
@@ -287,17 +291,6 @@ impl Drop for Ticket {
     }
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct TaskCard {
-    id: String,
-    title: String,
-    done: bool,
-    list: Option<String>,
-    #[serde(flatten)]
-    more: cards::TaskMore,
-}
-
 fn listed<T, C>(
     mut found: impl Iterator<Item = T>,
     id: impl Fn(&T) -> String,
@@ -320,34 +313,6 @@ fn after(args: &Value) -> Result<Option<Ulid>, Refused> {
     text_arg(args, "after")?
         .map(|said| said.parse().map_err(|_| Refused::Invalid))
         .transpose()
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct StepCard {
-    id: String,
-    text: String,
-    done: bool,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct TaskRead {
-    #[serde(flatten)]
-    card: TaskCard,
-    description: Option<String>,
-    steps: Vec<StepCard>,
-    page: Option<Body>,
-}
-
-fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
-    TaskCard {
-        id: task.id.to_string(),
-        title: task.title.clone(),
-        done: task.status == Status::Done,
-        list: task.list.map(|list| list.to_string()),
-        more: cards::task_more(state, record, task),
-    }
 }
 
 pub(crate) fn list_of(task: &Task) -> Option<String> {
@@ -628,7 +593,7 @@ pub fn plan(
 }
 
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
-fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
+pub(crate) fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
     let let_in = match method {
         Method::LinkedAsk => holds_linked(record),
         _ => std::iter::once(method.permission())
@@ -665,17 +630,18 @@ fn planned(
 ) -> Result<Planned, Fault> {
     match method {
         Method::TasksList => {
-            let list = text_arg(args, "list")?;
-            let after = after(args)?;
-            let standing = cards::standing(args)?;
+            let asked: TasksList = tisty_plugin::calls::read(args)?;
+            let standing = cards::standing(&asked)?;
             let zone = jiff::tz::TimeZone::system();
+            let after = asked.after.0.map(|after| after.0);
+            let list = asked.list.0.map(|list| list.0);
             let found = state
                 .tasks
                 .values()
                 .take_while(|_| !stopped())
                 .filter(|task| after.is_none_or(|at| task.id > at))
                 .filter(|task| task_reached(record, task) && standing.holds(task, &zone))
-                .filter(|task| list.is_none_or(|asked| list_of(task).as_deref() == Some(asked)));
+                .filter(|task| list.is_none_or(|asked| task.list == Some(asked)));
             let cards = listed(
                 found,
                 |task| task.id.to_string(),
@@ -684,10 +650,8 @@ fn planned(
             Ok(Planned::Ready(json(&cards)?))
         }
         Method::TasksGet => {
-            let id: TaskId = text_arg(args, "id")?
-                .ok_or(Refused::Invalid)?
-                .parse()
-                .map_err(|_| Refused::Invalid)?;
+            let TasksGet { id } = tisty_plugin::calls::read(args)?;
+            let id = id.0;
             let task = state
                 .tasks
                 .get(&id)
@@ -774,7 +738,10 @@ fn planned(
                 dates: brainsty::dates(state),
             }))
         }
-        Method::TasksListLists => Ok(Planned::Ready(json(&cards::lists(state, record))?)),
+        Method::TasksListLists => {
+            let TasksListLists {} = tisty_plugin::calls::read(args)?;
+            Ok(Planned::Ready(json(&cards::lists(state, record))?))
+        }
         Method::DocsListFolders => Ok(Planned::Ready(json(&cards::folders(state, record))?)),
         Method::LinksCard => {
             let id = text_arg(args, "id")?.ok_or(Refused::Invalid)?.to_owned();
@@ -832,9 +799,10 @@ fn planned(
         | Method::AgentsReaders
         | Method::AgentsPlan
         | Method::AgentsMeters => Err(Refused::Unknown.into()),
-        Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
-            Err(Refused::Unknown.into())
-        }
+        Method::TasksCreate
+        | Method::TasksUpdate
+        | Method::TasksUpdateSteps
+        | Method::TasksAddNote => Err(Refused::Unknown.into()),
         Method::DocsUpdate
         | Method::DocsAddEntry
         | Method::DocsAppend
@@ -1092,32 +1060,18 @@ pub fn call_until(
             session, record, method, args, stopped,
         )?);
     }
+    if crate::plugin_tasks::answers(method) {
+        return Ok(crate::plugin_tasks::call(session, record, method, args, stopped)?.said);
+    }
     // Held until the answer is made, whichever way this ends.
     let _turn = match search::paced(method) {
         true => Some(search::turn(&record.id, method, std::time::Instant::now())?),
         false => None,
     };
-    let writes = method.permission() == crate::plugin_tasks::PERMISSION;
-    if writes {
-        caught_up(session)?;
-    }
-    let (state, paths, agent) = {
+    let (state, paths) = {
         let session = held(session);
-        let agent = session.seated_agent().cloned();
-        (Arc::clone(&session.state), session.paths.clone(), agent)
+        (Arc::clone(&session.state), session.paths.clone())
     };
-    if writes {
-        let planned = crate::plugin_tasks::planned(&state, record, agent.as_ref(), method, args);
-        drop(state);
-        let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
-        if stopped() {
-            return Err(Refused::Cancelled.into());
-        }
-        let said = crate::plugin_tasks::written(&paths, &agent, record, planned)?;
-        // It is written already: a look back that failed is the window's next one to make, never a refusal.
-        let _ = caught_up(session);
-        return Ok(said);
-    }
     let planned = plan_until(&state, record, method, args, stopped);
     drop(state);
     let words = Words::of(session, record);
@@ -1160,6 +1114,11 @@ pub async fn plugin_call(
             let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)
                 .map_err(|why| ended(why.into()))?;
             return Ok(crate::plugin_docs::said(&app, &record, written));
+        }
+        if crate::plugin_tasks::answers(method) {
+            let written = crate::plugin_tasks::call(&session, &record, method, &args, &stopped)
+                .map_err(ended)?;
+            return Ok(crate::plugin_tasks::said(&app, &record, written));
         }
         call_until(&session, &record, method, &args, &stopped).map_err(ended)
     })
