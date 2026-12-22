@@ -22,6 +22,11 @@
       "not_yet": false
     },
     {
+      "id": "docs.private",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "docs.write",
       "class": "medium",
       "not_yet": false
@@ -87,6 +92,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.copy",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
       "not_yet": false
@@ -104,7 +114,7 @@
     {
       "id": "sync.linked",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "share.folio",
@@ -134,7 +144,7 @@
     {
       "id": "mcp.guard",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "linked.status",
@@ -174,17 +184,17 @@
     {
       "id": "editor.inside",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "settings.tisty",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "docs.protect",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     }
   ],
   "methods": {
@@ -293,6 +303,7 @@
     "network.fetch": [
       "network"
     ],
+    "permissions.ask": [],
     "permissions.check": [],
     "platform.wsl.list": [
       "platform.wsl"
@@ -352,7 +363,7 @@
       "tasks.write"
     ],
     "ui.copy": [
-      "ui.open"
+      "ui.copy"
     ],
     "ui.leave": [
       "ui.views"

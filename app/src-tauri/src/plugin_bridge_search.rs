@@ -10,7 +10,7 @@ use tisty_core::api::links::search::{Asked as Query, Listed, Order, search};
 use tisty_core::api::tasks::view::{Scope, mentioned_where};
 use tisty_core::model::{Kept, Step};
 use tisty_core::{State, Task, TaskId};
-use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::bridge::Method;
 use tisty_plugin::record::Installed;
 
 use super::cards::page_reached;
@@ -78,9 +78,6 @@ pub fn asked(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Asked, Refused> {
-    if !holds(record, method.permission()) {
-        return Err(Refused::Denied);
-    }
     let query = text_arg(args, "query")?
         .filter(|said| said.chars().count() <= LONGEST_QUERY)
         .ok_or(Refused::Invalid)?;

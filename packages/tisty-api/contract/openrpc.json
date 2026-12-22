@@ -1688,12 +1688,17 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
-        "needs": "all",
+        "needs": "any",
         "of": [
           {
             "id": "docs.read",
             "reach": "folder",
             "risk": "minimal"
+          },
+          {
+            "id": "docs.private",
+            "reach": "type",
+            "risk": "risky"
           }
         ]
       },

@@ -1,3 +1,4 @@
+import type { Lacks } from "tisty-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Bridge,
@@ -122,6 +123,49 @@ describe("the bridge answering the plugin", () => {
     );
     expect(await call(1, "x")).toEqual(error(1, 1, "denied", notGiven("write")));
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("lets a call through by the other permission that opens it, and names the one that can still come", async () => {
+    const methods = {
+      "docs.read": { permission: "docs.read", beside: "docs.private", run: async () => 1 },
+    };
+    const given = granted([{ permission: "docs.private" }], [{ permission: "docs.private" }]);
+    expect(await connect(methods, { grants: given }).call(1, "docs.read")).toEqual(result(1, 1));
+
+    const none = granted([], []);
+    const lacking = async (off: string[]) =>
+      connect(methods, { grants: none, off }).call(1, "docs.read");
+    expect(await lacking(["docs.private"])).toEqual(
+      error(1, 1, "denied", {
+        lacks: { by: "person", permission: "docs.private", ask: "settings" },
+      }),
+    );
+    expect(await lacking([])).toEqual(error(1, 1, "denied", notGiven("docs.read")));
+  });
+
+  it("tells the window which permission a refused call lacks, and nothing of any other refusal", async () => {
+    const lacks: Lacks = { by: "system", permission: "folders", ask: "now" };
+    const onLacking = vi.fn();
+    const refusing = (why: BridgeRefusal) => ({
+      permission: "read",
+      run: () => Promise.reject(why),
+    });
+    const { call } = connect(
+      {
+        shut: refusing(new BridgeRefusal("barred", { data: { lacks } })),
+        bad: refusing(new BridgeRefusal("invalid", { data: { field: "id" } })),
+        off: { permission: "write", run: async () => 1 },
+      },
+      { onLacking },
+      [{ permission: "read" }],
+    );
+    await call(1, "shut", { path: "a" });
+    await call(2, "bad");
+    await call(3, "off", { id: "b" });
+    expect(onLacking.mock.calls).toEqual([
+      ["shut", { path: "a" }, lacks],
+      ["off", { id: "b" }, notGiven("write").lacks],
+    ]);
   });
 
   it("refuses a method that is approved but not declared and never runs it", async () => {

@@ -81,10 +81,14 @@ fn kept_out(
     if where_it_lies(id, paths.data(), None).is_some() {
         return None;
     }
+    shared_shut(&paths.private(), shared)
+}
+
+pub fn shared_shut(private: &Path, shared: Option<&Path>) -> Option<super::lacks::Lacks> {
     let shared = shared?;
     let why = std::fs::read_dir(shared).err()?;
     let home = tisty_platform::Folders::home(&tisty_platform::Current);
-    Doors::here(&paths.private()).refused(home.as_deref(), shared, &why)
+    Doors::here(private).refused(home.as_deref(), shared, &why)
 }
 
 // Made anew from its pixels, so only what it shows reaches the frame; a hole a cloud left is never fetched.

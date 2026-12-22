@@ -46,6 +46,8 @@ const UNDECLARED: &[&str] = &[
     "links.network",
     "look",
     "network.fetch",
+    "permissions.ask",
+    "permissions.changed",
     "permissions.check",
     "ping",
     "platform.wsl.list",
@@ -242,7 +244,8 @@ fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
-        let ids: Vec<&str> = method["x-tisty-permissions"]["of"]
+        let asked = &method["x-tisty-permissions"];
+        let ids: Vec<&str> = asked["of"]
             .as_array()
             .unwrap()
             .iter()
@@ -251,8 +254,9 @@ fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
         match name {
             "tasks.listNotes" | "tasks.listRecords" => {
                 assert_eq!(ids, ["tasks.journal", "tasks.read"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
             }
-            _ => assert!(ids.len() <= 1, "{name}"),
+            _ => assert!(ids.len() <= 1 || asked["needs"] == "any", "{name}"),
         }
     }
 }
@@ -299,7 +303,11 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
         };
         let rule = rule_of(id).unwrap();
         let told = &method["x-tisty-permissions"];
-        assert_eq!(told["needs"], "all");
+        let beside = Method::named(name).and_then(Method::beside);
+        assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
+        if beside.is_some() {
+            assert_eq!(told["of"][1]["id"].as_str(), beside);
+        }
         assert_eq!(told["of"][0]["id"], id);
         assert_eq!(told["of"][0]["risk"], rule.class.name());
     }

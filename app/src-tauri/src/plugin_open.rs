@@ -290,6 +290,10 @@ pub fn plugins_open(
     };
     let paused = paused_of(&settled);
     crate::plugin_bridge::process::swept(&runs);
+    {
+        let _now = held(&session);
+        crate::answers::plugins::let_go_unserved(&cache);
+    }
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let mut now = held(&session);

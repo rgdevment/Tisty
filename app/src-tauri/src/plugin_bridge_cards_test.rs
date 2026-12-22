@@ -649,7 +649,13 @@ fn a_doc_kind_is_the_diary_ideas_the_plugins_own_type_or_plain_doc() {
     let theirs = doc(&mut state, tmp.path(), "# Theirs\n");
     state.docs.get_mut(&theirs).unwrap().kinds = Some(vec!["other-plugin/board".into()]);
     let broad = holding("kanban-board", vec![grant("docs.read", Reach::Everything)]);
-    let diarist = holding("kanban-board", vec![grant("docs.read", Reach::Diary)]);
+    let diarist = Installed {
+        provenance: Provenance::Listed,
+        ..holding(
+            "kanban-board",
+            vec![grant("docs.private", Reach::Type("diary".to_owned()))],
+        )
+    };
     let kind = |record: &Installed, id: Ulid| {
         let said = read(&state, tmp.path(), record, &file_of(&state, id));
         said.map(|said| said["kind"].clone())

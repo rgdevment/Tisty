@@ -9,7 +9,7 @@ use tisty_plugin::calls::tasks::{self, ListCard, Owner, TaskCard, TaskStatus, Ta
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
-use super::{Listed, doc_judged, doc_reached, folders_up, in_diary, task_reached};
+use super::{Listed, doc_judged, doc_reached, folders_up, task_reached};
 
 pub fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
     let above = task.part_of.and_then(|up| state.tasks.get(&up));
@@ -93,6 +93,14 @@ impl Standing {
     }
 }
 
+fn in_diary(state: &State, kept: &Kept) -> bool {
+    let book = match kept.page_of {
+        Some(up) => state.docs.get(&up),
+        None => Some(kept),
+    };
+    book.is_some_and(|one| one.diary && one.page_of.is_none())
+}
+
 pub fn kind(state: &State, record: &Installed, kept: &Kept) -> String {
     let own = || {
         let mark = format!("{}/", record.id);
@@ -162,8 +170,8 @@ pub fn folders(state: &State, record: &Installed) -> Listed<FolderCard> {
 fn folder_reached(state: &State, record: &Installed, id: FolderId) -> bool {
     let up = folders_up(state, Some(id));
     let common = Kind {
-        diary: false,
         seen: Seen::Visible,
+        types: &[],
     };
     let within = Target::Doc {
         folders: &up,

@@ -100,6 +100,7 @@ fn reach(rule: &Rule) -> Option<&'static str> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
+        Narrowing::RequiredType => Some("type"),
     }
 }
 
@@ -240,6 +241,14 @@ impl Made {
         let also = C::ALSO.iter().map(|id| {
             rule_of(id).ok_or_else(|| format!("{name} asks for {id}, which is not a permission"))
         });
+        let beside = Method::named(name)
+            .and_then(Method::beside)
+            .and_then(rule_of);
+        if beside.is_some() && !C::ALSO.is_empty() {
+            return Err(format!(
+                "{name} asks for all of its permissions and for any of them"
+            ));
+        }
         let own = permission(name)?.into_iter().map(Ok);
         let rules = own.chain(also).collect::<Result<Vec<_>, String>>()?;
         told(name, text.summary)?;
@@ -297,7 +306,10 @@ impl Made {
                 Who::Plugin => "plugin",
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
-            "x-tisty-permissions": { "needs": "all", "of": rules.iter().map(|one| asked_for(one)).collect::<Vec<_>>() },
+            "x-tisty-permissions": {
+                "needs": if beside.is_some() { "any" } else { "all" },
+                "of": rules.into_iter().chain(beside).map(asked_for).collect::<Vec<_>>(),
+            },
             "x-tisty-limits": limits(&text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
