@@ -249,7 +249,7 @@ fn an_official_that_does_not_show_the_ideas_is_told_as_any_other_plugin() {
     for kind in ["task", "doc", "diary"] {
         let room = seated();
         let sheet = room.sheet(SHEET);
-        let there = room.doc(OLD);
+        let there = room.doc(HELD);
         let at = match kind {
             "doc" => to(&there),
             _ => None,
