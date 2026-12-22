@@ -311,11 +311,14 @@ written, with what it turns off and why. The backend reads it as
 `#[cfg(tisty_flag = "relay")]`; the window, through `app/src/featureFlags.ts`.
 
 `TISTY_FLAGS` changes them for one build or test without editing the file, and a
-`-` before the name turns one off. CI runs both ways, so neither side rots:
+`-` before the name turns one off. CI runs both ways, so neither side rots, and
+`scripts/flags-tested.test.mjs` fails if a test behind a flag is left out:
 
 ```sh
 TISTY_FLAGS=relay,phone,plugins cargo clippy -p tisty-flags -p tisty-core \
   -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+TISTY_FLAGS=relay,phone,plugins cargo nextest run -p tisty-flags \
+  -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
 TISTY_FLAGS=-brainsty_plugin,-agents_plugin cargo nextest run \
   -p tisty-flags -p tisty-core
 ```
