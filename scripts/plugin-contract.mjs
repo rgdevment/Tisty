@@ -60,12 +60,14 @@ function named(schema) {
     .sort((a, b) => Number(b.needed) - Number(a.needed));
 }
 
+const key = (name) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name));
+
 function fields(schema, at, pad, absent = []) {
   const said = named(schema).map(
     ({ name, one, needed }) =>
-      `${comment(one.description, pad)}${pad}readonly ${name}${needed ? "" : "?"}: ${typeOf(one, `${at}.${name}`)};\n`,
+      `${comment(one.description, pad)}${pad}readonly ${key(name)}${needed ? "" : "?"}: ${typeOf(one, `${at}.${name}`)};\n`,
   );
-  return [...said, ...absent.map((name) => `${pad}readonly ${name}?: never;\n`)].join("");
+  return [...said, ...absent.map((name) => `${pad}readonly ${key(name)}?: never;\n`)].join("");
 }
 
 function declared(name, schema) {
@@ -97,24 +99,60 @@ const permissionsOf = (method) => {
 
 const byPlugin = (method) => method["x-implemented-by"].includes("plugin");
 
+const wordsIn = (code) => new Set(code.replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"/g, "").match(/\w+/g));
+
+function taken(code, from) {
+  const used = wordsIn(code);
+  return Object.entries(from)
+    .map(([file, names]) => {
+      const all = names.filter((name) => used.has(name));
+      if (all.length === 0) return "";
+      const flat = `import type { ${all.join(", ")} } from "./${file}";\n`;
+      return flat.length <= LONGEST_LINE + 1 ? flat : `import type {\n${all.map((name) => `  ${name},\n`).join("")}} from "./${file}";\n`;
+    })
+    .join("");
+}
+
+/** The types of the contract, in the files the package keeps them in: what is sent, what both share, and the calls. */
 export function typesOf(contract) {
-  const types = Object.entries(contract.components.schemas)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, schema]) => declared(name, schema));
-  const mapOf = (name, all) => (all.length > 0 ? `\nexport interface ${name} {\n${all.map(entryOf).join("")}}\n` : "");
+  const all = Object.entries(contract.components.schemas).sort(([a], [b]) => (a < b ? -1 : 1));
+  const isArgs = ([name]) => name.endsWith("Args");
+  const sent = all.filter(isArgs);
+  const shared = all.filter((one) => !isArgs(one));
+  const code = (some) => some.map(([name, schema]) => declared(name, schema)).join("\n");
+  const named = (some) => some.map(([name]) => name);
+  const file = (body, from) => {
+    const imports = taken(body, from);
+    return `${HEAD}\n${imports}${imports && "\n"}${body}`;
+  };
+  return {
+    "args.ts": file(code(sent), { shapes: named(shared) }),
+    "shapes.ts": file(code(shared), { args: named(sent) }),
+    "contract.ts": file(callsOf(contract), { args: named(sent), shapes: named(shared) }),
+  };
+}
+
+function callsOf(contract) {
+  const types = [];
+  const mapOf = (name, all) => {
+    if (all.length > 0) types.push(`export interface ${name} {\n${all.map(entryOf).join("")}}\n`);
+  };
   const entryOf = (one) => {
     const said = `${one.summary} ${one.description} ${permissionsOf(one)} Since ${one["x-tisty-since"]}.`;
     const value = typeOf(one.result.schema, one.name);
     const args = refName(one["x-tisty-args"].$ref);
-    const flat = `  "${one.name}": { args: ${args}; value: ${value} };`;
-    const whole = `  "${one.name}": {\n    args: ${args};\n    value: ${value};\n  };`;
+    const flat = `  ${key(one.name)}: { args: ${args}; value: ${value} };`;
+    const whole = `  ${key(one.name)}: {\n    args: ${args};\n    value: ${value};\n  };`;
     return `${comment(said, "  ")}${flat.length <= LONGEST_LINE ? flat : whole}\n`;
   };
   const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${typeOf(schema, word)};\n`);
   if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);
-  const asked = contract.methods.filter((one) => !byPlugin(one));
-  const heard = contract.methods.filter(byPlugin);
-  return `${HEAD}\n${types.join("\n")}${mapOf("TistyMethods", asked)}${mapOf("PluginMethods", heard)}`;
+  mapOf(
+    "TistyMethods",
+    contract.methods.filter((one) => !byPlugin(one)),
+  );
+  mapOf("PluginMethods", contract.methods.filter(byPlugin));
+  return types.join("\n");
 }
 
 const cell = (text) => String(text).replaceAll("|", "\\|");

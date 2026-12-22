@@ -1,8 +1,9 @@
 import type { CaptureAsked, PluginCapture, PluginCaptureWords } from "tisty-api";
 import { chainOf } from "../locales";
 import { stored } from "../stored";
+import { BridgeRefusal } from "./bridge";
 
-export const CAPTURE_METHOD = "capture";
+export const CAPTURE_METHOD = "capture.keep";
 
 // What Rust says the open plugins add to the quick capture, with their words by language.
 export interface CaptureModes {
@@ -110,11 +111,13 @@ export const withUnkept = (
     .filter((mode) => !added.some((one) => one.key === mode.key)),
 ];
 
-// Any answer that is not a refusal says the words are kept.
-export const endedAs = (answer: unknown): CaptureEnded => {
-  if (typeof answer !== "object" || answer === null || !("refused" in answer))
-    return { how: "kept" };
-  return typeof answer.refused === "string"
-    ? { how: "refused", said: answer.refused }
-    : { how: "failed" };
+const isRecord = (said: unknown): said is Readonly<Record<string, unknown>> =>
+  typeof said === "object" && said !== null;
+
+// Any answer that is not an error says the words are kept.
+export const notKept = (error: unknown): CaptureEnded => {
+  const theirs = error instanceof BridgeRefusal ? error.theirs : undefined;
+  if (theirs?.message !== "unfit" || !isRecord(theirs.data)) return { how: "failed" };
+  const { reason } = theirs.data;
+  return typeof reason === "string" ? { how: "refused", said: reason } : { how: "failed" };
 };

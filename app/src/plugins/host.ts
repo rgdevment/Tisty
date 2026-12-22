@@ -13,7 +13,7 @@ import type {
 import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 
-export const COMMAND_METHOD = "command";
+export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 

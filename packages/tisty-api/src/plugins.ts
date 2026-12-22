@@ -1,4 +1,5 @@
-import type { DocCard, TaskCard, TistyMethods } from "./contract";
+import type { TistyMethods } from "./contract";
+import type { DocCard, TaskCard } from "./shapes";
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {

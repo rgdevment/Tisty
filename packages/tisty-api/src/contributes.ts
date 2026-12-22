@@ -1,3 +1,4 @@
+import type { CaptureKeepArgs, CommandRunArgs } from "./args";
 import type { ThemeToken } from "./look";
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
 export type BarPlace = "doc" | "tasks";
@@ -82,8 +83,6 @@ export interface PluginCreate {
   readonly starts: readonly PluginStart[];
 }
 
-export type SettingValue = boolean | string | number | null;
-
 export interface Contributes {
   readonly commands: readonly PluginCommand[];
   readonly views: readonly PluginView[];
@@ -152,21 +151,5 @@ export interface PluginTheme {
   readonly dark: Readonly<Partial<Record<ThemeToken, string>>>;
 }
 
-// What the window sends a plugin's main page when the person runs one of its commands. The document or the task they had
-// open comes only when the plugin may read it.
-export interface CommandAsked {
-  readonly command: string;
-  readonly doc?: string;
-  readonly task?: string;
-}
-
-// What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
-// they are kept, so answer once they are written. An error, a refusal or no answer leaves them in the capture, and the
-// person may send them again: the same words can arrive twice, never be lost.
-export interface CaptureAsked {
-  readonly mode: string;
-  readonly text: string;
-}
-
-// `refused` is why they were not kept, on one line of up to 200 characters, shown under the plugin's name.
-export type CaptureAnswer = null | { readonly refused: string };
+export type CommandAsked = CommandRunArgs;
+export type CaptureAsked = CaptureKeepArgs;

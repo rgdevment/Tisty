@@ -83,6 +83,14 @@
       }
     },
     "schemas": {
+      "Answer": {
+        "description": "What the person said when Tisty asked them.",
+        "enum": [
+          "done",
+          "declined"
+        ],
+        "type": "string"
+      },
       "Ask": {
         "description": "Whether it can still be given.",
         "oneOf": [
@@ -192,6 +200,24 @@
           }
         ]
       },
+      "CaptureKeepArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "description": "The id of the mode, as the manifest names it.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the person wrote.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "text"
+        ],
+        "type": "object"
+      },
       "ChangedData": {
         "description": "What comes with a write on a document that says something else by now.",
         "properties": {
@@ -202,6 +228,27 @@
         },
         "required": [
           "print"
+        ],
+        "type": "object"
+      },
+      "CommandRunArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "The id of the command, as the manifest names it.",
+            "type": "string"
+          },
+          "doc": {
+            "description": "The id of the document the person had open. It comes only when the plugin may read it.",
+            "type": "string"
+          },
+          "task": {
+            "description": "The id of the task the person had open. It comes only when the plugin may read it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command"
         ],
         "type": "object"
       },
@@ -1028,6 +1075,64 @@
           }
         ]
       },
+      "Hues": {
+        "additionalProperties": false,
+        "description": "The colors a folder or a list can wear, each as CSS writes it.",
+        "properties": {
+          "amber": {
+            "type": "string"
+          },
+          "blue": {
+            "type": "string"
+          },
+          "brown": {
+            "type": "string"
+          },
+          "coral": {
+            "description": "The one Agents keep for their own.",
+            "type": "string"
+          },
+          "gray": {
+            "type": "string"
+          },
+          "green": {
+            "type": "string"
+          },
+          "indigo": {
+            "type": "string"
+          },
+          "orange": {
+            "type": "string"
+          },
+          "pink": {
+            "type": "string"
+          },
+          "purple": {
+            "type": "string"
+          },
+          "red": {
+            "type": "string"
+          },
+          "teal": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "red",
+          "orange",
+          "amber",
+          "green",
+          "teal",
+          "blue",
+          "indigo",
+          "purple",
+          "pink",
+          "brown",
+          "gray",
+          "coral"
+        ],
+        "type": "object"
+      },
       "IdeaMark": {
         "description": "Why an assistant left a mark, waiting for the person.",
         "properties": {
@@ -1807,6 +1912,44 @@
         ],
         "type": "object"
       },
+      "LookChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "dark": {
+            "description": "Whether it is dark.",
+            "type": "boolean"
+          },
+          "hues": {
+            "$ref": "#/components/schemas/Hues",
+            "description": "The colors a folder or a list can wear."
+          },
+          "language": {
+            "description": "The language Tisty speaks: en, es or fr.",
+            "type": "string"
+          },
+          "lift": {
+            "description": "The shadow of what floats, as CSS writes it.",
+            "type": "string"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/Theme",
+            "description": "The colors Tisty wears now."
+          },
+          "urgent": {
+            "description": "The color of what is late.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "theme",
+          "hues",
+          "urgent",
+          "lift",
+          "dark",
+          "language"
+        ],
+        "type": "object"
+      },
       "MarkedIdea": {
         "description": "An idea with a mark on it.",
         "properties": {
@@ -2105,6 +2248,70 @@
         ],
         "type": "object"
       },
+      "NoticeKind": {
+        "description": "What a notice opens when it is pressed.",
+        "oneOf": [
+          {
+            "const": "task",
+            "description": "A task. It needs ui.open.",
+            "type": "string"
+          },
+          {
+            "const": "doc",
+            "description": "A document. It needs ui.open.",
+            "type": "string"
+          },
+          {
+            "const": "view",
+            "description": "One of the plugin's own views. It needs ui.views.",
+            "type": "string"
+          }
+        ]
+      },
+      "NoticeOpens": {
+        "additionalProperties": false,
+        "description": "Where a notice takes the person.",
+        "properties": {
+          "id": {
+            "description": "Its id, or that of the view in the manifest.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoticeKind"
+              }
+            ],
+            "description": "What it opens."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object"
+      },
+      "NoticesShowArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "open": {
+            "$ref": "#/components/schemas/NoticeOpens",
+            "description": "Where it takes the person when it is pressed. Left out, it brings Tisty to the front."
+          },
+          "text": {
+            "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "OwnWindow": {
         "enum": [
           "settings"
@@ -2125,6 +2332,10 @@
             "type": "string"
           }
         ]
+      },
+      "PingArgs": {
+        "additionalProperties": false,
+        "type": "object"
       },
       "PlatformListWslArgs": {
         "additionalProperties": false,
@@ -2167,6 +2378,80 @@
             "type": "string"
           }
         ]
+      },
+      "ProcessEnded": {
+        "description": "How a script ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Done when they said yes and it ran, however it ended; declined when they said no, which is no error."
+          },
+          "code": {
+            "description": "The code it ended with, or null when it was cut or did not run.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "description": "What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard output is not kept.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timedOut": {
+            "description": "Whether it was cut for running too long.",
+            "type": "boolean"
+          },
+          "tookMs": {
+            "description": "How long it ran, in milliseconds, or null when it did not.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "answer",
+          "code",
+          "error",
+          "timedOut",
+          "tookMs"
+        ],
+        "type": "object"
+      },
+      "ProcessesRunArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The name of the script. It ends in .ps1, .sh, .py or .js, and that says what runs it.",
+            "type": "string"
+          },
+          "script": {
+            "description": "The script, whole, up to 64 KB of UTF-8. The person reads all of it before they say yes.",
+            "type": "string"
+          },
+          "timeoutMs": {
+            "description": "How long it may run, from 1,000 to 600,000 milliseconds. Left out, it is 60,000.",
+            "format": "uint64",
+            "maximum": 600000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "script"
+        ],
+        "type": "object"
       },
       "RecordKind": {
         "description": "What a record keeps.",
@@ -2346,8 +2631,25 @@
         ],
         "type": "object"
       },
+      "SettingsChangedArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "SettingsGetArgs": {
         "additionalProperties": false,
+        "type": "object"
+      },
+      "Shown": {
+        "description": "Whether a notice went out.",
+        "properties": {
+          "shown": {
+            "description": "False when the person has Tisty in front: say it in the plugin's own page.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shown"
+        ],
         "type": "object"
       },
       "Span": {
@@ -3191,6 +3493,85 @@
         ],
         "type": "object"
       },
+      "Theme": {
+        "additionalProperties": false,
+        "description": "The colors Tisty wears now, each as CSS writes it.",
+        "properties": {
+          "accent": {
+            "description": "What can be pressed, and what is chosen.",
+            "type": "string"
+          },
+          "accent-soft": {
+            "description": "Behind what is chosen.",
+            "type": "string"
+          },
+          "active": {
+            "description": "Behind what is pressed.",
+            "type": "string"
+          },
+          "bg": {
+            "description": "Behind everything.",
+            "type": "string"
+          },
+          "desk": {
+            "description": "Behind the sheet of a document.",
+            "type": "string"
+          },
+          "faint": {
+            "description": "Words that are barely there.",
+            "type": "string"
+          },
+          "hair": {
+            "description": "The thinnest line.",
+            "type": "string"
+          },
+          "hover": {
+            "description": "Behind what the pointer is over.",
+            "type": "string"
+          },
+          "ink": {
+            "description": "The words.",
+            "type": "string"
+          },
+          "line": {
+            "description": "A line between two things.",
+            "type": "string"
+          },
+          "panel": {
+            "description": "A panel that floats over the page.",
+            "type": "string"
+          },
+          "rail": {
+            "description": "The bar at the side.",
+            "type": "string"
+          },
+          "sheet": {
+            "description": "The sheet of a document.",
+            "type": "string"
+          },
+          "soft": {
+            "description": "Words that matter less.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bg",
+          "panel",
+          "rail",
+          "desk",
+          "sheet",
+          "ink",
+          "soft",
+          "faint",
+          "accent",
+          "line",
+          "hair",
+          "hover",
+          "active",
+          "accent-soft"
+        ],
+        "type": "object"
+      },
       "Tongue": {
         "description": "The same document in another language.",
         "properties": {
@@ -3323,6 +3704,19 @@
             "type": "object"
           }
         ]
+      },
+      "UnfitData": {
+        "description": "What a plugin says with words it did not keep.",
+        "properties": {
+          "reason": {
+            "description": "Why, on one line of up to 200 characters. Only a plugin sends it, in answer to capture.keep.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
       },
       "UsedFile": {
         "description": "A file it uses.",
@@ -4982,6 +5376,322 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "To answer is to say the words are kept, so answer once they are written. With an error or no answer they stay in the capture and the person may send them again: the same words can come twice, and are never lost.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/unfit"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A few words",
+          "params": [
+            {
+              "name": "mode",
+              "value": "stop"
+            },
+            {
+              "name": "text",
+              "value": "The 210 no longer passes by the school."
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "capture.keep",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the mode, as the manifest names it.",
+          "name": "mode",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the person wrote.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Hands the plugin what the person wrote in one of its modes of the quick capture.",
+      "tags": [
+        {
+          "name": "capture"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CaptureKeepArgs"
+      },
+      "x-tisty-errors": {
+        "unfit": "The words were not kept. Why goes in data.reason, on one line of up to 200 characters, and the person reads it under the plugin's name."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.capture",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Answer when it is done. Until then the plugin may open and ask what a click of the person lets it.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "On the task that was open",
+          "params": [
+            {
+              "name": "command",
+              "value": "send"
+            },
+            {
+              "name": "task",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "command.run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the command, as the manifest names it.",
+          "name": "command",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document the person had open. It comes only when the plugin may read it.",
+          "name": "doc",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the task the person had open. It comes only when the plugin may read it.",
+          "name": "task",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Runs one of the plugin's commands, which the person chose.",
+      "tags": [
+        {
+          "name": "command"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CommandRunArgs"
+      },
+      "x-tisty-errors": {
+        "failed": "It could not be done."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.commands",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The first ones come in the hello a page starts with, in the same shape.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "The person went dark",
+          "params": [
+            {
+              "name": "dark",
+              "value": true
+            },
+            {
+              "name": "hues",
+              "value": {
+                "amber": "#d9a514",
+                "blue": "#439bff",
+                "brown": "#a47b5b",
+                "coral": "#ef7a63",
+                "gray": "#8a8a93",
+                "green": "#3fa45b",
+                "indigo": "#6f7cf0",
+                "orange": "#e8833a",
+                "pink": "#e0669f",
+                "purple": "#a06be0",
+                "red": "#e5544b",
+                "teal": "#2f9e98"
+              }
+            },
+            {
+              "name": "language",
+              "value": "en"
+            },
+            {
+              "name": "lift",
+              "value": "0 8px 24px #00000066"
+            },
+            {
+              "name": "theme",
+              "value": {
+                "accent": "#439bff",
+                "accent-soft": "#439bff1c",
+                "active": "#33333a",
+                "bg": "#1b1b1d",
+                "desk": "#161618",
+                "faint": "#77777f",
+                "hair": "#2b2b30",
+                "hover": "#2a2a2f",
+                "ink": "#e8e8ea",
+                "line": "#34343a",
+                "panel": "#242427",
+                "rail": "#1f1f22",
+                "sheet": "#1f1f22",
+                "soft": "#a9a9b0"
+              }
+            },
+            {
+              "name": "urgent",
+              "value": "#e5544b"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "look.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether it is dark.",
+          "name": "dark",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The colors a folder or a list can wear.",
+          "name": "hues",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Hues"
+          }
+        },
+        {
+          "description": "The language Tisty speaks: en, es or fr.",
+          "name": "language",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The shadow of what floats, as CSS writes it.",
+          "name": "lift",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The colors Tisty wears now.",
+          "name": "theme",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Theme"
+          }
+        },
+        {
+          "description": "The color of what is late.",
+          "name": "urgent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the plugin that Tisty changed its colors or its language.",
+      "tags": [
+        {
+          "name": "look"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LookChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": []
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host.",
       "errors": [
         {
@@ -5113,6 +5823,152 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "Only while the person is not in Tisty. A newer one of the plugin takes the place of the last.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One that opens a view",
+          "params": [
+            {
+              "name": "open",
+              "value": {
+                "id": "stops",
+                "kind": "view"
+              }
+            },
+            {
+              "name": "text",
+              "value": "Your bus leaves in 10 minutes"
+            }
+          ],
+          "result": {
+            "name": "shown",
+            "value": {
+              "shown": true
+            }
+          }
+        }
+      ],
+      "name": "notices.show",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Where it takes the person when it is pressed. Left out, it brings Tisty to the front.",
+          "name": "open",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/NoticeOpens"
+          }
+        }
+      ],
+      "result": {
+        "name": "shown",
+        "schema": {
+          "$ref": "#/components/schemas/Shown"
+        }
+      },
+      "summary": "Shows a notice of the system under the plugin's own name.",
+      "tags": [
+        {
+          "name": "notices"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/NoticesShowArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "The plugin showed another less than 30 seconds ago.",
+        "denied": "The plugin lacks the permission, or the one that opens what it names; or notices are off in Tisty or in the system, which data.lacks tells.",
+        "full": "The plugin showed 30 today.",
+        "invalid": "The text is missing or too long, or what it opens is not one of the three."
+      },
+      "x-tisty-limits": {
+        "apartMs": 30000,
+        "perDay": 30,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "notices.show",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Any answer will do. A page that gives none stops, and Tisty tells the person.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "Are you there",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "ping",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Asks the plugin whether it still answers.",
+      "tags": [
+        {
+          "name": "ping"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/PingArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": []
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "It reads what is registered and what runs, and starts none. They come all at once.",
       "errors": [
         {
@@ -5176,6 +6032,198 @@
           {
             "id": "platform.wsl",
             "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "They read it whole every time, and a yes is never remembered. It reads no input and runs in an empty folder of its own. When it ends, or the plugin or Tisty does, Tisty ends what it started too, but for what steps out on purpose.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One that went well",
+          "params": [
+            {
+              "name": "name",
+              "value": "build.sh"
+            },
+            {
+              "name": "script",
+              "value": "npm run build\n"
+            },
+            {
+              "name": "timeoutMs",
+              "value": 120000
+            }
+          ],
+          "result": {
+            "name": "ended",
+            "value": {
+              "answer": "done",
+              "code": 0,
+              "error": "",
+              "timedOut": false,
+              "tookMs": 8412
+            }
+          }
+        },
+        {
+          "name": "The person said no",
+          "params": [
+            {
+              "name": "name",
+              "value": "build.sh"
+            },
+            {
+              "name": "script",
+              "value": "npm run build\n"
+            }
+          ],
+          "result": {
+            "name": "ended",
+            "value": {
+              "answer": "declined",
+              "code": null,
+              "error": null,
+              "timedOut": false,
+              "tookMs": null
+            }
+          }
+        }
+      ],
+      "name": "processes.run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The name of the script. It ends in .ps1, .sh, .py or .js, and that says what runs it.",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The script, whole, up to 64 KB of UTF-8. The person reads all of it before they say yes.",
+          "name": "script",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "How long it may run, from 1,000 to 600,000 milliseconds. Left out, it is 60,000.",
+          "name": "timeoutMs",
+          "required": false,
+          "schema": {
+            "format": "uint64",
+            "maximum": 600000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "ended",
+        "schema": {
+          "$ref": "#/components/schemas/ProcessEnded"
+        }
+      },
+      "summary": "Asks the person to run a script once on this computer.",
+      "tags": [
+        {
+          "name": "processes"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ProcessesRunArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or asked without a click of the person or a command they ran.",
+        "invalid": "The name is not one a script can have, the script is empty, or the time is out of its limits.",
+        "missing": "This computer has nothing that runs that kind of script. It is told before anyone is asked.",
+        "too-big": "The script passes 64 KB.",
+        "unfit": "The script holds a password or a key Tisty knows, or ends a line in a way the person would not see."
+      },
+      "x-tisty-limits": {
+        "runMs": 600000,
+        "scriptBytes": 65536,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "processes.run",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In whichever window they did. Read them again with settings.get.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "One of them changed",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "settings.changed",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the plugin that the person changed one of its settings.",
+      "tags": [
+        {
+          "name": "settings"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SettingsChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "settings.own",
+            "risk": "minimal"
           }
         ]
       },
@@ -6917,6 +7965,9 @@
     },
     "invalid": {
       "$ref": "#/components/schemas/InvalidData"
+    },
+    "unfit": {
+      "$ref": "#/components/schemas/UnfitData"
     }
   },
   "x-tisty-errors": {

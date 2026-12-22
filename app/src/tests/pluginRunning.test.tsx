@@ -25,8 +25,15 @@ const call = vi.mocked(pluginCall);
 const yes = vi.mocked(pluginProcessYes);
 const cancel = vi.mocked(pluginCancel);
 
-const ARGS = { name: "tidy.sh", script: "echo hi >&2\nexit 3\n", seconds: 20 };
+const ARGS = { name: "tidy.sh", script: "echo hi >&2\nexit 3\n", timeoutMs: 20_000 };
 const ENDED = { code: 3, said: "hi", timedOut: false, tookMs: 12 };
+const DECLINED = {
+  answer: "declined",
+  code: null,
+  error: null,
+  timedOut: false,
+  tookMs: null,
+};
 const WITH = "C:/Program Files/Git/bin/bash.exe";
 
 const looked = (over: Record<string, unknown> = {}) => ({
@@ -122,7 +129,13 @@ describe("a plugin asks to run a script", () => {
     await answer("pluginRunYes");
 
     const reply = await answered;
-    expect(reply).toStrictEqual({ answer: "ran", ...ENDED });
+    expect(reply).toStrictEqual({
+      answer: "done",
+      code: 3,
+      error: "hi",
+      timedOut: false,
+      tookMs: 12,
+    });
     expect(JSON.stringify(reply)).not.toMatch(/ticket|print|bash|tidy|echo/);
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1", "token");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -137,9 +150,9 @@ describe("a plugin asks to run a script", () => {
     await answer("pluginRunYes");
 
     await expect(answered).resolves.toStrictEqual({
-      answer: "ran",
+      answer: "done",
       code: null,
-      said: "",
+      error: "",
       timedOut: true,
       tookMs: 20000,
     });
@@ -152,7 +165,7 @@ describe("a plugin asks to run a script", () => {
 
     await answer("pluginRunNo");
 
-    await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+    await expect(answered).resolves.toStrictEqual(DECLINED);
     expect(yes).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -165,7 +178,7 @@ describe("a plugin asks to run a script", () => {
     await first;
 
     call.mockResolvedValue(looked({ ticket: "ticket-2" }));
-    await expect(run()).resolves.toStrictEqual({ answer: "declined" });
+    await expect(run()).resolves.toStrictEqual(DECLINED);
 
     expect(call).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -183,7 +196,7 @@ describe("a plugin asks to run a script", () => {
     const second = run({ ...ARGS, script: "exit 0\n" });
     await answer("pluginRunYes");
 
-    await expect(second).resolves.toMatchObject({ answer: "ran" });
+    await expect(second).resolves.toMatchObject({ answer: "done" });
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-2", "token");
   });
 
@@ -199,7 +212,7 @@ describe("a plugin asks to run a script", () => {
 
     expect(await screen.findByRole("dialog")).toBeTruthy();
     await answer("pluginRunYes");
-    await expect(second).resolves.toMatchObject({ answer: "ran" });
+    await expect(second).resolves.toMatchObject({ answer: "done" });
     expect(yes).toHaveBeenCalledTimes(2);
     expect(yes).toHaveBeenLastCalledWith("acme", "ticket-2", "token");
   });
@@ -216,13 +229,11 @@ describe("a plugin asks to run a script", () => {
     for (const ask of asks) {
       const answered = ask();
       await answer(ask === propose ? "pluginWriteNo" : "pluginRunNo");
-      await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+      await expect(answered).resolves.toMatchObject({ answer: "declined" });
     }
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
 
-    await expect(run({ ...ARGS, script: "other\n" })).resolves.toStrictEqual({
-      answer: "declined",
-    });
+    await expect(run({ ...ARGS, script: "other\n" })).resolves.toStrictEqual(DECLINED);
     await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
 
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
@@ -256,12 +267,12 @@ describe("a plugin asks to run a script", () => {
 
     act(() => halt.abort());
 
-    await expect(gone).resolves.toStrictEqual({ answer: "declined" });
+    await expect(gone).resolves.toStrictEqual(DECLINED);
     expect(screen.queryByRole("dialog")).toBeNull();
     const again = run();
     expect(await screen.findByRole("dialog")).toBeTruthy();
     await answer("pluginRunYes");
-    await expect(again).resolves.toMatchObject({ answer: "ran" });
+    await expect(again).resolves.toMatchObject({ answer: "done" });
   });
 
   it("is denied while the plugin is out of sight, before Rust is asked", async () => {
@@ -300,7 +311,7 @@ describe("a plugin asks to run a script", () => {
     await settle();
     expect((button("pluginRunYes") as HTMLButtonElement).disabled).toBe(false);
     await userEvent.click(button("pluginRunYes"));
-    await expect(answered).resolves.toMatchObject({ answer: "ran" });
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
   });
 
   it("stops the run with the same token when the call is aborted while it runs", async () => {

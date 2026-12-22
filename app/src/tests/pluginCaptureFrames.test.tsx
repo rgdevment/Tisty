@@ -56,6 +56,9 @@ const plugin = (id: string, over: Partial<OpenPlugin> = {}): OpenPlugin => ({
   ...over,
 });
 
+const unfit = (reason: unknown) =>
+  new BridgeRefusal("failed", { theirs: { message: "unfit", data: { reason } } });
+
 const handed = (id: string, mode = "note", text = "hello", ticket = "t1") => ({
   payload: { ticket, plugin: id, mode, text },
 });
@@ -97,7 +100,7 @@ describe("a plugin that takes what is captured", () => {
 
     await handOver("notebook", "note", "hello there", "ticket-1");
 
-    expect(framesOf("notebook")[0].call).toHaveBeenCalledWith("capture", {
+    expect(framesOf("notebook")[0].call).toHaveBeenCalledWith("capture.keep", {
       mode: "note",
       text: "hello there",
     });
@@ -107,7 +110,7 @@ describe("a plugin that takes what is captured", () => {
 
   it("tells the capture it was refused, with the plugin's reason", async () => {
     await hosting([plugin("notebook")]);
-    framesOf("notebook")[0].call.mockResolvedValue({ refused: "The book is full" });
+    framesOf("notebook")[0].call.mockRejectedValue(unfit("The book is full"));
 
     await handOver("notebook", "note", "hi", "ticket-2");
 
@@ -120,7 +123,7 @@ describe("a plugin that takes what is captured", () => {
 
     call.mockRejectedValueOnce(new Error("boom"));
     await handOver("notebook", "note", "hi", "ticket-3");
-    call.mockResolvedValueOnce({ refused: 3 });
+    call.mockRejectedValueOnce(unfit(3));
     await handOver("notebook", "note", "hi", "ticket-4");
 
     expect(said).toHaveBeenCalledWith("ticket-3", { how: "failed" });
@@ -165,7 +168,7 @@ describe("a plugin that takes what is captured", () => {
   it("answers each ticket once, with its own ending", async () => {
     await hosting([plugin("notebook")]);
     const call = framesOf("notebook")[0].call;
-    call.mockResolvedValueOnce(null).mockResolvedValueOnce({ refused: "no" });
+    call.mockResolvedValueOnce(null).mockRejectedValueOnce(unfit("no"));
 
     await handOver("notebook", "note", "one", "a");
     await handOver("notebook", "note", "two", "b");
@@ -178,7 +181,7 @@ describe("a plugin that takes what is captured", () => {
 
   it("is not taken for a plugin that failed when it only refuses the words", async () => {
     await hosting([plugin("notebook")]);
-    framesOf("notebook")[0].call.mockResolvedValue({ refused: "no" });
+    framesOf("notebook")[0].call.mockRejectedValue(unfit("no"));
 
     await handOver("notebook", "note", "hi", "ticket-7");
 

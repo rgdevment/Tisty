@@ -11,17 +11,17 @@ use tisty_core::api::syncing::agents::{hook_name, hook_run};
 use tisty_core::api::syncing::linked::printed;
 use tisty_core::processes::{self, Held, Started};
 use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::asks::{
+    LONGEST_RUN_MS, ProcessesRun, RUN_MS, SCRIPT_AT_MOST, SHORTEST_RUN_MS,
+};
+use tisty_plugin::calls::read;
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
-use super::{Approved, Calls, Fault, Refused, admitted, text_arg};
+use super::{Approved, Calls, Fault, Refused, admitted};
 use crate::platform::{Current, Tether};
 use crate::{Session, held};
 
-// What a person can be asked to read before a yes. Raising it later breaks no plugin; lowering it would.
-const SCRIPT_AT_MOST: usize = 64 * 1024;
-const SECONDS_AT_MOST: u64 = 600;
-const SECONDS: u64 = 60;
 const NAME_VAR: &str = "TISTY_PLUGIN";
 
 /// A script a plugin asks to run once on this computer, whole, as the person reads it before saying yes.
@@ -62,31 +62,33 @@ static LIVE: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 // One script of each plugin waits at most, and a newer one of its own takes its place.
 static WAITING: Mutex<BTreeMap<String, (String, Asked)>> = Mutex::new(BTreeMap::new());
 
-pub fn asked(args: &Value) -> Result<Asked, Refused> {
-    let name = text_arg(args, "name")?.ok_or(Refused::Invalid)?;
-    let script = text_arg(args, "script")?.ok_or(Refused::Invalid)?;
-    let seconds = match &args["seconds"] {
-        Value::Null => SECONDS,
-        said => said.as_u64().ok_or(Refused::Invalid)?,
-    };
+pub fn asked(args: &Value) -> Result<Asked, Fault> {
+    let ProcessesRun {
+        name,
+        script,
+        timeout_ms,
+    } = read(args)?;
+    let within = timeout_ms.0.unwrap_or(RUN_MS);
     // The name is a file's and nothing else: no separator, no drive, no device, and an ending this knows how to run.
-    if !hook_name(name)
-        || reserved(name)
-        || script.trim().is_empty()
-        || !(1..=SECONDS_AT_MOST).contains(&seconds)
-    {
-        return Err(Refused::Invalid);
+    if !hook_name(&name) || reserved(&name) {
+        return Err(Fault::invalid("name"));
+    }
+    if script.trim().is_empty() {
+        return Err(Fault::invalid("script"));
+    }
+    if !(SHORTEST_RUN_MS..=LONGEST_RUN_MS).contains(&within) {
+        return Err(Fault::invalid("timeoutMs"));
     }
     if script.len() > SCRIPT_AT_MOST {
-        return Err(Refused::TooBig);
+        return Err(Refused::TooBig.into());
     }
-    if breaks_unseen(name, script) || secret_in(script.as_bytes()).is_some() {
-        return Err(Refused::Unfit);
+    if breaks_unseen(&name, &script) || secret_in(script.as_bytes()).is_some() {
+        return Err(Refused::Unfit.into());
     }
     Ok(Asked {
-        name: name.to_owned(),
-        script: script.to_owned(),
-        seconds,
+        name,
+        script,
+        seconds: within.div_ceil(1_000),
     })
 }
 

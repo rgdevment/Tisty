@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import type { OpenPlugin, PluginSetting, SettingValue } from "tisty-api";
+import type { OpenPlugin, PluginSetting } from "tisty-api";
 import type { Places } from "../api/pluginKeeping";
-import { pluginSettingSet, pluginSettings, type SettingsHeld } from "../api/plugins";
+import {
+  pluginSettingSet,
+  pluginSettings,
+  type SettingsHeld,
+  type SettingValue,
+} from "../api/plugins";
 import { t } from "../locales";
 import { offered } from "../plugins/host";
 import { Knob } from "./Rows";

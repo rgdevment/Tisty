@@ -1,45 +1,8 @@
-import type { UiCopyArgs, UiOpenArgs } from "./contract";
+import type { LookChangedArgs, UiCopyArgs, UiOpenArgs } from "./args";
+import type { Theme } from "./shapes";
 
-// The window's colors and language, handed to every plugin frame so it can look like Tisty.
-export type ThemeToken =
-  | "bg"
-  | "panel"
-  | "rail"
-  | "desk"
-  | "sheet"
-  | "ink"
-  | "soft"
-  | "faint"
-  | "accent"
-  | "line"
-  | "hair"
-  | "hover"
-  | "active"
-  | "accent-soft";
-
-// The colours a folder or a list can wear, and the one Agents keep for their own.
-export type HueToken =
-  | "red"
-  | "orange"
-  | "amber"
-  | "green"
-  | "teal"
-  | "blue"
-  | "indigo"
-  | "purple"
-  | "pink"
-  | "brown"
-  | "gray"
-  | "coral";
-
-export interface Look {
-  readonly theme: Readonly<Record<ThemeToken, string>>;
-  readonly hues: Readonly<Record<HueToken, string>>;
-  readonly urgent: string;
-  readonly lift: string;
-  readonly dark: boolean;
-  readonly language: string;
-}
+export type ThemeToken = keyof Theme;
+export type Look = LookChangedArgs;
 
 export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet";
 

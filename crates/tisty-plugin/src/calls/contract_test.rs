@@ -24,8 +24,6 @@ const UNDECLARED: &[&str] = &[
     "block.read",
     "block.size",
     "block.write",
-    "capture",
-    "command",
     "docs.blocks",
     "docs.search",
     "linked.ask",
@@ -34,14 +32,9 @@ const UNDECLARED: &[&str] = &[
     "linked.read",
     "linked.resolve",
     "linked.status",
-    "look",
-    "notices.show",
     "permissions.ask",
     "permissions.changed",
     "permissions.check",
-    "ping",
-    "processes.run",
-    "settings",
     "share.renew",
     "share.send",
     "share.status",
@@ -267,24 +260,24 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
-        let id = match Method::named(name) {
-            Some(known) => known.permission(),
+        let told = &method["x-tisty-permissions"];
+        let asked = match Method::named(name) {
+            Some(known) => Some(known.permission()),
             None => {
                 WINDOW_METHODS
                     .iter()
-                    .map(|(one, id)| (*one, *id))
-                    .chain(
-                        PLUGIN_METHODS
-                            .iter()
-                            .filter_map(|(one, id)| id.map(|id| (*one, id))),
-                    )
+                    .map(|(one, id)| (*one, Some(*id)))
+                    .chain(PLUGIN_METHODS.iter().copied())
                     .find(|(one, _)| *one == name)
                     .unwrap()
                     .1
             }
         };
+        let Some(id) = asked else {
+            assert_eq!(told["of"], json!([]), "{name}");
+            continue;
+        };
         let rule = rule_of(id).unwrap();
-        let told = &method["x-tisty-permissions"];
         let beside = Method::named(name).and_then(Method::beside);
         assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
         if beside.is_some() {
@@ -399,7 +392,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
     assert_eq!(
         words,
-        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid"])
+        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid", "unfit"])
     );
     let shape = |word: &str| {
         let reference = data[word]["$ref"].as_str().unwrap();
@@ -487,7 +480,9 @@ fn the_errors_published_are_the_told_ones_with_their_numbers() {
 fn every_param_has_a_description_and_the_required_ones_come_first() {
     let bare = [
         "docs.listFolders",
+        "ping",
         "platform.listWsl",
+        "settings.changed",
         "settings.get",
         "store.list",
         "sync.check",

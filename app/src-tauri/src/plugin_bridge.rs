@@ -1115,7 +1115,7 @@ pub async fn plugin_call(
             _ => fault,
         };
         if notices::answers(method) {
-            return notices::call(&app, &record, &args, &stopped).map_err(|why| ended(why.into()));
+            return notices::call(&app, &record, &args, &stopped).map_err(ended);
         }
         if crate::plugin_docs::answers(method) {
             let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)

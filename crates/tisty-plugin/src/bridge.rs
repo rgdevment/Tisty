@@ -122,10 +122,10 @@ pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
 
 pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("ping", None),
-    ("look", None),
-    ("settings", Some("settings.own")),
-    ("command", Some("ui.commands")),
-    ("capture", Some("ui.capture")),
+    ("look.changed", None),
+    ("settings.changed", Some("settings.own")),
+    ("command.run", Some("ui.commands")),
+    ("capture.keep", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
     ("block.decided", Some("ui.blocks")),

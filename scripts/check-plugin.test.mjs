@@ -523,7 +523,7 @@ test("a permission taken away denies its calls, and each other refusal says its 
   const { frame, ask } = await mine.open("view.html");
   await frame.getByText("[1] 1:denied 8:missing -32601:unknown").waitFor({ timeout: 5000 });
   assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: { width: 9 } });
-  assert.equal((await ask("command", {})).ok, false);
+  assert.equal((await ask("command.run", {})).ok, false);
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),
     [["tasks.list", null], ["tasks.create", "denied"], ["docs.get", "missing"], ["tasks.burn", "unknown"]],

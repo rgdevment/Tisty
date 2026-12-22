@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { BridgeRefusal } from "../plugins/bridge";
 import {
   type CaptureModes,
-  endedAs,
   holdWords,
   isPluginMode,
   letWordsGo,
   modesOf,
+  notKept,
   unkept,
   withUnkept,
 } from "../plugins/captures";
@@ -158,15 +159,22 @@ describe("the words not yet kept", () => {
 });
 
 describe("how the plugin ended", () => {
-  it("is kept for any answer that is not a refusal", () => {
-    for (const answer of [null, undefined, "done", 3, {}, { ok: true }]) {
-      expect(endedAs(answer)).toEqual({ how: "kept" });
-    }
+  const theirs = (message: string, data?: unknown) =>
+    notKept(new BridgeRefusal("failed", { theirs: { message, data } }));
+
+  it("is refused with its reason when it answers unfit with one", () => {
+    expect(theirs("unfit", { reason: "It is full" })).toEqual({
+      how: "refused",
+      said: "It is full",
+    });
   });
 
-  it("is refused with its reason when the answer says so, and failed when the reason is no text", () => {
-    expect(endedAs({ refused: "It is full" })).toEqual({ how: "refused", said: "It is full" });
-    expect(endedAs({ refused: 3 })).toEqual({ how: "failed" });
-    expect(endedAs({ refused: null })).toEqual({ how: "failed" });
+  it("is failed when the reason is no text, or the error is another", () => {
+    for (const data of [undefined, null, "full", {}, { reason: 3 }]) {
+      expect(theirs("unfit", data)).toEqual({ how: "failed" });
+    }
+    expect(theirs("failed", { reason: "It is full" })).toEqual({ how: "failed" });
+    expect(notKept(new BridgeRefusal("invalid"))).toEqual({ how: "failed" });
+    expect(notKept(new Error("broken"))).toEqual({ how: "failed" });
   });
 });

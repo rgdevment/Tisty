@@ -2,13 +2,15 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::asks::{NoticesShow, ProcessesRun};
 use super::computer::{NetworkFetch, PlatformListWsl, SyncCheck};
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData};
+use super::fault::{ChangedData, InvalidData, UnfitData};
+use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::own::{SettingsGet, StoreDelete, StoreGet, StoreList, StoreSet};
 use super::tasks::{
@@ -81,6 +83,7 @@ const DATA: &[(Refused, Schema)] = &[
         Refused::Changed,
         SchemaGenerator::subschema_for::<ChangedData>,
     ),
+    (Refused::Unfit, SchemaGenerator::subschema_for::<UnfitData>),
     (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
     (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
 ];
@@ -392,8 +395,15 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<LinksGetCard>()?;
     made.method::<LinksGetFile>()?;
     made.method::<LinksGetPreview>()?;
+    made.method::<CaptureKeep>()?;
+    made.method::<CommandRun>()?;
+    made.method::<LookChanged>()?;
     made.method::<NetworkFetch>()?;
+    made.method::<NoticesShow>()?;
+    made.method::<Ping>()?;
     made.method::<PlatformListWsl>()?;
+    made.method::<ProcessesRun>()?;
+    made.method::<SettingsChanged>()?;
     made.method::<SettingsGet>()?;
     made.method::<StoreGet>()?;
     made.method::<StoreSet>()?;

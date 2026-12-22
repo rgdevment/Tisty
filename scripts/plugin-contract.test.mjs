@@ -23,6 +23,8 @@ function official() {
   return (said) => (check(said) ? [] : check.errors);
 }
 
+const wholeOf = (said) => Object.values(typesOf(said)).join("\n");
+
 const broken = (change) => {
   const copy = structuredClone(contract);
   change(copy);
@@ -75,8 +77,8 @@ test("a type this does not know how to write stops it", () => {
 });
 
 test("the types name every method with its arguments and its answer", () => {
-  const types = typesOf(contract);
-  for (const one of contract.methods) assert.ok(types.replace(/\{\n +/g, "{ ").includes(`  "${one.name}": { args: `), one.name);
+  const types = wholeOf(contract);
+  for (const one of contract.methods) assert.ok(types.replace(/\{\n +/g, "{ ").includes(`  ${/^\w+$/.test(one.name) ? one.name : JSON.stringify(one.name)}: { args: `), one.name);
   assert.match(types, /"settings\.get": \{\n {4}args: SettingsGetArgs;\n {4}value: Readonly<Record<string, [^>]+>>;\n {2}\};/);
   assert.match(types, /readonly value: unknown;/);
   assert.match(types, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
@@ -107,7 +109,7 @@ test("a permission with no words in a language stops the page", () => {
 });
 
 test("a schema of constants alone becomes a union with one comment per word", () => {
-  const types = typesOf(
+  const types = wholeOf(
     broken((it) => {
       it.components.schemas.Colour = {
         description: "A colour.",
@@ -122,17 +124,17 @@ test("a schema of constants alone becomes a union with one comment per word", ()
 });
 
 test("data a refusal carries is typed under its word", () => {
-  const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { denied: { $ref: "#/components/schemas/Extra" } })));
+  const types = wholeOf(broken((it) => (it["x-tisty-error-data"] = { denied: { $ref: "#/components/schemas/Extra" } })));
   assert.ok(types.includes("export interface RefusalData {\n  readonly denied: Extra;\n}\n"), types);
 });
 
 test("data carried by a word with a dash is typed under it in quotes", () => {
-  const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { "too-big": { $ref: "#/components/schemas/Extra" } })));
+  const types = wholeOf(broken((it) => (it["x-tisty-error-data"] = { "too-big": { $ref: "#/components/schemas/Extra" } })));
   assert.ok(types.includes('export interface RefusalData {\n  readonly "too-big": Extra;\n}\n'), types);
 });
 
 test("what the plugin answers is typed apart from what it calls", () => {
-  const [asked, heard] = typesOf(contract).split("export interface PluginMethods {");
+  const [asked, heard] = wholeOf(contract).split("export interface PluginMethods {");
   assert.match(heard, /"events\.changed": \{ args: EventsChangedArgs; value: null \};/);
   assert.ok(!asked.includes('"events.changed"'));
   assert.ok(!heard.includes('"ui.open"'));
@@ -157,11 +159,11 @@ test("the page of a method the plugin answers shows what Tisty sends, not a call
 });
 
 test("with no data carried by any refusal there is no type for it", () => {
-  assert.doesNotMatch(typesOf(broken((it) => (it["x-tisty-error-data"] = {}))), /RefusalData/);
+  assert.doesNotMatch(wholeOf(broken((it) => (it["x-tisty-error-data"] = {}))), /RefusalData/);
 });
 
 test("arguments with nothing to name are typed as an empty object", () => {
-  assert.match(typesOf(contract), /export type TasksListListsArgs = Record<string, never>;/);
+  assert.match(wholeOf(contract), /export type TasksListListsArgs = Record<string, never>;/);
 });
 
 test("the package of the types carries them with the contract, at its version, and nothing to run", () => {
@@ -176,4 +178,14 @@ test("the package of the types carries them with the contract, at its version, a
   for (const one of ["main", "bin", "scripts", "dependencies", "private"]) assert.equal(manifest[one], undefined, one);
   assert.equal(files["index.d.ts"], types);
   assert.doesNotMatch(types, /^(?:export )?(?:const|let|function|class|enum) /m);
+});
+
+test("each file of the types takes from the others only what it names", () => {
+  const files = typesOf(contract);
+  assert.deepEqual(Object.keys(files), ["args.ts", "shapes.ts", "contract.ts"]);
+  assert.match(files["args.ts"], /^import type \{[^}]*\bTheme\b[^}]*\} from "\.\/shapes";$/m);
+  assert.doesNotMatch(files["shapes.ts"], /^import /m);
+  assert.doesNotMatch(files["shapes.ts"], /^export (?:type|interface) \w+Args\b/m);
+  assert.match(files["contract.ts"], /^\} from "\.\/args";$/m);
+  for (const [name, code] of Object.entries(files)) assert.ok(code.split("\n").length < 1_500, name);
 });

@@ -82,12 +82,12 @@ const opened = new Promise<MessagePort>((done) => {
   });
 });
 
-answers.set("look", (look) => wear(look as Look));
+answers.set("look.changed", (look) => wear(look as Look));
 
 export const ready = opened.then(() => undefined);
 
 export function onCommand(run: (asked: CommandAsked) => unknown) {
-  answers.set("command", (args) => run(args as CommandAsked));
+  answers.set("command.run", (args) => run(args as CommandAsked));
 }
 
 export async function call<M extends keyof Methods>(

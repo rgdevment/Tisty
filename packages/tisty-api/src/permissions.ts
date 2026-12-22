@@ -1,4 +1,4 @@
-import type { Lacks } from "./contract";
+import type { Lacks } from "./shapes";
 
 export interface PermissionAsked {
   method: string;

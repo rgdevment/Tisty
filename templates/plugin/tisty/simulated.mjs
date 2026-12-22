@@ -50,7 +50,7 @@ export const ANSWERS = {
   "linked.ask": { approved: [] },
   "linked.propose": { answer: "written" },
   "linked.resolve": { answer: "done" },
-  "processes.run": { answer: "declined" },
+  "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
   "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
   "agents.rows": [],
   "agents.waiting": { files: null, memories: [] },
@@ -340,7 +340,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
     ask: (view, method, args = null) => reply(views.get(view), method, args),
     command: async (command) => {
       behind ??= open("index.html");
-      return (await reply(await behind, "command", { command })).ok;
+      return (await reply(await behind, "command.run", { command })).ok;
     },
   };
 }
