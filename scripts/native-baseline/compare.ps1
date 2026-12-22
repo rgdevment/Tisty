@@ -25,6 +25,11 @@ function Invoke-Script($name, $script, [string[]]$with) {
 
 function Remove-Whole($at) { if (Test-Path -LiteralPath $at) { Remove-Item -LiteralPath $at -Recurse -Force } }
 
+# The assistants' files are the person's, not the app's: one build would find what another wrote in them as changed from outside.
+function Copy-Homes($made, $from, $to) {
+  foreach ($one in Get-ChildItem "$made\home" -Directory -Force) { Copy-Whole "$from\$($one.Name)" "$to\$($one.Name)" }
+}
+
 # The build in use goes back to its own folder, with the state it was measured from.
 function Clear-Build {
   Stop-Tisty
@@ -43,6 +48,7 @@ function Set-Build($name) {
   Copy-Whole "$apart\$name\app" $app
   foreach ($one in 'kept', 'made') { Move-Item "$apart\$name\$one" "$room\$one" }
   Get-ChildItem "$apart\$name" -Filter 'places-*.json' | Move-Item -Destination $room -Force
+  Copy-Homes "$room\made" "$apart\$name\home" $env:USERPROFILE
   $name | Out-File $now -Encoding ascii
 }
 
@@ -53,6 +59,8 @@ function Install-Build($name) {
     Start-Process "$app\uninstall.exe" -ArgumentList '/S' -Wait
     Start-Sleep -Seconds 5
   }
+  $homes = @(Get-ChildItem $apart -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path "$($_.FullName)\made\home" } | Select-Object -First 1)
+  if ($homes) { foreach ($one in Get-ChildItem "$($homes[0].FullName)\made\home" -Directory -Force) { Remove-Whole "$env:USERPROFILE\$($one.Name)" } }
   foreach ($at in $app, $web, $store, "$room\made", "$room\kept", "$apart\$name") { Remove-Whole $at }
   Get-ChildItem $PSScriptRoot -Filter '*-setup.exe' | Remove-Item
   $setup = @(Get-ChildItem "$PSScriptRoot\builds\$name" -Filter '*.exe')
@@ -62,6 +70,7 @@ function Install-Build($name) {
   Remove-Item "$PSScriptRoot\$name-setup.exe"
   New-Item -ItemType Directory -Force "$apart\$name" | Out-Null
   Copy-Whole $app "$apart\$name\app"
+  Copy-Homes "$room\made" $env:USERPROFILE "$apart\$name\home"
   Move-Item "$room\made" "$apart\$name\made"
   Move-Item "$room\kept" "$apart\$name\kept"
   'ready' | Out-File "$apart\$name\ready.txt" -Encoding ascii

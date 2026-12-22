@@ -116,7 +116,7 @@ names a person reads. If a plugin names its entry another way, change it there;
 
 `compare.ps1` measures any number of builds in the same VM, a round of each in
 turns, so a slow minute of the machine falls on all of them. Each keeps its own
-app and its own state.
+app, its own state and the assistants' files it left.
 
 1. In `builds/<name>/` beside the scripts, the installer of each: `release` with
    the published one, `main`, and `officials` with the five official plugins. One
