@@ -1,6 +1,6 @@
 # One phase of the baseline, a line of JSON per run in %TVM_OUT%. Round 0 is the warm-up: written down, never counted.
 param(
-  [Parameter(Mandatory)][ValidateSet('cold', 'warm', 'views', 'saves', 'diagrams', 'mcp')][string]$Phase,
+  [Parameter(Mandatory)][ValidateSet('cold', 'warm', 'views', 'saves', 'diagrams', 'opens', 'mcp')][string]$Phase,
   [int]$First = 0, [int]$Rounds = 13,
   # Starts vary the most of all, so a round may take several.
   [int]$Starts = 1,
@@ -66,7 +66,7 @@ function Open-View($steps, $view) {
   $height = $at.Bottom - $at.Top - $region.top - $region.bottom
   # One that keeps turning is never still, so a pause of it is not taken as its end in one build and not in another.
   $quiet = if ($view.turns) { $view.watched } else { 1500 }
-  [Probe]::Click($at.Left + $last.x, $at.Top + $last.y, $at.Left + $region.left, $at.Top + $region.top, $width, $height, $quiet, $view.watched, $true)
+  [Probe]::Click($at.Left + $last.x, $at.Top + $last.y, $at.Left + $region.left, $at.Top + $region.top, $width, $height, $quiet, $view.watched, $true, ($at.Left + $last.x), ($at.Top + $last.y))
 }
 
 function Measure-Views {
@@ -120,11 +120,17 @@ function Search-Doc($at, $title) {
   $took -ge 0
 }
 
-# Each document is weighed as it opens and once more read to its end, as a diagram may be drawn only when it is reached.
+function Get-Region($at) {
+  $region = $views.region
+  $left = $at.Left + $region.left; $top = $at.Top + $region.top
+  @{ left = $left; top = $top; width = $at.Right - $left - $region.right; height = $at.Bottom - $top - $region.bottom }
+}
+
+# Each document is weighed at its most and at rest, as it opens and once read to its end. The pointer is kept beside the
+# diagrams until the way back up, which goes over them: a plugin may wake each one it reaches.
 # By the search, as its address opens the light viewer, where no plugin draws.
 function Measure-Diagrams {
   $many = $views.diagrams.Count
-  $region = $views.region
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
     for ($turn = 0; $turn -lt $many; $turn++) {
       $doc = $views.diagrams[($round + $turn) % $many]
@@ -136,22 +142,59 @@ function Measure-Diagrams {
         Start-Sleep -Seconds 10
         $row.rest = Get-Weight $one.Process
         $at = [Probe]::Place($script:window)
-        $left = $at.Left + $region.left; $top = $at.Top + $region.top
-        $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
+        $box = Get-Region $at
+        $middle = $box.top + [int]($box.height / 2)
         if (-not (Search-Doc $at $doc.title)) { continue }
-        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000, $false))
-        Start-Sleep -Seconds 5
-        $row.opened = Get-Weight $one.Process
-        if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
-        $row.screens = [Probe]::Read($at.Left + $views.words.x, $top + [int]($height / 2), $left, $top, $width, $height, 200)
-        Start-Sleep -Seconds 5
-        $row.read = Get-Weight $one.Process
-        if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
+        $scale = New-Object Scale $one.Process
+        try {
+          [Probe]::Press($at.Left + $views.found.x, $at.Top + $views.found.y)
+          Start-Sleep -Milliseconds 30
+          [Probe]::SetCursorPos($at.Left + $views.aside.x, $at.Top + $views.aside.y) | Out-Null
+          Start-Sleep -Seconds 12
+          $row.openedMost = $scale.Taken()
+          $row.opened = Get-Weight $one.Process
+          if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
+          $scale.Taken() | Out-Null
+          $row.screens = [Probe]::Read($at.Left + $views.aside.x, $middle, $box.left, $box.top, $box.width, $box.height, 200, $false)
+          $row.readMost = $scale.Taken()
+          Start-Sleep -Seconds 10
+          $row.read = Get-Weight $one.Process
+          if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
+          $scale.Taken() | Out-Null
+          $row.back = [Probe]::Read($at.Left + $views.words.x, $middle, $box.left, $box.top, $box.width, $box.height, 200, $true)
+          $row.overMost = $scale.Taken()
+          [Probe]::Read($at.Left + $views.aside.x, $middle, $box.left, $box.top, $box.width, $box.height, 200, $false) | Out-Null
+        } finally { $scale.Dispose() }
         # Asked once everything is weighed, as asking for the names makes the browser keep them.
         $row.whole = [bool](Find-Name "*$($views.last) $($doc.title).*" 'Text' -Maybe)
         if ($row.whole) { break }
       }
       Add-Result 'diagrams.jsonl' $row
+    }
+  }
+}
+
+# The same documents timed as they open, in launches where nothing weighs them.
+function Measure-Opens {
+  $many = $views.diagrams.Count
+  for ($round = $First; $round -lt $First + $Rounds; $round++) {
+    for ($turn = 0; $turn -lt $many; $turn++) {
+      $doc = $views.diagrams[($round + $turn) % $many]
+      for ($try = 1; $try -le 3; $try++) {
+        Restore-State
+        $row = [ordered]@{ round = $round; many = $doc.many; tries = $try; pulse = [Probe]::Pulse() }
+        Start-Tisty | Out-Null
+        Start-Sleep -Seconds 3
+        $at = [Probe]::Place($script:window)
+        $box = Get-Region $at
+        if (-not (Search-Doc $at $doc.title)) { continue }
+        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $box.left, $box.top, $box.width, $box.height, 1500, 8000, $true, ($at.Left + $views.aside.x), ($at.Top + $views.aside.y)))
+        if ($round -eq $First) { Save-Shot "opens-$($doc.many)" }
+        # The first words tell it opened, and the title that it is the one asked for.
+        $row.whole = [bool]((Find-Name $views.first 'Text' -Maybe) -and (Find-Name $doc.title 'Text' -Maybe))
+        if ($row.whole) { break }
+      }
+      Add-Result 'opens.jsonl' $row
     }
   }
 }
@@ -236,6 +279,7 @@ switch ($Phase) {
   'views' { Measure-Views }
   'saves' { Measure-Saves }
   'diagrams' { Measure-Diagrams }
+  'opens' { Measure-Opens }
   'mcp' { Measure-Mcp }
 }
 Stop-Tisty

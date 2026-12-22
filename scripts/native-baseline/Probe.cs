@@ -186,14 +186,16 @@ public static class Probe {
   }
 
   // The pointer is on its target before the clock starts, so a hover is never counted as the view. With whole it looks for
-  // as long as most says, as a view that loads with nothing drawn yet looks just like one that is done.
-  public static Drawn Click(int x, int y, int left, int top, int width, int height, double quiet, double most, bool whole) {
+  // as long as most says, as a view that loads with nothing drawn yet looks just like one that is done. Once pressed the
+  // pointer goes to asideX and asideY, for a page that does something of its own wherever it is left.
+  public static Drawn Click(int x, int y, int left, int top, int width, int height, double quiet, double most, bool whole, int asideX, int asideY) {
     SetCursorPos(x, y);
     Thread.Sleep(400);
     using (Eye eye = new Eye(left, top, width, height)) {
       Frame before = eye.Look();
       double acted = Now();
       Press(x, y);
+      if (asideX != x || asideY != y) { Thread.Sleep(30); SetCursorPos(asideX, asideY); }
       return Told(before, Watch(eye, acted, whole ? most : quiet, most), acted, quiet);
     }
   }
@@ -260,14 +262,14 @@ public static class Probe {
   }
 
   // Turns the wheel over a page until it moves no more, stopping at each screenful as a person who reads it: how many it took.
-  public static int Read(int x, int y, int left, int top, int width, int height, int most) {
+  public static int Read(int x, int y, int left, int top, int width, int height, int most, bool up) {
     SetCursorPos(x, y);
     using (Eye eye = new Eye(left, top, width, height)) {
       Frame was = eye.Look();
       int still = 0;
       for (int turn = 1; turn <= most; turn++) {
         Input down = new Input();
-        down.What.Mouse.Flags = 0x0800; down.What.Mouse.Data = unchecked((uint)(-120 * 4));
+        down.What.Mouse.Flags = 0x0800; down.What.Mouse.Data = unchecked((uint)(up ? 120 * 4 : -120 * 4));
         SendInput(1, new[] { down }, Marshal.SizeOf(typeof(Input)));
         Thread.Sleep(500);
         Frame now = eye.Look();
@@ -436,6 +438,32 @@ public static class Probe {
       return Now() - from;
     }
   }
+}
+
+// The most private memory the app took, looked at all the time from beside: a peak of a second is over before anyone asks.
+public sealed class Scale : IDisposable {
+  readonly Thread looking;
+  readonly object held = new object();
+  volatile bool over;
+  double most = -1;
+
+  public Scale(int root) {
+    looking = new Thread(delegate() {
+      while (!over) {
+        try {
+          double now = Probe.Weigh(root).Private;
+          lock (held) most = Math.Max(most, now);
+        } catch (Exception) { }
+        Thread.Sleep(100);
+      }
+    });
+    looking.IsBackground = true;
+    looking.Start();
+  }
+
+  // The most since the last time it was asked.
+  public double Taken() { lock (held) { double told = most; most = -1; return told; } }
+  public void Dispose() { over = true; looking.Join(); }
 }
 
 // `tisty mcp` as an assistant holds it: one line out, one line back, timed between the two.
