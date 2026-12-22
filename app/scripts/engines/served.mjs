@@ -88,6 +88,8 @@ export const served = async (entry = "page.ts", { bridged = true, files = {} } =
     logLevel: "silent",
   });
   await server.listen();
+  // Node ends a kept connection after five idle seconds, and WebKit fails the POST that crosses with it: "Load failed".
+  server.httpServer.keepAliveTimeout = 0;
   const { port } = server.httpServer.address();
   return {
     url: `http://localhost:${port}/engines.html`,

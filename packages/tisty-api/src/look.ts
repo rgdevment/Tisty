@@ -41,9 +41,14 @@ export interface Look {
   readonly language: string;
 }
 
+export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet";
+
 export interface Hello {
   readonly tisty: number;
   readonly kind: "hello";
+  readonly api: string;
+  readonly page: PageKind;
+  readonly permissions: readonly string[];
   readonly look: Look;
   // The task, document or tag a view was opened to show, as links.* names it.
   readonly near?: string;

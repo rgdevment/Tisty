@@ -13,7 +13,6 @@ import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
-import { nameless } from "./saying";
 
 export const BLOCK_WRITE = "block.write";
 export const BLOCK_PROPOSE = "block.propose";
@@ -104,7 +103,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
             written(now);
           } catch (e) {
             setNote(saidPlainly(e));
-            throw new BridgeRefusal("failed", undefined, nameless(e));
+            throw new BridgeRefusal("failed");
           } finally {
             writing.current = false;
           }
@@ -146,7 +145,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
     const frame = mountPlugin(
       room.current,
-      { id: plugin.id, entry: shown.window },
+      { id: plugin.id, page: "block-window", entry: shown.window },
       {
         methods,
         grants: grantsOf(plugin),

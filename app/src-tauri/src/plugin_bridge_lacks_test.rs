@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
 
 use serde_json::json;
+use tisty_plugin::calls::Fault;
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
-use super::super::why::{failed, told as told_as};
 use super::testing::{
     MAC, barring, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
 };
@@ -56,40 +56,46 @@ fn system(ask: Ask) -> Lacks {
 }
 
 #[test]
-fn a_refusal_with_nothing_lacking_reaches_the_window_as_its_code_alone() {
-    for (why, code) in [
-        (Refused::Denied, "denied"),
-        (Refused::Busy, "busy"),
-        (Refused::TooBig, "too-big"),
+fn a_refusal_with_nothing_lacking_reaches_the_window_as_its_number_and_word_alone() {
+    for (why, code, word) in [
+        (Refused::Denied, 1, "denied"),
+        (Refused::Busy, 2, "busy"),
+        (Refused::TooBig, 9, "too-big"),
     ] {
-        assert_eq!(serde_json::to_value(Said::from(why)).unwrap(), json!(code));
+        assert_eq!(
+            serde_json::to_value(Fault::from(why)).unwrap(),
+            json!({ "code": code, "message": word })
+        );
     }
 }
 
 #[test]
-fn what_is_lacking_goes_beside_the_code() {
-    let told = |lacks| serde_json::to_value(Said::from(Refused::Lacks(lacks))).unwrap();
+fn what_is_lacking_goes_in_the_data_of_the_refusal() {
+    let told = |lacks| serde_json::to_value(Fault::from(Refused::Lacks(lacks))).unwrap();
     assert_eq!(
         told(system(Ask::Now)),
         json!({
-            "code": "barred",
-            "lacks": { "by": "system", "permission": "folders", "ask": "now" },
+            "code": 14,
+            "message": "barred",
+            "data": { "lacks": { "by": "system", "permission": "folders", "ask": "now" } },
         })
     );
     let off = person(&record(&["linked.read"], &[], &[]), Method::LinkedRead).unwrap();
     assert_eq!(
         told(off),
         json!({
-            "code": "denied",
-            "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" },
+            "code": 1,
+            "message": "denied",
+            "data": { "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" } },
         })
     );
     let none = nowhere_on(Method::WslList, Os::Macos).unwrap();
     assert_eq!(
         told(none),
         json!({
-            "code": "absent",
-            "lacks": { "by": "nowhere", "permission": "platform.wsl", "ask": "never" },
+            "code": 15,
+            "message": "absent",
+            "data": { "lacks": { "by": "nowhere", "permission": "platform.wsl", "ask": "never" } },
         })
     );
 }
@@ -515,53 +521,4 @@ fn a_place_shut_by_its_own_permissions_does_not_shut_the_folder_it_is_in() {
             (home.join("Documents").join("shut"), Some(Ask::Never)),
         ]
     );
-}
-
-fn from(id: &str, provenance: Provenance) -> Installed {
-    Installed {
-        id: id.to_owned(),
-        provenance,
-        ..record(&[], &[], &[])
-    }
-}
-
-#[test]
-fn a_computers_name_goes_only_to_tistys_own_plugins() {
-    let behind = || {
-        failed(tisty_core::Error::BehindAPeer {
-            device: "Laptop".to_owned(),
-            version: 99,
-        })
-    };
-    let told = |record: &Installed| serde_json::to_value(Said::to(record, behind())).unwrap();
-
-    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
-        assert_eq!(told(&from("kanban-board", provenance)), json!("behind"));
-    }
-    assert_eq!(
-        told(&from("brain", Provenance::ReviewedToChangeTisty)),
-        json!({ "code": "behind", "why": { "code": "writesBehind", "name": "Laptop" } })
-    );
-}
-
-#[test]
-fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_none_but_tistys() {
-    let told = |refused: crate::Refusal, record: &Installed| {
-        serde_json::to_value(Said::to(record, told_as(refused))).unwrap()
-    };
-    let loose = from("kanban-board", Provenance::Loose);
-
-    assert_eq!(
-        told(crate::Refusal::of("docComing"), &loose),
-        json!({ "code": "missing", "why": { "code": "docComing" } })
-    );
-    assert_eq!(
-        told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
-        json!("failed")
-    );
-    let tisty = from("brain", Provenance::ReviewedToChangeTisty);
-    let too_big = || crate::Refusal::about("documentTooBig", "50.0 MB");
-    for record in [&loose, &tisty] {
-        assert_eq!(told(too_big(), record), json!("too-big"));
-    }
 }

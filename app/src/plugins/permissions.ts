@@ -10,7 +10,7 @@ import { askPerson, isAsked, oneAtATime, type PermissionAsked } from "./asking";
 import { BridgeRefusal, type Methods, ungranted, type Waiting, type Wiring } from "./bridge";
 import { openPlugins } from "./host";
 import { answeredLacking, dropsLacking, follows, lookAgain, silenced } from "./lacking";
-import { refused } from "./methods";
+import { refusalOf } from "./methods";
 
 export const CHECK_METHOD = "permissions.check";
 export const REQUEST_METHOD = "permissions.ask";
@@ -48,9 +48,11 @@ async function standing(
     return free || grants.has(permission) ? null : ungranted(permission, off);
   };
   if (method === CHECK_METHOD || method === REQUEST_METHOD) return null;
-  const now = await pluginStanding(plugin, method, path).catch((error: unknown) =>
-    error === "unknown" ? inWindow() : refused(error),
-  );
+  const now = await pluginStanding(plugin, method, path).catch((error: unknown) => {
+    const why = refusalOf(error);
+    if (why.code === "unknown") return inWindow();
+    throw why;
+  });
   follows(plugin, method, path, now);
   return now;
 }
@@ -73,7 +75,7 @@ export async function requests(
   lacks: Lacks,
   { method, path, signal, waiting = (question) => question, allowed }: How = {},
 ): Promise<void> {
-  if (lacks.by === "nowhere" || lacks.ask === "never") return;
+  if (lacks.by === "nowhere" || lacks.ask === "never" || silenced(lacks)) return;
   const folders: readonly FolderKept[] =
     lacks.by === "system"
       ? (await pluginFoldersKept(plugin, { method, path })).filter((one) => one.ask === lacks.ask)

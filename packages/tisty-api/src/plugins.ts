@@ -1,45 +1,5 @@
 import type { Body, DocRead, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
-import type { Lacks } from "./permissions";
-
-// Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
-// too-big, behind) never count against the plugin's health; closed: the person turned assistants off in Settings ›
-// Agents, so no plugin writes tasks either; full: its own store is at its limit; unapproved: a file outside Tisty not
-// approved; missing and too-big: that file, or the words of a document, not on this computer or over what is read;
-// unfit and changed: it may not take that change, or it moved meanwhile; locked: the document or its folder is locked or
-// archived; behind: the person's computers do not run the same Tisty, or another of them may hold a newer diary, and this
-// waits until they do; barred: the system does not let Tisty reach it; absent: this system has no such thing; timeout and
-// stopped: the call ended unanswered.
-export type Refusal =
-  | "unknown"
-  | "denied"
-  | "invalid"
-  | "timeout"
-  | "busy"
-  | "full"
-  | "closed"
-  | "failed"
-  | "stopped"
-  | "unapproved"
-  | "missing"
-  | "too-big"
-  | "unfit"
-  | "changed"
-  | "locked"
-  | "behind"
-  | "barred"
-  | "absent";
-
-// What a refused call gets back. `lacks` comes with every "barred" and "absent", and with "denied" when the whole
-// permission is missing; a "denied" without it is about what was asked for, and says no more on purpose.
-export interface Refused {
-  readonly ok: false;
-  readonly error: Refusal;
-  readonly lacks?: Lacks;
-  // Tisty's own words for it, in the person's language, to be shown as they are. Decide on `error`, never on these:
-  // they change with the language and from one version to another.
-  readonly said: string;
-}
 
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface TaskCard {
@@ -312,15 +272,15 @@ export interface BlockSource {
 
 // What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
 export interface BlockMethods {
-  "block.read": { args: null; value: BlockSource };
+  "block.read": { args: Record<string, never>; value: BlockSource };
   "block.size": { args: { height: number }; value: null };
-  "block.open": { args: null; value: null };
+  "block.open": { args: Record<string, never>; value: null };
 }
 
 // What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
 // it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
 export interface BlockWindowMethods {
-  "block.read": { args: null; value: BlockSource };
+  "block.read": { args: Record<string, never>; value: BlockSource };
   "block.write": { args: { source: string }; value: null };
   "block.propose": { args: { source: string }; value: null };
   "block.hold": { args: { source: string | null }; value: null };

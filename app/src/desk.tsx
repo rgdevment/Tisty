@@ -218,7 +218,7 @@ export function deskOf(state: State, data: Snapshot) {
   ) => {
     const own = [
       ...docChoices(doc, hands, doc.file === board, common),
-      ...barChoices("doc", { doc: doc.id }, hands.failWith),
+      ...barChoices("doc", { doc: doc.file }, hands.failWith),
     ];
     setMenu({
       at,

@@ -14,13 +14,16 @@ vi.mock("../api/plugins", () => ({
 }));
 
 import { pluginCall, pluginCancel } from "../api/plugins";
-import { BridgeRefusal } from "../plugins/bridge";
+import { NUMBERS } from "../plugins/api";
+import { BridgeRefusal, granted, openBridge, type Refusal } from "../plugins/bridge";
 import { setGroups } from "../plugins/linksSeen";
 import { DRAFTS, KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
 
 const call = vi.mocked(pluginCall);
 const cancel = vi.mocked(pluginCancel);
+
+const refusedByRust = (word: Refusal) => ({ code: NUMBERS[word], message: word });
 
 function noticed(): readonly Wrote[] {
   const shown = renderHook(() => useWrote());
@@ -112,10 +115,10 @@ describe("reads", () => {
     expect(call).toHaveBeenCalledWith("kanban-board", "agents.plan", args, expect.any(String));
   });
 
-  it.each(["unapproved", "missing", "too-big"])(
+  it.each<Refusal>(["unapproved", "missing", "too-big"])(
     "turns a linked %s rejection into its refusal, never a failure",
     async (code) => {
-      call.mockRejectedValue(code);
+      call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
         ["linked.read"].run({ path: "x" })
         .catch((e: unknown) => e);
@@ -132,10 +135,10 @@ describe("reads", () => {
     expect(call).toHaveBeenCalledWith("kanban-board", "tasks.list", args, expect.any(String));
   });
 
-  it.each(["unknown", "denied", "invalid", "busy", "full", "closed"])(
+  it.each<Refusal>(["unknown", "denied", "invalid", "busy", "full", "closed"])(
     "turns a %s rejection into its refusal",
     async (code) => {
-      call.mockRejectedValue(code);
+      call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
         ["docs.read"].run({ id: "x" })
         .catch((e: unknown) => e);
@@ -160,7 +163,7 @@ describe("reads", () => {
   });
 
   it("tells a full store apart from a failure of the plugin", async () => {
-    call.mockRejectedValue("full");
+    call.mockRejectedValue(refusedByRust("full"));
     const error = await reads("p")
       ["store.set"].run({ key: "k", value: 1 })
       .catch((e: unknown) => e);
@@ -168,7 +171,7 @@ describe("reads", () => {
   });
 
   it("turns a call Rust stopped into a timeout, never a failure", async () => {
-    call.mockRejectedValue("cancelled");
+    call.mockRejectedValue(refusedByRust("timeout"));
     const error = await reads("p")
       ["docs.list"].run({})
       .catch((e: unknown) => e);
@@ -205,6 +208,30 @@ describe("reads", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
+  it("hands the plugin the data Rust sends with a refusal", async () => {
+    call.mockRejectedValue({ code: -32602, message: "invalid", data: { field: "id" } });
+    const channel = new MessageChannel();
+    const seen: unknown[] = [];
+    channel.port2.onmessage = (event) => seen.push(JSON.parse(event.data));
+    const grant = [{ permission: "tasks.read" }];
+    const bridge = openBridge(channel.port1, {
+      methods: reads("p"),
+      grants: granted(grant, grant),
+    });
+    channel.port2.postMessage(
+      JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks.get", params: { id: "x" } }),
+    );
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]).toEqual({
+      jsonrpc: "2.0",
+      id: 1,
+      error: { code: -32602, message: "invalid", data: { field: "id" } },
+    });
+    bridge.stop();
+    channel.port1.close();
+    channel.port2.close();
+  });
+
   it.each([["boom"], [new Error("denied")], [null], [42]])(
     "turns anything else (%s) into a failure",
     async (rejected) => {
@@ -235,7 +262,7 @@ describe("reads", () => {
   it("tells nothing of a read, nor of a write that was refused", async () => {
     call.mockResolvedValueOnce([{ id: "T1" }]);
     await reads("kanban-board")["tasks.list"].run({});
-    call.mockRejectedValueOnce("denied");
+    call.mockRejectedValueOnce(refusedByRust("denied"));
     await reads("kanban-board")
       ["tasks.note"].run({ id: "T1", body: "x" })
       .catch(() => undefined);
@@ -243,7 +270,7 @@ describe("reads", () => {
   });
 
   it("passes closed through as Tisty's own word, never as a failure of the plugin", async () => {
-    call.mockRejectedValue("closed");
+    call.mockRejectedValue(refusedByRust("closed"));
     const error = await reads("p")
       ["tasks.note"].run({ id: "x", body: "y" })
       .catch((e: unknown) => e);
@@ -301,10 +328,10 @@ describe("reads", () => {
     expect(noticed()).toEqual([]);
   });
 
-  it.each(["locked", "behind", "unfit", "changed"])(
+  it.each<Refusal>(["locked", "behind", "unfit", "changed"])(
     "passes %s through as Tisty's own word, never as a failure of the plugin",
     async (code) => {
-      call.mockRejectedValue(code);
+      call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
         ["docs.addEntry"].run({ type: "diary", text: "x" })
         .catch((e: unknown) => e);

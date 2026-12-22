@@ -108,7 +108,7 @@ fn plan(
     method: Method,
     args: Value,
 ) -> Result<Planned, Refused> {
-    planned(state, record, Some(&agent()), method, &args)
+    planned(state, record, Some(&agent()), method, &args).map_err(|fault| fault.why)
 }
 
 fn refused(state: &State, record: &Installed, method: Method, args: Value) -> Option<Refused> {
@@ -309,7 +309,7 @@ fn with_no_agent_seated_every_write_is_closed() {
 
     for (method, args) in asks {
         let said = planned(&state, &writer(), None, method, &args).err();
-        assert_eq!(said, Some(Refused::Closed), "{method:?}");
+        assert_eq!(said, Some(Refused::Closed.into()), "{method:?}");
     }
 }
 
@@ -773,7 +773,7 @@ fn a_tick_on_the_persons_task_never_reaches_the_store() {
 
     let said = planned(&state, &writer(), Some(&agent()), Method::TasksSteps, &args);
 
-    assert_eq!(said.err(), Some(Refused::Denied));
+    assert_eq!(said.err(), Some(Refused::Denied.into()));
     let (_, after) = replayed(&paths);
     assert_eq!(after.len(), events.len());
 }
@@ -865,7 +865,7 @@ fn tasks_create_takes_a_day_a_deadline_and_an_hour() {
         &mut state,
         json!({"title": "b", "day": "2026-12-24T09:30", "deadline": "2026-12-31T18:00"}),
     );
-    let bare = made_by_the_plugin(&mut state, json!({"title": "c", "day": null}));
+    let bare = made_by_the_plugin(&mut state, json!({"title": "c"}));
 
     let task = &state.tasks[&dated];
     assert!(!task.date.as_ref().unwrap().has_time);

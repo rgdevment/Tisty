@@ -6,6 +6,7 @@ vi.mock("../api/app", () => ({ copied: vi.fn() }));
 import type { OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginCall } from "../api/plugins";
+import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
   askedOf,
@@ -55,6 +56,8 @@ beforeEach(() => {
 });
 
 afterEach(() => setOpener(null));
+
+const BUSY = { code: NUMBERS.busy, message: "busy" };
 
 describe("askedOf", () => {
   it("accepts exactly a task or a doc id", () => {
@@ -349,13 +352,13 @@ describe("withinReach", () => {
   it("asks again while the plugin is busy, and never says that nothing is open", async () => {
     vi.useFakeTimers();
     try {
-      call.mockRejectedValueOnce("busy").mockRejectedValueOnce("busy").mockResolvedValue({});
+      call.mockRejectedValueOnce(BUSY).mockRejectedValueOnce(BUSY).mockResolvedValue({});
       const told = withinReach("kanban", { command: "c", doc: "D" });
       await vi.runAllTimersAsync();
       expect(await told).toEqual({ command: "c", doc: "D" });
       expect(call).toHaveBeenCalledTimes(3);
 
-      call.mockReset().mockRejectedValue("busy");
+      call.mockReset().mockRejectedValue(BUSY);
       const never = withinReach("kanban", { command: "c", doc: "D" });
       const refused = expect(never).rejects.toMatchObject({ code: "busy" });
       await vi.runAllTimersAsync();

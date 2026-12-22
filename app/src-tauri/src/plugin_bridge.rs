@@ -11,7 +11,7 @@ use tisty_core::api::documents::policy::{self, Index, Plugins};
 use tisty_core::api::links::{brainstorm, brainsty};
 use tisty_core::api::tasks::seats::standing_here;
 use tisty_core::api::tasks::task_docs;
-use tisty_core::model::{DocId, FlaggedIdea, FolderId, Kept};
+use tisty_core::model::{FlaggedIdea, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
@@ -20,7 +20,7 @@ use tisty_plugin::bridge::{
 use tisty_plugin::calls::Mark;
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
 use tisty_plugin::calls::docs::{DocsRead, IdeaMark, MarkedIdea};
-pub use tisty_plugin::calls::{MOST_RUNNING_EACH, Refused};
+pub use tisty_plugin::calls::{Fault, Listed, MOST_RUNNING_EACH, Refused};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 use ulid::Ulid;
@@ -52,8 +52,6 @@ pub mod process;
 pub mod proposed;
 #[path = "plugin_bridge_search.rs"]
 mod search;
-#[path = "plugin_bridge_why.rs"]
-pub mod why;
 #[path = "plugin_bridge_words.rs"]
 mod words;
 
@@ -62,7 +60,7 @@ pub use words::{class_kept, own_kinds};
 
 pub use asked::Approval;
 pub use lacks::FolderKept;
-use lacks::{Doors, Lacks, Said};
+use lacks::{Doors, Lacks};
 #[allow(unused_imports, reason = "Windows brings a press back by an address")]
 pub use notices::pressed as notice_pressed;
 pub use notices::{
@@ -95,6 +93,20 @@ impl Approved {
             .map(|record| (record.id.clone(), record))
             .collect();
         *self.open.write().unwrap_or_else(PoisonError::into_inner) = fresh;
+    }
+
+    pub fn hearing(&self, kind: &str) -> Vec<Installed> {
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .filter(|record| {
+                crate::plugin_open::heard(record)
+                    .iter()
+                    .any(|one| one == kind)
+            })
+            .cloned()
+            .collect()
     }
 
     #[cfg(test)]
@@ -288,20 +300,6 @@ pub struct TaskCard {
     more: cards::TaskMore,
 }
 
-// A list as it is told: `next` is the last id given when more wait, and sent back as `after` it goes on from there,
-// whatever was written, or deleted, in between.
-#[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Listed<T> {
-    pub items: Vec<T>,
-    pub next: Option<String>,
-}
-
-impl<T> Listed<T> {
-    pub fn whole(items: Vec<T>) -> Self {
-        Self { items, next: None }
-    }
-}
-
 fn listed<T, C>(
     mut found: impl Iterator<Item = T>,
     id: impl Fn(&T) -> String,
@@ -417,9 +415,9 @@ fn ruled_for(state: &State, plugin: &str, kept: &Kept) -> Ruled {
     Ruled { seen, types }
 }
 
-pub(crate) fn linked_to(paths: &Paths, doc: DocId) -> bool {
+pub(crate) fn linked_to(paths: &Paths, doc: &str) -> bool {
     let here = tisty_core::machine::here().unwrap_or_default();
-    led::names(&paths.private(), &here, &doc.to_string())
+    led::names(&paths.private(), &here, doc)
 }
 
 pub(crate) fn kept_from_plugins(
@@ -431,6 +429,10 @@ pub(crate) fn kept_from_plugins(
     policy::floor(policy::class_unread(state, kept)).plugins != Plugins::Visible
         || ruled_for(state, plugin, kept).seen != Seen::Visible
         || tisty_core::api::syncing::agents::owns(root, state, kept)
+}
+
+pub(crate) fn doc_named<'a>(state: &'a State, id: &str) -> Option<&'a Kept> {
+    state.papers().find(|kept| kept.file == id)
 }
 
 pub(crate) fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {
@@ -492,11 +494,10 @@ fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
     let above = kept.page_of.and_then(|up| state.docs.get(&up));
     let reached = above.filter(|up| doc_reached(state, record, up));
     DocCard {
-        id: kept.id.to_string(),
+        id: kept.file.clone(),
         title: kept.title.clone(),
         folder: kept.folder.map(|folder| folder.to_string()),
-        page_of: reached.map(|up| up.id.to_string()),
-        file: kept.file.clone(),
+        page_of: reached.map(|up| up.file.clone()),
         kind: cards::kind(state, record, kept),
         tags: kept.tags.iter().map(ToString::to_string).collect(),
         lang: kept.lang.clone(),
@@ -532,9 +533,10 @@ fn cut_from(whole: &str, from: usize) -> (Body, Option<String>) {
     (body, next)
 }
 
-fn read_whole(docs: &Path, file: &str, words: Option<&Words<'_>>) -> Result<String, Refused> {
-    let coming = || words.is_some_and(|words| words.coming(file));
-    tisty_session::reading::doc(docs, file, coming).map_err(why::told)
+fn read_body(docs: &Path, file: &str) -> Option<Body> {
+    tisty_session::reading::doc(docs, file, || false)
+        .ok()
+        .map(cut)
 }
 
 pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
@@ -574,7 +576,7 @@ impl Sight {
         let judged = policy::Classes::read(docs, state);
         for kept in state.docs.values() {
             if self.shown.contains(&kept.file)
-                && judged.of(kept) != policy::DIARY
+                && policy::class_unread(state, kept) != policy::DIARY
                 && !judged.policy(state, kept).counts(Index::Brain)
             {
                 self.shown.remove(&kept.file);
@@ -620,7 +622,7 @@ pub enum Planned {
     Task(TaskRead, Option<String>),
     Search(Box<search::Asked>),
     Blocks(Box<blocks::Asked>),
-    Doc(DocCard, String, Vec<MarkedIdea>, usize),
+    Doc(DocCard, String, usize, Vec<MarkedIdea>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -644,7 +646,7 @@ pub fn plan(
     args: &Value,
 ) -> Result<Planned, Refused> {
     admitted(record, method)?;
-    plan_until(state, Path::new(""), record, method, args, &|| false)
+    plan_until(state, Path::new(""), record, method, args, &|| false).map_err(|fault| fault.why)
 }
 
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
@@ -669,10 +671,10 @@ pub fn plan_until(
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Planned, Refused> {
+) -> Result<Planned, Fault> {
     let planned = planned(state, docs, record, method, args, stopped)?;
     if stopped() {
-        return Err(Refused::Cancelled);
+        return Err(Refused::Cancelled.into());
     }
     Ok(planned)
 }
@@ -684,7 +686,7 @@ fn planned(
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Planned, Refused> {
+) -> Result<Planned, Fault> {
     match method {
         Method::TasksList => {
             let list = text_arg(args, "list")?;
@@ -703,7 +705,7 @@ fn planned(
                 |task| task.id.to_string(),
                 |task| task_card(state, record, task),
             );
-            json(&cards).map(Planned::Ready)
+            Ok(Planned::Ready(json(&cards)?))
         }
         Method::TasksGet => {
             let id: TaskId = text_arg(args, "id")?
@@ -735,10 +737,12 @@ fn planned(
             Ok(Planned::Task(read, page))
         }
         Method::TasksListRecords | Method::TasksListNotes => {
-            crate::plugin_journal::answered(state, record, method, args).map(Planned::Ready)
+            let said = crate::plugin_journal::answered(state, record, method, args)?;
+            Ok(Planned::Ready(said))
         }
         Method::AgentsListSessions => {
-            crate::plugin_sessions::asked(state, record, args).map(Planned::Sessions)
+            let asked = crate::plugin_sessions::asked(state, record, args)?;
+            Ok(Planned::Sessions(asked))
         }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;
@@ -760,22 +764,18 @@ fn planned(
                 |kept| kept.id.to_string(),
                 |kept| doc_card(state, record, kept),
             );
-            json(&cards).map(Planned::Ready)
+            Ok(Planned::Ready(json(&cards)?))
         }
         Method::DocsRead => {
-            let DocsRead { id: asked, after } = tisty_plugin::calls::read(args)?;
-            let asked = asked.as_str();
-            let id = asked.parse::<DocId>().ok();
-            let kept = state
-                .papers()
-                .find(|kept| Some(kept.id) == id || kept.file == asked)
+            let DocsRead { id, after } = tisty_plugin::calls::read(args)?;
+            let kept = doc_named(state, id.as_str())
                 .filter(|kept| doc_reached(state, record, kept))
                 .ok_or(Refused::Denied)?;
             Ok(Planned::Doc(
                 doc_card(state, record, kept),
                 kept.file.clone(),
+                after.0.map_or(0, |after| after.0),
                 kept.ideas_flagged.iter().map(idea_marked).collect(),
-                after.map_or(0, |after| after.0),
             ))
         }
         Method::TasksSearch | Method::DocsSearch => {
@@ -798,18 +798,18 @@ fn planned(
                 dates: brainsty::dates(state),
             }))
         }
-        Method::TasksListLists => json(&cards::lists(state, record)).map(Planned::Ready),
-        Method::DocsListFolders => json(&cards::folders(state, record)).map(Planned::Ready),
+        Method::TasksListLists => Ok(Planned::Ready(json(&cards::lists(state, record))?)),
+        Method::DocsListFolders => Ok(Planned::Ready(json(&cards::folders(state, record))?)),
         Method::LinksCard => {
             let id = text_arg(args, "id")?.ok_or(Refused::Invalid)?.to_owned();
             if let Some(tag) = id.strip_prefix('#')
                 && !cards::tag_reached(state, record, tag)
             {
-                return Err(Refused::Denied);
+                return Err(Refused::Denied.into());
             }
             let sight = sight(state, record).in_the_brain(docs, state);
             if !sight.shows(&id) {
-                return Err(Refused::Denied);
+                return Err(Refused::Denied.into());
             }
             Ok(Planned::Card(sight, id))
         }
@@ -826,9 +826,9 @@ fn planned(
                 path,
             ))
         }
-        Method::LinkedPropose => proposed::asked(args).map(Planned::LinkedPropose),
-        Method::LinkedResolve => proposed::resolving(args).map(Planned::LinkedPropose),
-        Method::ProcessesRun => process::asked(args).map(Planned::Process),
+        Method::LinkedPropose => Ok(Planned::LinkedPropose(proposed::asked(args)?)),
+        Method::LinkedResolve => Ok(Planned::LinkedPropose(proposed::resolving(args)?)),
+        Method::ProcessesRun => Ok(Planned::Process(process::asked(args)?)),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
             asked::patterns(args)?,
@@ -845,25 +845,25 @@ fn planned(
             ))
         }
         Method::WslList => Ok(Planned::Distros),
-        Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
+        Method::NetworkFetch => Ok(Planned::Fetch(net::asked(record, args)?)),
         // Told from the session's settings and places, which a plan on the state does not hold.
         Method::SyncStatus | Method::FilesFacts | Method::FilesThumb | Method::NoticesShow => {
-            Err(Refused::Unknown)
+            Err(Refused::Unknown.into())
         }
         Method::AgentsState
         | Method::AgentsRows
         | Method::AgentsWaiting
         | Method::AgentsReaders
         | Method::AgentsPlan
-        | Method::AgentsMeters => Err(Refused::Unknown),
+        | Method::AgentsMeters => Err(Refused::Unknown.into()),
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
-            Err(Refused::Unknown)
+            Err(Refused::Unknown.into())
         }
         Method::DocsUpdate
         | Method::DocsAddEntry
         | Method::DocsAppend
         | Method::DocsCreate
-        | Method::DocsUnflag => Err(Refused::Unknown),
+        | Method::DocsUnflag => Err(Refused::Unknown.into()),
     }
 }
 
@@ -913,28 +913,27 @@ fn finished(
     match planned {
         Planned::Ready(value) => Ok(value),
         Planned::Task(mut read, page) => {
-            read.page = page.and_then(|file| read_whole(docs, &file, words).ok().map(cut));
+            read.page = page.and_then(|file| read_body(docs, &file));
             json(&read)
         }
-        Planned::Doc(card, file, marks, from) => {
-            let whole = read_whole(docs, &file, words)?;
+        Planned::Doc(card, file, from, marks) => {
+            let whole =
+                tisty_session::reading::doc(docs, &file, || false).map_err(|_| Refused::Denied)?;
             let (body, next) = cut_from(&whole, from);
-            let print = (from == 0 && !body.cut).then(|| print_of_text(&whole));
             let on = match marks.is_empty() {
                 true => Vec::new(),
-                false => brainstorm::ideas_on(&body.text),
+                false => brainstorm::ideas_on(&whole),
             };
             let still = |one: &MarkedIdea| {
                 on.iter()
                     .any(|idea| idea.heading == one.heading && idea.text == one.text)
             };
-            let ideas_flagged = marks.into_iter().filter(still).collect();
             json(&DocRead {
                 card,
+                print: (from == 0 && !body.cut).then(|| print_of_text(&whole)),
                 body,
                 next,
-                print,
-                ideas_flagged,
+                ideas_flagged: marks.into_iter().filter(still).collect(),
             })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
@@ -1090,7 +1089,7 @@ pub(crate) fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
         (session.stale(), session.paths.clone(), session.writes())
     };
     if stale {
-        let fresh = crate::session::projected(&paths, writes).map_err(why::failed)?;
+        let fresh = crate::session::projected(&paths, writes).map_err(|_| Refused::Failed)?;
         held(session).adopt(fresh);
     }
     Ok(())
@@ -1103,17 +1102,19 @@ pub fn call_until(
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     admitted(record, method)?;
     if method == Method::SyncStatus {
         let said = sync_status(&held(session), record)?;
-        return json(&said);
+        return Ok(json(&said)?);
     }
     if files::answers(method) {
-        return files::call(session, record, method, args, stopped);
+        return Ok(files::call(session, record, method, args, stopped)?);
     }
     if crate::plugin_agents::answers(method) {
-        return crate::plugin_agents::call(session, record, method, args, stopped);
+        return Ok(crate::plugin_agents::call(
+            session, record, method, args, stopped,
+        )?);
     }
     // Held until the answer is made, whichever way this ends.
     let _turn = match search::paced(method) {
@@ -1134,7 +1135,7 @@ pub fn call_until(
         drop(state);
         let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
         if stopped() {
-            return Err(Refused::Cancelled);
+            return Err(Refused::Cancelled.into());
         }
         let said = crate::plugin_tasks::written(&paths, &agent, record, planned)?;
         // It is written already: a look back that failed is the window's next one to make, never a refusal.
@@ -1143,7 +1144,8 @@ pub fn call_until(
     }
     let planned = plan_until(&state, &paths.docs(), record, method, args, stopped);
     drop(state);
-    finish_until(planned?, &paths, Some(&Words::of(session, record)), stopped)
+    let words = Words::of(session, record);
+    Ok(finish_until(planned?, &paths, Some(&words), stopped)?)
 }
 
 #[tauri::command]
@@ -1155,7 +1157,7 @@ pub async fn plugin_call(
     call: String,
     method: String,
     args: Value,
-) -> Result<Value, Said> {
+) -> Result<Value, Fault> {
     use tauri::Manager;
     let record = approved.record(&id).ok_or(Refused::Denied)?;
     let method = Method::named(&method).ok_or(Refused::Unknown)?;
@@ -1169,24 +1171,23 @@ pub async fn plugin_call(
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        let said = match method {
-            one if notices::answers(one) => notices::call(&app, &record, &args, &stopped),
-            one if crate::plugin_docs::answers(one) => {
-                crate::plugin_docs::call(&session, &record, one, &args, &stopped)
-                    .map(|written| crate::plugin_docs::said(&app, &record, written))
-            }
-            _ => call_until(&session, &record, method, &args, &stopped),
-        };
-        said.map_err(|why| match why {
+        let ended = |fault: Fault| match fault.why {
             Refused::Cancelled if !ticket.stopped() => {
-                lacks::taken_back(approved.record(&record.id).as_ref(), method)
+                lacks::taken_back(approved.record(&record.id).as_ref(), method).into()
             }
-            other => other,
-        })
-        .map_err(|why| Said::to(&record, why))
+            _ => fault,
+        };
+        if notices::answers(method) {
+            return notices::call(&app, &record, &args, &stopped).map_err(|why| ended(why.into()));
+        }
+        if crate::plugin_docs::answers(method) {
+            let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)
+                .map_err(|why| ended(why.into()))?;
+            return Ok(crate::plugin_docs::said(&app, &record, written));
+        }
+        call_until(&session, &record, method, &args, &stopped).map_err(ended)
     })
     .await
-    // A call that broke is a failure, never a stop: only a cancel the window asked for says cancelled.
     .map_err(|_| Refused::Failed)?
 }
 
@@ -1198,7 +1199,7 @@ pub async fn plugin_standing(
     id: String,
     method: String,
     path: Option<String>,
-) -> Result<Option<Lacks>, Said> {
+) -> Result<Option<Lacks>, Fault> {
     use tauri::Manager;
     let record = approved.record(&id).ok_or(Refused::Denied)?;
     let method = Method::named(&method).ok_or(Refused::Unknown)?;
@@ -1258,7 +1259,7 @@ pub async fn plugin_knock(
     approved: tauri::State<'_, Approved>,
     id: String,
     path: Option<String>,
-) -> Result<(), Said> {
+) -> Result<(), Fault> {
     use tauri::Manager;
     let record = approved.record(&id).ok_or(Refused::Denied)?;
     let names = linked::with_bases_here(|bases| lacks::named(&record, path.as_deref(), bases))?;

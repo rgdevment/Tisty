@@ -64,6 +64,10 @@ function fields(schema, at, pad, absent = []) {
 function declared(name, schema) {
   const text = comment(schema.description);
   const shapes = shapesOf(schema);
+  if (shapes?.every((one) => one.const !== undefined)) {
+    const words = shapes.map((one) => `${comment(one.description, "  ")}  | ${JSON.stringify(one.const)}`);
+    return `${text}export type ${name} =\n${words.join("\n")};\n`;
+  }
   if (!shapes) {
     if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
     return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
@@ -83,16 +87,23 @@ const permissionsOf = (method) => {
   return `Permission ${each}.`;
 };
 
+const byPlugin = (method) => method["x-implemented-by"].includes("plugin");
+
 export function typesOf(contract) {
   const types = Object.entries(contract.components.schemas)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([name, schema]) => declared(name, schema));
-  const methods = contract.methods.map((one) => {
+  const mapOf = (name, all) => (all.length > 0 ? `\nexport interface ${name} {\n${all.map(entryOf).join("")}}\n` : "");
+  const entryOf = (one) => {
     const said = `${one.summary} ${one.description} ${permissionsOf(one)} Since ${one["x-tisty-since"]}.`;
     const value = typeOf(one.result.schema, one.name);
     return `${comment(said, "  ")}  "${one.name}": { args: ${refName(one["x-tisty-args"].$ref)}; value: ${value} };\n`;
-  });
-  return `${HEAD}\n${types.join("\n")}\nexport interface TistyMethods {\n${methods.join("")}}\n`;
+  };
+  const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${typeOf(schema, word)};\n`);
+  if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);
+  const asked = contract.methods.filter((one) => !byPlugin(one));
+  const heard = contract.methods.filter(byPlugin);
+  return `${HEAD}\n${types.join("\n")}${mapOf("TistyMethods", asked)}${mapOf("PluginMethods", heard)}`;
 }
 
 const cell = (text) => String(text).replaceAll("|", "\\|");
@@ -121,6 +132,21 @@ function answered(schema, contract, before = "") {
 }
 
 const LANGUAGES = { en: "English", es: "Español", fr: "Français" };
+
+export function numbersOf(contract) {
+  const numbers = Object.entries(contract.components.errors)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([word, { code }]) => `  ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${code},\n`);
+  const [major, minor] = contract.info.version.split(".");
+  return `// Written by scripts/plugin-kit.mjs from the contract of the plugin API: do not edit.
+import type { Refusal } from "tisty-api";
+
+export const API_VERSION = "${major}.${minor}";
+
+export const NUMBERS: Readonly<Record<Refusal, number>> = {
+${numbers.join("")}};
+`;
+}
 
 export function indexOf(contract) {
   const methods = contract.methods.map((one) => [`[\`${one.name}\`](${one.name}.md)`, one.summary]);
@@ -175,7 +201,7 @@ export function pageOf(method, contract, words) {
     "## Limits",
     table(["Limit", "Most"], limits),
     "## Example",
-    `${"```"}ts\n${answer.length > 0 ? `const ${method.result.name} = ` : ""}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,
+    byPlugin(method) ? `Tisty calls the plugin with:\n\n${"```"}json\n${JSON.stringify(call, null, 2)}\n${"```"}` : `${"```"}ts\n${answer.length > 0 ? `const ${method.result.name} = ` : ""}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,
     ...(answer.length > 0 ? ["It answers:", `${"```"}json\n${JSON.stringify(one.result.value, null, 2)}\n${"```"}`] : []),
   ];
   return `${parts.join("\n\n")}\n`;

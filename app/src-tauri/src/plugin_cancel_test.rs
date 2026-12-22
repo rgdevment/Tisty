@@ -23,7 +23,7 @@ fn a_stopped_plan_gives_up_with_cancelled_instead_of_a_partial_answer() {
         &|| true,
     );
 
-    assert!(matches!(got, Err(Refused::Cancelled)));
+    assert!(matches!(got, Err(fault) if fault == Refused::Cancelled));
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn a_plan_stopped_halfway_stops_reading_the_rest_of_the_items() {
         },
     );
 
-    assert!(matches!(got, Err(Refused::Cancelled)));
+    assert!(matches!(got, Err(fault) if fault == Refused::Cancelled));
     assert!(asked.get() < 10, "walked {} items", asked.get());
 }
 
@@ -137,7 +137,7 @@ fn a_refused_call_takes_no_place_and_a_token_can_be_used_again_once_it_ended() {
 #[test]
 fn the_refusals_are_worded_the_way_the_window_reads_them() {
     assert_eq!(Refused::Busy.code(), "busy");
-    assert_eq!(Refused::Cancelled.code(), "cancelled");
+    assert_eq!(Refused::Cancelled.code(), "timeout");
 }
 
 #[test]

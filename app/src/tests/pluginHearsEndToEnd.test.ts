@@ -32,11 +32,13 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+const rpc = (message: object) => JSON.stringify({ jsonrpc: "2.0", ...message });
+
 // The frame's own side of the bridge: the port Tisty hands it in its hello, as a real frame would get it.
 function framed(id: string, hears: string[], answers: boolean) {
   const into = document.createElement("div");
   document.body.append(into);
-  const frame = mountPlugin(into, { id, hears }, { methods: {}, grants: new Map() });
+  const frame = mountPlugin(into, { id, page: "main", hears }, { methods: {}, grants: new Map() });
   mounted.push(frame);
   const handed = vi.spyOn(frame.frame.contentWindow as Window, "postMessage");
   frame.frame.dispatchEvent(new Event("load"));
@@ -44,16 +46,20 @@ function framed(id: string, hears: string[], answers: boolean) {
   const port = asked[2][0] as MessagePort;
   const events: string[] = [];
   port.onmessage = (event) => {
-    const said = event.data as { kind: string; id: number; method: string; args: string };
-    if (said.kind !== "call" || said.method !== "event") return;
-    events.push(JSON.parse(said.args).kind);
-    if (answers) port.postMessage({ kind: "reply", id: said.id, ok: true, value: "null" });
+    const said = JSON.parse(event.data);
+    if (said.method !== "events.changed") return;
+    events.push(said.params.kind);
+    if (answers) port.postMessage(rpc({ id: said.id, result: null }));
   };
-  port.postMessage("hello from the plugin");
+  port.postMessage(rpc({ id: 999, result: null }));
   return { frame, events };
 }
 
-const saved = (kinds: string[]) => core.heard.get("saved")?.({ payload: kinds });
+const saved = (kinds: string[]) => {
+  const changes = { items: [], more: true };
+  const tasks = { "kanban-board": changes, "tasks-only": changes };
+  core.heard.get("saved")?.({ payload: { kinds, tasks } });
+};
 
 describe("a save heard by a plugin", () => {
   it("reaches the frame of a plugin let hear it, and the core is told which kinds to send", async () => {

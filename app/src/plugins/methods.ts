@@ -1,29 +1,9 @@
-import type { Lacks } from "tisty-api";
+import type { RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
+import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
-import type { Why } from "./saying";
 import { told } from "./wrote";
-
-// Rust's own words: a busy or stopped call is not a failure of the plugin.
-const SAID_BY_TISTY: readonly Refusal[] = [
-  "unknown",
-  "denied",
-  "invalid",
-  "busy",
-  "full",
-  "closed",
-  "unapproved",
-  "missing",
-  "too-big",
-  "unfit",
-  "changed",
-  "locked",
-  "behind",
-  "barred",
-  "absent",
-];
-const STOPPED_IN_RUST = "cancelled";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -98,18 +78,22 @@ export const DRAFTS = {
   "docs.unflag": "docs.write",
 } as const;
 
-interface Lacking {
-  readonly code: string;
-  readonly lacks?: Lacks;
-  readonly why?: Why;
+const isRefusal = (word: unknown): word is Refusal =>
+  typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
+
+type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalData] };
+
+const isSaid = (error: unknown): error is Said =>
+  typeof error === "object" && typeof (error as Said | null)?.code === "number";
+
+export function refusalOf(error: unknown): BridgeRefusal {
+  if (isRefusal(error)) return new BridgeRefusal(error);
+  if (!isSaid(error) || !isRefusal(error.message)) return new BridgeRefusal("failed");
+  return new BridgeRefusal(error.message, { data: error.data });
 }
 
 export function refused(error: unknown): never {
-  if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
-  const said: Lacking =
-    typeof error === "object" && error !== null ? (error as Lacking) : { code: String(error) };
-  const code = SAID_BY_TISTY.find((one) => one === said.code);
-  throw code ? new BridgeRefusal(code, said.lacks, said.why) : new BridgeRefusal("failed");
+  throw refusalOf(error);
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
