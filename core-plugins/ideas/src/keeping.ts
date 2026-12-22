@@ -32,6 +32,7 @@ export function keeper(
   let doc: DocRead | undefined;
   let body = "";
   let waiting: Change[] = [];
+  let tried = { text: "", changes: 0 };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let working: Promise<void> = Promise.resolve();
 
@@ -40,8 +41,13 @@ export function keeper(
   };
   const read = async () => {
     doc = await call<DocRead>("docs.read", { id });
-    body = waiting.reduce((said, change) => change(said), doc.body.text);
-    if (waiting.length > 0) hold(body);
+    const there = doc.body.text;
+    const had = waiting.length > 0;
+    if (there === body) waiting = [];
+    else if (there === tried.text) waiting = waiting.slice(tried.changes);
+    tried = { text: "", changes: 0 };
+    body = waiting.reduce((said, change) => change(said), there);
+    if (had) hold(waiting.length > 0 ? body : null);
     show();
   };
   const write = async () => {
@@ -54,10 +60,12 @@ export function keeper(
         hold(null);
         return;
       }
+      tried = { text, changes: sent.length };
       try {
         const { print } = await call<DocWritten>("docs.update", { id, print: doc.print, text });
         doc = { ...doc, print, body: { ...doc.body, text } };
         waiting = waiting.slice(sent.length);
+        tried = { text: "", changes: 0 };
       } catch (why) {
         if (!(why instanceof Refused) || why.message !== "changed" || left === 1) throw why;
         await read();

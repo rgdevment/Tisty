@@ -72,6 +72,26 @@ describe("what is changed on the sheet", () => {
     expect(shown.at(-1)?.body).toBe("zb");
   });
 
+  it("is not made twice when it landed and nobody said so", async () => {
+    const keep = made();
+    await keep.look();
+    keep.change(say("b"));
+    kept = "ab";
+    await keep.look();
+    expect(shown.at(-1)?.body).toBe("ab");
+    expect(asked("sheet.hold").at(-1)?.args.text).toBeNull();
+
+    refuse["docs.update"] = "timeout";
+    keep.change(say("c"));
+    await keep.flush();
+    refuse = {};
+    kept = "abc";
+    keep.change(say("d"));
+    await keep.look();
+    await keep.flush();
+    expect(kept).toBe("abcd");
+  });
+
   it("writes nothing when it ends as it was, and holds nothing", async () => {
     const keep = made();
     await keep.look();

@@ -1,8 +1,8 @@
 # Ideas
 
 Tisty's official plugin for Ideas: loose ideas as notes on one sheet. It ships
-with the installer, signed and turned on; turn it off and the sheet stays where
-it is, as Markdown.
+with the installer, turned on; turn it off and the sheet stays where it is, as
+Markdown.
 
 - Write, sort and remove notes, or mark off what an assistant says is old.
 - Turn an idea into a task, or file it in a document or in today's diary, and
@@ -15,4 +15,4 @@ network.
 
 `src/index.ts` answers the quick capture, `src/sheet.tsx` is where the sheet
 starts, `tests/` holds their tests, and `npm run build` writes `package/`, the
-bytes Tisty signs and serves.
+bytes the installer carries and Tisty serves.
