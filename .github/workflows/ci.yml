@@ -538,8 +538,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps webkit chromium
-        working-directory: app
+      - uses: ./.github/actions/browsers
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.part == 'paced' && matrix.shard == '1/2'
         run: node app/scripts/engines-pace.mjs
@@ -581,8 +580,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps webkit chromium
-        working-directory: app
+      - uses: ./.github/actions/browsers
       - run: cargo build -q -p tisty-gauge --release
       - name: The store, the commands and a sync round, held to crates/tisty-gauge/budgets.json
         run: cargo run -q -p tisty-gauge --release -- run --budgets crates/tisty-gauge/budgets.json --summary "$GITHUB_STEP_SUMMARY"
@@ -1100,8 +1098,9 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-        working-directory: app
+      - uses: ./.github/actions/browsers
+        with:
+          engines: chromium
       - run: npx biome check .
         working-directory: templates
       - name: The types and the rules it carries are Tisty's of today
