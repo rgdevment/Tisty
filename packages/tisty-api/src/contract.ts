@@ -120,7 +120,7 @@ export interface IdeaMark {
   readonly reason: string | null;
   /** What the assistant said. */
   readonly said: string;
-  /** The assistant that left it, or null. */
+  /** The name of the assistant that left it, as the person reads it, or null. */
   readonly via: string | null;
 }
 

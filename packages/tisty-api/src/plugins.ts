@@ -66,9 +66,10 @@ export interface DocWritten {
 // plugin's type, or back.
 // "docs.moveEntry" takes one entry, named by its heading as docs.read gives it, off a document written by entries and
 // into a task (`to` is its list, if any), at the end of a document (`to` is its id) or under today in a type written by
-// days (`to` is the type). `text` is what the entry says, and tells apart two under one heading: without it they are "unfit". It lands first and leaves after, so it is never lost, and nothing moves if any of it would be
-// refused. It keeps its day and colour. A task also asks for tasks.write. The answer names where it landed, and the
-// `title` of the task it became.
+// days (`to` is the type). `text` is what the entry says, and tells apart two under one heading: without it they are
+// "unfit". It lands first and leaves after, so it is never lost, and nothing moves if any of it would be refused. It keeps
+// its day and colour. A task also asks for tasks.write. The answer names where it landed, and the `title` of the task it
+// became.
 export interface DocWriteMethods {
   "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
   "docs.append": { args: { id: string; text: string }; value: DocWritten };
