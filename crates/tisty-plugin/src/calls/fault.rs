@@ -67,10 +67,8 @@ impl From<Wrong> for Fault {
 
 impl PartialEq<Refused> for Fault {
     fn eq(&self, why: &Refused) -> bool {
-        match why {
-            Refused::Lacks(_) => *self == Self::from(*why),
-            _ => self.why == *why,
-        }
+        let told = Self::from(*why);
+        self.why == told.why && (told.data.is_none() || self.data == told.data)
     }
 }
 
