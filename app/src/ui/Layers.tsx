@@ -14,7 +14,6 @@ import {
   viewWelcomed,
 } from "../core";
 import { useDesk } from "../desk";
-import type { Start } from "../diagrams";
 import { type Fleeting, useFleeting } from "../fleeting";
 import { fill, locale, t } from "../locales";
 import { offerMoved, saidPlainly } from "../refusal";
@@ -319,7 +318,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
             setMakingDiagram(null);
             const { create, into } = makingDiagram;
             if (create) void newFromPlugin(name, create, kind, into);
-            else void newDiagram(name, kind as Start, into);
+            else void newDiagram(name, kind as Parameters<typeof newDiagram>[1], into);
           }}
         />
       )}
