@@ -1,0 +1,23 @@
+{
+  "name": "Diagrams",
+  "description": "Draws the Mermaid diagrams in your documents, with a window to work on them.",
+  "blocks": {
+    "mermaid": "Diagram"
+  },
+  "create": {
+    "diagram": {
+      "title": "New diagram",
+      "folder": "Diagrams",
+      "starts": {
+        "mindmap": "Mind map",
+        "schema": "Database schema",
+        "flowchart": "Freeform diagram",
+        "classes": "Class diagram",
+        "bars": "Bar chart",
+        "pie": "Pie chart",
+        "gantt": "Gantt",
+        "other": "Other (Mermaid text)"
+      }
+    }
+  }
+}

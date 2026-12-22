@@ -1,0 +1,23 @@
+{
+  "name": "Diagrammes",
+  "description": "Dessine les diagrammes Mermaid de vos documents, avec une fenêtre pour les travailler.",
+  "blocks": {
+    "mermaid": "Diagramme"
+  },
+  "create": {
+    "diagram": {
+      "title": "Nouveau diagramme",
+      "folder": "Diagrammes",
+      "starts": {
+        "mindmap": "Carte mentale",
+        "schema": "Schéma de base de données",
+        "flowchart": "Diagramme libre",
+        "classes": "Diagramme de classes",
+        "bars": "Graphique en barres",
+        "pie": "Camembert",
+        "gantt": "Gantt",
+        "other": "Autre (texte Mermaid)"
+      }
+    }
+  }
+}
