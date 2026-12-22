@@ -26,6 +26,34 @@ const MAIN = "index.html";
 const zipped = (name, bytes) => deflateRawSync(bytes).length + 76 + 2 * Buffer.byteLength(name);
 const CLOSING = 22;
 
+const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
+const TONGUES = ["es", "en", "fr"];
+
+function unstartable(contributes, bytes, limits) {
+  const wrong = [];
+  const creates = added(contributes, "create");
+  if (creates.length > limits.creates) wrong.push(`manifest.json contributes ${creates.length} create, over the ${limits.creates} it may`);
+  for (const { id, language, starts = [] } of creates) {
+    if (!contributes.blocks.some((one) => one.language === language)) wrong.push(`create ${id} writes ${language}, a block manifest.json does not declare`);
+    if (starts.length === 0) wrong.push(`create ${id} has nothing to start from`);
+    if (starts.length > limits.starts) wrong.push(`create ${id} has ${starts.length} starts, over the ${limits.starts} it may`);
+    for (const { source } of starts) {
+      if (!STARTS.test(source)) {
+        wrong.push(`${source} is not a file right under starts/`);
+        continue;
+      }
+      if (!bytes.has(source)) wrong.push(`the package has no ${source}, which create ${id} starts from`);
+      for (const name of [source, ...TONGUES.map((one) => source.replace(".", `.${one}.`))]) {
+        const said = bytes.get(name);
+        if (!said) continue;
+        if (said.length > limits.start_bytes) wrong.push(`${name} is over ${limits.start_bytes} bytes`);
+        if (said.toString("utf8").trim() === "") wrong.push(`${name} is empty`);
+      }
+    }
+  }
+  return wrong;
+}
+
 export function read(built) {
   const refused = [];
   const names = filesIn(built);
@@ -60,6 +88,7 @@ export function read(built) {
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
   }
+  refused.push(...unstartable(contributes, bytes, limits));
   for (const entry of entries) if (!bytes.has(entry)) refused.push(`the package has no ${entry}, which Tisty opens`);
   if (refused.length > 0) return { refused };
 

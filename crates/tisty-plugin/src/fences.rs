@@ -27,6 +27,9 @@ pub fn withheld(contributes: &mut Contributes) {
     contributes
         .blocks
         .retain(|one| one.language != MERMAID && one.language != MMD);
+    contributes
+        .create
+        .retain(|one| one.language != MERMAID && one.language != MMD);
 }
 
 /// The claim spelled out for each name its fence goes by, so what draws a block looks up only the name written.

@@ -238,5 +238,10 @@
   "explorerInstalledAt": "Installed · {{name}}",
   "explorerOfficial": "Official",
   "explorerCommunity": "Community",
-  "pluginsInstallZip": "Install from a .zip…"
+  "pluginsInstallZip": "Install from a .zip…",
+  "pluginCreateName": "Name",
+  "pluginCreateExisting": "Use an existing one…",
+  "pluginCreateFind": "Look for a document",
+  "pluginCreateNoneYet": "No document has one yet",
+  "pluginCreateNeedsTitle": "This document says nothing yet, so the block would have no title above it. Write the title first."
 }

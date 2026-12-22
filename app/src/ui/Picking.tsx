@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Asked } from "tisty-editor/edit";
 import { known } from "tisty-editor/read";
 import type { Filed } from "../core";
-import { fenced, nameOf, STARTS, startOf } from "../diagrams";
+import { fenced, nameOf, STARTS, type Start, startOf } from "../diagrams";
 import { locale, t, type Word } from "../locales";
 import { spawned } from "../making";
 import { docCard, taskCard } from "../markdown";
+import { type Creating, createAsked, startedAs } from "../plugins/creating";
 import Asking from "./Asking";
 import DiagramFinder from "./DiagramFinder";
 import Glyphs from "./Glyphs";
@@ -65,8 +66,9 @@ export default function Picking({
   onLost: (doc: Filed) => boolean;
   onError: (problem: unknown) => void;
   onDone: () => void;
-  onDrawn?: (source: string, write: () => boolean) => void;
+  onDrawn?: (source: string, write: () => boolean, create?: Creating) => void;
 }) {
+  const [create] = useState(() => createAsked(picked.kind));
   const { kind, at, put } = picked;
   const [finding, setFinding] = useState(kind === "diagramFrom");
   const { wide, tall } = finding
@@ -83,8 +85,10 @@ export default function Picking({
     ...(below ? { top: at.y + 6 } : { bottom: Math.max(8, window.innerHeight - at.y + 24) }),
   };
   const making = useRef(false);
-  const starts = useRef<HTMLDivElement>(null);
-  const drawing = kind === "diagram" && !finding;
+  const rows = useRef<HTMLDivElement>(null);
+  const starting = kind === "diagram" || kind.startsWith("create:");
+  const drawing = starting && !finding;
+  const starts = create?.item.starts ?? STARTS.map((id) => ({ id, title: nameOf(id, locale()) }));
   useEffect(() => {
     if (!drawing) return;
     const came = document.activeElement as HTMLElement | null;
@@ -92,7 +96,7 @@ export default function Picking({
     const frame = came instanceof HTMLIFrameElement ? came.contentWindow : null;
     const chosen = frame?.document.getSelection();
     const kept = chosen?.rangeCount ? chosen.getRangeAt(0).cloneRange() : null;
-    starts.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    rows.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     return () => {
       if (document.activeElement && document.activeElement !== document.body) return;
       if (!frame) return void came?.focus?.();
@@ -199,32 +203,46 @@ export default function Picking({
         )}
         {finding && (
           <DiagramFinder
-            onPick={(source) => landed(fenced(source), "choiceLost")}
+            create={create}
+            onPick={(source) => landed(fenced(source, create?.item.language), "choiceLost")}
             onError={onError}
           />
         )}
-        {kind === "diagram" && !finding && (
+        {drawing && (
           <div
             role="menu"
-            aria-label={t("newDiagram")}
+            aria-label={create?.item.title ?? t("newDiagram")}
             className="flex flex-col"
-            ref={starts}
+            ref={rows}
             onKeyDown={walked}
           >
-            {STARTS.map((one) => (
+            {starts.map((one) => (
               <button
-                key={one}
+                key={one.id}
                 type="button"
                 role="menuitem"
                 className="rounded-md px-2.5 py-1.5 text-left text-[13px] outline-none hover:bg-hover focus-visible:bg-hover"
                 onClick={() => {
-                  const source = startOf(one, locale());
-                  const write = () => landed(fenced(source), "choiceLost");
-                  if (onDrawn) onDrawn(source, write);
-                  else write();
+                  const lay = (source: string, fence: string) => {
+                    const write = () => landed(fence, "choiceLost");
+                    if (onDrawn) onDrawn(source, write, create);
+                    else write();
+                  };
+                  if (!create) {
+                    const source = startOf(one.id as Start, locale());
+                    return lay(source, fenced(source));
+                  }
+                  if (making.current) return;
+                  making.current = true;
+                  startedAs(create, one.id)
+                    .then(({ source, fence }) => lay(source, fence))
+                    .catch((problem) => {
+                      done();
+                      told.current.onError(problem);
+                    });
                 }}
               >
-                {nameOf(one, locale())}
+                {one.title}
               </button>
             ))}
             <button
@@ -233,7 +251,7 @@ export default function Picking({
               className="mt-1 rounded-md border-t border-hair px-2.5 py-1.5 text-left text-[13px] outline-none hover:bg-hover focus-visible:bg-hover"
               onClick={() => setFinding(true)}
             >
-              {t("diagramExisting")}
+              {t(kind === "diagram" ? "diagramExisting" : "pluginCreateExisting")}
             </button>
           </div>
         )}

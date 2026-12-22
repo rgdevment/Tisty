@@ -40,6 +40,8 @@ pub struct Said {
     pub settings: BTreeMap<String, SaidSetting>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub captures: BTreeMap<String, SaidCapture>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub create: BTreeMap<String, SaidCreate>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,6 +53,17 @@ pub struct SaidCapture {
     pub hint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SaidCreate {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub starts: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -172,6 +185,43 @@ fn captured(
     Ok(())
 }
 
+fn created(
+    file: &str,
+    said: &BTreeMap<String, SaidCreate>,
+    declared: &[crate::create::Create],
+) -> Result<(), Refusal> {
+    let bad = |why| Refusal::BadLocale {
+        file: file.to_owned(),
+        why,
+    };
+    for (id, words) in said {
+        let create = declared
+            .iter()
+            .find(|one| &one.id == id)
+            .ok_or(bad("it words something new the manifest does not add"))?;
+        let fine = [&words.title, &words.folder]
+            .into_iter()
+            .flatten()
+            .chain(words.starts.values())
+            .all(|one| fits(one, LONGEST_TITLE))
+            && words
+                .folder
+                .as_deref()
+                .is_none_or(crate::create::names_a_folder);
+        if !fine {
+            return Err(bad(
+                "the words of something new are empty, too long, carry control characters or name no folder",
+            ));
+        }
+        titled(
+            file,
+            &words.starts,
+            create.starts.iter().map(|one| one.id.as_str()),
+        )?;
+    }
+    Ok(())
+}
+
 fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     let bad = |why| Refusal::BadLocale {
         file: file.to_owned(),
@@ -222,6 +272,7 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     )?;
     worded(file, &said.settings, &adds.settings)?;
     captured(file, &said.captures, &adds.captures)?;
+    created(file, &said.create, &adds.create)?;
     titled(
         file,
         &said.documents,
