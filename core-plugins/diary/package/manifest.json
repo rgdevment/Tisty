@@ -1,0 +1,41 @@
+{
+  "id": "diary",
+  "name": "Diary",
+  "version": "0.1.0",
+  "api": "1.0.0",
+  "description": "Your diary: write what happened today, stick short notes on the day, and keep it all as Markdown.",
+  "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
+  "repository": "https://github.com/rgdevment/Tisty",
+  "license": "AGPL-3.0-only",
+  "tisty": ">=1.61.0",
+  "platforms": ["windows", "macos"],
+  "permissions": [
+    {
+      "id": "ui.sheets.others",
+      "required": true,
+      "type": "diary",
+      "why": "Show your diary with the place to write today."
+    },
+    { "id": "docs.private", "required": true, "type": "diary", "why": "Open your diary." },
+    {
+      "id": "docs.write",
+      "required": true,
+      "folder": "diary",
+      "why": "Add what you write to today's page."
+    },
+    { "id": "ui.capture", "required": true, "why": "Add the Diary mode to the quick capture." },
+    { "id": "ui.open", "required": true, "why": "Take you to today's page after you write on it." }
+  ],
+  "contributes": {
+    "sheets": [{ "kind": "diary", "entry": "sheet.html", "layout": "days" }],
+    "captures": [
+      {
+        "id": "day",
+        "title": "Diary",
+        "icon": "leaf",
+        "hint": "What happened today?",
+        "to": "today's page of your diary"
+      }
+    ]
+  }
+}

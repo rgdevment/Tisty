@@ -177,7 +177,7 @@ fn a_second_run_rewrites_nothing() {
 }
 
 #[test]
-fn the_repository_carries_cerebro_with_its_flag_and_nothing_without_it() {
+fn the_repository_carries_each_package_with_the_flag_and_nothing_without_it() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let carried = manifest.join("officials");
 
@@ -185,19 +185,15 @@ fn the_repository_carries_cerebro_with_its_flag_and_nothing_without_it() {
         assert!(names(&carried).is_empty(), "{:?}", names(&carried));
         return;
     }
-    let brain = manifest.join("../../core-plugins/brain");
-    let wanted: Vec<(String, std::path::PathBuf)> = names(&brain.join("package"))
-        .into_iter()
-        .map(|one| (format!("brain/{one}"), brain.join("package").join(one)))
-        .collect();
-    let found = names(&carried);
-    assert_eq!(
-        found,
-        wanted
-            .iter()
-            .map(|(one, _)| one.clone())
-            .collect::<Vec<_>>()
-    );
+    let mut wanted = Vec::new();
+    for id in ["brain", "diary"] {
+        let package = manifest.join("../../core-plugins").join(id).join("package");
+        for one in names(&package) {
+            wanted.push((format!("{id}/{one}"), package.join(one)));
+        }
+    }
+    let laid: Vec<String> = wanted.iter().map(|(one, _)| one.clone()).collect();
+    assert_eq!(names(&carried), laid);
     for (one, from) in wanted {
         assert_eq!(
             std::fs::read(carried.join(&one)).unwrap(),
