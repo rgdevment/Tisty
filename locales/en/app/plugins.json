@@ -82,6 +82,7 @@
   "pluginCanLinkedRead": "Read your linked files",
   "pluginCanLinkedWrite": "Change your linked files",
   "pluginCanLinkedResolve": "Bring what changed in your linked files into your documents, or put a copy back",
+  "pluginCanAgentsRead": "See how your rules, skills and hooks stand, and how much they are used",
   "pluginCanProcessesRun": "Run programs on this computer",
   "pluginCanPlatformWsl": "Use WSL on this computer",
   "pluginCanEditorInside": "Work inside the editor",

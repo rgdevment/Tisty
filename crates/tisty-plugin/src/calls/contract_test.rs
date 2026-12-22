@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::*;
 
-const ALL: [Refused; 13] = [
+const ALL: [Refused; 15] = [
     Refused::Unknown,
     Refused::Denied,
     Refused::Invalid,
@@ -18,6 +18,8 @@ const ALL: [Refused; 13] = [
     Refused::Full,
     Refused::Failed,
     Refused::Closed,
+    Refused::Lacks(Lacks::system(Ask::Now)),
+    Refused::Lacks(Lacks::nowhere("platform.wsl")),
 ];
 
 fn document() -> Value {
@@ -156,6 +158,20 @@ fn the_standard_refusals_keep_their_json_rpc_numbers() {
     assert_eq!(Refused::Unknown.number(), -32601);
     assert_eq!(Refused::Invalid.number(), -32602);
     assert_eq!(Refused::Failed.number(), -32603);
+}
+
+#[test]
+fn a_permission_the_person_did_not_give_is_told_as_denied() {
+    let lacks = Lacks {
+        by: By::Person,
+        permission: "tasks.read",
+        ask: Ask::Settings,
+    };
+    let why = Refused::Lacks(lacks);
+    assert_eq!(
+        (why.word(), why.number()),
+        ("denied", Refused::Denied.number())
+    );
 }
 
 #[test]

@@ -36,6 +36,8 @@ mod pieces;
 mod platform;
 mod plugged;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_agents;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_bridge;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_bridge_platform;

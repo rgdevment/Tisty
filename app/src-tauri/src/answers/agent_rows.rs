@@ -11,11 +11,11 @@ use tisty_core::api::documents::docs;
 #[derive(serde::Serialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Row {
-    file: String,
+    pub(crate) file: String,
     /// Outside every computer's own folder, so it is for all of them.
     everyone: bool,
     #[serde(flatten)]
-    shown: Shown,
+    pub(crate) shown: Shown,
 }
 
 /// The files under AGENTS, taken while the session is held; their words are read after it is let go.

@@ -1,3 +1,4 @@
+import type { Lacks } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
@@ -16,13 +17,17 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "too-big",
   "unfit",
   "changed",
+  "barred",
+  "absent",
 ];
 const STOPPED_IN_RUST = "cancelled";
 
 export const READS = {
   "tasks.list": "tasks.read",
   "tasks.get": "tasks.read",
+  "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
+  "docs.listFolders": "docs.read",
   "docs.read": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
@@ -37,6 +42,12 @@ export const READS = {
   "linked.list": "linked.read",
   "linked.read": "linked.read",
   "linked.status": "linked.status",
+  "agents.state": "agents.read",
+  "agents.rows": "agents.read",
+  "agents.waiting": "agents.read",
+  "agents.readers": "agents.read",
+  "agents.plan": "agents.read",
+  "agents.meters": "agents.read",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
@@ -60,10 +71,17 @@ export const WRITES = {
   "tasks.note": "tasks.write",
 } as const;
 
+interface Lacking {
+  readonly code: string;
+  readonly lacks?: Lacks;
+}
+
 export function refused(error: unknown): never {
   if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
-  const code = SAID_BY_TISTY.find((one) => one === error);
-  throw new BridgeRefusal(code ?? "failed");
+  const said: Lacking =
+    typeof error === "object" && error !== null ? (error as Lacking) : { code: String(error) };
+  const code = SAID_BY_TISTY.find((one) => one === said.code);
+  throw code ? new BridgeRefusal(code, said.lacks) : new BridgeRefusal("failed");
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {

@@ -7,11 +7,12 @@ const BRIDGE = read("../crates/tisty-plugin/src/bridge.rs");
 const FOLDER = resolve(process.cwd(), "src/plugins");
 
 const section = (name: string) =>
-  BRIDGE.match(new RegExp(`${name}: &\\[[^=]*?= &\\[([\\s\\S]*?)\\n\\];`))?.[1] ?? "";
+  BRIDGE.match(new RegExp(`${name}: &\\[[^=]*?= &\\[([\\s\\S]*?)\\n?\\];`))?.[1] ?? "";
 // Rust's table of what the window answers by itself, each with the permission that opens it.
 const TABLE = [...section("WINDOW_METHODS").matchAll(/\("([a-z.]+)", "([a-z.]+)"\)/g)].map(
   ([, name]) => name,
 );
+const FREE = [...section("FREE").matchAll(/"([a-z.]+)"/g)].map(([, name]) => name);
 // What Rust answers: the window only passes these along.
 const RUST = new Set(
   [...section("METHODS").matchAll(/\("([a-z.]+)", Method::/g)].map(([, name]) => name),
@@ -55,6 +56,6 @@ describe("the methods the window answers by itself", () => {
 
   // A method added to the window and not to Rust's table is a call whose permission nobody checks the plugin asks for.
   it("is the table of Rust, no more and no less", () => {
-    expect(BY_ITSELF).toEqual([...TABLE].sort());
+    expect(BY_ITSELF).toEqual([...TABLE, ...FREE].sort());
   });
 });

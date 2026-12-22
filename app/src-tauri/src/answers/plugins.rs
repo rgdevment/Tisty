@@ -409,7 +409,24 @@ fn read_zip(at: &Path) -> std::io::Result<Result<BTreeMap<String, Vec<u8>>, Refu
     std::fs::File::open(at)?
         .take(LIMITS.packed_bytes + 1)
         .read_to_end(&mut bytes)?;
-    Ok(archive::contents(&bytes, LIMITS).map(unwrapped))
+    Ok(archive::contents(&bytes, LIMITS)
+        .and_then(slashed)
+        .map(unwrapped))
+}
+
+fn slashed(contents: BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<String, Vec<u8>>, Refused> {
+    let mut named = BTreeMap::new();
+    for (path, bytes) in contents {
+        if path.ends_with('\\') && bytes.is_empty() {
+            continue;
+        }
+        let path = path.replace('\\', "/");
+        if named.contains_key(&path) {
+            return Err(Refused::SamePath(path));
+        }
+        named.insert(path, bytes);
+    }
+    Ok(named)
 }
 
 fn unwrapped(mut contents: BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
@@ -951,7 +968,7 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record last.
+// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record before its package.
 fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = &paths.plugins();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
@@ -961,10 +978,11 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
+    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))?;
     // Installed again later, it starts without the mark that stopped it.
     let _ = crate::plugin_health::cleared(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
-    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
+    Ok(())
 }
 
 #[tauri::command]
@@ -1028,7 +1046,7 @@ pub fn plugin_grant(
 }
 
 // The window asks once the person said yes; what may be approved comes from the package on disk, never from the call.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugin_linked_approve(
     id: String,
     patterns: Vec<String>,
@@ -1037,8 +1055,11 @@ pub fn plugin_linked_approve(
 ) -> Answer<()> {
     // One stopped while the person was answering is given nothing.
     approved.record(&id).ok_or_else(|| Refusal::of("gone"))?;
-    let cache = held(&session).paths.plugins();
-    approved.renew(approved_linked(&cache, &id, &patterns)?);
+    let now = held(&session);
+    let paths = now.paths.clone();
+    approved.renew(approved_linked(&paths.plugins(), &id, &patterns)?);
+    drop(now);
+    crate::plugin_bridge::knocked(&paths.private(), &patterns);
     Ok(())
 }
 
@@ -1061,8 +1082,8 @@ pub fn plugin_linked_withdraw(
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<()> {
-    let cache = held(&session).paths.plugins();
-    approved.renew(withdrawn_linked(&cache, &id, &pattern)?);
+    let now = held(&session);
+    approved.renew(withdrawn_linked(&now.paths.plugins(), &id, &pattern)?);
     Ok(())
 }
 

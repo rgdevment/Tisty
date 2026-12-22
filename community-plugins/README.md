@@ -1,0 +1,94 @@
+# Community plugins
+
+The plugins others make for Tisty, one folder for each. There is no code here:
+a folder says which plugin it is and which commit of its author's repository to
+build.
+
+> It is not open yet. Until it is, a plugin installs from its folder.
+
+## Propose yours, or a new version
+
+Start from [the template](../templates/plugin/README.md), and see `npm run check`
+pass.
+
+1. Publish the plugin in a public repository of yours on GitHub.
+2. Set its `version`, commit, and push a tag named after it: `v1.0.0` for
+   `1.0.0`.
+3. Open an issue here that says which plugin it is and what it does. One serves
+   for all its versions, so leave it open.
+4. Open a pull request here that adds or changes two files in
+   `community-plugins/<your-id>/`, and touches nothing else:
+   - `manifest.json`, byte for byte the one of that commit.
+   - `source.json`:
+
+     ```json
+     { "commit": "<its 40 characters>", "repositoryId": 123456789 }
+     ```
+
+     `gh api repos/<owner>/<name> --jq .id` tells the number of your repository.
+5. Add `?template=plugin.md` to the address of the page where you open it, and
+   fill in what it asks, with the number of your issue after `Refs #`.
+
+Title it `chore(plugins): add <your-id> 1.0.0`, and write each commit the same
+way, in one line. One pull request is for one plugin.
+
+## What happens then
+
+| The state **Community plugin** says | What to do |
+| :-- | :-- |
+| It is being built and checked | Wait. It takes some minutes |
+| It did not pass | Open its details, correct the plugin, and bring the new commit and tag to the pull request |
+| A moderator has to approve | Wait. The reason is there |
+| It passed, and the checks of the pull request have yet to | A maintainer starts them |
+
+[tisty-plugins](https://github.com/rgdevment/tisty-plugins) builds the plugin
+from that commit and checks it. Its code never runs in this repository.
+
+- **With minimal and medium permissions only**, it goes in once everything passes.
+- **With a risky or a critical one**, a moderator also approves the last commit
+  of the pull request. A new commit needs a new approval.
+- **From another repository than before**, a moderator approves too, whatever it
+  asks for.
+- **Proposed by someone who is not the owner of its repository**, a moderator
+  approves too. A repository of an organization is always such a case.
+
+A new version is the same, with a higher `version` and its own tag.
+
+## Take one out
+
+Open an issue, or write to <rgdevment@tisty.app> with `[PLUGIN]` in the subject.
+It stops being offered, and is not removed from the computers that have it.
+
+## For whoever keeps this
+
+`scripts/community.mjs` reads each pull request through GitHub's API and never
+checks one out.
+
+Nothing of it runs until the repository has a variable `COMMUNITY_PLUGINS` with
+the value `on`.
+
+- `look <number>` says whether it is written as it has to be, as it is opened.
+- `round`, every fifteen minutes, leaves the state on each one and merges what
+  passed, held to the commit it read. It also waits for `main` to have
+  `PLUGIN_TERMS.md`. That file proves no signature: `cla.yml` has to ask for
+  those terms on these pull requests before this is turned on. Today it asks for
+  the CLA.
+
+What it holds to:
+
+- Only `manifest.json` and `source.json` of one plugin, added or modified. A
+  rename would take another plugin away, so a person reads it.
+- The class of each permission is the one of `templates/plugin/tisty/rules.json`
+  on `main`, or the one `tisty-plugins` found when that is higher.
+- The moderators are those of `moderators.json` in `tisty-plugins`, by the number
+  of their account. Nobody approves their own, and with the list out of reach
+  nothing goes in.
+- What passed by older rules than the ones `tisty-plugins` has today waits to be
+  checked again.
+- What `main` has of that plugin has to be what the pull request started from, so
+  two of them never mix into one nobody checked.
+- What is held to here is never looser than what `tisty-plugins` asks of a version
+  before it signs it: one that went in and cannot be signed would be stuck.
+- GitHub decides on its own required checks, and starts no run on `main` for what
+  this merges.
+- Every folder here is taken as a plugin, so an example goes in the tests.

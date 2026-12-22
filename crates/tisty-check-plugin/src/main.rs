@@ -6,7 +6,7 @@ use jiff::Timestamp;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
-use tisty_plugin::bridge::{LINKED, METHODS, NOT_YET, WINDOW_METHODS};
+use tisty_plugin::bridge::{FREE, LINKED, METHODS, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::calls;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::create;
@@ -202,7 +202,8 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
         (*name, opens)
     });
     let shown = WINDOW_METHODS.iter().map(|(name, own)| (*name, vec![*own]));
-    bridged.chain(shown).collect()
+    let free = FREE.iter().map(|name| (*name, vec![]));
+    bridged.chain(shown).chain(free).collect()
 }
 
 // The pages Tisty opens: those the manifest adds, and the one behind the window, which also shares and hears.

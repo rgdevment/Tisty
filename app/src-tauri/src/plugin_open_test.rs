@@ -192,6 +192,21 @@ fn a_grant_above_the_provenance_ceiling_is_dropped() {
 }
 
 #[test]
+fn what_the_person_left_off_is_listed_only_when_they_could_turn_it_on() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    for id in ["tasks.read", "sync.round"] {
+        record.declared.push(Grant {
+            required: false,
+            ..grant(id)
+        });
+    }
+    write_record(tmp.path(), "kanban-board", &record);
+
+    assert_eq!(listed(tmp.path())[0].1.off, vec!["tasks.read".to_owned()]);
+}
+
+#[test]
 fn results_are_sorted_by_id() {
     let tmp = tempfile::tempdir().unwrap();
     for id in ["zeta", "alpha", "mid"] {

@@ -58,6 +58,12 @@ describe("reads", () => {
     expect(methods["docs.search"].permission).toBe("docs.read");
   });
 
+  it("asks tasks.read for tasks.listLists and docs.read for docs.listFolders", () => {
+    const methods = reads("kanban-board");
+    expect(methods["tasks.listLists"].permission).toBe("tasks.read");
+    expect(methods["docs.listFolders"].permission).toBe("docs.read");
+  });
+
   it("asks platform.wsl for the list of WSL distros", () => {
     expect(READS["platform.wsl.list"]).toBe("platform.wsl");
     expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");
@@ -74,6 +80,23 @@ describe("reads", () => {
   it("asks linked.status for where the files a plugin wrote stand", () => {
     expect(READS["linked.status"]).toBe("linked.status");
     expect(reads("kanban-board")["linked.status"].permission).toBe("linked.status");
+  });
+
+  it.each(["state", "rows", "waiting", "readers", "plan", "meters"])(
+    "asks agents.read for agents.%s",
+    (name) => {
+      expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
+      expect(reads("kanban-board")[`agents.${name}`].permission).toBe("agents.read");
+    },
+  );
+
+  it("forwards an agents call with its args and returns the answer", async () => {
+    call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
+    const args = { name: "pdf", to: "global" };
+    await expect(reads("kanban-board")["agents.plan"].run(args)).resolves.toEqual([
+      { folder: "~/.claude/skills", readers: [], change: "+" },
+    ]);
+    expect(call).toHaveBeenCalledWith("kanban-board", "agents.plan", args, expect.any(String));
   });
 
   it.each(["unapproved", "missing", "too-big"])(

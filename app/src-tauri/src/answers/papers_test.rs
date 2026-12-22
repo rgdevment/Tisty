@@ -328,6 +328,49 @@ fn saving(session: &Mutex<Session>, id: &str, body: &str) -> Answer<Kept> {
 }
 
 #[test]
+fn the_person_writes_in_a_document_whose_plugin_is_shut_to_agents_and_takes_its_mark_away() {
+    use tisty_plugin::approved::{self, Hold};
+    use tisty_plugin::record::{Installed, RECORDS};
+    let (_tmp, mut session) = session();
+    let page = filed(
+        &mut session,
+        "---\nkind: kanban-board/minutes\n---\n\n# Page\n",
+    );
+    let plugins = session.paths.plugins();
+    let record = Installed {
+        id: "kanban-board".into(),
+        name: "Kanban".into(),
+        version: "1.0.0".into(),
+        api: "1.0.0".into(),
+        print: "the print of a package that is not there".into(),
+        provenance: tisty_plugin::trust::Provenance::Listed,
+        declared: Vec::new(),
+        granted: Vec::new(),
+        guides: Default::default(),
+        linked: Vec::new(),
+        stated: Default::default(),
+    };
+    std::fs::create_dir_all(plugins.join(RECORDS)).unwrap();
+    std::fs::write(
+        plugins.join(RECORDS).join("kanban-board.json"),
+        serde_json::to_vec(&record).unwrap(),
+    )
+    .unwrap();
+    let served = tisty_plugin::api::SERVED;
+    let hold = approved::held(&plugins, "kanban-board", served, true, |_, _, _| true);
+    assert!(matches!(hold, Hold::Shut));
+    let session = Mutex::new(session);
+
+    for body in [
+        "---\nkind: kanban-board/minutes\n---\n\n# Page\n\nedited\n",
+        "# Page\n\nedited\n",
+    ] {
+        assert!(saving(&session, &page, body).is_ok());
+        assert_eq!(on_the_disk(&held(&session), &page), body);
+    }
+}
+
+#[test]
 fn a_save_waiting_for_the_lock_leaves_the_session_free() {
     let (_tmp, mut session) = session();
     let page = filed(&mut session, "# Page\n\nstart\n");
