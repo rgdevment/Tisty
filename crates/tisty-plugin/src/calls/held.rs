@@ -55,7 +55,7 @@ impl<T, const MOST: usize> IntoIterator for Few<T, MOST> {
 
 impl<'de, T: Deserialize<'de>, const MOST: usize> Deserialize<'de> for Few<T, MOST> {
     fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
-        let all = Option::<Vec<T>>::deserialize(from)?.unwrap_or_default();
+        let all = Vec::<T>::deserialize(from)?;
         if all.len() > MOST {
             return Err(D::Error::custom("many"));
         }
@@ -81,19 +81,42 @@ pub enum Day {
 
 impl Day {
     pub fn read(said: &str) -> Option<Self> {
-        match said.contains('T') {
-            false => Date::strptime("%Y-%m-%d", said).ok().map(Self::Whole),
-            true => DateTime::strptime("%Y-%m-%dT%H:%M", said)
-                .ok()
-                .map(Self::At),
+        if shaped(said, "0000-00-00") {
+            return Date::strptime("%Y-%m-%d", said).ok().map(Self::Whole);
         }
+        shaped(said, "0000-00-00T00:00")
+            .then(|| DateTime::strptime("%Y-%m-%dT%H:%M", said).ok())?
+            .map(Self::At)
     }
+}
+
+fn shaped(said: &str, like: &str) -> bool {
+    said.len() == like.len()
+        && said
+            .bytes()
+            .zip(like.bytes())
+            .all(|(one, like)| match like {
+                b'0' => one.is_ascii_digit(),
+                _ => one == like,
+            })
 }
 
 impl<'de> Deserialize<'de> for Day {
     fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
         let said = String::deserialize(from)?;
         Self::read(&said).ok_or_else(|| D::Error::custom("day"))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WholeDay(pub Date);
+
+impl<'de> Deserialize<'de> for WholeDay {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        match Day::deserialize(from)? {
+            Day::Whole(day) => Ok(Self(day)),
+            Day::At(_) => Err(D::Error::custom("day")),
+        }
     }
 }
 
@@ -123,7 +146,7 @@ mod schema {
 
     use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 
-    use super::{Day, Few, Id, Mark, Text};
+    use super::{Day, Few, Id, Mark, Text, WholeDay};
 
     impl<const MOST: usize> JsonSchema for Text<MOST> {
         fn inline_schema() -> bool {
@@ -167,6 +190,20 @@ mod schema {
                 "type": "string",
                 "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
             })
+        }
+    }
+
+    impl JsonSchema for WholeDay {
+        fn inline_schema() -> bool {
+            true
+        }
+
+        fn schema_name() -> Cow<'static, str> {
+            "WholeDay".into()
+        }
+
+        fn json_schema(_: &mut SchemaGenerator) -> Schema {
+            json_schema!({ "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" })
         }
     }
 

@@ -1,9 +1,18 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use tisty_core::event::Layer;
+use tisty_core::event::{Layer, Written};
+use tisty_core::model::ListId;
+use tisty_core::{State, TaskId};
+use tisty_plugin::bridge::{Target, holds, reaches};
+use tisty_plugin::calls::Partly;
+use tisty_plugin::calls::changes::{Became, MOST_CHANGES, TaskChange};
+use tisty_plugin::record::Installed;
 
-use crate::to_window::ToWindow;
+use crate::plugin_bridge::Approved;
+use crate::to_window::{Saved, ToWindow};
+
+const READS: &str = "tasks.read";
 
 const LAYERS: [Layer; 2] = [Layer::Tasks, Layer::Docs];
 
@@ -41,21 +50,113 @@ impl Hearing {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stood {
+    open: bool,
+    folded: bool,
+    list: Option<ListId>,
+}
+
+pub type Stands = HashMap<TaskId, Stood>;
+
+pub fn stands(state: &State) -> Stands {
+    state
+        .tasks
+        .values()
+        .map(|task| {
+            let stood = Stood {
+                open: task.is_open(),
+                folded: task.folded(),
+                list: task.list,
+            };
+            (task.id, stood)
+        })
+        .collect()
+}
+
+fn became(was: Option<&Stood>, is: Option<&Stood>) -> Option<Became> {
+    match (was, is) {
+        (None, None) => None,
+        (None, Some(_)) => Some(Became::Created),
+        (Some(_), None) => Some(Became::Removed),
+        (Some(was), Some(is)) => Some(match (was.open, is.open) {
+            (true, false) => Became::Closed,
+            (false, true) => Became::Reopened,
+            _ => Became::Changed,
+        }),
+    }
+}
+
+fn reached(record: &Installed, stood: &Stood) -> bool {
+    let list = stood.list.map(|one| one.to_string());
+    let list = list.as_deref();
+    !stood.folded && reaches(record, READS, Target::Task { list })
+}
+
+pub fn told(
+    record: &Installed,
+    written: &Written,
+    before: &Stands,
+    now: &Stands,
+) -> Option<Partly<TaskChange>> {
+    let unsaid = Partly {
+        items: Vec::new(),
+        more: true,
+    };
+    if !holds(record, READS) || written.unnamed {
+        return Some(unsaid);
+    }
+    let within =
+        |all: &Stands, id: &TaskId| all.get(id).filter(|one| reached(record, one)).copied();
+    let items: Vec<TaskChange> = written
+        .tasks
+        .iter()
+        .filter_map(|id| {
+            let change = became(within(before, id).as_ref(), within(now, id).as_ref())?;
+            Some(TaskChange {
+                id: id.to_string(),
+                change,
+            })
+        })
+        .take(MOST_CHANGES + 1)
+        .collect();
+    match items.len() {
+        0 => None,
+        many if many > MOST_CHANGES => Some(unsaid),
+        _ => Some(Partly { items, more: false }),
+    }
+}
+
 pub fn wanted(app: &tauri::AppHandle) -> bool {
     use tauri::Manager;
     app.try_state::<Hearing>()
         .is_some_and(|hearing| hearing.any())
 }
 
-pub fn tell(app: &tauri::AppHandle, written: &BTreeSet<Layer>) {
+pub fn tell(app: &tauri::AppHandle, written: &Written, before: &Stands, state: &State) {
     use tauri::Manager;
     let Some(hearing) = app.try_state::<Hearing>() else {
         return;
     };
-    let kinds = hearing.heard(written);
-    if !kinds.is_empty() {
-        let _ = ToWindow::Saved(kinds).everywhere(app);
+    let kinds = hearing.heard(&written.layers);
+    if kinds.is_empty() {
+        return;
     }
+    let mut saved = Saved {
+        kinds,
+        ..Saved::default()
+    };
+    if saved.kinds.contains(&Layer::Tasks.name())
+        && let Some(approved) = app.try_state::<Approved>()
+    {
+        let now = stands(state);
+        saved.tasks = approved
+            .hearing(Layer::Tasks.name())
+            .iter()
+            .filter_map(|record| Some((record.id.clone(), told(record, written, before, &now)?)))
+            .collect();
+    }
+    let _ = ToWindow::Saved(saved).everywhere(app);
 }
 
 #[tauri::command]

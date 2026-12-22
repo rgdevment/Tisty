@@ -32,6 +32,13 @@ window.addEventListener("error", noted("window"));
 window.addEventListener("unhandledrejection", noted("window"));
 
 let awaited = 0;
+// A case may hold what the core reads of a table, so the next cell opens at the moment it chooses.
+let cellsHeld: (() => void)[] | null = null;
+const cellsLet = () => {
+  const waiting = cellsHeld ?? [];
+  cellsHeld = null;
+  for (const one of waiting) one();
+};
 
 Object.assign(window, {
   __TAURI_INTERNALS__: {
@@ -43,6 +50,8 @@ Object.assign(window, {
         const said = await answer.json();
         if (said && typeof said === "object" && "refused" in said)
           throw new Error(`the core refused ${cmd}: ${said.refused}`);
+        const waiting = cmd === "table_written" ? cellsHeld : null;
+        if (waiting) await new Promise<void>((done) => waiting.push(done));
         return DRAWN.has(cmd) ? new TextEncoder().encode(said).buffer : said;
       } finally {
         awaited -= 1;
@@ -99,6 +108,7 @@ const open = async (doc: string, inline = false, shaping = false) => {
   document.getElementById("root")?.replaceChildren();
   errors.length = 0;
   told.length = 0;
+  cellsLet();
   for (const one of document.querySelectorAll("body > output")) one.remove();
   text = doc;
   count += 1;
@@ -150,6 +160,11 @@ Object.assign(window, {
           done();
         }, 80);
       }),
+    holdCells: () => {
+      cellsHeld = [];
+    },
+    cellsHeld: () => (cellsHeld?.length ?? 0) > 0,
+    letCells: cellsLet,
     drawn: () => awaited === 0,
     text: () => text,
     errors: () => [...errors],

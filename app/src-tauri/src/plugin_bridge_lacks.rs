@@ -15,25 +15,6 @@ use crate::wiring::places::Os;
 
 const ASKED: &str = "folders-asked.json";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(untagged)]
-pub enum Said {
-    Code(String),
-    Lacking { code: &'static str, lacks: Lacks },
-}
-
-impl From<Refused> for Said {
-    fn from(why: Refused) -> Self {
-        match why {
-            Refused::Lacks(lacks) => Self::Lacking {
-                code: lacks.code(),
-                lacks,
-            },
-            other => Self::Code(other.code()),
-        }
-    }
-}
-
 pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
     let ways = || std::iter::once(method.permission()).chain(method.beside());
     let held = match method {

@@ -1,5 +1,6 @@
-import type { Hello } from "tisty-api";
+import type { Hello, PageKind } from "tisty-api";
 import { platform } from "tisty-platform";
+import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
@@ -41,7 +42,13 @@ let frames = 0;
 
 export function mountPlugin(
   into: HTMLElement,
-  plugin: { id: string; entry?: string; hears?: readonly string[]; near?: string },
+  plugin: {
+    id: string;
+    page: PageKind;
+    entry?: string;
+    hears?: readonly string[];
+    near?: string;
+  },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
 ): PluginFrame {
@@ -64,13 +71,12 @@ export function mountPlugin(
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
-    onLacking: (method, args, lacks) => {
+    onLacking: (method, args, lacks, acting) => {
       const said = (args as { path?: unknown } | null)?.path;
       const path = typeof said === "string" ? said : undefined;
       follows(plugin.id, method, path, lacks);
       const option = wiring.methods[method]?.permission;
-      if (option && wiring.acting?.())
-        tellsLacking({ plugin: plugin.id, method, option, path, lacks });
+      if (option && acting) tellsLacking({ plugin: plugin.id, method, option, path, lacks });
     },
     onStopped: (fault) => {
       unwatch();
@@ -118,13 +124,16 @@ export function mountPlugin(
     const hello: Hello = {
       tisty: BRIDGE_VERSION,
       kind: "hello",
+      api: API_VERSION,
+      page: plugin.page,
+      permissions: [...wiring.grants.keys()],
       look: lookNow(lookFrom),
       ...(plugin.near === undefined ? {} : { near: plugin.near }),
     };
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame);
+  unkeyed = hearsKeys(frame, wiring.onActed);
   frame.src = address;
   into.append(frame);
   mounted = {

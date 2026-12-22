@@ -22,6 +22,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 type Wiring = {
   methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
   grants: Map<string, unknown>;
+  onActed?: () => void;
 };
 const mounts: {
   plugin: { id: string; entry?: string };
@@ -151,10 +152,13 @@ describe("block.open", () => {
     pluginBlocks(doc, [plugin(["ui.blocks"], "window.html")], onOpen);
     const open = mounts[1].wiring.methods["block.open"];
     expect(open.permission).toBe("ui.blocks");
+    mounts[1].wiring.onActed?.();
     await open.run(undefined);
     expect(onOpen).toHaveBeenCalledWith("charts", "chart", 50, 1, "b");
+    mounts[0].wiring.onActed?.();
     await mounts[0].wiring.methods["block.open"].run(undefined);
     expect(onOpen).toHaveBeenLastCalledWith("charts", "chart", 3, 0, "x");
+    mounts[2].wiring.onActed?.();
     await mounts[2].wiring.methods["block.open"].run(undefined);
     expect(onOpen).toHaveBeenLastCalledWith("charts", "chart", 70, 2, "c");
   });
@@ -163,24 +167,13 @@ describe("block.open", () => {
     const onOpen = vi.fn();
     pluginBlocks(pageDoc(FENCE("1-2")), [plugin(["ui.blocks"], "w.html")], onOpen);
     const open = mounts[0].wiring.methods["block.open"];
-    const active = vi.fn(() => false);
-    Object.defineProperty(navigator, "userActivation", {
-      configurable: true,
-      value: {
-        get isActive() {
-          return active();
-        },
-      },
-    });
-    try {
-      await expect(open.run(undefined)).rejects.toMatchObject({ code: "denied" });
-      expect(onOpen).not.toHaveBeenCalled();
-      active.mockReturnValue(true);
-      await open.run(undefined);
-      expect(onOpen).toHaveBeenCalledTimes(1);
-    } finally {
-      Reflect.deleteProperty(navigator, "userActivation");
-    }
+    await expect(open.run(undefined)).rejects.toMatchObject({ code: "denied" });
+    expect(onOpen).not.toHaveBeenCalled();
+
+    mounts[0].wiring.onActed?.();
+    await open.run(undefined);
+    await expect(open.run(undefined)).rejects.toMatchObject({ code: "denied" });
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it("is refused once the block is dropped", async () => {
@@ -206,7 +199,11 @@ describe("BlockWindow", () => {
 
   it("mounts the plugin at its window page with its grants", () => {
     render(<BlockWindow shown={shown()} />);
-    expect(mounts[0].plugin).toEqual({ id: "charts", entry: "window.html" });
+    expect(mounts[0].plugin).toEqual({
+      id: "charts",
+      page: "block-window",
+      entry: "window.html",
+    });
     expect([...mounts[0].wiring.grants.keys()]).toEqual(["ui.blocks", "blocks.write"]);
   });
 

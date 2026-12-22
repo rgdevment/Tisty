@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Filed, Snapshot } from "../core";
 import { deskOf } from "../desk";
+import { barChoices } from "../plugins/pluginChoices";
 import type { Choice } from "../ui/Menu";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
+vi.mock("../plugins/pluginChoices", () => ({ barChoices: vi.fn(() => []) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => undefined) }));
 
 const one: Filed = {
@@ -69,6 +71,12 @@ describe("the menu of a document", () => {
 
     expect(menu.on).toBe("D1");
     expect(menu.choices.some((one) => one.key === "pick")).toBe(false);
+  });
+
+  it("hands a plugin the document by its public id, never by the internal one", () => {
+    opened();
+
+    expect(vi.mocked(barChoices).mock.lastCall?.slice(0, 2)).toEqual(["doc", { doc: "f-D1" }]);
   });
 
   it("puts what it is given at the head, and sets its own first choice apart", () => {

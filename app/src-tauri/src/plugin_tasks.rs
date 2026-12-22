@@ -1,65 +1,94 @@
+use std::sync::{Arc, Mutex};
+
 use serde_json::Value;
 #[cfg(test)]
 use serde_json::json;
 use tisty_core::event::{LogAdd, StepAdd, StepRef, TaskAdd, TaskMove, TaskPatch};
-use tisty_core::model::{DateSpec, ListId, StepId};
+use tisty_core::model::{DateSpec, ListId};
 use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
 use tisty_plugin::bridge::{Method, Target, reaches};
-pub use tisty_plugin::calls::tasks::{LONGEST_ID, LONGEST_STEP, LONGEST_TITLE, MOST_STEPS};
-use tisty_plugin::calls::tasks::{TaskWritten, TasksCreate};
-use tisty_plugin::calls::{Day, Text, plain};
+use tisty_plugin::calls::tasks::{
+    LONGEST_STEP, TaskWritten, TasksAddNote, TasksCreate, TasksUpdate, TasksUpdateSteps,
+};
+use tisty_plugin::calls::{Change, Day, Fault, Id, Text};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
-use crate::plugin_bridge::Refused;
 use crate::plugin_bridge::cards::when;
+use crate::plugin_bridge::{Refused, admitted, caught_up};
+use crate::to_window::ToWindow;
+use crate::{Session, held};
 
 pub const PERMISSION: &str = "tasks.write";
-pub const LONGEST_NOTE: usize = 10_000;
 
 #[derive(Debug)]
 pub struct Planned {
-    pub task: TaskId,
+    pub named: Ulid,
+    pub about: TaskId,
     pub ops: Vec<Op>,
 }
 
-fn text<'a>(args: &'a Value, key: &str, longest: usize) -> Result<Option<&'a str>, Refused> {
-    match args.get(key) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(said)) => {
-            let said = said.trim();
-            if said.is_empty() || said.chars().count() > longest || !plain(said) {
-                return Err(Refused::Invalid);
-            }
-            Ok(Some(said))
+impl Planned {
+    fn on(task: TaskId, ops: Vec<Op>) -> Self {
+        Self {
+            named: task,
+            about: task,
+            ops,
         }
-        Some(_) => Err(Refused::Invalid),
     }
 }
 
-fn many(args: &Value, key: &str) -> Result<Vec<String>, Refused> {
-    match args.get(key) {
-        None | Some(Value::Null) => Ok(Vec::new()),
-        Some(Value::Array(all)) if all.len() <= MOST_STEPS => all
-            .iter()
-            .map(|one| match one.as_str().map(str::trim) {
-                Some(said)
-                    if !said.is_empty() && said.chars().count() <= LONGEST_STEP && plain(said) =>
-                {
-                    Ok(said.to_owned())
-                }
-                _ => Err(Refused::Invalid),
-            })
-            .collect(),
-        Some(_) => Err(Refused::Invalid),
-    }
+#[derive(Debug)]
+pub struct Written {
+    pub said: Value,
+    pub told: Option<TaskId>,
 }
 
-fn ids(args: &Value, key: &str) -> Result<Vec<Ulid>, Refused> {
-    many(args, key)?
-        .iter()
-        .map(|one| one.parse().map_err(|_| Refused::Invalid))
-        .collect()
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Told {
+    pub plugin: String,
+    pub task: String,
+}
+
+pub fn answers(method: Method) -> bool {
+    method.permission() == PERMISSION
+}
+
+pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Value {
+    if let Some(task) = written.told {
+        let told = Told {
+            plugin: record.id.clone(),
+            task: task.to_string(),
+        };
+        let _ = ToWindow::PluginTask(told).to(app, "main");
+    }
+    written.said
+}
+
+pub fn call(
+    session: &Mutex<Session>,
+    record: &Installed,
+    method: Method,
+    args: &Value,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Written, Fault> {
+    admitted(record, method)?;
+    caught_up(session)?;
+    let (state, paths, agent) = {
+        let session = held(session);
+        let agent = session.seated_agent().cloned();
+        (Arc::clone(&session.state), session.paths.clone(), agent)
+    };
+    let planned = planned(&state, record, agent.as_ref(), method, args);
+    drop(state);
+    let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+    if stopped() {
+        return Err(Refused::Cancelled.into());
+    }
+    let written = written(&paths, &agent, record, planned)?;
+    // It is written already: a look back that failed is the window's next one to make, never a refusal.
+    let _ = caught_up(session);
+    Ok(written)
 }
 
 fn reached(record: &Installed, list: Option<ListId>) -> bool {
@@ -73,34 +102,25 @@ fn reached(record: &Installed, list: Option<ListId>) -> bool {
     )
 }
 
-fn list_of(state: &State, record: &Installed, args: &Value) -> Result<Option<ListId>, Refused> {
-    list_named(state, record, text(args, "list", LONGEST_ID)?)
-}
-
 fn list_named(
     state: &State,
     record: &Installed,
-    said: Option<&str>,
-) -> Result<Option<ListId>, Refused> {
-    let Some(said) = said else {
+    said: Option<Id>,
+) -> Result<Option<ListId>, Fault> {
+    let Some(Id(id)) = said else {
         return Ok(None);
     };
-    let id: ListId = said.parse().map_err(|_| Refused::Invalid)?;
     match state.lists.get(&id) {
         Some(list) if !list.archived && reached(record, Some(id)) => Ok(Some(id)),
-        Some(_) => Err(Refused::Denied),
-        None => Err(Refused::Invalid),
+        Some(_) => Err(Refused::Denied.into()),
+        None => Err(Fault::invalid("list")),
     }
 }
 
-fn task_of<'a>(state: &'a State, record: &Installed, args: &Value) -> Result<&'a Task, Refused> {
-    let id: TaskId = text(args, "id", LONGEST_ID)?
-        .ok_or(Refused::Invalid)?
-        .parse()
-        .map_err(|_| Refused::Invalid)?;
+fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task, Refused> {
     state
         .tasks
-        .get(&id)
+        .get(&id.0)
         .filter(|task| task.is_open() && !task.folded() && reached(record, task.list))
         .ok_or(Refused::Denied)
 }
@@ -114,30 +134,28 @@ fn spec(day: Day) -> DateSpec {
     }
 }
 
-fn day(args: &Value, key: &str) -> Result<Option<Option<DateSpec>>, Refused> {
-    match args.get(key) {
-        None => Ok(None),
-        Some(Value::Null) => Ok(Some(None)),
-        Some(Value::String(said)) => {
-            let day = Day::read(said).ok_or(Refused::Invalid)?;
-            Ok(Some(Some(spec(day))))
-        }
-        Some(_) => Err(Refused::Invalid),
+fn moved(day: Change<Day>) -> Option<Option<DateSpec>> {
+    match day {
+        Change::Keep => None,
+        Change::Clear => Some(None),
+        Change::Set(day) => Some(Some(spec(day))),
     }
 }
 
-fn changing(state: &State, planned: Planned) -> Planned {
+fn changing(state: &State, mut planned: Planned) -> Planned {
     let now = |id: &TaskId| state.tasks.get(id);
     let same = |said: &Option<Option<DateSpec>>, kept: Option<&DateSpec>| {
         said.as_ref()
             .is_some_and(|said| said.as_ref().map(when) == kept.map(when))
     };
-    let ops = planned
-        .ops
+    let ops = std::mem::take(&mut planned.ops)
         .into_iter()
         .filter_map(|op| match op {
             Op::TaskUpdate { id, mut d } => {
                 let task = now(&id);
+                if task.is_some_and(|task| d.title.as_ref() == Some(&task.title)) {
+                    d.title = None;
+                }
                 if same(&d.date, task.and_then(|task| task.date.as_ref())) {
                     d.date = None;
                 }
@@ -146,24 +164,31 @@ fn changing(state: &State, planned: Planned) -> Planned {
                 }
                 (d != TaskPatch::default()).then_some(Op::TaskUpdate { id, d })
             }
+            Op::TaskMove { id, mut d } => {
+                if now(&id).is_some_and(|task| d.list == Some(task.list)) {
+                    d.list = None;
+                }
+                (d != TaskMove::default()).then_some(Op::TaskMove { id, d })
+            }
             op => Some(op),
         })
         .collect();
-    Planned {
-        task: planned.task,
-        ops,
-    }
+    Planned { ops, ..planned }
 }
 
-fn step_of(task: &Task, id: StepId) -> Result<StepRef, Refused> {
+fn step_of(task: &Task, field: &str, id: Id) -> Result<StepRef, Fault> {
     task.steps
         .iter()
-        .any(|step| step.id == id && step.dropped.is_none())
-        .then_some(StepRef { step: id })
-        .ok_or(Refused::Invalid)
+        .any(|step| step.id == id.0 && step.dropped.is_none())
+        .then_some(StepRef { step: id.0 })
+        .ok_or_else(|| Fault::invalid(field))
 }
 
-fn steps_after(task: TaskId, mut order: String, texts: Vec<String>) -> Vec<Op> {
+fn steps_after(
+    task: TaskId,
+    mut order: String,
+    texts: impl IntoIterator<Item = Text<LONGEST_STEP>>,
+) -> Vec<Op> {
     texts
         .into_iter()
         .map(|text| {
@@ -171,7 +196,7 @@ fn steps_after(task: TaskId, mut order: String, texts: Vec<String>) -> Vec<Op> {
                 id: task,
                 d: StepAdd {
                     step: Ulid::generate(),
-                    text,
+                    text: text.into_string(),
                     order: order.clone(),
                 },
             };
@@ -181,7 +206,7 @@ fn steps_after(task: TaskId, mut order: String, texts: Vec<String>) -> Vec<Op> {
         .collect()
 }
 
-fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, Refused> {
+fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, Fault> {
     let TasksCreate {
         title,
         list,
@@ -189,38 +214,35 @@ fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, R
         day,
         deadline,
     } = tisty_plugin::calls::read(args)?;
-    let list = match list_named(state, record, list.as_ref().map(Text::as_str))? {
+    let list = match list_named(state, record, list.0)? {
         Some(list) => Some(list),
         None if reached(record, None) => None,
-        None => return Err(Refused::Invalid),
+        None => return Err(Fault::invalid("list")),
     };
     let task = Ulid::generate();
     let mut ops = vec![Op::TaskAdd {
         id: task,
         d: TaskAdd {
             list,
-            date: day.map(spec),
-            deadline: deadline.map(spec),
+            date: day.0.map(spec),
+            deadline: deadline.0.map(spec),
             ..TaskAdd::new(title.as_str(), state.next_task_order())
         },
     }];
-    ops.extend(steps_after(
-        task,
-        tisty_core::order::first(),
-        steps.into_iter().map(Text::into_string).collect(),
-    ));
-    Ok(Planned { task, ops })
+    ops.extend(steps_after(task, tisty_core::order::first(), steps));
+    Ok(Planned::on(task, ops))
 }
 
-fn updated(state: &State, record: &Installed, args: &Value) -> Result<Planned, Refused> {
-    let task = task_of(state, record, args)?;
+fn updated(state: &State, record: &Installed, args: &Value) -> Result<Planned, Fault> {
+    let asked: TasksUpdate = tisty_plugin::calls::read(args)?;
+    let task = task_of(state, record, asked.id)?;
     let patch = TaskPatch {
-        title: text(args, "title", LONGEST_TITLE)?.map(str::to_owned),
-        date: day(args, "day")?,
-        deadline: day(args, "deadline")?,
+        title: asked.title.0.map(Text::into_string),
+        date: moved(asked.day),
+        deadline: moved(asked.deadline),
         ..Default::default()
     };
-    let list = list_of(state, record, args)?;
+    let list = list_named(state, record, asked.list.0)?;
     let mut ops = Vec::new();
     if patch != TaskPatch::default() {
         ops.push(Op::TaskUpdate {
@@ -228,7 +250,7 @@ fn updated(state: &State, record: &Installed, args: &Value) -> Result<Planned, R
             d: patch,
         });
     }
-    if let Some(list) = list.filter(|list| task.list != Some(*list)) {
+    if let Some(list) = list {
         ops.push(Op::TaskMove {
             id: task.id,
             d: TaskMove {
@@ -237,36 +259,35 @@ fn updated(state: &State, record: &Installed, args: &Value) -> Result<Planned, R
             },
         });
     }
-    Ok(Planned { task: task.id, ops })
+    Ok(Planned::on(task.id, ops))
 }
 
-fn stepped(state: &State, record: &Installed, args: &Value) -> Result<Planned, Refused> {
-    let task = task_of(state, record, args)?;
+fn stepped(state: &State, record: &Installed, args: &Value) -> Result<Planned, Fault> {
+    let asked: TasksUpdateSteps = tisty_plugin::calls::read(args)?;
+    let task = task_of(state, record, asked.task)?;
     let last = tisty_core::order::last_of(task.steps.iter().map(|step| step.order.as_str()));
-    let mut ops = steps_after(task.id, last, many(args, "add")?);
-    for step in ids(args, "tick")? {
-        ops.push(Op::StepDone {
-            id: task.id,
-            d: step_of(task, step)?,
-        });
+    let mut ops = steps_after(task.id, last, asked.add);
+    for step in asked.tick {
+        let d = step_of(task, "tick", step)?;
+        ops.push(Op::StepDone { id: task.id, d });
     }
-    for step in ids(args, "untick")? {
-        ops.push(Op::StepUndone {
-            id: task.id,
-            d: step_of(task, step)?,
-        });
+    for step in asked.untick {
+        let d = step_of(task, "untick", step)?;
+        ops.push(Op::StepUndone { id: task.id, d });
     }
-    Ok(Planned { task: task.id, ops })
+    Ok(Planned::on(task.id, ops))
 }
 
-fn noted(state: &State, record: &Installed, args: &Value) -> Result<Planned, Refused> {
-    let task = task_of(state, record, args)?;
-    let body = text(args, "body", LONGEST_NOTE)?.ok_or(Refused::Invalid)?;
+fn noted(state: &State, record: &Installed, args: &Value) -> Result<Planned, Fault> {
+    let TasksAddNote { task, text } = tisty_plugin::calls::read(args)?;
+    let task = task_of(state, record, task)?;
+    let note = Ulid::generate();
     Ok(Planned {
-        task: task.id,
+        named: note,
+        about: task.id,
         ops: vec![Op::TaskLog {
             id: task.id,
-            d: LogAdd::new(Ulid::generate(), body),
+            d: LogAdd::new(note, text.as_str()),
         }],
     })
 }
@@ -297,17 +318,17 @@ pub fn planned(
     agent: Option<&DeviceId>,
     method: Method,
     args: &Value,
-) -> Result<Planned, Refused> {
+) -> Result<Planned, Fault> {
     let agent = agent.ok_or(Refused::Closed)?;
     let planned = match method {
-        Method::TasksCreate => created(state, record, args),
-        Method::TasksUpdate => updated(state, record, args),
-        Method::TasksSteps => stepped(state, record, args),
-        Method::TasksNote => noted(state, record, args),
-        _ => Err(Refused::Unknown),
-    }?;
+        Method::TasksCreate => created(state, record, args)?,
+        Method::TasksUpdate => updated(state, record, args)?,
+        Method::TasksUpdateSteps => stepped(state, record, args)?,
+        Method::TasksAddNote => noted(state, record, args)?,
+        _ => return Err(Refused::Unknown.into()),
+    };
     if planned.ops.is_empty() {
-        return Err(Refused::Invalid);
+        return Err(Refused::Invalid.into());
     }
     // The same door the MCP is held to decides, so a plugin never has more than an assistant.
     if !planned.ops.iter().all(|op| {
@@ -315,7 +336,7 @@ pub fn planned(
             && only_notes_on_the_persons(state, op)
             && waits_as_said(state, op)
     }) {
-        return Err(Refused::Denied);
+        return Err(Refused::Denied.into());
     }
     Ok(changing(state, planned))
 }
@@ -325,13 +346,13 @@ pub fn written(
     agent: &DeviceId,
     record: &Installed,
     planned: Planned,
-) -> Result<Value, Refused> {
+) -> Result<Written, Refused> {
     let said = serde_json::to_value(TaskWritten {
-        id: planned.task.to_string(),
+        id: planned.named.to_string(),
     })
     .map_err(|_| Refused::Failed)?;
     if planned.ops.is_empty() {
-        return Ok(said);
+        return Ok(Written { said, told: None });
     }
     let key = tisty_core::signing::mine(paths, agent);
     let mut store = Store::open(paths.store(), agent.clone())
@@ -344,7 +365,10 @@ pub fn written(
         .write_batch(planned.ops)
         .map_err(|_| Refused::Failed)?;
     tisty_core::api::syncing::stirring::stir(paths);
-    Ok(said)
+    Ok(Written {
+        said,
+        told: Some(planned.about),
+    })
 }
 
 #[cfg(test)]

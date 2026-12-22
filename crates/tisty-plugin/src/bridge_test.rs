@@ -36,6 +36,15 @@ fn folders(names: &[&str]) -> Vec<String> {
 }
 
 #[test]
+fn every_permission_a_plugin_method_names_is_in_the_table() {
+    for (name, permission) in PLUGIN_METHODS {
+        if let Some(id) = permission {
+            assert!(TABLE.iter().any(|rule| rule.id == *id), "{name} {id}");
+        }
+    }
+}
+
+#[test]
 fn every_method_is_found_by_its_name() {
     for (name, method) in METHODS {
         assert_eq!(Method::named(name), Some(*method));
@@ -643,8 +652,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
-        Method::TasksSteps,
-        Method::TasksNote,
+        Method::TasksUpdateSteps,
+        Method::TasksAddNote,
         Method::LinkedList,
         Method::LinkedRead,
         Method::LinkedStatus,

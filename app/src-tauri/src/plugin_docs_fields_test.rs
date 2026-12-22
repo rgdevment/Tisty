@@ -24,12 +24,9 @@ fn a_field_the_method_does_not_know_is_invalid_and_writes_nothing() {
     let calls = [
         (
             Method::DocsUpdate,
-            json!({"id": doc.id.to_string(), "print": print, "text": "new"}),
+            json!({"id": doc.file, "print": print, "text": "new"}),
         ),
-        (
-            Method::DocsAppend,
-            json!({"id": doc.id.to_string(), "text": "more"}),
-        ),
+        (Method::DocsAppend, json!({"id": doc.file, "text": "more"})),
         (
             Method::DocsAddEntry,
             json!({"type": "ideas", "title": "Ideas", "text": "another"}),
@@ -37,7 +34,7 @@ fn a_field_the_method_does_not_know_is_invalid_and_writes_nothing() {
         (Method::DocsCreate, json!({"text": "made"})),
         (
             Method::DocsUnflag,
-            json!({"id": sheet.id.to_string(), "heading": idea.heading, "text": idea.text}),
+            json!({"id": sheet.file, "heading": idea.heading, "text": idea.text}),
         ),
     ];
 
@@ -53,7 +50,7 @@ fn a_field_the_method_does_not_know_is_invalid_and_writes_nothing() {
     assert_eq!(room.body(&doc), OLD);
     assert_eq!(room.body(&sheet), ideas);
     assert_eq!(room.count(), 2);
-    assert_ne!(room.read(&who, &sheet)["ideasFlagged"], Value::Null);
+    assert_ne!(room.read(&who, &sheet)["ideasFlagged"], json!([]));
     for (method, args) in calls {
         assert!(room.run(&who, method, args).is_ok(), "{method:?}");
     }
@@ -80,7 +77,7 @@ fn append_takes_neither_a_kind_nor_a_type() {
         let mut alone = json!({"text": "x"});
         alone[field] = json!("diary");
         let mut beside = alone.clone();
-        beside["id"] = json!(doc.id.to_string());
+        beside["id"] = json!(doc.file);
 
         for args in [alone, beside] {
             let refused = room.run(&diary_only(), Method::DocsAppend, args.clone());
@@ -163,10 +160,7 @@ fn an_entry_on_a_page_that_takes_no_more_is_unfit_not_too_big() {
     let room = room();
     let who = diary_only();
     let said = room.diary(&who, "first").unwrap().said;
-    let page = Doc {
-        id: said["id"].as_str().unwrap().parse().unwrap(),
-        file: room.file_of(&said["id"]),
-    };
+    let page = room.doc_of(&said["id"]);
     let was = room.body(&page);
     let filler = "a".repeat(BODY_AT_MOST as usize - was.len() - 20);
     room.person_writes(&page, &format!("{was}\n{filler}\n"));
@@ -186,7 +180,7 @@ fn a_document_whose_file_cannot_be_read_is_failed_not_missing() {
     let print = room.print(&who, &doc);
     let at = room.paths().docs().join(format!("{}.md", doc.file));
     std::fs::write(&at, [0xff, 0xfe, 0xfd]).unwrap();
-    let args = json!({"id": doc.id.to_string(), "print": print, "text": "x"});
+    let args = json!({"id": doc.file, "print": print, "text": "x"});
 
     let whole = room.run(&who, Method::DocsUpdate, args).unwrap_err();
     let more = room.append(&who, &doc, "x").unwrap_err();
@@ -196,7 +190,7 @@ fn a_document_whose_file_cannot_be_read_is_failed_not_missing() {
 }
 
 fn lift(doc: &Doc, idea: &Idea) -> Value {
-    json!({"id": doc.id.to_string(), "heading": idea.heading, "text": idea.text})
+    json!({"id": doc.file, "heading": idea.heading, "text": idea.text})
 }
 
 #[test]
@@ -249,7 +243,7 @@ fn the_print_comes_only_with_the_whole_document_and_never_with_a_part_of_it() {
         "word ".repeat(crate::plugin_bridge::LONGEST_BODY / 4)
     ));
     let read = |doc: &Doc, after: Option<&Value>| {
-        let mut args = json!({"id": doc.id.to_string()});
+        let mut args = json!({"id": doc.file});
         if let Some(after) = after {
             args["after"] = after.clone();
         }

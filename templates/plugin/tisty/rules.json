@@ -348,6 +348,9 @@
     "sync.status": [
       "sync.status"
     ],
+    "tasks.addNote": [
+      "tasks.write"
+    ],
     "tasks.create": [
       "tasks.write"
     ],
@@ -366,16 +369,13 @@
     "tasks.listRecords": [
       "tasks.journal"
     ],
-    "tasks.note": [
-      "tasks.write"
-    ],
     "tasks.search": [
       "tasks.read"
     ],
-    "tasks.steps": [
+    "tasks.update": [
       "tasks.write"
     ],
-    "tasks.update": [
+    "tasks.updateSteps": [
       "tasks.write"
     ],
     "ui.copy": [
@@ -387,6 +387,28 @@
     "ui.open": [
       "ui.open"
     ]
+  },
+  "refusals": {
+    "absent": 15,
+    "barred": 14,
+    "behind": 13,
+    "busy": 2,
+    "changed": 11,
+    "closed": 5,
+    "denied": 1,
+    "failed": -32603,
+    "full": 6,
+    "invalid": -32602,
+    "locked": 12,
+    "malformed": -32600,
+    "missing": 8,
+    "stopped": 4,
+    "timeout": 3,
+    "too-big": 9,
+    "unapproved": 7,
+    "unfit": 10,
+    "unknown": -32601,
+    "unreadable": -32700
   },
   "licenses": [
     "MIT",

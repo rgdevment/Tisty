@@ -116,8 +116,9 @@ fn a_press_opens_only_what_the_plugin_could_open_itself() {
 
 #[test]
 fn notices_turned_off_say_by_whom_and_where_to_turn_them_on() {
-    let told =
-        |quiet, shows| lacking(quiet, || shows).map(|one| (one.code(), one.permission, one.ask));
+    let told = |quiet, shows| {
+        lacking(quiet, || shows).map(|one| (one.why().word(), one.permission, one.ask))
+    };
     assert_eq!(told(false, Shows::Yes), None);
     assert_eq!(
         told(false, Shows::Off),
@@ -244,6 +245,10 @@ fn the_window_reads_what_a_press_opens_by_its_kind() {
         said,
         json!({ "plugin": "pomodoro", "open": { "kind": "task", "id": "t" } })
     );
+}
+
+fn link(id: &str) -> String {
+    format!("tisty://notice?id={id}")
 }
 
 #[test]

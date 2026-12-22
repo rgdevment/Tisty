@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
-import { onTold } from "../api/events";
+import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
@@ -8,7 +8,8 @@ import { BridgeRefusal } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
-import { answered, failed, faultOf, worked } from "./health";
+import { type Gesture, handOf, oneGesture } from "./gesture";
+import { answered, failed, faultOf, reopened, worked } from "./health";
 import {
   COMMAND_METHOD,
   grantsOf,
@@ -20,27 +21,25 @@ import {
 } from "./host";
 import { answersKeys } from "./keyed";
 import { lookAgain } from "./lacking";
-import { asksTargets } from "./linkedAsking";
+import { asksTargets, takenBack } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
 import { type Found, opens, setOpener, withinReach } from "./opening";
 import PluginWrote from "./PluginWrote";
-import { setToPlugins } from "./permissions";
 import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
-import { toldDoc } from "./wrote";
+import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
   readonly onOpen?: (asked: OpenAsked) => Found | undefined;
   readonly onView?: (plugin: string, view: string) => void;
   readonly groups?: () => readonly LinkGroup[];
-  readonly onPlugins?: () => void;
 }
 
 // A plugin's main page runs out of sight when it answers commands or takes what is captured, or when it hears events and has no view
@@ -58,6 +57,7 @@ interface Kept {
   readonly frame: PluginFrame;
   // What its frame was made with: the same, and the frame stays.
   readonly made: string;
+  readonly gesture: Gesture;
 }
 
 // A call answered in time shows the plugin works; silence or garbage counts against it.
@@ -80,13 +80,7 @@ const unanswered = (error: unknown): boolean =>
   error instanceof BridgeRefusal && (error.code === "timeout" || error.code === "stopped");
 
 // The main page of each plugin with commands runs here, out of sight, and answers them.
-export default function PluginHost({
-  load = pluginsOpen,
-  onOpen,
-  onView,
-  groups,
-  onPlugins,
-}: Props) {
+export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups }: Props) {
   const keep = useRef<HTMLDivElement>(null);
   const opened = useRef(onOpen);
   opened.current = onOpen;
@@ -94,23 +88,21 @@ export default function PluginHost({
   viewed.current = onView;
   const grouped = useRef(groups);
   grouped.current = groups;
-  const paged = useRef(onPlugins);
-  paged.current = onPlugins;
 
   useEffect(() => {
     answersKeys(true);
     setOpener((asked) => opened.current?.(asked));
     setGroups(() => grouped.current?.() ?? []);
-    setToPlugins(() => paged.current?.());
-    const again = () => void lookAgain();
-    window.addEventListener("focus", again);
     return () => {
       answersKeys(false);
-      window.removeEventListener("focus", again);
-      setToPlugins(null);
       setOpener(null);
       setGroups(null);
     };
+  }, []);
+
+  useEffect(() => {
+    const heard = onFocused(() => void lookAgain());
+    return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
   useEffect(
@@ -138,9 +130,11 @@ export default function PluginHost({
     const count = (plugin: string, by: number) =>
       running.current.set(plugin, (running.current.get(plugin) ?? 0) + by);
     setRunner((plugin, asked) => {
-      const frame = kept.get(plugin)?.frame;
-      if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
+      const one = kept.get(plugin);
+      if (!one) return Promise.reject(new BridgeRefusal("stopped"));
+      const { frame, gesture } = one;
       count(plugin, 1);
+      gesture.made();
       return withinReach(plugin, asked)
         .then((told) => tended(plugin, frame.bridge.call(COMMAND_METHOD, told)))
         .finally(() => count(plugin, -1));
@@ -181,6 +175,19 @@ export default function PluginHost({
 
   useEffect(() => {
     const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginTask", ({ payload }) => told(payload.plugin, payload.task));
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
+      if (plugin && taken) takenBack(plugin, taken);
+      void reopened().catch(() => undefined);
+    });
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
@@ -238,26 +245,29 @@ export default function PluginHost({
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      const hand = handOf(commanded);
+      const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(
         keep.current,
-        { id: plugin.id, hears: plugin.hears },
+        { id: plugin.id, page: "main", hears: plugin.hears },
         {
           // Out of sight, a plugin moves the window, asks the person or sets out a round only while one of its commands runs.
           methods: {
             ...reads(plugin.id),
-            ...opens(plugin.id, commanded),
-            ...asksTargets(plugin, commanded),
-            ...proposes(plugin, commanded),
-            ...runs(plugin, commanded),
+            ...opens(plugin.id, commanded, gesture),
+            ...asksTargets(plugin, hand),
+            ...proposes(plugin, hand),
+            ...runs(plugin, hand),
             ...rounds(plugin.id, commanded),
             ...notices(plugin.id),
           },
           grants: grantsOf(plugin),
           off: plugin.off,
           acting: commanded,
+          hand,
         },
       );
-      frames.current.set(plugin.id, { frame, made });
+      frames.current.set(plugin.id, { frame, made, gesture });
     }
   }, [plugins, turns]);
 

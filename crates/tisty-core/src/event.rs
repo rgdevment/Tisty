@@ -6,7 +6,7 @@ mod words;
 
 pub use crate::guarded::Guarding;
 pub use draft::{Draft, DraftFile, DraftHook, DraftId, DraftMade};
-pub use layer::{Layer, written_between};
+pub use layer::{Layer, Written, written_between};
 pub use names::{KNOWN_OPS, RETIRED_OPS};
 pub use op::{
     ALIAS_AT_MOST, Body, DeviceKind, DocAdd, Edited, Filed, Flag, FolderAdd, Gist, Held, Idea,

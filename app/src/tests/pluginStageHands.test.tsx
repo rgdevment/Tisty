@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Method = { run: (args: unknown) => Promise<unknown> };
 const mounts: {
-  plugin: { id: string; near?: string };
+  plugin: { id: string; page?: string; near?: string };
   methods: Record<string, Method>;
+  onActed?: () => void;
   frame: HTMLIFrameElement;
 }[] = [];
 
@@ -16,12 +17,12 @@ vi.mock("../plugins/frame", async (original) => {
     mountPlugin: vi.fn(
       (
         into: HTMLElement,
-        plugin: { id: string; near?: string },
-        wiring: { methods: Record<string, Method> },
+        plugin: { id: string; page?: string; near?: string },
+        wiring: { methods: Record<string, Method>; onActed?: () => void },
       ) => {
         const frame = document.createElement("iframe");
         into.append(frame);
-        mounts.push({ plugin, methods: wiring.methods, frame });
+        mounts.push({ plugin, methods: wiring.methods, onActed: wiring.onActed, frame });
         const stop = vi.fn(() => frame.remove());
         return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
       },
@@ -30,6 +31,8 @@ vi.mock("../plugins/frame", async (original) => {
 });
 vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 import { setOpen } from "../plugins/host";
 import PluginStage from "../plugins/PluginStage";
@@ -53,7 +56,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   setOpen(null);
+  configure.mockClear();
+  Reflect.deleteProperty(navigator, "userActivation");
 });
+
+const acting = (isActive: boolean) =>
+  Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive } });
 
 const last = () => mounts[mounts.length - 1];
 
@@ -83,6 +91,25 @@ describe("PluginStage hands", () => {
     view.unmount();
     await methods["ui.leave"].run(undefined);
     expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it("opens the plugin's own settings once for a gesture in its frame, never for one elsewhere", async () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    const open = () => last()?.methods["ui.open"].run({ kind: "settings" });
+
+    acting(true);
+    await expect(open()).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+
+    last()?.onActed?.();
+    await open();
+    await open();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("viewer");
+  });
+
+  it("mounts its frame as a view page", () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(last()?.plugin).toMatchObject({ id: "viewer", page: "view" });
   });
 
   it("passes near in the hello", () => {

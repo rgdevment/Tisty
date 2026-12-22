@@ -1,82 +1,13 @@
-import type { Body, DocRead, TistyMethods } from "./contract";
+import type { Body, DocRead, TaskCard, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
-import type { Lacks } from "./permissions";
-
-// Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
-// too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
-// no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
-// Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
-// meanwhile; locked: the document or its folder is locked or archived; behind: another computer of the person's may
-// hold a newer diary, so none is made here yet; barred: the system does not let Tisty reach it; absent: this system has
-// no such thing; timeout and stopped: the call ended unanswered.
-export type Refusal =
-  | "unknown"
-  | "denied"
-  | "invalid"
-  | "timeout"
-  | "busy"
-  | "full"
-  | "closed"
-  | "failed"
-  | "stopped"
-  | "unapproved"
-  | "missing"
-  | "too-big"
-  | "unfit"
-  | "changed"
-  | "locked"
-  | "behind"
-  | "barred"
-  | "absent";
-
-// What a refused call gets back. `lacks` comes with every "barred" and "absent", and with "denied" when the whole
-// permission is missing; a "denied" without it is about what was asked for, and says no more on purpose.
-export interface Refused {
-  readonly ok: false;
-  readonly error: Refusal;
-  readonly lacks?: Lacks;
-}
 
 // What a plugin's reads give back: only what its approved reach lets it see.
-export interface TaskCard {
-  readonly id: string;
-  readonly title: string;
-  readonly done: boolean;
-  readonly list: string | null;
-  readonly day: string | null;
-  readonly deadline: string | null;
-  readonly priority: "do" | "decide" | "delegate" | "minor" | null;
-  readonly tags: readonly string[];
-  readonly partOf: string | null;
-  readonly closedAt: string | null;
-  readonly owner: "person" | "agent";
-}
-
-export interface ListCard {
-  readonly id: string;
-  readonly name: string;
-  readonly color: string | null;
-  readonly archived: boolean;
-}
-
 export interface FolderCard {
   readonly id: string;
   readonly name: string;
   readonly parent: string | null;
   readonly icon: string | null;
   readonly color: string | null;
-}
-
-export interface StepCard {
-  readonly id: string;
-  readonly text: string;
-  readonly done: boolean;
-}
-
-export interface TaskRead extends TaskCard {
-  readonly description: string | null;
-  readonly steps: readonly StepCard[];
-  readonly page: Body | null;
 }
 
 // A document without its words.
@@ -136,14 +67,6 @@ export interface Found<Card> {
   readonly more: boolean;
 }
 
-export interface TasksAsked {
-  readonly list?: string;
-  readonly after?: string;
-  readonly status?: "open" | "closed";
-  readonly from?: string;
-  readonly to?: string;
-}
-
 export interface BlockFound {
   readonly doc: DocCard;
   readonly language: string;
@@ -156,42 +79,6 @@ export interface BlockFound {
 export interface BlocksFound {
   readonly found: readonly BlockFound[];
   readonly more: boolean;
-}
-
-// Who wrote it: the person, an assistant or another plugin, with the client's name or the plugin's id where it is known.
-// Never the computer it came from.
-export interface Written {
-  readonly at: string;
-  readonly by: "person" | "agent" | "plugin";
-  readonly client: string | null;
-  readonly step: string | null;
-}
-
-// A "pr" with no url is a branch with no pull request yet.
-export interface TaskRecord extends Written {
-  readonly id: string;
-  readonly kind: "pr" | "issue" | "pending";
-  readonly stage: "open" | "failed" | "fixed" | "merged" | "solved" | "discarded";
-  readonly title: string;
-  readonly url: string | null;
-  readonly repo: string | null;
-  readonly branch: string | null;
-  readonly commit: string | null;
-  readonly why: string | null;
-}
-
-export interface TaskNote extends Written {
-  readonly id: string;
-  readonly body: Body;
-  readonly replacedBy: string | null;
-}
-
-// What was written on a task, under tasks.journal and tasks.read both, each within its lists. A secret Tisty knows by its
-// shape comes cut out, and a task the person put out of sight is refused. Notes come 50 at a time, newest first, each cut
-// past 10,000 characters; records come all at once.
-export interface JournalMethods {
-  "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
-  "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
 }
 
 // Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
@@ -214,9 +101,9 @@ export interface SessionMethods {
 }
 
 export interface ReadMethods {
-  "tasks.list": { args: TasksAsked; value: Listed<TaskCard> };
-  "tasks.listLists": { args: Record<string, never>; value: Listed<ListCard> };
-  "tasks.get": { args: { id: string }; value: TaskRead };
+  "tasks.list": TistyMethods["tasks.list"];
+  "tasks.listLists": TistyMethods["tasks.listLists"];
+  "tasks.get": TistyMethods["tasks.get"];
   "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": TistyMethods["docs.read"];
   "docs.listFolders": { args: Record<string, never>; value: Listed<FolderCard> };
@@ -277,46 +164,30 @@ export interface NetworkMethods {
   "network.fetch": { args: Fetching; value: Fetched };
 }
 
-// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
-// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
-// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
-// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is
-// YYYY-MM-DD, with THH:MM for an hour, or null to clear it.
-export interface WriteMethods {
-  "tasks.create": TistyMethods["tasks.create"];
-  "tasks.update": {
-    args: {
-      id: string;
-      title?: string;
-      day?: string | null;
-      deadline?: string | null;
-      list?: string;
-    };
-    value: { id: string };
-  };
-  "tasks.steps": {
-    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
-    value: { id: string };
-  };
-  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
-}
+export type WriteMethods = Pick<
+  TistyMethods,
+  "tasks.create" | "tasks.update" | "tasks.updateSteps" | "tasks.addNote"
+>;
+
+export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
 
 export interface BlockSource {
   readonly language: string;
   readonly source: string;
 }
 
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
+// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window,
+// and opens it once for each click or key in the block, within a second of it, and is "denied" otherwise.
 export interface BlockMethods {
-  "block.read": { args: null; value: BlockSource };
+  "block.read": { args: Record<string, never>; value: BlockSource };
   "block.size": { args: { height: number }; value: null };
-  "block.open": { args: null; value: null };
+  "block.open": { args: Record<string, never>; value: null };
 }
 
 // What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
 // it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
 export interface BlockWindowMethods {
-  "block.read": { args: null; value: BlockSource };
+  "block.read": { args: Record<string, never>; value: BlockSource };
   "block.write": { args: { source: string }; value: null };
   "block.propose": { args: { source: string }; value: null };
   "block.hold": { args: { source: string | null }; value: null };

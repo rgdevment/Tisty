@@ -7,6 +7,7 @@ use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::bridge::{FREE, LINKED, METHODS, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::calls;
+use tisty_plugin::calls::Refused;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::create;
 use tisty_plugin::manifest::Manifest;
@@ -60,6 +61,7 @@ struct Rules {
     api: String,
     permissions: Vec<Permitted>,
     methods: BTreeMap<&'static str, Vec<&'static str>>,
+    refusals: BTreeMap<&'static str, i32>,
     licenses: Vec<String>,
     reserved: &'static [&'static str],
     limits: Limited,
@@ -114,6 +116,10 @@ fn rules() -> Rules {
             })
             .collect(),
         methods: methods(),
+        refusals: Refused::ALL
+            .iter()
+            .map(|one| (one.word(), one.number()))
+            .collect(),
         licenses: license::all(),
         reserved: RESERVED_IDS,
         limits: Limited {

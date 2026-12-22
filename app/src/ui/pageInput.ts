@@ -28,7 +28,7 @@ import type { Laying } from "./pageLaying";
 import { closing, headingAt } from "./pageLists";
 import { escapeTaken } from "./pageMarks";
 import type { Native } from "./pageNative";
-import { atGhost, elementOf, inCode, onSheet, unwritable, WHOLE } from "./pageNodes";
+import { atGhost, elementOf, inCode, keyLoose, onSheet, unwritable, WHOLE } from "./pageNodes";
 import { pastingOn } from "./pagePasting";
 import { placeOf } from "./pagePlaces";
 import type { Stepping } from "./pageStepping";
@@ -446,8 +446,10 @@ export const inputOn = (
     if (!writer.kept || writer.kept.offset >= 0) return;
     // A sheet written anew loses the focus to the body, where no key is ever written.
     const target = event.target as Element | null;
-    const focusLost = target === page.body || target === page.documentElement;
-    if (!focusLost && (!onSheet(page, event) || target?.closest("button") || !caret.astray()))
+    if (
+      !keyLoose(page, event) &&
+      (!onSheet(page, event) || target?.closest("button") || !caret.astray())
+    )
       return;
     event.preventDefault();
     caret.writable();

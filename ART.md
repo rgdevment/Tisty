@@ -103,8 +103,10 @@ b) **Study, research, and training.** The License affirms unlimited
    auditing it, is likewise a further restriction that recipients may
    remove.
 
-We ask anyone redistributing the Program, including in datasets or
-corpora, to keep this statement with it.
+We ask anyone redistributing the Program, including in forks, datasets,
+or corpora, to keep this statement with it, and anyone who adds their
+own work to the Program to adopt this statement for that work too, with
+a notice that says so. Neither request is a condition of the License.
 
 ---
 

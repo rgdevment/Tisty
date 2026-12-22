@@ -169,7 +169,7 @@ jobs:
       - name: The relay, phone and plugins flags still pass their GUI tests
         env:
           TISTY_FLAGS: relay,phone,plugins
-        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::(plugins|directory)/)'
+        run: cargo nextest run -p tisty-gui --no-fail-fast -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::(plugins|directory)/)'
 
   # The crates take a Linux branch of their own; news.json and locales run targeted checks here without GTK or macOS/Windows.
   crates-on-linux:

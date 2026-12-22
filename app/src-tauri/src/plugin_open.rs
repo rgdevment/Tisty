@@ -104,7 +104,7 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
     approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
-fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
+pub(crate) fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
     let (mut manifest, package) = approved::package(cache, record)?;
     let mut locales = locale::read(&manifest, &package).ok()?;
     let granted: Vec<String> = record
@@ -185,7 +185,7 @@ fn drawn_by_one(
     }
 }
 
-fn heard(record: &Installed) -> Vec<String> {
+pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
         .iter()

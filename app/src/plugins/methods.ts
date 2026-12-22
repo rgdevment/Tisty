@@ -1,28 +1,8 @@
-import type { Lacks } from "tisty-api";
+import type { RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
+import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
-import { told } from "./wrote";
-
-// Rust's own words: a busy or stopped call is not a failure of the plugin.
-const SAID_BY_TISTY: readonly Refusal[] = [
-  "unknown",
-  "denied",
-  "invalid",
-  "busy",
-  "full",
-  "closed",
-  "unapproved",
-  "missing",
-  "too-big",
-  "unfit",
-  "changed",
-  "locked",
-  "behind",
-  "barred",
-  "absent",
-];
-const STOPPED_IN_RUST = "cancelled";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -79,8 +59,8 @@ export const SENDS = {
 export const WRITES = {
   "tasks.create": "tasks.write",
   "tasks.update": "tasks.write",
-  "tasks.steps": "tasks.write",
-  "tasks.note": "tasks.write",
+  "tasks.updateSteps": "tasks.write",
+  "tasks.addNote": "tasks.write",
 } as const;
 
 export const DRAFTS = {
@@ -91,17 +71,22 @@ export const DRAFTS = {
   "docs.unflag": "docs.write",
 } as const;
 
-interface Lacking {
-  readonly code: string;
-  readonly lacks?: Lacks;
+const isRefusal = (word: unknown): word is Refusal =>
+  typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
+
+type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalData] };
+
+const isSaid = (error: unknown): error is Said =>
+  typeof error === "object" && typeof (error as Said | null)?.code === "number";
+
+export function refusalOf(error: unknown): BridgeRefusal {
+  if (isRefusal(error)) return new BridgeRefusal(error);
+  if (!isSaid(error) || !isRefusal(error.message)) return new BridgeRefusal("failed");
+  return new BridgeRefusal(error.message, { data: error.data });
 }
 
 export function refused(error: unknown): never {
-  if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
-  const said: Lacking =
-    typeof error === "object" && error !== null ? (error as Lacking) : { code: String(error) };
-  const code = SAID_BY_TISTY.find((one) => one === said.code);
-  throw code ? new BridgeRefusal(code, said.lacks) : new BridgeRefusal("failed");
+  throw refusalOf(error);
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
@@ -109,11 +94,7 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
   const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
-    .then((value) => {
-      const task = name in WRITES ? (value as { id?: unknown } | null)?.id : undefined;
-      if (typeof task === "string") told(plugin, task);
-      return seen(name, value);
-    }, refused)
+    .then((value) => seen(name, value), refused)
     .finally(() => signal?.removeEventListener("abort", stop));
 }
 

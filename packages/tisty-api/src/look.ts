@@ -1,4 +1,4 @@
-import type { UiOpenArgs } from "./contract";
+import type { UiCopyArgs, UiOpenArgs } from "./contract";
 
 // The window's colors and language, handed to every plugin frame so it can look like Tisty.
 export type ThemeToken =
@@ -41,9 +41,14 @@ export interface Look {
   readonly language: string;
 }
 
+export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet";
+
 export interface Hello {
   readonly tisty: number;
   readonly kind: "hello";
+  readonly api: string;
+  readonly page: PageKind;
+  readonly permissions: readonly string[];
   readonly look: Look;
   // The task, document or tag a view was opened to show, as links.* names it.
   readonly near?: string;
@@ -52,6 +57,4 @@ export interface Hello {
 export type OpenAsked = UiOpenArgs;
 
 // The tisty:// link of a task or a document the plugin reads, copied for the person.
-export type CopyAsked =
-  | { readonly task: string; readonly doc?: never }
-  | { readonly doc: string; readonly task?: never };
+export type CopyAsked = UiCopyArgs;

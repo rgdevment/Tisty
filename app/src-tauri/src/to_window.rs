@@ -1,5 +1,9 @@
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 use tauri::{Emitter, Runtime};
+use tisty_plugin::calls::Partly;
+use tisty_plugin::calls::changes::TaskChange;
 
 use crate::answers::carrying::Afoot;
 use crate::answers::freeing::Freeing;
@@ -9,6 +13,12 @@ use crate::answers::updating::Underway;
 use crate::moving::Along;
 use crate::sealing::Told;
 use crate::viewing::Stirred;
+
+#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+pub(crate) struct Saved {
+    pub kinds: Vec<&'static str>,
+    pub tasks: BTreeMap<String, Partly<TaskChange>>,
+}
 
 // Untagged, so each word carries its payload alone, as `app/src/api/events.ts` reads it.
 #[derive(Serialize)]
@@ -23,7 +33,11 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     PluginDoc(crate::plugin_docs::Told),
     #[cfg(tisty_flag = "plugins")]
+    PluginTask(crate::plugin_tasks::Told),
+    #[cfg(tisty_flag = "plugins")]
     PluginSettings(String),
+    #[cfg(tisty_flag = "plugins")]
+    PluginsChanged(crate::viewing::plugin_setup::Changed),
     #[cfg(tisty_flag = "plugins")]
     PluginNotice(crate::plugin_bridge::NoticePressed),
     Calendar,
@@ -58,7 +72,7 @@ pub(crate) enum ToWindow {
     Brain,
     // Said only behind the plugins flag, so unused while it is off.
     #[allow(dead_code)]
-    Saved(Vec<&'static str>),
+    Saved(Saved),
     #[allow(dead_code)]
     Relayed(&'static str),
     Sealing(Option<Told>),
@@ -86,7 +100,11 @@ impl ToWindow {
             #[cfg(tisty_flag = "plugins")]
             Self::PluginDoc(_) => "pluginDoc",
             #[cfg(tisty_flag = "plugins")]
+            Self::PluginTask(_) => "pluginTask",
+            #[cfg(tisty_flag = "plugins")]
             Self::PluginSettings(_) => "pluginSettings",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginsChanged(_) => "pluginsChanged",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginNotice(_) => "pluginNotice",
             Self::Calendar => "calendar",

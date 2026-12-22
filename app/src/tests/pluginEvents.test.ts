@@ -3,12 +3,14 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Bridge, BridgeRefusal, openBridge } from "../plugins/bridge";
 import {
+  type Changes,
   EVENT_KINDS,
   type EventKind,
   isEventKind,
   kindsHeard,
   kindsOf,
   type Listener,
+  merged,
   openHall,
 } from "../plugins/events";
 
@@ -27,18 +29,30 @@ afterEach(() => {
   for (const one of open.splice(0)) one.close();
 });
 
+type Asked = { jsonrpc: string; id: number; method: string; params: Changes & { kind: string } };
+
+const rpc = (message: object) => JSON.stringify({ jsonrpc: "2.0", ...message });
+const UNSAID: Changes = { items: [], more: true };
+const STRAY = rpc({ id: 999, result: null });
+
+const event = (id: number, kind: EventKind, changes: Changes = UNSAID) => ({
+  jsonrpc: "2.0",
+  id,
+  method: "events.changed",
+  params: { kind, ...changes },
+});
+
 function wardOf() {
   return { failed: vi.fn(), worked: vi.fn() };
 }
 
 function plugin(hears: EventKind[], answers = false, timeoutMs = 5_000, id = "a-plugin") {
   const channel = new MessageChannel();
-  const seen: Record<string, unknown>[] = [];
+  const seen: Asked[] = [];
   channel.port2.onmessage = (event) => {
-    seen.push(event.data);
-    if (answers) {
-      channel.port2.postMessage({ kind: "reply", id: event.data.id, ok: true, value: "null" });
-    }
+    const asked: Asked = JSON.parse(event.data);
+    seen.push(asked);
+    if (answers) channel.port2.postMessage(rpc({ id: asked.id, result: null }));
   };
   const bridge: Bridge = openBridge(channel.port1, {
     methods: {},
@@ -73,15 +87,61 @@ describe("telling the hall", () => {
     expect(deaf.seen).toEqual([]);
   });
 
-  it("posts a granted kind with nothing but the kind", async () => {
+  it("posts a granted kind nobody named items for as more, with none", async () => {
     const hall = openHall(5_000);
     const hearing = plugin(["tasks"]);
     hall.join("hearing", hearing.listener);
     hall.tell("tasks");
     for (let i = 0; i < 100 && hearing.seen.length < 1; i++) await nap(5);
-    expect(hearing.seen).toEqual([
-      { kind: "call", id: 1, method: "event", args: '{"kind":"tasks"}' },
-    ]);
+    expect(hearing.seen).toEqual([event(1, "tasks")]);
+  });
+
+  it("posts each plugin the tasks named for it, and nothing to one that has none", async () => {
+    const hall = openHall(5_000);
+    const named = plugin(["tasks"], true, 5_000, "named");
+    const other = plugin(["tasks"], true, 5_000, "other");
+    hall.join("named#1", named.listener);
+    hall.join("other#1", other.listener);
+    const changes: Changes = { items: [{ id: "t1", change: "closed" }], more: false };
+    hall.tell("tasks", { named: changes });
+    await vi.waitFor(() => expect(named.seen).toEqual([event(1, "tasks", changes)]));
+    await nap(30);
+    expect(other.seen).toEqual([]);
+  });
+
+  it("tells nothing to a plugin whose id is a word every object carries", async () => {
+    const hall = openHall(5_000);
+    const odd = plugin(["tasks"], true, 5_000, "constructor");
+    hall.join("constructor#1", odd.listener);
+    hall.tell("tasks", {});
+    await nap(30);
+    expect(odd.seen).toEqual([]);
+  });
+
+  it("tells together what changed while a page had not answered", async () => {
+    const hall = openHall(5_000);
+    const slow = plugin(["tasks"]);
+    hall.join("slow#1", slow.listener);
+    const of = (id: string, change: "created" | "closed" | "removed"): Changes => ({
+      items: [{ id, change }],
+      more: false,
+    });
+    hall.tell("tasks", { "a-plugin": of("a", "created") });
+    await vi.waitFor(() => expect(slow.seen).toHaveLength(1));
+    hall.tell("tasks", { "a-plugin": of("b", "created") });
+    hall.tell("tasks", { "a-plugin": of("b", "closed") });
+    hall.tell("tasks", { "a-plugin": of("c", "removed") });
+    hall.tell("tasks", {});
+    slow.port.postMessage(rpc({ id: 1, result: null }));
+    await vi.waitFor(() => expect(slow.seen).toHaveLength(2));
+    expect(slow.seen[1]?.params).toEqual({
+      kind: "tasks",
+      items: [
+        { id: "b", change: "created" },
+        { id: "c", change: "removed" },
+      ],
+      more: false,
+    });
   });
 });
 
@@ -125,10 +185,10 @@ describe("a plugin that never answers", () => {
     await nap(30);
     expect(hung.seen).toHaveLength(1);
     expect(healthy.seen).toHaveLength(2);
-    expect(healthy.seen[0]).toMatchObject({ method: "event", args: '{"kind":"tasks"}' });
+    expect(healthy.seen[0]).toEqual(event(1, "tasks"));
     await nap(150);
     expect(hung.seen).toHaveLength(2);
-    expect(hung.seen[1]).toMatchObject({ method: "event", args: '{"kind":"tasks"}' });
+    expect(hung.seen[1]).toEqual(event(2, "tasks"));
     await nap(200);
     expect(hung.seen).toHaveLength(2);
     expect(rejections).toEqual([]);
@@ -146,9 +206,9 @@ describe("a plugin that never answers", () => {
     hall.tell("tasks");
     expect(hung.seen).toHaveLength(2);
     await nap(120);
-    const kinds = hung.seen.map((one) => one.args);
-    expect(kinds.filter((one) => one === '{"kind":"tasks"}')).toHaveLength(2);
-    expect(kinds.filter((one) => one === '{"kind":"docs"}')).toHaveLength(1);
+    const kinds = hung.seen.map((one) => one.params.kind);
+    expect(kinds.filter((one) => one === "tasks")).toHaveLength(2);
+    expect(kinds.filter((one) => one === "docs")).toHaveLength(1);
     await nap(120);
     expect(hung.seen).toHaveLength(3);
     expect(rejections).toEqual([]);
@@ -309,7 +369,7 @@ describe("a per-call timeout on the bridge", () => {
   it("cuts a call at its own limit even when the bridge limit is larger", async () => {
     const hung = plugin([], false, 5_000);
     const started = Date.now();
-    await expect(hung.bridge.call("event", { kind: "tasks" }, 30)).rejects.toMatchObject({
+    await expect(hung.bridge.call("events.changed", { kind: "tasks" }, 30)).rejects.toMatchObject({
       code: "timeout",
     });
     expect(Date.now() - started).toBeLessThan(1_000);
@@ -318,7 +378,7 @@ describe("a per-call timeout on the bridge", () => {
 
 // A frame that said something to Tisty, so it is expected to answer.
 async function talking(one: { bridge: Bridge }, port: MessagePort) {
-  port.postMessage("hello");
+  port.postMessage(STRAY);
   for (let i = 0; i < 100 && !one.bridge.heard; i++) await nap(5);
 }
 
@@ -380,16 +440,106 @@ describe("the health of a plugin that hears", () => {
     const hall = openHall(5_000, undefined, ward);
     const channel = new MessageChannel();
     channel.port2.onmessage = (event) =>
-      channel.port2.postMessage({ kind: "reply", id: event.data.id, ok: false, error: "x" });
+      channel.port2.postMessage(
+        rpc({ id: JSON.parse(event.data).id, error: { code: 1, message: "x" } }),
+      );
     const bridge: Bridge = openBridge(channel.port1, { methods: {}, grants: new Map() });
     open.push(channel.port1, channel.port2);
-    channel.port2.postMessage("hello");
+    channel.port2.postMessage(STRAY);
     for (let i = 0; i < 100 && !bridge.heard; i++) await nap(5);
     hall.join("refuses#1", { plugin: "refuses", bridge, hears: new Set(["tasks"]) });
     hall.tell("tasks");
     for (let i = 0; i < 100 && ward.worked.mock.calls.length === 0; i++) await nap(5);
     expect(ward.worked).toHaveBeenCalledWith("refuses");
     expect(ward.failed).not.toHaveBeenCalled();
+  });
+});
+
+describe("the health of a plugin that answers with its own error", () => {
+  const answering = async (answer: object) => {
+    const ward = wardOf();
+    const hall = openHall(5_000, undefined, ward);
+    const channel = new MessageChannel();
+    channel.port2.onmessage = (event) =>
+      channel.port2.postMessage(rpc({ id: JSON.parse(event.data).id, ...answer }));
+    const bridge = openBridge(channel.port1, { methods: {}, grants: new Map() });
+    open.push(channel.port1, channel.port2);
+    await talking({ bridge }, channel.port2);
+    hall.join("own#1", { plugin: "own", bridge, hears: new Set(["docs"]) });
+    hall.tell("docs");
+    await vi.waitFor(() =>
+      expect(ward.worked.mock.calls.length + ward.failed.mock.calls.length).toBe(1),
+    );
+    return ward;
+  };
+
+  it.each(["timeout", "stopped", "invalid", "busy", "unreadable"])(
+    "takes the plugin's own %s as an answer, never as silence or garbage",
+    async (message) => {
+      const ward = await answering({ error: { code: 3, message } });
+      expect(ward.worked).toHaveBeenCalledWith("own");
+      expect(ward.failed).not.toHaveBeenCalled();
+    },
+  );
+
+  it("counts an answer with neither a result nor an error as unreadable", async () => {
+    const ward = await answering({});
+    expect(ward.failed).toHaveBeenCalledWith("own", "unreadable");
+    expect(ward.worked).not.toHaveBeenCalled();
+  });
+});
+
+describe("merging what changed", () => {
+  const NAMES = ["created", "changed", "closed", "reopened", "removed"] as const;
+  const AFTER = {
+    created: ["created", "created", "created", "created", "removed"],
+    changed: ["created", "changed", "closed", "reopened", "removed"],
+    closed: ["changed", "closed", "closed", "changed", "removed"],
+    reopened: ["changed", "reopened", "changed", "reopened", "removed"],
+    removed: ["changed", "changed", "changed", "changed", "removed"],
+  } as const;
+  const pairs = NAMES.flatMap((was) => NAMES.map((now, at) => [was, now, AFTER[was][at]] as const));
+  const one = (change: (typeof NAMES)[number], id = "t"): Changes => ({
+    items: [{ id, change }],
+    more: false,
+  });
+  const many = (from: number, to: number): Changes => ({
+    items: Array.from({ length: to - from }, (_, n) => ({
+      id: `t${from + n}`,
+      change: "changed" as const,
+    })),
+    more: false,
+  });
+
+  it.each(pairs)("tells %s then %s as %s", (was, now, both) => {
+    expect(merged(one(was), one(now))).toEqual(one(both as (typeof NAMES)[number]));
+  });
+
+  it("keeps what is now said when nothing waited", () => {
+    const now = one("closed");
+    expect(merged(undefined, now)).toBe(now);
+  });
+
+  it("keeps the items of both sides", () => {
+    expect(merged(one("created", "a"), one("removed", "b"))).toEqual({
+      items: [
+        { id: "a", change: "created" },
+        { id: "b", change: "removed" },
+      ],
+      more: false,
+    });
+  });
+
+  it.each([
+    [UNSAID, one("closed")],
+    [one("closed"), UNSAID],
+  ])("says only more when either side has more: %j then %j", (was, now) => {
+    expect(merged(was, now)).toEqual(UNSAID);
+  });
+
+  it("names 200 tasks and says only more past them", () => {
+    expect(merged(many(0, 100), many(100, 200)).items).toHaveLength(200);
+    expect(merged(many(0, 100), many(100, 201))).toEqual(UNSAID);
   });
 });
 

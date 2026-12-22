@@ -20,8 +20,8 @@ pub enum Method {
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
-    TasksSteps,
-    TasksNote,
+    TasksUpdateSteps,
+    TasksAddNote,
     LinkedList,
     LinkedRead,
     LinkedStatus,
@@ -70,8 +70,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
-    ("tasks.steps", Method::TasksSteps),
-    ("tasks.note", Method::TasksNote),
+    ("tasks.updateSteps", Method::TasksUpdateSteps),
+    ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
@@ -117,6 +117,22 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
+
+pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
+    ("ping", None),
+    ("look", None),
+    ("settings", Some("settings.own")),
+    ("command", Some("ui.commands")),
+    ("capture", Some("ui.capture")),
+    ("events.changed", Some("events.hear")),
+    ("permissions.changed", None),
+    ("block.decided", Some("ui.blocks")),
+    ("block.picture", Some("ui.blocks")),
+    ("share.send", Some("share.provider")),
+    ("share.renew", Some("share.provider")),
+    ("share.stop", Some("share.provider")),
+    ("share.status", Some("share.provider")),
+];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
 pub const LINKED: &[&str] = &[
@@ -199,7 +215,7 @@ impl Method {
             Self::WslList => "platform.wsl",
             Self::SyncStatus => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
-            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
             }
             Self::LinkedList | Self::LinkedRead => "linked.read",
@@ -209,11 +225,6 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
-            Self::DocsUpdate
-            | Self::DocsAddEntry
-            | Self::DocsAppend
-            | Self::DocsCreate
-            | Self::DocsUnflag => "docs.write",
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
             Self::AgentsListSessions => "agents.sessions",
             Self::AgentsState
@@ -222,6 +233,11 @@ impl Method {
             | Self::AgentsReaders
             | Self::AgentsPlan
             | Self::AgentsMeters => "agents.read",
+            Self::DocsUpdate
+            | Self::DocsAddEntry
+            | Self::DocsAppend
+            | Self::DocsCreate
+            | Self::DocsUnflag => "docs.write",
             Self::NoticesShow => "notices.show",
         }
     }

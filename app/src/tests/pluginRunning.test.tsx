@@ -13,6 +13,8 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginCancel, pluginProcessYes } from "../api/plugins";
 import { fill, t } from "../locales";
+import { NUMBERS } from "../plugins/api";
+import { handOf } from "../plugins/gesture";
 import { PROPOSE_METHOD, proposes } from "../plugins/linkedProposing";
 import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
 import { RUN_METHOD, runs } from "../plugins/processAsking";
@@ -63,13 +65,13 @@ const run = (
     allowed?: () => boolean;
     signal?: AbortSignal;
   },
-) => runs(plugin(), allowed)[RUN_METHOD].run(args, signal);
+) => runs(plugin(), handOf(allowed))[RUN_METHOD].run(args, signal);
 
 const propose = () =>
-  proposes(plugin(), () => true)[PROPOSE_METHOD].run(
-    { path: "{home}/.claude/skills/a.md", doc: "doc-1" },
-    undefined,
-  );
+  proposes(
+    plugin(),
+    handOf(() => true),
+  )[PROPOSE_METHOD].run({ path: "{home}/.claude/skills/a.md", doc: "doc-1" }, undefined);
 
 const button = (word: Parameters<typeof t>[0]) => screen.getByRole("button", { name: t(word) });
 
@@ -287,7 +289,7 @@ describe("a plugin asks to run a script", () => {
     const answered = run();
 
     await screen.findByRole("dialog");
-    expect(document.activeElement).toBe(button("pluginRunNo"));
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
     expect((button("pluginRunYes") as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(button("pluginRunYes"));
     await userEvent.click(button("pluginRunNo"));
@@ -339,8 +341,8 @@ describe("a plugin asks to run a script", () => {
 
   it("hands the plugin the code of a refusal from Rust when it is asked", async () => {
     render(<PluginAsking />);
-    for (const code of ["missing", "denied", "invalid", "too-big", "busy"]) {
-      call.mockRejectedValueOnce(code);
+    for (const code of ["missing", "denied", "invalid", "too-big", "busy"] as const) {
+      call.mockRejectedValueOnce({ code: NUMBERS[code], message: code });
       await expect(run()).rejects.toMatchObject({ code });
     }
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -349,10 +351,10 @@ describe("a plugin asks to run a script", () => {
   it("hands the plugin the code of a refusal from Rust when it is run", async () => {
     render(<PluginAsking />);
     for (const [said, code] of [
-      ["missing", "missing"],
-      ["denied", "denied"],
-      ["failed", "failed"],
-      ["cancelled", "timeout"],
+      [{ code: NUMBERS.missing, message: "missing" }, "missing"],
+      [{ code: NUMBERS.denied, message: "denied" }, "denied"],
+      [{ code: NUMBERS.failed, message: "failed" }, "failed"],
+      [{ code: NUMBERS.timeout, message: "timeout" }, "timeout"],
       ["something odd", "failed"],
     ]) {
       call.mockResolvedValue(looked());
@@ -376,7 +378,10 @@ describe("a plugin asks to run a script", () => {
   });
 
   it("goes by the permission to run, and runs no clock", () => {
-    const method = runs(plugin(), () => true)[RUN_METHOD];
+    const method = runs(
+      plugin(),
+      handOf(() => true),
+    )[RUN_METHOD];
 
     expect(method.permission).toBe("processes.run");
     expect(method.patient).toBe(true);
