@@ -523,9 +523,31 @@ const cellWatched = (frame) =>
     };
     document.addEventListener("focusin", seen, true);
     document.addEventListener("selectionchange", seen, true);
+    const steps = [];
+    const started = performance.now();
+    const named = (node) => (node?.nodeType === Node.TEXT_NODE ? `"${node.data.slice(0, 12)}"` : node?.className || node?.nodeName);
+    const noted = (what) => {
+      const { anchorNode, anchorOffset } = getSelection();
+      const at = Math.round(performance.now() - started);
+      steps.push(`${at} ms ${what}, keys on ${named(document.activeElement)}, caret in ${named(anchorNode)}@${anchorOffset}`);
+    };
+    const stepped = (event) => noted(`${event.type}${event.key ? ` ${event.key}` : ""} on ${named(event.target)}`);
+    const STEPS = ["keydown", "focusin", "focusout", "blur", "selectionchange"];
+    for (const one of STEPS) document.addEventListener(one, stepped, true);
+    const cells = new MutationObserver((changes) => {
+      const cellsIn = (nodes) => [...nodes].flatMap((one) => (one.matches?.(".table-input") ? [one] : [...(one.querySelectorAll?.(".table-input") ?? [])]));
+      for (const { addedNodes, removedNodes, target } of changes) {
+        for (const one of cellsIn(removedNodes)) noted(`cell "${one.value}" gone from ${named(target)}`);
+        for (const one of cellsIn(addedNodes)) noted(`cell "${one.value}" opened`);
+      }
+    });
+    cells.observe(document.body, { childList: true, subtree: true });
+    window.cellSteps = () => steps;
     window.cellStrays = () => {
       document.removeEventListener("focusin", seen, true);
       document.removeEventListener("selectionchange", seen, true);
+      for (const one of STEPS) document.removeEventListener(one, stepped, true);
+      cells.disconnect();
       return [...new Set(strays)];
     };
   });
@@ -553,10 +575,14 @@ const cellWalked = async (hands, { from, typed, keys, lands }) => {
   if (!landed) {
     const there = await frame.evaluate(() => {
       const held = document.activeElement;
-      return held?.matches(".table-input") ? `a cell holding ${JSON.stringify(held.value)}` : held?.className || held?.nodeName;
+      if (held?.matches(".table-input")) return `a cell holding ${JSON.stringify(held.value)}`;
+      const open = document.querySelector(".table-input");
+      return `${held?.className || held?.nodeName}${open ? ` with a cell open holding ${JSON.stringify(open.value)}` : ""}`;
     });
     await tell(`left the keys on ${there}, not on the cell holding ${JSON.stringify(lands)}`);
   }
+  if (strays.length > 0 || !landed)
+    for (const step of await frame.evaluate(() => window.cellSteps())) await tell(`walked: ${step}`);
 };
 
 const cellsWalked = [
