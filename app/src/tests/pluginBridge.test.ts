@@ -163,8 +163,8 @@ describe("the bridge answering the plugin", () => {
     await call(2, "bad");
     await call(3, "off", { id: "b" });
     expect(onLacking.mock.calls).toEqual([
-      ["shut", { path: "a" }, lacks],
-      ["off", { id: "b" }, notGiven("write").lacks],
+      ["shut", { path: "a" }, lacks, false],
+      ["off", { id: "b" }, notGiven("write").lacks, false],
     ]);
   });
 

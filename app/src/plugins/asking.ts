@@ -73,10 +73,6 @@ function put(next: Question | null) {
   for (const one of listeners) one();
 }
 
-// Whether the person pressed something in the window, a plugin's view included, a moment ago. The webview
-// tells it, so a view merely left open cannot bring up a question on its own.
-export const justActed = () => navigator.userActivation?.isActive ?? false;
-
 export const isAsked = (asked: Asked) => question?.asked === asked;
 
 const covered = () => document.querySelector('[aria-modal="true"]') !== null;

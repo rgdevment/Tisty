@@ -7,8 +7,9 @@ use tisty_plugin::bridge::holds;
 use tisty_plugin::record::Installed;
 use tisty_plugin::settings::{Chosen, FOLDER, PERMISSION, Setting};
 
-use crate::plugin_bridge::{Approved, Refused};
+use crate::plugin_bridge::Refused;
 use crate::to_window::ToWindow;
+use crate::viewing::plugin_setup;
 use crate::{Answer, Refusal, Session, held};
 
 static WRITING: Mutex<()> = Mutex::new(());
@@ -88,21 +89,21 @@ fn schema_of(session: &Session, record: &Installed) -> Answer<Vec<Setting>> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-fn granted(approved: &Approved, id: &str) -> Answer<Installed> {
-    approved
-        .record(id)
+fn installed(cache: &Path, id: &str) -> Answer<Installed> {
+    tisty_plugin::approved::record(cache, id)
         .filter(|record| holds(record, PERMISSION))
         .ok_or_else(|| Refusal::of("notAllowed"))
 }
 
 #[tauri::command(async)]
 pub fn plugin_settings(
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
-    approved: tauri::State<'_, Approved>,
     id: String,
 ) -> Answer<Map<String, Value>> {
-    let record = granted(&approved, &id)?;
+    plugin_setup::main_or_its_own(&window, &id)?;
     let session = held(&session);
+    let record = installed(&session.paths.plugins(), &id)?;
     let settings = schema_of(&session, &record)?;
     let folders = folders_of(&session.state);
     Ok(held_for(&session.paths.private(), &id, &settings, &folders))
@@ -111,15 +112,16 @@ pub fn plugin_settings(
 #[tauri::command(async)]
 pub fn plugin_setting_set(
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
-    approved: tauri::State<'_, Approved>,
     id: String,
     setting: String,
     value: Value,
 ) -> Answer<Map<String, Value>> {
-    let record = granted(&approved, &id)?;
+    plugin_setup::main_or_its_own(&window, &id)?;
     let now = {
         let session = held(&session);
+        let record = installed(&session.paths.plugins(), &id)?;
         let settings = schema_of(&session, &record)?;
         let folders = folders_of(&session.state);
         set(

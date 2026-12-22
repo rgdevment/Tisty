@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use tisty_plugin::safe::{LAUNCHES, Launches};
 
+use crate::viewing::plugin_setup::{self, Changed};
 use crate::{Answer, Refusal};
 
 // Past what the window waits for one plugin: one still loading by then holds the window, and leaving is the way out of it.
@@ -155,8 +156,15 @@ pub fn plugins_opened(launch: tauri::State<'_, Launch>) -> Answer<()> {
 
 /// The person asks for what a failed start left out: the next list brings it back.
 #[tauri::command]
-pub fn plugins_resume(launch: tauri::State<'_, Launch>) -> Answer<()> {
-    launch.resume().map_err(|_| Refusal::of("unwritable"))
+pub fn plugins_resume(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    launch: tauri::State<'_, Launch>,
+) -> Answer<()> {
+    plugin_setup::main_or_any_setup(&window)?;
+    launch.resume().map_err(|_| Refusal::of("unwritable"))?;
+    plugin_setup::tell(&app, window.label(), Changed::all());
+    Ok(())
 }
 
 #[cfg(test)]
