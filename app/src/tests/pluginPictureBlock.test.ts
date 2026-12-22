@@ -498,7 +498,7 @@ describe("a pointer over a block", () => {
     const [figure] = await drawnOn();
     point(figure, "pointerenter");
     point(figure, "pointermove");
-    await pass(30);
+    await pass(DWELLS_MS - 10);
     point(figure, "pointermove");
     await pass(9);
     expect(live()).toHaveLength(0);
@@ -515,6 +515,18 @@ describe("a pointer over a block", () => {
     expect(live()).toHaveLength(1);
   });
 
+  it("opens nothing for one that crosses it at once, however much it moves", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    for (let step = 0; step < 9; step += 1) {
+      point(figure, "pointermove");
+      await pass(DWELLS_MS / 10);
+    }
+    point(figure, "pointerleave");
+    await pass(1_000);
+    expect(live()).toHaveLength(0);
+  });
+
   it("starts again each time it comes back in", async () => {
     const [figure] = await drawnOn();
     point(figure, "pointerenter");
@@ -524,7 +536,7 @@ describe("a pointer over a block", () => {
     await pass(100);
     expect(live()).toHaveLength(0);
     point(figure, "pointermove");
-    await pass(40);
+    await pass(DWELLS_MS);
     expect(live()).toHaveLength(1);
   });
 });
