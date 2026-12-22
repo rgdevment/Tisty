@@ -431,6 +431,63 @@ describe("inert", () => {
     expect(inert(plain)).toBe(plain);
   });
 
+  it("removes a style that fetches with no url( of its own, and any call it does not know", () => {
+    for (const css of [
+      'svg{background:image-set("http://e/a.png" 1x)}',
+      'svg{background:-webkit-image-set("http://e/a.png" 1x)}',
+      'svg{background:src("http://e/a.png")}',
+      'svg{background:image("http://e/a.png")}',
+      'svg{background:IMAGE-SET("http://e/a.png" 1x)}',
+      "svg{background:url(/**/#a)}",
+      '@namespace "http://e/";',
+      '@font-face{font-family:x;src:local("x")}',
+      "@-moz-document url-prefix(http://e/){rect{fill:red}}",
+    ]) {
+      expect(inert(svg(`<style>${css}</style><rect/>`)), css).toBe(svg("<rect/>"));
+      const on = inert(svg('<rect width="1"/>').replace("<rect", `<rect style='${css}'`));
+      expect(on, css).toBe(svg('<rect width="1"/>'));
+    }
+  });
+
+  it("removes what is not of an svg, wherever it hangs", () => {
+    const html = 'xmlns="http://www.w3.org/1999/xhtml"';
+    for (const inside of [
+      `<img ${html} srcset="http://e/a.png 1x"/>`,
+      `<object ${html} data="http://e/a.svg"/>`,
+      `<video ${html} poster="http://e/a.png"/>`,
+      `<link ${html} rel="stylesheet" href="http://e/a.css"/>`,
+      `<metadata><img ${html} srcset="http://e/a.png 1x"/></metadata>`,
+      `<g><style ${html}>@import "http://e/a.css";</style></g>`,
+      '<audio data="http://e/a.mp3"/>',
+      '<cursor href="#r"/>',
+    ]) {
+      const out = inert(svg(`${inside}<rect/>`));
+      expect(out, inside).not.toMatch(/http:\/\/e|xhtml|audio|cursor/);
+      expect(out, inside).toContain("<rect/>");
+    }
+  });
+
+  it("removes a base that would send what points inside elsewhere", () => {
+    const out = inert(svg('<g xml:base="http://e/a.svg"><use href="#r"/></g>'));
+    expect(out).toBe(svg('<g><use href="#r"/></g>'));
+  });
+
+  it("lets only an image hold an image of its own", () => {
+    const data = "data:image/svg+xml,x";
+    const out = inert(svg(`<use href="${data}"/><image href="${data}"/>`));
+    expect(out).toBe(svg(`<use/><image href="${data}"/>`));
+  });
+
+  it("keeps the calls a drawing styles itself with, and words that only look like one", () => {
+    const kept = svg(
+      "<style>@keyframes dash{to{stroke-dashoffset:0}}" +
+        "@media (min-width:1px){.a:not(.b)&gt;path{fill:rgba(0,0,0,.5);filter:drop-shadow(1px 1px 2px hsl(1,2%,3%))}}" +
+        ".c{animation:dash 1s cubic-bezier(0,0,1,1);width:calc(1px + var(--w));stroke:url(#g)}</style>" +
+        '<g id="n(1)" aria-label="mail a@b.c (now)" transform="translate(1, 2) rotate(3)"><rect/></g>',
+    );
+    expect(inert(kept)).toBe(kept);
+  });
+
   it("removes a style in a CDATA section the same way", () => {
     const out = inert(svg("<style><![CDATA[@import url(http://e/a.css);]]></style><rect/>"));
     expect(out).toBe(svg("<rect/>"));
