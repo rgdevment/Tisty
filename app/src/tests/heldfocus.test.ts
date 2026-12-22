@@ -32,6 +32,16 @@ describe("where Tab goes inside a box", () => {
     expect(tabbedInside(box, true)).toBe(last);
   });
 
+  it("comes round backwards from a title no Tab reaches, and goes on from it to the first", () => {
+    const title = document.createElement("h2");
+    title.tabIndex = -1;
+    box.prepend(title);
+    title.focus();
+
+    expect(tabbedInside(box, true)).toBe(last);
+    expect(tabbedInside(box, false)).toBeNull();
+  });
+
   it("leaves Tab to the window between the ends, and does nothing in an empty box", () => {
     middle.focus();
     expect(tabbedInside(box, false)).toBeNull();

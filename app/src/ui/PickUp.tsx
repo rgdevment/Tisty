@@ -276,9 +276,7 @@ export default function PickUp() {
                     <span className="block text-[11.5px] text-hue-amber">{t("relayStale")}</span>
                   ) : null}
                   {row.git ? (
-                    <span className="block font-mono text-[11.5px] text-soft">
-                      {gitSaid(row.git)}
-                    </span>
+                    <span className="block text-[11.5px] text-soft">{gitSaid(row.git)}</span>
                   ) : null}
                   {row.git?.cut ? (
                     <span className="block text-[11.5px] text-hue-amber">

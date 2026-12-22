@@ -1,7 +1,7 @@
 import type { RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
-import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
+import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
 
 export const READS = {
@@ -72,6 +72,11 @@ export const DRAFTS = {
   "docs.moveEntry": "docs.write",
 } as const;
 
+const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
+
+const writes = (name: string): boolean =>
+  name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
+
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
 
@@ -92,7 +97,11 @@ export function refused(error: unknown): never {
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
   const call = callToken();
-  const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
+  const stop = () => {
+    // What was asked to be written before the person left the page is still theirs; Rust ends it if the plugin itself goes.
+    if (signal?.reason === PAGE_GONE && writes(name)) return;
+    void pluginCancel(plugin, call).catch(() => undefined);
+  };
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
     .then((value) => seen(name, value), refused)
