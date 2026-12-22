@@ -142,6 +142,7 @@ CI_CORE_FILES = {
 }
 
 CI_CORE_ACTION_PREFIXES = (
+    ".github/actions/browsers/",
     ".github/actions/dev-drive/",
     ".github/actions/gradle/",
     ".github/actions/prepare/",
