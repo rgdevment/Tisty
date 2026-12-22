@@ -140,10 +140,11 @@ const codeIn = (figure: HTMLElement) => hostIn(figure).shadowRoot?.querySelector
 const live = () => mounts.filter((one) => one.page === "block");
 const hidden = () => mounts.filter((one) => one.page === "block-picture");
 const liveOf = (figure: HTMLElement) => live().find((one) => one.into === figure) as Mount;
-const point = (figure: HTMLElement, type: "pointerenter" | "pointerleave") =>
+const point = (figure: HTMLElement, type: "pointerenter" | "pointermove" | "pointerleave") =>
   figure.dispatchEvent(Object.assign(new MouseEvent(type), { pointerType: "mouse" }));
 const reach = async (figure: HTMLElement) => {
   point(figure, "pointerenter");
+  point(figure, "pointermove");
   await pass(DWELLS_MS);
   point(figure, "pointerleave");
 };
@@ -359,18 +360,6 @@ describe("a plugin that fails to draw a block", () => {
 });
 
 describe("opening the live frame behind the picture", () => {
-  it("opens nothing for a pointer that only crosses", async () => {
-    const [figure] = await drawnOn();
-    point(figure, "pointerenter");
-    await pass(DWELLS_MS - 1);
-    point(figure, "pointerleave");
-    await pass(DWELLS_MS * 3);
-    expect(live()).toHaveLength(0);
-    point(figure, "pointerenter");
-    await pass(DWELLS_MS);
-    expect(live()).toHaveLength(1);
-  });
-
   it("stays behind, inert and unseen, until it has said its drawing and its height", async () => {
     const [figure] = await drawnOn();
     await reach(figure);
@@ -459,6 +448,110 @@ describe("opening the live frame behind the picture", () => {
     await reach(figure);
     hostIn(figure).focus();
     expect(live()).toHaveLength(1);
+  });
+});
+
+describe("a pointer over a block", () => {
+  it("opens nothing when it only crosses", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    point(figure, "pointermove");
+    await pass(39);
+    point(figure, "pointerleave");
+    await pass(1_000);
+    expect(live()).toHaveLength(0);
+  });
+
+  it("opens the frame soon once it moves inside, however much it moves", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    point(figure, "pointermove");
+    await pass(30);
+    point(figure, "pointermove");
+    await pass(9);
+    expect(live()).toHaveLength(0);
+    await pass(1);
+    expect(live()).toHaveLength(1);
+  });
+
+  it("waits longer for one the page brought under it while it stood still", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    await pass(249);
+    expect(live()).toHaveLength(0);
+    await pass(1);
+    expect(live()).toHaveLength(1);
+  });
+
+  it("starts again each time it comes back in", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    point(figure, "pointermove");
+    point(figure, "pointerleave");
+    point(figure, "pointerenter");
+    await pass(100);
+    expect(live()).toHaveLength(0);
+    point(figure, "pointermove");
+    await pass(40);
+    expect(live()).toHaveLength(1);
+  });
+});
+
+describe("the one live frame lent to the pointer", () => {
+  it.each([
+    ["the pointer reaches", reach],
+    ["the person presses", async (figure: HTMLElement) => void press(figure)],
+  ])("closes the other when %s another block", async (_, reaches) => {
+    const [first, second] = await drawnOn(["a", "b"]);
+    const one = await opened(first);
+    await reaches(second);
+    expect(one.bridge.stopped).toBe(true);
+    expect(isFront(first)).toBe(false);
+    expect(liveOf(second).bridge.stopped).toBe(false);
+  });
+
+  it.each([
+    ["has the focus", async (_: HTMLElement, one: Mount) => one.frame.focus()],
+    ["was touched", async (_: HTMLElement, one: Mount) => one.wiring.onActed?.()],
+    ["was scrolled", async (_: HTMLElement, one: Mount) => one.wiring.onMoved?.()],
+    ["has its words being written", async (figure: HTMLElement) => blockChanged(figure, "new")],
+    [
+      "awaits a fresh picture",
+      async (figure: HTMLElement) => {
+        held();
+        await widen(figure, 480);
+      },
+    ],
+  ])("keeps the one that %s, and closes the idle one", async (_, holds) => {
+    const [first, second, third] = await drawnOn(["a", "b", "c"]);
+    const kept = await opened(first);
+    await holds(first, kept);
+    const idle = await opened(second);
+    await reach(third);
+    expect(kept.bridge.stopped).toBe(false);
+    expect(idle.bridge.stopped).toBe(true);
+  });
+
+  it("keeps the one in sight with no drawing, and closes the idle one", async () => {
+    draw = async (about) => {
+      if (about.source === "a") throw new BridgeRefusal("failed");
+      return words(about);
+    };
+    const [first, second, third] = await drawnOn(["a", "b", "c"]);
+    const idle = await opened(second);
+    await reach(third);
+    expect(liveOf(first).bridge.stopped).toBe(false);
+    expect(idle.bridge.stopped).toBe(true);
+  });
+
+  it("closes none when the focus or Tab opens a neighbour", async () => {
+    const [first, second, third] = await drawnOn(["a", "b", "c"]);
+    const one = await opened(first);
+    hostIn(second).focus();
+    tab();
+    expect(one.bridge.stopped).toBe(false);
+    expect(live().map((each) => each.into)).toEqual([first, second, third]);
+    expect(live().every((each) => !each.bridge.stopped)).toBe(true);
   });
 });
 
