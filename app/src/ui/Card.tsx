@@ -67,6 +67,7 @@ export type Which =
   | "lookAlone"
   | "ownSource"
   | "plugins"
+  | "pluginsAdd"
   | "pluginsCommunity"
   | "diaryReach"
   | "docTypes"
@@ -146,6 +147,7 @@ export const NAMED: Record<Which, Parameters<typeof t>[0]> = {
   lookAlone: "lookAlone",
   ownSource: "ownSource",
   plugins: "pluginsInstalled",
+  pluginsAdd: "pluginsAdd",
   pluginsCommunity: "pluginsCommunity",
   diaryReach: "agentsDiary",
   docTypes: "docTypes",

@@ -25,17 +25,22 @@ import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { refusedAs, troubleOf } from "../plugins/keeping";
 import MermaidPicker from "../plugins/MermaidPicker";
-import Card, { type Word } from "./Card";
+import { settingAt } from "../settingsRows";
+import type { Word } from "./Card";
 import Modal from "./Modal";
 import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
 import PluginStanding from "./PluginStanding";
-import { Knob, mild, strong } from "./Rows";
+import { Feedback, Note, NoteButton } from "./RowNotes";
+import { Band, Knob, Line, mild, strong } from "./Rows";
+import SettingsBand from "./SettingsBand";
 
 interface Props {
   tell: (word?: Word) => void;
   fail: (word?: Word) => void;
 }
+
+type PluginCard = "plugins" | "pluginsAdd" | "pluginsCommunity";
 
 interface Refusal {
   code: string;
@@ -79,7 +84,7 @@ export default function Plugins({ tell, fail }: Props) {
     name: opened.find((one) => one.id === row.id)?.name ?? row.name,
   });
 
-  const doing = (card: "plugins" | "pluginsCommunity", work: Promise<unknown>, said?: string) => {
+  const doing = (card: PluginCard, work: Promise<unknown>, said?: string) => {
     setWorking(true);
     work
       .then(() => tell(said ? { card, text: said } : { card, text: t("settingsKept") }))
@@ -100,11 +105,11 @@ export default function Plugins({ tell, fail }: Props) {
     setWorking(true);
     pluginLook(at)
       .then((looked) => (looked.kind === "card" ? setCard(looked) : setRefused(looked)))
-      .catch((problem) => fail({ card: "plugins", text: troubleOf(problem) }))
+      .catch((problem) => fail({ card: "pluginsAdd", text: troubleOf(problem) }))
       .finally(() => setWorking(false));
   };
 
-  const resume = (said: string) => doing("plugins", pluginsResume().then(reopened), said);
+  const resume = (said: string) => doing("pluginsAdd", pluginsResume().then(reopened), said);
 
   // Turned off, their frames stop here and now; turned on, the ones installed open without a restart.
   const allow = async (on: boolean) => {
@@ -156,84 +161,56 @@ export default function Plugins({ tell, fail }: Props) {
         </Modal>
       )}
 
-      <Card row="pluginsCommunity" which="pluginsCommunity">
-        <div className="flex items-center gap-4">
-          <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
-            {t("pluginsCommunityWhy")}
-          </span>
+      {listed?.safe && (
+        <div role="status" className="mb-3">
+          <Note
+            kind="warn"
+            title={t("pluginsSafe")}
+            act={
+              <NoteButton
+                label={t("pluginsResume")}
+                onPress={() => resume(t("pluginsResumed"))}
+                disabled={working}
+              />
+            }
+          >
+            {listed.safe.suspect
+              ? fill("pluginsSafeSuspect", listed.safe.suspect)
+              : t("pluginsSafeWhy")}
+          </Note>
+        </div>
+      )}
+      <div className="border-t border-hair">
+        <Line row="pluginsCommunity" why={t("pluginsCommunityWhy")} which="pluginsCommunity">
           <Knob
             on={community}
             label={t("pluginsCommunity")}
             disabled={!listed || working}
             onPress={() => doing("pluginsCommunity", allow(!community))}
           />
-        </div>
-      </Card>
+        </Line>
+      </div>
 
-      <Card row="pluginsInstalled" which="plugins">
-        {listed?.safe && (
-          <div role="status" className="mb-3 rounded-[10px] border border-hair px-3 py-2.5">
-            <p className="text-[13px] font-semibold">{t("pluginsSafe")}</p>
-            <p className="mt-1 text-[12.5px] leading-snug text-soft">
-              {listed.safe.suspect
-                ? fill("pluginsSafeSuspect", listed.safe.suspect)
-                : t("pluginsSafeWhy")}
-            </p>
-            <button
-              type="button"
-              onClick={() => resume(t("pluginsResumed"))}
-              disabled={working}
-              className={`mt-2 ${mild}`}
-            >
-              {t("pluginsResume")}
-            </button>
-          </div>
-        )}
-        <p className="text-[12.5px] leading-snug text-faint">{t("pluginsInstallWhy")}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => void install("folder")}
-            disabled={working}
-            className={mild}
-          >
-            {t("pluginsInstall")}
-          </button>
-          <button
-            type="button"
-            onClick={() => void install("zip")}
-            disabled={working}
-            className={mild}
-          >
-            {t("pluginsInstallZip")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setExploring(true)}
-            disabled={working}
-            title={t("pluginsExploreWhy")}
-            className={mild}
-          >
-            {t("pluginsExplore")}
-          </button>
-        </div>
+      <Adding
+        off={listed !== null && !community}
+        disabled={!community || working}
+        onExplore={() => setExploring(true)}
+        onInstall={(from) => void install(from)}
+      />
+
+      <SettingsBand row="pluginsInstalled" which="plugins">
         {listed && listed.plugins.length === 0 && (
-          <p className="mt-3 text-[13px] text-faint">{t("pluginsNone")}</p>
+          <p className="py-1 text-[13px] text-faint">{t("pluginsNone")}</p>
         )}
-        <MermaidPicker
-          plugins={opened}
-          working={working}
-          onPick={(id) => doing("plugins", pluginDrawsMermaid(id).then(reopened))}
-        />
-        <ul className="mt-2">
+        <ul className="border-t border-hair empty:hidden">
           {listed?.plugins.map(spoken).map((row) => (
             <li
               key={row.id}
               data-plugin={row.id}
-              className="mt-2 flex items-start gap-3 rounded-[10px] border border-hair px-3 py-2.5"
+              className="flex items-center gap-4 border-b border-hair py-2.5"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold">{row.name}</span>
+                <span className="block text-[13px] font-medium">{row.name}</span>
                 <PluginStanding
                   row={row}
                   paused={paused.find((one) => one.id === row.id) ?? null}
@@ -243,44 +220,95 @@ export default function Plugins({ tell, fail }: Props) {
                 type="button"
                 aria-label={fill("pluginConfigureNamed", row.name)}
                 onClick={() => configure(row)}
-                className={mild}
+                className={`shrink-0 ${mild}`}
               >
                 {t("pluginConfigure")}
               </button>
             </li>
           ))}
         </ul>
-        {away.length > 0 && (
-          <>
-            <h4 className="mt-4 text-[11.5px] font-semibold text-soft">{t("pluginsAway")}</h4>
-            <ul>
-              {away.map((one) => (
-                <li
-                  key={one.id}
-                  data-away={one.id}
-                  className="mt-2 flex items-center gap-3 rounded-[10px] border border-hair px-3 py-2"
+        <MermaidPicker
+          plugins={opened}
+          working={working}
+          onPick={(id) => doing("plugins", pluginDrawsMermaid(id).then(reopened))}
+        />
+      </SettingsBand>
+      {away.length > 0 && (
+        <>
+          <Band label={t("pluginsAway")} />
+          <ul className="border-t border-hair">
+            {away.map((one) => (
+              <li
+                key={one.id}
+                data-away={one.id}
+                className="flex items-center gap-4 border-b border-hair py-2.5"
+              >
+                <span className="min-w-0 flex-1 text-[13px] font-medium">{one.name}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    doing(
+                      "plugins",
+                      pluginRestore(one.id).then(reopened),
+                      fill("pluginRestored", one.name),
+                    )
+                  }
+                  disabled={working}
+                  className={`shrink-0 ${mild}`}
                 >
-                  <span className="min-w-0 flex-1 text-[13px]">{one.name}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      doing(
-                        "plugins",
-                        pluginRestore(one.id).then(reopened),
-                        fill("pluginRestored", one.name),
-                      )
-                    }
-                    disabled={working}
-                    className={mild}
-                  >
-                    {t("pluginRestore")}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Card>
+                  {t("pluginRestore")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
+  );
+}
+
+interface AddingProps {
+  readonly off: boolean;
+  readonly disabled: boolean;
+  readonly onExplore: () => void;
+  readonly onInstall: (from: "folder" | "zip") => void;
+}
+
+function Adding({ off, disabled, onExplore, onInstall }: AddingProps) {
+  return (
+    <section {...settingAt("pluginsAdd")}>
+      <Band label={t("pluginsAdd")} />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onExplore}
+          disabled={disabled}
+          title={t("pluginsExploreWhy")}
+          className={strong}
+        >
+          {t("pluginsExplore")}
+        </button>
+        <button type="button" onClick={() => onInstall("zip")} disabled={disabled} className={mild}>
+          {t("pluginsInstallZip")}
+        </button>
+      </div>
+      {off ? (
+        <Note kind="dep">{fill("pluginsAddOff", t("pluginsCommunity"))}</Note>
+      ) : (
+        <p className="mt-2.5 text-[12.5px] text-faint">
+          {t("pluginsMaking")}{" "}
+          <button
+            type="button"
+            onClick={() => onInstall("folder")}
+            disabled={disabled}
+            title={t("pluginsInstallWhy")}
+            className="rounded-md text-accent hover:underline disabled:text-faint disabled:no-underline"
+          >
+            {t("pluginsInstall")}
+          </button>
+        </p>
+      )}
+      <Feedback which="pluginsAdd" />
+    </section>
   );
 }

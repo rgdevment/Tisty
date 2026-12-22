@@ -17,9 +17,9 @@ export default function MermaidPicker({ plugins, working, onPick }: Props) {
   const drawing = blocksOf(plugins).find((one) => one.item.language === MERMAID)?.plugin.id;
   if (able.length === 0 || (able.length === 1 && drawing)) return null;
   return (
-    <div className="mt-3 flex items-center gap-4 rounded-[10px] border border-hair px-3 py-2.5">
+    <div className="flex items-center gap-4 border-b border-hair py-2.5">
       <div className="min-w-0 flex-1">
-        <p className="text-[13px]">{t("pluginMermaid")}</p>
+        <p className="text-[13px] font-medium">{t("pluginMermaid")}</p>
         <p className="mt-0.5 text-[12.5px] leading-snug text-faint">{t("pluginMermaidWhy")}</p>
       </div>
       <select

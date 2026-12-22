@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type Card,
   directoryInstall,
@@ -10,7 +10,7 @@ import {
 import { fill, t, type Word } from "../locales";
 import { CLASS_WORD, canOf, matching, refusedAs, troubleOf } from "../plugins/keeping";
 import Modal from "./Modal";
-import { mild, strong } from "./Rows";
+import { mild, off, strong } from "./Rows";
 
 interface Props {
   onClose: () => void;
@@ -47,6 +47,13 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
       .then(setShelf)
       .catch((problem) => setTrouble(troubleOf(problem)));
   }, []);
+
+  const search = useRef<HTMLInputElement>(null);
+  const renew = useRef<HTMLButtonElement>(null);
+  const standing = shelf?.standing;
+  useEffect(() => {
+    if (standing && !chosen) (standing === "ready" ? search : renew).current?.focus();
+  }, [standing, chosen]);
 
   const refresh = () => {
     setBusy(true);
@@ -85,20 +92,28 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
             setTrouble(undefined);
           }}
           onInstall={install}
+          trouble={trouble}
         />
       ) : (
         <>
           <div className="flex items-center gap-2">
             <input
+              ref={search}
               type="search"
               value={asked}
               onChange={(event) => setAsked(event.target.value)}
               placeholder={t("explorerSearch")}
               aria-label={t("explorerSearch")}
               disabled={shelf?.standing !== "ready"}
-              className="min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3 py-1.5 text-[13px]"
+              className={`min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3 py-1.5 text-[13px] ${off}`}
             />
-            <button type="button" onClick={refresh} disabled={busy} className={mild}>
+            <button
+              ref={renew}
+              type="button"
+              onClick={refresh}
+              disabled={busy}
+              className={standing === "ready" ? mild : strong}
+            >
               {t("explorerRefresh")}
             </button>
           </div>
@@ -114,12 +129,17 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
           )}
         </>
       )}
-      {trouble && (
-        <p role="alert" className="mt-3 text-[12.5px] text-urgent [overflow-wrap:anywhere]">
-          {trouble}
-        </p>
-      )}
+      {!chosen && <Trouble said={trouble} />}
     </Modal>
+  );
+}
+
+function Trouble({ said }: { said?: string }) {
+  if (!said) return null;
+  return (
+    <p role="alert" className="mt-3 text-[12.5px] text-urgent [overflow-wrap:anywhere]">
+      {said}
+    </p>
   );
 }
 
@@ -141,12 +161,20 @@ interface ChosenProps {
   busy: boolean;
   onBack: () => void;
   onInstall: (entry: Shelved) => void;
+  trouble?: string;
 }
 
-function Chosen({ entry, busy, onBack, onInstall }: ChosenProps) {
+function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
   return (
     <div>
-      <button type="button" onClick={onBack} className="text-[12.5px] text-accent hover:underline">
+      <button
+        ref={back}
+        type="button"
+        onClick={onBack}
+        className="rounded-md text-[12.5px] text-accent hover:underline"
+      >
         ← {t("explorerBack")}
       </button>
       <h3 className="mt-3 text-[13px] font-semibold">{entry.name}</h3>
@@ -165,18 +193,19 @@ function Chosen({ entry, busy, onBack, onInstall }: ChosenProps) {
                 className="flex items-center gap-3 border-b border-hair py-1.5 text-[13px]"
               >
                 <span className="min-w-0 flex-1">{canOf(one.id)}</span>
-                {one.required && (
-                  <span className="text-[11.5px] text-faint">{t("pluginRequired")}</span>
-                )}
                 <span className={`text-[11.5px] font-medium ${TONE[one.class]}`}>
                   {t(CLASS_WORD[one.class])}
                 </span>
+                {one.required && (
+                  <span className="text-[11.5px] text-faint">{t("pluginRequired")}</span>
+                )}
               </li>
             ))}
           </ul>
         </>
       )}
       <p className="mt-3 text-[11.5px] text-faint">{t("explorerAsksNote")}</p>
+      <Trouble said={trouble} />
       <div className="mt-4 flex justify-end">
         <button
           type="button"

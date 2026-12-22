@@ -19,7 +19,7 @@ not need Tisty's code or Rust.
 ## See it in Tisty
 
 1. Open Settings › Plugins, turn on "Allow community plugins" and choose
-   "Install from a folder…".
+   "Install it from its folder".
 2. Pick your `package/` folder. Tisty shows each permission with the `why` you
    wrote. Approve them.
 3. Your view is in the sidebar, and your command in the palette.
