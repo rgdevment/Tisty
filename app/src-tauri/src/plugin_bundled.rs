@@ -3,8 +3,9 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use tisty_plugin::archive::LIMITS;
-use tisty_plugin::bundled::{self, Prints, Settled};
+use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
+use tisty_plugin::locale;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::safe::LAUNCHES;
@@ -94,13 +95,34 @@ struct Weighed {
     settled: Settled,
 }
 
-fn weighed(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Result<Weighed, String> {
+// An official once here whose record is gone or unreadable is not new: what the person turned off is not known.
+fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>, back: bool) -> Before<'a> {
+    if !back && removed_at(cache, id).exists() {
+        return Before::Removed;
+    }
+    let left = [
+        cache.join(RECORDS).join(format!("{id}.json")),
+        cache.join(PACKAGES).join(id),
+    ];
+    match current {
+        Some(was) => Before::Installed(was),
+        None if back || left.iter().any(|one| one.exists()) => Before::Lost,
+        None => Before::Never,
+    }
+}
+
+fn weighed(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+    back: bool,
+) -> Result<Weighed, String> {
     let mut contents = BTreeMap::new();
     read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
     let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
     let current = record_in(cache, id);
-    let removed = cache.join(REMOVED).join(id).exists();
-    let settled = bundled::settle(&package, prints, current.as_ref(), removed);
+    let settled = bundled::settle(&package, prints, before(cache, id, current.as_ref(), back));
     Ok(Weighed {
         contents,
         package,
@@ -116,12 +138,22 @@ pub fn settle_one(
     id: &str,
     prints: Prints<'_>,
 ) -> Result<Settled, String> {
+    laid_down(carried, cache, id, prints, false)
+}
+
+fn laid_down(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+    back: bool,
+) -> Result<Settled, String> {
     let Weighed {
         contents,
         package,
         current,
         settled,
-    } = weighed(carried, cache, id, prints)?;
+    } = weighed(carried, cache, id, prints, back)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
@@ -149,7 +181,7 @@ pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
 }
 
 fn paused_one(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Option<Paused> {
-    match weighed(carried, cache, id, prints).ok()?.settled {
+    match weighed(carried, cache, id, prints, false).ok()?.settled {
         Settled::Paused(paused) => Some(paused),
         _ => None,
     }
@@ -181,7 +213,8 @@ fn approved_one(
     print: &str,
     choose: impl FnOnce(Paused) -> Answer<Installed>,
 ) -> Answer<()> {
-    let found = weighed(carried, cache, id, prints).map_err(|_| Refusal::of("unreadable"))?;
+    let found =
+        weighed(carried, cache, id, prints, false).map_err(|_| Refusal::of("unreadable"))?;
     let Settled::Paused(paused) = found.settled else {
         return Err(Refusal::of("notAnUpdate"));
     };
@@ -288,8 +321,8 @@ pub fn unmark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
     }
 }
 
-/// The officials the person removed that the installer still carries, with the name their copy gives.
-pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
+/// The officials the person removed that the installer still carries, named in their language as their copy says.
+pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, String)> {
     OFFICIALS
         .into_iter()
         .filter(|id| removed_at(cache, id).exists())
@@ -298,12 +331,14 @@ pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
             read(&resources.join(CARRIED).join(id), "", &mut contents)?;
             let package = Package::from_contents(contents).ok()?;
             let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
-            Some((id, manifest.name))
+            let locales = locale::read(&manifest, &package).unwrap_or_default();
+            let named = locale::named(&locales, &manifest.name, tongue).to_owned();
+            Some((id, named))
         })
         .collect()
 }
 
-// The person asked for it back: the mark goes, and the installer's copy is laid down as at a first start.
+// The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.
 pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
     let _alone = SETTLING
         .lock()
@@ -315,7 +350,7 @@ pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, Str
         return Err("the installer carries no copy to lay down".to_owned());
     }
     unmark_removed(cache, id).map_err(|why| why.to_string())?;
-    let settled = settle_one(&resources.join(CARRIED), cache, id, PRINTS);
+    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true);
     // A copy that would not lay down leaves it as it was: still away, and offered again.
     if !matches!(
         settled,

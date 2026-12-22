@@ -472,3 +472,15 @@ fn the_diary_opens_one_type_and_reads_no_other_document() {
     assert!(narrowed("docs.read").is_empty());
     assert_eq!(narrowed("docs.write"), [manifest::Reach::Diary]);
 }
+
+#[test]
+fn an_official_starts_with_the_optional_ones_it_already_used_before_being_a_plugin() {
+    for (id, named) in [("agents", "platform.wsl"), ("brain", "docs.locked")] {
+        let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
+        let more = crate::bundled::as_before(&admission);
+
+        let ids: Vec<&str> = more.iter().map(|one| one.id.as_str()).collect();
+        assert_eq!(ids, [named], "{id}");
+        assert!(more.iter().all(|one| !one.required), "{id}");
+    }
+}

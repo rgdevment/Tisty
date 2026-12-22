@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 21, 2026
+**Last updated:** December 22, 2026
 
 ## The short version
 
@@ -601,6 +601,10 @@ the guide's own folder, a few
 megabytes in all, over HTTPS with the same user agent, and they are kept in
 Tisty's cache on this computer. Until then each picture is named where it would
 be, and nothing is asked for.
+
+The community's directory of plugins, once installing them is offered, asks for
+nothing until you press a button in it; what each button asks for is in
+[Plugins](#plugins).
 
 **No installer is downloaded or installed unless you ask for it**: by pressing the
 button, or by turning on **Install updates automatically** once. What the daily
@@ -1422,6 +1426,28 @@ the ones that will come, and for Tisty's own.
   Folio does not step in on its own.
   Those shares never count against Folio's limits, since Folio never sees
   them.
+- **The community's directory.** Settings › Plugins opens a list of the plugins
+  others publish. No version asks for that list yet: until Tisty ships the keys
+  that verify it, its button only answers that there is nothing to update. From
+  then on, opening it reads the copy kept in `private/plugins/` on this computer,
+  never synced, and searching it happens here, so what you look for goes nowhere.
+  It stays empty, and nothing in it can be installed, until you turn on **Allow
+  community plugins**. Only two buttons ask the network:
+  - **Update the directory** reads
+    `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
+    or the address you set in `plugins_directory`. The same file brings the list
+    of keys that may sign plugins, so nothing more is asked for it.
+  - **Install** reads the package at the address the signed directory gives for
+    that plugin, which may be its author's own server, and its signature at that
+    same address with `.seal.json` added. What it asks to do is shown after that,
+    and nothing is installed until you approve it.
+
+  Whoever answers sees this computer's network address and `tisty/<version>`,
+  and for a package, which plugin was asked for. GitHub hands a release's files
+  on to a download host of its own, which sees the same. No request carries an
+  identifier, what you have installed or what you searched for. What Tisty checks
+  before it believes any of it is in
+  [SECURITY.md](SECURITY.md#what-the-design-protects).
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
   `workspace_help` for plugins, `tisty mcp` reads what you approved for each
   plugin, in `private/plugins/addon-records/` on this computer, and the files
