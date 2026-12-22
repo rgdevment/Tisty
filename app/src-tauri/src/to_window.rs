@@ -31,6 +31,10 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     PluginCapture(crate::plugin_capture::Handed),
     #[cfg(tisty_flag = "plugins")]
+    PluginDoc(crate::plugin_docs::Told),
+    #[cfg(tisty_flag = "plugins")]
+    PluginTask(crate::plugin_tasks::Told),
+    #[cfg(tisty_flag = "plugins")]
     PluginSettings(String),
     Calendar,
     Carried(&'static str),
@@ -89,6 +93,10 @@ impl ToWindow {
             Self::BlockWritten(_) => "blockWritten",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginCapture(_) => "pluginCapture",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginDoc(_) => "pluginDoc",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginTask(_) => "pluginTask",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginSettings(_) => "pluginSettings",
             Self::Calendar => "calendar",

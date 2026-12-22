@@ -83,6 +83,26 @@
       }
     },
     "schemas": {
+      "Ask": {
+        "description": "Whether it can still be given.",
+        "oneOf": [
+          {
+            "const": "now",
+            "description": "Tisty can still ask for it.",
+            "type": "string"
+          },
+          {
+            "const": "settings",
+            "description": "It was said no to, and changes only in Tisty's settings or in the system's own.",
+            "type": "string"
+          },
+          {
+            "const": "never",
+            "description": "Nothing the person is asked would give it.",
+            "type": "string"
+          }
+        ]
+      },
       "Author": {
         "description": "Who wrote something. Never the computer it came from.",
         "oneOf": [
@@ -152,6 +172,26 @@
         ],
         "type": "object"
       },
+      "By": {
+        "description": "Whose yes is missing.",
+        "oneOf": [
+          {
+            "const": "person",
+            "description": "The person did not give the plugin this permission.",
+            "type": "string"
+          },
+          {
+            "const": "system",
+            "description": "The system does not let Tisty through.",
+            "type": "string"
+          },
+          {
+            "const": "nowhere",
+            "description": "This system has no such thing.",
+            "type": "string"
+          }
+        ]
+      },
       "DocRead": {
         "description": "A document with its words.",
         "properties": {
@@ -182,6 +222,13 @@
             "description": "The id of the document, the same the links and the other calls name it by.",
             "type": "string"
           },
+          "ideasFlagged": {
+            "description": "The ideas on it an assistant left a mark on, waiting for the person.",
+            "items": {
+              "$ref": "#/components/schemas/MarkedIdea"
+            },
+            "type": "array"
+          },
           "kind": {
             "description": "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc.",
             "type": "string"
@@ -206,6 +253,20 @@
           },
           "next": {
             "description": "What to send as after for the words that follow, or null when there are no more.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pageOf": {
+            "description": "The id of the document it is a page of, or null: it is none's, or the plugin may not read that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "print": {
+            "description": "Names these exact words, for docs.update to change them only while they stand. Null when they are not the whole document.",
             "type": [
               "string",
               "null"
@@ -237,6 +298,7 @@
           "id",
           "title",
           "folder",
+          "pageOf",
           "kind",
           "tags",
           "lang",
@@ -246,7 +308,9 @@
           "archived",
           "flagged",
           "body",
-          "next"
+          "next",
+          "print",
+          "ideasFlagged"
         ],
         "type": "object"
       },
@@ -321,6 +385,48 @@
         ],
         "type": "object"
       },
+      "IdeaMark": {
+        "description": "Why an assistant left a mark, waiting for the person.",
+        "properties": {
+          "at": {
+            "description": "When it was left.",
+            "type": "string"
+          },
+          "instead": {
+            "description": "What it points to in its place, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "description": "Why it asks for a look, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "said": {
+            "description": "What the assistant said.",
+            "type": "string"
+          },
+          "via": {
+            "description": "The assistant that left it, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "said",
+          "via",
+          "reason",
+          "instead"
+        ],
+        "type": "object"
+      },
       "InvalidData": {
         "description": "What comes with an invalid call.",
         "properties": {
@@ -331,6 +437,54 @@
         },
         "required": [
           "field"
+        ],
+        "type": "object"
+      },
+      "Lacks": {
+        "description": "What a refused call lacks. Tisty asks for it, never the plugin.",
+        "properties": {
+          "ask": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Ask"
+              }
+            ],
+            "description": "Whether it can still be given."
+          },
+          "by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/By"
+              }
+            ],
+            "description": "Whose yes is missing."
+          },
+          "permission": {
+            "description": "The permission as the manifest names it or, by the system, folders: the files outside Tisty it keeps to the person.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "permission",
+          "ask"
+        ],
+        "type": "object"
+      },
+      "LacksData": {
+        "description": "What comes with a call refused for something it lacks.",
+        "properties": {
+          "lacks": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Lacks"
+              }
+            ],
+            "description": "What it lacks."
+          }
+        },
+        "required": [
+          "lacks"
         ],
         "type": "object"
       },
@@ -458,6 +612,33 @@
         "required": [
           "items",
           "next"
+        ],
+        "type": "object"
+      },
+      "MarkedIdea": {
+        "description": "An idea with a mark on it.",
+        "properties": {
+          "heading": {
+            "description": "The heading of the idea.",
+            "type": "string"
+          },
+          "mark": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IdeaMark"
+              }
+            ],
+            "description": "The mark on it."
+          },
+          "text": {
+            "description": "What the idea says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading",
+          "text",
+          "mark"
         ],
         "type": "object"
       },
@@ -1439,11 +1620,14 @@
               "flagged": false,
               "folder": null,
               "id": "4nnctnme-0354",
+              "ideasFlagged": [],
               "kind": "doc",
               "lang": "en",
               "locked": false,
               "made": "2026-12-01T12:00:00Z",
               "next": null,
+              "pageOf": null,
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718",
               "tags": [
                 "travel"
               ],
@@ -2796,6 +2980,15 @@
   ],
   "openrpc": "1.3.2",
   "x-tisty-error-data": {
+    "absent": {
+      "$ref": "#/components/schemas/LacksData"
+    },
+    "barred": {
+      "$ref": "#/components/schemas/LacksData"
+    },
+    "denied": {
+      "$ref": "#/components/schemas/LacksData"
+    },
     "invalid": {
       "$ref": "#/components/schemas/InvalidData"
     }

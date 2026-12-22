@@ -5,9 +5,16 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::bridge::{METHODS, PLUGIN_METHODS};
+use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
+use crate::calls::{Ask, By, Lacks};
 
 const UNDECLARED: &[&str] = &[
+    "agents.meters",
+    "agents.plan",
+    "agents.readers",
+    "agents.rows",
+    "agents.state",
+    "agents.waiting",
     "block.decided",
     "block.hold",
     "block.open",
@@ -18,10 +25,15 @@ const UNDECLARED: &[&str] = &[
     "block.write",
     "capture",
     "command",
+    "docs.addEntry",
+    "docs.append",
     "docs.blocks",
+    "docs.create",
     "docs.list",
     "docs.listFolders",
     "docs.search",
+    "docs.unflag",
+    "docs.update",
     "files.facts",
     "files.thumb",
     "linked.ask",
@@ -34,6 +46,7 @@ const UNDECLARED: &[&str] = &[
     "links.network",
     "look",
     "network.fetch",
+    "permissions.check",
     "ping",
     "platform.wsl.list",
     "processes.run",
@@ -168,6 +181,7 @@ fn served() -> BTreeSet<&'static str> {
         .map(|(name, _)| *name)
         .chain(WINDOW_METHODS.iter().map(|(name, _)| *name))
         .chain(PLUGIN_METHODS.iter().map(|(name, _)| *name))
+        .chain(FREE.iter().copied())
         .collect()
 }
 
@@ -256,7 +270,8 @@ fn every_declared_method_is_known_to_the_bridge() {
     for name in names {
         let known = Method::named(name).is_some()
             || WINDOW_METHODS.iter().any(|(one, _)| *one == name)
-            || PLUGIN_METHODS.iter().any(|(one, _)| *one == name);
+            || PLUGIN_METHODS.iter().any(|(one, _)| *one == name)
+            || FREE.contains(&name);
         assert!(known, "{name}");
     }
 }
@@ -388,14 +403,23 @@ struct Extra {
 }
 
 #[test]
-fn only_an_invalid_call_carries_data_and_it_names_a_field() {
+fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let document = document();
     let data = document["x-tisty-error-data"].as_object().unwrap();
-    assert_eq!(data.keys().collect::<Vec<_>>(), ["invalid"]);
-    let reference = data["invalid"]["$ref"].as_str().unwrap();
-    let name = reference.strip_prefix("#/components/schemas/").unwrap();
-    let shape = &document["components"]["schemas"][name];
-    assert_eq!(shape["properties"]["field"]["type"], "string");
+    let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
+    assert_eq!(
+        words,
+        BTreeSet::from(["absent", "barred", "denied", "invalid"])
+    );
+    let shape = |word: &str| {
+        let reference = data[word]["$ref"].as_str().unwrap();
+        let name = reference.strip_prefix("#/components/schemas/").unwrap();
+        &document["components"]["schemas"][name]
+    };
+    assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
+    for word in ["absent", "barred", "denied"] {
+        assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
+    }
 }
 
 #[test]
@@ -431,6 +455,20 @@ fn the_standard_refusals_keep_their_json_rpc_numbers() {
     assert_eq!(Refused::Unknown.number(), -32601);
     assert_eq!(Refused::Invalid.number(), -32602);
     assert_eq!(Refused::Failed.number(), -32603);
+}
+
+#[test]
+fn a_permission_the_person_did_not_give_is_told_as_denied() {
+    let lacks = Lacks {
+        by: By::Person,
+        permission: "tasks.read",
+        ask: Ask::Settings,
+    };
+    let why = Refused::Lacks(lacks);
+    assert_eq!(
+        (why.word(), why.number()),
+        ("denied", Refused::Denied.number())
+    );
 }
 
 #[test]

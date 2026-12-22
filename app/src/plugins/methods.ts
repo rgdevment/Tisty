@@ -3,7 +3,6 @@ import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
-import { told } from "./wrote";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -27,6 +26,12 @@ export const READS = {
   "linked.status": "linked.status",
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
+  "agents.state": "agents.read",
+  "agents.rows": "agents.read",
+  "agents.waiting": "agents.read",
+  "agents.readers": "agents.read",
+  "agents.plan": "agents.read",
+  "agents.meters": "agents.read",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
@@ -50,6 +55,14 @@ export const WRITES = {
   "tasks.addNote": "tasks.write",
 } as const;
 
+export const DRAFTS = {
+  "docs.update": "docs.write",
+  "docs.append": "docs.write",
+  "docs.addEntry": "docs.write",
+  "docs.create": "docs.write",
+  "docs.unflag": "docs.write",
+} as const;
+
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
 
@@ -58,10 +71,14 @@ type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalDa
 const isSaid = (error: unknown): error is Said =>
   typeof error === "object" && typeof (error as Said | null)?.code === "number";
 
+export function refusalOf(error: unknown): BridgeRefusal {
+  if (isRefusal(error)) return new BridgeRefusal(error);
+  if (!isSaid(error) || !isRefusal(error.message)) return new BridgeRefusal("failed");
+  return new BridgeRefusal(error.message, { data: error.data });
+}
+
 export function refused(error: unknown): never {
-  if (isRefusal(error)) throw new BridgeRefusal(error);
-  if (!isSaid(error) || !isRefusal(error.message)) throw new BridgeRefusal("failed");
-  throw new BridgeRefusal(error.message, { data: error.data });
+  throw refusalOf(error);
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
@@ -69,19 +86,14 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
   const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
-    .then((value) => {
-      const about = (args as { task?: unknown } | null)?.task ?? (value as { id?: unknown })?.id;
-      const task = name in WRITES ? about : undefined;
-      if (typeof task === "string") told(plugin, task);
-      return seen(name, value);
-    }, refused)
+    .then((value) => seen(name, value), refused)
     .finally(() => signal?.removeEventListener("abort", stop));
 }
 
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,

@@ -2249,7 +2249,7 @@ Tisty does not put it back on its own, because deleting it is your decision. See
 
 **Bring the change in does not show.**
 
-The file does not belong to that one document alone: two documents name it. Choose with **Overwrite with Tisty**, or edit the document. See [When Bring the change in shows](#when-bring-the-change-in-shows).
+The file does not belong to that one document alone: two documents name it. Choose with **Overwrite with Tisty**, or edit the document. See [When Bring the change in shows](#a-change-made-outside-bring-it-in-or-overwrite).
 
 **«The file changed while Tisty was writing, so it was left alone.»**
 

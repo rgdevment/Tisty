@@ -323,7 +323,7 @@ fn risky_files() -> Vec<(&'static str, Vec<u8>)> {
     ]
 }
 
-fn zipped_owned(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
+pub(crate) fn zipped_owned(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let borrowed: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (*n, b.as_slice())).collect();
     zipped(&borrowed)
 }

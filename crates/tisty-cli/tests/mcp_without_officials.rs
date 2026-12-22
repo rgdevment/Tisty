@@ -9,12 +9,13 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tisty_core::{Paths, policy};
 use tisty_plugin::health::{Fault, HEALTH, Marks};
-use tisty_plugin::manifest::Reach;
-use tisty_plugin::package::sha256;
-use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS, REMOVED};
+use tisty_plugin::record::{Grant, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::trust::Provenance;
 
 mod person;
+mod plugged;
+
+use plugged::Plugged;
 
 const SHEET: &str = "---\nview: notes\nbrainstorm: on\n---\n\n# Lluvia de ideas\n\n> [!IDEA] 2026-06-14 08:12 · pink\n> Comprar entradas del concierto de julio\n";
 const IDEA: &str = "Comprar entradas del concierto de julio";
@@ -169,42 +170,24 @@ impl Served {
     }
 }
 
-fn grant(id: &str) -> Grant {
-    Grant {
-        id: id.to_owned(),
-        required: false,
-        reach: Reach::Everything,
-        within: None,
-    }
-}
-
 // Granted all it could ask of documents, so what holds the diary back is never a permission missing.
 fn installs(plugins: &Path, id: &str, provenance: Provenance, guide: &str) {
-    let granted = ["mcp.guide", "docs.read", "docs.locked"]
-        .map(grant)
-        .to_vec();
-    let record = Installed {
-        id: id.to_owned(),
-        name: format!("Name of {id}"),
-        version: "1.0.0".to_owned(),
-        api: "1.0.0".to_owned(),
-        print: "abc".to_owned(),
+    let mut one = Plugged::new(
+        id,
+        &format!("Name of {id}"),
         provenance,
-        declared: granted.clone(),
-        granted,
-        guides: [("guide.md".to_owned(), sha256(guide.as_bytes()))].into(),
-        linked: Vec::new(),
-        stated: tisty_plugin::runs::Stated::default(),
-    };
-    std::fs::create_dir_all(plugins.join(RECORDS)).unwrap();
-    std::fs::write(
-        plugins.join(RECORDS).join(format!("{id}.json")),
-        serde_json::to_vec(&record).unwrap(),
-    )
-    .unwrap();
-    let package = plugins.join(PACKAGES).join(id);
-    std::fs::create_dir_all(&package).unwrap();
-    std::fs::write(package.join("guide.md"), guide).unwrap();
+        &[("guide.md", guide)],
+        &[],
+    );
+    for more in ["docs.read", "docs.locked"] {
+        let grant = Grant {
+            id: more.to_owned(),
+            ..one.record.granted[0].clone()
+        };
+        one.record.granted.push(grant.clone());
+        one.record.declared.push(grant);
+    }
+    one.laid(plugins);
 }
 
 fn uninstalls(plugins: &Path, id: &str) {

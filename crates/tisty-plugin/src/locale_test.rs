@@ -446,3 +446,91 @@ fn a_capture_is_worded_only_as_its_manifest_adds_it() {
         );
     }
 }
+
+const NEW: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
+"description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
+"permissions":[{"id":"ui.blocks","why":"It needs it.","required":true}],
+"contributes":{"blocks":[{"language":"kanban-board","title":"Board","entry":"board.html"}],
+"create":[{"id":"chart","title":"Chart","language":"kanban-board","folder":{"title":"Charts"},
+"starts":[{"id":"blank","title":"Blank","source":"starts/x.mmd"}]}]}}"#;
+
+fn worded_new(said: &str) -> Result<Admission, Refusal> {
+    let mut all = contents(&[("locales/es.json", said)]);
+    all.insert("manifest.json".to_owned(), NEW.as_bytes().to_vec());
+    all.insert("starts/x.mmd".to_owned(), b"a\n".to_vec());
+    admit(
+        &Package::from_contents(all).unwrap(),
+        Roots {
+            maker: "m",
+            directory: "d",
+        },
+        &[],
+    )
+}
+
+fn why_new(said: &str) -> &'static str {
+    match worded_new(said) {
+        Err(Refusal::BadLocale { why, .. }) => why,
+        other => panic!("{said}: {other:?}"),
+    }
+}
+
+#[test]
+fn the_words_of_something_new_are_read_with_its_folder_and_its_starts() {
+    let admission = worded_new(
+        r#"{"create":{"chart":{"title":"Gráfico","folder":"Gráficos","starts":{"blank":"En blanco"}}}}"#,
+    )
+    .unwrap();
+
+    let chart = &admission.locales()["es"].create["chart"];
+    assert_eq!(chart.title.as_deref(), Some("Gráfico"));
+    assert_eq!(chart.folder.as_deref(), Some("Gráficos"));
+    assert_eq!(chart.starts["blank"], "En blanco");
+}
+
+#[test]
+fn words_for_something_new_or_a_start_the_manifest_does_not_add_are_refused() {
+    assert_eq!(
+        why_new(r#"{"create":{"other":{"title":"X"}}}"#),
+        "it words something new the manifest does not add"
+    );
+    assert_eq!(
+        why_new(r#"{"create":{"chart":{"starts":{"other":"X"}}}}"#),
+        "it titles something the manifest does not add"
+    );
+}
+
+#[test]
+fn empty_long_or_controlled_words_of_something_new_are_refused() {
+    let long = "x".repeat(61);
+    for said in [
+        format!(r#"{{"create":{{"chart":{{"title":"{long}"}}}}}}"#),
+        format!(r#"{{"create":{{"chart":{{"folder":"{long}"}}}}}}"#),
+        format!(r#"{{"create":{{"chart":{{"starts":{{"blank":"{long}"}}}}}}}}"#),
+        r#"{"create":{"chart":{"title":""}}}"#.to_owned(),
+        r#"{"create":{"chart":{"folder":"a\nb"}}}"#.to_owned(),
+        r#"{"create":{"chart":{"starts":{"blank":"a\u202eb"}}}}"#.to_owned(),
+    ] {
+        assert_eq!(
+            why_new(&said),
+            "the words of something new are empty, too long, carry control characters or name no folder",
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn a_folder_word_over_forty_characters_or_with_a_slash_is_refused() {
+    let fits = "x".repeat(40);
+    let long = "x".repeat(41);
+    let said = |folder: &str| format!(r#"{{"create":{{"chart":{{"folder":"{folder}"}}}}}}"#);
+
+    assert!(worded_new(&said(&fits)).is_ok());
+    for folder in [long.as_str(), "a/b"] {
+        assert_eq!(
+            why_new(&said(folder)),
+            "the words of something new are empty, too long, carry control characters or name no folder",
+            "{folder}"
+        );
+    }
+}

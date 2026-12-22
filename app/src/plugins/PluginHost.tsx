@@ -30,6 +30,7 @@ import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
+import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -151,6 +152,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
   }, []);
 
   useEffect(() => {
+    const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginTask", ({ payload }) => told(payload.plugin, payload.task));
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     let live = true;
     // One at a time, each named on disk before it runs: if Tisty goes down, the next start knows with which.
     const inTurn = async (open: readonly OpenPlugin[]) => {
@@ -193,7 +204,12 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
     }
     for (const plugin of wantedNow.values()) {
       if (turns && !turns.has(plugin.id)) continue;
-      const made = JSON.stringify([plugin.print, plugin.granted, plugin.hears ?? []]);
+      const made = JSON.stringify([
+        plugin.print,
+        plugin.granted,
+        plugin.off ?? [],
+        plugin.hears ?? [],
+      ]);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;
       before?.frame.stop();
@@ -213,6 +229,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
             ...rounds(plugin.id, commanded),
           },
           grants: grantsOf(plugin),
+          off: plugin.off,
         },
       );
       frames.current.set(plugin.id, { frame, made });

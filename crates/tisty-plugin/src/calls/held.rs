@@ -81,13 +81,24 @@ pub enum Day {
 
 impl Day {
     pub fn read(said: &str) -> Option<Self> {
-        match said.contains('T') {
-            false => Date::strptime("%Y-%m-%d", said).ok().map(Self::Whole),
-            true => DateTime::strptime("%Y-%m-%dT%H:%M", said)
-                .ok()
-                .map(Self::At),
+        if shaped(said, "0000-00-00") {
+            return Date::strptime("%Y-%m-%d", said).ok().map(Self::Whole);
         }
+        shaped(said, "0000-00-00T00:00")
+            .then(|| DateTime::strptime("%Y-%m-%dT%H:%M", said).ok())?
+            .map(Self::At)
     }
+}
+
+fn shaped(said: &str, like: &str) -> bool {
+    said.len() == like.len()
+        && said
+            .bytes()
+            .zip(like.bytes())
+            .all(|(one, like)| match like {
+                b'0' => one.is_ascii_digit(),
+                _ => one == like,
+            })
 }
 
 impl<'de> Deserialize<'de> for Day {

@@ -1,0 +1,63 @@
+name: Community plugins
+
+on: # zizmor: ignore[dangerous-triggers] the pull request is read through the API; only the base's script is checked out
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+    paths: ["community-plugins/**"]
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'round' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+
+jobs:
+  look:
+    name: a proposed plugin is written as it has to
+    if: github.event_name == 'pull_request_target' && vars.COMMUNITY_PLUGINS == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/community.mjs
+            templates/plugin/tisty/rules.json
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/community.mjs look "$NUMBER"
+
+  round:
+    name: what passed goes in
+    if: >-
+      github.event_name != 'pull_request_target'
+      && github.ref == 'refs/heads/main'
+      && vars.COMMUNITY_PLUGINS == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            PLUGIN_TERMS.md
+            scripts/community.mjs
+            templates/plugin/tisty/rules.json
+          sparse-checkout-cone-mode: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/community.mjs round

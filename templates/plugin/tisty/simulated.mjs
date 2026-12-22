@@ -9,6 +9,7 @@ export const ANSWER_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
 const TASK = { id: "01K00000000000000000000000" };
+const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
@@ -35,12 +36,24 @@ export const ANSWERS = {
   "tasks.addNote": { id: "01K00000000000000000000001" },
   "tasks.listNotes": { items: [], next: null },
   "tasks.listRecords": { items: [], next: null },
+  "permissions.check": { lacks: null },
+  "docs.update": WRITTEN,
+  "docs.append": WRITTEN,
+  "docs.addEntry": WRITTEN,
+  "docs.create": WRITTEN,
+  "docs.unflag": WRITTEN,
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },
   "linked.propose": { answer: "written" },
   "linked.resolve": { answer: "done" },
   "processes.run": { answer: "declined" },
+  "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
+  "agents.rows": [],
+  "agents.waiting": { files: null, memories: [] },
+  "agents.readers": { readers: [], short: [] },
+  "agents.plan": [],
+  "agents.meters": { hooks: [], skills: [], countsSkills: false },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,
@@ -180,7 +193,11 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   if (!Object.hasOwn(told.methods, method)) return no("unknown");
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
-  if (!told.methods[method].some((one) => granted.has(one))) return no("denied");
+  const opens = told.methods[method];
+  if (opens.length > 0 && !opens.some((one) => granted.has(one))) {
+    const ask = told.permissions.some((one) => one.id === opens[0]) ? "settings" : "never";
+    return { ...no("denied"), data: { lacks: { by: "person", permission: opens[0], ask } } };
+  }
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
@@ -193,7 +210,8 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   }
 };
 
-export const wired = ({ ok, value, error }) => (ok ? { result: value } : { error: { code: RULES.refusals[error], message: error } });
+export const wired = ({ ok, value, error, data }) =>
+  ok ? { result: value } : { error: { code: RULES.refusals[error], message: error, ...(data && { data }) } };
 
 const within = (ms, doing) => {
   let late;

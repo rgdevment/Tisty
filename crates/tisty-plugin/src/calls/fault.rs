@@ -2,8 +2,8 @@ use serde::Serialize;
 use serde::ser::{SerializeStruct, Serializer};
 use serde_json::Value;
 
-use super::Refused;
 use super::asked::Wrong;
+use super::{LacksData, Refused};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fault {
@@ -44,7 +44,13 @@ impl Fault {
 
 impl From<Refused> for Fault {
     fn from(why: Refused) -> Self {
-        Self { why, data: None }
+        match why {
+            Refused::Lacks(lacks) => Self {
+                why: lacks.why(),
+                data: serde_json::to_value(LacksData { lacks }).ok(),
+            },
+            why => Self { why, data: None },
+        }
     }
 }
 
@@ -61,7 +67,10 @@ impl From<Wrong> for Fault {
 
 impl PartialEq<Refused> for Fault {
     fn eq(&self, why: &Refused) -> bool {
-        self.why == *why
+        match why {
+            Refused::Lacks(_) => *self == Self::from(*why),
+            _ => self.why == *why,
+        }
     }
 }
 

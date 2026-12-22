@@ -1,7 +1,86 @@
 // What a plugin may know of Tisty, types alone. Written by scripts/plugin-kit.mjs from packages/tisty-api: do not edit.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+// A document of the AGENTS folder that carries an agent's rule, skill, memory or hook, read from its first lines.
+export interface AgentRow {
+  readonly file: string;
+  // Outside every computer's own folder, so it is for all of them.
+  readonly everyone: boolean;
+  readonly kind: "rule" | "skill" | "memory" | "hook";
+  readonly level: string;
+  readonly name: string;
+  readonly label: string;
+  readonly skill: string | null;
+}
+
+// Whether Agents is on in this computer, and which assistants it found here.
+export interface AgentsState {
+  readonly folder: string | null;
+  readonly held: number;
+  readonly consented: boolean;
+  readonly allOn: boolean;
+  readonly assistants: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly on: boolean;
+  }[];
+}
+
+// A folder a skill would be written to: new, as it is now, or left.
+export interface PlanRow {
+  readonly folder: string;
+  readonly readers: readonly string[];
+  readonly change: "+" | "=" | "-";
+}
+
+// A skill of every assistant that only some of those found here read.
+export interface Short {
+  readonly name: string;
+  readonly file: string;
+  readonly readers: readonly string[];
+}
+
+// All under "agents.read". They say how the rules, skills and hooks stand on this computer and never what a file
+// outside Tisty says. Every skill and hook named is one whose document "docs.read" reaches: with "root": "agents", all
+// of them. A place on the disk is told from `~`, the person's own folder.
+export interface AgentsMethods {
+  "agents.state": { args: Record<string, never>; value: AgentsState };
+  // `only` names files.
+  "agents.rows": { args: { only?: readonly string[] }; value: AgentRow[] };
+  // What could still come into the folder: `files` is null until the person says yes to Agents on this computer, and
+  // `memories` names the folders whose memories have not been brought.
+  "agents.waiting": {
+    args: Record<string, never>;
+    value: { readonly files: readonly string[] | null; readonly memories: readonly string[] };
+  };
+  "agents.readers": {
+    args: Record<string, never>;
+    value: { readonly readers: readonly SkillReader[]; readonly short: readonly Short[] };
+  };
+  // Where a skill of that name would be written for `to`, against where it is for `from`. It writes nothing.
+  "agents.plan": { args: { name: string; from?: Whom; to: Whom }; value: PlanRow[] };
+  // How often each hook and skill ran in the last month. `countsSkills` is false when the person turned that count off.
+  // A hook's `seats` name WSL distributions, so they come empty without "platform.wsl".
+  "agents.meters": {
+    args: Record<string, never>;
+    value: {
+      readonly hooks: readonly Meter[];
+      readonly skills: readonly SkillMeter[];
+      readonly countsSkills: boolean;
+    };
+  };
+}
+
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/** Whether it can still be given. */
+export type Ask =
+  /** Tisty can still ask for it. */
+  | "now"
+  /** It was said no to, and changes only in Tisty's settings or in the system's own. */
+  | "settings"
+  /** Nothing the person is asked would give it. */
+  | "never";
+
 /** Who wrote something. Never the computer it came from. */
 export type Author =
   /** The person. */
@@ -32,6 +111,15 @@ export interface Body {
   readonly text: string;
 }
 
+/** Whose yes is missing. */
+export type By =
+  /** The person did not give the plugin this permission. */
+  | "person"
+  /** The system does not let Tisty through. */
+  | "system"
+  /** This system has no such thing. */
+  | "nowhere";
+
 /** A document with its words. */
 export interface DocRead {
   /** Whether it is archived, by itself or by what holds it. */
@@ -44,6 +132,8 @@ export interface DocRead {
   readonly folder: string | null;
   /** The id of the document, the same the links and the other calls name it by. */
   readonly id: string;
+  /** The ideas on it an assistant left a mark on, waiting for the person. */
+  readonly ideasFlagged: readonly MarkedIdea[];
   /**
    * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
    * doc.
@@ -57,6 +147,16 @@ export interface DocRead {
   readonly made: string | null;
   /** What to send as after for the words that follow, or null when there are no more. */
   readonly next: string | null;
+  /**
+   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
+   * one.
+   */
+  readonly pageOf: string | null;
+  /**
+   * Names these exact words, for docs.update to change them only while they stand. Null when they
+   * are not the whole document.
+   */
+  readonly print: string | null;
   /** Its tags. */
   readonly tags: readonly string[];
   /** Its title, or null when it has none. */
@@ -92,10 +192,43 @@ export interface EventsChangedArgs {
   readonly more: boolean;
 }
 
+/** Why an assistant left a mark, waiting for the person. */
+export interface IdeaMark {
+  /** When it was left. */
+  readonly at: string;
+  /** What it points to in its place, or null. */
+  readonly instead: string | null;
+  /** Why it asks for a look, or null. */
+  readonly reason: string | null;
+  /** What the assistant said. */
+  readonly said: string;
+  /** The assistant that left it, or null. */
+  readonly via: string | null;
+}
+
 /** What comes with an invalid call. */
 export interface InvalidData {
   /** The argument that is missing, unknown, or not what the method takes. */
   readonly field: string;
+}
+
+/** What a refused call lacks. Tisty asks for it, never the plugin. */
+export interface Lacks {
+  /** Whether it can still be given. */
+  readonly ask: Ask;
+  /** Whose yes is missing. */
+  readonly by: By;
+  /**
+   * The permission as the manifest names it or, by the system, folders: the files outside Tisty it
+   * keeps to the person.
+   */
+  readonly permission: string;
+}
+
+/** What comes with a call refused for something it lacks. */
+export interface LacksData {
+  /** What it lacks. */
+  readonly lacks: Lacks;
 }
 
 /** A list of tasks. */
@@ -140,6 +273,16 @@ export interface ListOfTaskRecord {
   readonly items: readonly TaskRecord[];
   /** What to send back as after for the page that follows, or null when this is the last. */
   readonly next: string | null;
+}
+
+/** An idea with a mark on it. */
+export interface MarkedIdea {
+  /** The heading of the idea. */
+  readonly heading: string;
+  /** The mark on it. */
+  readonly mark: IdeaMark;
+  /** What the idea says. */
+  readonly text: string;
 }
 
 /** The note that was written. */
@@ -496,6 +639,9 @@ export type UiOpenArgs =
     };
 
 export interface RefusalData {
+  readonly absent: LacksData;
+  readonly barred: LacksData;
+  readonly denied: LacksData;
   readonly invalid: InvalidData;
 }
 
@@ -640,6 +786,20 @@ export interface PluginCapture {
   readonly most?: number;
 }
 
+export interface PluginStart {
+  readonly id: string;
+  readonly title: string;
+  readonly source: string;
+}
+
+export interface PluginCreate {
+  readonly id: string;
+  readonly title: string;
+  readonly language: string;
+  readonly folder?: { readonly title: string; readonly icon?: string; readonly hue?: string };
+  readonly starts: readonly PluginStart[];
+}
+
 export type SettingValue = boolean | string | number | null;
 
 export interface Contributes {
@@ -649,6 +809,7 @@ export interface Contributes {
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
   readonly captures?: readonly PluginCapture[];
+  readonly create?: readonly PluginCreate[];
 }
 
 export interface PluginSettingWords {
@@ -663,6 +824,12 @@ export interface PluginCaptureWords {
   readonly to?: string;
 }
 
+export interface PluginCreateWords {
+  readonly title?: string;
+  readonly folder?: string;
+  readonly starts?: Readonly<Record<string, string>>;
+}
+
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
 export interface PluginLocale {
   readonly name?: string;
@@ -674,6 +841,7 @@ export interface PluginLocale {
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
   readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
+  readonly create?: Readonly<Record<string, PluginCreateWords>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }
@@ -685,6 +853,8 @@ export interface OpenPlugin {
   readonly name: string;
   readonly contributes: Contributes;
   readonly granted: readonly string[];
+  // What it asks for that the person left off and can turn on in Settings.
+  readonly off?: readonly string[];
   // By language; the window falls back to "en", then to `name` and the manifest's titles.
   readonly locales?: Readonly<Record<string, PluginLocale>>;
   // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
@@ -797,6 +967,9 @@ export interface LinkedFile {
 export interface LinkedList {
   readonly files: LinkedFile[];
   readonly crowded: boolean;
+  // The approved names the system keeps from Tisty, whole or in part: what they hold is missing from `files`. With
+  // nothing left to list, the call is refused as "barred" instead.
+  readonly barred?: readonly string[];
 }
 
 export interface LinkedText {
@@ -805,7 +978,7 @@ export interface LinkedText {
 }
 
 // Where a file stands against what Tisty last wrote there for the plugin. A file it never wrote is
-// "unwritten", whether or not there is one on disk.
+// "unwritten", whether or not there is one on disk. One the system keeps from Tisty is "unreadable" with "barred" for why.
 export type LinkedSaid =
   | { state: "unwritten" }
   | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
@@ -1303,6 +1476,7 @@ export interface PluginManifest {
     readonly bars?: readonly PluginBarItem[];
     readonly blocks?: readonly PluginBlock[];
     readonly settings?: readonly PluginSetting[];
+    readonly create?: readonly PluginCreate[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
@@ -1549,6 +1723,16 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+export interface PermissionMethods {
+  // `lacks` is what a call of that method would lack, null when nothing, so an option can be left out or explained before it is
+  // offered. It needs no permission and brings up no question. `path` is a file as the "linked." methods name it; without
+  // one, it is null while any approved place is within reach. "unknown" for a method Tisty does not have.
+  "permissions.check": {
+    args: { method: string; path?: string };
+    value: { lacks: Lacks | null };
+  };
+}
+
 // What a plugin may know of the system Tisty runs on: only what it asked for, and never by starting anything.
 export interface WslDistro {
   readonly id: string;
@@ -1557,6 +1741,7 @@ export interface WslDistro {
 }
 
 export interface PlatformMethods {
+  // Refused as "absent" where there is no WSL to speak of, never told as an empty list.
   "platform.wsl.list": { args: Record<string, never>; value: WslDistro[] };
 }
 
@@ -1569,7 +1754,37 @@ export interface FolderCard {
   readonly color: string | null;
 }
 
-export type DocCard = Omit<DocRead, "body" | "next">;
+// A document without its words.
+export type DocCard = Omit<DocRead, "body" | "next" | "print" | "ideasFlagged">;
+
+export interface DocWritten {
+  readonly id: string;
+  readonly print: string;
+}
+
+// Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
+// "docs.update" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
+// "docs.append" adds it at the end of one. "docs.create" makes one, in a folder or loose. "docs.unflag" lifts the mark an
+// assistant left on an idea.
+// "docs.addEntry" adds an entry to a type within reach, the way that type is written: under today for one written by days,
+// or one more for one written by entries, on a sheet named by `title`, always asked for, if it is not made yet. `note` sticks
+// a note under today. The type says whose word an entry is: the person's own, signed as theirs, or the plugin's, as whatever
+// else it writes. The plugin never chooses.
+// A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
+// that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
+// accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
+// as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
+// plugin's type, or back.
+export interface DocWriteMethods {
+  "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
+  "docs.append": { args: { id: string; text: string }; value: DocWritten };
+  "docs.addEntry": {
+    args: { type: string; text: string; title?: string; note?: boolean };
+    value: DocWritten;
+  };
+  "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
+  "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
+}
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -1717,6 +1932,8 @@ export interface BlockPictureAsked extends BlockSource {
 // Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
 export interface BlockPicture {
   readonly svg: string;
+  readonly letters?: number;
+  readonly whole?: boolean;
 }
 
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,

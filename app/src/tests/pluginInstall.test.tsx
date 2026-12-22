@@ -316,14 +316,14 @@ describe("the install dialog", () => {
     expect(installs()[0].args.within).toEqual({ 'tasks.write {"list":"Elsewhere"}': "L1" });
   });
 
-  it("says in English that the folder changed and stops installing until it is chosen again", async () => {
+  it("says in English that the package changed and stops installing until it is chosen again", async () => {
     ipc.answer = () => Promise.reject({ code: "lookAgain" });
     const { onInstalled, onClose } = mount();
 
     await userEvent.click(installButton());
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoLookAgain"));
-    expect(t("pluginNoLookAgain")).toBe("The folder changed since you chose it. Choose it again.");
+    expect(t("pluginNoLookAgain")).toBe("The package changed since you chose it. Choose it again.");
     expect(onInstalled).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     await waitFor(() => expect(installButton().hasAttribute("disabled")).toBe(true));
@@ -337,7 +337,7 @@ describe("the install dialog", () => {
     await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "La carpeta cambió desde que la elegiste. Elígela de nuevo.",
+      "El paquete cambió desde que lo elegiste. Elígelo de nuevo.",
     );
     expect(fill("pluginInstallTitle", "Tidy Helper")).toBe("Instalar Tidy Helper");
   });

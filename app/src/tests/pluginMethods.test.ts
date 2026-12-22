@@ -14,13 +14,16 @@ vi.mock("../api/plugins", () => ({
 }));
 
 import { pluginCall, pluginCancel } from "../api/plugins";
-import { BridgeRefusal, granted, openBridge } from "../plugins/bridge";
+import { NUMBERS } from "../plugins/api";
+import { BridgeRefusal, granted, openBridge, type Refusal } from "../plugins/bridge";
 import { setGroups } from "../plugins/linksSeen";
-import { KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
+import { DRAFTS, KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
 
 const call = vi.mocked(pluginCall);
 const cancel = vi.mocked(pluginCancel);
+
+const refusedByRust = (word: Refusal) => ({ code: NUMBERS[word], message: word });
 
 function noticed(): readonly Wrote[] {
   const shown = renderHook(() => useWrote());
@@ -38,7 +41,7 @@ beforeEach(() => {
 describe("reads", () => {
   it("makes a method of each read and each store call with its permission", () => {
     const methods = reads("kanban-board");
-    const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+    const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
     expect(Object.keys(methods).sort()).toEqual(Object.keys(all).sort());
     for (const [name, permission] of Object.entries(all)) {
       expect(methods[name].permission).toBe(permission);
@@ -90,10 +93,27 @@ describe("reads", () => {
     expect(reads("kanban-board")["linked.status"].permission).toBe("linked.status");
   });
 
-  it.each(["unapproved", "missing", "too-big"])(
+  it.each(["state", "rows", "waiting", "readers", "plan", "meters"])(
+    "asks agents.read for agents.%s",
+    (name) => {
+      expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
+      expect(reads("kanban-board")[`agents.${name}`].permission).toBe("agents.read");
+    },
+  );
+
+  it("forwards an agents call with its args and returns the answer", async () => {
+    call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
+    const args = { name: "pdf", to: "global" };
+    await expect(reads("kanban-board")["agents.plan"].run(args)).resolves.toEqual([
+      { folder: "~/.claude/skills", readers: [], change: "+" },
+    ]);
+    expect(call).toHaveBeenCalledWith("kanban-board", "agents.plan", args, expect.any(String));
+  });
+
+  it.each<Refusal>(["unapproved", "missing", "too-big"])(
     "turns a linked %s rejection into its refusal, never a failure",
     async (code) => {
-      call.mockRejectedValue(code);
+      call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
         ["linked.read"].run({ path: "x" })
         .catch((e: unknown) => e);
@@ -110,10 +130,10 @@ describe("reads", () => {
     expect(call).toHaveBeenCalledWith("kanban-board", "tasks.list", args, expect.any(String));
   });
 
-  it.each(["unknown", "denied", "invalid", "busy", "full", "closed"])(
+  it.each<Refusal>(["unknown", "denied", "invalid", "busy", "full", "closed"])(
     "turns a %s rejection into its refusal",
     async (code) => {
-      call.mockRejectedValue(code);
+      call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
         ["docs.read"].run({ id: "x" })
         .catch((e: unknown) => e);
@@ -138,7 +158,7 @@ describe("reads", () => {
   });
 
   it("tells a full store apart from a failure of the plugin", async () => {
-    call.mockRejectedValue("full");
+    call.mockRejectedValue(refusedByRust("full"));
     const error = await reads("p")
       ["store.set"].run({ key: "k", value: 1 })
       .catch((e: unknown) => e);
@@ -146,7 +166,7 @@ describe("reads", () => {
   });
 
   it("turns a call Rust stopped into a timeout, never a failure", async () => {
-    call.mockRejectedValue({ code: 3, message: "timeout" });
+    call.mockRejectedValue(refusedByRust("timeout"));
     const error = await reads("p")
       ["docs.list"].run({})
       .catch((e: unknown) => e);
@@ -226,33 +246,24 @@ describe("reads", () => {
     }
   });
 
-  it("tells the person of a task a plugin wrote, once the write succeeded", async () => {
-    call.mockResolvedValue({ id: "T1" });
-    await expect(reads("kanban-board")["tasks.create"].run({ title: "x" })).resolves.toEqual({
-      id: "T1",
-    });
-    expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T1"] }]);
-  });
-
   it.each([
-    ["tasks.addNote", { task: "T9", text: "x" }, "N1"],
-    ["tasks.updateSteps", { task: "T9", tick: ["S1"] }, "T9"],
-  ])("tells the person of the task %s named, not of the answer's id", async (name, args, id) => {
-    call.mockResolvedValue({ id });
-    await reads("kanban-board")[name].run(args);
-    expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T9"] }]);
-  });
-
-  it("tells the person of the answered task when the call names none", async () => {
-    call.mockResolvedValue({ id: "T2" });
-    await reads("kanban-board")["tasks.update"].run({ id: "T2", title: "x" });
-    expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T2"] }]);
-  });
+    ["tasks.create", { title: "x" }],
+    ["tasks.update", { id: "T1", title: "x" }],
+    ["tasks.updateSteps", { task: "T1", tick: ["S1"] }],
+    ["tasks.addNote", { task: "T1", text: "x" }],
+  ])(
+    "leaves telling the person of %s to Rust, which knows if anything was written",
+    async (name, args) => {
+      call.mockResolvedValue({ id: "T1" });
+      await expect(reads("kanban-board")[name].run(args)).resolves.toEqual({ id: "T1" });
+      expect(noticed()).toEqual([]);
+    },
+  );
 
   it("tells nothing of a read, nor of a write that was refused", async () => {
     call.mockResolvedValueOnce([{ id: "T1" }]);
     await reads("kanban-board")["tasks.list"].run({});
-    call.mockRejectedValueOnce("denied");
+    call.mockRejectedValueOnce(refusedByRust("denied"));
     await reads("kanban-board")
       ["tasks.addNote"].run({ task: "T1", text: "x" })
       .catch(() => undefined);
@@ -260,7 +271,7 @@ describe("reads", () => {
   });
 
   it("passes closed through as Tisty's own word, never as a failure of the plugin", async () => {
-    call.mockRejectedValue("closed");
+    call.mockRejectedValue(refusedByRust("closed"));
     const error = await reads("p")
       ["tasks.addNote"].run({ task: "x", text: "y" })
       .catch((e: unknown) => e);
@@ -268,6 +279,49 @@ describe("reads", () => {
     expect((error as BridgeRefusal).code).toBe("closed");
     expect((error as BridgeRefusal).code).not.toBe("failed");
   });
+
+  it("asks for docs.write on every write of a document", () => {
+    const methods = reads("notebook");
+    for (const name of [
+      "docs.update",
+      "docs.append",
+      "docs.addEntry",
+      "docs.create",
+      "docs.unflag",
+    ]) {
+      expect(methods[name].permission).toBe("docs.write");
+    }
+  });
+
+  it("offers no method under the name of the docs.write permission", () => {
+    expect(reads("notebook")["docs.write"]).toBeUndefined();
+  });
+
+  it("leaves telling the person of a document to Rust, so the window shows nothing itself", async () => {
+    call.mockResolvedValue({ id: "D1", print: "p1" });
+    await expect(
+      reads("notebook")["docs.update"].run({ id: "D1", print: "p0", text: "x" }),
+    ).resolves.toEqual({ id: "D1", print: "p1" });
+    expect(call).toHaveBeenCalledWith(
+      "notebook",
+      "docs.update",
+      { id: "D1", print: "p0", text: "x" },
+      expect.any(String),
+    );
+    expect(noticed()).toEqual([]);
+  });
+
+  it.each<Refusal>(["locked", "behind", "unfit", "changed"])(
+    "passes %s through as Tisty's own word, never as a failure of the plugin",
+    async (code) => {
+      call.mockRejectedValue(refusedByRust(code));
+      const error = await reads("p")
+        ["docs.addEntry"].run({ type: "diary", text: "x" })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BridgeRefusal);
+      expect((error as BridgeRefusal).code).toBe(code);
+    },
+  );
 
   it("carries the groups its nodes stand in on a links.network answer", async () => {
     setGroups(() => [

@@ -16,7 +16,7 @@ export type { Compaction, Filed, Folded, IdeaMarked, Marked, Papers } from "tist
 export const docsLeaving = (ids: string[], drop: boolean): Promise<unknown> =>
   invoke("docs_leaving", { ids, drop });
 
-export const docNewDiagram = (folder: string): Promise<Doc> =>
+export const docNewDiagram = (folder?: string): Promise<Doc> =>
   invoke("doc_new", { folder, making: "diagram" });
 
 export const placesRuling = (): Promise<Ruling> => invoke("places_rules");
@@ -427,7 +427,8 @@ export interface FoundDiagram {
   readonly source: string;
 }
 
-export const diagramsEverywhere = (): Promise<FoundDiagram[]> => invoke("diagrams_everywhere");
+export const diagramsEverywhere = (language?: string): Promise<FoundDiagram[]> =>
+  invoke("diagrams_everywhere", language === undefined ? {} : { language });
 
 export interface Earlier {
   print: string;

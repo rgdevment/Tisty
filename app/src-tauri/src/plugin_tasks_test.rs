@@ -552,7 +552,7 @@ fn on_a_task_the_plugin_created_the_whole_contract_works() {
 }
 
 #[test]
-fn a_null_day_clears_it_and_a_task_already_in_the_list_asks_nothing_to_move() {
+fn a_null_day_clears_it_and_asking_for_the_list_and_title_it_has_plans_nothing() {
     let mut state = seated();
     let home = list(&mut state, "Home");
     let id = made_by_the_plugin(
@@ -573,13 +573,46 @@ fn a_null_day_clears_it_and_a_task_already_in_the_list_asks_nothing_to_move() {
     );
     assert!(state.tasks[&id].date.is_none());
 
-    let same_list = refused(
+    for same in [
+        json!({"id": id.to_string(), "list": home.to_string()}),
+        json!({"id": id.to_string(), "title": "water"}),
+        json!({"id": id.to_string(), "title": " water ", "list": home.to_string(), "day": null}),
+    ] {
+        let said = planned(
+            &state,
+            &writer(),
+            Some(&agent()),
+            Method::TasksUpdate,
+            &same,
+        )
+        .unwrap();
+        assert!(said.ops.is_empty(), "{same}");
+        assert_eq!((said.named, said.about), (id, id));
+    }
+}
+
+#[test]
+fn asking_for_the_list_it_has_with_a_new_title_plans_the_title_alone() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let id = made_by_the_plugin(
+        &mut state,
+        json!({"title": "water", "list": home.to_string()}),
+    );
+    let args = json!({"id": id.to_string(), "title": "water the plants", "list": home.to_string()});
+
+    let said = planned(
         &state,
         &writer(),
+        Some(&agent()),
         Method::TasksUpdate,
-        json!({"id": id.to_string(), "list": home.to_string()}),
+        &args,
+    )
+    .unwrap();
+
+    assert!(
+        matches!(&said.ops[..], [Op::TaskUpdate { d, .. }] if d.title.as_deref() == Some("water the plants"))
     );
-    assert_eq!(same_list, Some(Refused::Invalid));
 }
 
 #[test]
@@ -731,7 +764,9 @@ fn a_note_written_through_the_store_carries_the_plugin_and_the_agent_device() {
     let args = json!({"task": task.to_string(), "text": "the landlord moved the date"});
 
     let said = planned(&state, &record, Some(&agent()), Method::TasksAddNote, &args).unwrap();
-    let reply = written(&paths, &agent(), &record, said).unwrap();
+    let done = written(&paths, &agent(), &record, said).unwrap();
+    assert_eq!(done.told, Some(task));
+    let reply = done.said;
 
     let (state, events) = replayed(&paths);
     let logged: Vec<&Event> = events
@@ -748,6 +783,33 @@ fn a_note_written_through_the_store_carries_the_plugin_and_the_agent_device() {
 }
 
 #[test]
+fn asking_for_what_a_task_already_says_answers_its_id_writes_nothing_and_tells_nobody() {
+    let (_tmp, paths) = stored();
+    let (home, _task, _step) = seeded(&paths);
+    let record = writer();
+    let asked = |method, args: Value| {
+        let (state, _) = replayed(&paths);
+        let plan = planned(&state, &record, Some(&agent()), method, &args).unwrap();
+        written(&paths, &agent(), &record, plan).unwrap()
+    };
+    let made = asked(
+        Method::TasksCreate,
+        json!({"title": "water", "list": home.to_string(), "day": "2026-12-24"}),
+    );
+    let before = replayed(&paths).1.len();
+
+    let same = asked(
+        Method::TasksUpdate,
+        json!({"id": made.said["id"], "title": "water", "list": home.to_string(), "day": "2026-12-24"}),
+    );
+
+    assert!(made.told.is_some());
+    assert_eq!(same.told, None);
+    assert_eq!(same.said, made.said);
+    assert_eq!(replayed(&paths).1.len(), before);
+}
+
+#[test]
 fn a_task_created_through_the_store_replays_with_its_steps_in_the_list() {
     let (_tmp, paths) = stored();
     let (home, _task, _step) = seeded(&paths);
@@ -757,7 +819,7 @@ fn a_task_created_through_the_store_replays_with_its_steps_in_the_list() {
         json!({"title": "plan the trip", "list": home.to_string(), "steps": ["book", "pack"]});
 
     let said = planned(&state, &record, Some(&agent()), Method::TasksCreate, &args).unwrap();
-    let reply = written(&paths, &agent(), &record, said).unwrap();
+    let reply = written(&paths, &agent(), &record, said).unwrap().said;
 
     let id: TaskId = reply["id"].as_str().unwrap().parse().unwrap();
     let (state, events) = replayed(&paths);

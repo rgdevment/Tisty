@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex};
+
 use serde_json::Value;
 #[cfg(test)]
 use serde_json::json;
@@ -12,21 +14,81 @@ use tisty_plugin::calls::{Change, Day, Fault, Id, Text};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
-use crate::plugin_bridge::Refused;
 use crate::plugin_bridge::cards::when;
+use crate::plugin_bridge::{Refused, admitted, caught_up};
+use crate::to_window::ToWindow;
+use crate::{Session, held};
 
 pub const PERMISSION: &str = "tasks.write";
 
 #[derive(Debug)]
 pub struct Planned {
     pub named: Ulid,
+    pub about: TaskId,
     pub ops: Vec<Op>,
 }
 
 impl Planned {
     fn on(task: TaskId, ops: Vec<Op>) -> Self {
-        Self { named: task, ops }
+        Self {
+            named: task,
+            about: task,
+            ops,
+        }
     }
+}
+
+#[derive(Debug)]
+pub struct Written {
+    pub said: Value,
+    pub told: Option<TaskId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Told {
+    pub plugin: String,
+    pub task: String,
+}
+
+pub fn answers(method: Method) -> bool {
+    method.permission() == PERMISSION
+}
+
+pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Value {
+    if let Some(task) = written.told {
+        let told = Told {
+            plugin: record.id.clone(),
+            task: task.to_string(),
+        };
+        let _ = ToWindow::PluginTask(told).to(app, "main");
+    }
+    written.said
+}
+
+pub fn call(
+    session: &Mutex<Session>,
+    record: &Installed,
+    method: Method,
+    args: &Value,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Written, Fault> {
+    admitted(record, method)?;
+    caught_up(session)?;
+    let (state, paths, agent) = {
+        let session = held(session);
+        let agent = session.seated_agent().cloned();
+        (Arc::clone(&session.state), session.paths.clone(), agent)
+    };
+    let planned = planned(&state, record, agent.as_ref(), method, args);
+    drop(state);
+    let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+    if stopped() {
+        return Err(Refused::Cancelled.into());
+    }
+    let written = written(&paths, &agent, record, planned)?;
+    // It is written already: a look back that failed is the window's next one to make, never a refusal.
+    let _ = caught_up(session);
+    Ok(written)
 }
 
 fn reached(record: &Installed, list: Option<ListId>) -> bool {
@@ -80,18 +142,20 @@ fn moved(day: Change<Day>) -> Option<Option<DateSpec>> {
     }
 }
 
-fn changing(state: &State, planned: Planned) -> Planned {
+fn changing(state: &State, mut planned: Planned) -> Planned {
     let now = |id: &TaskId| state.tasks.get(id);
     let same = |said: &Option<Option<DateSpec>>, kept: Option<&DateSpec>| {
         said.as_ref()
             .is_some_and(|said| said.as_ref().map(when) == kept.map(when))
     };
-    let ops = planned
-        .ops
+    let ops = std::mem::take(&mut planned.ops)
         .into_iter()
         .filter_map(|op| match op {
             Op::TaskUpdate { id, mut d } => {
                 let task = now(&id);
+                if task.is_some_and(|task| d.title.as_ref() == Some(&task.title)) {
+                    d.title = None;
+                }
                 if same(&d.date, task.and_then(|task| task.date.as_ref())) {
                     d.date = None;
                 }
@@ -100,13 +164,16 @@ fn changing(state: &State, planned: Planned) -> Planned {
                 }
                 (d != TaskPatch::default()).then_some(Op::TaskUpdate { id, d })
             }
+            Op::TaskMove { id, mut d } => {
+                if now(&id).is_some_and(|task| d.list == Some(task.list)) {
+                    d.list = None;
+                }
+                (d != TaskMove::default()).then_some(Op::TaskMove { id, d })
+            }
             op => Some(op),
         })
         .collect();
-    Planned {
-        named: planned.named,
-        ops,
-    }
+    Planned { ops, ..planned }
 }
 
 fn step_of(task: &Task, field: &str, id: Id) -> Result<StepRef, Fault> {
@@ -183,7 +250,7 @@ fn updated(state: &State, record: &Installed, args: &Value) -> Result<Planned, F
             d: patch,
         });
     }
-    if let Some(list) = list.filter(|list| task.list != Some(*list)) {
+    if let Some(list) = list {
         ops.push(Op::TaskMove {
             id: task.id,
             d: TaskMove {
@@ -217,6 +284,7 @@ fn noted(state: &State, record: &Installed, args: &Value) -> Result<Planned, Fau
     let note = Ulid::generate();
     Ok(Planned {
         named: note,
+        about: task.id,
         ops: vec![Op::TaskLog {
             id: task.id,
             d: LogAdd::new(note, text.as_str()),
@@ -278,13 +346,13 @@ pub fn written(
     agent: &DeviceId,
     record: &Installed,
     planned: Planned,
-) -> Result<Value, Refused> {
+) -> Result<Written, Refused> {
     let said = serde_json::to_value(TaskWritten {
         id: planned.named.to_string(),
     })
     .map_err(|_| Refused::Failed)?;
     if planned.ops.is_empty() {
-        return Ok(said);
+        return Ok(Written { said, told: None });
     }
     let key = tisty_core::signing::mine(paths, agent);
     let mut store = Store::open(paths.store(), agent.clone())
@@ -297,7 +365,10 @@ pub fn written(
         .write_batch(planned.ops)
         .map_err(|_| Refused::Failed)?;
     tisty_core::api::syncing::stirring::stir(paths);
-    Ok(said)
+    Ok(Written {
+        said,
+        told: Some(planned.about),
+    })
 }
 
 #[cfg(test)]

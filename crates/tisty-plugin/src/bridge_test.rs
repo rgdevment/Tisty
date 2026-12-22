@@ -597,11 +597,22 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedResolve,
         Method::ProcessesRun,
         Method::SettingsGet,
+        Method::AgentsState,
+        Method::AgentsRows,
+        Method::AgentsWaiting,
+        Method::AgentsReaders,
+        Method::AgentsPlan,
+        Method::AgentsMeters,
         Method::TasksSearch,
         Method::DocsSearch,
         Method::TasksListLists,
         Method::DocsListFolders,
         Method::DocsBlocks,
+        Method::DocsUpdate,
+        Method::DocsAddEntry,
+        Method::DocsAppend,
+        Method::DocsCreate,
+        Method::DocsUnflag,
         Method::TasksListRecords,
         Method::TasksListNotes,
     ];
@@ -847,6 +858,35 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
     );
 }
 
+const AGENTS: [(&str, Method); 6] = [
+    ("agents.state", Method::AgentsState),
+    ("agents.rows", Method::AgentsRows),
+    ("agents.waiting", Method::AgentsWaiting),
+    ("agents.readers", Method::AgentsReaders),
+    ("agents.plan", Method::AgentsPlan),
+    ("agents.meters", Method::AgentsMeters),
+];
+
+#[test]
+fn the_agents_methods_are_named_served_and_ask_for_agents_status() {
+    for (name, method) in AGENTS {
+        assert_eq!(Method::named(name), Some(method), "{name}");
+        assert!(METHODS.iter().any(|(served, _)| *served == name), "{name}");
+        assert_eq!(method.permission(), "agents.read", "{name}");
+    }
+    assert!(!NOT_YET.contains(&"agents.read"));
+    assert!(!ELSEWHERE.contains(&"agents.read"));
+}
+
+#[test]
+fn agents_status_is_held_only_when_granted_and_opens_no_linked_door() {
+    let one = holding(vec![grant("agents.read", Reach::Everything)]);
+
+    assert!(holds(&one, "agents.read"));
+    assert!(!holds(&holding(Vec::new()), "agents.read"));
+    assert!(!holds_linked(&one));
+}
+
 #[test]
 fn every_window_method_is_opened_by_a_permission_of_the_table() {
     for (name, own) in WINDOW_METHODS {
@@ -864,6 +904,22 @@ fn no_window_method_repeats_a_name_of_tisty() {
         assert!(METHODS.iter().all(|(one, _)| one != name), "{name}");
         assert!(seen.insert(*name), "{name} is listed twice");
     }
+}
+
+#[test]
+fn the_writes_on_documents_are_served_under_one_permission_and_wait_no_longer() {
+    for name in [
+        "docs.update",
+        "docs.append",
+        "docs.addEntry",
+        "docs.create",
+        "docs.unflag",
+    ] {
+        assert_eq!(Method::named(name).unwrap().permission(), "docs.write");
+    }
+    assert!(!NOT_YET.contains(&"docs.write"));
+    assert_eq!(Method::named("docs.write"), None);
+    assert!(NOT_YET.contains(&"mcp.tools"));
 }
 
 #[test]

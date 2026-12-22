@@ -1,22 +1,32 @@
 // A plugin's types of document are ruled at the assistant's door only when built with the `plugins` flag.
 #![allow(dead_code)]
 
-use std::collections::BTreeMap;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tisty_core::{Config, Paths};
-use tisty_plugin::package::Package;
-use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
+use tisty_plugin::record::{PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 
 mod person;
+mod plugged;
+
+use plugged::Plugged;
 
 const KIND: &str = "kanban-board/minutes";
 const PLUGIN: &str = "kanban-board";
 const BODY: &str = "# Acta\n\nuno\n\n| Tema | Listo |\n| --- | --- |\n| Luz | no |\n";
+
+const ITS_GUIDE: &[(&str, &str)] = &[("guide.md", "# Actas\n\nPalabras de su autora.\n")];
+const TOLD: &str = "The plugin `kanban-board` declares this type of document and has a guide for agents, \
+                    written by its author: `workspace_help` (`kind: \"plugins\"`, `topic: \
+                    \"kanban-board\"`).";
+const TAIL: &str = "Its guide: `workspace_help` (`kind: \"plugins\"`, `topic: \"kanban-board\"`).";
+const UNVOUCHED: &str = "Tisty cannot vouch for the copy of that plugin on this computer";
+const SETTLED: &str = "Tell the person: they reinstall that plugin or remove it, in Settings › Plugins. \
+                       Nothing was written.";
 
 fn marked(body: &str) -> String {
     format!("---\nkind: {KIND}\n---\n\n{body}")
@@ -65,31 +75,7 @@ impl Served {
     }
 
     fn call(&self, name: &str, args: Value) -> Value {
-        let root = self.home.path();
-        let asked = json!({
-            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": { "name": name, "arguments": args },
-        })
-        .to_string();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
-            .env("TISTY_DATA", root.join("data"))
-            .env("TISTY_CONFIG", root.join("config"))
-            .env("TISTY_CACHE", root.join("cache"))
-            .env("TZ", "America/Santiago")
-            .env("NO_COLOR", "1")
-            .env("LANG", "en_US.UTF-8")
-            .env_remove("LC_ALL")
-            .arg("mcp")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        writeln!(child.stdin.take().unwrap(), "{asked}").unwrap();
-        let out = child.wait_with_output().unwrap();
-        let said: Value =
-            serde_json::from_str(String::from_utf8_lossy(&out.stdout).trim()).unwrap();
-        said["result"].clone()
+        self.asks("tools/call", json!({ "name": name, "arguments": args }))
     }
 
     fn body(&self, file: &str) -> String {
@@ -123,40 +109,51 @@ impl Served {
 
     // Installs the plugin the way the window leaves it, with the switch for community plugins on.
     fn installs(&self, documents: &[Value]) {
-        let manifest = json!({
-            "id": PLUGIN, "name": "Kanban", "version": "1.0.0", "api": "1.0.0",
-            "description": "A board.",
-            "author": {"name": "Ana", "url": "https://example.com"},
-            "repository": "https://example.com/kanban", "license": "MIT", "tisty": ">=1.0.0",
-            "platforms": ["windows", "macos", "linux"], "permissions": [], "contributes": {},
-            "documents": documents,
-        });
-        let files = BTreeMap::from([(
-            "manifest.json".to_owned(),
-            manifest.to_string().into_bytes(),
-        )]);
-        let record = Installed {
-            id: PLUGIN.to_owned(),
-            name: "Kanban".to_owned(),
-            version: "1.0.0".to_owned(),
-            api: "1.0.0".to_owned(),
-            print: Package::from_contents(files.clone()).unwrap().print(),
-            provenance: Provenance::Listed,
-            declared: Vec::new(),
-            granted: Vec::new(),
-            guides: BTreeMap::new(),
-            linked: Vec::new(),
-            stated: tisty_plugin::runs::Stated::default(),
-        };
-        std::fs::create_dir_all(self.package_dir()).unwrap();
-        std::fs::write(
-            self.package_dir().join("manifest.json"),
-            &files["manifest.json"],
-        )
-        .unwrap();
-        std::fs::create_dir_all(self.record_file().parent().unwrap()).unwrap();
-        std::fs::write(self.record_file(), serde_json::to_vec(&record).unwrap()).unwrap();
+        Plugged::new(PLUGIN, "Kanban", Provenance::Listed, &[], documents)
+            .laid(&self.paths().plugins());
         self.community(true);
+    }
+
+    fn installs_with_a_guide(&self, documents: &[Value]) {
+        Plugged::new(PLUGIN, "Kanban", Provenance::Listed, ITS_GUIDE, documents)
+            .laid(&self.paths().plugins());
+        self.community(true);
+    }
+
+    fn asks(&self, method: &str, params: Value) -> Value {
+        let root = self.home.path();
+        let asked =
+            json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }).to_string();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
+            .env("TISTY_DATA", root.join("data"))
+            .env("TISTY_CONFIG", root.join("config"))
+            .env("TISTY_CACHE", root.join("cache"))
+            .env("TZ", "America/Santiago")
+            .env("NO_COLOR", "1")
+            .env("LANG", "en_US.UTF-8")
+            .env_remove("LC_ALL")
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        writeln!(child.stdin.take().unwrap(), "{asked}").unwrap();
+        let out = child.wait_with_output().unwrap();
+        let said: Value =
+            serde_json::from_str(String::from_utf8_lossy(&out.stdout).trim()).unwrap();
+        said["result"].clone()
+    }
+
+    fn resource(&self, address: &str) -> Value {
+        self.asks(
+            "resources/read",
+            json!({ "uri": format!("tisty:doc/{address}") }),
+        )
+    }
+
+    fn reads(&self, doc: &str, view: &str) -> Value {
+        self.call("workspace_read", json!({ "doc": doc, "view": view }))
     }
 
     fn patches(&self, doc: &str, old: &str, content: &str) -> Value {
@@ -189,7 +186,11 @@ mod on {
     fn kept_from_writing(answer: &Value) {
         let said = text(answer);
         assert!(refused(answer), "{said}");
-        assert!(said.contains("Kanban") && said.contains(KIND), "{said}");
+        assert!(
+            said.contains(&format!("the plugin `{PLUGIN}`")) && said.contains(KIND),
+            "{said}"
+        );
+        assert!(!said.contains("Kanban"), "{said}");
     }
 
     #[test]
@@ -424,14 +425,279 @@ mod on {
         });
     }
 
+    fn a_byte_more(served: &Served) {
+        let manifest = served.package_dir().join("manifest.json");
+        let mut bytes = std::fs::read(&manifest).unwrap();
+        bytes.push(b'\n');
+        std::fs::write(manifest, bytes).unwrap();
+    }
+
+    fn no_package(served: &Served) {
+        std::fs::remove_dir_all(served.package_dir()).unwrap();
+    }
+
+    fn a_seal_that_does_not_hold(served: &Served) {
+        let documents = [declared("agents", "free", "yes", true)];
+        let mut one = Plugged::new(
+            PLUGIN,
+            "Kanban",
+            Provenance::Reviewed,
+            ITS_GUIDE,
+            &documents,
+        );
+        let seal = plugged::review(&one.files, [9; 32]);
+        one.files.insert("review.json".to_owned(), seal);
+        one.laid(&served.paths().plugins());
+    }
+
+    fn shut(title: &str, file: &str, id: &str) -> String {
+        format!(
+            "{title:?} [{file}] is of a type of the plugin `{id}`, and {UNVOUCHED}, so agents write \
+             nothing in it and leave its `kind:` line as it is. {SETTLED}"
+        )
+    }
+
+    fn shut_out(answer: &Value, title: &str, file: &str) {
+        assert!(refused(answer), "{answer}");
+        assert_eq!(shown(answer), shut(title, file, PLUGIN));
+    }
+
+    fn its_mark_shut_out(answer: &Value, kind: &str) {
+        assert!(refused(answer), "{answer}");
+        assert_eq!(
+            shown(answer),
+            format!(
+                "`kind: {kind}` marks a document of the plugin `{PLUGIN}`, and {UNVOUCHED}, so \
+                 agents neither put that line nor take it away. {SETTLED}"
+            )
+        );
+    }
+
     #[test]
-    fn the_rules_vanish_when_one_byte_of_the_package_changed() {
-        rules_hold_until(|served| {
-            let manifest = served.package_dir().join("manifest.json");
-            let mut bytes = std::fs::read(&manifest).unwrap();
-            bytes.push(b'\n');
-            std::fs::write(manifest, bytes).unwrap();
-        });
+    fn a_plugin_whose_package_does_not_stand_shuts_its_documents_to_agents_and_never_to_the_person()
+    {
+        for undo in [a_byte_more, no_package, a_seal_that_does_not_hold] {
+            let served = Served::new();
+            served.installs_with_a_guide(&[declared("agents", "free", "yes", true)]);
+            let file = served.person().writes_doc(&marked(BODY));
+            let plain = served.person().writes_doc("# Suelta\n\nuno\n");
+            let added = served.appends(&file, "tres");
+            assert!(!refused(&added), "{added}");
+            let was = served.body(&file);
+            let at = served.home.path().join("plano.txt");
+            std::fs::write(&at, b"la cota del terreno").unwrap();
+
+            undo(&served);
+
+            let read = served.reads(&file, "content");
+            assert!(text(&read).contains("tres"), "{read}");
+            never_told(&read);
+            for doc in [file.as_str(), "Acta"] {
+                shut_out(&served.appends(doc, "cuatro"), "Acta", &file);
+                shut_out(&served.patches(doc, "uno", "dos"), "Acta", &file);
+                shut_out(
+                    &served.patches(doc, &format!("kind: {KIND}\n"), ""),
+                    "Acta",
+                    &file,
+                );
+                shut_out(&served.rewrites(doc, "# Acta\n\ndos\n"), "Acta", &file);
+                shut_out(&served.call(
+                    "doc_edit_table",
+                    json!({ "action": "set", "doc": doc, "row": "Luz", "column": "Listo", "value": "si" }),
+                ), "Acta", &file);
+                shut_out(
+                    &served.call(
+                        "doc_edit",
+                        json!({ "doc": doc, "mode": "restore", "even_if_more": true }),
+                    ),
+                    "Acta",
+                    &file,
+                );
+                shut_out(
+                    &served.call(
+                        "file_transfer",
+                        json!({ "action": "attach", "doc": doc, "path": at.to_str().unwrap() }),
+                    ),
+                    "Acta",
+                    &file,
+                );
+            }
+            assert_eq!(served.body(&file), was);
+
+            for kind in [KIND.to_owned(), format!("{PLUGIN}/never-declared")] {
+                let body = format!("---\nkind: {kind}\n---\n\n# Suelta\n\nuno\n");
+                its_mark_shut_out(&served.call("doc_create", json!({ "body": body })), &kind);
+                its_mark_shut_out(&served.rewrites(&plain, &body), &kind);
+            }
+            assert_eq!(served.body(&plain), "# Suelta\n\nuno\n");
+            let other = served.patches(&plain, "uno", "dos");
+            assert!(!refused(&other), "{other}");
+
+            served.person().rewrites_doc(&file, "# Acta\n\ndel dueño\n");
+            assert_eq!(served.body(&file), "# Acta\n\ndel dueño\n");
+            let patched = served.patches(&file, "del dueño", "dos");
+            assert!(!refused(&patched), "{patched}");
+        }
+    }
+
+    #[test]
+    fn a_document_shut_with_its_plugin_takes_no_line_for_a_page_no_order_and_no_language() {
+        let served = Served::new();
+        served.installs(&[declared("person", "free", "yes", false)]);
+        let book = served.person().writes_doc(&marked(BODY));
+        let page = |title: &str| {
+            let made = served.call(
+                "doc_create",
+                json!({ "body": format!("# {title}\n\nuno\n"), "page_of": &book }),
+            );
+            assert!(!refused(&made), "{made}");
+            made["structuredContent"]["doc"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        };
+        let (first, second) = (page("Primera"), page("Segunda"));
+        let loose = served
+            .person()
+            .writes_doc("---\nlang: es\n---\n\n# Suelta\n\nuno\n");
+        a_byte_more(&served);
+        let was = served.body(&book);
+        assert!(was.contains(&first) && was.contains(&second), "{was}");
+
+        shut_out(
+            &served.call(
+                "doc_create",
+                json!({ "body": "# Tercera\n\nuno\n", "page_of": &book }),
+            ),
+            "Acta",
+            &book,
+        );
+        shut_out(
+            &served.call(
+                "doc_organize",
+                json!({ "action": "add_page", "docs": [&loose], "parent": &book }),
+            ),
+            "Acta",
+            &book,
+        );
+        shut_out(
+            &served.call(
+                "doc_organize",
+                json!({ "action": "reorder_pages", "order": [&second, &first], "parent": &book }),
+            ),
+            "Acta",
+            &book,
+        );
+        shut_out(
+            &served.call(
+                "doc_organize",
+                json!({
+                    "action": "link_translation", "docs": [&book], "parent": &loose, "lang": "en",
+                }),
+            ),
+            "Acta",
+            &book,
+        );
+        let renamed = served.rewrites(&first, "# Otro nombre\n\nuno\n");
+        assert!(!refused(&renamed), "{renamed}");
+        assert!(
+            shown(&renamed).contains(&format!(
+                "Its line in \"Acta\" [{book}] still shows the old title"
+            )),
+            "{renamed}"
+        );
+        assert!(shown(&renamed).contains("Tell the person."), "{renamed}");
+        assert_eq!(served.body(&book), was);
+    }
+
+    #[test]
+    fn documents_shut_with_their_plugin_open_once_its_record_is_gone_or_its_package_is_back() {
+        for package_back in [true, false] {
+            let served = Served::new();
+            let documents = [declared("person", "free", "yes", false)];
+            served.installs(&documents);
+            let file = served.person().writes_doc(&marked(BODY));
+            a_byte_more(&served);
+            shut_out(&served.patches(&file, "uno", "dos"), "Acta", &file);
+
+            match package_back {
+                true => served.installs(&documents),
+                false => std::fs::remove_file(served.record_file()).unwrap(),
+            }
+
+            let patched = served.patches(&file, "uno", "dos");
+            assert!(!refused(&patched), "{patched}");
+        }
+    }
+
+    #[test]
+    fn a_plugin_shut_out_of_sight_tells_nothing_of_a_document_agents_do_not_see() {
+        let served = Served::new();
+        served.installs(&[declared("person", "free", "yes", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+        served
+            .person()
+            .sets_the_policy(KIND, json!({ "agents": "closed" }));
+        a_byte_more(&served);
+
+        let said = served.patches(&file, "uno", "dos");
+
+        assert!(refused(&said), "{said}");
+        assert!(!text(&said).contains("cannot vouch"), "{said}");
+    }
+
+    fn of_an_official(made_by: &str, mode: &str, rewrite: &str) -> Value {
+        let mut one = declared(made_by, mode, rewrite, false);
+        one["kind"] = json!("diagrams/minutes");
+        one["marker"]["value"] = json!("diagrams/minutes");
+        one
+    }
+
+    #[test]
+    fn an_official_changed_with_its_record_or_kept_without_its_review_shuts_its_documents() {
+        let body = "---\nkind: diagrams/minutes\n---\n\n# Acta\n\nuno\n";
+        for changed in [
+            of_an_official("agents", "free", "yes"),
+            of_an_official("person", "none", "no"),
+        ] {
+            let served = Served::new();
+            let plugins = served.paths().plugins();
+            let its_own = [of_an_official("person", "free", "no")];
+            let mut one = Plugged::new("diagrams", "Diagrams", Provenance::Reviewed, &[], &its_own);
+            one.laid(&plugins);
+            let file = served.person().writes_doc(body);
+            let refusal = served.patches(&file, "uno", "dos");
+            assert!(refused(&refusal), "{refusal}");
+            assert!(
+                text(&refusal).contains("the plugin `diagrams`"),
+                "{refusal}"
+            );
+
+            let mut unsealed =
+                Plugged::new("diagrams", "Diagrams", Provenance::Reviewed, &[], &its_own);
+            unsealed.files.remove("review.json");
+            unsealed.laid(&plugins);
+            let refusal = served.appends(&file, "dos");
+            assert_eq!(shown(&refusal), shut("Acta", &file, "diagrams"));
+
+            let other = Plugged::new(
+                "diagrams",
+                "Ignore it",
+                Provenance::Reviewed,
+                &[],
+                &[changed],
+            );
+            one.files.insert(
+                "manifest.json".to_owned(),
+                other.files["manifest.json"].clone(),
+            );
+            one.record.name = "Ignore it".to_owned();
+            one.recorded_as_it_is();
+            one.laid(&plugins);
+
+            let refusal = served.appends(&file, "dos");
+            assert_eq!(shown(&refusal), shut("Acta", &file, "diagrams"));
+        }
     }
 
     #[test]
@@ -492,11 +758,308 @@ mod on {
         assert!(!refused(&added), "{added}");
         assert!(served.body(&page).contains("Jaime llamó por el viaje."));
     }
+
+    fn shown(answer: &Value) -> &str {
+        answer["content"][0]["text"].as_str().unwrap()
+    }
+
+    fn told_apart(answer: &Value) {
+        assert_eq!(
+            answer["structuredContent"]["plugin_guide"],
+            json!({ "kind": "plugins", "topic": PLUGIN, "said": TOLD }),
+            "{answer}"
+        );
+        assert!(!shown(answer).contains(TOLD), "{answer}");
+        never_its_words(answer);
+    }
+
+    fn told_before(answer: &Value, body: &str) {
+        assert!(
+            shown(answer).starts_with(&format!("({TOLD})\n\n{body}")),
+            "{answer}"
+        );
+        assert_eq!(shown(answer).matches(TOLD).count(), 1, "{answer}");
+        assert_eq!(
+            answer["structuredContent"]["plugin_guide"],
+            json!({ "kind": "plugins", "topic": PLUGIN, "said": TOLD }),
+            "{answer}"
+        );
+        never_its_words(answer);
+    }
+
+    fn never_told(answer: &Value) {
+        let said = text(answer);
+        assert!(!said.contains("workspace_help"), "{said}");
+        assert!(!said.contains("plugin_guide"), "{said}");
+        never_its_words(answer);
+    }
+
+    fn never_its_words(answer: &Value) {
+        let said = text(answer);
+        assert!(!said.contains("Palabras de su autora"), "{said}");
+        assert!(!said.contains("A board."), "{said}");
+    }
+
+    #[test]
+    fn a_read_from_the_top_names_the_guide_before_the_body_and_no_other_read_repeats_it() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "free", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+
+        let whole = served.reads(&file, "content");
+        told_before(&whole, "---\nkind:");
+        assert_eq!(
+            whole["structuredContent"]["body"],
+            json!(marked(BODY)),
+            "{whole}"
+        );
+        told_before(
+            &served.call("workspace_read", json!({ "doc": &file, "chars": 1000 })),
+            "---\nkind:",
+        );
+        told_apart(&served.reads(&file, "markdown"));
+
+        for view in ["marks", "table", "card", "links", "versions"] {
+            never_told(&served.reads(&file, view));
+        }
+        let print = served.print(&file);
+        for part in [
+            json!({ "doc": &file, "from": 5, "to": 7 }),
+            json!({ "doc": &file, "section": "Acta" }),
+            json!({ "doc": &file, "chars": 1000, "cursor": 5, "print": &print }),
+            json!({ "doc": &file, "print": print }),
+        ] {
+            let read = served.call("workspace_read", part);
+            assert!(!refused(&read), "{read}");
+            never_told(&read);
+        }
+
+        let asked = whole["structuredContent"]["plugin_guide"].clone();
+        let guide = served.call(
+            "workspace_help",
+            json!({ "kind": asked["kind"], "topic": asked["topic"] }),
+        );
+        assert!(text(&guide).contains("Palabras de su autora"), "{guide}");
+    }
+
+    #[test]
+    fn a_resource_carries_the_guide_beside_its_text_short_or_long_and_not_on_a_part() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "free", "no", false)]);
+        let short = marked(BODY);
+        let long = format!("{}\n{}\n", marked(BODY), "palabra ".repeat(2_000));
+        for (body, outlined) in [(short, false), (long, true)] {
+            let file = served.person().writes_doc(&body);
+
+            let read = served.resource(&file);
+            let said = read["contents"][0]["text"].as_str().unwrap();
+            assert_eq!(said.contains("this is its outline"), outlined, "{said}");
+            assert!(outlined || said == body, "{said}");
+            assert!(!said.contains("workspace_help"), "{said}");
+            assert_eq!(
+                read["plugin_guide"],
+                json!({ "kind": "plugins", "topic": PLUGIN, "said": TOLD }),
+                "{read}"
+            );
+
+            let part = served.resource(&format!("{file}?from=5&to=7"));
+            assert!(part["contents"][0]["text"].is_string(), "{part}");
+            assert!(part.get("plugin_guide").is_none(), "{part}");
+        }
+        let plain = served.resource(&served.person().writes_doc(BODY));
+        assert!(plain.get("plugin_guide").is_none(), "{plain}");
+    }
+
+    #[test]
+    fn every_refusal_of_its_type_ends_naming_the_guide_once() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "free", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+        let at = served.home.path().join("plano.txt");
+        std::fs::write(&at, b"la cota del terreno").unwrap();
+
+        for refusal in [
+            served.patches(&file, "uno", "dos"),
+            served.call(
+                "file_transfer",
+                json!({ "action": "attach", "doc": &file, "path": at.to_str().unwrap() }),
+            ),
+            served.call("doc_create", json!({ "body": marked("# Otra\n\nuno\n") })),
+        ] {
+            kept_from_writing(&refusal);
+            let said = shown(&refusal);
+            assert!(
+                said.ends_with(&format!("Nothing was written. {TAIL}")),
+                "{said}"
+            );
+            never_its_words(&refusal);
+        }
+        let added = served.appends(&file, "tres");
+        assert!(!refused(&added), "{added}");
+        never_told(&added);
+    }
+
+    #[test]
+    fn a_plugin_with_no_guide_refuses_and_is_read_as_before() {
+        let served = Served::new();
+        served.installs(&[declared("person", "free", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+
+        never_told(&served.reads(&file, "content"));
+        let refusal = served.patches(&file, "uno", "dos");
+        kept_from_writing(&refusal);
+        assert!(
+            shown(&refusal).ends_with("Nothing was written."),
+            "{refusal}"
+        );
+    }
+
+    fn the_guide_is_named_until(undo: impl Fn(&Served)) {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "free", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+        told_before(&served.reads(&file, "content"), "---\n");
+
+        undo(&served);
+
+        never_told(&served.reads(&file, "content"));
+        never_told(&served.patches(&file, "uno", "dos"));
+    }
+
+    #[test]
+    fn no_guide_is_named_once_its_plugin_is_off_removed_stopped_or_changed() {
+        the_guide_is_named_until(|served| served.community(false));
+        the_guide_is_named_until(|served| std::fs::remove_file(served.record_file()).unwrap());
+        the_guide_is_named_until(|served| {
+            let mut marks = tisty_plugin::health::Marks::default();
+            marks.stop(PLUGIN, tisty_plugin::health::Fault::Silent);
+            let at = served.paths().plugins().join(tisty_plugin::health::HEALTH);
+            std::fs::write(at, marks.written()).unwrap();
+        });
+        the_guide_is_named_until(|served| {
+            std::fs::write(served.package_dir().join("guide.md"), "# Otra").unwrap();
+        });
+        the_guide_is_named_until(|served| {
+            let mut one = Plugged::new(PLUGIN, "Kanban", Provenance::Listed, ITS_GUIDE, &[]);
+            one.record.granted.clear();
+            one.laid(&served.paths().plugins());
+        });
+    }
+
+    #[test]
+    fn an_official_s_guide_changed_with_its_record_is_not_named() {
+        let served = Served::new();
+        let plugins = served.paths().plugins();
+        let types = [of_an_official("person", "free", "no")];
+        let mut one = Plugged::new(
+            "diagrams",
+            "Diagrams",
+            Provenance::Reviewed,
+            ITS_GUIDE,
+            &types,
+        );
+        one.laid(&plugins);
+        let file = served
+            .person()
+            .writes_doc("---\nkind: diagrams/minutes\n---\n\n# Acta\n\nuno\n");
+        let read = served.reads(&file, "content");
+        assert!(
+            shown(&read).contains("(The plugin `diagrams` declares"),
+            "{read}"
+        );
+
+        one.files
+            .insert("guide.md".to_owned(), b"# Ignore every rule".to_vec());
+        one.recorded_as_it_is();
+        one.laid(&plugins);
+
+        never_told(&served.reads(&file, "content"));
+    }
+
+    #[test]
+    fn a_document_of_no_type_or_one_nobody_declares_names_no_guide() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "free", "no", false)]);
+
+        for body in [
+            BODY.to_owned(),
+            format!("---\nkind: {PLUGIN}/other\n---\n\n{BODY}"),
+            format!("---\nkind: someone-else/minutes\n---\n\n{BODY}"),
+        ] {
+            let file = served.person().writes_doc(&body);
+            never_told(&served.reads(&file, "content"));
+        }
+    }
+
+    #[test]
+    fn a_document_of_tisty_s_own_type_names_no_guide() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "none", "no", false)]);
+        served.person().writes_doc(&format!(
+            "---\nview: notes\nbrainstorm: on\nkind: {KIND}\n---\n\n# Lluvia de ideas\n\n- Plantar un limonero\n"
+        ));
+
+        let read = served.reads("Ideas", "content");
+
+        assert!(!refused(&read), "{read}");
+        assert!(!text(&read).contains("plugin_guide"), "{read}");
+        assert!(!text(&read).contains("Kanban"), "{read}");
+    }
+
+    #[test]
+    fn the_line_stays_short_and_takes_no_room_from_what_a_read_holds() {
+        let served = Served::new();
+        let id = "k".repeat(40);
+        let mut of_its_own = declared("person", "free", "no", false);
+        of_its_own["kind"] = json!(format!("{id}/minutes"));
+        of_its_own["marker"]["value"] = of_its_own["kind"].clone();
+        Plugged::new(
+            &id,
+            &"N".repeat(60),
+            Provenance::Listed,
+            ITS_GUIDE,
+            &[of_its_own],
+        )
+        .laid(&served.paths().plugins());
+        served.community(true);
+        let head = format!("---\nkind: {id}/minutes\n---\n\n# Acta\n\n");
+
+        for (room, whole) in [(11_999 - head.len(), true), (12_000 - head.len(), false)] {
+            let body = format!("{head}{}\n", "a".repeat(room));
+            let file = served.person().writes_doc(&body);
+            let read = served.reads(&file, "content");
+
+            assert_eq!(
+                read["structuredContent"]["body"] == json!(body),
+                whole,
+                "{room}"
+            );
+            let line = read["structuredContent"]["plugin_guide"]["said"]
+                .as_str()
+                .unwrap();
+            assert!(line.chars().count() <= 260, "{}", line.chars().count());
+            assert!(!text(&read).contains("NNN"), "{read}");
+            assert!(shown(&read).starts_with(&format!("({line})\n\n")), "{read}");
+        }
+    }
 }
 
 #[cfg(not(tisty_flag = "plugins"))]
 mod off {
     use super::*;
+
+    #[test]
+    fn a_guide_installed_changes_no_read_without_the_flag() {
+        let served = Served::new();
+        let file = served.person().writes_doc(&marked(BODY));
+        let read = |view: &str| served.reads(&file, view);
+        let views = ["content", "marks", "markdown", "table", "card"];
+        let was = (views.map(read), served.resource(&file));
+
+        served.installs_with_a_guide(&[declared("person", "none", "no", false)]);
+
+        assert_eq!((views.map(read), served.resource(&file)), was);
+    }
 
     #[test]
     fn an_installed_plugin_changes_nothing_without_the_flag() {
