@@ -1,97 +1,30 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
-
-const pluginBlock = vi.fn();
-const pluginBlockOrder = vi.fn();
-const pluginSave = vi.fn();
-const pluginCopy = vi.fn();
-const pluginItems = vi.fn();
-const pluginItemsForget = vi.fn();
-const pluginWorked = vi.fn();
-const pluginFailed = vi.fn();
-const heard: Record<string, () => void> = {};
-vi.mock("../api/plugins", () => ({
-  pluginBlock: (asked: unknown) => pluginBlock(asked),
-  pluginBlockOrder: () => pluginBlockOrder(),
-  pluginSave: (...asked: unknown[]) => pluginSave(...asked),
-  pluginCopy: (...asked: unknown[]) => pluginCopy(...asked),
-  pluginCall: vi.fn().mockResolvedValue({}),
-  pluginItems: () => pluginItems(),
-  pluginItemsForget: (id: string) => pluginItemsForget(id),
-  pluginWorked: (id: string) => pluginWorked(id),
-  pluginFailed: (...asked: unknown[]) => pluginFailed(...asked),
-}));
-vi.mock("@tauri-apps/api/window", () => ({
-  getCurrentWindow: () => ({
-    isMaximized: () => Promise.resolve(false),
-    onResized: () => Promise.resolve(() => {}),
-    close: vi.fn(),
-    minimize: vi.fn(),
-    toggleMaximize: vi.fn(),
-    startDragging: vi.fn(),
-    listen: (word: string, then: () => void) => {
-      heard[word] = then;
-      return Promise.resolve(() => {});
-    },
-  }),
-}));
-
-type Wiring = {
-  methods: Record<
-    string,
-    { permission: string; run(a: unknown, ...more: unknown[]): Promise<unknown> }
-  >;
-  grants: Map<string, unknown>;
-  onActed?: () => void;
-  onStopped?: () => void;
-  acting: () => boolean;
-};
-const mounts: {
-  plugin: { id: string; entry?: string };
-  wiring: Wiring;
-  call: ReturnType<typeof vi.fn>;
-  stop: ReturnType<typeof vi.fn>;
-}[] = [];
-
-vi.mock("../plugins/frame", async (original) => {
-  const real = await original<typeof import("../plugins/frame")>();
-  return {
-    ...real,
-    mountPlugin: vi.fn(
-      (into: HTMLElement, plugin: { id: string; entry?: string }, wiring: Wiring) => {
-        const frame = into.ownerDocument.createElement("iframe");
-        into.append(frame);
-        const call = vi.fn().mockResolvedValue(null);
-        const stop = vi.fn();
-        mounts.push({ plugin, wiring, call, stop });
-        return { frame, bridge: { call, stop, stopped: false }, stop };
-      },
-    ),
-  };
-});
-
-import { fill, t } from "../locales";
 import BlockWindow, { linesBetween } from "../plugins/BlockWindow";
 import { pluginBlocks } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
-import { mountPlugin } from "../plugins/frame";
-import { COMMAND_METHOD } from "../plugins/host";
+import {
+  mounts,
+  plugin,
+  pluginBlock,
+  pluginBlockOrder,
+  pluginCopy,
+  pluginSave,
+  reset,
+} from "./blockWindowStubs";
 
-const plugin = (granted: string[], window?: string): OpenPlugin => ({
-  id: "charts",
-  name: "Charts",
-  granted,
-  contributes: {
-    commands: [],
-    views: [],
-    bars: [],
-    blocks: [
-      { language: "chart", title: "Chart", entry: "block.html", ...(window ? { window } : {}) },
-    ],
-  },
-});
+vi.mock("../api/plugins", async () => (await import("./blockWindowStubs")).apiPlugins);
+vi.mock("../api/events", async (original) =>
+  (await import("./blockWindowStubs")).apiEvents(await original()),
+);
+vi.mock("@tauri-apps/api/window", async () => (await import("./blockWindowStubs")).tauriWindow);
+vi.mock("../plugins/frame", async (original) =>
+  (await import("./blockWindowStubs")).pluginFrame(await original()),
+);
+
+beforeEach(reset);
+afterEach(() => cleanup());
 
 const FENCE = (at: string, lang = "chart", src = "x") =>
   `<figure class="code" data-at="${at}"><pre><code class="language-${lang}">${src}</code></pre></figure>`;
@@ -100,19 +33,6 @@ const pageDoc = (html: string) => {
   doc.body.innerHTML = html;
   return doc;
 };
-
-beforeEach(() => {
-  mounts.length = 0;
-  pluginBlock.mockReset().mockResolvedValue(null);
-  pluginBlockOrder.mockReset().mockResolvedValue(0);
-  pluginSave.mockReset().mockResolvedValue({ answer: "done" });
-  pluginCopy.mockReset().mockResolvedValue(null);
-  pluginItems.mockReset().mockResolvedValue([]);
-  pluginItemsForget.mockReset().mockResolvedValue(undefined);
-  pluginWorked.mockReset().mockResolvedValue(undefined);
-  pluginFailed.mockReset().mockResolvedValue("counted");
-});
-afterEach(() => cleanup());
 
 const accepting = (container: HTMLElement) => {
   const own = Array.from(container.querySelectorAll(".tisty-own button")) as HTMLButtonElement[];
@@ -1258,6 +1178,17 @@ describe("BlockWindow says what is not saved", () => {
     });
     expect(told()[told().length - 1]).toEqual({ kind: "unsaved", unsaved: false });
     expect(screen.queryByText("Not saved yet")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toMatch(/stopped, and what you had not saved/);
+  });
+
+  it("says that the plugin stopped, with nothing lost when it held nothing, and nothing as the window goes", async () => {
+    const { unmount } = render(<BlockWindow shown={shown()} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    const last = stopped();
+    act(() => last("silent"));
+    expect(screen.getByRole("alert").textContent).toMatch(/stopped, so this window no longer/);
+    unmount();
+    expect(() => last()).not.toThrow();
   });
 
   it("tells nothing when a plugin that held nothing stops, and a failed telling is let be", async () => {
@@ -1275,224 +1206,5 @@ describe("BlockWindow says what is not saved", () => {
       await Promise.resolve();
     });
     expect(screen.queryByText("Not saved yet")).toBeNull();
-  });
-});
-
-describe("the header of a block's window", () => {
-  const declared = (): OpenPlugin => {
-    const one = plugin(["ui.blocks", "ui.bars", "ui.save", "ui.copy"], "window.html");
-    return {
-      ...one,
-      contributes: {
-        ...one.contributes,
-        bars: [
-          { id: "more", title: "More", where: "block", command: "list", menu: true },
-          { id: "send", title: "Send {document}", where: "block", command: "send" },
-        ],
-      },
-    };
-  };
-  const shown = (): BlockShowing => ({
-    kind: "block",
-    paper: { id: "", file: "f.md", title: "Secret plan", place: "" },
-    source: "one",
-    language: "chart",
-    window: "window.html",
-    plugin: declared(),
-    asks: false,
-  });
-  const methods = () => mounts[0].wiring.methods;
-  const press = () => mounts[0].wiring.onActed?.();
-  const clicked = async (name: string) =>
-    act(async () => screen.getByRole("button", { name }).click());
-  const send = () => clicked("Send Secret plan");
-  const held = () => {
-    let done: (value: unknown) => void = () => {};
-    let fail: (error: unknown) => void = () => {};
-    mounts[0].call.mockReturnValue(
-      new Promise((yes, no) => {
-        done = yes;
-        fail = no;
-      }),
-    );
-    return {
-      done: (value: unknown) => act(async () => done(value)),
-      fail: (error: unknown) => act(async () => fail(error)),
-    };
-  };
-  const asked = { name: "a", kind: "txt", text: "x" };
-
-  it("sends the command of a button to the frame of its window, and never the name of the document", async () => {
-    render(<BlockWindow shown={shown()} />);
-    await send();
-    expect(mounts[0].call.mock.calls).toStrictEqual([[COMMAND_METHOD, { command: "send" }]]);
-    expect(pluginWorked).toHaveBeenCalledWith("charts");
-  });
-
-  it("sends a menu button where it is, and waits as long as its menu stays open", async () => {
-    render(<BlockWindow shown={shown()} />);
-    const menu = screen.getByRole("button", { name: "More" });
-    menu.getBoundingClientRect = () => ({ left: 212 }) as DOMRect;
-    const answer = held();
-    await clicked("More");
-    expect(mounts[0].call.mock.calls).toStrictEqual([
-      [COMMAND_METHOD, { command: "list", left: 212 }, 3_600_000],
-    ]);
-    expect(menu.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).not.toBe(menu);
-    await answer.done({ back: true });
-    expect(menu.getAttribute("aria-expanded")).toBe("false");
-    expect(document.activeElement).toBe(menu);
-  });
-
-  it("lets the plugin save while a command runs, with no press in its frame", async () => {
-    render(<BlockWindow shown={shown()} />);
-    const command = held();
-    await send();
-    expect(mounts[0].wiring.acting()).toBe(true);
-    await act(async () => {
-      await methods()["ui.save"].run(asked);
-      await methods()["ui.save"].run(asked);
-    });
-    expect(pluginSave).toHaveBeenCalledTimes(2);
-    await command.done(null);
-  });
-
-  it("lets the plugin save no more once the command ended", async () => {
-    render(<BlockWindow shown={shown()} />);
-    const command = held();
-    await send();
-    await act(async () => {
-      await methods()["ui.save"].run(asked);
-    });
-    await command.done(null);
-    await expect(methods()["ui.save"].run(asked)).rejects.toMatchObject({ code: "denied" });
-    expect(pluginSave).toHaveBeenCalledTimes(1);
-  });
-
-  it("says the plugin did not answer when a command fails", async () => {
-    render(<BlockWindow shown={shown()} />);
-    mounts[0].call.mockRejectedValueOnce(new BridgeRefusal("timeout"));
-    await send();
-    expect(screen.getByRole("alert").textContent).toBe(fill("pluginNoAnswer", "Charts"));
-    expect(pluginFailed).toHaveBeenCalledWith("charts", "silent");
-  });
-
-  it("says nothing of saving until the page says something, then whether it is saved", async () => {
-    let finish: (says: null) => void = () => {};
-    render(<BlockWindow shown={{ ...shown(), plugin: plugin(["ui.blocks"], "window.html") }} />);
-    const words = () => [t("saving"), t("pluginBlockUnsaved"), t("pluginBlockSaved")];
-    const standing = () => words().filter((one) => screen.queryByText(one) !== null);
-    expect(standing()).toEqual([]);
-
-    await act(async () => {
-      await methods()["block.hold"].run({ source: "two" });
-    });
-    expect(standing()).toEqual([t("pluginBlockUnsaved")]);
-
-    pluginBlock.mockReturnValueOnce(new Promise<null>((done) => (finish = done)));
-    let written: Promise<unknown> = Promise.resolve();
-    await act(async () => {
-      written = methods()["block.update"].run({ source: "two" });
-    });
-    expect(standing()).toEqual([t("saving")]);
-    await act(async () => {
-      finish(null);
-      await written;
-    });
-    await act(async () => {
-      await methods()["block.hold"].run({ source: null });
-    });
-    expect(standing()).toEqual([t("pluginBlockSaved")]);
-  });
-
-  it("says an image was saved, and takes it back when the person writes again", async () => {
-    render(<BlockWindow shown={shown()} />);
-    press();
-    await act(async () => {
-      await methods()["ui.save"].run({
-        name: "a",
-        kind: "svg",
-        text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect/></svg>',
-      });
-    });
-    expect(screen.getByText("Image saved")).toBeTruthy();
-    await act(async () => {
-      await methods()["block.hold"].run({ source: "two" });
-    });
-    expect(screen.queryByText("Image saved")).toBeNull();
-  });
-
-  it("says nothing was saved when the person gave up saving", async () => {
-    pluginSave.mockResolvedValue({ answer: "cancelled" });
-    render(<BlockWindow shown={shown()} />);
-    press();
-    await act(async () => {
-      await methods()["ui.save"].run(asked);
-    });
-    expect(screen.queryByText("File saved")).toBeNull();
-  });
-
-  it("holds the clock of the page while the person chooses where to save", async () => {
-    render(<BlockWindow shown={shown()} />);
-    press();
-    const waiting = vi.fn((work: Promise<unknown>) => work);
-    await act(async () => {
-      await methods()["ui.save"].run(asked, undefined, waiting);
-    });
-    expect(waiting).toHaveBeenCalledOnce();
-    press();
-    await act(async () => {
-      await methods()["ui.copy"].run({ text: "x" }, undefined, waiting);
-    });
-    expect(waiting).toHaveBeenCalledOnce();
-  });
-
-  it("never says saved of what a page that stopped had not written", async () => {
-    render(<BlockWindow shown={shown()} />);
-    await act(async () => {
-      await methods()["block.hold"].run({ source: "two" });
-    });
-    await act(async () => mounts[mounts.length - 1].wiring.onStopped?.());
-    expect(screen.queryByText(t("pluginBlockUnsaved"))).toBeNull();
-    expect(screen.queryByText(t("pluginBlockSaved"))).toBeNull();
-  });
-
-  it("says the text was copied, until another command runs", async () => {
-    render(<BlockWindow shown={shown()} />);
-    press();
-    await act(async () => {
-      await methods()["ui.copy"].run({ text: "x" });
-    });
-    expect(screen.getByText("Text copied")).toBeTruthy();
-    await send();
-    expect(screen.queryByText("Text copied")).toBeNull();
-  });
-
-  it("forgets what its entries were changed to before it mounts the frame", () => {
-    vi.mocked(mountPlugin).mockClear();
-    render(<BlockWindow shown={shown()} />);
-    expect(pluginItemsForget).toHaveBeenCalledExactlyOnceWith("charts");
-    expect(pluginItemsForget.mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(mountPlugin).mock.invocationCallOrder[0],
-    );
-  });
-
-  it("reads its entries again when Tisty says they changed", async () => {
-    render(<BlockWindow shown={shown()} />);
-    await act(async () => {});
-    pluginItems.mockResolvedValue([
-      {
-        plugin: "charts",
-        kind: "bar",
-        id: "send",
-        hidden: true,
-        disabled: false,
-        active: false,
-        count: 0,
-      },
-    ]);
-    await act(async () => heard.pluginItems());
-    expect(screen.queryByRole("button", { name: "Send Secret plan" })).toBeNull();
   });
 });

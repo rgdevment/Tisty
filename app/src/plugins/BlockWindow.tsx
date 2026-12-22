@@ -14,6 +14,7 @@ import BlockHeader, { type Pressed } from "./BlockHeader";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { commanded, handWhile, oneGesture } from "./gesture";
+import { answered, PING_METHOD } from "./health";
 import { COMMAND_METHOD, grantsOf, spokenAs } from "./host";
 import { forgetItems, readItems } from "./items";
 import { reads } from "./methods";
@@ -34,6 +35,7 @@ const MOST_PAIRS = 1_000_000;
 const ARMED_AFTER_MS = 700;
 // A menu stays open for as long as the person looks at it, and its command with it.
 const MENU_OPEN_MS = 3_600_000;
+const LAST_WORDS_MS = 2_000;
 
 const said = (args: unknown): string => {
   const { source } = argued(args, ["source"]);
@@ -95,6 +97,9 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const [saving, setSaving] = useState(false);
   const [told, setTold] = useState<string | null>(null);
   const runs = useRef<Pressed | null>(null);
+  const [stopped, setStopped] = useState<"pluginBlockStopped" | "pluginBlockStoppedLost" | null>(
+    null,
+  );
   // One write at a time: each is judged against the text the one before it left.
   const writing = useRef(false);
 
@@ -102,6 +107,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const blockTitle = block?.title;
   useEffect(() => {
     if (!room.current) return;
+    setStopped(null);
     let here = true;
     const gesture = oneGesture();
     let running = 0;
@@ -177,8 +183,10 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       },
     };
     let holds = false;
+    let words = false;
     let told: Promise<unknown> = Promise.resolve();
     const holding = (now: boolean) => {
+      words = now;
       setUnsaved(now);
       const next = told.then(async () => {
         if (holds === now) return;
@@ -210,6 +218,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         hand,
         onActed: gesture.made,
         onStopped: () => {
+          if (here) setStopped(words ? "pluginBlockStoppedLost" : "pluginBlockStopped");
           void holding(false).catch(() => {});
           setUnsaved(null);
         },
@@ -233,8 +242,25 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       }
       return false;
     };
+    // The answer comes behind whatever the page had already sent, so all it holds is known by then.
+    const saidAll = async () => {
+      const { bridge } = frame;
+      if (bridge.heard && !bridge.stopped)
+        await bridge.call(PING_METHOD, null, LAST_WORDS_MS).catch((error: unknown) => {
+          if (!bridge.stopped && !answered(error)) throw error;
+        });
+      await told;
+    };
+    // A page that stays silent is not told of: Tisty stops waiting by itself, and asks the person.
+    const leaving = onToldHere("blockLeaving", ({ payload: round }) => {
+      saidAll()
+        .then(() => pluginBlock({ kind: "heard", round }))
+        .catch(() => {});
+    });
+    leaving.then(() => (here ? pluginBlock({ kind: "answers" }) : null)).catch(() => {});
     return () => {
       here = false;
+      void leaving.then((off) => off());
       mounted.current = null;
       frame.stop();
     };
@@ -315,6 +341,11 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       {note && (
         <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
           {note}
+        </p>
+      )}
+      {stopped && (
+        <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
+          {fill(stopped, plugin.name)}
         </p>
       )}
       <div ref={room} className="min-h-0 flex-1" />

@@ -68,6 +68,7 @@ export interface Told {
   chime: unknown;
   closing: null;
   diagramLeaving: null;
+  blockLeaving: number;
   door: { door: string; again: boolean };
   ending: number;
   freeing: Freeing;
