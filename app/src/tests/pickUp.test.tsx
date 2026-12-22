@@ -854,9 +854,7 @@ describe("the git line of a row", () => {
     await mount();
 
     expect(screen.getAllByText("feat/x · All pushed")).toHaveLength(1);
-    expect(
-      screen.getAllByText(/ · /).filter((one) => one.className.includes("font-mono")),
-    ).toHaveLength(1);
+    expect(screen.getByText("Other").closest("li")?.textContent).not.toContain("All pushed");
   });
 
   it("says when the turn was cut", async () => {
