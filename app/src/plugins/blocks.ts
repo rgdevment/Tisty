@@ -54,12 +54,13 @@ export const holdsPluginBlock = (one: Element, plugins = openPlugins()): boolean
 };
 
 // A frame says how tall it wants to be; one that keeps climbing stops where it got to.
-const sized = (frame: HTMLIFrameElement) => {
+const sized = (frameOf: () => HTMLIFrameElement) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const height = (args as { height?: unknown } | null)?.height;
     if (typeof height !== "number" || !Number.isFinite(height)) throw new BridgeRefusal("invalid");
     const now = Math.min(TALLEST, Math.max(SHORTEST, Math.ceil(height)));
+    const frame = frameOf();
     const was = Number.parseFloat(frame.style.height) || SHORTEST;
     if (now > was) {
       const at = Date.now();
@@ -116,6 +117,7 @@ export function pluginBlocks(
       ...reads(plugin.id),
       ...opens(plugin.id, () => here, hand),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
+      [BLOCK_SIZE]: { permission: BLOCKS, run: sized(() => mounted.frame) },
     };
     if (item.window && onOpen)
       methods[BLOCK_OPEN] = {
@@ -135,7 +137,6 @@ export function pluginBlocks(
       { methods, grants: grantsOf(plugin), off: plugin.off, onActed: gesture.made },
       page.documentElement,
     );
-    methods[BLOCK_SIZE] = { permission: BLOCKS, run: sized(mounted.frame) };
     mounted.frame.className = "plugin-block-frame";
     mounted.frame.title = item.title;
     mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;
