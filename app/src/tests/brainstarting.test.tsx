@@ -8,6 +8,7 @@ import { t } from "../locales";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";
 import { setOpen } from "../plugins/host";
 import { PLUGINS_WITHIN_MS } from "../plugins/nativeBrain";
+import BrainstyView, { QUIET_WAIT_MS } from "../ui/BrainstyView";
 
 Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
 
@@ -148,7 +149,7 @@ afterEach(() => {
 describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known", () => {
   it("waits, and opens the plugin's view alone, reading the network once", async () => {
     await openedBefore();
-    expect(screen.getByText(t("brainstyReading"))).toBeTruthy();
+    expect(await screen.findByText(t("brainstyReading"))).toBeTruthy();
     expect(readings()).toEqual([]);
 
     await loads([brain]);
@@ -156,6 +157,16 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
     expect(frames()).toBe(1);
     expect(screen.queryByText(t("brainstyReading"))).toBeNull();
     expect(readings()).toEqual(["plugin_call"]);
+  });
+
+  it("says it is reading only when the wait is long enough to be noticed", async () => {
+    render(<BrainstyView waiting groups={[]} onOpen={() => {}} onLeave={() => {}} />);
+    expect(screen.queryByText(t("brainstyReading"))).toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(QUIET_WAIT_MS));
+
+    expect(screen.getByText(t("brainstyReading"))).toBeTruthy();
+    expect(readings()).toEqual([]);
   });
 
   it("opens Tisty's own as soon as no plugin draws it, or none can be read", async () => {
