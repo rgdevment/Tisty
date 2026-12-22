@@ -98,6 +98,8 @@ export interface Told {
 // Said by one window to the others, never by the core.
 export interface FromWindow {
   captured: null;
+  // The plugin whose mode the quick capture is on, before anything is kept in it.
+  capturing: string;
   jotted: null;
   stirred: null;
 }
@@ -114,4 +116,7 @@ export const onToldHere = <W extends keyof Heard>(
   then: (said: Event<Heard[W]>) => void,
 ): Promise<UnlistenFn> => getCurrentWindow().listen<Heard[W]>(word, then);
 
-export const tellWindows = (word: keyof FromWindow): Promise<void> => emit(word);
+export const tellWindows = <W extends keyof FromWindow>(
+  word: W,
+  said?: FromWindow[W],
+): Promise<void> => emit(word, said);

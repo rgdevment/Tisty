@@ -5,7 +5,7 @@ import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { PluginSheetAsk } from "../ui/PluginSheets";
-import { BridgeRefusal } from "./bridge";
+import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
@@ -26,6 +26,7 @@ import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
+import { OPENING_MS, takesCaptures, useOnDemand } from "./onDemand";
 import { type Found, opens, setOpener, withinReach } from "./opening";
 import PluginWrote from "./PluginWrote";
 import { setToPlugins } from "./permissions";
@@ -45,11 +46,11 @@ interface Props {
   readonly onPlugins?: () => void;
 }
 
-// A plugin's main page runs out of sight when it answers commands or takes what is captured, or when it hears events and has no view
-// to hear them in: one with views hears through the views the person has open. One that shares runs to be asked.
+// A plugin's main page runs out of sight when it answers commands, or when it hears events and has no view to hear them in:
+// one with views hears through the views the person has open. One that shares runs to be asked. What is captured opens it on demand.
 export function inTheBack(plugin: OpenPlugin): boolean {
-  const { commands, views, captures = [] } = offered(plugin);
-  if (commands.length > 0 || captures.length > 0 || mayShare(plugin)) return true;
+  const { commands, views } = offered(plugin);
+  if (commands.length > 0 || mayShare(plugin)) return true;
   return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
@@ -135,6 +136,8 @@ export default function PluginHost({
 
   const frames = useRef(new Map<string, Kept>());
   const running = useRef(new Map<string, number>());
+  const [summoned, hold] = useOnDemand();
+  const placing = useRef(new Map<string, (() => void)[]>());
   // While Tisty opens, the plugins whose turn came; null once it opened, when any may run.
   const [turns, setTurns] = useState<ReadonlySet<string> | null>(() => new Set());
 
@@ -168,12 +171,22 @@ export default function PluginHost({
     const handed = async ({ plugin, mode, text }: CaptureHanded): Promise<CaptureEnded> => {
       if (!openPlugins().some((one) => one.id === plugin)) return { how: "off" };
       const running = () => frames.current.get(plugin)?.frame;
-      // Only a frame still to come is waited for: hidden in the tray, this window's timers run a minute apart, and one
-      // that is loading answers what it was sent once it can.
-      if (!running()) await started(running);
-      const frame = running();
-      if (!frame || frame.bridge.stopped) return { how: "off" };
-      return tended(plugin, frame.bridge.call(CAPTURE_METHOD, { mode, text })).then(endedAs);
+      const release = hold(plugin);
+      try {
+        // Waited for without a timer: hidden in the tray, this window's run a minute apart. One that is loading answers
+        // what it was sent once it can.
+        if (!running())
+          await new Promise<void>((done) => {
+            placing.current.set(plugin, [...(placing.current.get(plugin) ?? []), done]);
+          });
+        const frame = running();
+        if (!frame || frame.bridge.stopped) return { how: "off" };
+        const within = frame.bridge.heard ? CALL_TIMEOUT_MS : OPENING_MS;
+        const asked = frame.bridge.call(CAPTURE_METHOD, { mode, text }, within);
+        return endedAs(await tended(plugin, asked));
+      } finally {
+        release();
+      }
     };
     const heard = onTold("pluginCapture", ({ payload }) => {
       void handed(payload)
@@ -181,8 +194,11 @@ export default function PluginHost({
         .then((ended) => pluginCaptured(payload.ticket, ended))
         .catch(() => undefined);
     });
-    return () => void heard.then((off) => off()).catch(() => undefined);
-  }, []);
+    const coming = onTold("capturing", ({ payload }) => hold(payload)());
+    return () => {
+      for (const one of [heard, coming]) void one.then((off) => off()).catch(() => undefined);
+    };
+  }, [hold]);
 
   useEffect(() => {
     const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
@@ -229,7 +245,10 @@ export default function PluginHost({
   // The frames follow the open list: one that left it stops, one that came back, was granted anew or was
   // updated starts, and one that only changed its words stays as it is.
   useEffect(() => {
-    const wantedNow = new Map(plugins.filter(inTheBack).map((one) => [one.id, one]));
+    const takes = (one: OpenPlugin) => summoned.has(one.id) && takesCaptures(one);
+    const wantedNow = new Map(
+      plugins.filter((one) => inTheBack(one) || takes(one)).map((one) => [one.id, one]),
+    );
     for (const [id, { frame }] of [...frames.current]) {
       if (wantedNow.has(id)) continue;
       frame.stop();
@@ -269,7 +288,13 @@ export default function PluginHost({
       );
       frames.current.set(plugin.id, { frame, made });
     }
-  }, [plugins, turns]);
+    for (const [id, waiting] of [...placing.current]) {
+      const gone = !plugins.some((one) => one.id === id && takesCaptures(one));
+      if (!gone && !frames.current.has(id)) continue;
+      placing.current.delete(id);
+      for (const done of waiting) done();
+    }
+  }, [plugins, turns, summoned]);
 
   return (
     <>
