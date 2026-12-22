@@ -8,7 +8,7 @@ use crate::record::Grant;
 use crate::trust::Provenance;
 
 fn permission(id: &str, kind: &str) -> Value {
-    json!({"id": id, "why": "It shows them.", "required": true, "kind": kind})
+    json!({"id": id, "why": "It shows them.", "required": true, "type": kind})
 }
 
 fn sheet(kind: &str) -> Value {
@@ -69,7 +69,7 @@ fn others(kind: &str) -> Value {
 
 fn unfitting(got: Result<impl std::fmt::Debug, Refusal>) {
     assert!(
-        matches!(got, Err(Refusal::Unfitting { field: "kind", .. })),
+        matches!(got, Err(Refusal::Unfitting { field: "type", .. })),
         "{got:?}"
     );
 }
@@ -91,7 +91,7 @@ fn grant(id: &str, kind: &str) -> Grant {
     Grant {
         id: id.to_owned(),
         required: true,
-        reach: Reach::Kind(kind.to_owned()),
+        reach: Reach::Type(kind.to_owned()),
         within: None,
     }
 }
@@ -233,8 +233,16 @@ fn a_kind_that_is_not_the_name_of_a_type_is_refused_in_the_permission_and_in_the
 }
 
 #[test]
+fn the_permission_to_read_a_private_type_asks_for_no_sheet() {
+    let private = permission("docs.private", "diary");
+
+    assert!(manifest_with(&[private.clone()], &[], &[]).is_ok());
+    assert!(manifest_with(&[private, others("diary")], &[sheet("diary")], &[]).is_ok());
+}
+
+#[test]
 fn a_kind_on_a_permission_that_takes_none_is_unfitting() {
-    let wrong = json!({"id": "ui.views", "why": "It shows.", "required": true, "kind": "diary"});
+    let wrong = json!({"id": "ui.views", "why": "It shows.", "required": true, "type": "diary"});
 
     assert!(matches!(
         manifest_with(&[wrong], &[], &[]),

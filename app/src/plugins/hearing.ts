@@ -43,7 +43,9 @@ export function hearTheCore(timeoutMs?: number): Hall {
 const heardFrom = (hall: Hall): Promise<Unlisten[]> =>
   Promise.all([
     onTold("saved", (said) => {
-      for (const kind of said.payload ?? []) if (isEventKind(kind)) hall.tell(kind);
+      const { kinds = [], tasks = {} } = said.payload ?? {};
+      for (const kind of kinds)
+        if (isEventKind(kind)) hall.tell(kind, kind === "tasks" ? tasks : undefined);
     }),
     onTold("brain", () => hall.tell("links")),
     onTold("brought", () => hall.tell("sync")),

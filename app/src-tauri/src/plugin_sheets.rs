@@ -11,7 +11,7 @@ use tisty_core::model::Kept;
 use tisty_plugin::record::Installed;
 use tisty_plugin::sheets::{Layout, Sheet, may_show, owner_of};
 
-use crate::plugin_bridge::{Approved, class_of, doc_judged, doc_reached, doc_writable};
+use crate::plugin_bridge::{Approved, doc_judged, doc_reached, doc_writable};
 use crate::plugin_docs::class_reached;
 use crate::plugin_open::Opened;
 use crate::{Answer, Refusal, Session, held};
@@ -223,7 +223,7 @@ impl Sheets {
             entry: sheet.entry,
             layout: sheet.layout,
             sheet: Told {
-                doc: seen.then(|| kept.id.to_string()),
+                doc: seen.then(|| kept.file.clone()),
                 title: kept.title.clone().filter(|_| seen),
                 book: book.and_then(|up| up.title.clone()),
                 today: today.to_string(),
@@ -249,7 +249,7 @@ impl Sheets {
 }
 
 fn kinds_of(state: &State, kept: &Kept) -> Vec<String> {
-    match class_of(state, kept) {
+    match policy::class_unread(state, kept) {
         policy::DOC => kept.kinds.clone().unwrap_or_default(),
         class => vec![class.to_owned()],
     }

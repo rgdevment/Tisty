@@ -3,10 +3,10 @@ use tisty_core::api::documents::docs::{self, BODY_AT_MOST};
 use tisty_core::api::documents::kinds::{self, Mode};
 use tisty_core::api::links::brainstorm;
 use tisty_core::event::Idea;
-use tisty_core::model::{DocId, ListId};
+use tisty_core::model::ListId;
 use tisty_plugin::bridge::holds;
 
-use super::{Asked, Refused, Sheet, Written, class_reached, id_of, kept_inside, refused};
+use super::{Asked, Refused, Sheet, Written, class_reached, kept_inside, refused};
 use crate::answers::laying::held_alone;
 use crate::answers::tasks::Carried;
 use crate::plugin_bridge::{class_kept, text_arg};
@@ -16,22 +16,21 @@ use crate::{Session, View};
 
 enum Place {
     Task(Option<ListId>),
-    Doc(DocId, Sheet),
+    Doc(Sheet),
     Today,
 }
 
 struct Landed {
     id: String,
-    doc: Option<String>,
+    title: Option<String>,
     stirred: Option<Stirred>,
 }
 
 impl Asked<'_> {
     pub(super) fn moved(&self) -> Result<Written, Refused> {
-        let id: DocId = self.text("id")?.parse().map_err(|_| Refused::Invalid)?;
         let (entry, print) = (self.text("entry")?, self.text("print")?);
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
-        let sheet = self.sheet(&now, id)?;
+        let sheet = self.sheet(&now, self.text("id")?)?;
         let by_entries =
             kinds::declared(sheet.class).is_some_and(|one| one.write.mode == Mode::AppendEntries);
         if !by_entries {
@@ -46,7 +45,7 @@ impl Asked<'_> {
         }
         let left = brainstorm::without(&sheet.was, &idea).ok_or(Refused::Failed)?;
         let persons = self.persons(sheet.class);
-        let place = self.place(&now, id, &idea, persons)?;
+        let place = self.place(&now, &sheet, &idea, persons)?;
         if (self.stopped)() {
             return Err(Refused::Cancelled);
         }
@@ -66,10 +65,14 @@ impl Asked<'_> {
             docs::settled(&left),
         )?;
         let gone = Stirred::of(&sheet.file, &sheet.was, &whole);
+        let (said, task, doc) = match landed.title {
+            Some(_) => (json!({ "id": landed.id }), Some(landed.id), sheet.file),
+            None => (json!({ "id": landed.id }), None, landed.id),
+        };
         Ok(Written {
-            said: json!({ "id": landed.id }),
-            task: landed.doc.is_none().then_some(landed.id),
-            doc: landed.doc.unwrap_or_else(|| id.to_string()),
+            said,
+            task,
+            doc,
             stirred: landed.stirred.into_iter().chain([gone]).collect(),
             told: !persons,
         })
@@ -78,7 +81,7 @@ impl Asked<'_> {
     fn place(
         &self,
         now: &Session,
-        from: DocId,
+        from: &Sheet,
         idea: &Idea,
         persons: bool,
     ) -> Result<Place, Refused> {
@@ -100,20 +103,16 @@ impl Asked<'_> {
                 }
             }
             "doc" => {
-                let id: DocId = to
-                    .ok_or(Refused::Invalid)?
-                    .parse()
-                    .map_err(|_| Refused::Invalid)?;
-                let there = self.sheet(now, id)?;
+                let there = self.sheet(now, to.ok_or(Refused::Invalid)?)?;
                 let will =
                     docs::appended(&there.was, &brainstorm::filed(&idea.text, &idea.heading));
                 if will.len() as u64 > BODY_AT_MOST {
                     return Err(Refused::Unfit);
                 }
                 let kept = persons || class_kept(&there.was, &will, false);
-                match id == from || kinds::declared(there.class).is_some() || !kept {
+                match there.file == from.file || kinds::declared(there.class).is_some() || !kept {
                     true => Err(Refused::Unfit),
-                    false => Ok(Place::Doc(id, there)),
+                    false => Ok(Place::Doc(there)),
                 }
             }
             "entry" => {
@@ -139,9 +138,9 @@ impl Asked<'_> {
         persons: bool,
     ) -> Result<Landed, Refused> {
         let root = now.paths.docs();
-        let (id, file, was) = match place {
+        let (file, was) = match place {
             Place::Task(list) => return self.as_task(now, list, idea, persons),
-            Place::Doc(id, there) => {
+            Place::Doc(there) => {
                 crate::answers::brainstorming::filing_on(
                     now,
                     alone,
@@ -150,7 +149,7 @@ impl Asked<'_> {
                     &idea.heading,
                 )
                 .map_err(refused)?;
-                (id, there.file, there.was)
+                (there.file, there.was)
             }
             Place::Today => {
                 let today = jiff::ZonedDateTime::now().date();
@@ -161,14 +160,14 @@ impl Asked<'_> {
                 let was = docs::read(&root, &page).unwrap_or_default();
                 crate::answers::diary::filing_on(now, alone, &idea.text, &idea.heading, today)
                     .map_err(refused)?;
-                (id_of(&now.state, &page)?, page, was)
+                (page, was)
             }
         };
         let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         Ok(Landed {
-            id: id.to_string(),
-            doc: Some(id.to_string()),
             stirred: Some(Stirred::of(&file, &was, &whole)),
+            id: file,
+            title: None,
         })
     }
 
@@ -201,7 +200,7 @@ impl Asked<'_> {
         .map_err(refused)?;
         Ok(Landed {
             id: made.id.to_string(),
-            doc: None,
+            title: Some(made.title),
             stirred: None,
         })
     }

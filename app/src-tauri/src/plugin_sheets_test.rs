@@ -99,7 +99,9 @@ impl Room {
         let said = crate::plugin_docs::call(&self.session, &who, method, &args, &|| false)
             .unwrap()
             .said;
-        said["id"].as_str().unwrap().parse().unwrap()
+        let now = held(&self.session);
+        let file = said["id"].as_str().unwrap();
+        now.state.papers().find(|one| one.file == file).unwrap().id
     }
 
     fn diary(&self) -> Ulid {
@@ -108,6 +110,10 @@ impl Room {
 
     fn idea(&self) -> Ulid {
         self.written("ideas", json!({"title": "Ideas", "text": "an idea"}))
+    }
+
+    fn file(&self, id: Ulid) -> String {
+        crate::held(&self.session).state.docs[&id].file.clone()
     }
 
     fn lock(&self, id: Ulid) {
@@ -171,7 +177,7 @@ fn writer(kind: &str) -> Installed {
 fn kind_grant(plugin: &str, kind: &str) -> Grant {
     grant(
         sheets::permission_for(plugin, kind),
-        Reach::Kind(kind.to_owned()),
+        Reach::Type(kind.to_owned()),
     )
 }
 
@@ -185,17 +191,19 @@ fn docs_grants(kind: &str, reads: bool, writes: bool) -> Vec<Grant> {
 }
 
 fn docs_for(plugin: &str, kind: &str, reads: bool, writes: bool) -> Vec<Grant> {
-    let reach = || match kind == "diary" {
-        true => Reach::Diary,
-        false => Reach::Everything,
+    let (read, write) = match kind == "diary" {
+        true => (
+            grant("docs.private", Reach::Type(kind.to_owned())),
+            grant("docs.write", Reach::Diary),
+        ),
+        false => (
+            grant("docs.read", Reach::Everything),
+            grant("docs.write", Reach::Everything),
+        ),
     };
     let mut all = vec![kind_grant(plugin, kind)];
-    if reads {
-        all.push(grant("docs.read", reach()));
-    }
-    if writes {
-        all.push(grant("docs.write", reach()));
-    }
+    all.extend(reads.then_some(read));
+    all.extend(writes.then_some(write));
     all
 }
 
@@ -464,7 +472,7 @@ fn the_diary_is_shown_by_the_official_with_what_the_page_is_told() {
     assert_eq!(got.kind, "diary");
     assert_eq!(got.layout, Layout::Days);
     assert_eq!(got.entry, "sheet.html");
-    assert_eq!(got.sheet.doc, Some(page.to_string()));
+    assert_eq!(got.sheet.doc, Some(room.file(page)));
     assert_eq!(got.sheet.today, "2026-12-21");
     assert!(got.sheet.writable);
 }
@@ -485,7 +493,7 @@ fn the_ideas_are_shown_to_a_plugin_that_may_read_and_write_them() {
     let got = room.mounted(&sheets, &approved, sheet).unwrap();
 
     assert_eq!(got.kind, "ideas");
-    assert_eq!(got.sheet.doc, Some(sheet.to_string()));
+    assert_eq!(got.sheet.doc, Some(room.file(sheet)));
     assert!(got.sheet.writable);
 }
 
@@ -602,7 +610,7 @@ fn a_type_of_its_own_needs_only_to_read_and_says_it_cannot_write_without_docs_wr
 
     assert_eq!(got.plugin, "notebook");
     assert_eq!(got.kind, OWN_KIND);
-    assert_eq!(got.sheet.doc, Some(id.to_string()));
+    assert_eq!(got.sheet.doc, Some(room.file(id)));
     assert_eq!(got.sheet.title.as_deref(), Some("Our page"));
     assert!(!got.sheet.writable);
 }
@@ -758,8 +766,8 @@ fn a_permission_under_the_wrong_id_offers_nothing() {
         "diary",
         Layout::Days,
         vec![
-            grant(sheets::OWN, Reach::Kind("diary".to_owned())),
-            grant("docs.read", Reach::Diary),
+            grant(sheets::OWN, Reach::Type("diary".to_owned())),
+            grant("docs.private", Reach::Type("diary".to_owned())),
             grant("docs.write", Reach::Diary),
         ],
     );
@@ -867,7 +875,7 @@ fn a_locked_diary_page_is_told_again_to_a_plugin_that_may_open_what_is_locked() 
 
     let got = room.mounted(&sheets, &approved, page).unwrap();
 
-    assert_eq!(got.sheet.doc, Some(page.to_string()));
+    assert_eq!(got.sheet.doc, Some(room.file(page)));
 }
 
 #[test]

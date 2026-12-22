@@ -11,7 +11,7 @@ import {
   refusedAs,
   taken,
   troubleOf,
-  warnedOn,
+  typeSaid,
   warningFor,
 } from "../plugins/keeping";
 import { saidPlainly } from "../refusal";
@@ -135,6 +135,7 @@ describe("how far a permission reaches", () => {
   });
 
   it("says the list or folder it suggests", () => {
+    expect(reachSaid(asking({ reach: "diary" }))).toBe("Only your diary");
     expect(reachSaid(asking({ reach: { list: "Inbox" } }))).toBe("It suggests “Inbox”.");
     expect(reachSaid(asking({ reach: { folder: "Notes" } }))).toBe("It suggests “Notes”.");
   });
@@ -189,10 +190,13 @@ describe("picking a place for a permission", () => {
     ).toBe("c");
   });
 
-  it("says the diary reach in words and asks no place for it", () => {
-    const diary = asking({ id: "docs.read", chosen: null, reach: "diary" });
+  it("names the type of document it reads and asks no place for it", () => {
+    const diary = asking({ id: "docs.private", chosen: null, reach: { type: "diary" } });
+    const theirs = asking({ id: "docs.private", chosen: null, reach: { type: "acme/diary" } });
 
-    expect(reachSaid(diary)).toBe("Only your diary");
+    expect(reachSaid(diary)).toBe("Only those of type “Diary”");
+    expect(reachSaid(theirs)).toBe("Only those of type “acme/diary”");
+    expect(typeSaid("constructor")).toBe("constructor");
     expect(mustPick(diary)).toBe(false);
     expect(firstPick(diary, [{ id: "a", name: "diary" }])).toBeUndefined();
   });
@@ -228,22 +232,18 @@ describe("picking a place for a permission", () => {
   });
 });
 
-describe("what a way of installing takes and warns about", () => {
+describe("what a way of installing takes", () => {
   const card = {
     required: [asking({ id: "tasks.read" })],
     optional: [asking({ id: "docs.read", required: false })],
-    warnedAll: { class: "risky", ids: ["docs.read"] },
     warnedRequired: null,
   } as unknown as Card;
 
-  it("takes the required ones alone, or every one", () => {
-    expect(taken(card, "required").map((one) => one.id)).toEqual(["tasks.read"]);
-    expect(taken(card, "all").map((one) => one.id)).toEqual(["tasks.read", "docs.read"]);
-  });
-
-  it("warns by the way chosen", () => {
-    expect(warnedOn(card, "all")).toEqual({ class: "risky", ids: ["docs.read"] });
-    expect(warnedOn(card, "required")).toBeNull();
+  it("takes beside the required only what was marked, or every one", () => {
+    const [docs] = card.optional;
+    expect(taken(card, "chosen", [])).toEqual([]);
+    expect(taken(card, "chosen", [docs.key])).toEqual([docs]);
+    expect(taken(card, "all", [])).toEqual([docs]);
   });
 });
 

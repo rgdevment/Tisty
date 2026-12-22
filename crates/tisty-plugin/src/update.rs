@@ -17,7 +17,6 @@ pub enum Update {
     Paused(Paused),
 }
 
-// Only a required permission the person has not granted pauses; a new optional one waits, off.
 pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Refusal> {
     let manifest = incoming.manifest();
     if manifest.id != installed.id {
@@ -34,6 +33,10 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
             incoming: incoming.provenance(),
         });
     }
+    let taken_back = |grant: &Grant| {
+        let mut before = installed.declared.iter();
+        before.any(|one| one.required && one.same_reach(grant))
+    };
     let mut kept = Vec::new();
     let mut asks = Vec::new();
     for grant in incoming.offered().iter().map(Grant::of) {
@@ -43,7 +46,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
                 within: was.within.clone(),
                 ..grant
             }),
-            None if grant.required => asks.push(grant),
+            None if grant.required && !taken_back(&grant) => asks.push(grant),
             None => {}
         }
     }
@@ -90,9 +93,7 @@ pub fn allow(
     if !warning_read && warned_about(record.is_official(), [grant]).is_some() {
         return Err(Refusal::WarningUnread(grant.id.clone()));
     }
-    let mut taken = grant.clone();
-    taken.required = false;
-    record.granted.push(taken);
+    record.granted.push(grant.clone());
     Ok(record)
 }
 

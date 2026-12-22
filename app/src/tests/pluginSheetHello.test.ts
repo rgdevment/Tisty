@@ -11,7 +11,7 @@ afterEach(() => {
 const hello = (sheet?: SheetTold) => {
   const into = document.createElement("div");
   document.body.append(into);
-  const plugin = mountPlugin(into, { id: "abc", sheet }, wiring());
+  const plugin = mountPlugin(into, { id: "abc", page: "sheet", sheet }, wiring());
   const post = vi
     .spyOn(plugin.frame.contentWindow as Window, "postMessage")
     .mockImplementation(() => {});

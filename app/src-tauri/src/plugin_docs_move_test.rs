@@ -61,7 +61,7 @@ impl Room {
     ) -> Result<Written, Refused> {
         let print = tisty_core::docs::print_of_text(&self.body(sheet));
         let mut args = json!({
-            "id": sheet.id.to_string(),
+            "id": sheet.file,
             "entry": entry,
             "print": print,
             "kind": kind,
@@ -89,13 +89,6 @@ impl Room {
 
     fn tasks(&self) -> usize {
         crate::held(&self.session).state.tasks.len()
-    }
-
-    fn doc_of(&self, said: &Value) -> Doc {
-        Doc {
-            id: said["id"].as_str().unwrap().parse().unwrap(),
-            file: self.file_of(&said["id"]),
-        }
     }
 
     fn edited_by(&self, doc: &Doc) -> Option<String> {
@@ -152,7 +145,7 @@ impl Room {
 }
 
 fn to(doc: &Doc) -> Option<String> {
-    Some(doc.id.to_string())
+    Some(doc.file.clone())
 }
 
 fn diary() -> Option<String> {
@@ -175,7 +168,7 @@ fn an_idea_moved_to_a_task_leaves_the_sheet_and_answers_with_the_task() {
         assert_eq!(task.list, Some(list));
         assert_eq!(room.tasks(), 1);
         assert_eq!(room.body(&sheet), LEFT);
-        assert_eq!(written.doc, sheet.id.to_string());
+        assert_eq!(written.doc, sheet.file);
         assert_eq!(written.stirred.len(), 1);
     }
 }
@@ -203,10 +196,10 @@ fn an_idea_moved_to_a_document_arrives_at_its_end_with_its_day_and_colour() {
 
         let written = room.shift(&who, &sheet, SECOND, "doc", to(&there)).unwrap();
 
-        assert_eq!(written.said, json!({"id": there.id.to_string()}));
+        assert_eq!(written.said, json!({"id": there.file}));
         assert_eq!(room.body(&there), format!("{was}\n{ARRIVED}"));
         assert_eq!(room.body(&sheet), LEFT);
-        assert_eq!(written.doc, there.id.to_string());
+        assert_eq!(written.doc, there.file);
         assert_eq!(written.stirred.len(), 2);
         assert_eq!(room.tasks(), 0);
     }
@@ -229,7 +222,7 @@ fn an_idea_moved_to_the_diary_arrives_today_with_its_day_and_colour() {
 
         let written = room.shift(&who, &sheet, SECOND, "entry", diary()).unwrap();
 
-        let page = room.doc_of(&written.said);
+        let page = room.doc_of(&written.said["id"]);
         let body = room.body(&page);
         assert!(body.contains(ARRIVED), "{body}");
         assert!(
@@ -238,7 +231,7 @@ fn an_idea_moved_to_the_diary_arrives_today_with_its_day_and_colour() {
                 .is_some()
         );
         assert_eq!(room.body(&sheet), LEFT);
-        assert_eq!(written.doc, page.id.to_string());
+        assert_eq!(written.doc, page.file);
         assert_eq!(written.stirred.len(), 2);
     }
 }
@@ -268,7 +261,7 @@ fn what_an_official_that_shows_ideas_moves_is_the_persons_own_and_not_told() {
         assert_eq!(room.noted_on(&sheet), None);
         assert_eq!(room.edited_by(&sheet).as_deref(), Some("Ana"), "{kind}");
         if kind != "task" {
-            let landed = room.doc_of(&written.said);
+            let landed = room.doc_of(&written.said["id"]);
             assert_eq!(room.edited_by(&landed).as_deref(), Some("Ana"), "{kind}");
         }
     }
@@ -282,7 +275,7 @@ fn what_a_community_plugin_moves_to_a_task_or_a_document_is_signed_by_it_and_tol
         let there = room.doc(HELD);
         room.sign_as("Ana");
         let before = room.log().len();
-        let at = (kind == "doc").then(|| there.id.to_string());
+        let at = (kind == "doc").then(|| there.file.clone());
 
         let written = room.shift(&guest(), &sheet, SECOND, kind, at).unwrap();
 
@@ -319,7 +312,7 @@ fn what_a_community_plugin_moves_to_the_diary_is_the_persons_there_and_its_own_o
         .unwrap();
 
     assert!(written.told);
-    let page = room.doc_of(&written.said);
+    let page = room.doc_of(&written.said["id"]);
     assert_eq!(room.noted_on(&page), None);
     assert_eq!(room.edited_by(&page).as_deref(), Some("Ana"));
     assert_eq!(room.noted_on(&sheet), Some(through_plugin(WRITER)));
@@ -395,12 +388,12 @@ fn an_old_print_is_changed_and_nothing_is_written() {
         let sheet = room.sheet(SHEET);
         let there = room.doc(OLD);
         let at = match kind {
-            "doc" => there.id.to_string(),
+            "doc" => there.file.clone(),
             "entry" => "diary".to_owned(),
             _ => room.list("Home").to_string(),
         };
         let args = json!({
-            "id": sheet.id.to_string(),
+            "id": sheet.file,
             "entry": SECOND,
             "print": tisty_core::docs::print_of_text(&room.body(&sheet)),
             "kind": kind,
@@ -423,12 +416,12 @@ fn the_same_move_asked_again_is_changed_and_nothing_is_doubled() {
         let sheet = room.sheet(SHEET);
         let there = room.doc(OLD);
         let at = match kind {
-            "doc" => there.id.to_string(),
+            "doc" => there.file.clone(),
             "entry" => "diary".to_owned(),
             _ => room.list("Home").to_string(),
         };
         let args = json!({
-            "id": sheet.id.to_string(),
+            "id": sheet.file,
             "entry": SECOND,
             "print": tisty_core::docs::print_of_text(&room.body(&sheet)),
             "kind": kind,
@@ -487,7 +480,7 @@ fn a_destination_that_is_the_sheet_or_of_a_declared_type_is_unfit() {
     let other = room.sheet(SHEET);
     let who = shower();
     let said = room.diary(&who, "words").unwrap().said;
-    let page = room.doc_of(&said);
+    let page = room.doc_of(&said["id"]);
 
     room.stays(&who, &sheet, "doc", to(&sheet), Refused::Unfit);
     room.stays(&who, &sheet, "doc", to(&other), Refused::Unfit);
@@ -556,7 +549,7 @@ fn a_diary_that_is_locked_linked_or_hidden_takes_nothing() {
         let room = seated();
         let sheet = room.sheet(SHEET);
         let said = room.diary(&shower(), "first").unwrap().said;
-        let page = room.doc_of(&said);
+        let page = room.doc_of(&said["id"]);
         let book = crate::held(&room.session).state.docs[&page.id]
             .page_of
             .unwrap();
@@ -656,7 +649,7 @@ fn an_idea_of_several_lines_arrives_whole_in_a_document_and_in_the_diary() {
         let again = room.sheet(LONG);
         let written = room.shift(&who, &again, SECOND, "entry", diary()).unwrap();
 
-        let body = room.body(&room.doc_of(&written.said));
+        let body = room.body(&room.doc_of(&written.said["id"]));
         assert!(body.contains(LONG_ARRIVED), "{body}");
     }
 }

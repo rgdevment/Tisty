@@ -8,6 +8,7 @@ import {
 } from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
 import {
+  canOf,
   FROM_WORD,
   firstPick,
   kept,
@@ -15,7 +16,7 @@ import {
   placed,
   taken,
   troubleOf,
-  warnedOn,
+  warningFor,
 } from "../plugins/keeping";
 import Modal from "./Modal";
 import PluginAsked, { PluginMayLeave, PluginWarned } from "./PluginAsked";
@@ -39,6 +40,30 @@ const picksOf = (card: Card, places: Places | null): Record<string, string> =>
     }),
   );
 
+const toggled = (all: string[], key: string, on: boolean) =>
+  on ? [...all, key] : all.filter((one) => one !== key);
+
+function Taken({
+  label,
+  on,
+  onTake,
+}: {
+  label: string;
+  on: boolean;
+  onTake?: (on: boolean) => void;
+}) {
+  return (
+    <input
+      type="checkbox"
+      aria-label={label}
+      checked={on}
+      disabled={!onTake}
+      onChange={(event) => onTake?.(event.target.checked)}
+      className="mt-0.5 shrink-0"
+    />
+  );
+}
+
 const AGENTS_IN: Record<DocumentType["agents"], Word> = {
   write: "pluginDocWrite",
   add: "pluginDocAdd",
@@ -53,26 +78,40 @@ const limitsOf = (one: DocumentType): Word[] => [
 ];
 
 export default function PluginInstall({ card, places, onClose, onInstalled }: Props) {
-  const [way, setWay] = useState<Way>("required");
+  const [way, setWay] = useState<Way>("chosen");
+  const [marked, setMarked] = useState<string[]>([]);
   const [read, setRead] = useState(false);
+  const [accepted, setAccepted] = useState<string[]>([]);
   const [within, setWithin] = useState(() => picksOf(card, places));
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
   const [stale, setStale] = useState(false);
-  const warning = warnedOn(card, way);
-  const asked = taken(card, way);
-  const ready = placed(asked, within) && (!warning || read) && !busy && !stale;
+  const warning = card.warnedRequired;
+  const beside = taken(card, way, marked);
+  const asked = [...card.required, ...beside];
+  const unread = beside.some(
+    (one) => warningFor(card.official, one) && !accepted.includes(one.key),
+  );
+  const ready = placed(asked, within) && (!warning || read) && !unread && !busy && !stale;
 
   const choose = (next: Way) => {
     setWay(next);
-    setRead(false);
+    setAccepted([]);
+  };
+  const mark = (key: string) => (on: boolean) => {
+    setMarked((was) => toggled(was, key, on));
+    setAccepted((was) => toggled(was, key, false));
   };
   const pick = (id: string) => (place: string) => setWithin((was) => ({ ...was, [id]: place }));
 
   const install = () => {
     setBusy(true);
     setTrouble(undefined);
-    pluginInstall(card.print, way, Boolean(warning) && read, kept(asked, within))
+    pluginInstall(card.print, {
+      taken: beside.map((one) => one.key),
+      accepted: [...(warning && read ? card.required.map((one) => one.key) : []), ...accepted],
+      within: kept(asked, within),
+    })
       .then(() => onInstalled(card.name))
       .catch((problem) => {
         setStale((problem as { code?: unknown } | undefined)?.code === "lookAgain");
@@ -99,35 +138,29 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
       {card.required.length === 0 ? (
         <p className="py-2 text-[13px] text-faint">{t("pluginAsksNothing")}</p>
       ) : (
-        <ul>
-          {card.required.map((one) => (
-            <PluginAsked
-              key={one.key}
-              asked={one}
-              places={places}
-              picked={within[one.key]}
-              onPick={pick(one.key)}
-            />
-          ))}
-        </ul>
-      )}
-
-      {card.optional.length > 0 && (
         <>
-          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginAsksOptional")}</h3>
+          <p className="text-[11.5px] text-faint">{t("pluginAsksRequiredWhy")}</p>
           <ul>
-            {card.optional.map((one) => (
+            {card.required.map((one) => (
               <PluginAsked
                 key={one.key}
                 asked={one}
                 places={places}
                 picked={within[one.key]}
-                onPick={way === "all" ? pick(one.key) : undefined}
-              />
+                onPick={pick(one.key)}
+              >
+                <Taken label={canOf(one.id)} on />
+              </PluginAsked>
             ))}
           </ul>
-          <fieldset className="mt-3 flex flex-col gap-1.5 text-[13px]">
-            {(["required", "all"] as const).map((one) => (
+        </>
+      )}
+
+      {card.optional.length > 0 && (
+        <>
+          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginAsksOptional")}</h3>
+          <fieldset className="mt-1 flex flex-col gap-1.5 text-[13px]">
+            {(["chosen", "all"] as const).map((one) => (
               <label key={one} className="flex items-center gap-2">
                 <input
                   type="radio"
@@ -135,10 +168,41 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
                   checked={way === one}
                   onChange={() => choose(one)}
                 />
-                {t(one === "all" ? "pluginWayAll" : "pluginWayRequired")}
+                {t(one === "all" ? "pluginWayAll" : "pluginWayChosen")}
               </label>
             ))}
           </fieldset>
+          <ul className="mt-1">
+            {card.optional.map((one) => {
+              const on = beside.includes(one);
+              const risk = on ? warningFor(card.official, one) : null;
+              return (
+                <PluginAsked
+                  key={one.key}
+                  asked={one}
+                  places={places}
+                  picked={within[one.key]}
+                  onPick={on ? pick(one.key) : undefined}
+                  below={
+                    risk && (
+                      <PluginWarned
+                        warning={risk}
+                        read={accepted.includes(one.key)}
+                        onRead={(yes) => setAccepted((was) => toggled(was, one.key, yes))}
+                        alone
+                      />
+                    )
+                  }
+                >
+                  <Taken
+                    label={canOf(one.id)}
+                    on={on}
+                    onTake={way === "all" ? undefined : mark(one.key)}
+                  />
+                </PluginAsked>
+              );
+            })}
+          </ul>
         </>
       )}
 
@@ -147,6 +211,17 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
           <h3 className="mt-4 text-[12.5px] font-semibold text-faint">{t("pluginWithheld")}</h3>
           <ul className="opacity-70">
             {card.withheld.map((one) => (
+              <PluginAsked key={one.key} asked={one} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {card.waiting.length > 0 && (
+        <>
+          <h3 className="mt-4 text-[12.5px] font-semibold text-faint">{t("pluginWaiting")}</h3>
+          <ul className="opacity-70">
+            {card.waiting.map((one) => (
               <PluginAsked key={one.key} asked={one} />
             ))}
           </ul>

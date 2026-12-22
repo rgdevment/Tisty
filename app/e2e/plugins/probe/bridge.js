@@ -13,25 +13,29 @@ var probe = (function () {
   var waiting = {};
   var answers = {};
   var ready = [];
+  var send = function (message) {
+    message.jsonrpc = "2.0";
+    port.postMessage(JSON.stringify(message));
+  };
   window.addEventListener("message", function (event) {
     if (port || !event.data || event.data.kind !== "hello" || !event.ports[0]) return;
     port = event.ports[0];
     if (event.data.look) dress(event.data.look);
     port.onmessage = function (heard) {
-      var data = heard.data || {};
-      if (data.kind === "reply" && waiting[data.id]) {
+      var data = JSON.parse(heard.data);
+      if (!data.method && waiting[data.id]) {
         var pending = waiting[data.id];
         delete waiting[data.id];
-        if (data.ok) pending.done(JSON.parse(data.value));
-        else pending.refuse(data.error);
-      } else if (data.kind === "call") {
+        if ("result" in data) pending.done(data.result);
+        else pending.refuse(data.error.message);
+      } else if (data.method) {
         var answer = data.method === "look" ? function (look) { dress(look); } : answers[data.method];
         var reply = function (ok, value) {
-          port.postMessage(ok ? { kind: "reply", id: data.id, ok: true, value: JSON.stringify(value === undefined ? null : value) } : { kind: "reply", id: data.id, ok: false, error: "failed" });
+          send(ok ? { id: data.id, result: value === undefined ? null : value } : { id: data.id, error: { code: -32603, message: "failed" } });
         };
         if (!answer) return reply(false);
         Promise.resolve()
-          .then(function () { return answer(JSON.parse(data.args)); })
+          .then(function () { return answer(data.params); })
           .then(function (value) { reply(true, value); }, function () { reply(false); });
       }
     };
@@ -43,7 +47,7 @@ var probe = (function () {
       var id = asked;
       return new Promise(function (done, refuse) {
         waiting[id] = { done: done, refuse: refuse };
-        port.postMessage({ kind: "call", id: id, method: method, args: JSON.stringify(args === undefined ? null : args) });
+        send({ id: id, method: method, params: args || {} });
       });
     },
     answer: function (method, run) { answers[method] = run; },
