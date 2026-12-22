@@ -95,6 +95,38 @@ describe("lookNow", () => {
     expect(lookNow().language).toBe("es-CL");
   });
 
+  it("reads the size of the words in a page, and the root's own when there is none", () => {
+    root.style.fontSize = "14px";
+    expect(lookNow().size).toBe(14);
+
+    const page = document.createElement("div");
+    page.className = "page";
+    page.style.fontSize = "17.5px";
+    document.body.append(page);
+    expect(lookNow().size).toBe(17.5);
+    page.remove();
+  });
+
+  it("leaves the size out when the words have none to read", () => {
+    root.style.fontSize = "0px";
+
+    expect("size" in lookNow()).toBe(false);
+  });
+
+  it("reads the size from the root it is given, and from the page inside it", () => {
+    const other = document.createElement("div");
+    other.style.fontSize = "13px";
+    document.body.append(other);
+    expect(lookNow(other).size).toBe(13);
+
+    const page = document.createElement("section");
+    page.className = "page";
+    page.style.fontSize = "19px";
+    other.append(page);
+    expect(lookNow(other).size).toBe(19);
+    other.remove();
+  });
+
   it("reads from the root it is given", () => {
     const other = document.createElement("div");
     other.dataset.theme = "dark";
@@ -137,6 +169,51 @@ describe("onLook", () => {
     root.dataset.theme = "light";
     document.head.append(document.createElement("style"));
     await flush();
+    expect(hear).not.toHaveBeenCalled();
+    leave();
+  });
+
+  it("fires when the size of the words changes, and says it", async () => {
+    root.style.fontSize = "14px";
+    const hear = vi.fn();
+    const leave = onLook(hear);
+
+    root.style.fontSize = "16px";
+    await flush();
+
+    expect(hear).toHaveBeenCalledTimes(1);
+    expect(hear.mock.calls[0][0].size).toBe(16);
+    leave();
+  });
+
+  it("fires when a style in the head resizes the words of the page", async () => {
+    const page = document.createElement("div");
+    page.className = "page";
+    document.body.append(page);
+    const style = document.createElement("style");
+    style.textContent = ".page { font-size: 15px; }";
+    document.head.append(style);
+    const hear = vi.fn();
+    const leave = onLook(hear);
+
+    style.textContent = ".page { font-size: 18px; }";
+    await flush();
+
+    expect(hear).toHaveBeenCalledTimes(1);
+    expect(hear.mock.calls[0][0].size).toBe(18);
+    leave();
+    page.remove();
+  });
+
+  it("does not fire when the size stays the same", async () => {
+    root.style.fontSize = "14px";
+    const hear = vi.fn();
+    const leave = onLook(hear);
+
+    root.style.fontSize = "14px";
+    root.setAttribute("class", "other");
+    await flush();
+
     expect(hear).not.toHaveBeenCalled();
     leave();
   });

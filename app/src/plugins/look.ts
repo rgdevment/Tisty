@@ -48,7 +48,20 @@ export function lookNow(root: HTMLElement = document.documentElement): Look {
     string
   >;
   const dark = root.dataset.theme === "dark" || root.classList.contains("dark");
-  return { theme, hues, urgent: read("urgent"), lift: read("lift"), dark, language: locale() };
+  // The page's words, where the frame sits in one: its design says how large they are.
+  const words = root.querySelector(".page") ?? root;
+  const size = Number.parseFloat(
+    (root.ownerDocument.defaultView ?? window).getComputedStyle(words).fontSize,
+  );
+  return {
+    theme,
+    hues,
+    urgent: read("urgent"),
+    lift: read("lift"),
+    dark,
+    language: locale(),
+    ...(size > 0 ? { size } : {}),
+  };
 }
 
 // A theme reaches the window as an attribute on the root or a style in the head, so both are watched.
