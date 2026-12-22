@@ -33,13 +33,16 @@ vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
 const pluginSave = vi.fn();
 const pluginCopy = vi.fn();
 vi.mock("../api/plugins", () => ({
+  callToken: () => "one",
   pluginCall: vi.fn().mockResolvedValue({}),
+  pluginCancel: vi.fn().mockResolvedValue(undefined),
   pluginSave: (...asked: unknown[]) => pluginSave(...asked),
   pluginCopy: (...asked: unknown[]) => pluginCopy(...asked),
 }));
 const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
+import { pluginCall } from "../api/plugins";
 import { setOpen } from "../plugins/host";
 import PluginStage from "../plugins/PluginStage";
 
@@ -200,6 +203,33 @@ describe("PluginStage hands", () => {
       code: "denied",
     });
     expect(pluginCopy).not.toHaveBeenCalled();
+  });
+
+  it("asks for the brain's network as it opens, and hands it to the view without asking again", async () => {
+    vi.mocked(pluginCall).mockClear();
+    const network = { nodes: [], edges: [], groups: [] };
+    vi.mocked(pluginCall).mockResolvedValueOnce(network);
+    setOpen([{ ...viewer, id: "brain", granted: ["ui.views", "links.read"] }]);
+    render(<PluginStage plugin="brain" view="main" near="task-1" onGone={() => {}} />);
+    const asked = ["brain", "links.getNetwork", { near: "task-1" }, "one"];
+    expect(vi.mocked(pluginCall).mock.calls).toEqual([asked]);
+
+    const got = await last()?.methods["links.getNetwork"].run({ near: "task-1" });
+
+    expect(got).toEqual(network);
+    expect(pluginCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for nothing ahead for another plugin, nor for a brain without the permission", () => {
+    vi.mocked(pluginCall).mockClear();
+    setOpen([
+      { ...viewer, granted: ["ui.views", "links.read"] },
+      { ...viewer, id: "brain" },
+    ]);
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    render(<PluginStage plugin="brain" view="main" onGone={() => {}} />);
+    expect(mounts).toHaveLength(2);
+    expect(pluginCall).not.toHaveBeenCalled();
   });
 
   it("focuses the frame of a view standing in for one of Tisty's own", () => {

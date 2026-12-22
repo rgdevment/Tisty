@@ -27,26 +27,39 @@ export const openedHere = (one: Neuron, { setChosen, choose, opening, setError }
     );
 };
 
+// A wait this short is over before it is worth a word.
+export const QUIET_WAIT_MS = 300;
+
 interface Props {
   readonly near?: string;
+  // Until it is known who draws the brain, the view stands without reading anything.
+  readonly waiting?: boolean;
   readonly groups: readonly Group[];
   readonly onOpen: (neuron: Neuron) => void;
   readonly onLeave: () => void;
 }
 
-export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
+export default function BrainstyView({ near, waiting = false, groups, onOpen, onLeave }: Props) {
   const [read, setRead] = useState<Read | null>(null);
   const [Drawn, setDrawn] = useState<LoadedBrainsty | null>(null);
+  const [quiet, setQuiet] = useState(waiting);
   const escaping: Escaping = useRef(null);
   const view = useRef<HTMLElement>(null);
   const leaving = useRef(onLeave);
   leaving.current = onLeave;
 
   useEffect(() => {
-    tipUsed("brainsty").catch(() => {});
-  }, []);
+    if (!waiting) tipUsed("brainsty").catch(() => {});
+  }, [waiting]);
 
   useEffect(() => {
+    if (!waiting) return setQuiet(false);
+    const timer = setTimeout(() => setQuiet(false), QUIET_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+
+  useEffect(() => {
+    if (waiting) return;
     performance.mark(OPENED);
     let live = true;
     brainNetwork(near).then(
@@ -57,7 +70,7 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
     return () => {
       live = false;
     };
-  }, [near]);
+  }, [near, waiting]);
 
   useEffect(() => {
     // Heard after the rest of the window, so a menu or a dialog open over the view shuts first.
@@ -111,7 +124,9 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
         {network && <Counted network={network} />}
       </header>
       <div className="relative min-h-0 flex-1">
-        <Inside read={read} Drawn={Drawn} groups={groups} onOpen={onOpen} escaping={escaping} />
+        {!quiet && (
+          <Inside read={read} Drawn={Drawn} groups={groups} onOpen={onOpen} escaping={escaping} />
+        )}
       </div>
     </section>
   );

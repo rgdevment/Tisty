@@ -14,6 +14,7 @@ import {
   endedAs,
   notKept,
 } from "./captures";
+import { openedWith } from "./carrying";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
@@ -245,7 +246,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       }
     };
     setTurns(new Set());
-    void load()
+    void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])
       .then(inTurn)
       .finally(() => {

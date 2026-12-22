@@ -1,7 +1,31 @@
+import { useEffect, useState } from "react";
 import { PLUGINS } from "../featureFlags";
 import { pluginViewKey, useHidden } from "../hiding";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";
 import { BRAIN_PLUGIN, drawsTheBrain, useHosted } from "./host";
+
+// Past it, the plugins are taken for late and Tisty draws the brain itself.
+export const PLUGINS_WITHIN_MS = 5_000;
+
+export type BrainDrawer = "plugin" | "native" | "waiting";
+
+// Opened as Tisty starts, the brain waits to know who draws it, and one drawn already is never changed for the other.
+export function useBrainDrawer(open: boolean): BrainDrawer {
+  const { plugins, loaded } = useHosted();
+  const [late, setLate] = useState(false);
+  const waits = PLUGINS && open && !loaded;
+  useEffect(() => {
+    if (!open) setLate(false);
+  }, [open]);
+  useEffect(() => {
+    if (!waits) return;
+    const timer = setTimeout(() => setLate(true), PLUGINS_WITHIN_MS);
+    return () => clearTimeout(timer);
+  }, [waits]);
+  if (late) return "native";
+  if (drawsTheBrain(plugins)) return "plugin";
+  return waits ? "waiting" : "native";
+}
 
 export function useNativeBrain(): boolean {
   const { plugins, loaded } = useHosted();

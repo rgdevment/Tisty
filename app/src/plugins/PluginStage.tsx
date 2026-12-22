@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { writesAgents } from "./agentsProposing";
+import { askedAhead } from "./ahead";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
-import { grantsOf, useHosted, viewOf } from "./host";
+import { BRAIN_PLUGIN, grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
@@ -50,12 +51,19 @@ export default function PluginStage({
     let here = true;
     const gesture = oneGesture();
     const hand = handWhile(() => here, gesture);
+    const reading = reads(owner.id);
+    const grants = grantsOf(owner);
+    // Tisty's own view asks for its network as it opens, so this one waits for no frame to load either.
+    const ahead =
+      owner.id === BRAIN_PLUGIN && grants.has("links.read")
+        ? askedAhead(reading, "links.getNetwork", near === undefined ? {} : { near })
+        : undefined;
     const mounted = mountPlugin(
       into.current,
       { id: owner.id, page: "view", entry, hears: owner.hears, near },
       {
         methods: {
-          ...reads(owner.id),
+          ...(ahead?.methods ?? reading),
           ...opens(owner.id, () => here, hand),
           ...copies(owner.id, () => here, hand),
           ...saves(
@@ -75,7 +83,7 @@ export default function PluginStage({
           ...rounds(owner.id, () => here),
           ...notices(owner.id),
         },
-        grants: grantsOf(owner),
+        grants,
         off: owner.off,
         acting: () => here && gesture.recent(),
         hand,
@@ -86,6 +94,7 @@ export default function PluginStage({
     if (ownHeader) mounted.frame.focus({ preventScroll: true });
     return () => {
       here = false;
+      ahead?.stop();
       mounted.stop();
     };
   }, [owner, entry, near, ownHeader]);
