@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use directories::ProjectDirs;
+use directories::{BaseDirs, ProjectDirs};
 
 /// The Store's own package for Tisty, and the start every package of ours shares.
 pub const STORE_PACKAGE: &str = "rgdevment.Tisty_kdjgfdc2rb3gc";
@@ -37,6 +37,11 @@ pub trait Folders {
         None
     }
 
+    /// Where the window's web engine may keep its storage, under the app's identifier.
+    fn window_homes(&self, id: &str) -> Vec<PathBuf> {
+        window_homes_of_the_user(id)
+    }
+
     #[allow(clippy::wrong_self_convention)]
     fn from_the_store(&self, _running: &Path) -> bool {
         false
@@ -49,6 +54,20 @@ pub fn under_windows_apps(running: &Path) -> bool {
         .to_string_lossy()
         .split(['/', '\\'])
         .any(|part| part.eq_ignore_ascii_case("WindowsApps"))
+}
+
+pub(crate) fn window_homes_of_the_user(id: &str) -> Vec<PathBuf> {
+    let Some(user) = BaseDirs::new() else {
+        return Vec::new();
+    };
+    [
+        user.data_local_dir(),
+        user.data_dir(),
+        user.cache_dir(),
+        user.config_dir(),
+    ]
+    .map(|one| one.join(id))
+    .to_vec()
 }
 
 pub(crate) fn project() -> Option<ProjectDirs> {

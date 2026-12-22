@@ -9,6 +9,7 @@ use tisty_platform::{Current, Facts, Folders};
 use tisty_plugin::targets::{self, Bases, Case};
 
 use super::lacks::{Doors, Lacks};
+use super::own_folders::OwnFolders;
 use super::{Body, Refused};
 
 const DEEPEST: usize = 8;
@@ -38,10 +39,12 @@ pub struct LinkedList {
 pub fn with_bases_here<T>(run: impl FnOnce(&Bases<'_>) -> T) -> T {
     let home = Current.home();
     let env = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let own = OwnFolders::default();
     run(&Bases {
         home: home.as_deref(),
         wsl: &[],
         env: &env,
+        own: &|at| own.hold(at),
         case: match Current::NAMES_FOLD_CASE {
             true => Case::Folded,
             false => Case::Kept,
@@ -245,4 +248,4 @@ fn read_unswapped(
 
 #[cfg(test)]
 #[path = "plugin_bridge_linked_test.rs"]
-mod tests;
+pub(super) mod tests;
