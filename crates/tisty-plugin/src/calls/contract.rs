@@ -2,9 +2,13 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
-use super::docs::DocsRead;
+use super::docs::{
+    DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsUnflag,
+    DocsUpdate,
+};
 use super::events::EventsChanged;
-use super::fault::InvalidData;
+use super::fault::{ChangedData, InvalidData};
+use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
@@ -71,6 +75,10 @@ const DATA: &[(Refused, Schema)] = &[
         SchemaGenerator::subschema_for::<InvalidData>,
     ),
     (Refused::Denied, SchemaGenerator::subschema_for::<LacksData>),
+    (
+        Refused::Changed,
+        SchemaGenerator::subschema_for::<ChangedData>,
+    ),
     (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
     (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
 ];
@@ -368,8 +376,19 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
-    made.method::<DocsRead>()?;
+    made.method::<DocsList>()?;
+    made.method::<DocsGet>()?;
+    made.method::<DocsListFolders>()?;
+    made.method::<DocsUpdate>()?;
+    made.method::<DocsAppend>()?;
+    made.method::<DocsAddEntry>()?;
+    made.method::<DocsCreate>()?;
+    made.method::<DocsUnflag>()?;
     made.method::<EventsChanged>()?;
+    made.method::<LinksGetNetwork>()?;
+    made.method::<LinksGetCard>()?;
+    made.method::<LinksGetFile>()?;
+    made.method::<LinksGetPreview>()?;
     made.method::<TasksList>()?;
     made.method::<TasksGet>()?;
     made.method::<TasksListLists>()?;

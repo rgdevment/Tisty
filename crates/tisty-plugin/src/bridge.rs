@@ -6,11 +6,11 @@ pub enum Method {
     TasksList,
     TasksGet,
     DocsList,
-    DocsRead,
-    LinksNetwork,
-    LinksCard,
-    FilesFacts,
-    FilesThumb,
+    DocsGet,
+    LinksGetNetwork,
+    LinksGetCard,
+    LinksGetFile,
+    LinksGetPreview,
     StoreGet,
     StoreSet,
     StoreDelete,
@@ -56,11 +56,11 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.list", Method::TasksList),
     ("tasks.get", Method::TasksGet),
     ("docs.list", Method::DocsList),
-    ("docs.read", Method::DocsRead),
-    ("links.network", Method::LinksNetwork),
-    ("links.card", Method::LinksCard),
-    ("files.facts", Method::FilesFacts),
-    ("files.thumb", Method::FilesThumb),
+    ("docs.get", Method::DocsGet),
+    ("links.getNetwork", Method::LinksGetNetwork),
+    ("links.getCard", Method::LinksGetCard),
+    ("links.getFile", Method::LinksGetFile),
+    ("links.getPreview", Method::LinksGetPreview),
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
@@ -201,14 +201,15 @@ impl Method {
                 "tasks.read"
             }
             Self::DocsList
-            | Self::DocsRead
+            | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
             | Self::DocsBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
-            Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
-                "links.read"
-            }
+            Self::LinksGetNetwork
+            | Self::LinksGetCard
+            | Self::LinksGetFile
+            | Self::LinksGetPreview => "links.read",
             Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
                 crate::own::PERMISSION
             }
@@ -245,7 +246,7 @@ impl Method {
     pub fn beside(self) -> Option<&'static str> {
         let reads = matches!(
             self,
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks
         );
         reads.then_some(PRIVATE)
     }

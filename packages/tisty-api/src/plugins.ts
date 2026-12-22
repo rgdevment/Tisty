@@ -1,46 +1,5 @@
-import type { Body, DocRead, TaskCard, TistyMethods } from "./contract";
+import type { Body, DocCard, TaskCard, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
-
-// What a plugin's reads give back: only what its approved reach lets it see.
-export interface FolderCard {
-  readonly id: string;
-  readonly name: string;
-  readonly parent: string | null;
-  readonly icon: string | null;
-  readonly color: string | null;
-}
-
-// A document without its words.
-export type DocCard = Omit<DocRead, "body" | "next" | "print" | "ideasFlagged">;
-
-export interface DocWritten {
-  readonly id: string;
-  readonly print: string;
-}
-
-// Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
-// "docs.update" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
-// "docs.append" adds it at the end of one. "docs.create" makes one, in a folder or loose. "docs.unflag" lifts the mark an
-// assistant left on an idea.
-// "docs.addEntry" adds an entry to a type within reach, the way that type is written: under today for one written by days,
-// or one more for one written by entries, on a sheet named by `title`, always asked for, if it is not made yet. `note` sticks
-// a note under today. The type says whose word an entry is: the person's own, signed as theirs, or the plugin's, as whatever
-// else it writes. The plugin never chooses.
-// A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
-// that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
-// accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
-// as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
-// plugin's type, or back.
-export interface DocWriteMethods {
-  "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
-  "docs.append": { args: { id: string; text: string }; value: DocWritten };
-  "docs.addEntry": {
-    args: { type: string; text: string; title?: string; note?: boolean };
-    value: DocWritten;
-  };
-  "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
-  "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
-}
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -104,9 +63,9 @@ export interface ReadMethods {
   "tasks.list": TistyMethods["tasks.list"];
   "tasks.listLists": TistyMethods["tasks.listLists"];
   "tasks.get": TistyMethods["tasks.get"];
-  "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
-  "docs.read": TistyMethods["docs.read"];
-  "docs.listFolders": { args: Record<string, never>; value: Listed<FolderCard> };
+  "docs.list": TistyMethods["docs.list"];
+  "docs.get": TistyMethods["docs.get"];
+  "docs.listFolders": TistyMethods["docs.listFolders"];
   "tasks.search": { args: Searching; value: Found<TaskCard> };
   "docs.search": { args: Searching; value: Found<DocCard> };
   "docs.blocks": { args: { language?: string }; value: BlocksFound };
@@ -167,6 +126,16 @@ export interface NetworkMethods {
 export type WriteMethods = Pick<
   TistyMethods,
   "tasks.create" | "tasks.update" | "tasks.updateSteps" | "tasks.addNote"
+>;
+
+export type DocWriteMethods = Pick<
+  TistyMethods,
+  "docs.update" | "docs.append" | "docs.addEntry" | "docs.create" | "docs.unflag"
+>;
+
+export type LinkMethods = Pick<
+  TistyMethods,
+  "links.getNetwork" | "links.getCard" | "links.getFile" | "links.getPreview"
 >;
 
 export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;

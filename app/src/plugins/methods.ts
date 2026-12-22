@@ -10,14 +10,14 @@ export const READS = {
   "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
   "docs.listFolders": "docs.read",
-  "docs.read": "docs.read",
+  "docs.get": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
   "docs.blocks": "docs.read",
-  "links.network": "links.read",
-  "links.card": "links.read",
-  "files.facts": "links.read",
-  "files.thumb": "links.read",
+  "links.getNetwork": "links.read",
+  "links.getCard": "links.read",
+  "links.getFile": "links.read",
+  "links.getPreview": "links.read",
   "platform.wsl.list": "platform.wsl",
   "sync.status": "sync.status",
   "settings.get": "settings.own",
@@ -37,7 +37,7 @@ export const READS = {
 
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
-  "docs.read": "docs.private",
+  "docs.get": "docs.private",
   "docs.search": "docs.private",
   "docs.blocks": "docs.private",
 };

@@ -33,7 +33,7 @@ export const fileKindOf = (id: string): string => {
 export const fileFactsOf = (id: string, facts: FileFacts): Fact[] => [
   [t("brainstyFactKind"), fileKindOf(id)],
   [t("brainstyFactSize"), weigh(facts.bytes)],
-  ...(facts.changed ? [[t("brainstyFactChanged"), dayOf(facts.changed)] as Fact] : []),
+  ...(facts.changedAt ? [[t("brainstyFactChanged"), dayOf(facts.changedAt)] as Fact] : []),
 ];
 
 // Null until the core answers, and for a file nothing in sight uses: then the card says no more than its name.

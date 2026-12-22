@@ -1,10 +1,10 @@
 use jiff::civil::Date;
-use serde::Serialize;
 use tisty_core::api::syncing::agents;
 use tisty_core::model::{DateSpec, Folder, FolderId, Kept, ListId, Priority};
 use tisty_core::{State, Status, Task};
 use tisty_plugin::bridge::{Kind, Seen, Target, reaches, reaches_root};
 use tisty_plugin::calls::Fault;
+use tisty_plugin::calls::docs::FolderCard;
 use tisty_plugin::calls::tasks::{self, ListCard, Owner, TaskCard, TaskStatus, TasksList};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
@@ -20,13 +20,7 @@ pub fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
         list: task.list.map(|list| list.to_string()),
         day: task.date.as_ref().map(when),
         deadline: task.deadline.as_ref().map(when),
-        priority: match task.priority {
-            Priority::Do => Some(tasks::Priority::Do),
-            Priority::Decide => Some(tasks::Priority::Decide),
-            Priority::Delegate => Some(tasks::Priority::Delegate),
-            Priority::Minor => Some(tasks::Priority::Minor),
-            Priority::Unset => None,
-        },
+        priority: priority(task.priority),
         tags: task.tags.iter().map(ToString::to_string).collect(),
         part_of: above
             .filter(|up| task_reached(record, up))
@@ -39,6 +33,16 @@ pub fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
             true => Owner::Agent,
             false => Owner::Person,
         },
+    }
+}
+
+pub fn priority(one: Priority) -> Option<tasks::Priority> {
+    match one {
+        Priority::Do => Some(tasks::Priority::Do),
+        Priority::Decide => Some(tasks::Priority::Decide),
+        Priority::Delegate => Some(tasks::Priority::Delegate),
+        Priority::Minor => Some(tasks::Priority::Minor),
+        Priority::Unset => None,
     }
 }
 
@@ -135,16 +139,6 @@ pub fn lists(state: &State, record: &Installed) -> Listed<ListCard> {
         archived: one.archived,
     });
     Listed::whole(cards.collect())
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct FolderCard {
-    id: String,
-    name: String,
-    parent: Option<String>,
-    icon: Option<String>,
-    color: Option<String>,
 }
 
 pub fn folders(state: &State, record: &Installed) -> Listed<FolderCard> {

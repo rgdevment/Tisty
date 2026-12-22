@@ -13,6 +13,7 @@ pub mod events;
 pub mod fault;
 mod held;
 mod lacks;
+pub mod links;
 mod maybe;
 mod refused;
 pub mod tasks;
