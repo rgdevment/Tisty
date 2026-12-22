@@ -447,10 +447,10 @@ fn diagrams_has_a_reserved_id_its_manifest_reads_under() {
 }
 
 #[test]
-fn diagrams_is_admitted_with_a_review_and_offered_every_permission() {
-    let admission = admitted(DIAGRAMS, Provenance::Reviewed).unwrap();
+fn diagrams_is_admitted_as_tistys_own_and_offered_every_permission() {
+    let admission = admitted(DIAGRAMS, Provenance::ReviewedToChangeTisty).unwrap();
 
-    assert_eq!(admission.provenance(), Provenance::Reviewed);
+    assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
     assert_eq!(
         admission.offered().len(),
         manifest_of(DIAGRAMS).permissions.len()
@@ -461,8 +461,8 @@ fn diagrams_is_admitted_with_a_review_and_offered_every_permission() {
 }
 
 #[test]
-fn diagrams_is_refused_without_a_review() {
-    for seal in [Provenance::Loose, Provenance::Listed] {
+fn diagrams_is_refused_when_it_is_not_tistys_own() {
+    for seal in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
         assert_eq!(
             admitted(DIAGRAMS, seal).unwrap_err(),
             Refusal::ReservedId(DIAGRAMS.to_owned())
@@ -507,7 +507,7 @@ fn diagrams_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
 #[test]
 fn diagrams_names_itself_and_its_block_in_every_language_tisty_speaks() {
     let manifest = manifest_of(DIAGRAMS);
-    let admission = admitted(DIAGRAMS, Provenance::Reviewed).unwrap();
+    let admission = admitted(DIAGRAMS, Provenance::ReviewedToChangeTisty).unwrap();
 
     for tongue in guide::TONGUES {
         let said = admission
