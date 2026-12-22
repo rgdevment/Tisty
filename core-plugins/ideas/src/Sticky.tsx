@@ -54,6 +54,7 @@ export default function Sticky(props: Props) {
   const kept = hueOf(note.heading);
   const box = useRef<HTMLTextAreaElement>(null);
   const [used, setUsed] = useState(note.text.length);
+  const [reached, setReached] = useState(false);
   const told = useRef(note.text);
 
   useEffect(() => {
@@ -97,6 +98,8 @@ export default function Sticky(props: Props) {
       data-target={props.target ? "" : undefined}
       data-marked={strip ? "" : undefined}
       style={style}
+      onPointerEnter={() => setReached(true)}
+      onFocus={() => setReached(true)}
       onPointerDown={(event) => {
         if (reading || event.button !== 0) return;
         if ((event.target as HTMLElement).closest("textarea, button")) return;
@@ -143,12 +146,12 @@ export default function Sticky(props: Props) {
         <span className="tools">
           {note.text && (
             <button type="button" onClick={props.onFile} aria-label={words.file} title={words.file}>
-              <Glyph paths={FILE} />
+              {reached && <Glyph paths={FILE} />}
             </button>
           )}
           {note.text && (
             <button type="button" onClick={props.onTask} aria-label={words.task} title={words.task}>
-              <Glyph paths={CHECK} />
+              {reached && <Glyph paths={CHECK} />}
             </button>
           )}
           <button type="button" onClick={props.onDrop} aria-label={words.drop} title={words.drop}>

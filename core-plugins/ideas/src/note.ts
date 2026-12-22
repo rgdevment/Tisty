@@ -65,14 +65,23 @@ export const shapeOf = (heading: string, nth = 0): Shape => {
   };
 };
 
+let days: { readonly language: string; readonly by: Intl.DateTimeFormat } | undefined;
+
+const daysIn = (language: string): Intl.DateTimeFormat => {
+  if (days?.language !== language)
+    days = {
+      language,
+      by: new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }),
+    };
+  return days.by;
+};
+
 export const whenOf = (heading: string, language: string): string => {
   const parts = partsOf(heading);
   const stamp = parts.map((one) => STAMP.exec(one)).find((one) => one !== null);
   if (!stamp) return parts.filter((one) => one && !isHue(one) && !isSide(one)).join(" · ");
   const [year, month, day] = stamp.slice(1, 4).map(Number);
-  const date = new Intl.DateTimeFormat(language, { day: "numeric", month: "short" }).format(
-    new Date(year, month - 1, day),
-  );
+  const date = daysIn(language).format(new Date(year, month - 1, day));
   return stamp[4] ? `${date} · ${stamp[4]}:${stamp[5]}` : date;
 };
 

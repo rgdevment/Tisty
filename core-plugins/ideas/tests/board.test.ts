@@ -76,6 +76,8 @@ describe("the sheet as notes", () => {
     expect(whenOf(ONE.heading, "en")).toBe("Dec 20 · 09:30");
     expect(whenOf("2026-12-22 · pink", "en")).toBe("Dec 22");
     expect(whenOf("Groceries · teal · left", "en")).toBe("Groceries");
+    expect(whenOf(ONE.heading, "es")).toBe("20 dic · 09:30");
+    expect(whenOf(ONE.heading, "en")).toBe("Dec 20 · 09:30");
     expect(shapeOf(ONE.heading)).toEqual(shapeOf(ONE.heading));
     expect(shapeOf(ONE.heading, 1)).not.toEqual(shapeOf(ONE.heading));
   });

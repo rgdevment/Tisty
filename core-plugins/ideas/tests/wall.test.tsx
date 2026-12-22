@@ -182,6 +182,22 @@ describe("the wall of ideas", () => {
     expect(words()).toEqual(["Milk", "Bread"]);
   });
 
+  it("draws a note's icons once it is reached, by the pointer or by the keyboard", async () => {
+    await started();
+    const drawn = (said: string) => note(said).querySelectorAll(".tools .glyph").length;
+    const names = [...note("Milk").querySelectorAll(".tools button")].map((one) =>
+      one.getAttribute("aria-label"),
+    );
+    expect(names).toHaveLength(3);
+    expect(names.every(Boolean)).toBe(true);
+    expect([drawn("Milk"), drawn("Bread")]).toEqual([0, 0]);
+    await act(async () => note("Milk").querySelector<HTMLElement>(".tools button")?.focus());
+    expect([drawn("Milk"), drawn("Bread")]).toEqual([2, 0]);
+    await act(async () => {
+      note("Bread").dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
+    });
+    expect([drawn("Milk"), drawn("Bread")]).toEqual([2, 2]);
+  });
   it("removes one", async () => {
     await started();
     await press(button("Remove this idea", note("Milk")));
