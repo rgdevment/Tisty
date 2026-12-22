@@ -22,6 +22,26 @@ export const pluginCall = (id: string, method: string, args: unknown, call: stri
 export const pluginStanding = (id: string, method: string, path?: string): Promise<Lacks | null> =>
   invoke("plugin_standing", { id, method, path: path ?? null });
 
+export interface FolderKept {
+  readonly folder: string;
+  readonly ask: Lacks["ask"] | null;
+}
+
+export const pluginFoldersKept = (
+  id: string,
+  behind: { readonly method?: string; readonly path?: string } = {},
+): Promise<readonly FolderKept[]> =>
+  invoke("plugin_folders_kept", {
+    id,
+    method: behind.method ?? null,
+    path: behind.path ?? null,
+  });
+
+export const pluginKnock = (id: string, path?: string): Promise<void> =>
+  invoke("plugin_knock", { id, path: path ?? null });
+
+export const openFilesSettings = (): Promise<void> => invoke("open_files_settings");
+
 export type SettingsHeld = Readonly<Record<string, SettingValue>>;
 
 // The person's choices: only the window writes them, and Rust takes only what the plugin's schema takes.
@@ -106,6 +126,9 @@ export const pluginFailed = (
 ): Promise<"again" | "stopped" | "restored"> => invoke("plugin_failed", { id, fault });
 
 export const pluginWorked = (id: string): Promise<void> => invoke("plugin_worked", { id });
+
+export const pluginRound = (id: string): Promise<void> => invoke("plugin_round", { id });
+export const pluginRoundHeld = (id: string): Promise<void> => invoke("plugin_round_held", { id });
 
 // Rust holds which block a window opened: from there it only names what to do, and the text to write.
 export type BlockAsked =

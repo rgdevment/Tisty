@@ -106,7 +106,7 @@ describe("pluginBlocks", () => {
     expect(drawn.getAttribute("data-at")).toBe("3-20");
     expect(drawn.dataset.language).toBe("chart");
     expect(blockSourceOf(drawn)).toEqual({ language: "chart", source: "a < b" });
-    expect(mounts[0].plugin).toEqual({ id: "charts", entry: "ui/block.html" });
+    expect(mounts[0].plugin).toEqual({ id: "charts", page: "block", entry: "ui/block.html" });
     expect(mounts[0].look).toBe(doc.documentElement);
     expect(mounts[0].into).toBe(drawn);
     expect(mounts[0].frame.ownerDocument).toBe(doc);
@@ -155,12 +155,12 @@ describe("pluginBlocks", () => {
         onStopped: () => undefined,
       });
       const reply = new Promise((done) => {
-        channel.port2.onmessage = (event) => done(event.data);
+        channel.port2.onmessage = (event) => done(JSON.parse(event.data));
       });
-      channel.port2.postMessage({ kind: "call", id: 1, method: "linked.check" });
+      channel.port2.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "linked.check" }));
 
-      await expect(reply).resolves.toMatchObject({ ok: true });
-      expect(pluginCall).toHaveBeenCalledExactlyOnceWith("charts", "linked.check", null, "token");
+      await expect(reply).resolves.toHaveProperty("result");
+      expect(pluginCall).toHaveBeenCalledExactlyOnceWith("charts", "linked.check", {}, "token");
       channel.port1.close();
       channel.port2.close();
     },

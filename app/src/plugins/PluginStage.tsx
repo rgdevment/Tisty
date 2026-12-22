@@ -48,7 +48,7 @@ export default function PluginStage({
     let here = true;
     const mounted = mountPlugin(
       into.current,
-      { id: owner.id, entry, hears: owner.hears, near },
+      { id: owner.id, page: "view", entry, hears: owner.hears, near },
       {
         methods: {
           ...reads(owner.id),
@@ -66,6 +66,7 @@ export default function PluginStage({
         },
         grants: grantsOf(owner),
         off: owner.off,
+        acting: () => here && justActed(),
       },
     );
     mounted.frame.className = "h-full w-full border-0";

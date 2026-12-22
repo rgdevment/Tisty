@@ -22,6 +22,11 @@
       "not_yet": false
     },
     {
+      "id": "docs.private",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "docs.write",
       "class": "medium",
       "not_yet": false
@@ -87,6 +92,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.copy",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
       "not_yet": false
@@ -109,7 +119,7 @@
     {
       "id": "sync.linked",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "share.folio",
@@ -139,7 +149,7 @@
     {
       "id": "mcp.guard",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "linked.status",
@@ -189,17 +199,17 @@
     {
       "id": "editor.inside",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "settings.tisty",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "docs.protect",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     }
   ],
   "methods": {
@@ -326,6 +336,7 @@
     "notices.show": [
       "notices.show"
     ],
+    "permissions.ask": [],
     "permissions.check": [],
     "platform.wsl.list": [
       "platform.wsl"
@@ -385,7 +396,7 @@
       "tasks.write"
     ],
     "ui.copy": [
-      "ui.open"
+      "ui.copy"
     ],
     "ui.leave": [
       "ui.views"
@@ -393,6 +404,28 @@
     "ui.open": [
       "ui.open"
     ]
+  },
+  "refusals": {
+    "absent": 15,
+    "barred": 14,
+    "behind": 13,
+    "busy": 2,
+    "changed": 11,
+    "closed": 5,
+    "denied": 1,
+    "failed": -32603,
+    "full": 6,
+    "invalid": -32602,
+    "locked": 12,
+    "malformed": -32600,
+    "missing": 8,
+    "stopped": 4,
+    "timeout": 3,
+    "too-big": 9,
+    "unapproved": 7,
+    "unfit": 10,
+    "unknown": -32601,
+    "unreadable": -32700
   },
   "licenses": [
     "MIT",

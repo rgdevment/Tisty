@@ -549,7 +549,7 @@ fn a_list_the_system_let_tisty_into_nowhere_fails_instead_of_coming_empty() {
         listed(&[NOTES.to_owned()], bases, &barring(home.path()), &|| false)
     });
 
-    assert!(matches!(found, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+    assert!(matches!(found, Err(Refused::Lacks(lacks)) if lacks.why() == Refused::Barred));
 }
 
 #[test]
@@ -595,7 +595,7 @@ fn a_file_in_a_folder_never_asked_for_is_not_opened() {
         )
     });
 
-    assert!(matches!(said, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+    assert!(matches!(said, Err(Refused::Lacks(lacks)) if lacks.why() == Refused::Barred));
 }
 
 #[test]
@@ -640,7 +640,7 @@ fn a_file_closed_by_its_permissions_is_barred_and_not_missing() {
 
     let said = read_one(home.path(), "{home}/.claude/skills/a.md");
 
-    assert!(matches!(said, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+    assert!(matches!(said, Err(Refused::Lacks(lacks)) if lacks.why() == Refused::Barred));
 }
 
 #[test]
@@ -653,7 +653,7 @@ fn a_walk_never_enters_a_guarded_folder_nobody_was_asked_for() {
         listed(&clouds, bases, &letting(home.path()), &|| false)
     });
 
-    assert!(matches!(found, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+    assert!(matches!(found, Err(Refused::Lacks(lacks)) if lacks.why() == Refused::Barred));
 }
 
 #[test]

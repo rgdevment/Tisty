@@ -20,6 +20,7 @@ vi.mock("../api/events", () => ({
 
 import { pluginCall, pluginLinkedApprove } from "../api/plugins";
 import { fill, t } from "../locales";
+import { NUMBERS } from "../plugins/api";
 import { justActed } from "../plugins/asking";
 import { granted, openBridge } from "../plugins/bridge";
 import { ASK_METHOD, asksTargets, forgetDeclined, withdraws } from "../plugins/linkedAsking";
@@ -66,9 +67,9 @@ async function checked(held: string[], method: string = CHECK_LINKED) {
     onStopped: () => undefined,
   });
   const reply = new Promise((done) => {
-    channel.port2.onmessage = (event) => done(event.data);
+    channel.port2.onmessage = (event) => done(JSON.parse(event.data));
   });
-  channel.port2.postMessage({ kind: "call", id: 1, method });
+  channel.port2.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method }));
   const said = await reply;
   channel.port1.close();
   channel.port2.close();
@@ -448,16 +449,15 @@ describe("a plugin asks for files outside Tisty", () => {
       expect(method.permission).toBe(permission);
       expect(method.patient).toBeUndefined();
 
-      await expect(checked([permission])).resolves.toMatchObject({
-        ok: true,
-        value: JSON.stringify(status),
-      });
-      expect(call).toHaveBeenCalledExactlyOnceWith("acme", CHECK_LINKED, null, "token");
+      await expect(checked([permission])).resolves.toMatchObject({ id: 1, result: status });
+      expect(call).toHaveBeenCalledExactlyOnceWith("acme", CHECK_LINKED, {}, "token");
     },
   );
 
   it("denies linked.check to a plugin that holds no linked permission", async () => {
-    await expect(checked([])).resolves.toMatchObject({ ok: false, error: "denied" });
+    await expect(checked([])).resolves.toMatchObject({
+      error: { code: NUMBERS.denied, message: "denied" },
+    });
     expect(call).not.toHaveBeenCalled();
   });
 
@@ -465,7 +465,9 @@ describe("a plugin asks for files outside Tisty", () => {
     "does not know a method named %s, though the permission keeps that name",
     async (method) => {
       const every = ["linked.status", "linked.read", "linked.write", "linked.resolve"];
-      await expect(checked(every, method)).resolves.toMatchObject({ ok: false, error: "unknown" });
+      await expect(checked(every, method)).resolves.toMatchObject({
+        error: { code: NUMBERS.unknown, message: "unknown" },
+      });
       expect(call).not.toHaveBeenCalled();
     },
   );

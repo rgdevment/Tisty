@@ -276,7 +276,7 @@ fn without_agents_resolve_the_three_are_denied_before_anything_is_looked_at() {
                     &desk.args("file"),
                     &|| false
                 ),
-                Err(Refused::Denied),
+                Err(Refused::Denied.into()),
                 "{method:?}"
             );
         }

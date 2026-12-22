@@ -311,6 +311,20 @@ impl Classes {
     }
 }
 
+pub fn class_unread(state: &State, kept: &Kept) -> &'static str {
+    let book = match kept.page_of {
+        Some(up) => state.docs.get(&up),
+        None => Some(kept),
+    };
+    if book.is_some_and(|one| one.diary && one.page_of.is_none()) {
+        DIARY
+    } else if kept.brainstorm {
+        IDEAS
+    } else {
+        DOC
+    }
+}
+
 pub fn class_held(root: &Path, state: &State, kept: &Kept) -> &'static str {
     if crate::diary::holds(root, state, kept) {
         DIARY

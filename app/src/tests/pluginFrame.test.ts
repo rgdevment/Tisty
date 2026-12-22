@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { granted } from "../plugins/bridge";
 import { mountPlugin, PLUGIN_ORIGIN, pluginAddress } from "../plugins/frame";
 
 const wiring = () => ({ methods: {}, grants: new Map() });
@@ -63,7 +64,7 @@ describe("mountPlugin", () => {
   it("makes a sandboxed frame at the plugin address inside the host", () => {
     const into = document.createElement("div");
     document.body.append(into);
-    const { frame } = mountPlugin(into, { id: "abc" }, wiring());
+    const { frame } = mountPlugin(into, { id: "abc", page: "main" }, wiring());
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame.src).toBe("http://tisty-plugin.localhost/abc/index.html");
     expect(frame.parentElement).toBe(into);
@@ -71,20 +72,24 @@ describe("mountPlugin", () => {
 
   it("uses the entry the plugin names", () => {
     const into = document.createElement("div");
-    const { frame } = mountPlugin(into, { id: "abc", entry: "ui/app.html" }, wiring());
+    const { frame } = mountPlugin(
+      into,
+      { id: "abc", page: "view", entry: "ui/app.html" },
+      wiring(),
+    );
     expect(frame.src).toBe("http://tisty-plugin.localhost/abc/ui/app.html");
   });
 
   it("refuses to mount a plugin with a bad id", () => {
     const into = document.createElement("div");
-    expect(() => mountPlugin(into, { id: "A" }, wiring())).toThrow();
+    expect(() => mountPlugin(into, { id: "A", page: "main" }, wiring())).toThrow();
     expect(into.children).toHaveLength(0);
   });
 
   it("hands the plugin one port on the first load and nothing on a repeat", () => {
     const into = document.createElement("div");
     document.body.append(into);
-    const { frame, bridge } = mountPlugin(into, { id: "abc" }, wiring());
+    const { frame, bridge } = mountPlugin(into, { id: "abc", page: "main" }, wiring());
     const post = vi
       .spyOn(frame.contentWindow as Window, "postMessage")
       .mockImplementation(() => {});
@@ -95,18 +100,51 @@ describe("mountPlugin", () => {
       string,
       unknown[],
     ];
-    expect(message).toEqual({ tisty: 1, kind: "hello", look: expect.any(Object) });
+    expect(message).toEqual({
+      tisty: 1,
+      kind: "hello",
+      api: "1.0",
+      page: "main",
+      permissions: [],
+      look: expect.any(Object),
+    });
     expect(target).toBe("*");
     expect(transfer).toHaveLength(1);
     expect(transfer[0]).toBeInstanceOf(MessagePort);
     expect(bridge.stopped).toBe(false);
   });
 
+  it.each(["main", "view", "block", "block-window", "block-picture", "sheet"] as const)(
+    "tells a %s page its kind and the permissions it was granted",
+    (page) => {
+      const into = document.createElement("div");
+      document.body.append(into);
+      const grants = granted(
+        [{ permission: "tasks.read" }, { permission: "docs.read" }],
+        [{ permission: "tasks.read" }],
+      );
+      const { frame } = mountPlugin(into, { id: "abc", page }, { methods: {}, grants });
+      const post = vi
+        .spyOn(frame.contentWindow as Window, "postMessage")
+        .mockImplementation(() => {});
+      frame.dispatchEvent(new Event("load"));
+      expect(post.mock.calls[0]?.[0]).toMatchObject({
+        api: "1.0",
+        page,
+        permissions: ["tasks.read"],
+      });
+    },
+  );
+
   it("stops the bridge and removes the frame on a second load", () => {
     const into = document.createElement("div");
     document.body.append(into);
     const onStopped = vi.fn();
-    const { frame, bridge } = mountPlugin(into, { id: "abc" }, { ...wiring(), onStopped });
+    const { frame, bridge } = mountPlugin(
+      into,
+      { id: "abc", page: "main" },
+      { ...wiring(), onStopped },
+    );
     vi.spyOn(frame.contentWindow as Window, "postMessage").mockImplementation(() => {});
     frame.dispatchEvent(new Event("load"));
     frame.dispatchEvent(new Event("load"));
@@ -117,7 +155,7 @@ describe("mountPlugin", () => {
 
   it("removes the frame when the host stops it", () => {
     const into = document.createElement("div");
-    const mounted = mountPlugin(into, { id: "abc" }, wiring());
+    const mounted = mountPlugin(into, { id: "abc", page: "main" }, wiring());
     mounted.stop();
     expect(mounted.frame.parentElement).toBeNull();
     expect(mounted.bridge.stopped).toBe(true);

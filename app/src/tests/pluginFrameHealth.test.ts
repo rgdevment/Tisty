@@ -30,7 +30,11 @@ function frameOf(id: string, extra: { hears?: string[]; mostPerSecond?: number }
   const into = document.createElement("div");
   document.body.append(into);
   const { hears, mostPerSecond } = extra;
-  const one = mountPlugin(into, { id, hears }, { methods: {}, grants: new Map(), mostPerSecond });
+  const one = mountPlugin(
+    into,
+    { id, page: "main", hears },
+    { methods: {}, grants: new Map(), mostPerSecond },
+  );
   mounted.push(one);
   const handed = vi.spyOn(one.frame.contentWindow as Window, "postMessage");
   one.frame.dispatchEvent(new Event("load"));
@@ -53,10 +57,20 @@ describe("a frame's faults, told to Rust", () => {
   it("tells flooded when the frame sends more than the bridge takes in a second", async () => {
     const { one, port } = frameOf("kanban-board", { mostPerSecond: 3 });
 
-    for (let n = 0; n < 10; n++) port.postMessage("hello");
+    for (let n = 0; n < 10; n++) port.postMessage('{"jsonrpc":"2.0","id":999,"result":null}');
 
     await vi.waitFor(() => expect(one.bridge.stopped).toBe(true));
     expect(told).toHaveBeenCalledWith("kanban-board", "flooded");
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells unreadable when the frame sends something that is not JSON text", async () => {
+    const { one, port } = frameOf("kanban-board");
+
+    port.postMessage("hello");
+
+    await vi.waitFor(() => expect(one.bridge.stopped).toBe(true));
+    expect(told).toHaveBeenCalledWith("kanban-board", "unreadable");
     expect(told).toHaveBeenCalledTimes(1);
   });
 

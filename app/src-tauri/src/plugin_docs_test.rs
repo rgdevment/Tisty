@@ -142,7 +142,7 @@ impl Room {
 
     fn read(&self, who: &Installed, doc: &Doc) -> Value {
         let now = crate::held(&self.session);
-        let args = json!({"id": doc.id.to_string()});
+        let args = json!({"id": doc.file});
         crate::plugin_bridge::answer(&now.state, &now.paths.docs(), who, Method::DocsRead, &args)
             .unwrap()
     }
@@ -156,12 +156,12 @@ impl Room {
     }
 
     fn rewrite(&self, who: &Installed, doc: &Doc, text: &str) -> Result<Written, Refused> {
-        let args = json!({"id": doc.id.to_string(), "print": self.print(who, doc), "text": text});
+        let args = json!({"id": doc.file, "print": self.print(who, doc), "text": text});
         self.run(who, Method::DocsUpdate, args)
     }
 
     fn append(&self, who: &Installed, doc: &Doc, text: &str) -> Result<Written, Refused> {
-        let args = json!({"id": doc.id.to_string(), "text": text});
+        let args = json!({"id": doc.file, "text": text});
         self.run(who, Method::DocsAppend, args)
     }
 
@@ -191,16 +191,16 @@ impl Room {
         )
     }
 
-    fn file_of(&self, id: &Value) -> String {
-        let id: Ulid = id.as_str().unwrap().parse().unwrap();
-        crate::held(&self.session).state.docs[&id].file.clone()
+    fn doc_of(&self, id: &Value) -> Doc {
+        let file = id.as_str().unwrap().to_owned();
+        let id = doc_named(&crate::held(&self.session).state, &file)
+            .unwrap()
+            .id;
+        Doc { id, file }
     }
 
     fn text_of(&self, said: &Value) -> String {
-        self.body(&Doc {
-            id: Ulid::nil(),
-            file: self.file_of(&said["id"]),
-        })
+        self.body(&self.doc_of(&said["id"]))
     }
 }
 
@@ -255,6 +255,28 @@ fn diary_only() -> Installed {
     plugin(WRITER, Provenance::Loose, Reach::Diary, &[])
 }
 
+fn reads_the_diary() -> Grant {
+    grant("docs.private", Reach::Type("diary".to_owned()))
+}
+
+fn asking(permissions: Value) -> Installed {
+    let said = json!({
+        "id": WRITER, "name": "Writer", "version": "1.0.0", "api": "1.0.0",
+        "description": "It writes.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/writer", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows", "macos", "linux"], "permissions": permissions,
+        "contributes": {},
+    });
+    let manifest = tisty_plugin::manifest::read(said.to_string().as_bytes()).unwrap();
+    let granted: Vec<Grant> = manifest.permissions.iter().map(Grant::of).collect();
+    Installed {
+        declared: granted.clone(),
+        granted,
+        ..plugin(WRITER, Provenance::Reviewed, Reach::Everything, &[])
+    }
+}
+
 fn agents_card() -> &'static str {
     "---\nagent: rule\n---\n\nbe kind\n"
 }
@@ -264,7 +286,7 @@ fn book_of(room: &Room, plugin: &str, machine: &str, doc: &Doc) {
     std::fs::create_dir_all(&folder).unwrap();
     let book = json!({
         "machine": machine,
-        "files": {"a.md": {"print": "p", "doc": doc.id.to_string()}},
+        "files": {"a.md": {"print": "p", "doc": doc.file}},
     });
     std::fs::write(folder.join("book.json"), book.to_string()).unwrap();
 }
@@ -302,7 +324,7 @@ fn a_write_with_the_print_docs_read_gave_replaces_the_body_and_returns_the_new_p
     let said = room.rewrite(&who, &doc, "# Notes\n\nnew").unwrap().said;
 
     assert_eq!(room.body(&doc), "# Notes\n\nnew\n");
-    assert_eq!(said["id"], json!(doc.id.to_string()));
+    assert_eq!(said["id"], json!(doc.file));
     assert_eq!(said["print"], json!(room.print(&who, &doc)));
 }
 
@@ -313,7 +335,7 @@ fn a_write_with_an_old_print_is_changed_and_leaves_the_body_alone() {
     let doc = room.doc(OLD);
     let stale = room.print(&who, &doc);
     room.person_writes(&doc, "# Notes\n\nthe person came first");
-    let args = json!({"id": doc.id.to_string(), "print": stale, "text": "# Notes\n\nlate"});
+    let args = json!({"id": doc.file, "print": stale, "text": "# Notes\n\nlate"});
 
     let refused = room.run(&who, Method::DocsUpdate, args).unwrap_err();
 
@@ -328,7 +350,7 @@ fn a_write_without_the_permission_is_denied() {
     let mut who = scribe();
     let print = room.print(&who, &doc);
     who.granted.retain(|one| one.id != "docs.write");
-    let args = json!({"id": doc.id.to_string(), "print": print, "text": "x"});
+    let args = json!({"id": doc.file, "print": print, "text": "x"});
 
     for method in [
         Method::DocsUpdate,
@@ -374,7 +396,7 @@ fn a_locked_document_is_not_written_and_one_let_into_locked_ones_is_told_so() {
     let doc = room.doc(OLD);
     let print = room.print(&scribe(), &doc);
     room.lock(doc.id);
-    let args = json!({"id": doc.id.to_string(), "print": print, "text": "x"});
+    let args = json!({"id": doc.file, "print": print, "text": "x"});
     let unlocking = plugin(
         WRITER,
         Provenance::Loose,
@@ -554,12 +576,9 @@ fn an_empty_text_or_one_with_a_control_character_is_invalid() {
         let calls = [
             (
                 Method::DocsUpdate,
-                json!({"id": doc.id.to_string(), "print": print, "text": text}),
+                json!({"id": doc.file, "print": print, "text": text}),
             ),
-            (
-                Method::DocsAppend,
-                json!({"id": doc.id.to_string(), "text": text}),
-            ),
+            (Method::DocsAppend, json!({"id": doc.file, "text": text})),
             (Method::DocsCreate, json!({"text": text})),
         ];
         for (method, args) in calls {
@@ -621,12 +640,9 @@ fn a_call_taken_back_writes_nothing() {
     let calls = [
         (
             Method::DocsUpdate,
-            json!({"id": doc.id.to_string(), "print": print, "text": "x"}),
+            json!({"id": doc.file, "print": print, "text": "x"}),
         ),
-        (
-            Method::DocsAppend,
-            json!({"id": doc.id.to_string(), "text": "x"}),
-        ),
+        (Method::DocsAppend, json!({"id": doc.file, "text": "x"})),
         (Method::DocsAddEntry, json!({"type": "diary", "text": "x"})),
         (
             Method::DocsAddEntry,
@@ -659,8 +675,8 @@ fn docs_read_gives_no_print_when_the_body_is_cut() {
     let cut = room.read(&who, &long);
 
     assert_eq!(cut["body"]["cut"], json!(true));
-    assert!(cut.get("print").is_none(), "{cut}");
-    assert!(room.read(&who, &whole).get("print").is_some());
+    assert_eq!(cut.get("print"), Some(&Value::Null), "{cut}");
+    assert!(room.read(&who, &whole)["print"].is_string());
 }
 
 #[test]
@@ -758,8 +774,8 @@ fn an_entry_of_the_diary_or_of_ideas_is_signed_as_the_persons_own() {
     assert_eq!(noted_via(&room), None);
     let now = crate::held(&room.session);
     for said in [page.unwrap().said, sheet.unwrap().said] {
-        let id: Ulid = said["id"].as_str().unwrap().parse().unwrap();
-        assert_eq!(now.state.docs[&id].edited_by.as_deref(), Some("Mario"));
+        let kept = doc_named(&now.state, said["id"].as_str().unwrap()).unwrap();
+        assert_eq!(kept.edited_by.as_deref(), Some("Mario"));
     }
 }
 
@@ -793,10 +809,7 @@ fn an_idea_past_the_most_is_not_written_but_one_already_there_may_stay() {
     let room = room();
     let who = official("ideas", Reach::Everything);
     let said = room.jot(&who, "Ideas", "An idea").unwrap().said;
-    let doc = Doc {
-        id: said["id"].as_str().unwrap().parse().unwrap(),
-        file: room.file_of(&said["id"]),
-    };
+    let doc = room.doc_of(&said["id"]);
     let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
     let past = room.body(&doc).replace("An idea", &long);
 
@@ -819,10 +832,7 @@ fn a_mark_on_an_idea_is_read_with_the_document_and_lifted_by_its_words() {
     let room = room();
     let who = official("ideas", Reach::Everything);
     let said = room.jot(&who, "Ideas", "An idea").unwrap().said;
-    let doc = Doc {
-        id: said["id"].as_str().unwrap().parse().unwrap(),
-        file: room.file_of(&said["id"]),
-    };
+    let doc = room.doc_of(&said["id"]);
     let idea = brainstorm::ideas_on(&room.body(&doc)).remove(0);
     let gone = Idea {
         heading: idea.heading.clone(),
@@ -842,12 +852,71 @@ fn a_mark_on_an_idea_is_read_with_the_document_and_lifted_by_its_words() {
     assert_eq!(marks.as_array().unwrap().len(), 1);
     assert_eq!(marks[0]["text"], "An idea");
     assert_eq!(marks[0]["mark"]["said"], "Is this still so?");
+    for none in ["via", "reason", "instead"] {
+        assert_eq!(marks[0]["mark"].get(none), Some(&Value::Null), "{none}");
+    }
 
-    let lift = json!({"id": doc.id.to_string(), "heading": idea.heading, "text": idea.text});
+    let lift = json!({"id": doc.file, "heading": idea.heading, "text": idea.text});
     let denied = room.run(&diary_only(), Method::DocsUnflag, lift.clone());
     assert_eq!(denied.unwrap_err(), Refused::Denied);
     room.run(&who, Method::DocsUnflag, lift).unwrap();
-    assert_eq!(room.read(&who, &doc)["ideasFlagged"], Value::Null);
+    assert_eq!(room.read(&who, &doc)["ideasFlagged"], json!([]));
+}
+
+#[test]
+fn a_later_page_gives_no_print_and_still_tells_the_marked_ideas() {
+    let room = room();
+    let who = official("ideas", Reach::Everything);
+    let doc = ideas_sheet(&room, &who);
+    let was = room.body(&doc);
+    room.person_writes(&doc, &format!("{was}\n{}\n", "a".repeat(200_050)));
+    let idea = brainstorm::ideas_on(&room.body(&doc)).remove(0);
+    crate::held(&room.session)
+        .commit(Op::IdeaFlag {
+            id: doc.id,
+            idea: idea.clone(),
+            d: Flag::new("Is this still so?"),
+        })
+        .unwrap();
+    let first = room.read(&who, &doc);
+    let args = json!({"id": doc.file, "after": first["next"]});
+
+    let second = {
+        let now = crate::held(&room.session);
+        let docs = now.paths.docs();
+        crate::plugin_bridge::answer(&now.state, &docs, &who, Method::DocsRead, &args).unwrap()
+    };
+
+    assert_eq!(first["print"], Value::Null);
+    assert_eq!(second["next"], Value::Null);
+    assert_eq!(second["print"], Value::Null);
+    assert_eq!(second["ideasFlagged"][0]["text"], json!(idea.text));
+}
+
+#[test]
+fn an_update_by_the_internal_id_is_denied_and_leaves_the_body_alone() {
+    let room = room();
+    let who = scribe();
+    let doc = room.doc(OLD);
+    let print = room.print(&who, &doc);
+    let args = json!({"id": doc.id.to_string(), "print": print, "text": "x"});
+
+    let refused = room.run(&who, Method::DocsUpdate, args);
+
+    assert_eq!(refused.unwrap_err(), Refused::Denied);
+    assert_eq!(room.body(&doc), OLD);
+}
+
+#[test]
+fn an_entry_answers_the_file_id_of_the_document_it_wrote() {
+    let room = room();
+
+    let written = room.jot(&scribe(), "Ideas", "An idea").unwrap();
+
+    let now = crate::held(&room.session);
+    let sheet = now.state.docs.values().next().unwrap();
+    assert_eq!(written.said["id"], json!(sheet.file));
+    assert_eq!(written.doc, sheet.file);
 }
 
 #[test]
@@ -967,7 +1036,7 @@ fn an_entry_of_the_diary_makes_the_book_and_the_page_and_adds_to_the_day() {
         2,
         "one book and one page, never one per call"
     );
-    let page = &now.state.docs[&first["id"].as_str().unwrap().parse::<Ulid>().unwrap()];
+    let page = doc_named(&now.state, first["id"].as_str().unwrap()).unwrap();
     let book = &now.state.docs[&page.page_of.unwrap()];
     assert!(book.diary && book.page_of.is_none());
 }
@@ -1075,6 +1144,41 @@ fn the_diary_is_denied_to_a_broad_reach_and_open_to_the_diary_reach_while_kept_t
 }
 
 #[test]
+fn a_plugin_granted_docs_write_on_the_diary_writes_in_it_and_reads_nothing_of_it() {
+    let room = room();
+    let who = asking(json!([
+        {"id": "docs.write", "folder": "diary", "required": true, "why": "It writes the day."},
+        {"id": "docs.read", "required": true, "why": "It reads the rest."},
+    ]));
+
+    let said = room.diary(&who, "dear diary").unwrap().said;
+
+    assert!(room.text_of(&said).contains("dear diary"));
+    let read = crate::plugin_bridge::call_until(
+        &room.session,
+        &who,
+        Method::DocsRead,
+        &json!({ "id": said["id"] }),
+        &|| false,
+    );
+    assert_eq!(read.unwrap_err(), Refused::Denied);
+}
+
+#[test]
+fn a_plugin_that_only_reads_the_diary_or_writes_elsewhere_adds_nothing_to_it() {
+    let reads = json!({"id": "docs.private", "type": "diary", "required": true, "why": "It reads the day."});
+    let writes = json!({"id": "docs.write", "required": true, "why": "It writes the rest."});
+    for permissions in [json!([reads]), json!([writes]), json!([reads, writes])] {
+        let room = room();
+
+        let refused = room.diary(&asking(permissions.clone()), "dear diary");
+
+        assert_eq!(refused.unwrap_err(), Refused::Denied, "{permissions}");
+        assert_eq!(room.count(), 0);
+    }
+}
+
+#[test]
 fn a_diary_the_person_hides_from_plugins_is_denied_even_to_the_diary_reach() {
     let room = room();
     room.policy("diary", json!({ "plugins": "hidden" }));
@@ -1090,7 +1194,7 @@ fn a_locked_diary_book_is_told_locked() {
     let said = room.diary(&who, "first").unwrap().said;
     let book = {
         let now = crate::held(&room.session);
-        let page = &now.state.docs[&said["id"].as_str().unwrap().parse::<Ulid>().unwrap()];
+        let page = doc_named(&now.state, said["id"].as_str().unwrap()).unwrap();
         page.page_of.unwrap()
     };
     room.lock(book);
@@ -1109,7 +1213,7 @@ fn create_makes_a_loose_document_with_the_text() {
 
     assert_eq!(room.text_of(&said), "# Made\n\nhere\n");
     let now = crate::held(&room.session);
-    let made = &now.state.docs[&said["id"].as_str().unwrap().parse::<Ulid>().unwrap()];
+    let made = doc_named(&now.state, said["id"].as_str().unwrap()).unwrap();
     assert_eq!(made.folder, None);
 }
 
@@ -1124,7 +1228,7 @@ fn create_makes_a_document_in_a_folder_within_reach() {
         .said;
 
     let now = crate::held(&room.session);
-    let made = &now.state.docs[&said["id"].as_str().unwrap().parse::<Ulid>().unwrap()];
+    let made = doc_named(&now.state, said["id"].as_str().unwrap()).unwrap();
     assert_eq!(made.folder, Some(mine));
 }
 
@@ -1287,8 +1391,8 @@ fn a_rewrite_and_a_create_are_always_told() {
 fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
     let room = room();
     let mut who = official("diary", Reach::Diary);
-    who.granted.push(grant("docs.read", Reach::Diary));
-    who.declared.push(grant("docs.read", Reach::Diary));
+    who.granted.push(reads_the_diary());
+    who.declared.push(reads_the_diary());
     let page = room.diary(&who, "A thing").unwrap().said["id"].clone();
     let never = || false;
     let ask = |method, args: Value| {
@@ -1332,10 +1436,7 @@ fn a_plugin_that_is_not_official_is_announced_even_in_the_diary() {
 
 fn ideas_sheet(room: &Room, who: &Installed) -> Doc {
     let said = room.jot(who, "Ideas", "An idea").unwrap().said;
-    Doc {
-        id: said["id"].as_str().unwrap().parse().unwrap(),
-        file: room.file_of(&said["id"]),
-    }
+    room.doc_of(&said["id"])
 }
 
 fn typed_on(room: &Room, who: &Installed, doc: &Doc) -> usize {
@@ -1394,14 +1495,11 @@ fn a_month_of_the_diary_only_takes_entries_even_from_the_official() {
     let room = room();
     let who = {
         let mut one = official("diary", Reach::Diary);
-        one.granted.push(grant("docs.read", Reach::Diary));
+        one.granted.push(reads_the_diary());
         one
     };
     let said = room.diary(&who, "words").unwrap().said;
-    let page = Doc {
-        id: said["id"].as_str().unwrap().parse().unwrap(),
-        file: room.file_of(&said["id"]),
-    };
+    let page = room.doc_of(&said["id"]);
     let was = room.body(&page);
 
     let whole = room.rewrite(&who, &page, "# December").unwrap_err();
@@ -1446,7 +1544,7 @@ fn a_reach_over_agents_makes_and_writes_there_and_nowhere_else() {
         assert_eq!(refused, Refused::Denied);
     }
     let loose = room.doc(OLD);
-    let more = json!({"id": loose.id.to_string(), "text": "and more"});
+    let more = json!({"id": loose.file, "text": "and more"});
     assert_eq!(
         room.run(&who, Method::DocsAppend, more).unwrap_err(),
         Refused::Denied

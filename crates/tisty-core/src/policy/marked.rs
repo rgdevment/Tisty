@@ -149,17 +149,33 @@ fn said_or_all<'a>(state: &State, kept: &'a Kept) -> Cow<'a, [String]> {
     }
 }
 
-/// Whether every type that keeps this document to its own plugin is one of that plugin's.
-pub fn kept_to(state: &State, kept: &Kept, plugin: &str) -> bool {
-    let up = kept.page_of.and_then(|up| state.docs.get(&up));
-    let mut own = std::iter::once(kept)
-        .chain(up)
+fn with_what_it_hangs_from<'a>(state: &'a State, kept: &'a Kept) -> impl Iterator<Item = &'a Kept> {
+    std::iter::once(kept).chain(kept.page_of.and_then(|up| state.docs.get(&up)))
+}
+
+pub fn kept_by(state: &State, kept: &Kept, class: &str) -> Vec<String> {
+    let own = |kind: &str| of(state, kind).plugins == Plugins::Own;
+    if class != DOC {
+        return own(class).then(|| class.to_owned()).into_iter().collect();
+    }
+    let mut by: Vec<String> = with_what_it_hangs_from(state, kept)
         .flat_map(|one| said_or_all(state, one).into_owned())
-        .filter(|mark| {
-            state.policies.kinds.contains_key(mark) && of(state, mark).plugins == Plugins::Own
-        })
-        .peekable();
-    own.peek().is_some() && own.all(|mark| mark.split_once('/').is_some_and(|(id, _)| id == plugin))
+        .filter(|mark| state.policies.kinds.contains_key(mark) && own(mark))
+        .collect();
+    by.sort();
+    by.dedup();
+    by
+}
+
+pub fn types_of(state: &State, kept: &Kept, class: &str) -> Vec<String> {
+    if class != DOC {
+        return vec![class.to_owned()];
+    }
+    with_what_it_hangs_from(state, kept)
+        .filter_map(|one| one.kinds.as_ref())
+        .flatten()
+        .cloned()
+        .collect()
 }
 
 fn every_class(state: &State) -> impl Iterator<Item = &str> {

@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NUMBERS } from "../plugins/api";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
@@ -433,11 +434,11 @@ describe("a plugin proposes a file outside Tisty", () => {
     await answered;
   });
 
-  it.each(["unfit", "too-big", "missing", "denied", "invalid"])(
+  it.each(["unfit", "too-big", "missing", "denied", "invalid"] as const)(
     "throws the %s refusal of a change asked alone, with no dialog",
     async (code) => {
       render(<PluginAsking />);
-      call.mockRejectedValue(code);
+      call.mockRejectedValue({ code: NUMBERS[code], message: code });
 
       await expect(propose()).rejects.toMatchObject({ code });
 

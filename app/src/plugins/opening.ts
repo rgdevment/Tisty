@@ -2,6 +2,7 @@ import type { CommandAsked, CopyAsked, OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
+import { refusalOf } from "./methods";
 
 export const OPEN_METHOD = "ui.open";
 export const COPY_METHOD = "ui.copy";
@@ -59,7 +60,7 @@ async function surelyReadable(plugin: string, [method, id]: Found["read"]): Prom
   for (let left = BUSY_TRIES; left > 0; left -= 1) {
     const why = await pluginCall(plugin, method, { id }).then(
       () => null,
-      (error: unknown) => error,
+      (error: unknown) => refusalOf(error).code,
     );
     if (why !== "busy") return why === null;
     await new Promise((done) => setTimeout(done, BUSY_WAIT_MS));
@@ -96,7 +97,7 @@ export function opens(plugin: string, allowed: () => boolean): Methods {
 export function copies(plugin: string, allowed: () => boolean): Methods {
   return {
     [COPY_METHOD]: {
-      permission: OPEN_METHOD,
+      permission: COPY_METHOD,
       run: async (args) => {
         const asked = copyAskedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
