@@ -47,7 +47,8 @@ pub fn backs(
     against: &Against<'_>,
 ) -> bool {
     let (id, print) = (record.id.as_str(), package.print());
-    if print != record.print {
+    let named = manifest::read(package.manifest()).is_ok_and(|one| one.name == record.name);
+    if print != record.print || !named {
         return false;
     }
     let reserved = RESERVED_IDS.contains(&id);

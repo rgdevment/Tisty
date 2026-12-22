@@ -118,6 +118,19 @@ fn a_package_changed_since_is_backed_by_nothing() {
 }
 
 #[test]
+fn a_name_its_manifest_does_not_say_is_backed_by_nothing() {
+    let against = Against {
+        roots: None,
+        keys: None,
+        prints: &[],
+    };
+    let mut renamed = record("kanban-board", &kanban(), Provenance::Loose);
+    assert!(backs(&renamed, &kanban(), None, &against));
+    renamed.name = "Agents".to_owned();
+    assert!(!backs(&renamed, &kanban(), None, &against));
+}
+
+#[test]
 fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
     assert!(holds(Provenance::Loose, None, &list("list")));
 

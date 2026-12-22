@@ -403,14 +403,7 @@ fn worded_new(said: &str) -> Result<Admission, Refusal> {
     let mut all = contents(&[("locales/es.json", said)]);
     all.insert("manifest.json".to_owned(), NEW.as_bytes().to_vec());
     all.insert("starts/x.mmd".to_owned(), b"a\n".to_vec());
-    admit(
-        &Package::from_contents(all).unwrap(),
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    )
+    admit(&Package::from_contents(all).unwrap(), Provenance::Loose)
 }
 
 fn why_new(said: &str) -> &'static str {

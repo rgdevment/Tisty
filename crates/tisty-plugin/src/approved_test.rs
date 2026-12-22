@@ -1,11 +1,7 @@
-use jiff::Timestamp;
-use tisty_share_proto::identity::{Certificate, Root, ShareKey};
-
 use super::*;
 use crate::api::SERVED;
-use crate::package::{LISTING, REVIEW};
 use crate::record::{Grant, PACKAGES};
-use crate::trust::{Level, listed, reviewed};
+use crate::trust::Provenance;
 
 const MANIFEST: &str = r#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[],"contributes":{}}"#;
 
@@ -117,120 +113,6 @@ fn a_package_with_an_added_file_or_no_folder_is_none() {
 
     std::fs::remove_dir_all(&folder).unwrap();
     assert!(package(tmp.path(), &installed).is_none());
-}
-
-fn root(seed: u8) -> Root {
-    Root::from_bytes(&[seed; 32])
-}
-
-fn signer(seed: u8) -> (ShareKey, Certificate) {
-    let share = ShareKey::from_bytes(&[2; 32]);
-    let since = Timestamp::from_second(1_000).unwrap();
-    let certificate = root(seed).certify(&share.public(), since);
-    (share, certificate)
-}
-
-fn files_of(id: &str) -> BTreeMap<String, Vec<u8>> {
-    let mut files = files();
-    let manifest = MANIFEST.replace("kanban-board", id);
-    files.insert("manifest.json".to_owned(), manifest.into_bytes());
-    files
-}
-
-fn sealed(id: &str, name: &str, seed: u8) -> BTreeMap<String, Vec<u8>> {
-    let mut files = files_of(id);
-    let bare = Package::from_contents(files.clone()).unwrap();
-    let manifest = manifest::read(bare.manifest()).unwrap();
-    let (share, certificate) = signer(seed);
-    let seal = match name {
-        LISTING => {
-            serde_json::to_vec(&listed(&share, &certificate, &manifest, &bare).unwrap()).unwrap()
-        }
-        _ => serde_json::to_vec(
-            &reviewed(&share, &certificate, Level::Reviewed, &manifest, &bare).unwrap(),
-        )
-        .unwrap(),
-    };
-    files.insert(name.to_owned(), seal);
-    files
-}
-
-const MAKER: u8 = 1;
-const DIRECTORY: u8 = 5;
-
-fn stands(id: &str, files: &BTreeMap<String, Vec<u8>>, provenance: Provenance) -> bool {
-    let package = Package::from_contents(files.clone()).unwrap();
-    let manifest = manifest::read(package.manifest()).unwrap();
-    let mut record = record_for(id, files);
-    record.provenance = provenance;
-    let maker = root(MAKER).person().shown();
-    let other = root(7).person().shown();
-    let directory = root(DIRECTORY).person().shown();
-    backed(&record, &manifest, &package, &[&other, &maker], &directory)
-}
-
-#[test]
-fn an_official_stands_on_a_review_of_any_of_the_makers_and_on_nothing_else() {
-    let by_the_maker = sealed("agents", REVIEW, MAKER);
-    assert!(stands("agents", &by_the_maker, Provenance::Reviewed));
-    assert!(!stands(
-        "agents",
-        &by_the_maker,
-        Provenance::ReviewedToChangeTisty
-    ));
-
-    for files in [
-        files_of("agents"),
-        sealed("agents", REVIEW, 9),
-        sealed("agents", LISTING, DIRECTORY),
-    ] {
-        for provenance in [
-            Provenance::Loose,
-            Provenance::Listed,
-            Provenance::Reviewed,
-            Provenance::ReviewedToChangeTisty,
-        ] {
-            assert!(!stands("agents", &files, provenance), "{provenance:?}");
-        }
-    }
-}
-
-#[test]
-fn a_seal_kept_with_a_community_plugin_has_to_hold_for_what_its_record_claims() {
-    let listed = sealed("kanban-board", LISTING, DIRECTORY);
-    assert!(stands("kanban-board", &listed, Provenance::Listed));
-    assert!(!stands("kanban-board", &listed, Provenance::Reviewed));
-
-    let reviewed = sealed("kanban-board", REVIEW, MAKER);
-    assert!(stands("kanban-board", &reviewed, Provenance::Reviewed));
-
-    for (name, seed) in [(LISTING, 9), (REVIEW, 9)] {
-        let foreign = sealed("kanban-board", name, seed);
-        assert!(!stands("kanban-board", &foreign, Provenance::Loose));
-    }
-
-    let mut changed = reviewed;
-    changed.insert("notes/about.txt".to_owned(), b"abouT".to_vec());
-    assert!(!stands("kanban-board", &changed, Provenance::Reviewed));
-}
-
-#[test]
-fn a_community_plugin_that_kept_no_seal_stands_on_its_record() {
-    let bare = files_of("kanban-board");
-    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
-        assert!(stands("kanban-board", &bare, provenance));
-    }
-}
-
-#[test]
-fn a_record_with_a_name_its_manifest_does_not_say_does_not_stand() {
-    let files = files_of("kanban-board");
-    let package = Package::from_contents(files.clone()).unwrap();
-    let manifest = manifest::read(package.manifest()).unwrap();
-    let mut record = record_for("kanban-board", &files);
-    record.name = "Agents".to_owned();
-
-    assert!(!backed(&record, &manifest, &package, &[], ""));
 }
 
 fn how(cache: &Path, community: bool, backed: bool) -> &'static str {

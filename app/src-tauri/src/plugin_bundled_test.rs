@@ -77,6 +77,18 @@ fn each_official_has_its_print_compiled_in() {
 }
 
 #[test]
+fn the_window_and_tisty_mcp_are_built_with_the_same_officials() {
+    let beside = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../core-plugins");
+    let told_to_agents = bundled::prints_under(&beside).unwrap();
+    let laid: Vec<(String, String)> = PRINTS
+        .iter()
+        .map(|(id, print)| ((*id).to_owned(), (*print).to_owned()))
+        .collect();
+
+    assert_eq!(laid, told_to_agents);
+}
+
+#[test]
 fn a_tampered_cache_copy_is_replaced_by_the_carried_one_on_the_next_start() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let Settled::Installed(mut record) =
@@ -214,26 +226,30 @@ fn a_damaged_cache_copy_is_laid_down_again_and_keeps_its_grants() {
 }
 
 #[test]
-fn a_cache_copy_without_its_review_or_with_another_gets_the_carried_one_and_keeps_its_grants() {
+fn a_cache_copy_with_a_file_gone_or_one_too_many_gets_the_carried_one_and_keeps_its_grants() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
-    let review = cache.path().join(PACKAGES).join("brain/review.json");
+    settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+    let copy = cache.path().join(PACKAGES).join("brain");
     let record = cache.path().join(RECORDS).join("brain.json");
-    let (signed, granted) = (
-        std::fs::read(&review).unwrap(),
-        std::fs::read(&record).unwrap(),
-    );
+    let granted = std::fs::read(&record).unwrap();
+    let whole = |copy: &Path| {
+        let mut contents = BTreeMap::new();
+        read(copy, "", &mut contents).unwrap();
+        contents
+    };
+    let was = whole(&copy);
+    let damages: [fn(&Path); 2] = [
+        |copy| std::fs::remove_file(copy.join("index.css")).unwrap(),
+        |copy| std::fs::write(copy.join("review.json"), b"{}").unwrap(),
+    ];
 
-    for damage in [None, Some(&b"{}"[..])] {
-        match damage {
-            None => std::fs::remove_file(&review).unwrap(),
-            Some(bytes) => std::fs::write(&review, bytes).unwrap(),
-        }
+    for damage in damages {
+        damage(&copy);
 
-        let settled = settle_one(&carried, cache.path(), "brain", &makers()).unwrap();
+        let settled = settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
 
         assert_eq!(settled, Settled::Current);
-        assert_eq!(std::fs::read(&review).unwrap(), signed);
+        assert!(whole(&copy) == was);
         assert_eq!(std::fs::read(&record).unwrap(), granted);
     }
 }

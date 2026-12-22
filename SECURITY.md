@@ -273,7 +273,8 @@ earlier release does not receive them. Always use the
   answer: it hears of a new list when you refresh the explorer or with its next
   version, and if neither happens, what is left is the day the key runs out.
   Taking a key back stops what it signed from being installed. A plugin already
-  installed goes on, with the permissions you gave it, until you remove it.
+  installed goes on, with the permissions you gave it, until you remove it, but
+  agents are no longer handed its guide and write nothing in its documents.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,

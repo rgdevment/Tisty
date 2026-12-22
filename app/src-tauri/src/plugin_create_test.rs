@@ -59,6 +59,7 @@ fn installed(cache: &Path, language: &str, granted: &[&str]) -> Installed {
         api: "1.0.0".to_owned(),
         print: Package::from_contents(files).unwrap().print(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
