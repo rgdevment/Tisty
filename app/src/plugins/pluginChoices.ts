@@ -101,6 +101,9 @@ export const withBars = (
     });
 };
 
+/** Has a menu opened with what plugins add to it, for whoever draws it without knowing what they are. */
+export type AsksBars = (open: (theirs: Choice[]) => void) => void;
+
 /** What a plugin adds to the menu of its own entry in the sidebar. */
 export const viewChoices = (plugin: string, view: string, failWith: FailWith): Choice[] =>
   barChoices(

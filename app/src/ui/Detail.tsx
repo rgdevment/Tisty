@@ -14,6 +14,7 @@ import { WROTE } from "../detailing";
 import { cadence, daysFrom, stamped, whenLabel, wroteAt } from "../format";
 import { readsInLayers } from "../layered";
 import { fill, perCount, t } from "../locales";
+import type { AsksBars } from "../plugins/pluginChoices";
 import { placed, said } from "../quadrants";
 import { taskLinkChoice } from "../taskMenus";
 import { useMinute } from "../today";
@@ -89,6 +90,7 @@ interface Props {
   ) => Promise<string | null>;
   onWentBack?: () => void;
   onCopyLink?: () => void;
+  bars?: AsksBars;
 }
 
 // Keys from the page reach the window from the window itself, so what holds them is found through its frames.
@@ -135,6 +137,7 @@ export default function Detail({
   onSettle,
   onWentBack,
   onCopyLink,
+  bars,
 }: Props) {
   const minute = useMinute();
   const opened = useRef<HTMLElement>(null);
@@ -413,6 +416,7 @@ export default function Detail({
       onFold={onFold}
       onReadAs={onReadAs}
       onCopyLink={onCopyLink}
+      bars={bars}
       shaping={shaping}
       onShape={held ? undefined : setShaping}
       left={left}
@@ -490,6 +494,7 @@ function Settled({
   onFold,
   onReadAs,
   onCopyLink,
+  bars,
   shaping,
   onShape,
   left,
@@ -506,10 +511,22 @@ function Settled({
   onFold: (away: boolean) => void;
   onReadAs: (how: "story" | "trace") => void;
   onCopyLink?: () => void;
+  bars?: AsksBars;
   shaping: boolean;
   onShape?: (shaping: boolean) => void;
 }) {
-  const [more, setMore] = useState<{ x: number; y: number } | null>(null);
+  const [more, setMore] = useState<{ x: number; y: number; theirs: Choice[] } | null>(null);
+  const shownId = useRef(task.id);
+  shownId.current = task.id;
+  const turnMore = (button: HTMLElement) => {
+    if (more) return setMore(null);
+    const box = button.getBoundingClientRect();
+    const opened = (theirs: Choice[]) => {
+      if (shownId.current === task.id) setMore({ x: box.right - 8, y: box.top - 4, theirs });
+    };
+    if (bars) bars(opened);
+    else opened([]);
+  };
   const [summing, setSumming] = useState<string | null>(null);
   const summary = useRef<HTMLTextAreaElement>(null);
   const asking = summing !== null;
@@ -766,14 +783,9 @@ function Settled({
               aria-expanded={more !== null}
               // The menu closes on any mousedown outside it, this button included, so a mouse
               // toggles here and only a keyboard's click — detail 0 — reaches onClick.
-              onMouseDown={(e) => {
-                const box = e.currentTarget.getBoundingClientRect();
-                setMore(more ? null : { x: box.right - 8, y: box.top - 4 });
-              }}
+              onMouseDown={(e) => turnMore(e.currentTarget)}
               onClick={(e) => {
-                if (e.detail !== 0) return;
-                const box = e.currentTarget.getBoundingClientRect();
-                setMore(more ? null : { x: box.right - 8, y: box.top - 4 });
+                if (e.detail === 0) turnMore(e.currentTarget);
               }}
               className={`${open && onShape && (!folded || shaping) ? "" : "ml-auto "}flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink`}
             >
@@ -786,7 +798,7 @@ function Settled({
         <Menu
           at={more}
           up
-          choices={offered}
+          choices={[...offered, ...more.theirs]}
           label={t("taskDoings")}
           onClose={() => setMore(null)}
         />

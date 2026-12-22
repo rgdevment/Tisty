@@ -287,6 +287,7 @@ export function deskOf(state: State, data: Snapshot) {
       say,
       noted,
       fail: (e) => setError(saidPlainly(e)),
+      failWith: setError,
       papers: papers.docs,
     });
 
