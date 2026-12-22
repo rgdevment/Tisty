@@ -1,4 +1,3 @@
-use tisty_markdown::diagrams::handed_over;
 use tisty_markdown::{html, pieces, read};
 
 fn page(text: &str) -> String {
@@ -112,9 +111,8 @@ fn a_formula_keeps_every_symbol_between_its_dollars() {
 #[test]
 fn a_diagram_carries_what_it_is_drawn_from_and_nothing_that_runs() {
     let drawn = page("```mermaid\ngraph TD; A[\"<script>Rina & Walk</script>\"]-->B\n```\n");
-    let figure = if handed_over() { "code" } else { "diagram" };
     assert!(
-        drawn.starts_with(&format!("<figure class=\"{figure}\" data-at=\"0-")),
+        drawn.starts_with("<figure class=\"diagram\" data-at=\"0-"),
         "{drawn}"
     );
     assert!(drawn.contains("<code class=\"language-mermaid\">graph TD; A[&quot;&lt;script&gt;Rina &amp; Walk&lt;/script&gt;&quot;]--&gt;B"), "{drawn}");
@@ -125,10 +123,7 @@ fn a_diagram_carries_what_it_is_drawn_from_and_nothing_that_runs() {
 #[cfg(feature = "mermaid")]
 #[test]
 fn a_diagram_written_as_mmd_is_a_diagram_too() {
-    let figure = if handed_over() { "code" } else { "diagram" };
-    assert!(
-        page("```mmd\ngraph TD; A-->B\n```\n").contains(&format!("<figure class=\"{figure}\""))
-    );
+    assert!(page("```mmd\ngraph TD; A-->B\n```\n").contains("<figure class=\"diagram\""));
 }
 
 #[cfg(feature = "mermaid")]
@@ -242,9 +237,4 @@ fn unknown_tags_over_lines_of_a_quote_are_shown_but_not_written_on() {
         "{drawn}"
     );
     assert!(!drawn.contains("data-src=\""), "{drawn}");
-}
-
-#[test]
-fn a_diagram_is_drawn_natively_while_no_plugin_is_handed_the_fence() {
-    assert!(!handed_over());
 }

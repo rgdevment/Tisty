@@ -487,27 +487,16 @@ fn the_shelf_a_page_is_drawn_on_follows_whether_diagrams_are_left_as_code() {
         .map(|one| one.file_name().to_string_lossy().into_owned())
         .collect();
 
-    let version = env!("CARGO_PKG_VERSION");
-    let expected = if tisty_markdown::diagrams::handed_over() {
-        format!("{version}-plugins")
-    } else {
-        version.to_owned()
-    };
-    assert_eq!(names, [expected]);
+    assert_eq!(names, [env!("CARGO_PKG_VERSION")]);
     assert_eq!(DRAWN_BY, names[0]);
 }
 
 #[test]
-fn a_page_with_a_diagram_fence_is_drawn_as_the_build_hands_it_over() {
+fn a_page_carries_a_diagram_as_one_whoever_draws_it() {
     let tmp = tempfile::tempdir().unwrap();
     let shelf = tmp.path().join("pages");
 
     let page = paged(&shelf, "```mermaid\ngraph TD; A-->B\n```\n");
 
-    let figure = if tisty_markdown::diagrams::handed_over() {
-        "<figure class=\"code\""
-    } else {
-        "<figure class=\"diagram\""
-    };
-    assert!(page.contains(figure), "{page}");
+    assert!(page.contains("<figure class=\"diagram\""), "{page}");
 }
