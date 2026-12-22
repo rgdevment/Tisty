@@ -391,7 +391,7 @@
             "type": "string"
           },
           "via": {
-            "description": "The assistant that left it, or null.",
+            "description": "The name of the assistant that left it, as the person reads it, or null.",
             "type": [
               "string",
               "null"

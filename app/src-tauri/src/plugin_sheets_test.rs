@@ -583,7 +583,7 @@ fn a_permission_taken_back_after_keeping_the_sheets_shows_nothing() {
 
     let (mut taken, _) = official_diary();
     taken.granted.retain(|one| one.id != sheets::OTHERS);
-    assert!(approved.open(taken));
+    approved.renew(taken);
 
     assert!(room.mounted(&sheets, &approved, page).is_none());
     let ways = sheets.ways(&approved, &Chosen::default());

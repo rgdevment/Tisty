@@ -193,7 +193,7 @@ export interface IdeaMark {
   readonly reason: string | null;
   /** What the assistant said. */
   readonly said: string;
-  /** The assistant that left it, or null. */
+  /** The name of the assistant that left it, as the person reads it, or null. */
   readonly via: string | null;
 }
 
@@ -443,6 +443,19 @@ export interface PluginCapture {
   readonly most?: number;
 }
 
+// The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
+// risky ui.sheets.others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
+// them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
+// and opens it so when the plugin may not read it, or write it where the type is not its own.
+// `menu` names up to 3 of the plugin's commands for the entry the type has in the sidebar.
+export interface PluginSheet {
+  readonly kind: string;
+  readonly entry: string;
+  readonly layout: "own" | "days";
+  readonly menu?: readonly string[];
+}
+
 export interface PluginStart {
   readonly id: string;
   readonly title: string;
@@ -466,6 +479,7 @@ export interface Contributes {
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
   readonly captures?: readonly PluginCapture[];
+  readonly sheets?: readonly PluginSheet[];
   readonly create?: readonly PluginCreate[];
 }
 
@@ -1055,6 +1069,17 @@ export interface Look {
   readonly language: string;
 }
 
+// The document a sheet shows. Tisty sends it again as `sheet.changed` when any of it changes or the document says something else:
+// read it then with docs.read. `book` is the title of the document it is a page of.
+export interface SheetTold {
+  // Null for a day the person closed: Tisty shows it under the page, which only takes today's words.
+  readonly doc: string | null;
+  readonly title: string | null;
+  readonly book: string | null;
+  readonly today: string;
+  // With "days", whether today takes an entry, whatever page is on the screen.
+  readonly writable: boolean;
+}
 export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet";
 
 export interface Hello {
@@ -1066,6 +1091,8 @@ export interface Hello {
   readonly look: Look;
   // The task, document or tag a view was opened to show, as links.* names it.
   readonly near?: string;
+  // Only in a page declared as a sheet.
+  readonly sheet?: SheetTold;
 }
 
 export type OpenAsked = UiOpenArgs;
@@ -1102,7 +1129,7 @@ export interface PluginPermission {
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly on?: "tasks" | "docs" | "links" | "sync";
-  // Only with `docs.private`, and required there: the one type of document it reads, `diary` or a plugin's `id/name`.
+  // The one type of document `docs.private` reads, `diary` or a plugin's `id/name`, or `ui.sheets` shows. Required there.
   readonly type?: string;
 }
 
@@ -1136,6 +1163,8 @@ export interface PluginManifest {
     readonly bars?: readonly PluginBarItem[];
     readonly blocks?: readonly PluginBlock[];
     readonly settings?: readonly PluginSetting[];
+    readonly captures?: readonly PluginCapture[];
+    readonly sheets?: readonly PluginSheet[];
     readonly create?: readonly PluginCreate[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
@@ -1495,6 +1524,12 @@ export interface DocWritten {
 // accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
 // as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
 // plugin's type, or back.
+// "docs.moveEntry" takes one entry, named by its heading as docs.read gives it, off a document written by entries and
+// into a task (`to` is its list, if any), at the end of a document (`to` is its id) or under today in a type written by
+// days (`to` is the type). `text` is what the entry says, and tells apart two under one heading: without it they are
+// "unfit". It lands first and leaves after, so it is never lost, and nothing moves if any of it would be refused. It keeps
+// its day and colour. A task also asks for tasks.write. The answer names where it landed, and the `title` of the task it
+// became.
 export interface DocWriteMethods {
   "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
   "docs.append": { args: { id: string; text: string }; value: DocWritten };
@@ -1504,6 +1539,17 @@ export interface DocWriteMethods {
   };
   "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
   "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
+  "docs.moveEntry": {
+    args: {
+      id: string;
+      entry: string;
+      text?: string;
+      print: string;
+      kind: "task" | "doc" | "entry";
+      to?: string;
+    };
+    value: { id: string; title?: string };
+  };
 }
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
@@ -1706,6 +1752,14 @@ export interface BlockMethods {
   "block.read": { args: Record<string, never>; value: BlockSource };
   "block.size": { args: { height: number }; value: null };
   "block.open": { args: Record<string, never>; value: null };
+}
+
+// What a sheet may ask. "sheet.resize", laid out by days: how tall it is. "sheet.hold", drawing the document itself: the
+// whole text as it would write it, said at each change and before its docs.update, or null if there is nothing left. If the
+// page goes before that write lands, Tisty makes it, under the same rules; refused, the words wait for the person.
+export interface SheetMethods {
+  "sheet.resize": { args: { height: number }; value: null };
+  "sheet.hold": { args: { text: string | null }; value: null };
 }
 
 // What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
