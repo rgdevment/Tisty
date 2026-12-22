@@ -230,6 +230,17 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     here.push("pluginDoc".to_string());
     #[cfg(tisty_flag = "plugins")]
     here.push(
+        ToWindow::PluginTask(crate::plugin_tasks::Told {
+            plugin: String::new(),
+            task: String::new(),
+        })
+        .name()
+        .to_string(),
+    );
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginTask".to_string());
+    #[cfg(tisty_flag = "plugins")]
+    here.push(
         ToWindow::PluginNotice(crate::plugin_bridge::NoticePressed {
             plugin: String::new(),
             open: None,
@@ -249,7 +260,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 40);
+    assert_eq!(here.len(), 41);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {
