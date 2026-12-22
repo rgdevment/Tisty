@@ -60,17 +60,21 @@ test("what was not measured is never told as the same", () => {
 });
 
 test("a document with diagrams is weighed at its most and at rest, and not told unless it was read to its end", () => {
-  const read = ({ whole = true, most = 400, opened = 200 } = {}) => ({
-    "diagrams.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({
-      round, many: 40, whole, openedMost: most, readMost: 350, opened: { private: opened }, read: { private: 300 + shaken(round, 1) },
-    })),
-  });
-  const [most, rest] = ["memory with 40 diagrams, at its most", "memory with 40 diagrams, at rest"];
-  for (const name of [most, rest]) assert.equal(word(read(), read(), name).word, "same");
-  assert.equal(word(read(), read({ most: 600 }), most).word, "worse");
-  assert.equal(word(read(), read({ most: 600 }), rest).word, "same", "a peak that goes away is told apart from what stays");
-  assert.equal(word(read(), read({ opened: 500 }), rest).word, "worse", "what it keeps as it opens counts too");
-  for (const whole of [false, null]) assert.match(word(read(), read({ whole }), rest).why, /never came/);
+  const read = ({ whole = true, most = 400, readMost = 350, kept = 300, over = 400, settled = 300 } = {}) => {
+    const rows = (row) => Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many: 40, whole, ...row(shaken(round, 1)) }));
+    return {
+      "diagrams.jsonl": rows((by) => ({ openedMost: most + by, readMost, read: { private: kept + by } })),
+      "over.jsonl": rows((by) => ({ most: over + by, settled: { private: settled + by } })),
+    };
+  };
+  const names = { most: "at its most", over: "at its most with the pointer over them", settled: "at rest once open", kept: "at rest once read" };
+  for (const [what, name] of Object.entries(names)) {
+    const told = (now) => word(read(), read(now), `memory with 40 diagrams, ${name}`);
+    assert.equal(told({}).word, "same", name);
+    for (const other of Object.keys(names)) assert.equal(told({ [other]: 600 }).word, other === what ? "worse" : "same", `${other} in ${name}`);
+    for (const whole of [false, null]) assert.match(told({ whole }).why, /never came/);
+  }
+  assert.equal(word(read(), read({ readMost: 600 }), `memory with 40 diagrams, ${names.most}`).word, "worse", "its most as it is read counts too");
 });
 
 test("a document that did not open has no time of opening", () => {

@@ -1,6 +1,6 @@
 # One phase of the baseline, a line of JSON per run in %TVM_OUT%. Round 0 is the warm-up: written down, never counted.
 param(
-  [Parameter(Mandatory)][ValidateSet('cold', 'warm', 'views', 'saves', 'diagrams', 'opens', 'mcp')][string]$Phase,
+  [Parameter(Mandatory)][ValidateSet('cold', 'warm', 'views', 'saves', 'diagrams', 'over', 'opens', 'mcp')][string]$Phase,
   [int]$First = 0, [int]$Rounds = 13,
   # Starts vary the most of all, so a round may take several.
   [int]$Starts = 1,
@@ -126,8 +126,8 @@ function Get-Region($at) {
   @{ left = $left; top = $top; width = $at.Right - $left - $region.right; height = $at.Bottom - $top - $region.bottom }
 }
 
-# Each document is weighed at its most and at rest, as it opens and once read to its end. The pointer is kept beside the
-# diagrams until the way back up, which goes over them: a plugin may wake each one it reaches.
+# Each document is weighed at its most, as it opens and as it is read to its end, and at rest once read, with the pointer
+# kept beside the diagrams.
 # By the search, as its address opens the light viewer, where no plugin draws.
 function Measure-Diagrams {
   $many = $views.diagrams.Count
@@ -155,21 +155,52 @@ function Measure-Diagrams {
           $row.opened = Get-Weight $one.Process
           if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
           $scale.Taken() | Out-Null
-          $row.screens = [Probe]::Read($at.Left + $views.aside.x, $middle, $box.left, $box.top, $box.width, $box.height, 200, $false)
+          $row.screens = [Probe]::Read($at.Left + $views.aside.x, $middle, $box.left, $box.top, $box.width, $box.height, 200)
           $row.readMost = $scale.Taken()
           Start-Sleep -Seconds 10
           $row.read = Get-Weight $one.Process
           if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
-          $scale.Taken() | Out-Null
-          $row.back = [Probe]::Read($at.Left + $views.words.x, $middle, $box.left, $box.top, $box.width, $box.height, 200, $true)
-          $row.overMost = $scale.Taken()
-          [Probe]::Read($at.Left + $views.aside.x, $middle, $box.left, $box.top, $box.width, $box.height, 200, $false) | Out-Null
         } finally { $scale.Dispose() }
         # Asked once everything is weighed, as asking for the names makes the browser keep them.
         $row.whole = [bool](Find-Name "*$($views.last) $($doc.title).*" 'Text' -Maybe)
         if ($row.whole) { break }
       }
       Add-Result 'diagrams.jsonl' $row
+    }
+  }
+}
+
+# What each keeps 20 s after it opens, as WebView2 holds on to an empty process for some ten; and the most it takes read
+# with the pointer over its diagrams, as a person reads: a plugin may wake each one it reaches.
+function Measure-Over {
+  $many = $views.diagrams.Count
+  for ($round = $First; $round -lt $First + $Rounds; $round++) {
+    for ($turn = 0; $turn -lt $many; $turn++) {
+      $doc = $views.diagrams[($round + $turn) % $many]
+      for ($try = 1; $try -le 3; $try++) {
+        Restore-State
+        $row = [ordered]@{ round = $round; many = $doc.many; tries = $try; pulse = [Probe]::Pulse() }
+        $one = Start-Tisty
+        Start-Sleep -Seconds 5
+        $at = [Probe]::Place($script:window)
+        $box = Get-Region $at
+        if (-not (Search-Doc $at $doc.title)) { continue }
+        [Probe]::Press($at.Left + $views.found.x, $at.Top + $views.found.y)
+        Start-Sleep -Milliseconds 30
+        [Probe]::SetCursorPos($at.Left + $views.aside.x, $at.Top + $views.aside.y) | Out-Null
+        Start-Sleep -Seconds 20
+        $row.settled = Get-Weight $one.Process
+        if ($round -eq $First) { Save-Shot "settled-$($doc.many)" }
+        $scale = New-Object Scale $one.Process
+        try {
+          $row.screens = [Probe]::Read($at.Left + $views.words.x, $box.top + [int]($box.height / 2), $box.left, $box.top, $box.width, $box.height, 200)
+          $row.most = $scale.Taken()
+        } finally { $scale.Dispose() }
+        if ($round -eq $First) { Save-Shot "over-$($doc.many)" }
+        $row.whole = [bool](Find-Name "*$($views.last) $($doc.title).*" 'Text' -Maybe)
+        if ($row.whole) { break }
+      }
+      Add-Result 'over.jsonl' $row
     }
   }
 }
@@ -279,6 +310,7 @@ switch ($Phase) {
   'views' { Measure-Views }
   'saves' { Measure-Saves }
   'diagrams' { Measure-Diagrams }
+  'over' { Measure-Over }
   'opens' { Measure-Opens }
   'mcp' { Measure-Mcp }
 }

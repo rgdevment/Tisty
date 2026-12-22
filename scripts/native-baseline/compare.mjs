@@ -14,16 +14,22 @@ const DRAWS = 4000;
 const drawn = (view) => (row, counts) => ({ value: row.open.done, still: row.open.still, nodes: counts[view]?.nodes });
 const view = (id, name, counted = false) => ({ name, counted, unit: "ms", from: "views.jsonl", only: (row) => row.view === id, value: drawn(id), of: middle, noise: SCREEN });
 const withDiagrams = (many) => `${many} diagram${many === 1 ? "" : "s"}`;
-// Weighed as it opens and once read, and the greater counts. One whose last words were not reached weighs less for it.
-const diagrams = (many, name, weight) => ({
+// One whose last words were not reached weighs less for it.
+const diagrams = (many, name, from, weight) => ({
   name: `memory with ${withDiagrams(many)}, ${name}`,
   unit: "MB",
-  from: "diagrams.jsonl",
+  from,
   only: (row) => row.many === many,
   value: (row) => ({ value: row.whole ? weight(row) : -1 }),
   of: middle,
   noise: MEMORY,
 });
+const weights = [
+  ["at its most", "diagrams.jsonl", (row) => Math.max(row.openedMost, row.readMost)],
+  ["at its most with the pointer over them", "over.jsonl", (row) => row.most],
+  ["at rest once open", "over.jsonl", (row) => row.settled.private],
+  ["at rest once read", "diagrams.jsonl", (row) => row.read.private],
+];
 const opens = (many) => ({
   name: `opening a document with ${withDiagrams(many)}`,
   unit: "ms",
@@ -47,8 +53,7 @@ export const METRICS = [
   { name: "cold start", unit: "ms", from: "cold.jsonl", value: (row) => ({ value: row.start.done }), of: middle, noise: SCREEN },
   { name: "warm start", unit: "ms", from: "warm.jsonl", value: (row) => ({ value: row.start.done }), of: middle, noise: SCREEN },
   { name: "memory once open", unit: "MB", from: "views.jsonl", value: (row) => ({ value: row.rest.private }), of: middle, noise: MEMORY },
-  ...[1, 10, 40].map((many) => diagrams(many, "at its most", (row) => Math.max(row.openedMost, row.readMost))),
-  ...[1, 10, 40].map((many) => diagrams(many, "at rest", (row) => Math.max(row.opened.private, row.read.private))),
+  ...weights.flatMap((one) => [1, 10, 40].map((many) => diagrams(many, ...one))),
   ...[1, 10, 40].map(opens),
   view("diario", "opening the Diary"),
   view("ideas", "opening Ideas"),

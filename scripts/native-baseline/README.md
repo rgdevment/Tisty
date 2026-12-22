@@ -19,7 +19,7 @@ kept in the raw lines as round 0 and never counted.
 | CPU | Processor time of all those processes, as a share of one core: 10 s at rest on Tasks, 5 s with a view open | 60 at rest, 12 a view |
 | Writing | From one key to its letter on the screen, in the same two documents | 480 a size |
 | Saving a document | From one key to the `.md` changed on the disk, in a short document (2 KB) and a large one (200 KB) | 144 a size |
-| Diagrams | The memory of a document with 1, 10 and 40 diagrams, at its most and at rest, as it opens and once read to its end; and, only written down, its most as the pointer goes over them | 12 a document |
+| Diagrams | The memory of a document with 1, 10 and 40 diagrams: at its most, as it opens and as it is read; at rest, 20 s after it opens and 10 s after it is read; and at its most read with the pointer over them | 12 a document |
 | Opening it | From the click to the same documents drawn, in launches where nothing weighs them | 12 a document |
 | MCP | `tisty mcp` over stdio with the app open: the server up to its first answer, then each tool that touches the diary, Ideas and AGENTS, from the line sent to the line back | 12 servers, 60 calls a tool, 12 for a proposal |
 
@@ -134,9 +134,9 @@ app, its own state and the assistants' files it left.
 | worse | the whole interval is over the noise |
 | not measured | anything else, with why: too few rounds, one that never came, or runs that do not settle it |
 
-Memory with diagrams is told twice: at its most, which a plugin may take for a
-second, and at rest, 12 s after it opens and 10 s after it is read. Each is the
-greater of the two moments, with the pointer kept beside the diagrams.
+Memory with diagrams is told four ways, as a plugin may take a lot for a second
+and then let it go. Only one of them puts the pointer over the diagrams, which is
+how a person reads; in the others it stays beside them.
 
 The noise is the greater of 31 ms, which is the screen of the VM between two
 pictures, and 5 % for what is seen; 10 ms for a save; and the greater of 10 MB

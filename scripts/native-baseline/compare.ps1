@@ -1,9 +1,9 @@
 # Several builds measured in turns in one VM, each with its own app and its own kept state, one round of each at a time:
-#   compare.ps1 [-First 0] [-Rounds 13] [-Phases cold,warm,views,diagrams,opens,saves]
+#   compare.ps1 [-First 0] [-Rounds 13] [-Phases cold,warm,views,diagrams,over,opens,saves]
 #   compare.ps1 -Use <build>     leaves that build in place, to look at it by hand
 # in\builds\<name> holds the installer of each, with a views.json of its own when it calls things by other names.
 param(
-  [int]$First = 0, [int]$Rounds = 13, [string]$Phases = 'cold,warm,views,diagrams,opens,saves',
+  [int]$First = 0, [int]$Rounds = 13, [string]$Phases = 'cold,warm,views,diagrams,over,opens,saves',
   [string]$Only = 'diario,ideas,cerebro,agents', [string]$Use
 )
 $ErrorActionPreference = 'Stop'

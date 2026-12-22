@@ -262,14 +262,14 @@ public static class Probe {
   }
 
   // Turns the wheel over a page until it moves no more, stopping at each screenful as a person who reads it: how many it took.
-  public static int Read(int x, int y, int left, int top, int width, int height, int most, bool up) {
+  public static int Read(int x, int y, int left, int top, int width, int height, int most) {
     SetCursorPos(x, y);
     using (Eye eye = new Eye(left, top, width, height)) {
       Frame was = eye.Look();
       int still = 0;
       for (int turn = 1; turn <= most; turn++) {
         Input down = new Input();
-        down.What.Mouse.Flags = 0x0800; down.What.Mouse.Data = unchecked((uint)(up ? 120 * 4 : -120 * 4));
+        down.What.Mouse.Flags = 0x0800; down.What.Mouse.Data = unchecked((uint)(-120 * 4));
         SendInput(1, new[] { down }, Marshal.SizeOf(typeof(Input)));
         Thread.Sleep(500);
         Frame now = eye.Look();
