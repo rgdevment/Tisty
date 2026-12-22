@@ -71,8 +71,12 @@ const framed = (origin = "null", protocol = "http:") => {
     KeyboardEvent: win.KeyboardEvent,
     MessageEvent: win.MessageEvent,
     MouseEvent: win.MouseEvent,
-    innerWidth: 200,
-    innerHeight: 100,
+    get innerWidth() {
+      return 200;
+    },
+    get innerHeight() {
+      return 100;
+    },
     HTMLElement: win.HTMLElement,
     Element: win.Element,
     Event: win.Event,
@@ -348,6 +352,31 @@ describe("the keys in a plugin's frame", () => {
     expect(said).toContain("find");
   });
 
+  it("tells it whatever the plugin makes of the parts of its own window", () => {
+    const { win, body, said, self, tell } = one;
+    tell(MENU);
+    for (const name of ["innerWidth", "innerHeight"])
+      Object.defineProperty(self, name, {
+        configurable: true,
+        get: () => {
+          throw new Error("hidden");
+        },
+      });
+    pointed(win, body, "contextmenu", { clientX: 50, clientY: 75 });
+    expect(said).toEqual([[MENU, 0.25, 0.75]]);
+  });
+
+  it("tells it with no place where the engine keeps the size to itself", () => {
+    const { self, win, body, said, tell } = framed();
+    said.length = 0;
+    runs(
+      Object.defineProperties({ ...self }, { innerWidth: { value: 9 }, innerHeight: { value: 9 } }),
+    );
+    tell(MENU);
+    pointed(win, body, "contextmenu", { clientX: 50, clientY: 75 });
+    expect(said).toContainEqual([MENU, 0, 0]);
+  });
+
   it("leaves over a block the menu of a field, where the person writes", () => {
     const { win, body, said, tell } = one;
     const field = win.document.createElement("textarea");
@@ -485,6 +514,32 @@ describe("the window that hears a plugin's frame", () => {
       word: null,
     });
     expect(acted).not.toHaveBeenCalled();
+    drop();
+  });
+
+  it("lets go of what is chosen elsewhere, whose menu it would be, and keeps a choice over the block", () => {
+    const { port, say, frame, drop } = met("block");
+    const words = document.createElement("p");
+    words.textContent = "chosen words";
+    frame.before(words);
+    say(KEYS_SAID, [port]);
+    const names: string[] = [];
+    for (const name of ["mousedown", "mouseup", "contextmenu"])
+      frame.addEventListener(name, (event) =>
+        names.push(`${name} ${(event as MouseEvent).button}`),
+      );
+    const chosen = document.getSelection() as Selection;
+    const asked = () => port.onmessage?.({ data: [MENU, 0.5, 0.5] });
+
+    chosen.selectAllChildren(words);
+    asked();
+    expect(chosen.isCollapsed).toBe(true);
+    expect(chosen.rangeCount).toBe(1);
+    expect(names).toEqual(["mousedown 2", "mouseup 2", "contextmenu 2"]);
+
+    chosen.setBaseAndExtent(words, 0, frame.parentNode as Node, document.body.childNodes.length);
+    asked();
+    expect(chosen.isCollapsed).toBe(false);
     drop();
   });
 

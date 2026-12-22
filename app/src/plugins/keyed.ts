@@ -65,15 +65,19 @@ const share = (said: unknown) => (typeof said === "number" && said > 0 ? Math.mi
 // The page meets it on the frame as on a drawing of Tisty's own, so it opens the menu it always opens there.
 const asksMenu = (frame: HTMLIFrameElement, across: unknown, down: unknown) => {
   const box = frame.getBoundingClientRect();
-  frame.dispatchEvent(
-    new MouseEvent("contextmenu", {
-      bubbles: true,
-      cancelable: true,
-      button: 2,
-      clientX: box.left + share(across) * box.width,
-      clientY: box.top + share(down) * box.height,
-    }),
-  );
+  const pressed = {
+    bubbles: true,
+    cancelable: true,
+    button: 2,
+    clientX: box.left + share(across) * box.width,
+    clientY: box.top + share(down) * box.height,
+  };
+  for (const name of ["mousedown", "mouseup"]) frame.dispatchEvent(new MouseEvent(name, pressed));
+  // The press fell in the frame, so the engine left the words chosen elsewhere, whose menu this is not.
+  const chosen = frame.ownerDocument.getSelection();
+  if (chosen && !chosen.isCollapsed && !chosen.getRangeAt(0).intersectsNode(frame))
+    chosen.collapseToEnd();
+  frame.dispatchEvent(new MouseEvent("contextmenu", pressed));
 };
 
 let answering = false;

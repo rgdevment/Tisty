@@ -20,6 +20,8 @@
   const buttonOf = getter(self.MouseEvent, 'button')
   const leftOf = getter(self.MouseEvent, 'clientX')
   const topOf = getter(self.MouseEvent, 'clientY')
+  const wideOf = Reflect.getOwnPropertyDescriptor(self, 'innerWidth')?.get
+  const tallOf = Reflect.getOwnPropertyDescriptor(self, 'innerHeight')?.get
   const editableOf = getter(self.HTMLElement, 'isContentEditable')
   const nameOf = getter(self.Element, 'localName')
   const { preventDefault, stopImmediatePropagation, composedPath } = self.Event.prototype
@@ -82,6 +84,7 @@
     touched = apply(now, clock, [])
   }
   const acted = () => apply(say, port1, ['acted'])
+  const share = (event, placeOf, sizeOf) => (sizeOf ? apply(placeOf, event, []) / apply(sizeOf, self, []) : 0)
   const asksMenu = (event, key) => menus && (key === 'ContextMenu' || (key === 'F10' && apply(shiftOf, event, [])))
   const idle = (key) =>
     key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
@@ -145,7 +148,7 @@
       asking = true
       apply(preventDefault, event, [])
       apply(stopImmediatePropagation, event, [])
-      apply(say, port1, [['menu', apply(leftOf, event, []) / self.innerWidth, apply(topOf, event, []) / self.innerHeight]])
+      apply(say, port1, [['menu', share(event, leftOf, wideOf), share(event, topOf, tallOf)]])
     },
     true,
   )
