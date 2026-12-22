@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { OpenPlugin } from "tisty-api";
 
 export type Class = "minimal" | "medium" | "risky" | "critical";
 
@@ -124,6 +125,16 @@ export interface PausedUpdate {
   print: string;
   asks: Asked[];
 }
+
+export interface Kept {
+  row: Row;
+  paused: PausedUpdate | null;
+  package: OpenPlugin | null;
+}
+
+export const pluginKept = (id: string): Promise<Kept> => invoke("plugin_kept", { id });
+
+export const pluginConfigure = (id: string): Promise<void> => invoke("plugin_configure", { id });
 
 export const pluginsPaused = (): Promise<PausedUpdate[]> => invoke("plugins_paused");
 

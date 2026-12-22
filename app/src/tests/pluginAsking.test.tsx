@@ -21,7 +21,7 @@ vi.mock("../api/events", () => ({
 import { pluginCall, pluginLinkedApprove } from "../api/plugins";
 import { fill, t } from "../locales";
 import { justActed } from "../plugins/asking";
-import { ASK_METHOD, asksTargets, forgetDeclined, withdraws } from "../plugins/linkedAsking";
+import { ASK_METHOD, asksTargets, forgetDeclined, takenBack } from "../plugins/linkedAsking";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
 
@@ -304,7 +304,7 @@ describe("a plugin asks for files outside Tisty", () => {
 
   it("does not ask again for what the person took back", async () => {
     render(<PluginAsking />);
-    await withdraws("acme", RULES);
+    takenBack("acme", RULES);
     call.mockResolvedValue([told(RULES)]);
     await expect(ask()).resolves.toEqual({ approved: [] });
     expect(screen.queryByRole("dialog")).toBeNull();

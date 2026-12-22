@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import type { Lacks, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const configure = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 vi.mock("../api/plugins", () => ({
   callToken: () => "token",
   pluginCall: vi.fn(),
@@ -26,7 +28,6 @@ import {
   forgetRequests,
   MOST_QUESTIONS,
   REQUEST_METHOD,
-  setToPlugins,
 } from "../plugins/permissions";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
@@ -66,7 +67,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   setOpen(null);
-  setToPlugins(null);
 });
 
 describe("permissions.ask", () => {
@@ -106,9 +106,7 @@ describe("permissions.ask", () => {
     expect(knock).not.toHaveBeenCalled();
   });
 
-  it("takes the person to Settings for a permission of the plugin's, and never gives it itself", async () => {
-    const page = vi.fn();
-    setToPlugins(page);
+  it("takes the person to the plugin's window for a permission of the plugin's, and never gives it itself", async () => {
     standing.mockResolvedValue(GRANT);
     render(<PluginAsking />);
     const said = ask();
@@ -118,7 +116,7 @@ describe("permissions.ask", () => {
     await press(t("pluginNeedsGrantGo"));
 
     expect(await said).toEqual(GRANT);
-    expect(page).toHaveBeenCalledOnce();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("acme");
   });
 
   it("asks the same thing once, whatever the person said", async () => {

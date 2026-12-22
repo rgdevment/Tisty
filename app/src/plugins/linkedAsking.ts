@@ -1,5 +1,5 @@
 import type { OpenPlugin } from "tisty-api";
-import { pluginLinkedApprove, pluginLinkedWithdraw } from "../api/plugins";
+import { pluginLinkedApprove } from "../api/plugins";
 import { askPerson, oneAtATime, reached, type Target } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import { called } from "./methods";
@@ -23,8 +23,7 @@ export const forgetDeclined = () => {
 };
 
 // Taken back by the person, it is not asked for again until Tisty opens: the plugin does not undo what they did.
-export async function withdraws(plugin: string, pattern: string): Promise<void> {
-  await pluginLinkedWithdraw(plugin, pattern);
+export function takenBack(plugin: string, pattern: string): void {
   unmarked.add(keyOf(plugin, pattern));
 }
 

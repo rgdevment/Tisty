@@ -194,7 +194,6 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             <PluginHost
               onOpen={findAsked}
               groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
-              onPlugins={() => choose({ named: "keeping", tab: "plugins" })}
             />
           )}
           <FolderDropping folders={papers.folders} />

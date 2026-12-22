@@ -1,4 +1,5 @@
 import type { Lacks } from "tisty-api";
+import { pluginConfigure } from "../api/pluginKeeping";
 import {
   type FolderKept,
   openFilesSettings,
@@ -21,13 +22,8 @@ type Asked = { method: string; path?: string };
 type Wired = Pick<Wiring, "methods" | "grants" | "off" | "acting">;
 
 const asked = new Map<string, Set<string>>();
-let toPlugins: (() => void) | null = null;
 
 export const forgetRequests = () => asked.clear();
-
-export function setToPlugins(next: (() => void) | null) {
-  toPlugins = next;
-}
 
 function read(args: unknown): Asked {
   const said = (args ?? {}) as { method?: unknown; path?: unknown };
@@ -56,7 +52,7 @@ async function standing(
 }
 
 function act(plugin: string, lacks: Lacks, path?: string): Promise<void> {
-  if (lacks.by === "person") return Promise.resolve(toPlugins?.());
+  if (lacks.by === "person") return pluginConfigure(plugin);
   return lacks.ask === "now" ? pluginKnock(plugin, path) : openFilesSettings();
 }
 

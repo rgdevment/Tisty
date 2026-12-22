@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Showing } from "../core";
+import { PLUGINS } from "../featureFlags";
 import { fill, t } from "../locales";
 import type { Held } from "../pieceWindow";
 import { natural } from "../ui/viewer/Stage";
@@ -23,6 +24,10 @@ vi.mock("@tauri-apps/api/core", () => ({
     return Promise.resolve(null);
   },
   convertFileSrc: (path: string, scheme: string) => `http://${scheme}.localhost/${path}`,
+}));
+
+vi.mock("../plugins/PluginWindow", () => ({
+  default: ({ id }: { id: string }) => <p>{`set up ${id}`}</p>,
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -282,5 +287,14 @@ describe("a formula, a table or the properties in their own window", () => {
     opened(held, source);
     expect(await screen.findByText(fill(named, "Notas"))).toBeTruthy();
     await waitFor(() => expect(drawn()).toContain(body));
+  });
+});
+
+describe("a plugin's own window", () => {
+  it.runIf(PLUGINS)("is drawn for the plugin the core says this window shows", async () => {
+    ipc.shown = { kind: "plugin", id: "acme.tidy" } satisfies Showing;
+    render(<Viewing />);
+
+    expect(await screen.findByText("set up acme.tidy")).toBeTruthy();
   });
 });

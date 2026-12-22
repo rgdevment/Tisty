@@ -24,6 +24,8 @@ pub(crate) enum ToWindow {
     PluginDoc(crate::plugin_docs::Told),
     #[cfg(tisty_flag = "plugins")]
     PluginSettings(String),
+    #[cfg(tisty_flag = "plugins")]
+    PluginsChanged(crate::viewing::plugin_setup::Changed),
     Calendar,
     Carried(&'static str),
     Carrying(Afoot),
@@ -85,6 +87,8 @@ impl ToWindow {
             Self::PluginDoc(_) => "pluginDoc",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginSettings(_) => "pluginSettings",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginsChanged(_) => "pluginsChanged",
             Self::Calendar => "calendar",
             Self::Carried(_) => "carried",
             Self::Carrying(_) => "carrying",

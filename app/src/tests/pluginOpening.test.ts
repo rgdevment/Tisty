@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn() }));
 vi.mock("../api/app", () => ({ copied: vi.fn() }));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: vi.fn() }));
 
 import type { OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
+import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
@@ -23,6 +25,7 @@ import {
 
 const call = vi.mocked(pluginCall);
 const copy = vi.mocked(copied);
+const configure = vi.mocked(pluginConfigure);
 const opened = vi.fn();
 // The window knows a doc by its id or by its file, and reads it in Rust by its id.
 const FILES: Record<string, string> = { "dev_a-12": "d1" };
@@ -49,6 +52,7 @@ const opener = vi.fn((asked: OpenAsked): Found | undefined => {
 beforeEach(() => {
   call.mockReset().mockResolvedValue({});
   opened.mockReset();
+  configure.mockReset().mockResolvedValue(undefined);
   copy.mockReset().mockResolvedValue(undefined);
   opener.mockClear();
   setOpener(opener);
@@ -112,6 +116,41 @@ describe("askedOf", () => {
     ]) {
       expect(askedOf(bad), JSON.stringify(bad)).toBeUndefined();
     }
+  });
+});
+
+describe("ui.open with its own settings", () => {
+  const run = (allowed: () => boolean, args: unknown) =>
+    opens("my-plugin", allowed)[OPEN_METHOD].run(args);
+
+  it("opens the window of the plugin that calls and answers null", async () => {
+    await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("my-plugin");
+    expect(opener).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("takes no other plugin's name nor another kind", async () => {
+    for (const bad of [
+      { kind: "settings", plugin: "other" },
+      { kind: "settings", id: "other" },
+      { kind: "settings", task: "t1" },
+      { kind: "settings", folder: true },
+      { kind: "permissions" },
+      { kind: null },
+    ])
+      await expect(run(() => true, bad)).rejects.toMatchObject({ code: "invalid" });
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("opens nothing on its own, and answers the same", async () => {
+    await expect(run(() => false, { kind: "settings" })).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("answers the same when the window would not open", async () => {
+    configure.mockRejectedValue({ code: "gone" });
+    await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
   });
 });
 

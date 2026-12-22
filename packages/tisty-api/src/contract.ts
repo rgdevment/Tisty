@@ -111,12 +111,22 @@ export interface TasksCreateArgs {
 
 export type UiOpenArgs =
   | {
+      /** The plugin's own window where the person sets it up, and never another plugin's. */
+      readonly kind: "settings";
+      readonly task?: never;
+      readonly doc?: never;
+      readonly tag?: never;
+      readonly file?: never;
+      readonly folder?: never;
+    }
+  | {
       /** The id of the task. */
       readonly task: string;
       readonly doc?: never;
       readonly tag?: never;
       readonly file?: never;
       readonly folder?: never;
+      readonly kind?: never;
     }
   | {
       /** The id of the document, as docs.list or the links give it. */
@@ -125,6 +135,7 @@ export type UiOpenArgs =
       readonly tag?: never;
       readonly file?: never;
       readonly folder?: never;
+      readonly kind?: never;
     }
   | {
       /** The name of the tag, without its #. */
@@ -133,6 +144,7 @@ export type UiOpenArgs =
       readonly doc?: never;
       readonly file?: never;
       readonly folder?: never;
+      readonly kind?: never;
     }
   | {
       /** The id the links give the file. */
@@ -142,6 +154,7 @@ export type UiOpenArgs =
       readonly task?: never;
       readonly doc?: never;
       readonly tag?: never;
+      readonly kind?: never;
     };
 
 export interface TistyMethods {
