@@ -225,7 +225,7 @@ function OneOfSeveral({
       <button
         type="button"
         aria-expanded={shown}
-        className="mt-1 ml-6 text-[12px] text-soft underline"
+        className="mt-1 ml-6 text-[11.5px] text-soft underline"
         onClick={() => setShown(!shown)}
       >
         {shown ? t("pluginTogetherHide") : fill("pluginTogetherShow", String(movedIn(one)))}
