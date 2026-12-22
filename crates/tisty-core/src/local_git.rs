@@ -1,6 +1,9 @@
 //! Git as this computer has it, read without the network; the index of repo folders never leaves it.
 mod barred;
 mod commits;
+#[cfg(test)]
+#[path = "local_git/in_time_test.rs"]
+mod in_time;
 mod merging;
 pub mod origin;
 mod reach;

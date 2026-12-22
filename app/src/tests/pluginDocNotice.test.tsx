@@ -6,6 +6,7 @@ const heard = vi.hoisted(() => ({
 }));
 
 vi.mock("../api/plugins", () => ({
+  pluginRuns: vi.fn(async () => []),
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),
   pluginWorked: vi.fn(async () => undefined),
