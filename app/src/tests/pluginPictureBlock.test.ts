@@ -4,18 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
 let markedBox = "0 0 40 20";
 let measured = false;
+let finding: Promise<void> | undefined;
 vi.mock("../plugins/drawnWords", async (original) => {
   const real = await original<typeof import("../plugins/drawnWords")>();
   return {
     ...real,
-    marksOn: (...asked: Parameters<typeof real.marksOn>) =>
-      measured
-        ? real.marksOn(...asked)
-        : {
-            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>',
-            viewBox: markedBox,
-            here: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 },
-          },
+    marksOn: async (...asked: Parameters<typeof real.marksOn>) => {
+      if (measured) return real.marksOn(...asked);
+      await finding;
+      return {
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>',
+        viewBox: markedBox,
+        here: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 },
+      };
+    },
   };
 });
 
@@ -220,6 +222,7 @@ beforeEach(() => {
   wordAt = 0;
   markedBox = "0 0 40 20";
   measured = false;
+  finding = undefined;
   observe("ResizeObserver", Sizes);
   observe("IntersectionObserver", undefined);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
@@ -242,6 +245,7 @@ afterEach(async () => {
   lent = [];
   await pass(LINGERS_MS * 2);
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.documentElement.className = "";
   document.documentElement.removeAttribute("style");
   document.body.innerHTML = "";
@@ -861,7 +865,10 @@ describe("a picture block let go", () => {
 });
 
 const SPOT = { label: 0, from: 0, to: 1 };
-const seek = (figure: HTMLElement) => blockMarked(figure, [SPOT], SPOT);
+const seek = async (figure: HTMLElement) => {
+  blockMarked(figure, [SPOT], SPOT);
+  await flush();
+};
 const layerIn = (figure: HTMLElement) => figure.querySelector<HTMLElement>(".plugin-block-marks");
 const scrolls = (one: Element) => {
   Object.defineProperty(one, "scrollLeft", { configurable: true, writable: true, value: 0 });
@@ -871,7 +878,7 @@ const scrolls = (one: Element) => {
 describe("the words marked over a block's picture", () => {
   it("lie in a layer over it that takes no press and no reader", async () => {
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     const layer = layerIn(figure) as HTMLElement;
     expect(layer.style.pointerEvents).toBe("none");
     expect(layer.getAttribute("aria-hidden")).toBe("true");
@@ -882,7 +889,7 @@ describe("the words marked over a block's picture", () => {
 
   it("stay marked when the frame takes the picture's place", async () => {
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     await opened(figure);
     expect(isFront(figure)).toBe(true);
     expect(layerIn(figure)).not.toBeNull();
@@ -891,7 +898,7 @@ describe("the words marked over a block's picture", () => {
 
   it("give way to an outline once something scrolls inside the frame", async () => {
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     const one = await opened(figure);
     one.wiring.onMoved?.();
     expect(layerIn(figure)).toBeNull();
@@ -901,7 +908,7 @@ describe("the words marked over a block's picture", () => {
   it("are an outline when the drawing of the moment is not the one the picture shows", async () => {
     markedBox = "0 0 99 99";
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     expect(layerIn(figure)).toBeNull();
     expect(figure.dataset.sought).toBe("here");
   });
@@ -909,7 +916,7 @@ describe("the words marked over a block's picture", () => {
   it("keep the pointer from opening a frame that would hide a word out of sight, but not a press", async () => {
     wordAt = 5_000;
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     point(figure, "pointerenter");
     point(figure, "pointermove");
     await pass(1_000);
@@ -925,7 +932,7 @@ describe("the words marked over a block's picture", () => {
 
   it("leave no layer nor outline once the search closes", async () => {
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     await opened(figure);
     blockMarked(figure, []);
     expect(layerIn(figure)).toBeNull();
@@ -934,7 +941,7 @@ describe("the words marked over a block's picture", () => {
 
   it("scroll with the picture, and take it along to the word sought", async () => {
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     const picture = scrolls(hostIn(figure).shadowRoot?.firstElementChild as Element);
     const over = scrolls(layerIn(figure)?.shadowRoot?.lastElementChild as Element);
     picture.scrollLeft = 30;
@@ -948,13 +955,13 @@ describe("the words marked over a block's picture", () => {
   it("count a word out of sight as out however the layer was scrolled and the page zoomed", async () => {
     document.documentElement.style.zoom = "2";
     const [figure] = await drawnOn();
-    seek(figure);
+    await seek(figure);
     const picture = scrolls(hostIn(figure).shadowRoot?.firstElementChild as Element);
     const over = scrolls(layerIn(figure)?.shadowRoot?.lastElementChild as Element);
     picture.scrollLeft = 200;
     over.scrollLeft = 200;
     wordAt = 350;
-    seek(figure);
+    await seek(figure);
     expect(over.scrollLeft).toBe(200);
     expect(picture.scrollLeft).toBe(200);
     point(figure, "pointerenter");
@@ -963,38 +970,105 @@ describe("the words marked over a block's picture", () => {
     expect(live()).toHaveLength(0);
   });
 
-  it("leave the rest of the page counted and marked when a drawing is squashed flat", async () => {
+  it("leave the rest of the page counted, and the block outlined, when a drawing cannot be painted", async () => {
     measured = true;
     const [figure] = await drawnOn();
     expect(imageIn(figure)).not.toBeNull();
-    const append = document.body.append.bind(document.body);
-    vi.spyOn(document.body, "append").mockImplementation((...nodes) => {
-      append(...nodes);
-      const view = (nodes[0] as HTMLIFrameElement).contentWindow as unknown as typeof globalThis;
-      Object.assign(view.Element.prototype, {
-        getScreenCTM: () => ({
-          a: 0,
-          b: 0,
-          c: 0,
-          d: 1,
-          inverse: () => {
-            throw new Error("not invertible");
-          },
-        }),
-      });
-    });
+    vi.stubGlobal(
+      "Image",
+      class {
+        onerror = () => {};
+        set src(_: string) {
+          queueMicrotask(() => this.onerror());
+        }
+      },
+    );
     const written = document.createElement("p");
     written.textContent = "a";
     document.body.prepend(written);
     const seeker = pageSeeker(document.body);
     expect(seeker.seek("a")).toEqual({ at: 1, of: 2 });
+    await flush();
     expect(figure.dataset.sought).toBe("found");
     seeker.done(false);
+    expect(figure.dataset.sought).toBeUndefined();
+  });
+
+  const held = () => {
+    let found = () => {};
+    finding = new Promise((done) => {
+      found = done;
+    });
+    return async () => {
+      found();
+      await flush();
+    };
+  };
+
+  it("never come back once the search closed while they were looked for", async () => {
+    const [figure] = await drawnOn();
+    const found = held();
+    await seek(figure);
+    expect(layerIn(figure)).toBeNull();
+    blockMarked(figure, []);
+    await found();
+    expect(layerIn(figure)).toBeNull();
+    expect(figure.dataset.sought).toBeUndefined();
+  });
+
+  it("never lie over a block taken back while they were looked for", async () => {
+    const [figure] = await drawnOn();
+    const found = held();
+    await seek(figure);
+    for (const one of lent) one.drop();
+    await found();
+    expect(layerIn(figure)).toBeNull();
+    expect(figure.dataset.sought).toBeUndefined();
+  });
+
+  it("bring the word into view once they are there, when that was asked for before", async () => {
+    const [figure] = await drawnOn();
+    const block = vi.spyOn(figure, "scrollIntoView").mockImplementation(() => {});
+    const found = held();
+    await seek(figure);
+    blockRevealed(figure);
+    const all = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    await found();
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(block).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["still bring the word into view when they are asked for again meanwhile", SPOT, 1],
+    ["bring nothing into view once the person is at a word elsewhere", undefined, 0],
+  ])("%s", async (_, here, times) => {
+    const [figure] = await drawnOn();
+    const found = held();
+    await seek(figure);
+    blockRevealed(figure);
+    blockMarked(figure, [SPOT], here);
+    const all = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    await found();
+    expect(layerIn(figure)).not.toBeNull();
+    expect(all).toHaveBeenCalledTimes(times);
+  });
+
+  it("bring the whole block into view when its word is found nowhere", async () => {
+    markedBox = "0 0 99 99";
+    const [figure] = await drawnOn();
+    const block = vi.spyOn(figure, "scrollIntoView").mockImplementation(() => {});
+    const found = held();
+    await seek(figure);
+    blockRevealed(figure);
+    expect(block).not.toHaveBeenCalled();
+    await found();
+    expect(block).toHaveBeenCalledWith({ block: "center" });
+    expect(figure.dataset.sought).toBe("here");
   });
 
   it("are only an outline on a block whose plugin draws no pictures", async () => {
     const [figure] = await drawnOn(["a"], null);
-    seek(figure);
+    await seek(figure);
     expect(layerIn(figure)).toBeNull();
     expect(figure.dataset.sought).toBe("here");
   });
