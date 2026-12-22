@@ -331,5 +331,7 @@
   "pluginSaidAbsent": "This computer does not have that.",
   "pluginSaidLocked": "It is locked or put away, so it stays as it is.",
   "pluginSaidMalformed": "The plugin sent Tisty a message that asks for nothing.",
-  "pluginSaidUnreadable": "The plugin sent Tisty a message it cannot read."
+  "pluginSaidUnreadable": "The plugin sent Tisty a message it cannot read.",
+  "pluginSaidSilenced": "You turned off Tisty's notifications. Turn them on in Settings.",
+  "pluginSaidNoticesOff": "The system does not let Tisty show notifications."
 }

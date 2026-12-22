@@ -331,5 +331,7 @@
   "pluginSaidAbsent": "Este equipo no tiene eso.",
   "pluginSaidLocked": "Está bloqueado o archivado, así que queda como está.",
   "pluginSaidMalformed": "El complemento le envió a Tisty un mensaje que no pide nada.",
-  "pluginSaidUnreadable": "El complemento le envió a Tisty un mensaje que no se puede leer."
+  "pluginSaidUnreadable": "El complemento le envió a Tisty un mensaje que no se puede leer.",
+  "pluginSaidSilenced": "Apagaste las notificaciones de Tisty. Se encienden en Configuración.",
+  "pluginSaidNoticesOff": "El sistema no deja que Tisty muestre notificaciones."
 }
