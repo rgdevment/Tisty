@@ -64,6 +64,12 @@ describe("the words a refusal leaves with", () => {
     expect(wordsOf("denied", { ...lacks, ask: "never" })).toBe(fill("pluginSaidUnasked", can));
   });
 
+  it("says who silenced the notices, never a permission nor a folder", () => {
+    const lacks = { permission: "notifications", ask: "settings" } as const;
+    expect(wordsOf("denied", { ...lacks, by: "person" })).toBe(t("pluginSaidSilenced"));
+    expect(wordsOf("barred", { ...lacks, by: "system" })).toBe(t("pluginSaidNoticesOff"));
+  });
+
   it("says what Tisty itself would when Rust tells why", () => {
     const { code, reason } = refusalOf({
       code: 13,
