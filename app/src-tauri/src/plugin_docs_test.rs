@@ -255,6 +255,28 @@ fn diary_only() -> Installed {
     plugin(WRITER, Provenance::Loose, Reach::Diary, &[])
 }
 
+fn reads_the_diary() -> Grant {
+    grant("docs.private", Reach::Type("diary".to_owned()))
+}
+
+fn asking(permissions: Value) -> Installed {
+    let said = json!({
+        "id": WRITER, "name": "Writer", "version": "1.0.0", "api": "1.0.0",
+        "description": "It writes.",
+        "author": {"name": "Ana", "url": "https://example.com"},
+        "repository": "https://example.com/writer", "license": "MIT", "tisty": ">=1.0.0",
+        "platforms": ["windows", "macos", "linux"], "permissions": permissions,
+        "contributes": {},
+    });
+    let manifest = tisty_plugin::manifest::read(said.to_string().as_bytes()).unwrap();
+    let granted: Vec<Grant> = manifest.permissions.iter().map(Grant::of).collect();
+    Installed {
+        declared: granted.clone(),
+        granted,
+        ..plugin(WRITER, Provenance::Reviewed, Reach::Everything, &[])
+    }
+}
+
 fn agents_card() -> &'static str {
     "---\nagent: rule\n---\n\nbe kind\n"
 }
@@ -1122,6 +1144,41 @@ fn the_diary_is_denied_to_a_broad_reach_and_open_to_the_diary_reach_while_kept_t
 }
 
 #[test]
+fn a_plugin_granted_docs_write_on_the_diary_writes_in_it_and_reads_nothing_of_it() {
+    let room = room();
+    let who = asking(json!([
+        {"id": "docs.write", "folder": "diary", "required": true, "why": "It writes the day."},
+        {"id": "docs.read", "required": true, "why": "It reads the rest."},
+    ]));
+
+    let said = room.diary(&who, "dear diary").unwrap().said;
+
+    assert!(room.text_of(&said).contains("dear diary"));
+    let read = crate::plugin_bridge::call_until(
+        &room.session,
+        &who,
+        Method::DocsRead,
+        &json!({ "id": said["id"] }),
+        &|| false,
+    );
+    assert_eq!(read.unwrap_err(), Refused::Denied);
+}
+
+#[test]
+fn a_plugin_that_only_reads_the_diary_or_writes_elsewhere_adds_nothing_to_it() {
+    let reads = json!({"id": "docs.private", "type": "diary", "required": true, "why": "It reads the day."});
+    let writes = json!({"id": "docs.write", "required": true, "why": "It writes the rest."});
+    for permissions in [json!([reads]), json!([writes]), json!([reads, writes])] {
+        let room = room();
+
+        let refused = room.diary(&asking(permissions.clone()), "dear diary");
+
+        assert_eq!(refused.unwrap_err(), Refused::Denied, "{permissions}");
+        assert_eq!(room.count(), 0);
+    }
+}
+
+#[test]
 fn a_diary_the_person_hides_from_plugins_is_denied_even_to_the_diary_reach() {
     let room = room();
     room.policy("diary", json!({ "plugins": "hidden" }));
@@ -1334,8 +1391,8 @@ fn a_rewrite_and_a_create_are_always_told() {
 fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
     let room = room();
     let mut who = official("diary", Reach::Diary);
-    who.granted.push(grant("docs.read", Reach::Diary));
-    who.declared.push(grant("docs.read", Reach::Diary));
+    who.granted.push(reads_the_diary());
+    who.declared.push(reads_the_diary());
     let page = room.diary(&who, "A thing").unwrap().said["id"].clone();
     let never = || false;
     let ask = |method, args: Value| {
@@ -1438,7 +1495,7 @@ fn a_month_of_the_diary_only_takes_entries_even_from_the_official() {
     let room = room();
     let who = {
         let mut one = official("diary", Reach::Diary);
-        one.granted.push(grant("docs.read", Reach::Diary));
+        one.granted.push(reads_the_diary());
         one
     };
     let said = room.diary(&who, "words").unwrap().said;

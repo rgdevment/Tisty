@@ -171,13 +171,13 @@ fn a_record_written_without_guides_still_reads() {
 }
 
 #[test]
-fn the_diary_reach_serializes_in_lowercase_and_reads_back() {
-    assert_eq!(serde_json::to_string(&Reach::Diary).unwrap(), r#""diary""#);
+fn the_reach_of_a_type_serializes_by_its_name_and_reads_back() {
+    let diary = Reach::Type("diary".to_owned());
     assert_eq!(
-        serde_json::from_str::<Reach>(r#""diary""#).unwrap(),
-        Reach::Diary
+        serde_json::to_string(&diary).unwrap(),
+        r#"{"type":"diary"}"#
     );
-    let one = grant("docs.read", true, Reach::Diary);
+    let one = grant("docs.private", true, diary);
     let back: Grant = serde_json::from_str(&serde_json::to_string(&one).unwrap()).unwrap();
     assert_eq!(back, one);
 }
@@ -313,4 +313,60 @@ fn an_api_that_is_not_served_is_said_before_the_system() {
         one.standing(&[(1, 0)]),
         Standing::Disabled(Refusal::ApiMajor(Version::new(2, 0, 0)))
     );
+}
+
+#[test]
+fn without_what_it_needs_it_is_short_until_it_is_given_again() {
+    let mut one = record("kanban-board", "1.0.0", Provenance::Loose);
+    let needed = grant("tasks.read", true, Reach::Everything);
+    one.declared = vec![needed.clone()];
+    one.granted = Vec::new();
+
+    assert_eq!(
+        one.standing(&[(1, 0)]),
+        Standing::Short(vec!["tasks.read".to_owned()])
+    );
+    assert!(!one.is_let_in(&[(1, 0)], true));
+    assert_eq!(one.off(), [&needed], "the person can give it back");
+
+    one.granted = vec![needed];
+    assert_eq!(one.standing(&[(1, 0)]), Standing::Ready);
+}
+
+#[test]
+fn one_waiting_to_be_served_is_neither_on_nor_to_be_turned_on() {
+    let mut one = record("kanban-board", "1.0.0", Provenance::Reviewed);
+    let waits = grant("mcp.guard", false, Reach::Everything);
+    one.declared.push(waits.clone());
+
+    assert!(!one.off().contains(&&waits));
+    assert_eq!(one.standing(crate::api::SERVED), Standing::Ready);
+}
+
+#[test]
+fn a_grant_given_before_it_was_served_goes_and_is_asked_for_the_day_it_is() {
+    let mut one = record("kanban-board", "1.0.0", Provenance::Reviewed);
+    let early = grant("sync.round", false, Reach::Everything);
+    one.declared.push(early.clone());
+    one.granted.push(early.clone());
+
+    let on_the_day_it_waited = |grant: &Grant| grant.id != "sync.round";
+    assert!(one.let_go(on_the_day_it_waited));
+
+    assert!(!one.has_granted(&early));
+    assert!(one.off().contains(&&early), "served now, and left off");
+    assert!(!one.let_go(on_the_day_it_waited));
+}
+
+#[test]
+fn one_that_needs_what_is_not_served_is_stopped_and_says_so() {
+    let mut one = record("kanban-board", "1.0.0", Provenance::Reviewed);
+    let waits = grant("mcp.guard", true, Reach::Everything);
+    one.declared.push(waits.clone());
+    one.granted.push(waits.clone());
+
+    let why = Standing::Disabled(Refusal::NotYet("mcp.guard".to_owned()));
+    assert_eq!(one.standing(crate::api::SERVED), why);
+    assert!(one.let_go_unserved());
+    assert_eq!(one.standing(crate::api::SERVED), why);
 }

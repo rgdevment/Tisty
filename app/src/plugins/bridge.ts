@@ -46,6 +46,7 @@ export type Waiting = <T>(asked: Promise<T>) => Promise<T>;
 
 export interface Method {
   permission: string;
+  beside?: string;
   free?: true;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
@@ -61,6 +62,8 @@ export interface Wiring {
   methods: Methods;
   grants: Grants;
   off?: readonly string[];
+  acting?: () => boolean;
+  onLacking?: (method: string, args: unknown, lacks: Lacks) => void;
   timeoutMs?: number;
   mostPending?: number;
   mostPerSecond?: number;
@@ -80,6 +83,11 @@ interface RpcError {
   readonly code: number;
   readonly message: Refusal;
   readonly data?: unknown;
+}
+
+interface Reply {
+  readonly text: string;
+  readonly lacks?: Lacks | undefined;
 }
 
 const refusal = (message: Refusal, data?: unknown): RpcError =>
@@ -119,6 +127,14 @@ function written(message: Record<string, unknown>): string {
   if (text.length > LARGEST_MESSAGE) throw new BridgeRefusal("too-big");
   return text;
 }
+
+const lacksOf = (data: unknown): Lacks | undefined =>
+  isRecord(data) && isRecord(data.lacks) ? (data.lacks as unknown as Lacks) : undefined;
+
+const refusing = (id: number, error: RpcError): Reply => ({
+  text: written({ id, error }),
+  lacks: lacksOf(error.data),
+});
 
 function read(text: unknown): { said: unknown } | undefined {
   if (typeof text !== "string" || text.length > LARGEST_MESSAGE) return undefined;
@@ -195,13 +211,13 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     work: Promise<unknown>,
     halt: AbortController,
     patient?: true,
-  ): Promise<string> => {
+  ): Promise<Reply> => {
     try {
       const result = await (patient ? work : cutOff(work, timeoutMs));
-      return written({ id, result: result ?? null });
+      return { text: written({ id, result: result ?? null }) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
-      return written({ id, error: refusedAs(error) });
+      return refusing(id, refusedAs(error));
     }
   };
 
@@ -225,11 +241,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       return refuse(usable(id) ? id : null, refusal("malformed"));
     if (unanswered.has(id)) return;
     unanswered.add(id);
-    const reply = (text: string) => {
+    const reply = ({ text, lacks }: Reply) => {
       unanswered.delete(id);
       send(text);
+      if (lacks) wiring.onLacking?.(name, params, lacks);
     };
-    const no = (why: Refusal, data?: unknown) => reply(written({ id, error: refusal(why, data) }));
+    const no = (why: Refusal, data?: unknown) => reply(refusing(id, refusal(why, data)));
     if (running >= mostPending) return no("busy");
     const method =
       name.length <= LONGEST_METHOD && Object.prototype.hasOwnProperty.call(wiring.methods, name)
@@ -238,8 +255,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     if (!method) return no("unknown");
     if (!isRecord(params)) return no("invalid");
     if (!method.free) {
-      const grant = wiring.grants.get(method.permission);
-      if (!grant) return no("denied", { lacks: ungranted(method.permission, wiring.off) });
+      const { permission, beside } = method;
+      const grant = wiring.grants.get(permission) ?? (beside && wiring.grants.get(beside));
+      if (!grant) {
+        const lacking = [permission, beside].find((one) => one && wiring.off?.includes(one));
+        return no("denied", { lacks: ungranted(lacking ?? permission, wiring.off) });
+      }
       if (!allowed(method, grant, params)) return no("denied");
     }
     running += 1;

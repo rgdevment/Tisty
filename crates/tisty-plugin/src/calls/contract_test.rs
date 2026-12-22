@@ -46,6 +46,8 @@ const UNDECLARED: &[&str] = &[
     "links.network",
     "look",
     "network.fetch",
+    "permissions.ask",
+    "permissions.changed",
     "permissions.check",
     "ping",
     "platform.wsl.list",
@@ -233,7 +235,9 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
         };
         let rule = rule_of(id).unwrap();
         let told = &method["x-tisty-permissions"];
-        assert_eq!(told["needs"], "all");
+        let beside = Method::named(name).and_then(Method::beside);
+        assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
+        assert_eq!(told["of"][1]["id"].as_str(), beside);
         assert_eq!(told["of"][0]["id"], id);
         assert_eq!(told["of"][0]["risk"], rule.class.name());
     }

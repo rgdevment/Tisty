@@ -11,7 +11,7 @@ vi.mock("../api/plugins", () => ({
 import { pluginCall, pluginStanding } from "../api/plugins";
 import { BridgeRefusal, type Methods, openBridge, type Wiring } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
-import { asksStanding, CHECK_METHOD } from "../plugins/permissions";
+import { asksPermissions, CHECK_METHOD } from "../plugins/permissions";
 
 const call = vi.mocked(pluginCall);
 const standing = vi.mocked(pluginStanding);
@@ -100,11 +100,13 @@ describe("a call refused for a permission", () => {
 
 describe("permissions.check", () => {
   const asked = (args: unknown, granted: readonly string[] = [], off?: readonly string[]) =>
-    asksStanding("p", wired({ ...reads("p"), ...inWindow }, granted, off))[CHECK_METHOD].run(args);
+    asksPermissions("p", wired({ ...reads("p"), ...inWindow }, granted, off))[CHECK_METHOD].run(
+      args,
+    );
 
   it("needs no permission", async () => {
     standing.mockResolvedValue(null);
-    const methods = asksStanding("p", wired(reads("p"), []));
+    const methods = asksPermissions("p", wired(reads("p"), []));
     expect(await heard(wired(methods, []), CHECK_METHOD, { method: "tasks.list" })).toEqual(
       answered({ lacks: null }),
     );
