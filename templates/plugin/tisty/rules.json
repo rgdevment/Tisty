@@ -29,7 +29,7 @@
     {
       "id": "docs.write",
       "class": "medium",
-      "not_yet": true
+      "not_yet": false
     },
     {
       "id": "blocks.write",
@@ -234,8 +234,17 @@
     "block.write": [
       "blocks.write"
     ],
+    "docs.addEntry": [
+      "docs.write"
+    ],
+    "docs.append": [
+      "docs.write"
+    ],
     "docs.blocks": [
       "docs.read"
+    ],
+    "docs.create": [
+      "docs.write"
     ],
     "docs.list": [
       "docs.read"
@@ -248,6 +257,12 @@
     ],
     "docs.search": [
       "docs.read"
+    ],
+    "docs.unflag": [
+      "docs.write"
+    ],
+    "docs.update": [
+      "docs.write"
     ],
     "files.facts": [
       "links.read"

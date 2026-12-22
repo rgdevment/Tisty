@@ -217,6 +217,8 @@ fn every_refusal_has_its_own_code_word() {
         Refused::Full,
         Refused::Failed,
         Refused::Closed,
+        Refused::Locked,
+        Refused::Behind,
     ];
     let codes: BTreeSet<&str> = all.iter().map(|one| one.word()).collect();
     assert_eq!(codes.len(), all.len());

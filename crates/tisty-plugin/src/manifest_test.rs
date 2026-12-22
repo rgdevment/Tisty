@@ -444,10 +444,14 @@ fn reach_of(permission: &str) -> Reach {
 }
 
 #[test]
-fn a_folder_named_diary_on_docs_read_is_a_folder_like_any_other() {
+fn a_folder_named_diary_is_the_diary_to_docs_write_and_a_folder_like_any_other_to_docs_read() {
     assert_eq!(
         reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"diary"}"#),
         Reach::Folder("diary".to_owned())
+    );
+    assert_eq!(
+        reach_of(r#"{"id":"docs.write","why":"It needs it.","required":true,"folder":"diary"}"#),
+        Reach::Diary
     );
 }
 
