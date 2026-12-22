@@ -2643,7 +2643,7 @@
         "description": "Whether a notice went out.",
         "properties": {
           "shown": {
-            "description": "False when the person has Tisty in front: say it in the plugin's own page.",
+            "description": "False when the person is in focus mode: say it in the plugin's own page.",
             "type": "boolean"
           }
         },
@@ -5823,7 +5823,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Only while the person is not in Tisty. A newer one of the plugin takes the place of the last.",
+      "description": "None goes out while the person writes in focus mode. A newer one of the plugin takes the place of the last.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"

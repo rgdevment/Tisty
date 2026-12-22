@@ -163,8 +163,8 @@ export interface TistyMethods {
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
-   * Shows a notice of the system under the plugin's own name. Only while the person is not in
-   * Tisty. A newer one of the plugin takes the place of the last. Permission `notices.show`
+   * Shows a notice of the system under the plugin's own name. None goes out while the person writes
+   * in focus mode. A newer one of the plugin takes the place of the last. Permission `notices.show`
    * (medium). Since 1.0.
    */
   "notices.show": { args: NoticesShowArgs; value: Shown };

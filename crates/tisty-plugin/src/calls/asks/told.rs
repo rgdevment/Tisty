@@ -9,7 +9,7 @@ const SCRIPT: &str = "npm run build\n";
 impl Described for NoticesShow {
     const TEXT: Words = Words {
         summary: "Shows a notice of the system under the plugin's own name.",
-        description: "Only while the person is not in Tisty. A newer one of the plugin takes the place of the last.",
+        description: "None goes out while the person writes in focus mode. A newer one of the plugin takes the place of the last.",
         who: Who::Window,
         since: "1.0",
         result: "shown",

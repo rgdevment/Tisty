@@ -769,7 +769,7 @@ export interface Section {
 
 /** Whether a notice went out. */
 export interface Shown {
-  /** False when the person has Tisty in front: say it in the plugin's own page. */
+  /** False when the person is in focus mode: say it in the plugin's own page. */
   readonly shown: boolean;
 }
 

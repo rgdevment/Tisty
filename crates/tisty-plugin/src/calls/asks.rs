@@ -83,7 +83,7 @@ pub struct Shown {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "False when the person has Tisty in front: say it in the plugin's own page."
+            description = "False when the person is in focus mode: say it in the plugin's own page."
         )
     )]
     pub shown: bool,
