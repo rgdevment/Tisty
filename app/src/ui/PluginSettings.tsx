@@ -11,6 +11,7 @@ interface Props {
   readonly plugin: OpenPlugin | null;
   readonly places: Places | null;
   readonly working: boolean;
+  readonly onReady: () => void;
   readonly onSaved: () => void;
   readonly onFailed: (problem: unknown) => void;
 }
@@ -19,22 +20,30 @@ const field =
   "min-w-0 max-w-[60%] rounded-md border border-line bg-bg px-2 py-1 text-[12.5px] text-ink disabled:opacity-50";
 
 /** A plugin's own settings, drawn by Tisty with its own controls: the plugin only reads what the person chose. */
-export default function PluginSettings({ plugin, places, working, onSaved, onFailed }: Props) {
+export default function PluginSettings({
+  plugin,
+  places,
+  working,
+  onReady,
+  onSaved,
+  onFailed,
+}: Props) {
   const settings = (plugin && offered(plugin).settings) || [];
   const id = plugin?.id ?? "";
   const [held, setHeld] = useState<SettingsHeld | null>(null);
   const [busy, setBusy] = useState(false);
   const wanted = settings.length > 0;
   useEffect(() => {
-    if (!wanted) return;
+    if (!wanted) return onReady();
     let here = true;
     pluginSettings(id)
       .then((now) => here && setHeld(now))
-      .catch(() => here && setHeld(null));
+      .catch(() => here && setHeld(null))
+      .finally(() => here && onReady());
     return () => {
       here = false;
     };
-  }, [id, wanted]);
+  }, [id, wanted, onReady]);
 
   if (!wanted || !held) return null;
   const chose = (setting: string, value: SettingValue) => {

@@ -1,6 +1,6 @@
 import type { Asked, Places, Warning } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
-import { CLASS_WORD, canOf, mustPick, reachSaid, warnSaid, warnTitle } from "../plugins/keeping";
+import { CLASS_WORD, canOf, mustPick, reachSaid, warnSaid } from "../plugins/keeping";
 
 const TONE: Record<Asked["class"], string> = {
   minimal: "text-faint",
@@ -23,6 +23,7 @@ interface Props {
   picked?: string;
   onPick?: (id: string) => void;
   titled?: boolean;
+  pointed?: boolean;
   below?: React.ReactNode;
   children?: React.ReactNode;
 }
@@ -33,6 +34,7 @@ export default function PluginAsked({
   picked,
   onPick,
   titled,
+  pointed,
   below,
   children,
 }: Props) {
@@ -44,7 +46,10 @@ export default function PluginAsked({
     <li
       data-permission={asked.id}
       data-reach={asked.key}
-      className={`flex items-start gap-3 ${titled ? "" : "border-b border-hair py-2"}`}
+      data-pointed={pointed || undefined}
+      className={`flex items-start gap-3 ${titled ? "" : "border-b border-hair py-2"} ${
+        pointed ? "-ml-3 border-l-[3px] border-l-accent bg-accent-soft pr-2 pl-[9px]" : ""
+      }`}
     >
       <span className="min-w-0 flex-1">
         {titled ? (
@@ -107,12 +112,10 @@ interface WarnedProps {
   warning: Warning;
   read: boolean;
   onRead: (read: boolean) => void;
-  named?: boolean;
   alone?: boolean;
-  titled?: boolean;
 }
 
-export function PluginWarned({ warning, read, onRead, named, alone, titled }: WarnedProps) {
+export function PluginWarned({ warning, read, onRead, alone }: WarnedProps) {
   return (
     <div
       role="alert"
@@ -120,9 +123,7 @@ export function PluginWarned({ warning, read, onRead, named, alone, titled }: Wa
         warning.class === "critical" ? "border-urgent/40" : "border-hue-amber/40"
       }`}
     >
-      {!titled && <span className="block font-semibold">{t(warnTitle(warning))}</span>}
       <span className="block text-soft">{t(warnSaid(warning))}</span>
-      {named && <span className="block text-soft">{warning.ids.map(canOf).join(" · ")}</span>}
       <label className="mt-2 flex items-center gap-2 text-[13px]">
         <input type="checkbox" checked={read} onChange={(event) => onRead(event.target.checked)} />
         {alone ? fill("pluginWarnAccept", warning.ids.map(canOf).join(" · ")) : t("pluginWarnRead")}

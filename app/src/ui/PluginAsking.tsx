@@ -122,7 +122,12 @@ function Write({ asked, question }: Asking<WriteAsked>) {
     if (spent && !busy) first.current?.focus({ preventScroll: true });
   }, [spent, busy]);
   return (
-    <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
+    <Modal
+      title={fill(WRITE_TITLE[asked.does], asked.plugin)}
+      wide={asked.does === "adopts" || asked.onlyEndings ? true : "page"}
+      uncalled
+      onClose={no}
+    >
       <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>

@@ -8,7 +8,6 @@ import type {
   Row,
   Shelved,
   Warning,
-  Way,
 } from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -110,8 +109,10 @@ export const firstPick = (asked: Asked, places: Place[]): string | undefined => 
   return leaves.length === 1 ? leaves[0].id : undefined;
 };
 
-export const taken = (card: Card, way: Way, marked: readonly string[]): Asked[] =>
-  card.optional.filter((one) => way === "all" || marked.includes(one.key));
+export const taken = (card: Card, marked: readonly string[]): Asked[] =>
+  card.optional.filter((one) => marked.includes(one.key));
+
+export const basic = (asked: Asked): boolean => asked.class === "minimal" && !asked.chosen;
 
 export const placed = (asked: Asked[], within: Record<string, string>): boolean =>
   asked.every((one) => !mustPick(one) || Boolean(within[one.key]));
@@ -125,9 +126,6 @@ export const allowing = (plugin: string, permission: string): string => {
   const can = canOf(permission);
   return fill("pluginAllowTitle", plugin, can.charAt(0).toLocaleLowerCase() + can.slice(1));
 };
-
-export const warnTitle = (warning: Warning): Word =>
-  warning.class === "critical" ? "pluginWarnTitleCritical" : "pluginWarnTitleRisky";
 
 export const warnSaid = (warning: Warning): Word =>
   warning.class === "critical" ? "pluginWarnCritical" : "pluginWarnRisky";

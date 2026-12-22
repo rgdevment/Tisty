@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { OpenPlugin, PluginSetting } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +15,7 @@ const ipc = vi.hoisted(() => ({
   places: { lists: [], folders: [] } as unknown,
   held: {} as Record<string, unknown>,
   refuse: null as string | null,
-  told: new Map<string, () => void>(),
+  told: new Map<string, (said?: unknown) => void>(),
   closing: null as (() => Promise<void> | void) | null,
   slowSetting: null as Promise<unknown> | null,
 }));
@@ -39,7 +39,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 vi.mock("@tauri-apps/api/event", () => ({
-  listen: (word: string, then: () => void) => {
+  listen: (word: string, then: (said?: unknown) => void) => {
     ipc.told.set(word, then);
     return Promise.resolve(() => ipc.told.delete(word));
   },
@@ -146,6 +146,67 @@ const opened: OpenPlugin = {
   },
   locales: { es: { name: "Ordenador" } },
 };
+
+describe("the permission a plugin's window opens at", () => {
+  const runs = asking("processes.run", { class: "critical" });
+  const marked = () => document.querySelector<HTMLElement>("[data-pointed]");
+  const open = async (permission: string | null, over: Partial<Row> = {}) => {
+    ipc.kept = {
+      row: row({ off: [asking("docs.read"), runs], ...over }),
+      paused: null,
+      package: null,
+    };
+    render(<PluginWindow id="acme.tidy" permission={permission} />);
+    await waitFor(() => expect(document.querySelector("[data-plugin]")).toBeTruthy());
+  };
+
+  it("marks its row and puts the focus on its switch", async () => {
+    await open("processes.run");
+
+    await waitFor(() => expect(marked()?.dataset.permission).toBe("processes.run"));
+    const knob = screen.getByRole("switch", { name: "Run programs on this computer" });
+    await waitFor(() => expect(document.activeElement).toBe(knob));
+    expect(called("plugin_grant")).toEqual([]);
+  });
+
+  it("waits for the plugin's own settings, which push the row down", async () => {
+    ipc.kept = { row: row({ off: [runs] }), paused: null, package: opened };
+    const seen = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {
+      expect(document.querySelector("[data-settings]")).toBeTruthy();
+    });
+    render(<PluginWindow id="acme.tidy" permission="processes.run" />);
+
+    await waitFor(() => expect(seen).toHaveBeenCalledTimes(1));
+    seen.mockRestore();
+  });
+
+  it("takes the mark away when it is opened again from the page", async () => {
+    await open("processes.run");
+    await waitFor(() => expect(marked()).toBeTruthy());
+
+    act(() => ipc.told.get("pluginPermission")?.({ payload: null }));
+
+    await waitFor(() => expect(marked()).toBeNull());
+  });
+
+  it("marks none when it is opened from the page, or for one already given", async () => {
+    await open(null);
+    expect(marked()).toBeNull();
+    cleanup();
+
+    await open("processes.run", { granted: [runs], off: [] });
+    expect(marked()).toBeNull();
+  });
+
+  it("moves the mark when the window was open already", async () => {
+    await open("processes.run");
+
+    act(() => ipc.told.get("pluginPermission")?.({ payload: "docs.read" }));
+
+    await waitFor(() => expect(marked()?.dataset.permission).toBe("docs.read"));
+    expect(marked()?.contains(document.activeElement)).toBe(true);
+  });
+});
 
 describe("a plugin's own window", () => {
   it("says its name, its version, where it comes from and how it stands", async () => {

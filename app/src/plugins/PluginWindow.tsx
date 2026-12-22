@@ -20,7 +20,7 @@ import { leftUnsaved } from "../saving";
 import { sure } from "../sure";
 import PluginApproved from "../ui/PluginApproved";
 import PluginPaused from "../ui/PluginPaused";
-import PluginPermissions, { Allowing } from "../ui/PluginPermissions";
+import PluginPermissions, { Allowing, type Pointed } from "../ui/PluginPermissions";
 import PluginSettings from "../ui/PluginSettings";
 import PluginStanding, { standsWell } from "../ui/PluginStanding";
 import PluginSystem from "../ui/PluginSystem";
@@ -36,13 +36,22 @@ interface Note {
   readonly bad: boolean;
 }
 
-export default function PluginWindow({ id }: Readonly<{ id: string }>) {
+interface Props {
+  readonly id: string;
+  readonly permission?: string | null;
+}
+
+export default function PluginWindow({ id, permission }: Props) {
   const [kept, setKept] = useState<Kept | null>(null);
   const [places, setPlaces] = useState<Places | null>(null);
   const [answering, setAnswering] = useState<PausedUpdate | null>(null);
   const [allowing, setAllowing] = useState<Asked | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [working, setWorking] = useState(false);
+  const [pointed, setPointed] = useState<Pointed | null>(permission ? { permission } : null);
+
+  const [settled, setSettled] = useState(false);
+  const ready = useCallback(() => setSettled(true), []);
 
   const failed = useCallback(
     (problem: unknown) => setNote({ text: troubleOf(problem), bad: true }),
@@ -79,6 +88,13 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
     return () => void closing.then((off) => off()).catch(() => undefined);
   }, []);
 
+  useEffect(() => {
+    const heard = onTold("pluginPermission", ({ payload }) =>
+      setPointed(payload ? { permission: payload } : null),
+    );
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
   const doing = (work: Promise<unknown>, said = t("settingsKept")) => {
     setWorking(true);
     void work
@@ -94,6 +110,7 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
   const name = opened?.name ?? kept?.row.name ?? "";
 
   const turn = (asked: Asked, on: boolean) => {
+    if (!on) setPointed(null);
     if (on && (warningFor(kept?.row.official ?? false, asked) || asked.chosen)) setAllowing(asked);
     else doing(pluginGrant(id, asked.key, on, false));
   };
@@ -121,10 +138,17 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
             plugin={opened}
             places={places}
             working={working}
+            onReady={ready}
             onSaved={() => setNote({ text: t("settingsKept"), bad: false })}
             onFailed={failed}
           />
-          <PluginPermissions row={kept.row} places={places} working={working} onTurn={turn} />
+          <PluginPermissions
+            row={kept.row}
+            places={places}
+            working={working}
+            pointed={settled ? pointed : null}
+            onTurn={turn}
+          />
           <PluginApproved
             id={id}
             kept={kept}

@@ -109,6 +109,7 @@ pub fn plugin_configure(
     session: tauri::State<'_, Mutex<Session>>,
     views: tauri::State<'_, Views>,
     id: String,
+    permission: Option<String>,
 ) -> Answer<()> {
     if !opens(&views, window.label(), &id) {
         return Err(Refusal::of("notAllowed"));
@@ -123,15 +124,18 @@ pub fn plugin_configure(
         &views,
         |one| matches!(one, Shown::Plugin { id: shown, .. } if *shown == id),
     );
+    let shown = Shown::Plugin {
+        id: record.id,
+        name: record.name,
+        permission: permission.clone(),
+    };
     match open.and_then(|label| app.get_webview_window(&label)) {
-        Some(window) => brought(&window),
-        None => viewing::open(
-            &app,
-            Shown::Plugin {
-                id: record.id,
-                name: record.name,
-            },
-        ),
+        Some(window) => {
+            viewing::reshow(&views, window.label(), shown);
+            let _ = ToWindow::PluginPermission(permission).to(&app, window.label());
+            brought(&window);
+        }
+        None => viewing::open(&app, shown),
     }
     Ok(())
 }
