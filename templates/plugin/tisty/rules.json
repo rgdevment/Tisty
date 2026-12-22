@@ -24,7 +24,7 @@
     {
       "id": "docs.write",
       "class": "medium",
-      "not_yet": true
+      "not_yet": false
     },
     {
       "id": "blocks.write",
@@ -89,6 +89,11 @@
     {
       "id": "ui.capture",
       "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "notices.show",
+      "class": "medium",
       "not_yet": false
     },
     {
@@ -167,6 +172,11 @@
       "not_yet": false
     },
     {
+      "id": "agents.sessions",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "processes.run",
       "class": "critical",
       "not_yet": false
@@ -205,6 +215,9 @@
     "agents.keep": [
       "agents.resolve"
     ],
+    "agents.listSessions": [
+      "agents.sessions"
+    ],
     "agents.meters": [
       "agents.read"
     ],
@@ -241,8 +254,17 @@
     "block.write": [
       "blocks.write"
     ],
+    "docs.addEntry": [
+      "docs.write"
+    ],
+    "docs.append": [
+      "docs.write"
+    ],
     "docs.blocks": [
       "docs.read"
+    ],
+    "docs.create": [
+      "docs.write"
     ],
     "docs.list": [
       "docs.read"
@@ -255,6 +277,12 @@
     ],
     "docs.search": [
       "docs.read"
+    ],
+    "docs.unflag": [
+      "docs.write"
+    ],
+    "docs.update": [
+      "docs.write"
     ],
     "files.facts": [
       "links.read"
@@ -294,6 +322,9 @@
     ],
     "network.fetch": [
       "network"
+    ],
+    "notices.show": [
+      "notices.show"
     ],
     "permissions.check": [],
     "platform.wsl.list": [

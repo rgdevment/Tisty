@@ -16,7 +16,7 @@ vi.mock("../api/plugins", () => ({
 import { pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
 import { setGroups } from "../plugins/linksSeen";
-import { KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
+import { DRAFTS, KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
 
 const call = vi.mocked(pluginCall);
@@ -38,7 +38,7 @@ beforeEach(() => {
 describe("reads", () => {
   it("makes a method of each read and each store call with its permission", () => {
     const methods = reads("kanban-board");
-    const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+    const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
     expect(Object.keys(methods).sort()).toEqual(Object.keys(all).sort());
     for (const [name, permission] of Object.entries(all)) {
       expect(methods[name].permission).toBe(permission);
@@ -70,6 +70,11 @@ describe("reads", () => {
       expect(READS[name]).toBe("tasks.journal");
       expect(methods[name].permission).toBe("tasks.journal");
     }
+  });
+
+  it("asks agents.sessions for who worked on a task", () => {
+    expect(READS["agents.listSessions"]).toBe("agents.sessions");
+    expect(reads("kanban-board")["agents.listSessions"].permission).toBe("agents.sessions");
   });
 
   it("asks platform.wsl for the list of WSL distros", () => {
@@ -281,6 +286,49 @@ describe("reads", () => {
     expect((error as BridgeRefusal).code).toBe("closed");
     expect((error as BridgeRefusal).code).not.toBe("failed");
   });
+
+  it("asks for docs.write on every write of a document", () => {
+    const methods = reads("notebook");
+    for (const name of [
+      "docs.update",
+      "docs.append",
+      "docs.addEntry",
+      "docs.create",
+      "docs.unflag",
+    ]) {
+      expect(methods[name].permission).toBe("docs.write");
+    }
+  });
+
+  it("offers no method under the name of the docs.write permission", () => {
+    expect(reads("notebook")["docs.write"]).toBeUndefined();
+  });
+
+  it("leaves telling the person of a document to Rust, so the window shows nothing itself", async () => {
+    call.mockResolvedValue({ id: "D1", print: "p1" });
+    await expect(
+      reads("notebook")["docs.update"].run({ id: "D1", print: "p0", text: "x" }),
+    ).resolves.toEqual({ id: "D1", print: "p1" });
+    expect(call).toHaveBeenCalledWith(
+      "notebook",
+      "docs.update",
+      { id: "D1", print: "p0", text: "x" },
+      expect.any(String),
+    );
+    expect(noticed()).toEqual([]);
+  });
+
+  it.each(["locked", "behind", "unfit", "changed"])(
+    "passes %s through as Tisty's own word, never as a failure of the plugin",
+    async (code) => {
+      call.mockRejectedValue(code);
+      const error = await reads("p")
+        ["docs.addEntry"].run({ type: "diary", text: "x" })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BridgeRefusal);
+      expect((error as BridgeRefusal).code).toBe(code);
+    },
+  );
 
   it("carries the groups its nodes stand in on a links.network answer", async () => {
     setGroups(() => [

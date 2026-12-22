@@ -45,8 +45,15 @@ pub enum Method {
     AgentsGetDiff,
     AgentsGetCopy,
     AgentsKeep,
+    DocsUpdate,
+    DocsAppend,
+    DocsAddEntry,
+    DocsCreate,
+    DocsUnflag,
     TasksListRecords,
     TasksListNotes,
+    AgentsListSessions,
+    NoticesShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -92,8 +99,15 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.getDiff", Method::AgentsGetDiff),
     ("agents.getCopy", Method::AgentsGetCopy),
     ("agents.keep", Method::AgentsKeep),
+    ("docs.update", Method::DocsUpdate),
+    ("docs.append", Method::DocsAppend),
+    ("docs.addEntry", Method::DocsAddEntry),
+    ("docs.create", Method::DocsCreate),
+    ("docs.unflag", Method::DocsUnflag),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
+    ("agents.listSessions", Method::AgentsListSessions),
+    ("notices.show", Method::NoticesShow),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -147,7 +161,7 @@ pub const ELSEWHERE: &[&str] = &[
     "libraries.bundled",
 ];
 
-pub const NOT_YET: &[&str] = &["docs.write", "share.folio", "mcp.tools"];
+pub const NOT_YET: &[&str] = &["share.folio", "mcp.tools"];
 
 impl Method {
     pub fn named(said: &str) -> Option<Self> {
@@ -187,7 +201,13 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::DocsUpdate
+            | Self::DocsAddEntry
+            | Self::DocsAppend
+            | Self::DocsCreate
+            | Self::DocsUnflag => "docs.write",
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
+            Self::AgentsListSessions => "agents.sessions",
             Self::AgentsState
             | Self::AgentsRows
             | Self::AgentsWaiting
@@ -196,6 +216,7 @@ impl Method {
             | Self::AgentsMeters
             | Self::AgentsGet => "agents.read",
             Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
+            Self::NoticesShow => "notices.show",
         }
     }
 }

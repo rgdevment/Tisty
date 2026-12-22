@@ -61,6 +61,16 @@ pub fn folder(private: &Path, plugin: &str) -> PathBuf {
     private.join(FOLDER).join(plugin)
 }
 
+pub fn names(private: &Path, here: &str, doc: &str) -> bool {
+    let Ok(plugins) = std::fs::read_dir(private.join(FOLDER)) else {
+        return false;
+    };
+    plugins.flatten().any(|one| {
+        let book = Book::open(&one.path(), here);
+        book.files.values().any(|led| led.doc == doc)
+    })
+}
+
 pub fn disown(private: &Path, plugin: &str) {
     let _ = std::fs::remove_file(folder(private, plugin).join(BOOK));
 }

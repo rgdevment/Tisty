@@ -65,6 +65,8 @@ pub struct Write {
     pub signed: bool,
     pub rewrite: Rewrite,
     pub attach: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub persons: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -133,6 +135,7 @@ pub static DIARY: LazyLock<Declaration> = LazyLock::new(|| Declaration {
         signed: true,
         rewrite: Rewrite::No,
         attach: false,
+        persons: true,
     },
     entries: None,
     place: Place {
@@ -184,6 +187,7 @@ pub static IDEAS: LazyLock<Declaration> = LazyLock::new(|| Declaration {
         signed: false,
         rewrite: Rewrite::KeepEntries,
         attach: false,
+        persons: true,
     },
     entries: Some(Entries {
         callout: "IDEA".to_owned(),

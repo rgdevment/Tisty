@@ -131,12 +131,27 @@ export interface DocRead {
   readonly made: string | null;
   /** What to send as after for the words that follow, or null when there are no more. */
   readonly next: string | null;
+  /**
+   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
+   * one.
+   */
+  readonly pageOf: string | null;
   /** Its tags. */
   readonly tags: readonly string[];
   /** Its title, or null when it has none. */
   readonly title: string | null;
   /** When it was last written, or null when that is not known. */
   readonly wrote: string | null;
+  /**
+   * The ideas on it an assistant left a mark on, waiting for the person. Left out when there are
+   * none.
+   */
+  readonly ideasFlagged?: readonly MarkedIdea[];
+  /**
+   * Names these exact words, for docs.update to change them only while they stand. Left out when
+   * this is not the whole of it.
+   */
+  readonly print?: string | null;
 }
 
 export interface DocsReadArgs {
@@ -144,6 +159,30 @@ export interface DocsReadArgs {
   readonly id: string;
   /** What next said, to go on from where the last answer was cut. */
   readonly after?: string;
+}
+
+/** Why an assistant left a mark, waiting for the person. */
+export interface IdeaMark {
+  /** When it was left. */
+  readonly at: string;
+  /** What the assistant said. */
+  readonly said: string;
+  /** What it points to in its place. */
+  readonly instead?: string | null;
+  /** Why it asks for a look. */
+  readonly reason?: string | null;
+  /** The assistant that left it. */
+  readonly via?: string | null;
+}
+
+/** An idea with a mark on it. */
+export interface MarkedIdea {
+  /** The heading of the idea. */
+  readonly heading: string;
+  /** The mark on it. */
+  readonly mark: IdeaMark;
+  /** What the idea says. */
+  readonly text: string;
 }
 
 /** The task that was written. */
@@ -1248,13 +1287,28 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+export interface NoticeOpens {
+  readonly kind: "task" | "doc" | "view";
+  readonly id: string;
+}
+
+export interface Notice {
+  readonly text: string;
+  readonly open?: NoticeOpens;
+}
+
+export interface NoticeMethods {
+  "notices.show": { args: Notice; value: { shown: boolean } };
+}
+
 // What a refused call lacks. Two yeses are apart: the person's to the plugin, given and taken back in Tisty, and the
 // system's to Tisty, as macOS gives for the Documents folder. Tisty asks for both; a plugin never does.
 export interface Lacks {
   // "person": they did not give the plugin this permission. "system": the system does not let Tisty through.
   // "nowhere": this system has no such thing, as WSL on a Mac.
   readonly by: "person" | "system" | "nowhere";
-  // The manifest's id of it or, by the system, "folders": the files outside Tisty it keeps to the person.
+  // The manifest's id of it; by the system, "folders": the files outside Tisty it keeps to the person; and
+  // "notifications": the notices of Tisty's, turned off by the system or, by the person, in Tisty itself.
   readonly permission: string;
   // "now": Tisty can still ask. "settings": it was said no to, and changes only in Settings or in the system's own.
   // "never": nothing the person is asked would give it.
@@ -1287,8 +1341,9 @@ export interface PlatformMethods {
 // too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
 // no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
 // Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
-// meanwhile; barred: the system does not let Tisty reach it; absent: this system has no such thing; timeout and stopped:
-// the call ended unanswered.
+// meanwhile; locked: the document or its folder is locked or archived; behind: another computer of the person's may
+// hold a newer diary, so none is made here yet; barred: the system does not let Tisty reach it; absent: this system has
+// no such thing; timeout and stopped: the call ended unanswered.
 export type Refusal =
   | "unknown"
   | "denied"
@@ -1304,6 +1359,8 @@ export type Refusal =
   | "too-big"
   | "unfit"
   | "changed"
+  | "locked"
+  | "behind"
   | "barred"
   | "absent";
 
@@ -1357,7 +1414,37 @@ export interface TaskRead extends TaskCard {
   readonly page: Body | null;
 }
 
-export type DocCard = Omit<DocRead, "body" | "next">;
+// A document without its words.
+export type DocCard = Omit<DocRead, "body" | "next" | "print" | "ideasFlagged">;
+
+export interface DocWritten {
+  readonly id: string;
+  readonly print: string;
+}
+
+// Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
+// "docs.update" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
+// "docs.append" adds it at the end of one. "docs.create" makes one, in a folder or loose. "docs.unflag" lifts the mark an
+// assistant left on an idea.
+// "docs.addEntry" adds an entry to a type within reach, the way that type is written: under today for one written by days,
+// or one more for one written by entries, on a sheet named by `title`, always asked for, if it is not made yet. `note` sticks
+// a note under today. The type says whose word an entry is: the person's own, signed as theirs, or the plugin's, as whatever
+// else it writes. The plugin never chooses.
+// A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
+// that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
+// accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
+// as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
+// plugin's type, or back.
+export interface DocWriteMethods {
+  "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
+  "docs.append": { args: { id: string; text: string }; value: DocWritten };
+  "docs.addEntry": {
+    args: { type: string; text: string; title?: string; note?: boolean };
+    value: DocWritten;
+  };
+  "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
+  "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
+}
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -1440,6 +1527,25 @@ export interface TaskNote extends Written {
 export interface JournalMethods {
   "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
   "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
+}
+
+// Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
+// computer alone and for a week: when it last wrote the task's state, whether it is still open, and whether it still
+// counts as leading. Nothing names a session: two of the same client on one computer are told as one in `items`.
+export interface TaskSessions extends Listed<TaskClient> {
+  readonly lead: { readonly at: string; readonly open: boolean; readonly leading: boolean } | null;
+}
+
+export interface TaskClient {
+  readonly client: string | null;
+  readonly firstAt: string;
+  readonly lastAt: string;
+  readonly notes: number;
+  readonly records: number;
+}
+
+export interface SessionMethods {
+  "agents.listSessions": { args: { task: string }; value: TaskSessions };
 }
 
 export interface ReadMethods {

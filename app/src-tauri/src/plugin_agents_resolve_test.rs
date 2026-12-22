@@ -1085,7 +1085,7 @@ fn a_twin_changed_after_the_question_refuses_the_yes_and_writes_nothing() {
     );
     assert!(saved.is_ok());
 
-    assert_eq!(desk.yes(&ticket), Err(Refused::Changed));
+    assert_eq!(desk.yes(&ticket), Err(Refused::Unfit));
     assert!(desk.doc_now().contains("Body."));
     assert_eq!(words_of(&desk, &twin), own);
 }

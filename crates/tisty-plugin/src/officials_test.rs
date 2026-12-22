@@ -5,7 +5,7 @@ use jiff::Timestamp;
 use tisty_share_proto::identity::{Root, ShareKey};
 
 use crate::archive::{LIMITS, weighed};
-use crate::bridge::{Kind, Target, reaches};
+use crate::bridge::{Kind, NOT_YET, Target, holds, reaches};
 use crate::manifest::{self, Manifest};
 use crate::package::{LISTING, Package, REVIEW};
 use crate::permission::Class;
@@ -253,6 +253,28 @@ fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chos
         );
         assert!(!reaches(&record, permission, doc(None)), "{permission}");
     }
+}
+
+#[test]
+fn an_official_installs_with_all_it_requires_as_tisty_serves_each_of_them() {
+    for id in IDS {
+        let admission = admitted(id, Seal::Review(Level::Reviewed)).unwrap();
+        let record = install::choose(&admission, install::Path::RequiredOnly, false, &[])
+            .unwrap()
+            .expect("the installer's copy is installed");
+
+        for one in admission.required() {
+            let named = &one.rule.id;
+            assert!(!NOT_YET.contains(named), "{id} requires {named}");
+            assert!(holds(&record, named), "{id} was not given {named}");
+        }
+    }
+    let agents = manifest_of("agents");
+    let writes = agents
+        .permissions
+        .iter()
+        .find(|one| one.rule.id == "docs.write");
+    assert!(writes.is_some_and(|one| one.required));
 }
 
 #[test]
