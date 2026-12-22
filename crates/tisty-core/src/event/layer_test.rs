@@ -311,3 +311,21 @@ fn the_diary_and_ideas_are_heard_only_as_the_docs_layer_and_their_door_not_at_al
     }
     assert_eq!(Layer::Docs.name(), "docs");
 }
+
+#[test]
+fn the_limit_counts_every_segment_together() {
+    let mut fx = fixture();
+    fx.store.append(task_op()).unwrap();
+    let mut other = Store::open(&fx.root, DeviceId("dev_b".into())).unwrap();
+    other.append(task_op()).unwrap();
+    let grown = |most: u64| {
+        lengths(&fingerprint(&fx.root))
+            .into_iter()
+            .map(|(at, _)| format!("{}:{most}", at.display()))
+            .collect::<Vec<_>>()
+            .join("|")
+    };
+    let half = MOST_READ / 2;
+    assert!(!written_between("", &grown(half)).unnamed);
+    assert!(written_between("", &grown(half + 1)).unnamed);
+}

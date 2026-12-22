@@ -2,8 +2,8 @@
 
 ## Our Pledge
 
-We as contributors and maintainers of **Tisty** pledge to make participation in
-our community a welcoming, respectful, and harassment-free experience for
+We as contributors and maintainers of **Tisty** pledge to make participation
+in our community a welcoming, respectful, and harassment-free experience for
 everyone—regardless of age, body size, visible or invisible disability,
 ethnicity, sex characteristics, gender identity and expression, level of
 experience, education, socioeconomic status, nationality, personal appearance,
@@ -90,10 +90,8 @@ This Code of Conduct applies to:
 
 ### Reporting Issues
 
-If you experience or witness unacceptable behavior, please report it by:
-
-1. **Opening a private issue** on GitHub (if the feature is available).
-2. **Emailing the project maintainer** at: **<rgdevment@tisty.app>**
+If you experience or witness unacceptable behavior, please report it by
+**emailing the project maintainer** at **<rgdevment@tisty.app>**.
 
 All complaints will be reviewed and investigated promptly and fairly. We are
 committed to respecting the privacy and security of the reporter.
@@ -189,8 +187,13 @@ space where people feel safe to contribute, learn, and build together.
 ## Attribution
 
 This Code of Conduct is adapted from the
-[Contributor Covenant](https://www.contributor-covenant.org/), version 2.1, with
-modifications to reflect the values and spirit of the **Tisty** project.
+[Contributor Covenant](https://www.contributor-covenant.org), version 2.1,
+available at
+[https://www.contributor-covenant.org/version/2/1/code_of_conduct.html](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html),
+with modifications to reflect the values and spirit of the **Tisty** project.
+
+The enforcement guidelines were inspired by
+[Mozilla's code of conduct enforcement ladder](https://github.com/mozilla/diversity).
 
 For answers to common questions about this code of conduct, see the FAQ at
 [https://www.contributor-covenant.org/faq](https://www.contributor-covenant.org/faq).
@@ -203,7 +206,8 @@ If you have questions about this Code of Conduct:
 
 - [Open an issue](https://github.com/rgdevment/Tisty/issues/new/choose) — Ask
   publicly, I'm happy to clarify.
-- [Email me](mailto:rgdevment@tisty.app) — If it's sensitive, reach out privately.
+- [Email me](mailto:rgdevment@tisty.app) — If it's sensitive, reach out
+  privately.
 
 ### Thank you for helping make Tisty a welcoming and inclusive project
 

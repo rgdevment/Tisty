@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, Few, Maybe, Text};
+use super::{Call, Day, Few, Maybe, Text};
 
 pub const LONGEST_TITLE: usize = 500;
 pub const LONGEST_STEP: usize = 500;
@@ -30,6 +30,20 @@ pub struct TasksCreate {
         schemars(description = "Its first steps, in order.")
     )]
     pub steps: Few<Text<LONGEST_STEP>, MOST_STEPS>,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone."
+        )
+    )]
+    pub day: Maybe<Day>,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The day it is due by, written as day is.")
+    )]
+    pub deadline: Maybe<Day>,
 }
 
 #[derive(Debug, Serialize)]
@@ -86,6 +100,7 @@ mod told {
                 args: json!({
                     "title": "Vaccinate Rina",
                     "steps": ["Book the visit", "Bring her card"],
+                    "day": "2026-12-21T09:30",
                 }),
                 value: TaskWritten {
                     id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),

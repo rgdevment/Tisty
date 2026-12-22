@@ -6,10 +6,11 @@ use jiff::Timestamp;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
-use tisty_plugin::bridge::{LINKED, METHODS, NOT_YET, WINDOW_METHODS};
+use tisty_plugin::bridge::{FREE, LINKED, METHODS, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::calls;
 use tisty_plugin::calls::Refused;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
+use tisty_plugin::create;
 use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::{LISTING, Package, REVIEW};
 use tisty_plugin::permission::{self, Class};
@@ -75,6 +76,9 @@ struct Limited {
     total_bytes: u64,
     file_bytes: u64,
     files: usize,
+    creates: usize,
+    starts: usize,
+    start_bytes: usize,
 }
 
 const KIND: &str = "Content-Type";
@@ -117,6 +121,9 @@ fn rules() -> Rules {
             total_bytes: LIMITS.total_bytes,
             file_bytes: LIMITS.file_bytes,
             files: LIMITS.files,
+            creates: create::MOST,
+            starts: create::MOST_STARTS,
+            start_bytes: create::LONGEST_START,
         },
         headers,
         kinds,
@@ -201,7 +208,8 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
         (*name, opens)
     });
     let shown = WINDOW_METHODS.iter().map(|(name, own)| (*name, vec![*own]));
-    bridged.chain(shown).collect()
+    let free = FREE.iter().map(|name| (*name, vec![]));
+    bridged.chain(shown).chain(free).collect()
 }
 
 // The pages Tisty opens: those the manifest adds, and the one behind the window, which also shares and hears.

@@ -41,10 +41,10 @@ export const startOf = (kind: Start, locale: string): string =>
   sayIn(dictionaryOf(locale))(WORDS[kind].source);
 
 // A copied diagram may hold backticks of its own, so its fence is longer than any run inside.
-export const fenced = (source: string): string => {
+export const fenced = (source: string, language = "mermaid"): string => {
   const longest = Math.max(2, ...(source.match(/`+/g) ?? []).map((run) => run.length));
   const fence = "`".repeat(longest + 1);
-  return `${fence}mermaid\n${source}${fence}`;
+  return `${fence}${language}\n${source}${fence}`;
 };
 
 const KIND_WORDS: Record<DiagramKind, Word> = {
@@ -109,7 +109,7 @@ const insideOf = (lead: string) => {
   };
 };
 
-export const fencesOf = (text: string): Fence[] => {
+export const fencesOf = (text: string, language?: string): Fence[] => {
   const lines = text.replace(/\r/g, "").replace(/\n$/, "").split("\n");
   const sized = new TextEncoder();
   const found: Fence[] = [];
@@ -136,7 +136,8 @@ export const fencesOf = (text: string): Fence[] => {
       rest = lineNow();
     }
     if (rest !== null) next();
-    if (DIAGRAM.test(open[3])) found.push({ at: start, source: inner.join("") });
+    if (language ? open[3] === language : DIAGRAM.test(open[3]))
+      found.push({ at: start, source: inner.join("") });
   }
   return found;
 };
@@ -146,9 +147,10 @@ export const freshFence = (
   before: string,
   after: string,
   source: string,
+  language?: string,
 ): { nth: number; fence: Fence } | null => {
-  const was = fencesOf(before);
-  const now = fencesOf(after);
+  const was = fencesOf(before, language);
+  const now = fencesOf(after, language);
   const nth = now.findIndex((one, at) => one.source === source && was[at]?.source !== source);
   return nth < 0 ? null : { nth, fence: now[nth] };
 };

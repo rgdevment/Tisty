@@ -23,13 +23,14 @@ import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
-import { type Found, opens, setOpener } from "./opening";
+import { type Found, opens, setOpener, withinReach } from "./opening";
 import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
+import { toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -112,9 +113,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
       const frame = kept.get(plugin)?.frame;
       if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
       count(plugin, 1);
-      return tended(plugin, frame.bridge.call(COMMAND_METHOD, asked)).finally(() =>
-        count(plugin, -1),
-      );
+      return withinReach(plugin, asked)
+        .then((told) => tended(plugin, frame.bridge.call(COMMAND_METHOD, told)))
+        .finally(() => count(plugin, -1));
     });
     setProviders((id) => {
       const frame = kept.get(id)?.frame;
@@ -147,6 +148,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
         .then((ended) => pluginCaptured(payload.ticket, ended))
         .catch(() => undefined);
     });
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
@@ -193,7 +199,12 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
     }
     for (const plugin of wantedNow.values()) {
       if (turns && !turns.has(plugin.id)) continue;
-      const made = JSON.stringify([plugin.print, plugin.granted, plugin.hears ?? []]);
+      const made = JSON.stringify([
+        plugin.print,
+        plugin.granted,
+        plugin.off ?? [],
+        plugin.hears ?? [],
+      ]);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;
       before?.frame.stop();
@@ -213,6 +224,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
             ...rounds(plugin.id, commanded),
           },
           grants: grantsOf(plugin),
+          off: plugin.off,
         },
       );
       frames.current.set(plugin.id, { frame, made });

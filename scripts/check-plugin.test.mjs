@@ -105,6 +105,7 @@ const METHODS = {
   "ui.open": ["ui.open"],
   "ui.leave": ["ui.views"],
   "block.read": ["ui.blocks"],
+  "permissions.check": [],
 };
 const NONE = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
@@ -140,6 +141,10 @@ test("a call whose permission is not asked for is named with what opens it", () 
 test("a call that any of several permissions opens names all of them", () => {
   const [wrong] = unmatched(told([]), calling("linked.ask"));
   assert.match(wrong, /linked\.status or linked\.read or linked\.write or linked\.resolve/);
+});
+
+test("what no permission opens may be called with none", () => {
+  assert.deepEqual(unmatched(told([]), calling("permissions.check")), []);
 });
 
 test("a permission that nothing calls is spare", () => {
@@ -373,6 +378,9 @@ const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", wi
 const HEARS = { id: "events.hear", required: true, why, on: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
+const START = { id: "blank", title: "Blank", source: "starts/x.mmd" };
+const CREATE = { id: "chart", title: "New chart", language: BLOCK.language, starts: [START] };
+const creating = (create, files = { "starts/x.mmd": "a\n" }) => ({ manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK], create } }, files });
 const PACKAGES = {
   "a view": {},
   "a command and every kind of file": {
@@ -382,6 +390,7 @@ const PACKAGES = {
   "a mode of the quick capture": { manifest: { permissions: asks("ui.capture"), contributes: { captures: [CAPTURE] } } },
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
+  "a start of its block and its translation": creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "uno\n" }),
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
 const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html"];
@@ -411,6 +420,14 @@ for (const [name, one, text] of [
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
   ["a seal of its own", { files: { [RULES.seals[0]]: "{}" } }, /which only Tisty adds/],
+  ["a create of a block it does not declare", creating([{ ...CREATE, language: "demo-plugin:other" }]), /a block manifest\.json does not declare/],
+  ["a create with nothing to start from", creating([{ ...CREATE, starts: [] }]), /has nothing to start from/],
+  ["more creates than it may", creating(Array.from({ length: RULES.limits.creates + 1 }, (_, at) => ({ ...CREATE, id: `c${at}` }))), /contributes 4 create, over the 3/],
+  ["more starts than it may", creating([{ ...CREATE, starts: Array.from({ length: RULES.limits.starts + 1 }, (_, at) => ({ ...START, id: `s${at}` })) }]), /has 13 starts, over the 12/],
+  ["a start outside starts/", creating([{ ...CREATE, starts: [{ ...START, source: "starts/a/b.mmd" }] }], { "starts/a/b.mmd": "a\n" }), /is not a file right under starts\//],
+  ["a start that is not there", creating([CREATE], {}), /has no starts\/x\.mmd, which create chart starts from/],
+  ["a start that is empty", creating([CREATE], { "starts/x.mmd": " \n" }), /starts\/x\.mmd is empty/],
+  ["a translated start that is too long", creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "a".repeat(RULES.limits.start_bytes + 1) }), /starts\/x\.es\.mmd is over 16384 bytes/],
 ]) {
   test(`${name} is refused with and without Tisty's program`, async () => {
     const built = packageOf(`refused ${name}`, one);
@@ -628,4 +645,5 @@ test("each call has to be seen answered and denied, and by the integration tests
   assert.deepEqual(oneWay(calling("linked.ask"), METHODS, [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
     "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read and linked.write and linked.resolve",
   ]);
+  assert.deepEqual(oneWay(calling("permissions.check"), METHODS, [by("integration", ["permissions.check", null])]), []);
 });

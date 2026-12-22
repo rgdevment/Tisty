@@ -1,31 +1,90 @@
 # Security policy
 
 Tisty stores tasks, notes and documents — material that is often personal and
-sometimes confidential. This document explains what the design protects, what
-it deliberately does not, and how to report a problem. For what is collected
-and where it goes, see [PRIVACY.md](PRIVACY.md) — the short answer is nothing,
-and nowhere you did not choose.
+sometimes confidential.
+
+This document explains how to report a problem, which versions get fixes, what
+Tisty protects and what it does not. For what is stored and what reaches the
+network, see [PRIVACY.md](PRIVACY.md).
 
 ## Reporting a vulnerability
 
-**Do not open a public issue.** Use either private channel:
+**Do not open a public issue or pull request.** Use either private channel:
 
-- **Email** <rgdevment@tisty.app>, subject `[SECURITY] short description`.
-- **GitHub Security Advisory** — the *Security* tab, *Report a vulnerability*.
+1. **A private advisory on GitHub**, the preferred one:
+   [open it here](https://github.com/rgdevment/Tisty/security/advisories/new).
+   Only you and the maintainer see it.
+2. **Email** <rgdevment@tisty.app>, subject `[SECURITY] short description`.
+
+If you are not sure that something is a security problem, report it this way
+too.
 
 A vulnerability in Folio by Tisty, the separate service for sharing by link,
 goes by the security policy in [its own repository](https://github.com/rgdevment/Folio-by-Tisty).
 
-Useful in a report: what an attacker could do and to whom, steps to reproduce,
-the affected version, and your operating system. A proof of concept helps but
-is not required.
+### What to include
 
-You will get an acknowledgement within 48 hours. Fixes for anything serious
-are aimed at days, not weeks. You will be credited in the release notes unless
-you prefer otherwise.
+- What an attacker could do, and to whom.
+- The steps to reproduce it.
+- The version of Tisty, your operating system and its version, and where your
+  copy came from.
+- A proof of concept or a suggested fix helps, but is not required.
 
-Good-faith security research will never be met with legal threats, and a
-report will never be dismissed for being inconvenient.
+**Reproduce it before you report it.** Run it for real, on a version that gets
+fixes or on the current `main`, and say which one. Never invent output, logs,
+steps or measurements. If you worked out a part from the code and could not run
+it, say which part.
+
+AI tools are welcome, as in [CONTRIBUTING.md](CONTRIBUTING.md): read and check
+what a tool wrote before you send it, and answer the questions yourself.
+
+### What to expect
+
+One person maintains Tisty.
+
+- You will hear back within 7 days.
+- Serious and critical reports come first, and are worked on as soon as they are
+  confirmed. The rest ship in a regular release.
+- There is no fixed date for a fix, but you will be told when it is out.
+- You will be credited in the release notes unless you prefer otherwise.
+- Good-faith security research will never be met with legal threats, and a
+  report will never be dismissed for being inconvenient.
+
+Please give a reasonable time to fix the problem before you publish it.
+
+## Supported versions
+
+| Version | Supported |
+| :-- | :-- |
+| The latest 1.x release | Yes |
+| Any earlier release | No |
+
+Fixes, security ones included, land on `main` and ship in the next release; an
+earlier release does not receive them. Always use the
+[latest version](https://github.com/rgdevment/Tisty/releases/latest).
+
+## What counts as a vulnerability
+
+**In scope:**
+
+- Reading or changing tasks, documents or keys without permission.
+- Running something, or gaining privileges, through Tisty.
+- Anything leaving the computer that [PRIVACY.md](PRIVACY.md) does not name.
+- An update accepted without a signature that holds, or a signature shown as
+  somebody else's.
+- An encrypted cloud that its provider can read, or a document sealed for Folio
+  that Folio can read.
+- An assistant or a plugin doing what this document says it cannot.
+- A `tisty://` link that changes something, or shows what it should not.
+
+**Out of scope:**
+
+- Ideas and bugs with no effect on security. Open
+  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose) for those.
+- A flaw in a dependency that Tisty does not expose. Report it to its project.
+- What the section
+  [What it deliberately does not protect](#what-it-deliberately-does-not-protect)
+  already says.
 
 ## What the design protects
 
@@ -60,31 +119,31 @@ report will never be dismissed for being inconvenient.
   own log. Only the window holds it and only the window connects an account;
   assistants never reach the network. Syncing goes to no server of ours. A daily
   allowance per computer keeps one copy from spending the project's shared
-  quota, and the one remote switch that can lower it or pause syncing,
-  `cloud.json`, is refused unless it is signed with minisign against a key
-  fixed in the build, is no larger than 16 KiB and is newer than the last one
-  heard. You can withdraw Tisty's access from the window, from your Google or
-  Microsoft account, or by removing the password on your server, at any time.
-  What it asks and sends is in [PRIVACY.md](PRIVACY.md).
+  quota, and the one remote switch that can lower it, raise it to twice at most
+  or pause syncing for a week at most, `cloud.json`, is refused unless it is
+  signed with minisign against a key fixed in the build, is no larger than 16
+  KiB and is no older than the last one heard. You can withdraw Tisty's access
+  from the window, from your Google or Microsoft account, or by removing the
+  password on your server, at any time. What it asks and sends is in
+  [PRIVACY.md](PRIVACY.md).
 - **An update is verified before it is installed.** What the button fetches is
-  checked against a public key compiled into the copy already on your machine.
-  A build signed with any other key is refused, so a release that is not the
+  checked against a public key compiled into the copy already on your machine. A
+  build signed with any other key is refused, so a release that is not the
   maintainer's cannot arrive this way, whatever it claims to be. Two narrower
   guards sit in front of that one: the address an update is fetched from must be
-  one of this project's own release downloads, not merely whatever the feed
-  named, and may only be handed on to GitHub's download host, and the
-  signature must name the very version offered, so an older signed installer
-  cannot be passed off as a newer one; and
-  the download is given a deadline, so a server that answers slowly forever is
-  eventually hung up on. An update downloaded on its own, with automatic
-  updates on, passes the same three guards before a byte is written; it then
-  waits in Tisty's cache and installs only when Tisty quits or opens. A copy
-  kept by the Microsoft Store never fetches an
-  installer at all: it asks the Store what it has and lets the Store install it,
-  so what stands behind that package is Microsoft's signature rather than the
-  key below. The rule that nothing older than what is running may be offered
-  belongs to the feed: what the Store offers is the Store's to decide, and Tisty
-  shows that offer whatever number comes with it.
+  a release download on GitHub tagged with the version offered, not merely
+  whatever the feed named, and may only be handed on to GitHub's download host,
+  and the signature must name the very version offered, so an older signed
+  installer cannot be passed off as a newer one; and the download is given a
+  deadline, so a server that answers slowly forever is eventually hung up on. An
+  update downloaded on its own, with automatic updates on, passes the same three
+  guards before a byte is written; it then waits in Tisty's cache and installs
+  only when Tisty quits or opens. A copy kept by the Microsoft Store never
+  fetches an installer at all: it asks the Store what it has and lets the Store
+  install it, so what stands behind that package is Microsoft's signature rather
+  than the key below. The rule that nothing older than what is running may be
+  offered belongs to the feed: what the Store offers is the Store's to decide,
+  and Tisty shows that offer whatever number comes with it.
 - **What the world sends is read to a limit, never to the end.** A request goes
   to an address Tisty did not choose only when you press a button for it: a
   link's preview, which asks the page and then the picture it names, possibly
@@ -446,8 +505,7 @@ Being explicit here matters more than sounding reassuring.
   safety copy written moments before can be put back and recognised with nothing
   done by hand. A secret is never destroyed, only displaced: what a build has to
   move out of the way is kept under the hour it was replaced, and putting one
-  back is renaming it. Leaving takes
-  Tisty's own log, its cache and the settings, never any of this.
+  back is renaming it. Leaving never takes any of this.
 
   The other side of that: a store opened with somebody else's settings — a data
   directory named on its own, without the configuration that goes with it — has
@@ -592,12 +650,12 @@ red line saying the name belongs to another key. A read link leaves a copy of
 your own, and nothing of it goes back.
 
 **What the limits can do.** `limits.json` says whether sharing is open and what
-it allows. It is refused unless it is signed with minisign against a key fixed in
-the source, read to 16 KiB at most and following no redirect, and an older one
-never replaces a newer one. A note it carries is shown only if it is short and
-holds no character that can hide text. The terms you are asked to accept are
-checked against a print in that same signed file. Folio applies its own limits
-either way.
+it allows. It is refused unless it is signed with minisign against a key fixed
+in the source, is no larger than 16 KiB and came through no redirect, and an
+older one never replaces a newer one. A note it carries is shown only if it is
+short and holds no character that can hide text. The terms you are asked to
+accept are checked against a print in that same signed file. Folio applies its
+own limits either way.
 
 **Another way to share.** A plugin may offer to share instead of Folio, with
 its own servers, only with `share.provider` and `network` to those hosts
@@ -677,13 +735,8 @@ screenshot holding a password into a task, because Tisty cannot read what is in
 a picture. Anything it reads travels wherever that assistant travels — that is
 between it and you, and it is why closing the door is one click.
 
-## Supported versions
+## Questions
 
-| Version                | Supported |
-| ---------------------- | --------- |
-| The latest 1.x release | Yes       |
-| Any earlier release    | No        |
-
-Fixes, security ones included, land on `main` and ship in the next release;
-an earlier release does not receive them. Always use the
-[latest version](https://github.com/rgdevment/Tisty/releases/latest).
+- **About security:** <rgdevment@tisty.app>.
+- **About anything else:**
+  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose).

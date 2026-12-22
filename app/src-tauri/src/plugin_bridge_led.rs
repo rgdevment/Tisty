@@ -6,6 +6,7 @@ use tisty_core::api::syncing::linked::{self, Fault, Stand};
 use tisty_plugin::targets::{self, Bases};
 
 use super::Refused;
+use super::lacks::Doors;
 use super::linked::linked_on_the_way;
 use super::proposed::ended_alike;
 
@@ -58,6 +59,16 @@ pub struct Status {
 
 pub fn folder(private: &Path, plugin: &str) -> PathBuf {
     private.join(FOLDER).join(plugin)
+}
+
+pub fn names(private: &Path, here: &str, doc: &str) -> bool {
+    let Ok(plugins) = std::fs::read_dir(private.join(FOLDER)) else {
+        return false;
+    };
+    plugins.flatten().any(|one| {
+        let book = Book::open(&one.path(), here);
+        book.files.values().any(|led| led.doc == doc)
+    })
 }
 
 pub fn disown(private: &Path, plugin: &str) {
@@ -135,6 +146,7 @@ pub struct Asked<'a> {
     pub said: Option<&'a str>,
     /// What its document would be written as there now, when that can be told.
     pub want: &'a dyn Fn(&str, &Path) -> Option<Vec<u8>>,
+    pub doors: &'a Doors,
 }
 
 /// Where the files a plugin wrote stand, or the one it names: never a word, a size or a print of what the disk holds.
@@ -196,12 +208,17 @@ fn weighed(led: &Led, path: &str, asked: &Asked<'_>, bases: &Bases<'_>) -> Said 
     let Some((root, at)) = targets::unspelled(path, bases) else {
         return Said::Unreadable { why: "unreadable" };
     };
+    let barred = Said::Unreadable { why: "barred" };
+    if asked.doors.lacking(bases.home, &at).is_some() {
+        return barred;
+    }
     if linked_on_the_way(&root, &at, bases) {
         return Said::Linked;
     }
     let now = match linked::on_disk(&at) {
         Ok(now) => now,
         Err(Fault::TooBig) => return Said::Unreadable { why: "too-big" },
+        Err(_) if asked.doors.shut(bases.home, &at) => return barred,
         Err(_) => return Said::Unreadable { why: "unreadable" },
     };
     let wanted = (asked.want)(&led.doc, &at);

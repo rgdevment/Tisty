@@ -11,7 +11,7 @@ fn the_diary_is_declared_as_its_manifest_will_say_it() {
             "kind": "diary",
             "marker": { "field": "diary", "value": "on" },
             "made_by": "person",
-            "write": { "mode": "append-dated", "signed": true, "rewrite": "no", "attach": false },
+            "write": { "mode": "append-dated", "signed": true, "rewrite": "no", "attach": false, "persons": true },
             "place": { "makes": false, "takes_pages": false, "moves": false, "copies": false, "goes": true },
             "policy": {
                 "agents": "closed",
@@ -41,7 +41,7 @@ fn ideas_are_declared_as_their_manifest_will_say_it() {
             "marker": { "field": "brainstorm", "value": "on" },
             "made_by": "agents",
             "name": { "reserved": "Ideas", "one": true },
-            "write": { "mode": "append-entries", "signed": false, "rewrite": "keep-entries", "attach": false },
+            "write": { "mode": "append-entries", "signed": false, "rewrite": "keep-entries", "attach": false, "persons": true },
             "entries": {
                 "callout": "IDEA",
                 "head": ["minute", "colour"],

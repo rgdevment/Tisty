@@ -1,8 +1,11 @@
+use super::Lacks;
+
 macro_rules! refusals {
     ($($name:ident = $number:literal, $word:literal, $when:literal;)*) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Refused {
             $($name,)*
+            Lacks(Lacks),
         }
 
         impl Refused {
@@ -13,12 +16,14 @@ macro_rules! refusals {
             pub fn word(self) -> &'static str {
                 match self {
                     $(Self::$name => $word,)*
+                    Self::Lacks(lacks) => lacks.why().word(),
                 }
             }
 
             pub fn number(self) -> i32 {
                 match self {
                     $(Self::$name => $number,)*
+                    Self::Lacks(lacks) => lacks.why().number(),
                 }
             }
         }
@@ -30,6 +35,7 @@ macro_rules! refusals {
             pub fn when(self) -> &'static str {
                 match self {
                     $(Self::$name => $when,)*
+                    Self::Lacks(lacks) => lacks.why().when(),
                 }
             }
         }

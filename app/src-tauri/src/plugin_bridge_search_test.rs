@@ -271,7 +271,7 @@ fn a_done_task_is_found_and_says_so() {
 }
 
 #[test]
-fn a_word_only_in_what_tasks_get_does_not_give_is_not_found() {
+fn a_word_only_in_what_tasks_get_does_not_give_is_not_found_but_a_tag_is() {
     let tmp = room();
     let mut state = State::default();
     let id = task(&mut state, "Plain");
@@ -320,13 +320,7 @@ fn a_word_only_in_what_tasks_get_does_not_give_is_not_found() {
         let own = state.searching(word, Scope::Either, usize::MAX).0;
         assert_eq!(own.len(), 1, "Tisty's own search finds {word}");
     }
-    for word in [
-        "journalword",
-        "recordword",
-        "tagword",
-        "sourceword",
-        "reasonword",
-    ] {
+    for word in ["journalword", "recordword", "sourceword", "reasonword"] {
         let said = ids_of(
             &state,
             &reader("told-words"),
@@ -336,6 +330,14 @@ fn a_word_only_in_what_tasks_get_does_not_give_is_not_found() {
         );
         assert!(said.is_empty(), "{word} is found");
     }
+    let by_tag = ids_of(
+        &state,
+        &reader("told-words"),
+        Method::TasksSearch,
+        "tagword",
+        tmp.path(),
+    );
+    assert_eq!(by_tag, [id.to_string()]);
 }
 
 #[test]
@@ -671,7 +673,8 @@ fn the_tasks_the_search_reads_are_those_in_reach_told_as_tasks_get_tells_them() 
     assert_eq!(said.readable.tasks.keys().collect::<Vec<_>>(), [&inside]);
     assert_eq!(said.readable.docs.keys().collect::<Vec<_>>(), [&first]);
     let read = &said.readable.tasks[&inside];
-    assert!(read.tags.is_empty() && read.source.is_none());
+    assert_eq!(read.tags, [Tag::new("tagword").unwrap()]);
+    assert!(read.source.is_none());
 }
 
 #[test]
@@ -844,5 +847,45 @@ fn a_search_told_to_stop_gives_what_it_has_without_panicking() {
         if method == Method::DocsSearch {
             assert_eq!(said["found"], json!([]));
         }
+    }
+}
+
+#[test]
+fn a_found_page_names_the_document_above_only_where_that_one_is_read_too() {
+    let tmp = room();
+    let mut state = State::default();
+    let near = doc(&mut state, tmp.path(), "# Near\n");
+    let said = Some(Said {
+        brainstorm: true,
+        ..Said::default()
+    });
+    let sheet = DocAdd {
+        said,
+        ..DocAdd::default()
+    };
+    let far = kept(&mut state, tmp.path(), "# Ideas\n", sheet);
+    let mut under = |above: Ulid| {
+        let add = DocAdd {
+            page_of: Some(above),
+            ..DocAdd::default()
+        };
+        kept(&mut state, tmp.path(), "# Page\n\nthe zephyr line\n", add)
+    };
+    let (told, untold) = (under(near), under(far));
+    let [near, told, untold] = [near, told, untold].map(|id| file_of(&state, id));
+    hidden_from_plugins(&mut state, "ideas");
+    let record = reader("pages-in-reach");
+
+    let said = search_for(&state, tmp.path(), &record, Method::DocsSearch, "zephyr");
+
+    let mut both = vec![told.clone(), untold];
+    both.sort();
+    assert_eq!(ids(&said), both);
+    for one in said["found"].as_array().unwrap() {
+        let above = match one["id"] == json!(told) {
+            true => json!(near),
+            false => Value::Null,
+        };
+        assert_eq!(one["pageOf"], above);
     }
 }

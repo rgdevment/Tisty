@@ -50,7 +50,7 @@ const simulated = async (method: unknown, args?: unknown) => {
     },
     "store.set": () => undefined,
   };
-  const told = { methods: METHODS, contributes: { blocks: [] } };
+  const told = { methods: METHODS, permissions: [], contributes: { blocks: [] } };
   const answer = answering({ told, granted: new Set(GRANTED), answers });
   return { jsonrpc: "2.0", id: 7, ...wired(await answer("view.html", method, args)) };
 };

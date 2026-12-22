@@ -12,6 +12,11 @@
       "not_yet": false
     },
     {
+      "id": "tasks.journal",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "docs.read",
       "class": "minimal",
       "not_yet": false
@@ -19,7 +24,7 @@
     {
       "id": "docs.write",
       "class": "medium",
-      "not_yet": true
+      "not_yet": false
     },
     {
       "id": "blocks.write",
@@ -152,6 +157,11 @@
       "not_yet": false
     },
     {
+      "id": "agents.read",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "processes.run",
       "class": "critical",
       "not_yet": false
@@ -178,6 +188,24 @@
     }
   ],
   "methods": {
+    "agents.meters": [
+      "agents.read"
+    ],
+    "agents.plan": [
+      "agents.read"
+    ],
+    "agents.readers": [
+      "agents.read"
+    ],
+    "agents.rows": [
+      "agents.read"
+    ],
+    "agents.state": [
+      "agents.read"
+    ],
+    "agents.waiting": [
+      "agents.read"
+    ],
     "block.hold": [
       "ui.blocks"
     ],
@@ -196,10 +224,22 @@
     "block.write": [
       "blocks.write"
     ],
+    "docs.addEntry": [
+      "docs.write"
+    ],
+    "docs.append": [
+      "docs.write"
+    ],
     "docs.blocks": [
       "docs.read"
     ],
+    "docs.create": [
+      "docs.write"
+    ],
     "docs.list": [
+      "docs.read"
+    ],
+    "docs.listFolders": [
       "docs.read"
     ],
     "docs.read": [
@@ -207,6 +247,12 @@
     ],
     "docs.search": [
       "docs.read"
+    ],
+    "docs.unflag": [
+      "docs.write"
+    ],
+    "docs.update": [
+      "docs.write"
     ],
     "files.facts": [
       "links.read"
@@ -247,6 +293,7 @@
     "network.fetch": [
       "network"
     ],
+    "permissions.check": [],
     "platform.wsl.list": [
       "platform.wsl"
     ],
@@ -282,6 +329,15 @@
     ],
     "tasks.list": [
       "tasks.read"
+    ],
+    "tasks.listLists": [
+      "tasks.read"
+    ],
+    "tasks.listNotes": [
+      "tasks.journal"
+    ],
+    "tasks.listRecords": [
+      "tasks.journal"
     ],
     "tasks.note": [
       "tasks.write"
@@ -360,7 +416,10 @@
     "packed_bytes": 2097152,
     "total_bytes": 134217728,
     "file_bytes": 33554432,
-    "files": 2000
+    "files": 2000,
+    "creates": 3,
+    "starts": 12,
+    "start_bytes": 16384
   },
   "headers": {
     "Access-Control-Allow-Origin": "*",

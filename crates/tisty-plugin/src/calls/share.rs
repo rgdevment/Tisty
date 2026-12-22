@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::contract::{Described, Example, Text, Who};
-use super::{Call, Maybe, Refused};
+use super::{Call, Lacks, Maybe, Refused};
 use crate::share::{LONGEST_LINK, LONGEST_SHARE, LONGEST_TEXT, LONGEST_TITLE};
 
 const ANSWERED_WITHIN_MS: u64 = 60_000;
@@ -128,6 +128,26 @@ pub struct FullData {
     #[schemars(
         with = "String",
         description = "The instant to try again, as 2026-12-21T18:08:00Z."
+    )]
+    pub until_at: Option<String>,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+#[schemars(
+    description = "What comes with something that is not here: what Tisty lacks, or when a plugin can share again."
+)]
+#[serde(rename_all = "camelCase")]
+pub struct AbsentData {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(
+        with = "Lacks",
+        description = "What Tisty lacks, when it is Tisty that refuses."
+    )]
+    pub lacks: Option<Lacks>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(
+        with = "String",
+        description = "The instant to try again, as 2026-12-21T18:08:00Z, when it is the plugin that refuses."
     )]
     pub until_at: Option<String>,
 }

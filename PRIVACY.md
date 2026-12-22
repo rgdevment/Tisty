@@ -1,13 +1,13 @@
 # Privacy policy
 
-**Last updated:** December 18, 2026
+**Last updated:** December 21, 2026
 
 ## The short version
 
-Tisty does not collect anything and sends nothing of yours to a server of ours.
-No account, no telemetry, no analytics, no crash reporting. The one exception is
-yours to make: a document you choose to share by link goes, sealed, to Folio,
-when Folio has opened for new documents.
+Tisty collects nothing. No account, no telemetry, no analytics, no ads and no
+crash reporting. It sends nothing of yours to a server of ours, with an
+exception that is yours to make: a document you choose to share by link goes,
+sealed, to Folio, when Folio has opened for new documents.
 
 On its own, it checks whether a newer version exists: it downloads a small file
 and its signature, saying only which version it runs. Syncing with a cloud you
@@ -66,7 +66,7 @@ What you can choose, and what each implies:
 | **Any of those three clouds, encrypted with your phrase** (since 1.36) | Nobody can read what is in your files without your phrase or one of your computers. The provider still holds them, sees their names, sizes and how many computers you have, and may keep earlier unencrypted versions for a while |
 | **A folder on hardware you own** (a NAS, an external drive) | Whoever can reach that hardware |
 | **A backup zip you keep somewhere** | Wherever you put it |
-| **A report for a bug, saved or copied from Settings › Health** | Whoever you paste it to. Nothing is sent: it is one plain text file, `tisty-report-<date>.txt`, that you read first. It carries the version, the system, counts, how this machine syncs by kind alone, and the lines of Tisty's own log on this computer, grouped, with the routine only counted. It never carries the text of tasks, documents, journals or attachments, the names of lists or tags, what assistants send through MCP, hook names, account names or addresses, or real paths: your home comes out as `~`, Tisty's folders as `<data>` or `<config>`, any other folder as `<path>`, your account name as `<user>` and the machine's id as `<machine>`. A message the window's own error carried is kept only when it is one the browser engine words itself, naming code and never data, and the log on this computer keeps no other. A crash keeps where in Tisty's code it happened and the addresses of the calls that led there, and its message only when that was written into the code, never one put together from what it was handling. What the libraries under Tisty warn of is kept only from a fixed list, the window and its plugins, those that reach the network and the clock, never from those that read your text, hold account names or carry a notification's or the clipboard's contents, and at most 200 lines a run. Each time the window opens, older lines of the log that kept more than this are rewritten to keep only this |
+| **A report for a bug, saved or copied from Settings › Health** | Whoever you paste it to. Nothing is sent: it is one plain text file that you read first. See [A report for a bug](#a-report-for-a-bug) |
 | **A `.tistyx` parcel of documents you hand to somebody** | Them, and whoever they hand it to. You decide what goes in it and when. It carries the documents, where they sat, what the archive held and what an assistant marked — never your device identifier. Once you have your identity it is signed with this computer's key, so it carries your root's public key, which reads as your fingerprint, this computer's own public key with the certificate that ties it to your root, and the name you sign with, and no longer your store's name. That computer key is the same in every parcel it signs, so whoever holds two of them can tell they came from the same computer. For each document you shared through Folio it also carries the Folio document's identifier and who edited it there: their names, keys and fingerprints, as Folio handed them to you |
 | **A `.tistyx` parcel locked with a number, for another machine of yours** | Whoever has both the file and the number. Without it nothing here opens it — though six digits are six digits, and the lock only makes each guess expensive. Inside it carries the same as an open one, and it is signed on the same terms: only once you have your identity |
 | **A document you share by link through Folio** | Whoever has the link. Folio holds the document sealed and cannot read what is in it, but sees what [Sharing by link](#sharing-by-link) lists |
@@ -154,6 +154,17 @@ visible instead of making it for you.
   settings name. On a Mac without the
   developer tools, Tisty never starts Apple's own `git`, so Apple's installer
   never comes up.
+- **A copy of your cloud, while you connect one** — in `cloud/`, inside Tisty's
+  configuration folder: the log and the documents as they stand in the cloud,
+  with an index and how much of the daily allowance is spent. It is plain even
+  when the cloud is encrypted, like the rest of your disk. Its folder is named
+  after the provider and the account. Disconnecting keeps it; *Delete my copies…
+  for good* deletes it.
+- **Backups Tisty makes on its own** — before the way you sync changes and
+  before this computer joins a place, one zip each time, in `private/`. The last
+  five of each are kept.
+- **Attachments in the bin** — one you move there waits 30 days in `bin/`,
+  beside your documents, before it goes for good.
 - **Earlier versions of your documents** — plain Markdown files, one per
   version, in a `history` folder beside the documents, with a small marker per
   document saying who wrote last and which version undoes the last change. Each
@@ -241,10 +252,14 @@ visible instead of making it for you.
   are on this machine is read when the offer is decided and is not written down.
   Those that take Tisty's hooks or skills, once you connect them from Settings,
   are noted in the window's own storage, so each is offered them once.
-  The day this copy opened is, with the time zone below, the only field here
-  that says anything about you rather than about your work, and none of them
-  leaves this machine: the file is not synced, not backed up, and not put in a
-  parcel.
+  And it holds your language, the folder you sync through or, if you connect a
+  cloud, that account's identifier and e-mail address, your own update source if
+  you set one, and when you last made a backup. None of this leaves this machine:
+  the file is not synced, not backed up, and not put in a parcel.
+- **When Tisty ran** — `runs.json`, in `private/`: the version, when the window
+  last started, whether it closed well and when it last updated. If an assistant
+  calls while the door is closed, `knocked.json` notes when, and its name. Both
+  stay on this computer.
 - **The version each computer runs** — since 1.34, each machine writes into the
   log the Tisty release it runs, once each time it changes. It travels with the
   log like everything else, and it is what lets Tisty tell you which of your
@@ -274,9 +289,8 @@ visible instead of making it for you.
 - **The time zone you were in** — every event carries the IANA zone of whoever
   wrote it, so an hour reads back where it happened instead of drifting when you
   travel. It goes to the shared folder with the rest, and a long enough history
-  shows where you have been. It is named here because it is the one field that
-  says something about you rather than about your work; everything else in that
-  folder is already your own words.
+  shows where you have been. It is named here because it says something about
+  you rather than about your work.
 - **What you share by link** — so that your other computers can manage a share,
   the log keeps, for each one, its identifier, its version, the key of its link
   and the tokens that manage or edit it, with a print of what was last sent of
@@ -312,14 +326,14 @@ visible instead of making it for you.
   error, the names of the MCP tools an assistant called and of that assistant,
   and a print of each of your hooks in place of its name. It never keeps the
   text of tasks or documents, the names of lists or tags, the arguments an
-  assistant sent or what it got back, or what a hook read or wrote; your
-  account name is masked, and so is the name of a document or attachment that
-  turns up in an error. What it keeps of a crash and of the libraries under
-  Tisty is what the bug report row above says. It takes about three files of
+  assistant sent or what it got back, or what a hook read or wrote; your account
+  name is masked, and so is the name of a document or attachment that turns up
+  in an error. What it keeps of a crash and of the libraries under Tisty is what
+  [A report for a bug](#a-report-for-a-bug) says. It takes about three files of
   1 MB and, like the rest of `private/`, never leaves this computer on its own:
-  its lines go out only in a report you choose to share. Each time
-  the window opens, lines an older version wrote with more than this are
-  rewritten to keep only this.
+  its lines go out only in a report you choose to share. Each time the window
+  opens, lines an older version wrote with more than this are rewritten to keep
+  only this.
 - **A `private/` folder** — anything placed here never leaves the machine
   under any transport.
 - **The guide** — the one thing Tisty writes for you rather than the other way
@@ -369,7 +383,7 @@ defence, because the remedy barely exists.
   link" below.
 - Does not create accounts or profiles.
 - Does not use cookies, analytics, advertising, or tracking of any kind.
-- Does not share anything with third parties on its own.
+- Does not share your data with third parties on its own.
 - Does not use AI or machine learning on your data. The natural-language
   parser is deterministic rules running locally, and Tisty itself sends nothing
   to any model. If you connect an assistant of your own, read "the door you can
@@ -389,32 +403,6 @@ request it would be read-only, documented here before it shipped, and visible
 as a code change first. That is what happened: the check went into the public
 repository, and this section was written before the release that carries it.
 
-## Sharing by link
-
-Sharing goes through [Folio by Tisty](https://github.com/rgdevment/Folio-by-Tisty),
-a separate service with its own terms and its own privacy policy. Folio decides
-when it opens for new documents. Tisty does not reach it, or anything about it,
-until you ask or open a document that has a link. A document never shared asks
-nothing.
-
-Every document shows a **Shared** row. Pressing **Share** reads the file in the
-first row below. While that file does not say sharing is open, Tisty shows a
-notice instead, with a link to `tisty.cl` that opens in your browser only
-if you click it. Only starting a new share waits for that file: a link reaching
-Tisty and a share already out do not.
-
-| | |
-| :--- | :--- |
-| **When you press Share or Sync** | Tisty reads `https://raw.githubusercontent.com/rgdevment/Folio-by-Tisty/limits/limits.json` and its signature, `limits.json.minisig`, to learn whether sharing is open, what it allows and whether Folio's terms changed. Whether sharing is open counts for an hour; whether the terms changed is asked again on each Share or Sync, at most once a minute. A try that reached nothing, or brought a file whose signature did not hold, does not count, so the next press asks again. Nothing is uploaded, GitHub serves them, not Folio, and the request says only `tisty/<version>`. If that file says sharing is closed, or it cannot be read, it stops there. If sharing is open and you have not accepted the current terms, it reads `TERMINOS.md` or `TERMS.md` from `main/docs/` in the same repository |
-| **Folio's private address** | `tisty.cl`, unless `domains/hosts.json` in the same repository names another. Tisty reads that file and its signature, `hosts.json.minisig`, from `https://raw.githubusercontent.com/rgdevment/Folio-by-Tisty/domains/` before talking to Folio, when you press **Share**, and when the **Shared** row shows a document's links. It keeps the last one whose signature held and asks again only once that copy is two days old, or within the hour while it holds none. An older one never replaces a newer one, nothing is uploaded, and the request says only `tisty/<version>`. Below, «that address» is this one |
-| **When you confirm** | Tisty asks `https://<private address>/api/v1` for an identifier, then sends what you chose, sealed on this computer: the document with its pages, pictures and files, its other languages, the documents it cites and the name you sign it with. When others edited it through its link, the names each of them signed with travel too, each signed by its own key, so whoever opens it sees who created it and who edited it. A language someone who edits adds stays theirs, under the name they sign with: readers see it only once you keep it, as the version you read, credited to them and to you as who reviewed it. The key travels in the link, after the `#`, and never reaches the server. Neither does the token of an edit link, which signs on this computer. Requests to that address follow no redirect, wait at most two minutes and say `tisty/<version>` |
-| **What Folio sees** | Not the title, the words, the pictures, the files or the names anyone signs with: those are inside the seal, and so are your reviews of the languages others added. In the clear it gets each envelope's manifest (identifier, version, sizes, signature, the version of Folio's terms you accepted, with no date, and the public keys of your identity and of this computer, so it can tell that two documents come from one person), how many days the link lasts, the token that manages it, a print of the sealed files, and any notice that your identity took back a computer's key. Once you review a language someone else added to a document of yours, it also gets, beside that document, your word on all your reviews of it: signed by this computer, it names the document, a number that grows each time you send it and a hash of your reviews, never which languages you kept or left out. Folio serves that word, and the notices of whoever signed, owns or edited a document, to whoever opens it, so their Tisty can weigh the signatures. Like any server, it also gets the address and the time of each request |
-| **When a link reaches Tisty** | A link arrives as `tisty://edit?link=…`, from the button on Folio's page or from any other page that fires it, and whether sharing is open does not change it. Tisty accepts only an `https` link on `tisty.cl`, `folio.tisty.app` or Folio's private address, and takes from it only the identifier and the key. Before anything leaves, it asks whether to look for the document, and says Folio will see this computer's network address. Only on **Look for it** does it ask `https://<private address>/api/v1/docs/<id>`, and for the files if there are any, never the address the link names, and the key stays here. The document is opened on this computer, a second question shows its title and who signed it, with «verified» beside what the maker of Tisty signed under the root Folio's signed limits name, which Tisty already holds. When a signer's alias is a domain, Tisty checks it against the list Folio signs, reading one small file from `https://raw.githubusercontent.com/rgdevment/Folio-by-Tisty/domains/` and keeping it for a day, and nothing is kept unless you press **Bring it**. Bringing it also asks for each of the document's other languages, up to 19, under the same address, and keeps only the owner's own and those the owner kept, as the version the owner read. Each goes under the name its author signs with, the owner's own under the owner's, so one someone else added reads «Translated by» that person «· reviewed by» the owner, unless both sign with one name. A share Tisty already remembers asks again before looking for languages added since, and asks nothing more if you say no; on a Tisty not set up the link waits for the welcome. A read link leaves a copy of your own, and nothing of it goes back |
-| **When you press Sync, See reads and expiry, Pause, Resume, Appeal, Change the edit link or Stop sharing** | Tisty talks to that same address, for that document and for those that travel with it. Changing the edit link sends Folio only the public key of the new link's token, never the token, and then the next version. Sync first asks for the latest version of the document and of each of its languages, brings a newer one in apart and keeps any wait Folio names, then sends only the documents of the share that changed, if any. On a document you own, once you have reviewed a language someone else added, Sync sends your word on your reviews in the same request as the document's version, with the token that manages it, so Folio keeps both or neither. Before sending, and at most once a day for that document, it also asks for the latest version of each language others added to it, the ones you left out included, to let go of any Folio no longer holds. A language you add through someone else's edit link goes up as your own, under the name you sign with, and waits for their word. Each press repeats any notice that your identity took back a computer's key. While a wait Folio named still runs, a press asks nothing and says how long is left |
-| **When you review a language someone else added** | Only on a document you own. **Review** asks that same address for the language as Folio holds it, its words and pictures, and opens it here to show you; **Keep** asks for it once more, so that what you sign is the version you read. Your word, kept or left out, is signed on this computer and goes up with the next Sync, which the row presses for you |
-| **When you delete a shared document** | Tisty asks that same address to stop its share. If the document was deleted on another of your computers, this one asks the next time you delete any document or go through **Share** here. A share you only held through an edit link is forgotten with no request |
-| **On its own** | When you open a document that has a link, its **Shared** row reads Folio's private address as the row above says: once its copy is two days old, or within the hour while it holds none. When that document also holds a language you kept from someone else, the row asks that same address for the latest version of each such language, at most once every quarter of an hour for that document. Only a version this computer has not seen is brought, its words and pictures, and opened here, to tell you whether it changed since you kept it. Nothing else is sent. Otherwise a shared row does not check on Folio by itself; it finds out when you press something. To say how long a wait has left, it reads only this computer |
-
 ## The request Tisty makes on its own
 
 This is the version check. The checks that syncing and a shared document make
@@ -429,7 +417,7 @@ on their own are described in their own sections.
 | **What it sends** | The headers a request cannot avoid, which include this computer's network address, and a user agent that says `tisty/<version>` — the same thing the download itself would reveal. No identifier, no store, no task, no name |
 | **How often** | When Tisty opens; while it runs, once a day has passed since the last answer, looked for every six hours; and at once when a sync meets a computer on a newer Tisty. **Check for updates automatically**, in *Help and about*, turns all of that off: then it asks only when you press **Check for updates** |
 | **Timeout** | 5 seconds for each request, 3 to connect, and 20 seconds for the whole look |
-| **If it fails** | Nothing is said. An address that does not answer, answers with a file whose signature does not hold, or with one dated before the newest Tisty already believed, is skipped, and the next one is asked. If both arrive but do not verify — a cache on the way can hand back a stale pair — it asks that address once more with `?at=<now>` added, so no cache answers. When none of them does, nothing is recorded, and a later look asks again |
+| **If it fails** | Nothing is said. An address that does not answer, answers with a file whose signature does not hold, or with one dated before the newest Tisty already believed, is skipped, and the next one is asked. If both arrive but do not verify — a cache on the way can hand back a stale pair — it asks that address once more with `?at=<now>` added, so no cache answers. When none answers, nothing is recorded, and a later look asks again; when what answered could not be believed, the next look waits a day |
 
 The file it downloads contains version numbers, the date it was published, and
 the addresses above where the same files are served, and nothing else. All of it
@@ -476,11 +464,14 @@ the same addresses in the same order.
 | **What it asks** | Windows, through `StoreContext`, and `https://displaycatalog.mp.microsoft.com/v7.0/products/9PGVWXD8X93N?market=US&languages=en-US`. If that does not answer, the addresses above for the file above |
 | **What it sends** | To Windows, nothing of Tisty's: what travels is what the Store already sends for any app installed from it. To the catalog, the headers a request cannot avoid, and a user agent that says `tisty/<version>`. The market and language in the address are fixed, not yours |
 | **How often** | When Tisty opens, every six hours for as long as it keeps running, and whenever you ask *Help and about* to look. With **Check for updates automatically** off, only when you ask |
-| **Timeout** | 10 seconds to ask Windows, 5 seconds for the catalog |
+| **Timeout** | 10 seconds each time it asks Windows, which it repeats for up to 75 seconds when you press the button, and 5 seconds for the catalog |
 | **If it fails** | Nothing is said, and *Help and about* falls back to sending you to the Store yourself |
 
 Pressing **Update** there downloads nothing through Tisty: the Store fetches and
 installs the package, and Windows closes Tisty to put it in place.
+
+The Store gives the developer figures added up over many computers, such as
+downloads, crashes and versions. They come from Microsoft, not from Tisty.
 
 ## The requests only you can start
 
@@ -512,7 +503,7 @@ have, before a single byte is run or written to disk.
 **If you turned on Install updates automatically** (off until you do, and not
 offered on the Store's copy), the same requests go out on their own once the
 version check finds a newer version, with the same fences: the address must be
-one of this project's release downloads, and the installer is checked
+a release download on `github.com` for that version, and the installer is checked
 against the key in your copy before it is written to disk. It then waits in
 Tisty's cache, in `update/`, and installs when you quit or open Tisty, never
 while you work. If that install fails, *Help and about* says so and offers
@@ -575,7 +566,8 @@ of the address itself: the site's name and the words you wrote. Nothing is
 fetched to draw it. If you press **Bring the preview**, Tisty asks that page
 once for its title and its description, and then asks for the picture the page
 names, which can sit on another site — and each request is like any other
-visit: the site learns an address to answer to and the time of day. It refuses
+visit: the site learns an address to answer to, the time of day and
+`tisty/<version>`. It refuses
 an address that leads to this computer or to your own network, and checks again
 on a redirect, and connects only to the address it checked, as the viewer
 does. Tisty reads its
@@ -652,6 +644,32 @@ clears it.
 The event does not change when the task does: moving the date in Tisty later
 moves nothing in your calendar.
 
+## Sharing by link
+
+Sharing goes through [Folio by Tisty](https://github.com/rgdevment/Folio-by-Tisty),
+a separate service with its own terms and its own privacy policy. Folio decides
+when it opens for new documents. Tisty does not reach it, or anything about it,
+until you ask or open a document that has a link. A document never shared asks
+nothing.
+
+Every document shows a **Shared** row. Pressing **Share** reads the file in the
+first row below. While that file does not say sharing is open, Tisty shows a
+notice instead, with a link to `tisty.cl` that opens in your browser only
+if you click it. Only starting a new share waits for that file: a link reaching
+Tisty and a share already out do not.
+
+| | |
+| :--- | :--- |
+| **When you press Share or Sync** | Tisty reads `https://raw.githubusercontent.com/rgdevment/Folio-by-Tisty/limits/limits.json` and its signature, `limits.json.minisig`, to learn whether sharing is open, what it allows and whether Folio's terms changed. Whether sharing is open counts for an hour; whether the terms changed is asked again on each Share or Sync, at most once a minute. A try that reached nothing, or brought a file whose signature did not hold, does not count, so the next press asks again. Nothing is uploaded, GitHub serves them, not Folio, and the request says only `tisty/<version>`. If that file says sharing is closed, or it cannot be read, it stops there. If sharing is open and you have not accepted the current terms, it reads `TERMINOS.md` or `TERMS.md` from `main/docs/` in the same repository |
+| **Folio's private address** | `tisty.cl`, unless `domains/hosts.json` in the same repository names another. Tisty reads that file and its signature, `hosts.json.minisig`, from `https://raw.githubusercontent.com/rgdevment/Folio-by-Tisty/domains/` before talking to Folio, when you press **Share**, and when the **Shared** row shows a document's links. It keeps the last one whose signature held and asks again only once that copy is two days old, or within the hour while it holds none. An older one never replaces a newer one, nothing is uploaded, and the request says only `tisty/<version>`. Below, «that address» is this one |
+| **When you confirm** | Tisty asks `https://<private address>/api/v1` for an identifier, then sends what you chose, sealed on this computer: the document with its pages, pictures and files, its other languages, the documents it cites and the name you sign it with. When others edited it through its link, the names each of them signed with travel too, each signed by its own key, so whoever opens it sees who created it and who edited it. A language someone who edits adds stays theirs, under the name they sign with: readers see it only once you keep it, as the version you read, credited to them and to you as who reviewed it. The key travels in the link, after the `#`, and never reaches the server. Neither does the token of an edit link, which signs on this computer. Requests to that address follow no redirect, wait at most two minutes and say `tisty/<version>` |
+| **What Folio sees** | Not the title, the words, the pictures, the files or the names anyone signs with: those are inside the seal, and so are your reviews of the languages others added. In the clear it gets each envelope's manifest (identifier, version, sizes, signature, the version of Folio's terms you accepted, with no date, and the public keys of your identity and of this computer, so it can tell that two documents come from one person), how many days the link lasts, the token that manages it, a print of the sealed files, and any notice that your identity took back a computer's key. Once you review a language someone else added to a document of yours, it also gets, beside that document, your word on all your reviews of it: signed by this computer, it names the document, a number that grows each time you send it and a hash of your reviews, never which languages you kept or left out. Folio serves that word, and the notices of whoever signed, owns or edited a document, to whoever opens it, so their Tisty can weigh the signatures. Like any server, it also gets the address and the time of each request |
+| **When a link reaches Tisty** | A link arrives as `tisty://edit?link=…`, from the button on Folio's page or from any other page that fires it, and whether sharing is open does not change it. Tisty accepts only an `https` link on `tisty.cl`, `folio.tisty.app` or Folio's private address, and takes from it only the identifier and the key. Before anything leaves, it asks whether to look for the document, and says Folio will see this computer's network address. Only on **Look for it** does it ask `https://<private address>/api/v1/docs/<id>`, and for the files if there are any, never the address the link names, and the key stays here. The document is opened on this computer, a second question shows its title and who signed it, with «verified» beside what the maker of Tisty signed under the root Folio's signed limits name, which Tisty already holds. When a signer's alias is a domain, Tisty checks it against the list Folio signs, reading one small file and its signature from `https://raw.githubusercontent.com/rgdevment/Folio-by-Tisty/domains/` and keeping it for a day, and nothing is kept unless you press **Bring it**. Bringing it also asks for each of the document's other languages, up to 19, under the same address, and keeps only the owner's own and those the owner kept, as the version the owner read. Each goes under the name its author signs with, the owner's own under the owner's, so one someone else added reads «Translated by» that person «· reviewed by» the owner, unless both sign with one name. A share Tisty already remembers asks again before looking for languages added since, and asks nothing more if you say no; on a Tisty not set up the link waits for the welcome. A read link leaves a copy of your own, and nothing of it goes back |
+| **When you press Sync, See reads and expiry, Pause, Resume, Appeal, Change the edit link or Stop sharing** | Tisty talks to that same address, for that document and for those that travel with it. Changing the edit link sends Folio only the public key of the new link's token, never the token, and then the next version. Sync first asks for the latest version of the document and of each of its languages, brings a newer one in apart and keeps any wait Folio names, then sends only the documents of the share that changed, if any. On a document you own, once you have reviewed a language someone else added, Sync sends your word on your reviews in the same request as the document's version, with the token that manages it, so Folio keeps both or neither. Before sending, and at most once a day for that document, it also asks for the latest version of each language others added to it, the ones you left out included, to let go of any Folio no longer holds. A language you add through someone else's edit link goes up as your own, under the name you sign with, and waits for their word. Each press repeats any notice that your identity took back a computer's key. While a wait Folio named still runs, a press asks nothing and says how long is left |
+| **When you review a language someone else added** | Only on a document you own. **Review** asks that same address for the language as Folio holds it, its words and pictures, and opens it here to show you; **Keep** asks for it once more, so that what you sign is the version you read. Your word, kept or left out, is signed on this computer and goes up with the next Sync, which the row presses for you |
+| **When you delete a shared document** | Tisty asks that same address to stop its share. If the document was deleted on another of your computers, this one asks the next time you delete any document or go through **Share** here. A share you only held through an edit link is forgotten with no request |
+| **On its own** | When you open a document that has a link, its **Shared** row reads Folio's private address as the row above says: once its copy is two days old, or within the hour while it holds none. When that document also holds a language you kept from someone else, the row asks that same address for the latest version of each such language, at most once every quarter of an hour for that document. Only a version this computer has not seen is brought, its words and pictures, and opened here, to tell you whether it changed since you kept it. Nothing else is sent. Otherwise a shared row does not check on Folio by itself; it finds out when you press something. To say how long a wait has left, it reads only this computer |
+
 ## Syncing with your own Google Drive
 
 Since version 1.30, Tisty can keep your machines in step through your own
@@ -674,7 +692,7 @@ requests.
 | **Checking the way first** | Only while you are choosing Google Drive — connecting it, or moving to it — Tisty first checks that Google's API host answers: a single request to `https://www.googleapis.com/drive/v3/about`, with no account, no token and nothing of yours in it, which Google answers at once by turning a stranger away. It waits at most 5 seconds to reach it and 10 seconds in all, and goes through whatever proxy your system names, never around it. From how it ends, Tisty only tells you whether something on the way — a proxy, a filter at work, an antivirus — blocks Google or inspects secure connections, whether Google was only slow to answer, or whether Google itself is having trouble. It never runs on a round of syncing, and what it learns stays on your screen and in Tisty's own log on this computer. When a round of syncing cannot reach Google, Tisty reads how it failed the same way, sending nothing more, and keeps on this computer only that word — blocked, filtered or slow — with how many rounds in a row failed and since when, to warn you once it lasts: a second failed round in a row, or two minutes after the first. A connection cut halfway through a transfer keeps no word at all |
 | **How often** | Only while Tisty is running, including when it sits in the tray or started on its own at login; never once it is closed. It asks whether anything changed at most every few minutes, and less often while nothing does. There is no background service |
 | **Limits** | A daily allowance per computer — not per person — of 2,000,000 request units and 50 GB downloaded, so one copy cannot spend the shared quota Google grants this project. Attachments are capped at 650 MB, on a task or inside a document alike, and past 25 MB one can stay on the computers you choose instead of travelling to all of them; nothing over 750 MB is taken in from the cloud. *Free up space* lets go of attachments you have not opened in a while; opening one again brings it back down and counts against the same allowance |
-| **The remote switch** | A small file, `cloud.json`, published beside the version manifest at `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/cloud.json`, can lower those limits or pause syncing for a while on every copy, should the project's quota be at risk. It is signed with minisign against a key fixed in the program when it is built, read only up to 16 KiB, and an older one never replaces a newer one. It is fetched at most once an hour while you sync with Google Drive, OneDrive or a WebDAV server, together with its signature, `cloud.json.sig`, giving up after 5 seconds a request; it sends nothing but the request itself, and carries numbers and nothing of yours. GitHub is asked first; only if it does not answer with a file that verifies are the other addresses of the version check asked, in their order, following a redirect only over HTTPS. A copy built without that key, as one built from source may be, never asks for it and keeps the limits it ships with |
+| **The remote switch** | A small file, `cloud.json`, published beside the version manifest at `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/cloud.json`, can lower those limits, raise them to twice at most, or pause syncing for a week at most on every copy, should the project's quota be at risk. It is signed with minisign against a key fixed in the program when it is built, read only up to 16 KiB, and an older one never replaces a newer one. It is fetched at most once an hour while you sync with Google Drive, OneDrive or a WebDAV server, together with its signature, `cloud.json.minisig2`, or `cloud.json.sig` if that one is missing or does not hold, giving up after 5 seconds a request; it sends nothing but the request itself, and carries numbers and nothing of yours. GitHub is asked first; only if it does not answer with a file that verifies are the other addresses of the version check asked, in their order, following a redirect only over HTTPS. A copy built without that key, as one built from source may be, never asks for it and keeps the limits it ships with |
 | **What it never does** | Send your data to us or to anyone but Google, read a file in your Drive outside its own space, or write tokens and signed addresses into its own log |
 | **Leaving** | Choose *Only on this machine* or a folder through *Move to another place*. Tisty brings home what lives only in your Drive before it lets go of it, and leaves the copies there; disconnecting keeps them too. *Delete my copies in Google Drive for good* deletes them, since that space has no bin. In Drive's settings, under *Manage apps*, *Disconnect from Drive* only withdraws Tisty's access; *Delete hidden app data* deletes the copies as well. When a machine leaves a folder, it writes a short note in it, `README - Tisty.txt`, saying where its copies went and how to come back; it takes the note away when it chooses that folder again |
 
@@ -691,8 +709,8 @@ never used to train any model, and no person reads it.
 
 Since version 1.31, Tisty can do the same through your own personal OneDrive,
 without Microsoft's desktop program in the way. It is the same engine as Google
-Drive, so what the section above says of the files, the limits, the remote
-switch and how often it asks holds here too; what changes is below. A copy built
+Drive, so what the section above says of the files, the limits and the remote
+switch holds here too; what changes is below. A copy built
 without this project's Microsoft client offers no OneDrive and makes none of
 these requests.
 
@@ -703,6 +721,7 @@ these requests.
 | **Where the copies are** | Unlike Google's hidden space, *Apps › Tisty* is a folder you can see in OneDrive. Leave it to Tisty: what you change there by hand is read as a change from another computer. Deleting it sends the copies to OneDrive's recycle bin, and *Delete my copies in OneDrive for good* does the same |
 | **How you allow it** | Only from the Tisty window. You sign in on Microsoft's own page in your browser; Tisty never sees your password. Tisty is a public client with no secret of its own. The access is kept exactly as Google's is, in the system keychain or, on Windows, sealed with DPAPI |
 | **Letting go** | *Disconnect this computer* forgets the access on that machine only. Microsoft offers no way for an app to withdraw a personal account's access by itself, so *Remove Tisty's access on every computer* forgets it here and opens your Microsoft account at <https://account.live.com/consent/Manage>, where you remove Tisty for every machine at once |
+| **How often** | Only while Tisty is running, as with Google Drive. It asks whether anything changed every 30 seconds at most, and less often while nothing does |
 | **Checking the way first** | Only while you are choosing OneDrive, Tisty checks that Microsoft's API host answers with a single request to `https://graph.microsoft.com/v1.0/me`, with no account, no token and nothing of yours in it, read the same way as Google's |
 | **The remote switch** | `cloud.json` speaks to OneDrive only under its own entry in the `providers` field, so a pause or a limit meant for Google never stops or slows OneDrive, nor the other way round |
 | **What it never does** | Send your data to us or to anyone but Microsoft, read a file in your OneDrive outside its own folder, or write tokens into its own log |
@@ -743,7 +762,7 @@ above.
 | **What the provider still sees** | As Tisty itself warns before you start: the provider keeps earlier unencrypted versions for a while, in its history and its bin; the names and sizes of the files and how many computers you have stay visible; and while it encrypts, your cloud takes twice the room, until you delete the old copy. Documents are named by an identifier rather than their title, but an attachment's name is a lowercased form of the file's own name. The provider still sees when files change and the address and time of each request |
 | **What stays unencrypted** | `tisty.toml`, which says what the folder is and now also that it is encrypted and with which store; `moved.json`, the signed note left when a computer moves elsewhere; the store's identifier in `store/`; a small mark, `sealed/sealed.mark`, which lets a phrase be checked before anything comes down; and the `knock/` folder, where your computers ask each other for the key. An ask in `knock/` carries the name you gave that computer in Tisty |
 | **The old copy** | It stays as it was until you press *Delete the unencrypted copy*, which deletes only the files whose encrypted copy is already there. Until the last step, cancelling loses nothing. A file too big for the provider to take encrypted is left out and stays as it is |
-| **Where the phrase lives** | On the computer where you made it and on the ones where you press *Keep my phrase on this computer*, in the system keychain on macOS or, on Windows, in a DPAPI-sealed file apart from the cloud tokens, which the installer's uninstaller leaves in place. It is never synced, backed up or put in a parcel. You can show it again in Settings › Security or save it as a PDF; keep that outside Tisty. It never passes through our hands, so nobody can give it back to you |
+| **Where the phrase lives** | On the computer where you made it and on the ones where you press *Keep my phrase on this computer*, in the system keychain on macOS or, on Windows, in a DPAPI-sealed file apart from the cloud tokens, which the installer's uninstaller leaves in place. On a copy from the Microsoft Store that file belongs to the package, so expect it to go when you uninstall: keep your phrase outside Tisty first. It is never synced, backed up or put in a parcel. You can show it again in Settings › Security or save it as a PDF; keep that outside Tisty. It never passes through our hands, so nobody can give it back to you |
 | **Your other computers** | A computer that already syncs with you asks for the key on its own, and another of yours that holds it answers, as soon as one of them has Tisty open. A new computer chooses *Let in from another computer* and shows twenty digits, which you type on one of your computers that already reads the encrypted cloud. Or you can type your 24 words on it with *Open my cloud with the phrase*: only the key of your cloud stays on that computer, never the phrase. Either way the key travels only inside the cloud, sealed for that one computer, and is kept in its keychain or, on Windows, in the same sealed folder as the phrase |
 | **Who can open it** | Only someone with your phrase or one of your computers. Not the provider, and not us: there is no copy of the key anywhere else, so if you lose the phrase and all your computers, the encrypted data is lost |
 | **Going back** | *Decrypt my cloud* copies everything back unencrypted and deletes the encrypted copy. It leaves a signed note, `knock/unsealed.json`, so your other computers follow without you doing anything on each one. Your phrase stays yours |
@@ -1223,22 +1242,22 @@ and **Stop it** closes it whenever you like.
 ## Plugins
 
 Installing plugins is not offered yet. What follows is what already holds for
-the ones that will come, and for Tisty's own, Agents and Brain.
+the ones that will come, and for Tisty's own.
 
 - **A plugin reaches only the servers you approved.** It runs in a frame of its
-  own, on Windows only, under a policy that lets it load and fetch nothing but
-  its own package's files, from your disk. WebRTC is blocked in that frame and
-  in any frame it makes, since that policy does not govern it. A plugin may
-  declare the hosts it would talk to, behind the `network` permission; with
-  your yes, Tisty sends its requests for it, over `https` and to those hosts
-  alone, never to this computer or your own network, and follows a redirect
-  only to another of them. Your router's own address on the internet counts as
-  outside, so a host you approved could lead a connection there; nothing is sent
-  unless it proves with a certificate that it is that host. Such a server gets
-  what the plugin sends, your address on the internet and Tisty's version, under
-  that plugin's terms.
-  Tisty adds no cookie and no account, and keeps no copy. Without that
-  permission, a plugin sends nothing off this computer.
+  own, on Windows or on macOS 15.5 or later, under a policy that lets it load
+  and fetch nothing but its own package's files, from your disk. WebRTC is
+  blocked in that frame and in any frame it makes, since that policy does not
+  govern it. A plugin may declare the hosts it would talk to, behind the
+  `network` permission; with your yes, Tisty sends its requests for it, over
+  `https` and to those hosts alone, never to this computer or your own network,
+  and follows a redirect only to another of them. Your router's own address on
+  the internet counts as outside, so a host you approved could lead a connection
+  there; nothing is sent unless it proves with a certificate that it is that
+  host. Such a server gets what the plugin sends, your address on the internet
+  and Tisty's version, under that plugin's terms. Tisty adds no cookie and no
+  account, and keeps no copy. Without that permission, a plugin sends nothing
+  off this computer.
 - **How you sync.** With `sync.status`, a plugin sees whether this computer
   syncs through a folder, a cloud or not at all, and when it last did: never
   the place, the provider or the account. With `sync.round` it may set out a
@@ -1262,10 +1281,24 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   assistants on each computer, never another one with that name. The
   links between tasks and documents show it only what those reads already
   reach. The same reads let it search, with Tisty's own search and among those
-  alone: a task is found by its title, description, steps and page, never by its
-  notes or tags, which the plugin does not read. It is never told that anything
-  else matched. With `ui.blocks` too, it may list the blocks of its own languages
-  in those documents, never in an archived one.
+  alone: a task is found by its title, description, tags, steps and page, never
+  by its notes, which those reads do not give. It is never told that anything
+  else matched. With `ui.blocks` too, it may list the blocks of its own
+  languages in those documents, never in an archived one. A task's page is a
+  document, so it takes both reads. A command of a plugin learns which task or
+  document you have open only when it may read it.
+- **What was written on your tasks.** With `tasks.journal`, a plugin sees the
+  pull requests, issues, pending items and notes of the tasks it may also read,
+  when each was written, and whether by you, by an assistant or by a plugin,
+  with its name. It never learns which computer wrote it. A password or key that
+  Tisty recognizes is cut out first, and a task you hid is not shown.
+- **What it writes in your documents.** With `docs.write`, a plugin makes and
+  changes documents by itself, only where you approved it, and your diary only
+  if you approved the diary itself. A notice in Tisty's window says which plugin
+  did it and opens the document, and the text it replaces stays in the
+  document's history. An entry it adds to your diary or your ideas is signed as
+  yours, and one of Tisty's own plugins writes there with no notice. A locked or
+  archived document is never changed.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole
@@ -1289,6 +1322,14 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   whether a file it did not write exists. What a plugin wrote is noted in
   `private/addon-linked/` on this computer, never synced. An update keeps only
   the names its new manifest still gives.
+- **What macOS keeps to you.** The Desktop, Documents, Downloads, iCloud,
+  another cloud's folder and other drives open to Tisty only with your yes to
+  macOS. A plugin never brings that question up: Tisty reaches a folder of
+  those for a plugin only once you allowed the plugin a name inside it, and
+  that is when macOS asks. Until then, or when you said no, the plugin is told
+  that the system keeps the folder from Tisty, never which one it is. The
+  folders already asked for are noted in `private/folders-asked.json` on this
+  computer, never synced.
 - **Writing files outside Tisty.** With `linked.write`, a plugin may propose
   that one of those files take the words of a document it already reads, or that
   a file it wrote be deleted. It never hands Tisty the bytes: Tisty works them
@@ -1304,6 +1345,14 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+- **How Agents stands.** With `agents.read`, a plugin sees whether Agents is on
+  in this computer and which assistants it found, the name and kind of each
+  rule, skill, memory and hook in AGENTS that it may also read as a document,
+  which assistants read those skills, how often those hooks and skills ran in
+  the last month, and which files of yours could still come in. It never sees
+  what a file outside Tisty says, nor a WSL distribution without
+  `platform.wsl`. Places on the disk are told from `~`, so your user's folder is
+  not named; one you moved out of it is told whole.
 - **Running a script.** With `processes.run`, a plugin may ask to run one script
   on this computer. A dialog of Tisty's own shows it whole, with hidden
   characters spelled out, and what would run it; nothing runs until you say yes
@@ -1352,18 +1401,101 @@ the ones that will come, and for Tisty's own, Agents and Brain.
   them.
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
   `workspace_help` for plugins, `tisty mcp` reads what you approved for each
-  plugin, in `addon-records/` in Tisty's private settings folder on this
-  computer, and the guide files of the ones you allowed to offer a guide, in
-  `addons/<id>/` beside it. It serves
-  a guide only while its file still matches the print you approved, framed so
-  the assistant knows who wrote it. For now only Tisty's own plugins offer one.
+  plugin, in `private/plugins/addon-records/` on this computer, and the files
+  of the ones you allowed to offer a guide, in `private/plugins/addons/<id>/`.
+  It serves a guide only while every file of its plugin still matches the print
+  you approved and, for one of Tisty's own, the signature it came with, framed
+  so the assistant knows who wrote it. For now only Tisty's own plugins offer
+  one.
+  It reads the same files when an assistant opens or tries to change a document
+  of a type a plugin declares, to hold it to that type and to say that the
+  plugin has a guide: its id, and nothing its author wrote. If those files are
+  not the ones you approved, no assistant writes in its documents until you
+  reinstall the plugin or remove it. You still do.
   Nothing is fetched, and whatever the assistant reads goes wherever that
   assistant goes, as with anything else it reads.
+
+## A report for a bug
+
+**Settings › Health** can save or copy a report. It is one plain text file,
+`tisty-report-<date>.txt`, made on this computer and **never sent anywhere**.
+
+It holds:
+
+- The version of Tisty, how it was installed, how long it has been running and
+  when it last updated.
+- Your system and its version, and the versions of the parts Tisty is built on.
+- How much you keep, in counts: tasks, documents, lists, tags, attachments and
+  computers. How this computer syncs, by kind alone.
+- Some settings: which notices are on, whether the door is open, the global
+  shortcut, your language and time zone, and when you last made a backup.
+- The lines of Tisty's own log on this computer, grouped, with the routine only
+  counted.
+
+It leaves out:
+
+- The text of tasks, documents, journals or attachments, and the names of lists
+  or tags.
+- What assistants send through MCP, and hook names.
+- Account names or addresses, and real paths. Your home comes out as `~`,
+  Tisty's folders as `<data>` or `<config>`, any other folder as `<path>`, your
+  account name as `<user>` and the machine's id as `<machine>`.
+
+A message the window's own error carried is kept only when it is one the browser
+engine words itself, naming code and never data, and the log on this computer
+keeps no other. A crash keeps where in Tisty's code it happened and the
+addresses of the calls that led there, and its message only when that was
+written into the code, never one put together from what it was handling. What
+the libraries under Tisty warn of is kept only from a fixed list, the window and
+its plugins, those that reach the network and the clock, never from those that
+read your text, hold account names or carry a notification's or the clipboard's
+contents, and at most 200 lines a run. Each time the window opens, older lines
+of the log that kept more than this are rewritten to keep only this.
+
+**Read it before you share it.**
+
+## Deleting your data
+
+- **A task.** Erasing it takes it off every computer's view, but its words stay
+  in the history underneath, as
+  [One consequence worth knowing](#one-consequence-worth-knowing-before-it-bites-you)
+  says.
+- **A document.** It waits 30 days in the trash, and then its file, its earlier
+  versions and its draft go for good. **Empty the history** deletes the earlier
+  versions alone.
+- **What a cloud holds.** *Delete my copies… for good*, in the section of each
+  provider above.
+
+**Uninstalling leaves your data in place.** The Windows uninstaller takes the
+program, its cache, its log, unsaved drafts and the sealed access to your cloud.
+Nothing of Tisty runs when you drag it to the Trash on a Mac or remove a copy
+from the Microsoft Store, so there it all stays but what the Store's package
+held. To remove it all:
+
+1. In Settings, disconnect your cloud, and take Tisty out of your agents:
+   **Remove** on each one, and **Turn off** for the skills. Uninstalling leaves
+   its entries, hooks and skills in their files.
+2. Uninstall Tisty.
+3. Delete these, where they exist, and the folder you sync through if you no
+   longer want it:
+
+| System | What to delete |
+| :-- | :-- |
+| Windows | `%USERPROFILE%\.tisty\`, `%LOCALAPPDATA%\Tisty\`, which holds your sealed phrase, and `%LOCALAPPDATA%\dev.rgdevment.tisty\` |
+| macOS | `~/Library/Application Support/tisty/`, `~/Library/Caches/tisty/`, `~/Library/LaunchAgents/dev.rgdevment.tisty.plist`, `~/Library/Preferences/dev.rgdevment.tisty.plist`, `~/Library/Saved Application State/dev.rgdevment.tisty.savedState`, `~/.local/bin/tisty`, the folders named `dev.rgdevment.tisty` in `~/Library/Application Support/`, `~/Library/WebKit/`, `~/Library/Caches/` and `~/Library/HTTPStorages/`, and the entries named `tisty` in Keychain Access, your phrase among them |
+
+**Save your 24-word phrase first** if you have an encrypted cloud or an identity
+you want to keep: nobody can give it back to you. Each
+[release](https://github.com/rgdevment/Tisty/releases/latest) also carries a
+clean-up script for each system, `tisty-clean-…`, that makes a backup first and
+asks before it touches the phrase.
+
+Backups, parcels and reports you saved stay where you saved them.
 
 ## Children's privacy
 
 Tisty collects no personal information from anyone, of any age. There are no
-accounts and no registration, and nothing of yours is sent to us, short of a
+accounts and no registration. Nothing of yours is sent to us, short of a
 document you share by link, which goes sealed.
 
 ## Changes to this policy
@@ -1375,4 +1507,5 @@ it ever reached you.
 
 ## Contact
 
-<rgdevment@tisty.app>
+Write to <rgdevment@tisty.app>. For a security problem, follow
+[SECURITY.md](SECURITY.md).

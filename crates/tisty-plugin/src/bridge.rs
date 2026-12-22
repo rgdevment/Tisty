@@ -30,9 +30,24 @@ pub enum Method {
     LinkedResolve,
     ProcessesRun,
     SettingsGet,
+    AgentsState,
+    AgentsRows,
+    AgentsWaiting,
+    AgentsReaders,
+    AgentsPlan,
+    AgentsMeters,
     TasksSearch,
+    TasksListLists,
+    DocsListFolders,
     DocsSearch,
     DocsBlocks,
+    DocsUpdate,
+    DocsAppend,
+    DocsAddEntry,
+    DocsCreate,
+    DocsUnflag,
+    TasksListRecords,
+    TasksListNotes,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -63,9 +78,24 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.resolve", Method::LinkedResolve),
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
+    ("agents.state", Method::AgentsState),
+    ("agents.rows", Method::AgentsRows),
+    ("agents.waiting", Method::AgentsWaiting),
+    ("agents.readers", Method::AgentsReaders),
+    ("agents.plan", Method::AgentsPlan),
+    ("agents.meters", Method::AgentsMeters),
     ("tasks.search", Method::TasksSearch),
+    ("tasks.listLists", Method::TasksListLists),
+    ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
+    ("docs.update", Method::DocsUpdate),
+    ("docs.append", Method::DocsAppend),
+    ("docs.addEntry", Method::DocsAddEntry),
+    ("docs.create", Method::DocsCreate),
+    ("docs.unflag", Method::DocsUnflag),
+    ("tasks.listRecords", Method::TasksListRecords),
+    ("tasks.listNotes", Method::TasksListNotes),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -81,6 +111,8 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.hold", "ui.blocks"),
     ("block.write", "blocks.write"),
 ];
+
+pub const FREE: &[&str] = &["permissions.check"];
 
 pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("ping", None),
@@ -132,7 +164,7 @@ pub const ELSEWHERE: &[&str] = &[
     "libraries.bundled",
 ];
 
-pub const NOT_YET: &[&str] = &["docs.write", "share.folio", "mcp.tools"];
+pub const NOT_YET: &[&str] = &["share.folio", "mcp.tools"];
 
 impl Method {
     pub fn named(said: &str) -> Option<Self> {
@@ -144,8 +176,14 @@ impl Method {
 
     pub const fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksListLists | Self::TasksSearch => {
+                "tasks.read"
+            }
+            Self::DocsList
+            | Self::DocsRead
+            | Self::DocsListFolders
+            | Self::DocsSearch
+            | Self::DocsBlocks => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"
@@ -166,6 +204,18 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
+            Self::AgentsState
+            | Self::AgentsRows
+            | Self::AgentsWaiting
+            | Self::AgentsReaders
+            | Self::AgentsPlan
+            | Self::AgentsMeters => "agents.read",
+            Self::DocsUpdate
+            | Self::DocsAddEntry
+            | Self::DocsAppend
+            | Self::DocsCreate
+            | Self::DocsUnflag => "docs.write",
         }
     }
 }

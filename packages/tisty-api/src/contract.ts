@@ -1,4 +1,23 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/**
+ * What comes with something that is not here: what Tisty lacks, or when a plugin can share again.
+ */
+export interface AbsentData {
+  /** What Tisty lacks, when it is Tisty that refuses. */
+  readonly lacks?: Lacks;
+  /** The instant to try again, as 2026-12-21T18:08:00Z, when it is the plugin that refuses. */
+  readonly untilAt?: string;
+}
+
+/** Whether it can still be given. */
+export type Ask =
+  /** Tisty can still ask for it. */
+  | "now"
+  /** It was said no to, and changes only in Tisty's settings or in the system's own. */
+  | "settings"
+  /** Nothing the person is asked would give it. */
+  | "never";
+
 /** What became of a task, by how it stood and how it stands. */
 export type Became =
   /** A task the plugin may read is there now. */
@@ -20,21 +39,65 @@ export interface Body {
   readonly text: string;
 }
 
+/** Whose yes is missing. */
+export type By =
+  /** The person did not give the plugin this permission. */
+  | "person"
+  /** The system does not let Tisty through. */
+  | "system"
+  /** This system has no such thing. */
+  | "nowhere";
+
 /** A document with its words. */
 export interface DocRead {
+  /** Whether it is archived, by itself or by what holds it. */
+  readonly archived: boolean;
   /** What the document says, in Markdown. */
   readonly body: Body;
+  /** Whether an assistant left a mark on it that waits for the person. */
+  readonly flagged: boolean;
   /** The id of the folder it is in, or null when it is loose. */
   readonly folder: string | null;
   /** The id of the document, the same the links and the other calls name it by. */
   readonly id: string;
+  /** The ideas on it an assistant left a mark on, waiting for the person. */
+  readonly ideasFlagged: readonly MarkedIdea[];
+  /**
+   * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
+   * doc.
+   */
+  readonly kind: string;
+  /** The language it is written in, or null when it says none. */
+  readonly lang: string | null;
+  /** Whether it is locked, by itself or by what holds it. */
+  readonly locked: boolean;
+  /** When it was made, or null when that is not known. */
+  readonly made: string | null;
+  /** What to send as after for the words that follow, or null when there are no more. */
+  readonly next: string | null;
+  /**
+   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
+   * one.
+   */
+  readonly pageOf: string | null;
+  /**
+   * Names these exact words, for docs.update to change them only while they stand. Null when they
+   * are not the whole document.
+   */
+  readonly print: string | null;
+  /** Its tags. */
+  readonly tags: readonly string[];
   /** Its title, or null when it has none. */
   readonly title: string | null;
+  /** When it was last written, or null when that is not known. */
+  readonly wrote: string | null;
 }
 
 export interface DocsReadArgs {
   /** The id of the document, as docs.list gives it. */
   readonly id: string;
+  /** What next said, to go on from where the last answer was cut. */
+  readonly after?: string;
 }
 
 /** What a plugin may hear of. */
@@ -72,16 +135,59 @@ export type FullKind =
   /** What the service holds. */
   | "full";
 
+/** Why an assistant left a mark, waiting for the person. */
+export interface IdeaMark {
+  /** When it was left. */
+  readonly at: string;
+  /** What it points to in its place, or null. */
+  readonly instead: string | null;
+  /** Why it asks for a look, or null. */
+  readonly reason: string | null;
+  /** What the assistant said. */
+  readonly said: string;
+  /** The assistant that left it, or null. */
+  readonly via: string | null;
+}
+
 /** What comes with an invalid call. */
 export interface InvalidData {
   /** The argument that is missing, unknown, or not what the method takes. */
   readonly field: string;
 }
 
+/** What a refused call lacks. Tisty asks for it, never the plugin. */
+export interface Lacks {
+  /** Whether it can still be given. */
+  readonly ask: Ask;
+  /** Whose yes is missing. */
+  readonly by: By;
+  /**
+   * The permission as the manifest names it or, by the system, folders: the files outside Tisty it
+   * keeps to the person.
+   */
+  readonly permission: string;
+}
+
+/** What comes with a call refused for something it lacks. */
+export interface LacksData {
+  /** What it lacks. */
+  readonly lacks: Lacks;
+}
+
 /** What a plugin tells when it cannot share for now. */
 export interface LaterData {
   /** The instant to try again, as 2026-12-21T18:08:00Z. */
   readonly untilAt?: string;
+}
+
+/** An idea with a mark on it. */
+export interface MarkedIdea {
+  /** The heading of the idea. */
+  readonly heading: string;
+  /** The mark on it. */
+  readonly mark: IdeaMark;
+  /** What the idea says. */
+  readonly text: string;
 }
 
 /** Why a call was refused. None of them counts against the plugin. */
@@ -195,6 +301,10 @@ export interface TaskWritten {
 export interface TasksCreateArgs {
   /** What the task says, with no control characters. */
   readonly title: string;
+  /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
+  readonly day?: string;
+  /** The day it is due by, written as day is. */
+  readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
   /** Its first steps, in order. */
@@ -237,8 +347,10 @@ export type UiOpenArgs =
     };
 
 export interface RefusalData {
-  readonly absent: LaterData;
+  readonly absent: AbsentData;
+  readonly barred: LacksData;
   readonly busy: LaterData;
+  readonly denied: LacksData;
   readonly full: FullData;
   readonly invalid: InvalidData;
 }

@@ -173,6 +173,7 @@ impl Written {
 pub fn written_between(before: &str, now: &str) -> Written {
     let was = lengths(before);
     let mut written = Written::default();
+    let mut left = MOST_READ;
     for (at, len) in lengths(now) {
         let from = match was.iter().find(|(path, _)| *path == at) {
             Some((_, had)) if *had == len => continue,
@@ -180,10 +181,11 @@ pub fn written_between(before: &str, now: &str) -> Written {
             _ => 0,
         };
         // A segment met whole, as from a machine first joined, is not parsed on the watch's thread: it wrote both.
-        if len - from > MOST_READ {
+        if len - from > left {
             written.whole();
             break;
         }
+        left -= len - from;
         let Ok(events) = crate::store::read_tail(&at, from) else {
             written.whole();
             continue;
