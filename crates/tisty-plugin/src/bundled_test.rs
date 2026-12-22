@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::manifest;
 
 fn contents(version: &str, code: &str) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
