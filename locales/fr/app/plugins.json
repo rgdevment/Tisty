@@ -301,5 +301,7 @@
   "pluginSaidAbsent": "Cet ordinateur n'a pas cela.",
   "pluginSaidLocked": "C'est verrouillé ou archivé, et cela reste donc tel quel.",
   "pluginSaidMalformed": "L'extension a envoyé à Tisty un message qui ne demande rien.",
-  "pluginSaidUnreadable": "L'extension a envoyé à Tisty un message illisible."
+  "pluginSaidUnreadable": "L'extension a envoyé à Tisty un message illisible.",
+  "pluginSaidSilenced": "Vous avez désactivé les notifications de Tisty. Elles s'activent dans Réglages.",
+  "pluginSaidNoticesOff": "Le système ne laisse pas Tisty afficher de notifications."
 }
