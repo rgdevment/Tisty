@@ -92,11 +92,15 @@ const sheetOf = (body: string, drawn: "formula" | "diagram") => {
 
 let writing: PageWriting | null = null;
 let said: string[] = [];
+let late: [string, string][] = [];
+let lost: string[] = [];
 let text = "";
 
 const open = (body: string, drawn: "formula" | "diagram" = "formula", html?: string) => {
   writing?.stop();
   said = [];
+  late = [];
+  lost = [];
   text = body;
   document.body.innerHTML = `<article class="page" tabindex="0">${html ?? sheetOf(body, drawn)}</article>`;
   writing = writtenOn(document, {
@@ -113,6 +117,8 @@ const open = (body: string, drawn: "formula" | "diagram" = "formula", html?: str
     ask: () => {},
     blocks: () => {},
     acts: () => {},
+    late: (was, next) => late.push([was, next]),
+    lost: (notice) => lost.push(notice),
   });
   return writing;
 };
@@ -323,14 +329,33 @@ describe("writing a formula in its place on the page", () => {
     expect(area()).toBeNull();
   });
 
-  it("drops a draft that was not made ready when the page stops", async () => {
+  it.each(["still open", "just left with Escape"])(
+    "hands over a draft that was not made ready when the page stops, %s",
+    async (how) => {
+      const own = open(FORMULA);
+      await opened();
+      typeInto("+1");
+      if (how !== "still open") key(area(), "Escape");
+      own.stop();
+      expect(area()).toBeNull();
+      await flush();
+
+      expect(said).toEqual([]);
+      expect(late).toEqual([[FORMULA, FORMULA.replace("x^2", "x^2+1")]]);
+      expect(lost).toEqual([]);
+      expect(area()).toBeNull();
+    },
+  );
+
+  it("says nothing when the page stops over a field left as it was", async () => {
     const own = open(FORMULA);
     await opened();
-    typeInto("+1");
     own.stop();
+    await flush();
 
     expect(said).toEqual([]);
-    expect(area()).toBeNull();
+    expect(late).toEqual([]);
+    expect(lost).toEqual([]);
   });
 
   it("opens with Enter when exactly that formula is chosen", async () => {

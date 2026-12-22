@@ -298,7 +298,7 @@ something falls outside it, so no view feels like another application.
 - **Colour** comes from the tokens in `app/src/index.css`. A literal hex is only
   for somebody else's brand.
 - **Type** is the system's: `--font-small` under 12px, `--font-sans` in between,
-  `--font-display` for titles.
+  `--font-display` for titles. Below 12px, code keeps `font-mono`.
 
 A new value joins the scale only when a role appears that none of these covers,
 and it is added here first.

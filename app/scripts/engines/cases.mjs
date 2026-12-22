@@ -631,6 +631,32 @@ const cellsWalked = [
 ].map(({ walk, ...one }) => ({ ...one, entry: "sheet.tsx", run: (hands) => cellWalked(hands, walk) }));
 
 cellsWalked.push({
+  name: "keyPressedAsTheNextCellOpensIsWrittenInThatCell",
+  doc: TABLED,
+  entry: "sheet.tsx",
+  run: async ({ page, frame, clickAt, typed, press }) => {
+    await clickAt("1");
+    await frame.waitForSelector(".table-input", { timeout: CELL_PATIENCE_MS });
+    await typed("x");
+    await page.evaluate(() => window.engines.holdCells());
+    // The core's answer is let through by the key itself, so the cell opens between the page's own listeners.
+    await frame.evaluate(() => {
+      const opens = (event) => {
+        if (event.key !== "y") return;
+        window.removeEventListener("keydown", opens, true);
+        window.parent.engines.letCells();
+      };
+      window.addEventListener("keydown", opens, true);
+    });
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(() => window.engines.cellsHeld(), null, { timeout: CELL_PATIENCE_MS });
+    await typed("y");
+    await press("Tab");
+  },
+  want: "# Tabla\n\nAntes.\n\n| a | b |\n|---|---|\n| x | y |\n| 3 | 4 |\n\nDespués.\n",
+});
+
+cellsWalked.push({
   name: "escapeInTheCellATabWentToLeavesTheNextLetterUnderTheTable",
   doc: TABLED,
   entry: "sheet.tsx",
@@ -3900,6 +3926,40 @@ export const CASES = [
       });
     },
     want: "Antesx\n\nZYluego\n",
+  },
+  ...[
+    { named: "AtOnce", rests: 0, leaves: false },
+    { named: "Rested", rests: 600, leaves: false },
+    { named: "AfterEscape", rests: 0, leaves: true },
+  ].map(({ named, rests, leaves }) => ({
+    name: `formulaOpenAsAnotherDocumentComesInIsSavedInItsOwn${named}`,
+    entry: "docs.tsx",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ page, frame }) => {
+      await frame.locator("div.math").click();
+      await frame.waitForSelector(".in-place textarea");
+      await page.keyboard.type("+d");
+      await page.waitForTimeout(rests);
+      if (leaves) await page.keyboard.press("Escape");
+      await page.evaluate(() => window.engines.leave());
+      await page.waitForFunction(() => window.engines.shown().includes("Lo del otro"));
+      await page.waitForTimeout(3000);
+      if (!(await page.evaluate(() => window.engines.otherKept()))) throw new Error("the other document was written over");
+    },
+    want: "Antes\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
+  })),
+  {
+    name: "formulaOpenAsTheDocumentsAreLeftIsSaved",
+    entry: "docs.tsx",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ page, frame }) => {
+      await frame.locator("div.math").click();
+      await frame.waitForSelector(".in-place textarea");
+      await page.keyboard.type("+d");
+      await page.evaluate(() => window.engines.shut());
+      await page.waitForTimeout(1500);
+    },
+    want: "Antes\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
   },
   {
     name: "wordsTypedWhileAFormulaOpensGoInItsField",

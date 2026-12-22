@@ -233,6 +233,7 @@ export default function Docs({
     heldOpen,
     saved,
     behind,
+    keep,
     flush,
     again,
     hold,
@@ -495,6 +496,12 @@ export default function Docs({
     // The save waits for a pause; the draft does not, so a crash before the save still keeps the key.
     draftTyped(open.file, text, lastRead.current.get(open.file)?.text ?? "");
     hold({ id: open.file, body: text });
+  };
+
+  // Words of a document already left are saved in it at once, over any still waiting there.
+  const keptLate = (file: string, words: string) => {
+    if (held.current?.id === file) drop();
+    keep(file, words);
   };
 
   const own = filed(known, open?.file);
@@ -1018,6 +1025,7 @@ export default function Docs({
                   }
                   onOpen={(reference) => opened(reference).catch((e) => onError(saidPlainly(e)))}
                   onWrite={head ? (text) => wrote(head + text) : wrote}
+                  onKeep={(words) => keptLate(open.file, head + words)}
                   onAside={setAside}
                   onOutline={setHeads}
                   onInsert={(put) => {

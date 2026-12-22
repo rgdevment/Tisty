@@ -1,5 +1,13 @@
 import { save as intoFile } from "@tauri-apps/plugin-dialog";
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   BAR_CSS,
   type Editing,
@@ -72,6 +80,7 @@ import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
 import { caretPlaced, pageHeard, useCaretWish, useWordsBackHere } from "./sheetCaret";
+import { type Home, homeHands } from "./sheetHome";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { pageMenuOf } from "./sheetPageMenu";
 import type { SheetProps as Props } from "./sheetProps";
@@ -109,6 +118,9 @@ export default function Sheet(props: Readonly<Props>) {
   const room = useRef<HTMLDivElement>(null);
   const said = useRef(props);
   said.current = props;
+  const home = useRef<Home>({ file, keep: props.onKeep });
+  if (home.current.file === file) home.current.keep = props.onKeep;
+  else home.current = { file, keep: props.onKeep };
   // An agent's card scrolls as one with its words, so its page grows instead of scrolling inside.
   const lively = !props.inline && Boolean(props.wholeable) && !props.agent;
   // The whole-document page and what hangs below it take their width from the document's measure in index.css.
@@ -335,7 +347,7 @@ export default function Sheet(props: Readonly<Props>) {
   const marked = useRef(props.anchor);
   const caretWish = useCaretWish(file, props.left?.caret);
   const onFile = useRef(file);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (file === onFile.current) return;
     pending.current = null;
     // Another document keeps this sheet, so its page stays in view until the next one is drawn.
@@ -359,7 +371,8 @@ export default function Sheet(props: Readonly<Props>) {
   }, [file, value, left]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only new words decide; the view and the file are read as they stand.
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Taken as they are shown: a key heard in between would be weighed as if they had taken it away, and its step lost.
     open.current?.flush?.();
     if (value === latest.current) {
       echoes.current = [];
@@ -964,10 +977,16 @@ export default function Sheet(props: Readonly<Props>) {
       if (onFile.current === file) settled(latest.current);
     };
     const ours = () => said.current.file === file;
+    const seat = seated.current;
+    const homed = homeHands({
+      ...{ home: home.current, seat, ours, written, lost },
+      here: () => seated.current === seat,
+      told: (words) => said.current.onWrite(words),
+    });
     pageWriter.current ??= {
       page,
       file,
-      hands: writtenOn(page, { ...pageHands, turns, settle, ours }),
+      hands: writtenOn(page, { ...pageHands, ...homed, turns, settle, ours }),
     };
     pageWriter.current.hands.drawn();
     caretPlaced(page, pageWriter.current.hands, { caretWish, file, latest, putting, startedOn });
