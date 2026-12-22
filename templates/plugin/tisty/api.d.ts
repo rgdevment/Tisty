@@ -258,6 +258,11 @@ export interface Drawing {
    */
   readonly svg: string;
   /**
+   * The room its block leaves above it in the document, in pixels, so the picture stands where the
+   * block draws it. Paper and the web leave none.
+   */
+  readonly above?: number | null;
+  /**
    * How wide it is in the letters of the page around it, as CSS counts an em, so its words match
    * the page's on paper and on the web. One that says it may run over several sheets.
    */
@@ -604,9 +609,11 @@ export interface PluginMethods {
    */
   "block.decided": { args: BlockDecidedArgs; value: null };
   /**
-   * Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.
-   * Answered late or in another way, the block leaves as its code. A page that says it cannot draw
-   * one is still asked for the next. Permission `ui.blocks` (minimal). Since 1.0.
+   * Asks the block's picture page for one block as an SVG, for paper, Word, the web, Folio and the
+   * document itself. Answered late or in another way, the block leaves as its code. A page that
+   * says it cannot draw one is still asked for the next. In the document the picture stands for the
+   * block, whose own page opens as the person reaches it and may close once they leave it unused.
+   * Permission `ui.blocks` (minimal). Since 1.0.
    */
   "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**

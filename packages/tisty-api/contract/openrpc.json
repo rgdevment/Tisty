@@ -527,6 +527,14 @@
       "Drawing": {
         "description": "A block as a drawing, for where no page runs.",
         "properties": {
+          "above": {
+            "description": "The room its block leaves above it in the document, in pixels, so the picture stands where the block draws it. Paper and the web leave none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "letters": {
             "description": "How wide it is in the letters of the page around it, as CSS counts an em, so its words match the page's on paper and on the web. One that says it may run over several sheets.",
             "format": "double",
@@ -1232,7 +1240,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next.",
+      "description": "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next. In the document the picture stands for the block, whose own page opens as the person reaches it and may close once they leave it unused.",
       "errors": [],
       "examples": [
         {
@@ -1258,6 +1266,7 @@
           "result": {
             "name": "drawing",
             "value": {
+              "above": 32.0,
               "letters": 21.5,
               "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
             }
@@ -1308,7 +1317,7 @@
           "$ref": "#/components/schemas/Drawing"
         }
       },
-      "summary": "Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.",
+      "summary": "Asks the block's picture page for one block as an SVG, for paper, Word, the web, Folio and the document itself.",
       "tags": [
         {
           "name": "block"
@@ -1322,6 +1331,7 @@
       },
       "x-tisty-errors": {},
       "x-tisty-limits": {
+        "aboveMost": 200,
         "lettersMost": 2000,
         "svgCharacters": 900000,
         "timeoutMs": 8000
