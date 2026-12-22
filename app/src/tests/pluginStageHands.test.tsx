@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Method = { run: (args: unknown) => Promise<unknown> };
 const mounts: {
-  plugin: { id: string; near?: string };
+  plugin: { id: string; page?: string; near?: string };
   methods: Record<string, Method>;
   onActed?: () => void;
   frame: HTMLIFrameElement;
@@ -17,7 +17,7 @@ vi.mock("../plugins/frame", async (original) => {
     mountPlugin: vi.fn(
       (
         into: HTMLElement,
-        plugin: { id: string; near?: string },
+        plugin: { id: string; page?: string; near?: string },
         wiring: { methods: Record<string, Method>; onActed?: () => void },
       ) => {
         const frame = document.createElement("iframe");
@@ -105,6 +105,11 @@ describe("PluginStage hands", () => {
     await open();
     await open();
     expect(configure).toHaveBeenCalledExactlyOnceWith("viewer");
+  });
+
+  it("mounts its frame as a view page", () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(last()?.plugin).toMatchObject({ id: "viewer", page: "view" });
   });
 
   it("passes near in the hello", () => {

@@ -1,7 +1,7 @@
 {
   "id": "brain",
   "name": "Brain viewer",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "api": "1.0.0",
   "description": "The brain view: a graph of your tasks and documents, drawn from the links between them.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },

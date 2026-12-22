@@ -157,7 +157,7 @@ const drawnBy = async (
   try {
     const { frame, bridge } = mountPlugin(
       room,
-      { id: plugin.id, entry: page },
+      { id: plugin.id, page: "block-picture", entry: page },
       { methods: reads(plugin.id), grants: grantsOf(plugin), off: plugin.off },
       room,
     );

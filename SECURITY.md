@@ -259,6 +259,22 @@ earlier release does not receive them. Always use the
   root included, but only its own. No seal and no permission reaches what you
   approve with: the permissions dialog, installing, Settings › Plugins, the
   seal check, About, Privacy, connecting agents and the network you approved.
+- **A plugin answers to a signature, and its key can be taken back.** A plugin
+  from the community's directory, the directory itself and the list of keys that
+  may sign them each carry an SLH-DSA signature, meant to hold against a quantum
+  computer too, and Tisty takes no other kind. The list answers to two root keys
+  kept off every server and compiled into the program; it says which key signs
+  the community's plugins, until when, and which ones leaked. That key can never
+  seal a plugin under one of Tisty's own names. Tisty's own come only in its
+  installer, and each version takes the very copies it was built with, by a
+  fingerprint compiled in, and no other. A newer list travels in the version
+  manifest, so taking a key back asks the network for nothing more. A copy from
+  the Microsoft Store reads that manifest only when the Store's catalog does not
+  answer: it hears of a new list when you refresh the explorer or with its next
+  version, and if neither happens, what is left is the day the key runs out.
+  Taking a key back stops what it signed from being installed. A plugin already
+  installed goes on, with the permissions you gave it, until you remove it, but
+  agents are no longer handed its guide and write nothing in its documents.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,

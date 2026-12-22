@@ -21,7 +21,7 @@ fn parts(extra: &[(&str, &str)]) -> BTreeMap<String, String> {
 }
 
 fn from_parts(files: BTreeMap<String, String>) -> Result<Package, Refusal> {
-    Package::from_parts(files, MANIFEST_BYTES.to_vec(), None, None)
+    Package::from_parts(files, MANIFEST_BYTES.to_vec())
 }
 
 #[test]
@@ -37,7 +37,7 @@ fn a_manifest_that_does_not_match_its_own_entry_is_refused() {
     let files = parts(&[]);
 
     assert_eq!(
-        Package::from_parts(files, b"another".to_vec(), None, None),
+        Package::from_parts(files, b"another".to_vec()),
         Err(Refusal::NoManifest)
     );
 }
@@ -45,7 +45,7 @@ fn a_manifest_that_does_not_match_its_own_entry_is_refused() {
 #[test]
 fn a_manifest_missing_from_the_file_map_is_refused() {
     assert_eq!(
-        Package::from_parts(BTreeMap::new(), MANIFEST_BYTES.to_vec(), None, None),
+        Package::from_parts(BTreeMap::new(), MANIFEST_BYTES.to_vec()),
         Err(Refusal::NoManifest)
     );
 }
@@ -89,17 +89,6 @@ fn ordinary_nested_paths_are_accepted() {
 }
 
 #[test]
-fn the_seal_files_cannot_be_listed_among_the_files() {
-    let print = sha256(b"x");
-    for path in [REVIEW, LISTING, "Review.json", "LISTING.JSON"] {
-        assert_eq!(
-            from_parts(parts(&[(path, &print)])),
-            Err(Refusal::BadPath(path.to_owned()))
-        );
-    }
-}
-
-#[test]
 fn two_paths_that_differ_only_in_case_are_the_same_file() {
     let print = sha256(b"x");
 
@@ -121,30 +110,6 @@ fn a_hash_that_is_not_lowercase_hex_sha256_is_refused() {
         from_parts(parts(&[("a.js", "abcd")])),
         Err(Refusal::BadHash("a.js".to_owned()))
     );
-}
-
-#[test]
-fn the_seals_are_taken_out_of_the_files_and_kept_apart() {
-    let package =
-        Package::from_contents(contents(&[(REVIEW, b"r"), (LISTING, b"l"), ("a.js", b"x")]))
-            .unwrap();
-
-    assert_eq!(package.review(), Some(&b"r"[..]));
-    assert_eq!(package.listing(), Some(&b"l"[..]));
-    assert!(!package.files().contains_key(REVIEW));
-    assert!(!package.files().contains_key(LISTING));
-    assert_eq!(package.manifest(), MANIFEST_BYTES);
-}
-
-#[test]
-fn the_seals_do_not_change_the_print() {
-    let bare = Package::from_contents(contents(&[("a.js", b"x")])).unwrap();
-    let sealed =
-        Package::from_contents(contents(&[("a.js", b"x"), (REVIEW, b"r"), (LISTING, b"l")]))
-            .unwrap();
-
-    assert_eq!(bare.print(), sealed.print());
-    assert_eq!(bare.files(), sealed.files());
 }
 
 #[test]
@@ -221,4 +186,13 @@ fn only_what_sits_under_starts_is_kept_as_something_to_start_from() {
     );
     assert_eq!(package.starts()["starts/x.mmd"], b"a");
     assert!(from_parts(parts(&[])).unwrap().starts().is_empty());
+}
+
+#[test]
+fn a_file_named_as_the_old_seals_were_is_one_more_file() {
+    let bare = Package::from_contents(contents(&[("a.js", b"x")])).unwrap();
+    let with = Package::from_contents(contents(&[("a.js", b"x"), ("review.json", b"r")])).unwrap();
+
+    assert!(with.files().contains_key("review.json"));
+    assert_ne!(bare.print(), with.print());
 }

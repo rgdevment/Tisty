@@ -82,6 +82,7 @@ pub fn choose_each(
         api: manifest.api.to_string(),
         print: admission.print().to_owned(),
         provenance: admission.provenance(),
+        sealed_by: admission.sealed_by().map(str::to_owned),
         declared: manifest.permissions.iter().map(Grant::of).collect(),
         granted,
         guides: admission.guides().clone(),

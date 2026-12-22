@@ -22,6 +22,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -32,6 +33,15 @@ fn holding(granted: Vec<Grant>) -> Installed {
 
 fn folders(names: &[&str]) -> Vec<String> {
     names.iter().map(|one| (*one).to_owned()).collect()
+}
+
+#[test]
+fn every_permission_a_plugin_method_names_is_in_the_table() {
+    for (name, permission) in PLUGIN_METHODS {
+        if let Some(id) = permission {
+            assert!(TABLE.iter().any(|rule| rule.id == *id), "{name} {id}");
+        }
+    }
 }
 
 #[test]

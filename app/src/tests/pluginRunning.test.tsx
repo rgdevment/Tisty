@@ -13,6 +13,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginCancel, pluginProcessYes } from "../api/plugins";
 import { fill, t } from "../locales";
+import { NUMBERS } from "../plugins/api";
 import { handOf } from "../plugins/gesture";
 import { PROPOSE_METHOD, proposes } from "../plugins/linkedProposing";
 import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
@@ -340,8 +341,8 @@ describe("a plugin asks to run a script", () => {
 
   it("hands the plugin the code of a refusal from Rust when it is asked", async () => {
     render(<PluginAsking />);
-    for (const code of ["missing", "denied", "invalid", "too-big", "busy"]) {
-      call.mockRejectedValueOnce(code);
+    for (const code of ["missing", "denied", "invalid", "too-big", "busy"] as const) {
+      call.mockRejectedValueOnce({ code: NUMBERS[code], message: code });
       await expect(run()).rejects.toMatchObject({ code });
     }
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -350,10 +351,10 @@ describe("a plugin asks to run a script", () => {
   it("hands the plugin the code of a refusal from Rust when it is run", async () => {
     render(<PluginAsking />);
     for (const [said, code] of [
-      ["missing", "missing"],
-      ["denied", "denied"],
-      ["failed", "failed"],
-      ["cancelled", "timeout"],
+      [{ code: NUMBERS.missing, message: "missing" }, "missing"],
+      [{ code: NUMBERS.denied, message: "denied" }, "denied"],
+      [{ code: NUMBERS.failed, message: "failed" }, "failed"],
+      [{ code: NUMBERS.timeout, message: "timeout" }, "timeout"],
       ["something odd", "failed"],
     ]) {
       call.mockResolvedValue(looked());

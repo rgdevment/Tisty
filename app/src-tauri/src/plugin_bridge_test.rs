@@ -102,6 +102,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -210,18 +211,16 @@ fn a_task_put_out_of_sight_is_neither_listed_nor_read_nor_shown_and_nor_is_its_p
     let all = ask(&state, tmp.path(), &record, Method::TasksList, json!({})).unwrap();
     assert_eq!(ids(&all), vec![seen.to_string()]);
 
-    let read = |method, id: Ulid| {
-        ask(
-            &state,
-            tmp.path(),
-            &record,
-            method,
-            json!({"id": id.to_string()}),
-        )
-    };
-    assert!(read(Method::TasksGet, seen).is_ok());
-    assert_eq!(read(Method::TasksGet, hidden), Err(Refused::Denied));
-    assert_eq!(read(Method::DocsRead, page), Err(Refused::Denied));
+    let read = |method, id: String| ask(&state, tmp.path(), &record, method, json!({"id": id}));
+    assert!(read(Method::TasksGet, seen.to_string()).is_ok());
+    assert_eq!(
+        read(Method::TasksGet, hidden.to_string()),
+        Err(Refused::Denied)
+    );
+    assert_eq!(
+        read(Method::DocsRead, seen_file(&state, page)),
+        Err(Refused::Denied)
+    );
 
     let sight = sight(&state, &record);
     assert!(!sight.shows(&hidden.to_string()));
@@ -437,7 +436,7 @@ fn docs_list_follows_the_folder_reach_into_subfolders() {
     let found = ask(&state, tmp.path(), &only_top, Method::DocsList, json!({})).unwrap();
     assert_eq!(
         ids(&found),
-        sorted(vec![in_top.to_string(), in_sub.to_string()])
+        sorted(vec![seen_file(&state, in_top), seen_file(&state, in_sub)])
     );
 
     let narrowed = ask(
@@ -448,7 +447,7 @@ fn docs_list_follows_the_folder_reach_into_subfolders() {
         json!({"folder": sub.to_string()}),
     )
     .unwrap();
-    assert_eq!(ids(&narrowed), vec![in_sub.to_string()]);
+    assert_eq!(ids(&narrowed), vec![seen_file(&state, in_sub)]);
 }
 
 #[test]
@@ -469,15 +468,15 @@ fn docs_list_hides_locked_and_archived_docs_without_docs_locked() {
         json!({}),
     )
     .unwrap();
-    assert_eq!(ids(&without), vec![open.to_string()]);
+    assert_eq!(ids(&without), vec![seen_file(&state, open)]);
 
     let with = ask(&state, tmp.path(), &unlocked(), Method::DocsList, json!({})).unwrap();
     assert_eq!(
         ids(&with),
         sorted(vec![
-            open.to_string(),
-            locked.to_string(),
-            archived.to_string()
+            seen_file(&state, open),
+            seen_file(&state, locked),
+            seen_file(&state, archived)
         ])
     );
 }
@@ -489,7 +488,7 @@ fn a_page_of_a_locked_doc_is_hidden_without_docs_locked() {
     let up = doc(&mut state, tmp.path(), "up", None);
     let page = doc_with(&mut state, tmp.path(), "page", None, Some(up), None);
     apply(&mut state, Op::DocLock { id: up });
-    let args = json!({"id": page.to_string()});
+    let args = json!({"id": seen_file(&state, page)});
 
     let listed = ask(
         &state,
@@ -499,7 +498,7 @@ fn a_page_of_a_locked_doc_is_hidden_without_docs_locked() {
         json!({}),
     )
     .unwrap();
-    assert!(!ids(&listed).contains(&page.to_string()));
+    assert!(!ids(&listed).contains(&seen_file(&state, page)));
     assert_eq!(
         ask(
             &state,
@@ -520,7 +519,7 @@ fn a_doc_in_an_archived_folder_is_hidden_without_docs_locked() {
     let shelf = folder(&mut state, None);
     let inside = doc(&mut state, tmp.path(), "inside", Some(shelf));
     apply(&mut state, Op::FolderArchive { id: shelf });
-    let args = json!({"id": inside.to_string()});
+    let args = json!({"id": seen_file(&state, inside)});
 
     let listed = ask(
         &state,
@@ -557,13 +556,44 @@ fn docs_read_returns_the_body_and_the_card() {
         tmp.path(),
         &everything(),
         Method::DocsRead,
-        json!({"id": id.to_string()}),
+        json!({"id": seen_file(&state, id)}),
     )
     .unwrap();
-    assert_eq!(got["id"], id.to_string());
+    assert_eq!(got["id"], seen_file(&state, id));
     assert_eq!(got["folder"], top.to_string());
     assert_eq!(got["body"]["text"], "# Hi\n\nthere\n");
     assert_eq!(got["body"]["cut"], false);
+}
+
+#[test]
+fn a_document_is_named_by_one_id_in_the_list_the_read_and_the_links_and_never_by_its_ulid() {
+    let tmp = room();
+    let (paths, state, _, _, plans, _) = lived_in(tmp.path());
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+    ]);
+    let ulid = state.papers().find(|kept| kept.file == plans).unwrap().id;
+    let call = |method, args: Value| answer_in(&state, &paths, &record, method, &args);
+
+    let listed = call(Method::DocsList, json!({})).unwrap();
+    assert_eq!(ids(&listed), vec![plans.clone()]);
+    let found = listed["items"][0]["id"].clone();
+
+    let read = call(Method::DocsRead, json!({"id": found})).unwrap();
+    assert_eq!(read["id"], found);
+    assert_eq!(read["body"]["text"], "# Plans\n");
+
+    let network = call(Method::LinksNetwork, json!({})).unwrap();
+    let nodes = network["nodes"].as_array().unwrap();
+    assert!(nodes.iter().any(|one| one["id"] == found), "{network}");
+    let card = call(Method::LinksCard, json!({"id": found})).unwrap();
+    assert_eq!(card["id"], found, "{card}");
+
+    assert_eq!(
+        call(Method::DocsRead, json!({"id": ulid.to_string()})),
+        Err(Refused::Denied)
+    );
 }
 
 #[test]
@@ -578,7 +608,7 @@ fn docs_read_cuts_a_body_past_the_longest() {
         tmp.path(),
         &everything(),
         Method::DocsRead,
-        json!({"id": exact.to_string()}),
+        json!({"id": seen_file(&state, exact)}),
     )
     .unwrap();
     assert_eq!(whole["body"]["cut"], false);
@@ -588,7 +618,7 @@ fn docs_read_cuts_a_body_past_the_longest() {
         tmp.path(),
         &everything(),
         Method::DocsRead,
-        json!({"id": over.to_string()}),
+        json!({"id": seen_file(&state, over)}),
     )
     .unwrap();
     assert_eq!(short["body"]["cut"], true);
@@ -613,7 +643,7 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_inva
             tmp.path(),
             &only_top,
             Method::DocsRead,
-            json!({"id": id.to_string()})
+            json!({"id": seen_file(&state, id)})
         ),
         Err(Refused::Denied)
     );
@@ -637,7 +667,12 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_inva
         ),
         Err(Refused::Denied)
     );
-    for args in [json!({}), json!({"id": 1}), json!({"id": null})] {
+    for args in [
+        json!({}),
+        json!({"id": ""}),
+        json!({"id": 1}),
+        json!({"id": null}),
+    ] {
         assert_eq!(
             ask(&state, tmp.path(), &everything(), Method::DocsRead, args),
             Err(Refused::Invalid)
@@ -692,7 +727,7 @@ fn a_permission_turned_off_is_denied_on_the_very_next_call() {
             tmp.path(),
             &held,
             Method::DocsRead,
-            json!({"id": page.to_string()}),
+            json!({"id": seen_file(&state, page)}),
         )
     };
     assert!(asked().is_ok());
@@ -1270,9 +1305,9 @@ fn the_agents_root_reach_brings_what_is_in_the_agents_folder_and_below_it() {
     assert_eq!(
         ids(&found),
         sorted(vec![
-            in_root.to_string(),
-            in_below.to_string(),
-            page.to_string()
+            seen_file(&state, in_root),
+            seen_file(&state, in_below),
+            seen_file(&state, page)
         ])
     );
 }
@@ -1296,7 +1331,7 @@ fn the_agents_root_reach_reads_what_is_in_the_agents_folder_and_denies_the_rest(
             tmp.path(),
             &agents_only(),
             Method::DocsRead,
-            json!({"id": id.to_string()}),
+            json!({"id": seen_file(&state, id)}),
         )
     };
 
@@ -1387,7 +1422,7 @@ fn the_diary_is_out_of_docs_read_for_everything_in_list_read_and_sight() {
         json!({}),
     )
     .unwrap();
-    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(ids(&listed), vec![seen_file(&state, ordinary)]);
     for hidden in [book, page] {
         assert_eq!(
             ask(
@@ -1395,7 +1430,7 @@ fn the_diary_is_out_of_docs_read_for_everything_in_list_read_and_sight() {
                 tmp.path(),
                 &everything(),
                 Method::DocsRead,
-                json!({"id": hidden.to_string()})
+                json!({"id": seen_file(&state, hidden)})
             ),
             Err(Refused::Denied)
         );
@@ -1424,7 +1459,7 @@ fn the_type_of_the_diary_brings_only_the_diary_book_and_its_pages() {
     .unwrap();
     assert_eq!(
         ids(&listed),
-        sorted(vec![book.to_string(), page.to_string()])
+        sorted(vec![seen_file(&state, book), seen_file(&state, page)])
     );
     for shown in [book, page] {
         assert!(
@@ -1433,7 +1468,7 @@ fn the_type_of_the_diary_brings_only_the_diary_book_and_its_pages() {
                 tmp.path(),
                 &diary_only(),
                 Method::DocsRead,
-                json!({"id": shown.to_string()})
+                json!({"id": seen_file(&state, shown)})
             )
             .is_ok()
         );
@@ -1444,7 +1479,7 @@ fn the_type_of_the_diary_brings_only_the_diary_book_and_its_pages() {
             tmp.path(),
             &diary_only(),
             Method::DocsRead,
-            json!({"id": ordinary.to_string()})
+            json!({"id": seen_file(&state, ordinary)})
         ),
         Err(Refused::Denied)
     );
@@ -1472,7 +1507,7 @@ fn a_folder_reach_of_the_folder_holding_the_diary_does_not_see_it() {
     let by_folder = holding(vec![grant("docs.read", Reach::Folder(shelf.to_string()))]);
 
     let listed = ask(&state, tmp.path(), &by_folder, Method::DocsList, json!({})).unwrap();
-    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(ids(&listed), vec![seen_file(&state, ordinary)]);
     for hidden in [book, page] {
         assert_eq!(
             ask(
@@ -1480,7 +1515,7 @@ fn a_folder_reach_of_the_folder_holding_the_diary_does_not_see_it() {
                 tmp.path(),
                 &by_folder,
                 Method::DocsRead,
-                json!({"id": hidden.to_string()})
+                json!({"id": seen_file(&state, hidden)})
             ),
             Err(Refused::Denied)
         );
@@ -1726,7 +1761,7 @@ fn cancelling_stops_only_that_call_and_its_place_comes_back_when_it_ends() {
             &|| ticket.stopped(),
         )
     };
-    assert_eq!(asked(&stopped), Err(Refused::Cancelled));
+    assert_eq!(asked(&stopped), Err(Refused::Cancelled.into()));
     assert!(asked(&running).is_ok());
     drop((stopped, running));
     assert_eq!(calls.running(), 0);
@@ -1891,14 +1926,14 @@ fn the_ideas_sheet_is_in_docs_read_for_everything_in_list_read_and_sight() {
     .unwrap();
     assert_eq!(
         ids(&listed),
-        sorted(vec![ordinary.to_string(), sheet.to_string()])
+        sorted(vec![seen_file(&state, ordinary), seen_file(&state, sheet)])
     );
     let read = ask(
         &state,
         tmp.path(),
         &everything(),
         Method::DocsRead,
-        json!({"id": sheet.to_string()}),
+        json!({"id": seen_file(&state, sheet)}),
     )
     .unwrap();
     assert!(read.to_string().contains("brainstorm: on"), "{read}");
@@ -1909,7 +1944,7 @@ fn the_ideas_sheet_is_in_docs_read_for_everything_in_list_read_and_sight() {
             tmp.path(),
             &diary_only(),
             Method::DocsRead,
-            json!({"id": sheet.to_string()})
+            json!({"id": seen_file(&state, sheet)})
         )
         .is_err(),
         "the diary's own reach does not hold Ideas"
@@ -1931,7 +1966,7 @@ fn the_diary_opened_to_agents_stays_out_of_a_broad_reach() {
             tmp.path(),
             &everything(),
             Method::DocsRead,
-            json!({"id": book.to_string()})
+            json!({"id": seen_file(&state, book)})
         ),
         Err(Refused::Denied)
     );
@@ -2303,7 +2338,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
         call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
     };
 
-    assert_eq!(ask(&everything()), Err(Refused::Denied));
+    assert_eq!(ask(&everything()), Err(Refused::Denied.into()));
     assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
 
     let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
@@ -2450,14 +2485,14 @@ fn ideas_the_policy_hides_from_plugins_is_out_of_every_reach() {
         json!({}),
     )
     .unwrap();
-    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(ids(&listed), vec![seen_file(&state, ordinary)]);
     assert_eq!(
         ask(
             &state,
             tmp.path(),
             &everything(),
             Method::DocsRead,
-            json!({"id": sheet.to_string()})
+            json!({"id": seen_file(&state, sheet)})
         ),
         Err(Refused::Denied)
     );
@@ -2571,7 +2606,7 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
     let approved = Approved::default();
     for one in [
         named("zeta-board", Provenance::Loose),
-        named("agents", Provenance::Reviewed),
+        named("agents", Provenance::ReviewedToChangeTisty),
         named("alpha-board", Provenance::Listed),
     ] {
         assert!(approved.open(one));
@@ -2587,10 +2622,10 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
 }
 
 #[test]
-fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
+fn a_reserved_id_that_is_not_tistys_own_counts_as_community_when_closing() {
     let approved = Approved::default();
     assert!(approved.open(named("agents", Provenance::Loose)));
-    assert!(approved.open(named("brain", Provenance::Reviewed)));
+    assert!(approved.open(named("brain", Provenance::ReviewedToChangeTisty)));
     assert_eq!(approved.close_community(), vec!["agents".to_owned()]);
     assert!(approved.record("agents").is_none());
     assert!(approved.record("brain").is_some());
@@ -2613,7 +2648,7 @@ fn read_by(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<V
         docs,
         record,
         Method::DocsRead,
-        json!({"id": id.to_string()}),
+        json!({"id": seen_file(state, id)}),
     )
 }
 
@@ -2633,7 +2668,7 @@ fn card_of(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<V
 fn reaches(state: &State, docs: &Path, record: &Installed, id: Ulid) -> [bool; 4] {
     let card = card_of(state, docs, record, id);
     [
-        listed_ids(state, docs, record).contains(&id.to_string()),
+        listed_ids(state, docs, record).contains(&seen_file(state, id)),
         read_by(state, docs, record, id).is_ok(),
         !matches!(card, Err(Refused::Denied)),
         sight(state, record).shows(&seen_file(state, id)),
@@ -2655,7 +2690,7 @@ fn a_type_hidden_from_plugins_leaves_every_listing_read_link_and_sight() {
     assert_eq!(reaches(&state, tmp.path(), &everything(), plain), [true; 4]);
     assert_eq!(
         listed_ids(&state, tmp.path(), &everything()),
-        vec![plain.to_string()]
+        vec![seen_file(&state, plain)]
     );
 }
 
@@ -2897,14 +2932,14 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
         if *method != Method::LinkedAsk {
             assert_eq!(
                 ask(&all_but(Some(*method)), *method),
-                Err(Refused::Denied),
+                Err(Refused::Denied.into()),
                 "{name} answered without {}",
                 method.permission()
             );
         }
         assert_ne!(
             ask(&all_but(None), *method),
-            Err(Refused::Denied),
+            Err(Refused::Denied.into()),
             "{name} is denied with {} approved",
             method.permission()
         );
@@ -2924,7 +2959,7 @@ fn a_permission_the_seal_does_not_allow_admits_no_method() {
         }
         assert_eq!(
             call_until(&session, &record, *method, &json!({}), &|| false),
-            Err(Refused::Denied),
+            Err(Refused::Denied.into()),
             "{name}"
         );
     }

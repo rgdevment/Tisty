@@ -10,11 +10,6 @@ use tisty_share_proto::name::named_well;
 
 const ABOUT: &str = "tisty.guide.v1";
 pub const MAKER_ROOT: &str = "AfnGoRnNecrr5RMnprcTbdZdk7_LABXtpqchY-L0b0s";
-// Compiled in, never read from settings: empty until the community directory has its key, and then nothing verifies.
-pub const DIRECTORY_ROOT: &str = match option_env!("TISTY_DIRECTORY_ROOT") {
-    Some(root) => root,
-    None => "",
-};
 // Until a setting names another, the index is read from the community directory's latest release.
 pub const DIRECTORY_URL: &str =
     "https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json";

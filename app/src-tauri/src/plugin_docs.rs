@@ -8,7 +8,7 @@ use tisty_core::api::documents::places::Making;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::brainstorm;
 use tisty_core::api::syncing::agents;
-use tisty_core::model::{DocId, FolderId, Kept};
+use tisty_core::model::{FolderId, Kept};
 use tisty_plugin::bridge::{Kind, Method, Seen, Target, holds, reaches};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
@@ -16,8 +16,8 @@ use tisty_plugin::record::Installed;
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
 use crate::plugin_bridge::{
-    Refused, caught_up, class_kept, doc_judged, doc_writable, folders_up, linked_to, own_kinds,
-    text_arg,
+    Refused, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up, linked_to,
+    own_kinds, text_arg,
 };
 use crate::to_window::ToWindow;
 use crate::viewing::Stirred;
@@ -145,16 +145,13 @@ impl Asked<'_> {
         &self,
         make: impl FnOnce(&str) -> Result<String, Refused>,
     ) -> Result<Written, Refused> {
-        let id: DocId = self.text("id")?.parse().map_err(|_| Refused::Invalid)?;
+        let id = self.text("id")?;
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         let root = now.paths.docs();
-        let kept = now
-            .state
-            .papers()
-            .find(|kept| kept.id == id)
+        let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
             .ok_or(Refused::Denied)?;
-        if agents::owns(&root, &now.state, kept) || linked_to(&now.paths, id) {
+        if agents::owns(&root, &now.state, kept) || linked_to(&now.paths, &kept.file) {
             return Err(Refused::Unfit);
         }
         if kept.compacted.is_some() {
@@ -197,7 +194,7 @@ impl Asked<'_> {
             )
             .map_err(refused)?;
             let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
-            return Ok(written(id, &file, &was, &whole, false));
+            return Ok(written(&file, &was, &whole, false));
         }
         let whole = now.as_plugin(&self.record.id, |now| {
             let made = docs::rewrite(&alone, &now.writer(), &file, &will, &print)
@@ -212,20 +209,17 @@ impl Asked<'_> {
             named_anew(now, &alone, book, &file, &title);
             Ok(whole)
         })?;
-        Ok(written(id, &file, &was, &whole, true))
+        Ok(written(&file, &was, &whole, true))
     }
 
     fn unflagged(&self) -> Result<Written, Refused> {
-        let id: DocId = self.text("id")?.parse().map_err(|_| Refused::Invalid)?;
+        let id = self.text("id")?;
         let idea = tisty_core::event::Idea {
             heading: self.text("heading")?.to_owned(),
             text: self.text("text")?.to_owned(),
         };
         let mut now = crate::held(self.session);
-        let kept = now
-            .state
-            .papers()
-            .find(|kept| kept.id == id)
+        let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
             .ok_or(Refused::Denied)?;
         writable(&now.state, &kept.file).map_err(refused)?;
@@ -246,7 +240,7 @@ impl Asked<'_> {
             false => now.as_plugin(&self.record.id, lift),
         }
         .map_err(refused)?;
-        Ok(written(id, &file, &whole, &whole, !persons))
+        Ok(written(&file, &whole, &whole, !persons))
     }
 
     fn added(&self) -> Result<Written, Refused> {
@@ -330,9 +324,8 @@ impl Asked<'_> {
             true => make(&mut now),
             false => now.as_plugin(&self.record.id, make),
         }?;
-        let id = id_of(&now.state, &file)?;
         let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
-        Ok(written(id, &file, &was, &whole, !self.persons(class)))
+        Ok(written(&file, &was, &whole, !self.persons(class)))
     }
 
     fn created(&self) -> Result<Written, Refused> {
@@ -369,8 +362,7 @@ impl Asked<'_> {
         let made = now
             .as_plugin(&self.record.id, |now| made_with(now, folder, None, seed))
             .map_err(refused)?;
-        let id = id_of(&now.state, &made.id)?;
-        Ok(written(id, &made.id, "", &docs::settled(seed), true))
+        Ok(written(&made.id, "", &docs::settled(seed), true))
     }
 
     fn persons(&self, class: &str) -> bool {
@@ -378,24 +370,17 @@ impl Asked<'_> {
     }
 }
 
-fn written(id: DocId, file: &str, was: &str, whole: &str, told: bool) -> Written {
+fn written(file: &str, was: &str, whole: &str, told: bool) -> Written {
     Written {
-        said: json!({ "id": id.to_string(), "print": docs::print_of_text(whole) }),
-        doc: id.to_string(),
+        said: json!({ "id": file, "print": docs::print_of_text(whole) }),
+        doc: file.to_owned(),
         stirred: Stirred::of(file, was, whole),
         told,
     }
 }
 
-fn id_of(state: &State, file: &str) -> Result<DocId, Refused> {
-    let mut docs = state.docs.values();
-    docs.find(|one| one.file == file)
-        .map(|one| one.id)
-        .ok_or(Refused::Failed)
-}
-
 fn kept_inside(now: &Session, file: &str) -> Result<(), Refused> {
-    match linked_to(&now.paths, id_of(&now.state, file)?) {
+    match linked_to(&now.paths, file) {
         true => Err(Refused::Unfit),
         false => Ok(()),
     }

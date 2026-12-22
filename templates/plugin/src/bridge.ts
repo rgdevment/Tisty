@@ -1,4 +1,12 @@
-import type { CommandAsked, Hello, Look, ReadMethods, Refusal, WriteMethods } from "tisty-api";
+import type {
+  CommandAsked,
+  Hello,
+  Look,
+  ReadMethods,
+  Refusal,
+  RefusalData,
+  WriteMethods,
+} from "tisty-api";
 
 export type Methods = ReadMethods & WriteMethods;
 
@@ -6,10 +14,12 @@ const LATEST_ANSWER_MS = 12_000;
 
 export class Refused extends Error {
   readonly why: Refusal;
+  readonly data?: RefusalData[keyof RefusalData] | undefined;
 
-  constructor(why: Refusal) {
+  constructor(why: Refusal, data?: RefusalData[keyof RefusalData]) {
     super(why);
     this.why = why;
+    this.data = data;
   }
 }
 
@@ -23,15 +33,17 @@ let asked = 0;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-async function answer(port: MessagePort, id: number, method: string, args: unknown) {
+const send = (port: MessagePort, message: object) =>
+  port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
+
+async function answer(port: MessagePort, id: number, method: string, params: unknown) {
   const heard = answers.get(method);
-  if (!heard) return port.postMessage({ kind: "reply", id, ok: false });
+  if (!heard) return send(port, { id, error: { code: -32601, message: "unknown" } });
   try {
-    const value = await heard(typeof args === "string" ? JSON.parse(args) : null);
-    port.postMessage({ kind: "reply", id, ok: true, value: JSON.stringify(value ?? null) });
+    send(port, { id, result: (await heard(params)) ?? null });
   } catch (error) {
     console.warn(`${method} was not done`, error);
-    port.postMessage({ kind: "reply", id, ok: false });
+    send(port, { id, error: { code: -32603, message: "failed" } });
   }
 }
 
@@ -39,8 +51,9 @@ function settle(data: Record<string, unknown>) {
   const pending = waiting.get(Number(data.id));
   if (!pending) return;
   waiting.delete(Number(data.id));
-  if (data.ok === true && typeof data.value === "string") pending.done(JSON.parse(data.value));
-  else pending.refuse(new Refused((data.error as Refusal | undefined) ?? "failed"));
+  if ("result" in data) return pending.done(data.result);
+  const error = data.error as { message?: Refusal; data?: RefusalData[keyof RefusalData] };
+  pending.refuse(new Refused(error?.message ?? "failed", error?.data));
 }
 
 function wear(look: Look) {
@@ -58,10 +71,11 @@ const opened = new Promise<MessagePort>((done) => {
     if (event.source !== window.top || hello?.kind !== "hello" || hello.tisty !== 1 || !port)
       return;
     port.onmessage = ({ data }: MessageEvent<unknown>) => {
-      if (!isRecord(data)) return;
-      if (data.kind === "reply") settle(data);
-      else if (data.kind === "call")
-        void answer(port, Number(data.id), String(data.method), data.args);
+      const said: unknown = JSON.parse(String(data));
+      if (!isRecord(said)) return;
+      if (typeof said.method === "string")
+        void answer(port, Number(said.id), said.method, said.params);
+      else settle(said);
     };
     wear(hello.look);
     done(port);
@@ -98,6 +112,6 @@ export async function call<M extends keyof Methods>(
         refuse(why);
       },
     });
-    port.postMessage({ kind: "call", id, method, args: JSON.stringify(args) });
+    send(port, { id, method, params: args });
   });
 }

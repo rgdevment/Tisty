@@ -5657,12 +5657,10 @@ dependencies = [
 name = "tisty-check-plugin"
 version = "0.1.0"
 dependencies = [
- "jiff 1.1.0",
  "serde",
  "serde_json",
  "tempfile",
  "tisty-plugin",
- "tisty-share-proto",
 ]
 
 [[package]]
@@ -5989,7 +5987,9 @@ dependencies = [
 name = "tisty-plugin"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "jiff 1.1.0",
+ "minisign-verify",
  "schemars 1.2.3",
  "semver",
  "serde",
@@ -5998,7 +5998,6 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tisty-core",
- "tisty-share-proto",
  "ulid",
  "url",
  "zip",
@@ -6085,18 +6084,6 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "tisty-core",
- "tisty-sharing",
-]
-
-[[package]]
-name = "tisty-sign-plugin"
-version = "0.1.0"
-dependencies = [
- "jiff 1.1.0",
- "serde_json",
- "tisty-core",
- "tisty-plugin",
- "tisty-share-proto",
  "tisty-sharing",
 ]
 

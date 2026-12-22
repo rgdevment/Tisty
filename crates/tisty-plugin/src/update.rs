@@ -57,6 +57,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
         api: manifest.api.to_string(),
         print: incoming.print().to_owned(),
         provenance: incoming.provenance(),
+        sealed_by: incoming.sealed_by().map(str::to_owned),
         declared: manifest.permissions.iter().map(Grant::of).collect(),
         granted: kept,
         guides: incoming.guides().clone(),

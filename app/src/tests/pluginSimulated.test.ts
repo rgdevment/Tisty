@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import rules from "../../../templates/plugin/tisty/rules.json";
 // @ts-expect-error
-import { answering, held, helloIn, refuses } from "../../../templates/plugin/tisty/simulated.mjs";
+import * as template from "../../../templates/plugin/tisty/simulated.mjs";
 import { BridgeRefusal, type Methods, openBridge } from "../plugins/bridge";
 import { mountPlugin, pluginAddress } from "../plugins/frame";
+
+const { answering, held, helloIn, refuses, wired } = template;
 
 const METHODS: Record<string, readonly string[]> = rules.methods;
 const GRANTED = ["tasks.read", "store.own"];
@@ -30,9 +32,9 @@ const real = async (method: unknown, args?: unknown) => {
   const grants = new Map(GRANTED.map((permission) => [permission, { permission }]));
   const bridge = openBridge(port1, { methods, grants });
   const reply = new Promise((done) => {
-    port2.onmessage = ({ data }) => done(data);
+    port2.onmessage = ({ data }) => done(JSON.parse(data));
   });
-  port2.postMessage({ kind: "call", id: 7, method, args });
+  port2.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 7, method, params: args }));
   const said = await reply;
   bridge.stop();
   port2.close();
@@ -50,7 +52,7 @@ const simulated = async (method: unknown, args?: unknown) => {
   };
   const told = { methods: METHODS, permissions: [], contributes: { blocks: [] } };
   const answer = answering({ told, granted: new Set(GRANTED), answers });
-  return { kind: "reply", id: 7, ...(await answer("view.html", method, args)) };
+  return { jsonrpc: "2.0", id: 7, ...wired(await answer("view.html", method, args)) };
 };
 
 const mounted = (mount: (into: HTMLElement) => HTMLIFrameElement) => {
@@ -84,25 +86,27 @@ afterEach(() => {
 
 describe("the simulated Tisty of the plugin template", () => {
   it.each([
-    ["a call that is answered", "tasks.list", "{}"],
+    ["a call that is answered", "tasks.list", {}],
     ["a call with nothing said", "tasks.list", undefined],
-    ["an answer of nothing", "store.set", "{}"],
-    ["a refusal with its reason", "tasks.get", "{}"],
-    ["a call that breaks", "store.get", "{}"],
-    ["a call without its permission", "tasks.create", "{}"],
-    ["a call Tisty does not have", "tasks.burn", "{}"],
-    ["a name every object has", "constructor", "{}"],
-    ["words that are not JSON", "tasks.list", "{"],
-    ["words that are not JSON, without its permission", "tasks.create", "{"],
-    ["words that are not JSON, for a call Tisty does not have", "tasks.burn", "{"],
-    ["what is not text", "tasks.list", { id: 1 }],
+    ["an answer of nothing", "store.set", {}],
+    ["a refusal with its reason", "tasks.get", {}],
+    ["a call that breaks", "store.get", {}],
+    ["a call without its permission", "tasks.create", {}],
+    ["a call Tisty does not have", "tasks.burn", {}],
+    ["a name every object has", "constructor", {}],
+    ["a list in place of its arguments", "tasks.list", []],
+    ["a list in place of its arguments, without its permission", "tasks.create", []],
+    ["a list in place of its arguments, for a call Tisty does not have", "tasks.burn", []],
+    ["null in place of its arguments", "tasks.list", null],
   ])("answers %s as the bridge does", async (_, method, args) => {
     expect(await simulated(method, args)).toEqual(await real(method, args));
   });
 
   it("holds a frame and greets it as the window does", () => {
     const window = mounted(
-      (into) => mountPlugin(into, { id: "open-tasks" }, { methods: {}, grants: new Map() }).frame,
+      (into) =>
+        mountPlugin(into, { id: "open-tasks", page: "view" }, { methods: {}, grants: new Map() })
+          .frame,
     );
     document.body.replaceChildren();
     const pretend = mounted(() => {

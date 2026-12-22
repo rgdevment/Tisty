@@ -387,7 +387,10 @@ pub fn watch(
             let mut kept: Option<jiff::Timestamp> = None;
             watching.alone = only_the_main_window_writes(&app);
             #[cfg(tisty_flag = "plugins")]
-            let before = plugins_hear.then(|| (watching.print.clone(), watching.papers.clone()));
+            let before = plugins_hear.then(|| {
+                let stood = crate::plugin_events::stands(&watching.state);
+                (watching.print.clone(), watching.papers.clone(), stood)
+            });
 
             let Some((owed, read, stirred)) = survived(
                 || watching.owed(&paths, since, now),
@@ -398,8 +401,8 @@ pub fn watch(
                 continue;
             };
             #[cfg(tisty_flag = "plugins")]
-            if let Some((print, papers)) = before {
-                tell_plugins(&app, &watching, &print, &papers);
+            if let Some((print, papers, stood)) = before {
+                tell_plugins(&app, &watching, &print, &papers, &stood);
             }
             if read && watching.known {
                 survived(
@@ -451,20 +454,26 @@ fn rebooked(app: &tauri::AppHandle, watching: &mut Watching, paths: &tisty_core:
 }
 
 #[cfg(tisty_flag = "plugins")]
-fn tell_plugins(app: &tauri::AppHandle, watching: &Watching, print: &str, papers: &str) {
+fn tell_plugins(
+    app: &tauri::AppHandle,
+    watching: &Watching,
+    print: &str,
+    papers: &str,
+    stood: &crate::plugin_events::Stands,
+) {
     // The first look reads the store as it stands, which no one just saved.
     if print.is_empty() {
         return;
     }
     let mut written = if print == watching.print {
-        std::collections::BTreeSet::new()
+        tisty_core::event::Written::default()
     } else {
         tisty_core::event::written_between(print, &watching.print)
     };
     if !papers.is_empty() && papers != watching.papers {
-        written.insert(tisty_core::event::Layer::Docs);
+        written.layers.insert(tisty_core::event::Layer::Docs);
     }
-    crate::plugin_events::tell(app, &written);
+    crate::plugin_events::tell(app, &written, stood, &watching.state);
 }
 
 // A document window writes without telling the main one, which then hears of it only from the watch.

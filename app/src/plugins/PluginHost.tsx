@@ -242,7 +242,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(
         keep.current,
-        { id: plugin.id, hears: plugin.hears },
+        { id: plugin.id, page: "main", hears: plugin.hears },
         {
           // Out of sight, a plugin moves the window, asks the person or sets out a round only while one of its commands runs.
           methods: {

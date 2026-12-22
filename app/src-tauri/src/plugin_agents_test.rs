@@ -67,6 +67,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -180,7 +181,7 @@ fn without_the_grant_every_agents_method_is_denied() {
         for method in SIX {
             assert_eq!(
                 crate::plugin_bridge::call_until(&lent.session, record, method, &args, &|| false),
-                Err(Refused::Denied),
+                Err(Refused::Denied.into()),
                 "{method:?}"
             );
         }

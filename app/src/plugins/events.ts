@@ -1,3 +1,4 @@
+import type { Became, EventsChangedArgs } from "tisty-api";
 import type { Bridge, Fault, Grant } from "./bridge";
 import { answered, counted, failed, PING_WITHIN_MS, worked } from "./health";
 
@@ -6,6 +7,32 @@ export type EventKind = (typeof EVENT_KINDS)[number];
 // As long as the watch waits for a ping: a frame busy drawing is slow, not gone.
 export const EVENT_TIMEOUT_MS = PING_WITHIN_MS;
 const HEAR = "events.hear";
+export const EVENTS_METHOD = "events.changed";
+const MOST_CHANGES = 200;
+
+export type Changes = Pick<EventsChangedArgs, "items" | "more">;
+const UNSAID: Changes = { items: [], more: true };
+
+const ownOf = (all: Readonly<Record<string, Changes>>, plugin: string): Changes | undefined =>
+  Object.prototype.hasOwnProperty.call(all, plugin) ? all[plugin] : undefined;
+
+const both = (was: Became, now: Became): Became => {
+  if (now === "removed" || was === now) return now;
+  if (was === "created" || now === "changed") return was === "removed" ? "changed" : was;
+  return was === "changed" ? now : "changed";
+};
+
+export function merged(was: Changes | undefined, now: Changes): Changes {
+  if (!was) return now;
+  if (was.more || now.more) return UNSAID;
+  const all = new Map(was.items.map(({ id, change }) => [id, change]));
+  for (const { id, change } of now.items) {
+    const before = all.get(id);
+    all.set(id, before ? both(before, change) : change);
+  }
+  if (all.size > MOST_CHANGES) return UNSAID;
+  return { items: Array.from(all, ([id, change]) => ({ id, change })), more: false };
+}
 
 export const isEventKind = (said: unknown): said is EventKind =>
   typeof said === "string" && (EVENT_KINDS as readonly string[]).includes(said);
@@ -33,14 +60,14 @@ export interface Listener {
 
 export interface Hall {
   join(id: string, listener: Listener): () => void;
-  tell(kind: EventKind): void;
+  tell(kind: EventKind, byPlugin?: Readonly<Record<string, Changes>>): void;
   readonly listening: number;
 }
 
 interface Line {
   listener: Listener;
   busy: Set<EventKind>;
-  more: Set<EventKind>;
+  more: Map<EventKind, Changes>;
 }
 
 export interface Ward {
@@ -73,13 +100,13 @@ export function openHall(
     wantsChanged();
   };
 
-  const deliver = (id: string, line: Line, kind: EventKind) => {
+  const deliver = (id: string, line: Line, kind: EventKind, changes: Changes) => {
     line.busy.add(kind);
     // An event answered in time shows the plugin works; silence or garbage is a failure told to its health.
     const { plugin, bridge } = line.listener;
     const asked = Date.now();
     bridge
-      .call("event", { kind }, timeoutMs)
+      .call(EVENTS_METHOD, { kind, ...changes }, timeoutMs)
       .then(
         () => ward.worked(plugin),
         (error: unknown) => {
@@ -94,7 +121,9 @@ export function openHall(
           if (lines.get(id) === line) drop(id);
           return;
         }
-        if (line.more.delete(kind)) deliver(id, line, kind);
+        const more = line.more.get(kind);
+        line.more.delete(kind);
+        if (more) deliver(id, line, kind, more);
       });
   };
 
@@ -103,22 +132,24 @@ export function openHall(
       return lines.size;
     },
     join(id, listener) {
-      const line: Line = { listener, busy: new Set(), more: new Set() };
+      const line: Line = { listener, busy: new Set(), more: new Map() };
       lines.set(id, line);
       wantsChanged();
       return () => {
         if (lines.get(id) === line) drop(id);
       };
     },
-    tell(kind) {
+    tell(kind, byPlugin) {
       for (const [id, line] of lines) {
         if (line.listener.bridge.stopped) {
           drop(id);
           continue;
         }
         if (!line.listener.hears.has(kind)) continue;
-        if (line.busy.has(kind)) line.more.add(kind);
-        else deliver(id, line, kind);
+        const changes = byPlugin ? ownOf(byPlugin, line.listener.plugin) : UNSAID;
+        if (!changes) continue;
+        if (line.busy.has(kind)) line.more.set(kind, merged(line.more.get(kind), changes));
+        else deliver(id, line, kind, changes);
       }
     },
   };

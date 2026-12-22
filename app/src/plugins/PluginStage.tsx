@@ -50,7 +50,7 @@ export default function PluginStage({
     const hand = handWhile(() => here, gesture);
     const mounted = mountPlugin(
       into.current,
-      { id: owner.id, entry, hears: owner.hears, near },
+      { id: owner.id, page: "view", entry, hears: owner.hears, near },
       {
         methods: {
           ...reads(owner.id),

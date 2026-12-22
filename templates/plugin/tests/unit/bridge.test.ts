@@ -56,3 +56,76 @@ test("the page of a document cannot say hello in Tisty's place", async () => {
   assert.equal(await greets(bridge, page), false);
   assert.equal(await greets(bridge, top), true);
 });
+
+const talking = async () => {
+  const bridge = await bridgeIn(top);
+  const { port1, port2 } = new MessageChannel();
+  const said: Record<string, unknown>[] = [];
+  port1.onmessage = ({ data }) => said.push(JSON.parse(data as string));
+  heard({ data: HELLO, source: top, ports: [port2] });
+  const say = (message: object) =>
+    port1.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
+  const next = async (count: number) => {
+    for (let i = 0; i < 100 && said.length < count; i++)
+      await new Promise((done) => setTimeout(done, 5));
+    return said[count - 1];
+  };
+  const close = () => {
+    port1.close();
+    port2.close();
+  };
+  return { bridge, say, next, close };
+};
+
+test("a call goes out as JSON-RPC and takes the result that names it", async () => {
+  const { bridge, say, next, close } = await talking();
+  const answered = bridge.call("tasks.list", {});
+  assert.deepEqual(await next(1), { jsonrpc: "2.0", id: 1, method: "tasks.list", params: {} });
+  say({ id: 1, result: [] });
+  assert.deepEqual(await answered, []);
+  close();
+});
+
+test("a refusal keeps the word Tisty said and the data it sent", async () => {
+  const { bridge, say, next, close } = await talking();
+  const answered = bridge.call("tasks.list", {});
+  await next(1);
+  say({ id: 1, error: { code: -32602, message: "invalid", data: { field: "list" } } });
+  await assert.rejects(answered, (refused: InstanceType<Bridge["Refused"]>) => {
+    assert.ok(refused instanceof bridge.Refused);
+    assert.equal(refused.why, "invalid");
+    assert.deepEqual(refused.data, { field: "list" });
+    return true;
+  });
+  close();
+});
+
+test("Tisty is answered when it asks whether the page lives, and told of a call it has not got", async () => {
+  const { say, next, close } = await talking();
+  say({ id: 4, method: "ping", params: {} });
+  assert.deepEqual(await next(1), { jsonrpc: "2.0", id: 4, result: null });
+  say({ id: 5, method: "other", params: {} });
+  assert.deepEqual(await next(2), {
+    jsonrpc: "2.0",
+    id: 5,
+    error: { code: -32601, message: "unknown" },
+  });
+  close();
+});
+
+test("a command hears its params, and one that throws says nothing of why", async () => {
+  const { bridge, say, next, close } = await talking();
+  bridge.onCommand((asked) => {
+    if (asked.command === "break") throw new Error("a secret");
+    return asked.command;
+  });
+  say({ id: 1, method: "command", params: { command: "run" } });
+  assert.deepEqual(await next(1), { jsonrpc: "2.0", id: 1, result: "run" });
+  say({ id: 2, method: "command", params: { command: "break" } });
+  assert.deepEqual(await next(2), {
+    jsonrpc: "2.0",
+    id: 2,
+    error: { code: -32603, message: "failed" },
+  });
+  close();
+});

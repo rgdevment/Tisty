@@ -199,7 +199,11 @@ describe("BlockWindow", () => {
 
   it("mounts the plugin at its window page with its grants", () => {
     render(<BlockWindow shown={shown()} />);
-    expect(mounts[0].plugin).toEqual({ id: "charts", entry: "window.html" });
+    expect(mounts[0].plugin).toEqual({
+      id: "charts",
+      page: "block-window",
+      entry: "window.html",
+    });
     expect([...mounts[0].wiring.grants.keys()]).toEqual(["ui.blocks", "blocks.write"]);
   });
 

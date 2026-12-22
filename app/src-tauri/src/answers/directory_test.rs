@@ -1,7 +1,7 @@
 use super::*;
+use crate::plugin_samples::{Samples, samples};
 use tisty_plugin::directory::Shown as Asking;
 use tisty_plugin::package::sha256;
-use tisty_share_proto::identity::{Root, ShareKey};
 
 fn crc32(bytes: &[u8]) -> u32 {
     let mut crc = u32::MAX;
@@ -53,9 +53,14 @@ fn zipped(files: &[(&str, &[u8])]) -> Vec<u8> {
     out
 }
 
+pub(crate) fn zipped_owned(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
+    let borrowed: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (*n, b.as_slice())).collect();
+    zipped(&borrowed)
+}
+
 fn manifest_with(id: &str, version: &str, license: &str, more: &str, permissions: &str) -> String {
     format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",{license}"tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}{more}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",{license}"tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}{more}}}"#
     )
 }
 
@@ -82,7 +87,20 @@ fn entry_for(bytes: &[u8]) -> Entry {
         zip: "https://example.com/kanban.zip".to_owned(),
         sha256: sha256(bytes),
         size: bytes.len() as u64,
+        prints: vec!["b".repeat(64)],
     }
+}
+
+impl Samples {
+    fn keyring(&self, home: &Path) -> Keyring {
+        Keyring::with(home, Some(&self.roots), Some(&self.signed["list"]), ISSUED)
+    }
+}
+
+const ISSUED: u64 = 1_800_000_000;
+
+fn nobody() -> Keyring {
+    Keyring::with(Path::new(""), None, None, ISSUED)
 }
 
 fn said(looked: &Looked) -> serde_json::Value {
@@ -97,45 +115,11 @@ fn an_empty_cache_shows_no_directory() {
 }
 
 #[test]
-fn a_cached_directory_signed_by_another_key_shows_nothing() {
-    let cache = tempfile::tempdir().unwrap();
-    let key = ShareKey::from_bytes(&[2; 32]);
-    let at = jiff::Timestamp::from_second(1_000).unwrap();
-    let certificate = Root::from_bytes(&[1; 32]).certify(&key.public(), at);
-    let made = Directory {
-        issued: 5,
-        entries: vec![entry_for(b"x")],
-    };
-    let sealed = tisty_plugin::directory::seal(&key, &certificate, &made).unwrap();
-    std::fs::write(
-        cache.path().join(CACHED),
-        serde_json::to_vec(&sealed).unwrap(),
-    )
-    .unwrap();
-
-    assert!(cached(cache.path()).is_none());
-}
-
-#[test]
 fn a_cached_file_that_is_not_a_directory_shows_nothing() {
     let cache = tempfile::tempdir().unwrap();
     std::fs::write(cache.path().join(CACHED), b"{}").unwrap();
 
     assert!(cached(cache.path()).is_none());
-}
-
-#[test]
-fn a_delivered_package_is_judged_and_held() {
-    let bytes = package("kanban-board", "1.0.0");
-    let cache = tempfile::tempdir().unwrap();
-
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
-
-    let card = said(&looked);
-    assert_eq!(card["kind"], "card");
-    assert_eq!(card["id"], "kanban-board");
-    assert_eq!(card["version"], "1.0.0");
-    assert!(judged.is_some());
 }
 
 #[test]
@@ -145,7 +129,7 @@ fn a_package_with_the_wrong_hash_is_not_delivered() {
     entry.sha256 = "0".repeat(64);
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, ROOTS, true, cache.path());
+    let (looked, judged) = installing(&entry, &bytes, b"{}", &nobody(), true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notDelivered");
     assert!(judged.is_none());
@@ -158,31 +142,9 @@ fn a_package_of_another_size_is_not_delivered() {
     entry.size += 1;
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, ROOTS, true, cache.path());
+    let (looked, judged) = installing(&entry, &bytes, b"{}", &nobody(), true, cache.path());
 
     assert_eq!(said(&looked)["code"], "notDelivered");
-    assert!(judged.is_none());
-}
-
-#[test]
-fn a_package_with_another_id_is_not_the_one_named() {
-    let bytes = package("other-board", "1.0.0");
-    let cache = tempfile::tempdir().unwrap();
-
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
-
-    assert_eq!(said(&looked)["code"], "notThatOne");
-    assert!(judged.is_none());
-}
-
-#[test]
-fn a_package_with_another_version_is_not_the_one_named() {
-    let bytes = package("kanban-board", "2.0.0");
-    let cache = tempfile::tempdir().unwrap();
-
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
-
-    assert_eq!(said(&looked)["code"], "notThatOne");
     assert!(judged.is_none());
 }
 
@@ -191,7 +153,14 @@ fn bytes_that_are_not_a_zip_are_refused_after_the_hash_holds() {
     let bytes = b"not a zip at all".to_vec();
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
+    let (looked, judged) = installing(
+        &entry_for(&bytes),
+        &bytes,
+        b"{}",
+        &nobody(),
+        true,
+        cache.path(),
+    );
 
     assert_eq!(said(&looked)["kind"], "refused");
     assert!(judged.is_none());
@@ -202,7 +171,14 @@ fn a_package_is_refused_while_community_plugins_are_off() {
     let bytes = package("kanban-board", "1.0.0");
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, false, cache.path());
+    let (looked, judged) = installing(
+        &entry_for(&bytes),
+        &bytes,
+        b"{}",
+        &nobody(),
+        false,
+        cache.path(),
+    );
 
     assert_eq!(said(&looked)["kind"], "refused");
     assert!(judged.is_none());
@@ -225,7 +201,9 @@ fn the_shelf_marks_what_is_installed() {
 #[test]
 fn each_fault_has_a_code_the_window_knows() {
     assert_eq!(fault_code(&Fault::Broken), "directorySeal");
-    assert_eq!(fault_code(&Fault::ForeignRoot), "directorySeal");
+    assert_eq!(fault_code(&Fault::NoKey), "directorySeal");
+    assert_eq!(fault_code(&Fault::Expired), "directoryExpired");
+    assert_eq!(fault_code(&Fault::Ahead), "directoryAhead");
     assert_eq!(fault_code(&Fault::Unreadable), "directoryUnreadable");
     assert_eq!(
         fault_code(&Fault::BadEntry("x".to_owned())),
@@ -235,29 +213,6 @@ fn each_fault_has_a_code_the_window_knows() {
         fault_code(&Fault::Older { issued: 1, seen: 2 }),
         "directoryOlder"
     );
-}
-
-#[test]
-fn a_kept_number_with_no_directory_is_what_was_seen() {
-    let cache = tempfile::tempdir().unwrap();
-    std::fs::write(cache.path().join(SEEN), "5").unwrap();
-
-    assert_eq!(seen(cache.path()), Some(5));
-}
-
-#[test]
-fn rubbish_in_the_kept_number_is_ignored() {
-    let cache = tempfile::tempdir().unwrap();
-    std::fs::write(cache.path().join(SEEN), "five").unwrap();
-
-    assert_eq!(seen(cache.path()), None);
-}
-
-#[test]
-fn nothing_kept_means_nothing_seen() {
-    let cache = tempfile::tempdir().unwrap();
-
-    assert_eq!(seen(cache.path()), None);
 }
 
 fn entry_named(id: &str) -> Entry {
@@ -270,7 +225,8 @@ fn shelf_of(community: bool) -> serde_json::Value {
     let cache = tempfile::tempdir().unwrap();
     let made = Directory {
         issued: 5,
-        entries: vec![entry_named("agents"), entry_named("kanban-board")],
+        entries: vec![entry_named("ana-board"), entry_named("kanban-board")],
+        withdrawn: Vec::new(),
     };
     serde_json::to_value(shelf("ready", Some(&made), community, cache.path())).unwrap()
 }
@@ -284,127 +240,18 @@ fn ids(shelf: &serde_json::Value) -> Vec<&str> {
         .collect()
 }
 
-#[test]
-fn with_the_community_off_only_the_officials_are_offered() {
-    let shown = shelf_of(false);
-
-    assert_eq!(ids(&shown), ["agents"]);
-    assert_eq!(shown["community"], false);
-}
-
-#[test]
-fn with_the_community_on_everything_is_offered() {
-    let shown = shelf_of(true);
-
-    assert_eq!(ids(&shown), ["agents", "kanban-board"]);
-    assert_eq!(shown["community"], true);
-}
-
-#[test]
-fn an_entry_is_official_when_its_id_is_reserved() {
-    let shown = shelf_of(true);
-
-    assert_eq!(shown["entries"][0]["official"], true);
-    assert_eq!(shown["entries"][1]["official"], false);
-}
-
-fn root(n: u8) -> Root {
-    Root::from_bytes(&[n; 32])
-}
-
-const RISKY: &str =
-    r#"{"id":"network","why":"It needs it.","required":true,"hosts":["api.example.com"]}"#;
-
-fn risky_files() -> Vec<(&'static str, Vec<u8>)> {
-    let manifest = manifest_with("kanban-board", "1.0.0", r#""license":"MIT","#, "", RISKY);
-    vec![
-        ("manifest.json", manifest.into_bytes()),
-        ("app.js", b"x".to_vec()),
-    ]
-}
-
-pub(crate) fn zipped_owned(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
-    let borrowed: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (*n, b.as_slice())).collect();
-    zipped(&borrowed)
-}
-
-fn listed_by_directory() -> Vec<u8> {
-    let files = risky_files();
-    let contents = files
-        .iter()
-        .map(|(n, b)| ((*n).to_owned(), b.clone()))
-        .collect();
-    let bare = tisty_plugin::package::Package::from_contents(contents).unwrap();
-    let parsed = tisty_plugin::manifest::read(bare.manifest()).unwrap();
-    let key = ShareKey::from_bytes(&[2; 32]);
-    let at = jiff::Timestamp::from_second(1_000).unwrap();
-    let certificate = root(5).certify(&key.public(), at);
-    let seal = tisty_plugin::trust::listed(&key, &certificate, &parsed, &bare).unwrap();
-    let mut files = files;
-    files.push((
-        tisty_plugin::package::LISTING,
-        serde_json::to_vec(&seal).unwrap(),
-    ));
-    zipped_owned(&files)
-}
-
-fn installed_under(
-    bytes: &[u8],
-    directory: u8,
-) -> (Looked, Option<crate::answers::plugins::Judged>) {
-    let (maker, directory) = (root(1).person().shown(), root(directory).person().shown());
-    let cache = tempfile::tempdir().unwrap();
-    installing(
-        &entry_for(bytes),
-        bytes,
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        true,
-        cache.path(),
-    )
-}
-
-#[test]
-fn a_package_listed_by_the_directory_installs_as_listed_and_may_ask_a_risky_permission() {
-    let bytes = listed_by_directory();
-
-    let (looked, judged) = installed_under(&bytes, 5);
-
-    let card = said(&looked);
-    assert_eq!(card["kind"], "card");
-    assert_eq!(card["provenance"], "listed");
-    assert_eq!(card["required"][0]["class"], "risky");
-    assert!(!card["warnedRequired"].is_null());
-    assert!(judged.is_some());
-}
-
-#[test]
-fn a_package_listed_by_another_directory_is_refused_as_a_bad_seal() {
-    let bytes = listed_by_directory();
-
-    let (looked, judged) = installed_under(&bytes, 6);
-
-    assert_eq!(said(&looked)["code"], "seal");
-    assert!(judged.is_none());
-}
-
-#[test]
-fn the_same_package_without_a_listing_is_loose_and_over_the_ceiling() {
-    let bytes = zipped_owned(&risky_files());
-
-    let (looked, judged) = installed_under(&bytes, 5);
-
-    assert_eq!(said(&looked)["code"], "overCeiling");
-    assert!(judged.is_none());
-}
-
 fn refused_manifest(manifest: &str) -> (serde_json::Value, bool) {
     let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("app.js", b"x")]);
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
+    let (looked, judged) = installing(
+        &entry_for(&bytes),
+        &bytes,
+        b"{}",
+        &nobody(),
+        true,
+        cache.path(),
+    );
 
     (said(&looked), judged.is_none())
 }
@@ -455,9 +302,151 @@ fn a_delivered_package_over_the_packed_limit_is_too_much() {
     let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("big.bin", &big)]);
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry_for(&bytes), &bytes, ROOTS, true, cache.path());
+    let (looked, judged) = installing(
+        &entry_for(&bytes),
+        &bytes,
+        b"{}",
+        &nobody(),
+        true,
+        cache.path(),
+    );
 
     assert!(bytes.len() as u64 > LIMITS.packed_bytes);
     assert_eq!(said(&looked)["code"], "tooMuch");
     assert!(judged.is_none());
+}
+
+#[test]
+fn nothing_is_offered_until_the_community_is_turned_on() {
+    let (off, on) = (shelf_of(false), shelf_of(true));
+
+    assert!(ids(&off).is_empty());
+    assert_eq!(off["community"], false);
+    assert_eq!(ids(&on), ["ana-board", "kanban-board"]);
+    assert_eq!(on["community"], true);
+}
+
+#[test]
+fn a_signed_index_is_kept_and_read_again_from_what_was_kept() {
+    let (samples, home) = (samples(), tempfile::tempdir().unwrap());
+
+    let took = taken(
+        &samples.index("list", "index"),
+        home.path(),
+        &mut samples.keyring(home.path()),
+    );
+
+    assert_eq!(took.unwrap().issued, ISSUED);
+    let again = cached_by(home.path(), &samples.keyring(home.path())).unwrap();
+    assert_eq!(again.entries[0].id, "kanban-board");
+    assert!(cached_by(home.path(), &Keyring::with(home.path(), None, None, ISSUED)).is_none());
+}
+
+#[test]
+fn an_index_older_than_the_one_kept_is_refused_and_changes_nothing() {
+    let (samples, home) = (samples(), tempfile::tempdir().unwrap());
+    let take = |name| {
+        taken(
+            &samples.index("list", name),
+            home.path(),
+            &mut samples.keyring(home.path()),
+        )
+    };
+    take("index-later").unwrap();
+
+    assert_eq!(take("index").unwrap_err(), "directoryOlder");
+    assert_eq!(take("index-of-2100").unwrap_err(), "directoryAhead");
+    assert_eq!(take("listed").unwrap_err(), "directorySeal");
+    let kept = cached_by(home.path(), &samples.keyring(home.path())).unwrap();
+    assert_eq!(kept.issued, ISSUED + 100);
+}
+
+#[test]
+fn a_leaked_key_is_dropped_even_when_the_index_beside_the_news_is_its_own() {
+    let (samples, home) = (samples(), tempfile::tempdir().unwrap());
+    taken(
+        &samples.index("list", "index-later"),
+        home.path(),
+        &mut samples.keyring(home.path()),
+    )
+    .unwrap();
+
+    let took = taken(
+        &samples.index("rotated", "index-later"),
+        home.path(),
+        &mut samples.keyring(home.path()),
+    );
+
+    assert_eq!(took.unwrap_err(), "directorySeal");
+    let keyring = samples.keyring(home.path());
+    assert!(cached_by(home.path(), &keyring).is_none());
+    let leaked = samples.community.print().unwrap();
+    assert!(keyring.trust().keys.unwrap().has_revoked(&leaked));
+    let next = taken(
+        &samples.index("rotated", "index-again"),
+        home.path(),
+        &mut samples.keyring(home.path()),
+    );
+    assert_eq!(next.unwrap().issued, ISSUED + 50);
+}
+
+fn installed_with(seal: &str) -> (Looked, Option<crate::answers::plugins::Judged>) {
+    installed_as(seal, |_| ())
+}
+
+fn installed_as(
+    seal: &str,
+    named: impl FnOnce(&mut Entry),
+) -> (Looked, Option<crate::answers::plugins::Judged>) {
+    let (samples, home) = (samples(), tempfile::tempdir().unwrap());
+    let manifest = manifest_text("kanban-board", "1.0.0");
+    let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("app.js", b"x")]);
+    let mut entry = entry_for(&bytes);
+    named(&mut entry);
+    installing(
+        &entry,
+        &bytes,
+        &samples.seal(seal),
+        &samples.keyring(home.path()),
+        true,
+        home.path(),
+    )
+}
+
+#[test]
+fn a_package_installs_as_its_seal_says() {
+    for provenance in ["listed", "reviewed"] {
+        let (looked, judged) = installed_with(provenance);
+
+        let card = said(&looked);
+        assert_eq!(card["kind"], "card");
+        assert_eq!(card["id"], "kanban-board");
+        assert_eq!(card["version"], "1.0.0");
+        assert_eq!(card["provenance"], provenance);
+        assert!(judged.is_some());
+    }
+}
+
+#[test]
+fn a_package_of_another_id_or_version_is_not_the_one_named_however_well_it_is_sealed() {
+    let another: [fn(&mut Entry); 2] = [
+        |entry| entry.id = "other-board".to_owned(),
+        |entry| entry.version = "2.0.0".to_owned(),
+    ];
+    for named in another {
+        let (looked, judged) = installed_as("listed", named);
+
+        assert_eq!(said(&looked)["code"], "notThatOne");
+        assert!(judged.is_none());
+    }
+}
+
+#[test]
+fn a_package_from_the_directory_is_never_taken_without_a_seal_that_holds() {
+    for seal in ["listed-ed25519", "not-its-own", "index", "posing"] {
+        let (looked, judged) = installed_with(seal);
+
+        assert_eq!(said(&looked)["code"], "seal", "{seal}");
+        assert!(judged.is_none(), "{seal}");
+    }
 }
