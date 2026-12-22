@@ -6,11 +6,20 @@ use super::*;
 use crate::plugin_open::listed;
 
 fn carried() -> PathBuf {
+    carried_of("brain")
+}
+
+fn carried_of(id: &str) -> PathBuf {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let room = tempfile::tempdir().unwrap().keep();
-    let into = room.join("brain");
+    let into = room.join(id);
     let mut contents = BTreeMap::new();
-    read(&repo.join("core-plugins/brain/package"), "", &mut contents).unwrap();
+    read(
+        &repo.join(format!("core-plugins/{id}/package")),
+        "",
+        &mut contents,
+    )
+    .unwrap();
     for (name, bytes) in &contents {
         let file = into.join(name);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -256,10 +265,13 @@ fn a_cache_copy_with_a_file_gone_or_one_too_many_gets_the_carried_one_and_keeps_
 
 #[test]
 fn two_starts_at_once_leave_one_whole_copy() {
-    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    let cache = tempfile::tempdir().unwrap();
     let resources = tempfile::tempdir().unwrap().keep();
     std::fs::create_dir_all(resources.join(CARRIED)).unwrap();
-    std::fs::rename(carried.join("brain"), resources.join(CARRIED).join("brain")).unwrap();
+    for id in OFFICIALS {
+        let into = resources.join(CARRIED).join(id);
+        std::fs::rename(carried_of(id).join(id), into).unwrap();
+    }
     let both: Vec<_> = (0..2)
         .map(|_| {
             let (resources, cache) = (resources.clone(), cache.path().to_path_buf());
@@ -275,7 +287,7 @@ fn two_starts_at_once_leave_one_whole_copy() {
         );
     }
 
-    assert_eq!(listed(cache.path()).len(), 1);
+    assert_eq!(listed(cache.path()).len(), OFFICIALS.len());
 }
 
 const GRANTS: &[u8] = b"{\"id\":\"brain\",\"granted\":[{\"id\":\"docs.read\"}]}";
