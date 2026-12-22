@@ -85,6 +85,7 @@ fn holding(reach: Reach, within: Option<String>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Reviewed,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),

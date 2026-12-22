@@ -124,6 +124,12 @@ test("a method is found in any quotes and only when it is one of Tisty's", () =>
   assert.deepEqual([...found].sort(), ["docs.list", "links.network", "tasks.list"]);
 });
 
+test("a method named with a capital inside is found, so its permission is not told as asked for nothing", () => {
+  const methods = { "docs.addEntry": ["docs.write"], "platform.wsl.list": ["platform.wsl"] };
+  const found = named([`call("docs.addEntry", {}); call("platform.wsl.list", {});`], methods);
+  assert.deepEqual([...found].sort(), ["docs.addEntry", "platform.wsl.list"]);
+});
+
 test("a name that only contains a method or has mixed quotes is not one", () => {
   assert.equal(named([`"xtasks.list.y" 'tasks.list" tasks.list`], METHODS).size, 0);
 });
@@ -424,7 +430,6 @@ for (const [name, one, text] of [
   ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets\.others/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
-  ["a seal of its own", { files: { [RULES.seals[0]]: "{}" } }, /which only Tisty adds/],
   ["a create of a block it does not declare", creating([{ ...CREATE, language: "demo-plugin:other" }]), /a block manifest\.json does not declare/],
   ["a create with nothing to start from", creating([{ ...CREATE, starts: [] }]), /has nothing to start from/],
   ["more creates than it may", creating(Array.from({ length: RULES.limits.creates + 1 }, (_, at) => ({ ...CREATE, id: `c${at}` }))), /contributes 4 create, over the 3/],

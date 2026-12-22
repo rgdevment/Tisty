@@ -538,8 +538,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps webkit chromium
-        working-directory: app
+      - uses: ./.github/actions/browsers
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.part == 'paced' && matrix.shard == '1/2'
         run: node app/scripts/engines-pace.mjs
@@ -581,8 +580,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps webkit chromium
-        working-directory: app
+      - uses: ./.github/actions/browsers
       - run: cargo build -q -p tisty-gauge --release
       - name: The store, the commands and a sync round, held to crates/tisty-gauge/budgets.json
         run: cargo run -q -p tisty-gauge --release -- run --budgets crates/tisty-gauge/budgets.json --summary "$GITHUB_STEP_SUMMARY"
@@ -1100,15 +1098,16 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-        working-directory: app
+      - uses: ./.github/actions/browsers
+        with:
+          engines: chromium
       - run: npx biome check .
         working-directory: templates
       - name: The types and the rules it carries are Tisty's of today
         run: node scripts/plugin-kit.mjs --check
       - run: node --test scripts/plugin-contract.test.mjs scripts/contract-apart.test.mjs
       - run: node scripts/contract-apart.mjs
-      - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs
+      - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 
   # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for; the owner's own pull requests leave macOS to main.

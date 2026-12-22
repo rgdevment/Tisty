@@ -24,9 +24,6 @@ use crate::to_window::ToWindow;
 use crate::viewing::Stirred;
 use crate::{Refusal, Session};
 
-#[path = "plugin_docs_move.rs"]
-mod moving;
-
 pub const PERMISSION: &str = "docs.write";
 
 const TITLE_AT_MOST: usize = 200;
@@ -35,8 +32,7 @@ const TITLE_AT_MOST: usize = 200;
 pub struct Written {
     pub said: Value,
     pub doc: String,
-    pub task: Option<String>,
-    pub stirred: Vec<Stirred>,
+    pub stirred: Stirred,
     pub told: bool,
 }
 
@@ -73,7 +69,6 @@ pub fn call(
         }),
         Method::DocsCreate => said.created(),
         Method::DocsUnflag => said.unflagged(),
-        Method::DocsMoveEntry => said.moved(),
         _ => Err(Refused::Unknown),
     }?;
     let _ = caught_up(session);
@@ -87,7 +82,6 @@ fn only_known(method: Method, args: &Value) -> bool {
         Method::DocsAddEntry => &["type", "text", "title", "note"],
         Method::DocsCreate => &["text", "folder"],
         Method::DocsUnflag => &["id", "heading", "text"],
-        Method::DocsMoveEntry => &["id", "entry", "text", "print", "kind", "to"],
         _ => return false,
     };
     args.as_object()
@@ -98,19 +92,14 @@ fn only_known(method: Method, args: &Value) -> bool {
 pub struct Told {
     pub plugin: String,
     pub doc: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub task: Option<String>,
 }
 
 pub fn said(app: &tauri::AppHandle, record: &Installed, written: Written) -> Value {
-    for stirred in written.stirred {
-        let _ = ToWindow::Stirred(Some(stirred)).to(app, "main");
-    }
+    let _ = ToWindow::Stirred(Some(written.stirred)).to(app, "main");
     if written.told {
         let told = Told {
             plugin: record.id.clone(),
             doc: written.doc,
-            task: written.task,
         };
         let _ = ToWindow::PluginDoc(told).to(app, "main");
     }
@@ -153,34 +142,26 @@ impl Asked<'_> {
         self.changed(|was| Ok(docs::appended(was, more)))
     }
 
-    fn sheet(&self, now: &Session, id: &str) -> Result<Sheet, Refused> {
-        let root = now.paths.docs();
-        let kept = doc_named(&now.state, id)
-            .filter(|kept| doc_writable(&now.state, self.record, kept))
-            .ok_or(Refused::Denied)?;
-        let outside = agents::owns(&root, &now.state, kept) || linked_to(&now.paths, &kept.file);
-        if outside || kept.compacted.is_some() {
-            return Err(Refused::Unfit);
-        }
-        writable(&now.state, &kept.file).map_err(refused)?;
-        let was = docs::read(&root, &kept.file).map_err(|_| Refused::Failed)?;
-        if agents::claimed(&was) {
-            return Err(Refused::Unfit);
-        }
-        Ok(Sheet {
-            file: kept.file.clone(),
-            class: policy::class_held(&root, &now.state, kept),
-            was,
-        })
-    }
-
     fn changed(
         &self,
         make: impl FnOnce(&str) -> Result<String, Refused>,
     ) -> Result<Written, Refused> {
         let id = self.text("id")?;
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
-        let Sheet { file, class, was } = self.sheet(&now, id)?;
+        let root = now.paths.docs();
+        let kept = doc_named(&now.state, id)
+            .filter(|kept| doc_writable(&now.state, self.record, kept))
+            .ok_or(Refused::Denied)?;
+        if agents::owns(&root, &now.state, kept) || linked_to(&now.paths, &kept.file) {
+            return Err(Refused::Unfit);
+        }
+        if kept.compacted.is_some() {
+            return Err(Refused::Unfit);
+        }
+        writable(&now.state, &kept.file).map_err(refused)?;
+        let class = policy::class_held(&root, &now.state, kept);
+        let file = kept.file.clone();
+        let was = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
         let will = docs::settled(&make(&was)?);
         if will.len() as u64 > BODY_AT_MOST {
             return Err(Refused::TooBig);
@@ -189,7 +170,10 @@ impl Asked<'_> {
         if declared.is_some_and(|one| one.write.rewrite == Rewrite::No) {
             return Err(Refused::Unfit);
         }
-        if agents::claimed(&will) || !class_kept(&was, &will, declared.is_some()) {
+        if agents::claimed(&was)
+            || agents::claimed(&will)
+            || !class_kept(&was, &will, declared.is_some())
+        {
             return Err(Refused::Unfit);
         }
         let most = declared.and_then(|one| Some(one.entries.as_ref()?.at_most));
@@ -199,40 +183,34 @@ impl Asked<'_> {
         if (self.stopped)() {
             return Err(Refused::Cancelled);
         }
-        let persons = self.persons(class);
-        let whole = self.put(&mut now, alone, persons, &file, &was, will)?;
-        Ok(written(&file, &was, &whole, !persons))
-    }
-
-    fn put(
-        &self,
-        now: &mut Session,
-        alone: docs::Alone,
-        persons: bool,
-        file: &str,
-        was: &str,
-        will: String,
-    ) -> Result<String, Refused> {
-        let print = docs::print_of_text(was);
-        if persons {
-            let held = Some(print);
-            crate::answers::papers::written_open(now, alone, file.to_owned(), will, None, held)
-                .map_err(refused)?;
-            return docs::read(&now.paths.docs(), file).map_err(|_| Refused::Failed);
+        let print = docs::print_of_text(&was);
+        if self.persons(class) {
+            crate::answers::papers::written_open(
+                &mut now,
+                alone,
+                file.clone(),
+                will,
+                None,
+                Some(print),
+            )
+            .map_err(refused)?;
+            let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
+            return Ok(written(&file, &was, &whole, false));
         }
-        now.as_plugin(&self.record.id, |now| {
-            let made = docs::rewrite(&alone, &now.writer(), file, &will, &print)
+        let whole = now.as_plugin(&self.record.id, |now| {
+            let made = docs::rewrite(&alone, &now.writer(), &file, &will, &print)
                 .map_err(|_| Refused::Failed)?;
             let docs::Rewrite::Made { whole, .. } = made else {
                 return Err(Refused::Changed);
             };
-            now.corpus.forget(file);
+            now.corpus.forget(&file);
             let title = docs::titled(&whole);
-            let book = book_of(now, file, &title);
-            now.retell(file, &whole, None);
-            named_anew(now, &alone, book, file, &title);
+            let book = book_of(now, &file, &title);
+            now.retell(&file, &whole, None);
+            named_anew(now, &alone, book, &file, &title);
             Ok(whole)
-        })
+        })?;
+        Ok(written(&file, &was, &whole, true))
     }
 
     fn unflagged(&self) -> Result<Written, Refused> {
@@ -395,18 +373,11 @@ impl Asked<'_> {
     }
 }
 
-struct Sheet {
-    file: String,
-    class: &'static str,
-    was: String,
-}
-
 fn written(file: &str, was: &str, whole: &str, told: bool) -> Written {
     Written {
         said: json!({ "id": file, "print": docs::print_of_text(whole) }),
         doc: file.to_owned(),
-        task: None,
-        stirred: vec![Stirred::of(file, was, whole)],
+        stirred: Stirred::of(file, was, whole),
         told,
     }
 }

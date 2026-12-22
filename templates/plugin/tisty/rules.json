@@ -275,9 +275,6 @@
     "docs.listFolders": [
       "docs.read"
     ],
-    "docs.moveEntry": [
-      "docs.write"
-    ],
     "docs.read": [
       "docs.read"
     ],
@@ -455,10 +452,6 @@
     "diary",
     "ideas",
     "diagrams"
-  ],
-  "seals": [
-    "review.json",
-    "listing.json"
   ],
   "limits": {
     "packed_bytes": 2097152,

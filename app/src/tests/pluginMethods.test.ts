@@ -287,7 +287,6 @@ describe("reads", () => {
       "docs.addEntry",
       "docs.create",
       "docs.unflag",
-      "docs.moveEntry",
     ]) {
       expect(methods[name].permission).toBe("docs.write");
     }

@@ -1440,7 +1440,7 @@ export interface PermissionMethods {
   // Has Tisty ask the person for what that method lacks, in a dialog of its own, and answers with what is lacking after
   // it, null when nothing. Only right after they pressed something while its view is open, or while one of its commands
   // runs, and "denied" otherwise. Each thing is asked for once until Tisty opens again, and so many in all: past that,
-  // as with "never", it answers what is lacking and asks nothing.
+  // as with "never" and with "notifications", it answers what is lacking and asks nothing.
   "permissions.ask": { args: PermissionAsked; value: { lacks: Lacks | null } };
 }
 
@@ -1524,12 +1524,6 @@ export interface DocWritten {
 // accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
 // as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
 // plugin's type, or back.
-// "docs.moveEntry" takes one entry, named by its heading as docs.read gives it, off a document written by entries and
-// into a task (`to` is its list, if any), at the end of a document (`to` is its id) or under today in a type written by
-// days (`to` is the type). `text` is what the entry says, and tells apart two under one heading: without it they are
-// "unfit". It lands first and leaves after, so it is never lost, and nothing moves if any of it would be refused. It keeps
-// its day and colour. A task also asks for tasks.write. The answer names where it landed, and the `title` of the task it
-// became.
 export interface DocWriteMethods {
   "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
   "docs.append": { args: { id: string; text: string }; value: DocWritten };
@@ -1539,17 +1533,6 @@ export interface DocWriteMethods {
   };
   "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
   "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
-  "docs.moveEntry": {
-    args: {
-      id: string;
-      entry: string;
-      text?: string;
-      print: string;
-      kind: "task" | "doc" | "entry";
-      to?: string;
-    };
-    value: { id: string; title?: string };
-  };
 }
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.

@@ -38,7 +38,7 @@ export function atOdds(manifest, npm) {
   return wrong;
 }
 
-const QUOTED = /(["'`])([a-z]+(?:\.[a-z]+)+)\1/g;
+const QUOTED = /(["'`])([a-z]+(?:\.[a-z][A-Za-z]*)+)\1/g;
 
 export const named = (codes, methods) =>
   new Set(codes.flatMap((code) => [...code.matchAll(QUOTED)].map(([, , name]) => name)).filter((name) => Object.hasOwn(methods, name)));

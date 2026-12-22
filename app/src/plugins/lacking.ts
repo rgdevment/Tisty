@@ -11,7 +11,10 @@ export interface Lacking {
 }
 
 const MOST_WATCHED = 32;
-export const NOTIFICATIONS = "notifications";
+const NOTIFICATIONS = "notifications";
+
+// The person silenced them, in Tisty or in the system: the plugin is told, and they are not asked again.
+export const silenced = (lacks: Lacks) => lacks.permission === NOTIFICATIONS;
 
 let shown: readonly Lacking[] = [];
 const listeners = new Set<() => void>();
@@ -23,6 +26,7 @@ const answers = new Map<string, Map<string, Asked>>();
 interface Asked {
   readonly method: string;
   readonly path?: string;
+  readonly permission: string;
   readonly ask: Lacks["ask"] | null;
 }
 const hearing = new Map<string, Set<() => void>>();
@@ -39,9 +43,8 @@ export const forgetLacking = () => {
 };
 
 export function tellsLacking(one: Lacking) {
-  const { by, ask, permission } = one.lacks;
-  if (by === "nowhere" || (by === "person" && ask === "never")) return;
-  if (permission === NOTIFICATIONS) return;
+  const { by, ask } = one.lacks;
+  if (by === "nowhere" || (by === "person" && ask === "never") || silenced(one.lacks)) return;
   const key = keyOf(one);
   if (said.has(key) || shown.some((other) => keyOf(other) === key)) return;
   changed([...shown, one]);
@@ -93,14 +96,16 @@ function moved(plugin: string, method: string, path: string | undefined, now: La
   const before = all.get(key);
   if (!before && (now?.by !== "system" || all.size >= MOST_WATCHED)) return false;
   const ask = now?.ask ?? null;
-  all.set(key, { method, path, ask });
+  const permission = before?.permission ?? now?.permission ?? method;
+  all.set(key, { method, path, permission, ask });
   answers.set(plugin, all);
   if (!before || before.ask === ask) return false;
-  const ofSystem = (one: Lacking) => one.plugin === plugin && one.lacks.by === "system";
+  const ofSystem = ({ plugin: of, lacks }: Lacking) =>
+    of === plugin && lacks.by === "system" && lacks.permission === permission;
   if (ask === null)
     for (const key of [...said]) {
-      const [of, by] = JSON.parse(key) as string[];
-      if (of === plugin && by === "system") said.delete(key);
+      const [of, by, lacked] = JSON.parse(key) as string[];
+      if (of === plugin && by === "system" && lacked === permission) said.delete(key);
     }
   without(ofSystem);
   return true;
