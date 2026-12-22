@@ -57,6 +57,7 @@ fn reading(permissions: &[&str]) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),

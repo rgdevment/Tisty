@@ -9,7 +9,7 @@ import {
 import { askPerson, isAsked, oneAtATime, type PermissionAsked } from "./asking";
 import { BridgeRefusal, type Methods, ungranted, type Waiting, type Wiring } from "./bridge";
 import { openPlugins } from "./host";
-import { answeredLacking, dropsLacking, follows, lookAgain, NOTIFICATIONS } from "./lacking";
+import { answeredLacking, dropsLacking, follows, lookAgain, silenced } from "./lacking";
 import { refusalOf } from "./methods";
 
 export const CHECK_METHOD = "permissions.check";
@@ -76,7 +76,6 @@ export async function requests(
   { method, path, signal, waiting = (question) => question, allowed }: How = {},
 ): Promise<void> {
   if (lacks.by === "nowhere" || lacks.ask === "never") return;
-  if (lacks.permission === NOTIFICATIONS) return;
   const folders: readonly FolderKept[] =
     lacks.by === "system"
       ? (await pluginFoldersKept(plugin, { method, path })).filter((one) => one.ask === lacks.ask)
@@ -125,7 +124,7 @@ export function asksPermissions(plugin: string, wired: Wired): Methods {
         oneAtATime(plugin, async () => {
           const wanted = read(args);
           const lacks = await standing(plugin, wired, wanted);
-          if (!lacks || lacks.ask === "never") return { lacks };
+          if (!lacks || lacks.ask === "never" || silenced(lacks)) return { lacks };
           const allowed = () => wired.acting?.() ?? false;
           if (!allowed()) throw new BridgeRefusal("denied");
           await requests(plugin, lacks, { ...wanted, signal, waiting, allowed });

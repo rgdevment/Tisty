@@ -425,7 +425,6 @@ for (const [name, one, text] of [
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
-  ["a seal of its own", { files: { [RULES.seals[0]]: "{}" } }, /which only Tisty adds/],
   ["a create of a block it does not declare", creating([{ ...CREATE, language: "demo-plugin:other" }]), /a block manifest\.json does not declare/],
   ["a create with nothing to start from", creating([{ ...CREATE, starts: [] }]), /has nothing to start from/],
   ["more creates than it may", creating(Array.from({ length: RULES.limits.creates + 1 }, (_, at) => ({ ...CREATE, id: `c${at}` }))), /contributes 4 create, over the 3/],

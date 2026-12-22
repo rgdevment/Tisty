@@ -419,8 +419,9 @@ on their own are described in their own sections.
 | **Timeout** | 5 seconds for each request, 3 to connect, and 20 seconds for the whole look |
 | **If it fails** | Nothing is said. An address that does not answer, answers with a file whose signature does not hold, or with one dated before the newest Tisty already believed, is skipped, and the next one is asked. If both arrive but do not verify — a cache on the way can hand back a stale pair — it asks that address once more with `?at=<now>` added, so no cache answers. When none answers, nothing is recorded, and a later look asks again; when what answered could not be believed, the next look waits a day |
 
-The file it downloads contains version numbers, the date it was published, and
-the addresses above where the same files are served, and nothing else. All of it
+The file it downloads contains version numbers, the date it was published, the
+addresses above where the same files are served and, once there are plugins from
+others to install, the public keys that sign them, and nothing else. All of it
 is signed, and an address it names is only ever asked for these same signed
 files, so nothing that arrives from it can send you anywhere. Each file carries
 two minisign signatures, SLH-DSA and Ed25519, and Tisty believes it only when
@@ -1420,9 +1421,10 @@ the ones that will come, and for Tisty's own.
   plugin, in `private/plugins/addon-records/` on this computer, and the files
   of the ones you allowed to offer a guide, in `private/plugins/addons/<id>/`.
   It serves a guide only while every file of its plugin still matches the print
-  you approved and, for one of Tisty's own, the signature it came with, framed
-  so the assistant knows who wrote it. For now only Tisty's own plugins offer
-  one.
+  you approved and what vouches for it still holds: for one of Tisty's own, the
+  print this version was built with, and for one that came signed, the signature
+  kept in `private/plugins/addon-seals/` when you installed it. It is framed so
+  the assistant knows who wrote it. For now only Tisty's own plugins offer one.
   It reads the same files when an assistant opens or tries to change a document
   of a type a plugin declares, to hold it to that type and to say that the
   plugin has a guide: its id, and nothing its author wrote. If those files are

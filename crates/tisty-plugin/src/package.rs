@@ -6,8 +6,6 @@ use crate::Refusal;
 use crate::libraries::SEGMENT;
 
 pub const MANIFEST: &str = "manifest.json";
-pub const REVIEW: &str = "review.json";
-pub const LISTING: &str = "listing.json";
 
 const LONGEST_PATH: usize = 255;
 
@@ -15,23 +13,19 @@ const LONGEST_PATH: usize = 255;
 pub struct Package {
     files: BTreeMap<String, String>,
     manifest: Vec<u8>,
-    review: Option<Vec<u8>>,
-    listing: Option<Vec<u8>>,
     guides: BTreeMap<String, Vec<u8>>,
     locales: BTreeMap<String, Vec<u8>>,
     starts: BTreeMap<String, Vec<u8>>,
 }
 
 impl Package {
-    pub fn from_contents(mut contents: BTreeMap<String, Vec<u8>>) -> Result<Self, Refusal> {
-        let review = contents.remove(REVIEW);
-        let listing = contents.remove(LISTING);
+    pub fn from_contents(contents: BTreeMap<String, Vec<u8>>) -> Result<Self, Refusal> {
         let manifest = contents.get(MANIFEST).cloned().ok_or(Refusal::NoManifest)?;
         let files = contents
             .iter()
             .map(|(path, bytes)| (path.clone(), sha256(bytes)))
             .collect();
-        let mut package = Self::from_parts(files, manifest, review, listing)?;
+        let mut package = Self::from_parts(files, manifest)?;
         package.locales = contents
             .iter()
             .filter(|(path, _)| crate::locale::is_locale(path))
@@ -50,17 +44,10 @@ impl Package {
     }
 
     // For an installer that hashed each file as it read it: the manifest is checked against its own entry.
-    pub fn from_parts(
-        files: BTreeMap<String, String>,
-        manifest: Vec<u8>,
-        review: Option<Vec<u8>>,
-        listing: Option<Vec<u8>>,
-    ) -> Result<Self, Refusal> {
+    pub fn from_parts(files: BTreeMap<String, String>, manifest: Vec<u8>) -> Result<Self, Refusal> {
         let mut folded = BTreeSet::new();
         for (path, print) in &files {
             if !well_placed(path)
-                || path.eq_ignore_ascii_case(REVIEW)
-                || path.eq_ignore_ascii_case(LISTING)
                 || path
                     .split('/')
                     .next()
@@ -81,8 +68,6 @@ impl Package {
         Ok(Self {
             files,
             manifest,
-            review,
-            listing,
             guides: BTreeMap::new(),
             locales: BTreeMap::new(),
             starts: BTreeMap::new(),
@@ -95,14 +80,6 @@ impl Package {
 
     pub fn manifest(&self) -> &[u8] {
         &self.manifest
-    }
-
-    pub fn review(&self) -> Option<&[u8]> {
-        self.review.as_deref()
-    }
-
-    pub fn listing(&self) -> Option<&[u8]> {
-        self.listing.as_deref()
     }
 
     pub fn guides(&self) -> &BTreeMap<String, Vec<u8>> {
@@ -129,7 +106,7 @@ pub fn sha256(bytes: &[u8]) -> String {
         .collect()
 }
 
-fn is_sha256(said: &str) -> bool {
+pub(crate) fn is_sha256(said: &str) -> bool {
     said.len() == 64 && said.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 

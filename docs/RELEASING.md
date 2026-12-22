@@ -95,3 +95,16 @@ atos -o symbols/symbols-macos-aarch64-1.2.3/<name>.dSYM/Contents/Resources/DWARF
 The shipped binaries keep their function names, so once the 90 days are gone the
 same command with `-o Tisty.app/Contents/MacOS/tisty-gui` still names each frame,
 without the line. On Windows nothing is left to read them with.
+
+## The keys that sign plugins
+
+`crates/tisty-plugin/keys/roots.json` holds the two root keys and `list.json`
+the list one of them signed; both say `null` until the keys exist, and then
+Tisty takes no plugin from the directory. A test holds the list to the roots and
+to the 12 KB it may weigh, so one nobody signed or too long never reaches `main`.
+
+Each version is built with the list and puts it in `release-manifest.json`,
+unless the one there is newer. That file keeps every copy up to date, so the
+list never gets in its way: a release checks that it fits before anything is
+published, and a copy that finds none, or one that does not hold, updates all the
+same and goes on with the last good one.
