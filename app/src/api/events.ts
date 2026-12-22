@@ -59,6 +59,7 @@ export interface Told {
   pluginDoc: { plugin: string; doc: string };
   pluginItems: null;
   pluginSettings: string;
+  pluginsChanged: { plugin: string | null; taken: string | null };
   pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;
   carried: string;

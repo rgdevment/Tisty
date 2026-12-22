@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { onTold } from "../api/events";
+import {
+  type Asked,
+  type Kept,
+  type PausedUpdate,
+  type Places,
+  pluginGrant,
+  pluginKept,
+  pluginPlaces,
+  pluginRemove,
+  pluginTurnOn,
+  pluginUpdateApprove,
+} from "../api/pluginKeeping";
+import { pluginsResume } from "../api/pluginStart";
+import { pluginLinkedWithdraw } from "../api/plugins";
+import { fill, t } from "../locales";
+import { sure } from "../sure";
+import PluginApproved from "../ui/PluginApproved";
+import PluginPaused from "../ui/PluginPaused";
+import PluginPermissions, { Allowing } from "../ui/PluginPermissions";
+import PluginSettings from "../ui/PluginSettings";
+import PluginStanding from "../ui/PluginStanding";
+import PluginSystem from "../ui/PluginSystem";
+import { mild, risky } from "../ui/Rows";
+import TitleBar from "../ui/viewer/TitleBar";
+import WindowChrome from "../ui/WindowChrome";
+import { spokenAs } from "./host";
+import { FROM_WORD, leftOutNow, stoppedNow, troubleOf, warningFor } from "./keeping";
+
+interface Note {
+  readonly text: string;
+  readonly bad: boolean;
+}
+
+export default function PluginWindow({ id }: Readonly<{ id: string }>) {
+  const [kept, setKept] = useState<Kept | null>(null);
+  const [places, setPlaces] = useState<Places | null>(null);
+  const [answering, setAnswering] = useState<PausedUpdate | null>(null);
+  const [allowing, setAllowing] = useState<Asked | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [working, setWorking] = useState(false);
+
+  const failed = useCallback(
+    (problem: unknown) => setNote({ text: troubleOf(problem), bad: true }),
+    [],
+  );
+  const looks = useRef(0);
+  const look = useCallback(() => {
+    looks.current += 1;
+    const mine = looks.current;
+    const last = () => mine === looks.current;
+    pluginKept(id)
+      .then((now) => last() && setKept(now))
+      .catch((problem) => last() && failed(problem));
+    pluginPlaces()
+      .then(setPlaces)
+      .catch(() => {});
+  }, [id, failed]);
+  useEffect(look, [look]);
+  useEffect(() => {
+    const heard = onTold("pluginsChanged", look);
+    window.addEventListener("focus", look);
+    return () => {
+      window.removeEventListener("focus", look);
+      void heard.then((off) => off()).catch(() => undefined);
+    };
+  }, [look]);
+
+  const doing = (work: Promise<unknown>, said = t("settingsKept")) => {
+    setWorking(true);
+    void work
+      .then(() => setNote({ text: said, bad: false }))
+      .catch(failed)
+      .finally(() => {
+        setWorking(false);
+        look();
+      });
+  };
+
+  const opened = kept?.package ? spokenAs(kept.package) : null;
+  const name = opened?.name ?? kept?.row.name ?? "";
+
+  const turn = (asked: Asked, on: boolean) => {
+    if (on && (warningFor(kept?.row.official ?? false, asked) || asked.chosen)) setAllowing(asked);
+    else doing(pluginGrant(id, asked.key, on, false));
+  };
+
+  const remove = async () => {
+    if (await sure(fill("pluginRemoveSure", name)))
+      doing(pluginRemove(id), fill("pluginRemoved", name));
+  };
+
+  return (
+    <main className="tisty-own relative flex h-full flex-col bg-bg font-sans text-ink">
+      <WindowChrome flush />
+      <TitleBar title={name} under={t("pluginConfigureUnder")} />
+      {kept && (
+        <div data-plugin={id} className="scroller min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          <Header
+            kept={kept}
+            name={name}
+            working={working}
+            onAnswer={setAnswering}
+            onTurnOn={(leftOut) =>
+              doing(leftOut ? pluginsResume() : pluginTurnOn(id), fill("pluginTurnedOn", name))
+            }
+            onRemove={() => void remove()}
+          />
+          <PluginSettings
+            plugin={opened}
+            places={places}
+            working={working}
+            onSaved={() => setNote({ text: t("settingsKept"), bad: false })}
+            onFailed={failed}
+          />
+          <PluginPermissions row={kept.row} places={places} working={working} onTurn={turn} />
+          <PluginApproved
+            id={id}
+            kept={kept}
+            working={working}
+            onTake={(pattern) =>
+              doing(pluginLinkedWithdraw(id, pattern), fill("pluginApprovedTaken", name))
+            }
+          />
+          <PluginSystem id={id} from={kept} onFailed={failed} />
+        </div>
+      )}
+      {note && (
+        <p
+          className={`m-0 shrink-0 px-4 py-1.5 text-[12.5px] ${note.bad ? "text-urgent" : "text-faint"}`}
+          role={note.bad ? "alert" : "status"}
+          data-note
+        >
+          {note.text}
+        </p>
+      )}
+      {answering && (
+        <PluginPaused
+          update={answering}
+          name={name}
+          places={places}
+          onClose={() => setAnswering(null)}
+          onAllow={(within) => {
+            setAnswering(null);
+            doing(pluginUpdateApprove(id, answering.print, within), fill("pluginPausedDone", name));
+          }}
+        />
+      )}
+      {allowing && kept && (
+        <Allowing
+          row={{ ...kept.row, name }}
+          asked={allowing}
+          places={places}
+          onClose={() => setAllowing(null)}
+          onAllow={(read, within) => {
+            setAllowing(null);
+            doing(pluginGrant(id, allowing.key, true, read, within));
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+interface HeaderProps {
+  readonly kept: Kept;
+  readonly name: string;
+  readonly working: boolean;
+  readonly onAnswer: (update: PausedUpdate) => void;
+  readonly onTurnOn: (leftOut: boolean) => void;
+  readonly onRemove: () => void;
+}
+
+function Header({
+  kept: { row, paused },
+  name,
+  working,
+  onAnswer,
+  onTurnOn,
+  onRemove,
+}: HeaderProps) {
+  const leftOut = leftOutNow(row, paused);
+  return (
+    <div className="flex items-start gap-3">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-semibold">
+          {name}
+          <span className="ml-2 text-[11.5px] font-normal text-faint">
+            {fill("pluginVersion", row.version)}
+            {row.official && ` · ${t("pluginOfficial")}`}
+          </span>
+        </span>
+        {!row.official && (
+          <span className="block text-[11.5px] text-faint">{t(FROM_WORD[row.provenance])}</span>
+        )}
+        <PluginStanding row={row} paused={paused} />
+      </span>
+      {paused && (
+        <button type="button" onClick={() => onAnswer(paused)} disabled={working} className={mild}>
+          {t("pluginPausedLook")}
+        </button>
+      )}
+      {(stoppedNow(row, paused) || leftOut) && (
+        <button type="button" onClick={() => onTurnOn(leftOut)} disabled={working} className={mild}>
+          {t("pluginTurnOn")}
+        </button>
+      )}
+      <button type="button" onClick={onRemove} disabled={working} className={risky}>
+        {t("pluginRemove")}
+      </button>
+    </div>
+  );
+}

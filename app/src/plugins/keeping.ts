@@ -2,8 +2,10 @@ import type {
   Asked,
   Card,
   Class,
+  PausedUpdate,
   Place,
   Provenance,
+  Row,
   Shelved,
   Warning,
   Way,
@@ -142,3 +144,9 @@ export const matching = (entries: Shelved[], asked: string): Shelved[] => {
     return words.every((word) => said.includes(word));
   });
 };
+
+export const stoppedNow = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.stopped && row.standing === "ready" && !paused;
+
+export const leftOutNow = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.failed && row.official && row.standing === "ready" && !paused;

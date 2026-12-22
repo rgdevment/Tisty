@@ -108,6 +108,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_listed,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_kept,
+        #[cfg(tisty_flag = "plugins")]
+        viewing::plugin_setup::plugin_configure,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_remove,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_grant,
