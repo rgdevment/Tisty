@@ -111,6 +111,18 @@ describe("words sought in a plugin's block", () => {
     expect(hitsIn(sheet, "accion")).toHaveLength(1);
   });
 
+  it("are read out of a drawing once, however many letters are typed, and again when it changes", async () => {
+    const { sheet } = pageOf(FENCE("x"));
+    await drawings[0]({ svg: LABELS("Hola") });
+    const reads = vi.spyOn(DOMParser.prototype, "parseFromString");
+    for (const typed of ["h", "ho", "hol", "hola"]) expect(hitsIn(sheet, typed)).toHaveLength(1);
+    expect(reads).toHaveBeenCalledOnce();
+    await drawings[0]({ svg: LABELS("Adiós") });
+    expect(hitsIn(sheet, "hola")).toHaveLength(0);
+    expect(hitsIn(sheet, "adios")).toHaveLength(1);
+    reads.mockRestore();
+  });
+
   it("are found once in a label drawn twice, for a reader that takes it one way or the other", async () => {
     const { sheet } = pageOf(FENCE("x"));
     const twice =
