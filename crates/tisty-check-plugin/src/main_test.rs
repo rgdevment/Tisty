@@ -189,9 +189,9 @@ fn a_reserved_id_is_refused() {
 
 #[test]
 fn one_of_tistys_own_is_judged_when_it_is_said_to_be_one() {
-    const CHANGES: &str = r#"{"id":"docs.protect","required":true,"why":"Keep the folder."}"#;
+    const CRITICAL: &str = r#"{"id":"platform.wsl","required":true,"why":"Reach WSL."}"#;
     for id in RESERVED_IDS {
-        let dir = good(id, &[CHANGES, COMMANDS, VIEWS], all_systems());
+        let dir = good(id, &[CRITICAL, COMMANDS, VIEWS], all_systems());
         let said = told(dir.path(), From::Tisty).unwrap();
 
         assert_eq!(said.id, *id);
