@@ -68,6 +68,8 @@ Tisty busca una versión nueva en este orden, y pasa a la siguiente dirección s
 4. `raw.githubusercontent.com/rgdevment/Tisty/manifest/`.
 5. Las direcciones que anunció un manifiesto firmado.
 
+Una copia de la Microsoft Store pregunta a Windows y al catálogo público de la tienda, al abrir Tisty y cada seis horas. Usa estas direcciones solo si el catálogo no responde. [Cómo funciona](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#if-tisty-came-from-the-microsoft-store).
+
 - **Qué ve cada una**: la dirección de red de este equipo y `tisty/<versión>`. Nada más.
 - **Quién es**: los dos dominios pasan por Cloudflare y redirigen a GitHub; raw y las descargas son de GitHub.
 - **Cada cuánto**: al abrir Tisty y, mientras está abierto, cuando ya pasó un día desde la última respuesta. **Buscar actualizaciones** consulta todas las direcciones y se queda con la más nueva.

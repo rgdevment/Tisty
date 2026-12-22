@@ -134,7 +134,7 @@ While Tisty is running, even closed to the tray, what an agent writes in Tisty s
 
 ## Large attachments
 
-By default, every machine carries every attachment. So any of them opens anything with the network off.
+When you sync through a folder, every machine carries every attachment by default. So any of them opens anything with the network off.
 
 For files above **25 MB**, **Settings › Storage › Where large attachments stay** offers two other ways:
 
@@ -143,6 +143,8 @@ For files above **25 MB**, **Settings › Storage › Where large attachments st
 
 A local copy is only let go of after the one in the shared folder is found to hash the same. If the folder is not reachable, Tisty says so plainly.
 
+With Google Drive, OneDrive or WebDAV connected directly, this setting does not show: see [What travels, and what stays](#what-travels-and-what-stays).
+
 ## Backups
 
 **Back up by hand, shared folder or not**: a shared folder is not a backup.
@@ -150,7 +152,7 @@ A local copy is only let go of after the one in the shared folder is found to ha
 **To make a backup**
 
 1. Open **Settings › Copies**.
-2. Press **Create backup…**. It writes one zip with your whole history.
+2. Press **Create backup…**. It writes one zip with your whole history. Attachments this computer does not hold stay out, and Tisty says how many.
 3. Keep it wherever you like.
 
 **To restore it**
@@ -159,9 +161,11 @@ A local copy is only let go of after the one in the shared folder is found to ha
 2. Before restoring, it shows you what is lost.
 3. It goes no further until you tick **I understand this can't be undone**.
 
+If this computer syncs directly with Google Drive, OneDrive or WebDAV, **Restore** does not show, because some attachments may live only in your cloud. Move to a folder first, or restore on a computer that does not sync that way.
+
 **What does not go into a backup**
 
-What [Relay between your computers](Agents-and-MCP) notes never goes into a backup, and restoring one does not bring it back. Before a restore, this computer empties its relay file and syncs, so the old one does not stay behind.
+If you used Relay between your computers in an earlier version, what it noted never goes into a backup, and restoring one does not bring it back. Before a restore, this computer empties its old relay file and syncs. Relay is off in this version.
 
 **Earlier versions do go**
 
@@ -232,6 +236,7 @@ If you want the detail: it is one request to `www.googleapis.com` with nothing o
 - **«This copy belongs to another account»**: you signed in with a different Google account from the one this copy already syncs with. Tisty stops rather than mix two accounts.
   - Press **Change account** and sign in with the one you used before.
   - If you really mean to sync with a different account, move there instead (below).
+- **«Tisty's copies in Google Drive were deleted»**: they were deleted outside Tisty. Nothing changed on this computer. **Send it all again** uploads them from here.
 - **«Your Google Drive is full»**: your Drive has no room left. Tisty sends your tasks first. The rest, including what your other computers send, waits until you free up space in Drive or get more. **See storage** opens Google's page for it.
 - **«Your cloud reached today's limit»**: every computer has its own daily allowance, so no single copy can spend the quota Google grants the project.
   - It is 2,000,000 requests' worth and 50 GB downloaded.

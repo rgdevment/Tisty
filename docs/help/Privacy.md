@@ -68,6 +68,8 @@ Tisty looks for a new version in this order, and moves to the next address when 
 4. `raw.githubusercontent.com/rgdevment/Tisty/manifest/`.
 5. The addresses a signed manifest announced.
 
+A copy from the Microsoft Store asks Windows and the Store's public catalog instead, when Tisty opens and every six hours. It uses these addresses only if the catalog does not answer. [How it works](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#if-tisty-came-from-the-microsoft-store).
+
 - **What each one sees**: this computer's network address and `tisty/<version>`. Nothing else.
 - **Who that is**: the two domains go through Cloudflare and hand the request on to GitHub; raw and the downloads are GitHub's.
 - **How often**: when Tisty opens and, while it runs, once a day has passed since the last answer. **Check for updates** asks every address and keeps the newest.
