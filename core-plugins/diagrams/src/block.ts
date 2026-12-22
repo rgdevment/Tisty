@@ -68,7 +68,14 @@ async function start() {
     document.body.style.overflowY = innerHeight < wanted ? "auto" : "";
   };
   window.addEventListener("resize", reached);
+  const hasRoom = () => figure.getBoundingClientRect().width > 0;
+  let waiting: (() => void)[] = [];
+  // Mermaid measures its words where they lie, and in a page not laid out they all measure nothing.
+  const room = () => new Promise<void>((done) => waiting.push(done));
   const measured = () => {
+    if (!hasRoom()) return;
+    for (const done of waiting) done();
+    waiting = [];
     wanted = Math.ceil(Math.max(figure.getBoundingClientRect().height, tallest));
     void call("block.resize", { height: wanted }).then(
       () => setTimeout(reached, SETTLED_MS),
@@ -97,12 +104,16 @@ async function start() {
     asked += 1;
     const mine = asked;
     named();
+    if (!hasRoom()) await room();
+    if (mine !== asked) return;
     const svg = await drawing(source, isDark());
     // Words half written that draw nothing leave the last drawing.
     if (mine !== asked || (writing && svg === null)) return;
     figure.classList.toggle("drawn", svg !== null);
     if (svg === null) sheet.replaceChildren(codeOf(source));
     else sheet.innerHTML = svg;
+    // The engine tells no change of size in a frame out of sight.
+    measured();
     const there = sheet.querySelector("svg");
     await call("block.setDrawing", { svg: there && shotOf(there, isDark()) }).catch(() => {});
   };

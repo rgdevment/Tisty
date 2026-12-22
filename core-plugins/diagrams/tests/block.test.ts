@@ -23,6 +23,7 @@ let heard: ((look: Look) => void) | undefined;
 let changed: ((source: string) => void) | undefined;
 let resized: (() => void) | undefined;
 let tall = 120.4;
+let wide = 100;
 let answers: Record<string, unknown>;
 
 const sizes = () =>
@@ -39,6 +40,7 @@ beforeEach(() => {
   changed = undefined;
   resized = undefined;
   tall = 120.4;
+  wide = 100;
   answers = { "block.get": { source: FLOW, opens: true }, "ui.save": { answer: "done" } };
   for (const one of [...Object.values(bridge), ...Object.values(drawn)]) one.mockReset();
   bridge.hello.mockResolvedValue({ look: look(false) });
@@ -70,7 +72,7 @@ beforeEach(() => {
       right: 124,
       top: 40,
       bottom: 70,
-      width: 100,
+      width: wide,
       height,
       x: 24,
       y: 40,
@@ -181,6 +183,32 @@ describe("the height it asks for", () => {
     tall = 90;
     resized?.();
     expect(lastSize()).toEqual({ height: 90 });
+  });
+
+  it("is told once drawn, also when the engine tells no change of size", async () => {
+    await started();
+    await flush();
+
+    expect(lastSize()).toEqual({ height: 121 });
+  });
+
+  it("waits to draw until it has room, since words with nothing laid out measure nothing", async () => {
+    wide = 0;
+    answers["block.get"] = { source: SEQUENCE, opens: true };
+    await import("../src/block");
+    await vi.waitFor(() => expect(resized).toBeDefined());
+    resized?.();
+    await flush();
+    expect(drawn.drawing).not.toHaveBeenCalled();
+    expect(sizes()).toEqual([]);
+
+    changed?.(THREE);
+    await flush();
+    wide = 100;
+    resized?.();
+    await vi.waitFor(() => expect(drawn.drawing).toHaveBeenCalled());
+
+    expect(drawn.drawing.mock.calls).toEqual([[THREE, false]]);
   });
 
   it("does not fail when Tisty refuses it", async () => {
