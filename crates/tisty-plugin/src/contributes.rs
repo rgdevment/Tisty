@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::capture::{self, Capture, SaidCapture};
+use crate::create::{self, Create, SaidCreate};
 use crate::fences;
 use crate::manifest::{Permission, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
@@ -84,6 +85,8 @@ pub struct Contributes {
     pub settings: Vec<Setting>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub captures: Vec<Capture>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub create: Vec<Create>,
 }
 
 impl Contributes {
@@ -94,6 +97,7 @@ impl Contributes {
             && self.blocks.is_empty()
             && self.settings.is_empty()
             && self.captures.is_empty()
+            && self.create.is_empty()
     }
 
     pub fn entries(&self) -> BTreeSet<&str> {
@@ -122,6 +126,8 @@ pub(crate) struct SaidContributes {
     settings: Vec<SaidSetting>,
     #[serde(default)]
     captures: Vec<SaidCapture>,
+    #[serde(default)]
+    create: Vec<SaidCreate>,
 }
 
 #[derive(Deserialize)]
@@ -257,6 +263,7 @@ pub(crate) fn read(
             },
         ))
     })?;
+    let create = create::read(said.create, &blocks)?;
     Ok(Contributes {
         commands,
         views,
@@ -264,6 +271,7 @@ pub(crate) fn read(
         blocks,
         settings,
         captures,
+        create,
     })
 }
 

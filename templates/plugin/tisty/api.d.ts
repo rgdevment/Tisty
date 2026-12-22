@@ -305,6 +305,20 @@ export interface PluginCapture {
   readonly most?: number;
 }
 
+export interface PluginStart {
+  readonly id: string;
+  readonly title: string;
+  readonly source: string;
+}
+
+export interface PluginCreate {
+  readonly id: string;
+  readonly title: string;
+  readonly language: string;
+  readonly folder?: { readonly title: string; readonly icon?: string; readonly hue?: string };
+  readonly starts: readonly PluginStart[];
+}
+
 export type SettingValue = boolean | string | number | null;
 
 export interface Contributes {
@@ -314,6 +328,7 @@ export interface Contributes {
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
   readonly captures?: readonly PluginCapture[];
+  readonly create?: readonly PluginCreate[];
 }
 
 export interface PluginSettingWords {
@@ -328,6 +343,12 @@ export interface PluginCaptureWords {
   readonly to?: string;
 }
 
+export interface PluginCreateWords {
+  readonly title?: string;
+  readonly folder?: string;
+  readonly starts?: Readonly<Record<string, string>>;
+}
+
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
 export interface PluginLocale {
   readonly name?: string;
@@ -339,6 +360,7 @@ export interface PluginLocale {
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
   readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
+  readonly create?: Readonly<Record<string, PluginCreateWords>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }
@@ -968,6 +990,7 @@ export interface PluginManifest {
     readonly bars?: readonly PluginBarItem[];
     readonly blocks?: readonly PluginBlock[];
     readonly settings?: readonly PluginSetting[];
+    readonly create?: readonly PluginCreate[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
@@ -1403,6 +1426,42 @@ export interface BlockFound {
 export interface BlocksFound {
   readonly found: readonly BlockFound[];
   readonly more: boolean;
+}
+
+// Who wrote it: the person, an assistant or another plugin, with the client's name or the plugin's id where it is known.
+// Never the computer it came from.
+export interface Written {
+  readonly at: string;
+  readonly by: "person" | "agent" | "plugin";
+  readonly client: string | null;
+  readonly step: string | null;
+}
+
+// A "pr" with no url is a branch with no pull request yet.
+export interface TaskRecord extends Written {
+  readonly id: string;
+  readonly kind: "pr" | "issue" | "pending";
+  readonly stage: "open" | "failed" | "fixed" | "merged" | "solved" | "discarded";
+  readonly title: string;
+  readonly url: string | null;
+  readonly repo: string | null;
+  readonly branch: string | null;
+  readonly commit: string | null;
+  readonly why: string | null;
+}
+
+export interface TaskNote extends Written {
+  readonly id: string;
+  readonly body: Body;
+  readonly replacedBy: string | null;
+}
+
+// What was written on a task, under tasks.journal and tasks.read both, each within its lists. A secret Tisty knows by its
+// shape comes cut out, and a task the person put out of sight is refused. Notes come 50 at a time, newest first, each cut
+// past 10,000 characters; records come all at once.
+export interface JournalMethods {
+  "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
+  "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
 }
 
 export interface ReadMethods {

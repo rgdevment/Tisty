@@ -62,6 +62,7 @@
   "pluginAllow": "Allow",
   "pluginCanTasksRead": "Read your tasks",
   "pluginCanTasksWrite": "Create and change your tasks",
+  "pluginCanTasksJournal": "See the PRs, issues and notes of your tasks",
   "pluginCanDocsRead": "Read your documents",
   "pluginCanDocsWrite": "Create and change your documents",
   "pluginCanDocsLocked": "Open the documents you locked",
@@ -241,5 +242,10 @@
   "explorerInstalledAt": "Installed · {{name}}",
   "explorerOfficial": "Official",
   "explorerCommunity": "Community",
-  "pluginsInstallZip": "Install from a .zip…"
+  "pluginsInstallZip": "Install from a .zip…",
+  "pluginCreateName": "Name",
+  "pluginCreateExisting": "Use an existing one…",
+  "pluginCreateFind": "Look for a document",
+  "pluginCreateNoneYet": "No document has one yet",
+  "pluginCreateNeedsTitle": "This document says nothing yet, so the block would have no title above it. Write the title first."
 }

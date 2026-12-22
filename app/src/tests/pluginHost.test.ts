@@ -50,7 +50,12 @@ afterEach(() => {
 
 describe("offered", () => {
   it("offers everything when every ui permission is granted", () => {
-    expect(offered(plugin(ALL))).toEqual({ ...contributes, settings: [], captures: [] });
+    expect(offered(plugin(ALL))).toEqual({
+      ...contributes,
+      settings: [],
+      captures: [],
+      create: [],
+    });
   });
 
   it("offers nothing without grants", () => {
@@ -61,6 +66,7 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      create: [],
     });
   });
 
@@ -97,6 +103,7 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      create: [],
     });
   });
 
