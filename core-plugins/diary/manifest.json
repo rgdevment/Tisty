@@ -13,10 +13,10 @@
     {
       "id": "ui.sheets.others",
       "required": true,
-      "kind": "diary",
+      "type": "diary",
       "why": "Show your diary with the place to write today."
     },
-    { "id": "docs.read", "required": true, "folder": "diary", "why": "Open your diary." },
+    { "id": "docs.private", "required": true, "type": "diary", "why": "Open your diary." },
     {
       "id": "docs.write",
       "required": true,

@@ -33,36 +33,42 @@ export class Refused extends Error {}
 const isRecord = (said: unknown): said is Record<string, unknown> =>
   typeof said === "object" && said !== null && !Array.isArray(said);
 
-async function answer(method: unknown, args: unknown): Promise<unknown> {
-  if (method === "ping") return null;
-  const hear = (heard as Record<string, ((said: unknown) => unknown) | undefined>)[String(method)];
-  if (!hear || typeof args !== "string") throw new Refused("unknown");
-  return (await hear(JSON.parse(args))) ?? null;
+const send = (port: MessagePort, message: object) =>
+  port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
+
+async function answer(port: MessagePort, id: number, method: string, params: unknown) {
+  if (method === "ping") return send(port, { id, result: null });
+  const hear = (heard as Record<string, ((said: unknown) => unknown) | undefined>)[method];
+  if (!hear) return send(port, { id, error: { code: -32601, message: "unknown" } });
+  try {
+    send(port, { id, result: (await hear(params)) ?? null });
+  } catch {
+    send(port, { id, error: { code: -32603, message: "failed" } });
+  }
 }
 
-function settle(reply: Record<string, unknown>) {
-  const pending = waiting.get(reply.id as number);
+function settle(id: number, reply: Record<string, unknown>) {
+  const pending = waiting.get(id);
   if (!pending) return;
-  waiting.delete(reply.id as number);
-  if (!reply.ok) return pending.refuse(new Refused(String(reply.error ?? "refused")));
+  waiting.delete(id);
+  if ("result" in reply) return pending.done(reply.result);
+  const why = isRecord(reply.error) ? reply.error.message : undefined;
+  pending.refuse(new Refused(String(why ?? "failed")));
+}
+
+function read(text: unknown): unknown {
   try {
-    pending.done(JSON.parse(String(reply.value)));
+    return JSON.parse(String(text));
   } catch {
-    pending.refuse(new Refused("unreadable"));
+    return undefined;
   }
 }
 
 function onPort(event: MessageEvent) {
-  const data: unknown = event.data;
-  if (!isRecord(data)) return;
-  if (data.kind === "reply") return settle(data);
-  if (data.kind !== "call" || typeof data.id !== "number") return;
-  const port = event.target as MessagePort;
-  const { id } = data;
-  answer(data.method, data.args).then(
-    (value) => port.postMessage({ kind: "reply", id, ok: true, value: JSON.stringify(value) }),
-    () => port.postMessage({ kind: "reply", id, ok: false }),
-  );
+  const said = read(event.data);
+  if (!isRecord(said) || typeof said.id !== "number") return;
+  if (typeof said.method !== "string") return settle(said.id, said);
+  void answer(event.target as MessagePort, said.id, said.method, said.params);
 }
 
 window.addEventListener("message", (event: MessageEvent) => {
@@ -99,7 +105,7 @@ export async function call<T>(method: string, args: unknown): Promise<T> {
         then(value);
       };
     waiting.set(id, { done: ended(done as (value: unknown) => void), refuse: ended(refuse) });
-    port.postMessage({ kind: "call", id, method, args: JSON.stringify(args) });
+    send(port, { id, method, params: args });
   });
 }
 
