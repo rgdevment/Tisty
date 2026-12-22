@@ -156,6 +156,7 @@ export const pictureBlock = ({
     !fresh ||
     one.used() ||
     page.activeElement === one.frame ||
+    page.activeElement === shown.host ||
     (picture === null && inView);
 
   const yields = () => {

@@ -544,6 +544,14 @@ describe("the one live frame lent to the pointer", () => {
     expect(idle.bridge.stopped).toBe(true);
   });
 
+  it("keeps the one the keyboard just reached, while it is still opening", async () => {
+    const [first, second] = await drawnOn(["a", "b"]);
+    hostIn(first).focus();
+    await reach(second);
+    expect(isFront(first)).toBe(false);
+    expect(liveOf(first).bridge.stopped).toBe(false);
+  });
+
   it("closes none when the focus or Tab opens a neighbour", async () => {
     const [first, second, third] = await drawnOn(["a", "b", "c"]);
     const one = await opened(first);

@@ -24,7 +24,9 @@ const measured = (svg: string): Drawing => {
   read.setAttribute("width", String(wide));
   read.setAttribute("height", String(tall));
   const own = read.hasAttribute("data-margined");
-  const letters = Number(/--diagram-wide:([\d.]+)em/.exec(svg)?.[1] ?? 0) * (own ? 1 : MERMAID_WORDS / wordsNow());
+  const letters =
+    Number(/--diagram-wide:([\d.]+)em/.exec(svg)?.[1] ?? 0) *
+    (own ? 1 : MERMAID_WORDS / wordsNow());
   return {
     svg: new XMLSerializer().serializeToString(read),
     ...(letters > 0 ? { letters } : {}),
