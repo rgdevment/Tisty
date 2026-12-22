@@ -49,7 +49,9 @@ export interface PictureBlock {
 }
 
 // The person moves to a block to use it, while a page that scrolls under a still pointer mostly goes on.
-export const DWELLS_MS = 40;
+// Whatever crosses it in less opens nothing; one that waited for the pointer to stop would show no buttons, as its
+// page hears of a pointer only once it moves.
+export const DWELLS_MS = 100;
 export const STAYS_MS = 250;
 export const RESTS_MS = 4_000;
 const RESIZED_MS = 250;
