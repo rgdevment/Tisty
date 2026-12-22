@@ -675,7 +675,9 @@ export interface ProcessEnded {
    * error.
    */
   readonly answer: Answer;
-  /** The code it ended with, or null when it was cut or did not run. */
+  /**
+   * The code it ended with, or null when it was cut, by its time or by the person, or did not run.
+   */
   readonly code: number | null;
   /**
    * What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard

@@ -656,7 +656,9 @@ export interface PluginMethods {
    * Hands the plugin what the person wrote in one of its modes of the quick capture. To answer is
    * to say the words are kept, so answer once they are written. With an error or no answer they
    * stay in the capture and the person may send them again: the same words can come twice, and are
-   * never lost. Permission `ui.capture` (risky). Since 1.0.
+   * never lost. A plugin with no commands has its page opened when the person chooses the mode and
+   * closed a minute after its last answer: what is not written by then is lost. Permission
+   * `ui.capture` (risky). Since 1.0.
    */
   "capture.keep": { args: CaptureKeepArgs; value: null };
   /**
@@ -2048,7 +2050,9 @@ export interface ProcessEnded {
    * error.
    */
   readonly answer: Answer;
-  /** The code it ended with, or null when it was cut or did not run. */
+  /**
+   * The code it ended with, or null when it was cut, by its time or by the person, or did not run.
+   */
   readonly code: number | null;
   /**
    * What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard

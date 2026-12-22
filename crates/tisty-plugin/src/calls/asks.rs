@@ -135,7 +135,9 @@ pub struct ProcessEnded {
     pub answer: Answer,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The code it ended with, or null when it was cut or did not run.")
+        schemars(
+            description = "The code it ended with, or null when it was cut, by its time or by the person, or did not run."
+        )
     )]
     pub code: Option<i32>,
     #[cfg_attr(
