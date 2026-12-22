@@ -48,7 +48,7 @@ La flecha junto a **+ Nuevo** trae **Diagrama nuevo**, **Carpeta nueva** y lo de
 **Borrar**
 
 - Un documento borrado vuelve con **Deshacer** durante 10 segundos. Después espera 30 días en la **Papelera**, en todos tus equipos: la abres desde el menú **+** de la Biblioteca o desde la paleta, y ahí lo restauras o lo borras ya.
-- Pasados los 30 días, cada equipo espera a oír a los demás de la lista antes de borrarlo, para que no se pierda una restauración hecha sin conexión; si un equipo ya no lo usas, quítalo de la lista en **Almacén**.
+- Pasados los 30 días, cada equipo espera a oír a los demás de la lista antes de borrarlo, para que no se pierda una restauración hecha sin conexión; si un equipo ya no lo usas, quítalo de la lista en **Configuración › Seguridad › Tus equipos**.
 - Si borras una carpeta que tiene algo, Tisty te pregunta qué pasa con eso:
   - **Moverlo a «…»**: a la carpeta de arriba.
   - **Moverlo a Sin carpeta**.
@@ -490,13 +490,13 @@ Cada idioma es un documento propio, pero Tisty los muestra como uno solo, en el 
 
 **Traducir**
 
-1. En el menú del documento, elige **Traducir a…**.
+1. En el menú del documento, abre **Idiomas** y elige **Traducir a…**.
 2. Si el documento todavía no dice su idioma, Tisty te lo pregunta.
 3. Elige el idioma. Tisty escribe una copia de su texto y sus páginas en ese idioma, lista para traducir sección por sección.
 
 **Unir dos documentos que ya tienes**
 
-1. Usa **Unir con su otro idioma…**. Funciona en cualquier orden.
+1. En ese mismo menú, usa **Unir con su otro idioma…**. Funciona en cualquier orden y ofrece los documentos de la misma carpeta o de la que la contiene.
 2. Tisty te pregunta el idioma de cada uno por su nombre.
 
 **Separar de sus idiomas** los vuelve a separar.
@@ -518,7 +518,7 @@ Cada idioma es un documento propio, pero Tisty los muestra como uno solo, en el 
 - Un color pasa al rotulador más cercano de la paleta.
 - Las imágenes de un Word entran con él, como adjuntos.
 - Una página web o un Word que exportó Tisty trae de vuelta su fecha: la línea bajo el título vuelve a sus propiedades como `date:`.
-- Un `.tistyx` de otro Tisty se desempaca entero.
+- Un `.tistyx` de otro Tisty se desempaca entero, con **Importar desde Tisty…**, en el **+** de la Biblioteca.
 
 Word, HTML, Google Docs, texto enriquecido, texto plano y notas de Obsidian entran todos como Markdown, con sus imágenes y archivos.
 [Convertir a y desde Markdown](Convertir-a-y-desde-Markdown) cuenta cada forma de entrar.
@@ -541,9 +541,8 @@ El visor lee hasta 1 MB, cerca de un millón de caracteres. Si un archivo pesa m
 
 - Tiene **Editar**, **Ver Markdown** (`Ctrl`/`⌘` + `Shift` + `M`), los títulos del archivo y sus detalles: su carpeta, peso, fecha y propiedades.
 - Desde **Ver Markdown**, **Ver el documento** te regresa.
-- Mientras la columna está abierta, la página se corre para dejarle lugar y se angosta si hace falta. Así la columna nunca tapa el texto.
-- En una ventana angosta, la barra lateral se pliega primero a sus iconos, para que la columna conserve su lugar.
-- Solo si ni así cabe, la columna se pliega. Su botón en la barra (`Ctrl`/`⌘` + `\`) la abre.
+- En una ventana ancha, la columna queda siempre junto a la página.
+- En una angosta, se pliega. Su botón en la barra (`Ctrl`/`⌘` + `\`) la abre sobre la página.
 
 **La barra**
 

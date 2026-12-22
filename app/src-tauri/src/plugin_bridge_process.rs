@@ -20,9 +20,17 @@ use tisty_plugin::record::Installed;
 use super::proposed::plain_to_see;
 use super::{Approved, Calls, Fault, Refused, admitted};
 use crate::platform::{Current, Tether};
-use crate::{Session, held};
+use crate::plugin_capture::only;
+use crate::to_window::ToWindow;
+use crate::{Answer, Session, held};
+
+#[path = "plugin_bridge_going.rs"]
+pub mod going;
+
+use going::{Going, Runs, Tell};
 
 const NAME_VAR: &str = "TISTY_PLUGIN";
+const TOLD_IN: &str = "main";
 
 /// A script a plugin asks to run once on this computer, whole, as the person reads it before saying yes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -120,11 +128,18 @@ pub fn look(record: &Installed, asked: Asked) -> Result<Looked, Refused> {
     Ok(looked)
 }
 
+#[derive(Clone, Copy)]
+pub struct Shown<'a> {
+    pub runs: &'a Runs,
+    pub tell: Tell<'a>,
+}
+
 /// The person said yes to that ticket: the very script they read runs, once.
 pub fn run(
     record: &Installed,
     ticket: &str,
     scratch: &Path,
+    shown: Shown<'_>,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Ran, Refused> {
     // The yes comes later than the call, so it is asked again, in the same place.
@@ -154,6 +169,7 @@ pub fn run(
     if stopped() {
         return Err(Refused::Cancelled);
     }
+    let place = shown.runs.begin(record, &asked.name, shown.tell);
     let ran = processes::run_held(
         Started {
             command,
@@ -162,11 +178,12 @@ pub fn run(
             asked_at,
         },
         Held {
-            stopped,
+            stopped: &|| stopped() || place.stopped(),
             tied: &|child| Current.tethered(child),
         },
     )
     .map_err(|_| Refused::Failed)?;
+    // One the person stopped did run, so the plugin is told so, as one cut with no code.
     if stopped() {
         return Err(Refused::Cancelled);
     }
@@ -250,10 +267,36 @@ pub async fn plugin_process_yes(
         let open = app.state::<Approved>();
         // Whatever ends the call ends what it runs: the window stopping it, the plugin gone or its permission taken back.
         let stopped = || place.stopped() || !open.stands(&record, Method::ProcessesRun);
-        Ok(run(&record, &ticket, &scratch, &stopped)?)
+        let shown = Shown {
+            runs: &app.state::<Runs>(),
+            tell: &|going| {
+                let _ = ToWindow::PluginRuns(going).to(&app, TOLD_IN);
+            },
+        };
+        Ok(run(&record, &ticket, &scratch, shown, &stopped)?)
     })
     .await
     .map_err(|_| Refused::Failed)?
+}
+
+#[tauri::command]
+pub fn plugin_runs(
+    window: tauri::WebviewWindow,
+    runs: tauri::State<'_, Runs>,
+) -> Answer<Vec<Going>> {
+    only(&window, TOLD_IN)?;
+    Ok(runs.now())
+}
+
+#[tauri::command]
+pub fn plugin_run_stop(
+    window: tauri::WebviewWindow,
+    runs: tauri::State<'_, Runs>,
+    run: String,
+) -> Answer<()> {
+    only(&window, TOLD_IN)?;
+    runs.stop(&run);
+    Ok(())
 }
 
 #[cfg(test)]

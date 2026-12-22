@@ -7,7 +7,7 @@ Cambiar una regla en todos era abrir cuatro archivos. Y tarde o temprano uno que
 La carpeta **Agentes** junta esos archivos en Tisty, como documentos, para que los leas y los ordenes. Un documento es un archivo, palabra por palabra. Y si quieres, Tisty escribe por debajo el archivo que lee cada agente.
 
 > [!TIP]
-> **En corto:** la carpeta **Agentes** guarda como documentos las reglas, las skills y la memoria de Claude Code, Codex, GitHub Copilot CLI, Gemini CLI y Cursor.
+> **En corto:** la carpeta **Agentes** guarda como documentos las reglas, las skills y la memoria de Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Cursor y DeepSeek Harness.
 >
 > Hay dos palabras, y cada una significa una sola cosa:
 >
@@ -363,7 +363,7 @@ Por ejemplo, en el equipo de Lucas, que tiene Claude, Codex y Gemini:
 
 Cuando vuelves a la ventana de Tisty, Tisty cuenta los nombres en las carpetas de reglas y skills de tus agentes. Lo hace como mucho una vez por minuto, y sin abrir ningún archivo.
 
-- Si apareció una regla o una skill desde la última vez que buscaste de nuevo, el **⟳** dice cuántas, como **⟳ 2 nuevos**.
+- Si apareció una regla o una skill desde la última vez que buscaste de nuevo, el **⟳** dice cuántos archivos nuevos hay, como **⟳ 2 nuevos**. Una skill cuenta cada uno de sus archivos.
 - Nada entra solo: púlsalo para verlas.
 - Solo cuenta en un equipo que ya dio permiso. Entre una vez y otra, no vigila el disco.
 
@@ -411,13 +411,15 @@ Agentes
 ├── Todos tus equipos           la carpeta Global: skills, reglas por agente y hooks
 ├── Codex                       solo si moviste o creaste algo aquí: es para todos tus equipos
 ├── Este equipo · Casa          separada por una línea
-│   ├── Claude
-│   │   ├── [libro]    Cómo trabajo
-│   │   ├── [libro]    Estilo de código
-│   │   ├── [pieza]    pr                3 archivos
-│   │   └── [cerebro]  MEMORY.md
-│   └── Codex
-│       └── [libro]    Reglas de Codex
+│   ├── Skills
+│   │   └── [pieza]    pr                3 archivos
+│   └── Reglas y memoria
+│       ├── Claude
+│       │   ├── [libro]    Cómo trabajo
+│       │   ├── [libro]    Estilo de código
+│       │   └── [cerebro]  MEMORY.md
+│       └── Codex
+│           └── [libro]    Reglas de Codex
 └── Trabajo                     otro equipo tuyo: en gris tenue
     └── Claude
 ```
@@ -963,7 +965,7 @@ No hay columna al lado: todo lo útil está en la ficha.
 
 **La cabecera:**
 
-- **Las etiquetas**: el tipo (**Regla**, **Skill** o **Memoria del agente**), el nivel (**Global** o el agente) y el estado, con su color. Una skill no muestra la etiqueta del nivel: lo dice su fila **Para quién**.
+- **Las etiquetas**: el tipo (**Regla**, **Skill**, **Hook** o **Memoria del agente**), el nivel (**Global** o el agente) y el estado, con su color. Una skill no muestra la etiqueta del nivel: lo dice su fila **Para quién**.
 - **El nombre**, el mismo que en la barra lateral. En una skill, su `description` va debajo, en una línea discreta.
 
 **El cuadro de datos del archivo**, el único lugar donde aparecen:
@@ -975,7 +977,7 @@ No hay columna al lado: todo lo útil está en la ficha.
 | **Esperan tu sí en Skills** | En una skill para todos tus agentes: Kiro, Cline o Antigravity, que están aquí pero todavía sin tu sí | Kiro |
 | **No están en este equipo, la reciben al instalarlos** | En una skill para todos tus agentes: Claude Code, Kiro, Cline o Antigravity cuando no están aquí | Cline |
 | **Lo lee** | En una regla o una memoria: qué agentes de este equipo leen el archivo | Claude, Codex |
-| **Se escribe en** | La ruta completa del archivo, con un botón para copiarla. Una skill de Global tiene una por agente: **Archivo de Claude**, **Archivo de Codex**. Es siempre un solo documento por archivo: nada se escribe «junto con otro» | `~/.claude/CLAUDE.md` |
+| **Se escribe en** | La ruta completa del archivo, con un botón para copiarla. Una regla para todos tus agentes tiene una por agente: **Archivo de Claude**, **Archivo de Copilot**. Es siempre un solo documento por archivo: nada se escribe «junto con otro» | `~/.claude/CLAUDE.md` |
 | **Tamaño** | Cuánto pesa el archivo que lee el agente | 12,7 kB |
 | **Copias del archivo** | Cuántas guarda este equipo, si está el original, y **Ver** para abrirlas en el **Historial** | 3 en este equipo, con el original · Ver, o Ninguna todavía |
 | **Formato** | Markdown, o el tipo del script; cómo terminan sus líneas, y las marcas que conserva | Markdown · LF, o PY · CRLF · BOM |
@@ -1026,7 +1028,7 @@ Quedan fijos abajo mientras la ficha entera se desplaza junto con el texto.
   - Las versiones son las de [[Versiones anteriores|Documentos#versiones-anteriores]].
   - La comparación con lo **Aprobado** lee de ahí. Si vacías el historial, o la versión aprobada pasa el plazo, la ficha te pide leer el texto entero antes de aprobar.
 - **Copiar enlace** copia su [enlace](Documentos#el-enlace-de-un-documento).
-- **Pausar la sincronización con Claude** aparece cuando el documento se escribe en un solo archivo. Una skill de Global tiene un botón por agente: **Pausar Claude**, **Pausar Codex**…
+- **Pausar la sincronización con Claude** aparece cuando el documento se escribe en un solo archivo. Una regla para todos tus agentes tiene un botón por agente: **Pausar Claude**, **Pausar Copilot**… En una skill, lo hace el **⋯** de cada copia.
 - **Los de otro equipo no tienen Editar, ni Aplicar, ni Eliminar, ni pausa**. La ficha dice «Es de otro de tus equipos: en este solo se lee.».
   - Lo que sí puedes es leerlo, moverlo, copiarlo como texto y sacarlo.
   - Un cambio que otro equipo aprobó para este espera aquí cada vez, como cuenta [En varios equipos](#documentos-de-otros-equipos).
@@ -1213,7 +1215,7 @@ Mientras Agentes sincroniza, tienes tres lugares:
 
 - **En Configuración**, el lugar de siempre: ve a **Configuración › Agentes › Carpeta Agentes**. En la tarjeta **Agentes**, apaga el interruptor **Sincronizar Claude**. Ese interruptor aparece solo mientras la carpeta sincroniza.
 - **En la barra**: botón derecho sobre **Agentes › Este equipo · Casa › Claude** y **Pausar la sincronización con Claude**. En pausa, el mismo menú dice **Reanudar la sincronización con Claude**.
-- **En la ficha de un documento**, con los botones del pie: **Pausar la sincronización con Claude**, en un documento que se escribe en un solo archivo. En una skill de Global hay un botón por agente: **Pausar Claude**, **Pausar Codex**…
+- **En la ficha de un documento**, con los botones del pie: **Pausar la sincronización con Claude**, en un documento que se escribe en un solo archivo. En una regla para todos tus agentes hay un botón por agente: **Pausar Claude**, **Pausar Copilot**… En una skill, usa el **⋯** de cada copia.
 
 Qué pasa en pausa:
 
@@ -1294,7 +1296,7 @@ Puedes eliminar de Agentes una regla o una skill tuya con **Eliminar** en su men
 
 Es un solo aviso:
 
-- Arriba dice lo mismo que la pregunta de siempre: lo que se va con el documento, sus idiomas y sus páginas, y cuándo se va para siempre.
+- Arriba dice lo mismo que la pregunta de siempre: lo que se va con el documento, sus idiomas y sus páginas, y que espera 30 días en la papelera.
 - Debajo nombra a cada agente cuya copia se puede quitar.
 
 Elige uno de los tres botones:
@@ -1306,7 +1308,7 @@ Elige uno de los tres botones:
 **Un ejemplo.** Yisset escribió en Agentes la skill de Global **voz**. Tisty la puso en `~/.claude/skills/voz/SKILL.md` y en `~/.agents/skills/voz/SKILL.md`, que leen Codex y Copilot.
 
 1. Ya no la quiere, y elige **Eliminar**.
-2. El aviso dice «¿Borrar «voz»? El documento y su contenido se van para siempre cuando acabe el tiempo de deshacer.» y, en negrita, «¿Quitar también de Claude, Codex y Copilot?».
+2. El aviso dice «¿Borrar «voz»? Va a la papelera, donde puedes restaurarlo durante 30 días.» y, en negrita, «¿Quitar también de Claude, Codex y Copilot?».
 3. Elige **Quitar también**.
 4. Los dos archivos se van, cada uno con su respaldo, y ninguno de sus agentes vuelve a leer esa skill.
 
@@ -1650,7 +1652,8 @@ Lo que eliges vale para ese documento en ese equipo, y queda:
 - **Un documento que ya aplicas se pone al día solo.** Si mañana cambias el documento de la raíz en la casa, el trabajo lo escribe en cuanto llega, sin volver a preguntar.
 - **Lo que escribes o traes en un equipo se aplica en ese equipo sin ningún clic.** Solo lo que llega a la raíz desde otro espera.
 - **Solo espera lo que este equipo leería.** Un documento de Codex no pregunta nada en un equipo sin Codex.
-- **Una vez aplicado, la ficha no ofrece deshacerlo.**
+- **Una vez aplicada una regla, su ficha no ofrece deshacerlo.** La de una skill, sí.
+  - En una skill, presiona **Quitar de este equipo**. Se van sus copias sin cambios, cada una con un respaldo. La skill se queda en Tisty y en tus otros equipos, y puedes aplicarla aquí otra vez.
   - Para que un agente de este equipo deje de recibirlo, pausa ese agente aquí, o deja de sincronizar Agentes en este equipo.
   - Para que ningún equipo lo reciba, sácalo de Agentes.
 
@@ -1861,7 +1864,7 @@ Y un documento de Agentes solo se escribe donde van las reglas, las skills y la 
 - Viene sin marcar la primera vez.
 - Una vez en Tisty, es solo para leer. El agente la sigue escribiendo.
 - Cuando cambia, la ficha dice **Cambiado por fuera**, y **Traer el cambio** la pone al día en Tisty.
-- No tiene **Editar**, **Sobrescribir con Tisty** ni **Recuperar**.
+- No tiene **Editar**, **Sobrescribir con Tisty** ni **Devolver al archivo**.
 - En tus otros equipos [solo se lee](#la-memoria-es-del-equipo-que-la-trajo).
 
 Qué guarda Tisty de todo esto, y qué viaja, está en [Privacidad](Privacidad#tus-agentes-en-la-carpeta-agentes).
@@ -1982,7 +1985,7 @@ Codex y Gemini leen un solo archivo de reglas: ahí el agente te propone el camb
 ### Lo que no puede proponer
 
 - **La línea `agent:` no cambia**, porque decide en qué archivo se escribe el documento. No se propone nada, y Tisty le pide al agente que te diga qué cambiaría y por qué.
-- **Cualquier otra herramienta** que nombre un documento de Agentes o la carpeta `AGENTS` se rechaza: mover, archivar, marcar o resumir un documento; hacerlo página de otro, unirlo a otro idioma o adjuntarle un archivo; volver a una versión anterior; y mover, renombrar o archivar la carpeta misma. La lista completa está en [[Herramientas MCP|Herramientas-MCP#la-carpeta-agentes]]. La respuesta de Tisty le dice al agente cómo proponer en su lugar.
+- **Cualquier otra herramienta** que nombre un documento de un agente (con línea `agent:`) o la carpeta `AGENTS` se rechaza: mover, archivar, marcar o resumir un documento; hacerlo página de otro, unirlo a otro idioma o adjuntarle un archivo; volver a una versión anterior; y mover, renombrar o archivar la carpeta misma. La lista completa está en [[Herramientas MCP|Herramientas-MCP#la-carpeta-agentes]]. La respuesta de Tisty le dice al agente cómo proponer en su lugar.
 - **Poner otro documento o crear una carpeta** dentro de Agentes también se rechaza. Para algo nuevo, Tisty le indica proponerlo con `doc_create` y `agent`; lo demás, que te diga qué cambiaría, para que lo hagas tú.
 - **Un documento nuevo con línea `agent:`** se rechaza en cualquier carpeta, así nadie mete una regla desde afuera. Lo nuevo entra solo como propuesta, y la línea `agent:` la arma Tisty con lo que eliges en **Para quién**. **Tampoco poner ni cambiar una línea `agent:` en un documento que ya existe**, en cualquier carpeta y con cualquier herramienta, `doc_edit` incluido. Si `doc_edit` (`mode: "append"`) deja esas líneas al final de un documento, quedan como palabras del texto, nunca como sus propiedades, y ese documento no llega a ningún agente.
 - **La memoria propia del agente** no recibe propuestas: la escribe el propio agente, en su archivo. Sí puede proponerte una memoria en el archivo de Tisty, `tisty-memory.md`.
@@ -2030,7 +2033,7 @@ La traes solo si quieres leerla en Tisty.
 
 **¿Qué es la línea `@tisty-rules.md` en mi `GEMINI.md`?**
 
-Es la única línea que Tisty agrega a ese archivo. Sirve para que Gemini lea tus reglas, que van en `tisty-rules.md`. El resto de `GEMINI.md` lo escribe Gemini.
+Tisty la agrega para que Gemini lea tus reglas, que van en `tisty-rules.md`. Cada regla para todos tus agentes agrega su propia línea, `@shared-<nombre>.md`, y una memoria que escribe Tisty agrega `@tisty-memory.md`. El resto de `GEMINI.md` lo escribe Gemini.
 
 Si la borras, Tisty no la vuelve a poner. Gemini queda [en pausa](#gemini-en-pausa) hasta que presionas **Volver a ponerla**.
 

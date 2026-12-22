@@ -34,6 +34,7 @@ import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
 import { OPENING_MS, takesCaptures, useOnDemand } from "./onDemand";
 import { type Found, opens, setOpener, withinReach } from "./opening";
+import PluginRunning from "./PluginRunning";
 import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
@@ -306,6 +307,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     <>
       <div ref={keep} hidden aria-hidden="true" />
       <PluginWrote onOpen={(asked) => opened.current?.(asked)} />
+      <PluginRunning />
       <PluginAsking />
     </>
   );

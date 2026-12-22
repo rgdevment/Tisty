@@ -91,14 +91,41 @@ async function answer(word: Parameters<typeof t>[0]) {
   await userEvent.click(button(word));
 }
 
+const screenful = { fits: true, watched: [] as { see: (ratio: number) => void; at: Element }[] };
+
+class Watching {
+  private readonly tell: (all: object[]) => void;
+  constructor(tell: (all: object[]) => void) {
+    this.tell = tell;
+  }
+  observe(at: Element) {
+    const see = (ratio: number) =>
+      this.tell([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
+    screenful.watched.push({ see, at });
+    if (screenful.fits) see(1);
+  }
+  disconnect() {
+    screenful.watched = [];
+  }
+}
+
+const latest = () => screenful.watched[screenful.watched.length - 1];
+const reachEnd = (ratio = 1) => act(() => latest()?.see(ratio));
+
 beforeEach(() => {
+  screenful.fits = true;
+  screenful.watched = [];
+  vi.stubGlobal("IntersectionObserver", Watching);
   call.mockReset();
   yes.mockReset();
   yes.mockResolvedValue(ENDED);
   cancel.mockClear();
   forgetNoes();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("a plugin asks to run a script", () => {
   it("shows the person the file, the program, the lines, the seconds and the whole script", async () => {
@@ -396,5 +423,128 @@ describe("a plugin asks to run a script", () => {
 
     expect(method.permission).toBe("processes.run");
     expect(method.patient).toBe(true);
+  });
+});
+
+describe("the yes to a script waits for its end", () => {
+  const isOff = () => (button("pluginRunYes") as HTMLButtonElement).disabled;
+  const said = () => screen.getByRole("status").textContent;
+
+  it("counts at once when the script fits whole", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const answered = run();
+    await screen.findByRole("dialog");
+    expect(said()).toBe(t("pluginRunSeen"));
+
+    await answer("pluginRunYes");
+
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
+  });
+
+  it("stays off, and says why, until the end was on screen, and on once it was", async () => {
+    screenful.fits = false;
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const answered = run();
+    await screen.findByRole("dialog");
+    await settle();
+
+    expect(isOff()).toBe(true);
+    expect(said()).toBe(t("pluginRunUnseen"));
+    const why = button("pluginRunYes").getAttribute("aria-describedby");
+    expect(document.getElementById(why ?? "")).toBe(screen.getByRole("status"));
+    await userEvent.click(button("pluginRunYes"));
+    expect(yes).not.toHaveBeenCalled();
+
+    reachEnd(0.4);
+    expect(isOff()).toBe(true);
+    reachEnd();
+    expect(isOff()).toBe(false);
+    expect(said()).toBe(t("pluginRunSeen"));
+    reachEnd(0);
+    expect(isOff()).toBe(false);
+
+    await userEvent.click(button("pluginRunYes"));
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
+  });
+
+  it("watches what stands after the whole script, inside what scrolls", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const answered = run();
+    const dialog = await screen.findByRole("dialog");
+
+    const end = latest()?.at;
+    expect(end?.textContent).toBe(t("pluginRunEnd"));
+    expect(end?.previousElementSibling).toBe(dialog.querySelector("pre"));
+    expect(end?.parentElement).toBe(screen.getByRole("region", { name: t("pluginRunScript") }));
+
+    await answer("pluginRunNo");
+    await answered;
+  });
+
+  it("can be refused without reading it", async () => {
+    screenful.fits = false;
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const answered = run();
+
+    await answer("pluginRunNo");
+
+    await expect(answered).resolves.toMatchObject({ answer: "declined", code: null });
+  });
+
+  it("is asked again for the next script, however the last one was read", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const first = run();
+    await answer("pluginRunYes");
+    await first;
+
+    screenful.fits = false;
+    call.mockResolvedValue(looked({ ticket: "ticket-2", print: "print-2" }));
+    const second = run();
+    await screen.findByRole("dialog");
+    await settle();
+
+    expect(isOff()).toBe(true);
+    await answer("pluginRunNo");
+    await second;
+  });
+
+  it("reaches the script and its end by the keyboard, then the yes", async () => {
+    screenful.fits = false;
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const answered = run();
+    await screen.findByRole("dialog");
+    await settle();
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: t("pluginRunScript") }));
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe(t("pluginRunEnd"));
+    reachEnd();
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(button("pluginRunYes"));
+    await userEvent.keyboard("{Enter}");
+
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
+  });
+
+  it("never comes on where nothing can tell what is on screen", async () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    const answered = run();
+    await screen.findByRole("dialog");
+    await settle();
+
+    expect(isOff()).toBe(true);
+    await answer("pluginRunNo");
+    await answered;
   });
 });

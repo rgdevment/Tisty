@@ -13,29 +13,30 @@ fn only_lines_added_after_a_hunk_count_and_the_header_never_does() {
 
 use std::process::Command;
 
+use crate::local_git::in_time::in_time;
+
 // The person's own git config and hooks stay out of the fixtures.
 fn git_in(at: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
-        .env(
-            "GIT_CONFIG_GLOBAL",
-            std::env::temp_dir().join("tisty-test-no-global-gitconfig"),
-        )
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .args(["-c", "user.name=Ana", "-c", "user.email=ana@example.com"])
-        .args([
-            "-c",
-            "commit.gpgsign=false",
-            "-c",
-            "init.defaultBranch=main",
-            "-c",
-            "maintenance.auto=false",
-            "-c",
-            "gc.auto=0",
-        ])
-        .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap();
+    let mut git = Command::new("git");
+    git.env(
+        "GIT_CONFIG_GLOBAL",
+        std::env::temp_dir().join("tisty-test-no-global-gitconfig"),
+    )
+    .env("GIT_CONFIG_NOSYSTEM", "1")
+    .args(["-c", "user.name=Ana", "-c", "user.email=ana@example.com"])
+    .args([
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "init.defaultBranch=main",
+        "-c",
+        "maintenance.auto=false",
+        "-c",
+        "gc.auto=0",
+    ])
+    .args(args)
+    .current_dir(at);
+    let out = in_time(&mut git);
     assert!(out.status.success(), "git {args:?}: {out:?}");
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }

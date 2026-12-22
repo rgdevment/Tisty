@@ -14,7 +14,7 @@ It works the same whether you work with your agent or on your own: nothing here 
 
 ## Opening Settings
 
-You have three ways in.
+You have three ways in, and one more on a Mac.
 
 **From the sidebar**
 
@@ -30,6 +30,10 @@ You have three ways in.
 
 - The foot of the sidebar, when sync needs something, takes you to the page that sorts it out.
 - When an agent can no longer find Tisty, the notice at the foot of the sidebar has **See and fix**, which opens **Agents**.
+
+**On a Mac**
+
+- Press `⌘` + `,`, or choose **Tisty › Settings…** in the menu bar.
 
 **What you see when you come in**
 
@@ -419,7 +423,7 @@ It is not a backup: importing a file twice makes a second copy.
 
 **Handle with care**
 
-- **Restore** (**Restore from a file…**): replaces everything on this computer with whatever the file carries. It does not show if you sync with Google Drive or OneDrive.
+- **Restore** (**Restore from a file…**): replaces everything on this computer with whatever the file carries. It does not show if you sync directly with Google Drive, OneDrive or WebDAV.
 - **Leave Tisty** (**Leave…**): guides you to back up, disconnect the cloud and leave this computer clean, with your tasks and documents in their folder.
 
 More in [Backups](Sync-and-Backup#backups).
@@ -440,13 +444,13 @@ How many tasks, lists and events your history has, and how much the history, the
 
 **Attachments**
 
-- **Where large attachments stay**: where those over 25 MB go.
+- **Where large attachments stay**: where those over 25 MB go. It does not show with a direct cloud.
 - With no shared folder, the picker turns grey. The **Missing** note says «There is no shared folder yet, so everything stays on this computer.», with **Go to Sync**.
 
 **Free up space**
 
-- Three groups: **Attachments not opened in a while**, **Attachments nothing uses** and **The same file kept twice**. To see what is in each, click **See which**.
-- With a direct cloud, you also see **Cloud use today**.
+- **Attachments nothing uses**, listed right there, and **The same file kept twice**, which you see with **See which**.
+- Directly with Google Drive or OneDrive, also **Attachments not opened in a while** and **Cloud use today**.
 - If there is nothing to let go of, it says «Nothing to free up right now».
 
 More in [Large attachments](Sync-and-Backup#large-attachments) and [Privacy](Privacy).
@@ -584,6 +588,8 @@ At the top you see the version, the licence and what Tisty is.
 - **Check for updates**: looks for a new version. When there is one, **Update** shows up.
 - **Take release candidates**: to try versions before they are finished.
 - **Install updates automatically**: «They download in the background and install when you quit or open Tisty, never while you work.». Not on the Store's copy.
+- **Check for updates automatically**: Tisty asks on its own whether there is a new version. It is on; with it off, it asks only when you press **Check for updates**.
+- **Your own update source**: advanced. An https address Tisty asks before its own. What it serves must carry the project's signature. Not on the Store's copy.
 
 **Help**
 
@@ -622,7 +628,7 @@ What cannot be undone, or changes a lot at once, lives in a red box at the end o
 |---|---|
 | **Sync** | With a folder, **Turn syncing off**. With a direct cloud, **Disconnect this computer**; **Leave without Google Drive** when your cloud no longer lets Tisty in; and, with Google Drive or OneDrive, **Remove Tisty's access on every computer** |
 | **Security** | **Delete the unencrypted copy**, while that copy is left, and **Decrypt my cloud**, with the cloud encrypted |
-| **Copies** | **Restore**, unless you sync with Google Drive or OneDrive, and **Leave Tisty** |
+| **Copies** | **Restore**, unless you sync directly with Google Drive, OneDrive or WebDAV, and **Leave Tisty** |
 
 - Its buttons are red.
 - Each row says in one line what its button does.
@@ -654,14 +660,15 @@ No red button does anything on the first click.
 | **Restore from a file…**, after choosing the zip | **Restore from a file**: «Restore goes back to that moment, and everything after it is lost.» It replaces everything on this computer, and this computer stops sharing its folder: choosing it again asks you which side wins. | **Restore** | Yes |
 | **Leave…** | The usual guided dialog, step by step: the backup, the cloud, what Tisty left on this computer and what is left in your hands. | **Close Tisty** | No |
 
-**Four buttons outside the zone that ask the same way**
+**Five buttons outside the zone that ask the same way**
 
 Each one asks on its own row:
 
 - **Remove**, on a computer in **Security › Your computers**: **Remove this computer?** For example, «Jaime's laptop can no longer write in the shared folder.»; what it already wrote stays there and every computer still sees it; if it comes back, it joins as a new computer, backed up and emptied first; and when it last wrote. Button **Remove the computer**, with a tick.
 - **Stop it**, in **Agents › Door**: see [Agents](#agents). No tick.
 - **Move 5 to the bin · 41 MB**, in **Storage › Attachments nothing uses**: **Move 5 attachments nothing uses to the bin?**, with «Those on this computer stay there for 30 days.» and the note that those kept only in the folder you share are deleted from it, and your cloud keeps them in its own bin. No tick.
-- **Delete for good**, in **Health › To look at**: **Delete «Recipes» for good?**, with «No copy is left here.» for a loose document, or «The document and what it holds go for good, on every computer.» for a missing one. With a tick.
+- **Delete for good**, in **Health › To look at**: **Delete «Recipes» for good?**, with «No copy is left here.». With a tick.
+- **Delete on every computer**, on a document missing here, in that same place: **Delete «Recipes»?**, with «The document goes to the trash on every computer.». It stays there for 30 days, and you can restore it. Button **Move to the trash**, no tick.
 
 **What only takes a simple question**
 
@@ -848,4 +855,4 @@ Updates come from the Store. While it has not said which number it brings, **Ove
 
 **An agent**
 
-No agent can touch Settings. **What it can and cannot do** says so: «Touch syncing, settings or machines» is among what it can never do.
+No agent can touch Settings. **What it can and cannot do** says so: «Touch sync, settings or your computers» is among what it can never do.
