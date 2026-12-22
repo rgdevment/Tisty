@@ -149,6 +149,21 @@ export const holds = (flush: () => void, also: Omit<Holder, "flush"> = {}): (() 
   };
 };
 
+type Field = () => Promise<boolean>;
+
+const fields = new Set<Field>();
+
+/** Words still in a field of a page, put in its text before Tisty closes; `false` when they found no place there. */
+export const handsOver = (field: Field): (() => void) => {
+  fields.add(field);
+  return () => {
+    fields.delete(field);
+  };
+};
+
+const handedOver = async (): Promise<boolean> =>
+  (await Promise.all([...fields].map((one) => one().catch(() => false)))).every(Boolean);
+
 const holding = () => [...holders].some((one) => one.holding?.() ?? false);
 
 const lasts = () => [...lines.values()].map((one) => one.last);
@@ -185,14 +200,20 @@ export const resentThen = (then: () => Promise<void>) => (): void => {
 
 export const unsettled = (): boolean => pending > 0 || unanswered.size > 0 || holding();
 
-export const leftUnsaved = async (): Promise<boolean> => {
+const left = async (): Promise<boolean> => {
+  const whole = fields.size === 0 || (await handedOver());
   resent();
+  await landed();
+  return !whole || unanswered.size > 0 || holding();
+};
+
+export const leftUnsaved = async (): Promise<boolean> => {
   let late: ReturnType<typeof setTimeout> | undefined;
   const gaveUp = new Promise<boolean>((done) => {
     late = setTimeout(() => done(true), PATIENCE);
   });
   try {
-    return await Promise.race([landed().then(() => unanswered.size > 0 || holding()), gaveUp]);
+    return await Promise.race([left(), gaveUp]);
   } finally {
     clearTimeout(late);
   }

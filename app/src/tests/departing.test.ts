@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { departing } from "../departing";
 import { keepDraft } from "../drafts";
 import { t } from "../locales";
-import { cut, kept, PATIENCE } from "../saving";
+import { cut, handsOver, holds, kept, PATIENCE } from "../saving";
 import { asksSure } from "../sure";
 
 const ipc = vi.hoisted(() => ({
@@ -42,6 +42,41 @@ describe("closing Tisty", () => {
     await departing();
 
     expect(ipc.calls).toEqual(["parted"]);
+  });
+
+  it("puts the words of an open field in its document before it saves and leaves", async () => {
+    const steps: string[] = [];
+    let held = false;
+    const field = handsOver(async () => {
+      steps.push("field");
+      held = true;
+      return true;
+    });
+    const page = holds(
+      () => {
+        if (held) steps.push("saved");
+        held = false;
+      },
+      { holding: () => held },
+    );
+
+    await departing();
+    field();
+    page();
+
+    expect(steps).toEqual(["field", "saved"]);
+    expect(ipc.calls.slice(-1)).toEqual(["parted"]);
+  });
+
+  it("asks before leaving words of an open field that found no place", async () => {
+    const asked = answering(false);
+    const field = handsOver(async () => false);
+
+    await departing();
+    field();
+
+    expect(asked).toEqual([t("partingUnsaved")]);
+    expect(ipc.calls.slice(-1)).toEqual(["parting_stays"]);
   });
 
   it("keeps the app from leaving while a save has not answered, and stays when the person says so", async () => {

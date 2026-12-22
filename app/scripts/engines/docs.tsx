@@ -4,7 +4,7 @@ import "/src/index.css";
 import { createElement, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-const BRIDGED = new Set(["doc_placed", "doc_drawn", "doc_placed_near", "piece_in_place", "piece_put_back"]);
+const BRIDGED = new Set(["doc_placed", "doc_drawn", "doc_placed_near", "piece_in_place", "piece_put_back", "table_edit", "table_written", "table_canon"]);
 const DRAWN = new Set(["doc_placed", "doc_drawn"]);
 
 const errors: string[] = [];
@@ -75,7 +75,10 @@ Object.assign(window, {
 
 const { default: Docs } = await import("/src/ui/Docs.tsx");
 const { DeskProvider } = await import("/src/desk.tsx");
+const { t } = await import("/src/locales.ts");
 const { unnavigated } = await import("/src/unnavigated.ts");
+const { leftUnsaved } = await import("/src/saving.ts");
+const { asideWords } = await import("/src/keptAside.ts");
 window.addEventListener("keydown", unnavigated);
 
 const desk = new Proxy({}, { get: () => () => {} });
@@ -104,8 +107,11 @@ const Held = ({ first }: { readonly first: Filed }) => {
   }, []);
   const renamed = ({ id, title }: { id: string; title: string }) =>
     setKnown((all) => all.map((one) => (one.file === id ? { ...one, title } : one)));
-  const failed = (problem: unknown) =>
+  const failed = (problem: unknown) => {
+    // Told on purpose, and no error: the cell's words are kept aside for the document they were typed in.
+    if (problem === t("tableKept")) return;
     errors.push(`docs: ${problem instanceof Error ? problem.message : JSON.stringify(problem)}`);
+  };
   return createElement(
     DeskProvider,
     { value: desk as never },
@@ -145,6 +151,16 @@ Object.assign(window, {
     text: () => disk.get(file) ?? "",
     leave: () => goTo(OTHER),
     shut: () => root?.unmount(),
+    // As the window does when it is closed: what is unsaved goes first, and the page goes after.
+    close: async () => {
+      const unsaved = await leftUnsaved();
+      root?.unmount();
+      return unsaved;
+    },
+    aside: () => asideWords(file) ?? "",
+    fromOutside: (words: string) => {
+      landed(kept(file, words));
+    },
     otherKept: () => disk.get(OTHER) === OTHER_WORDS,
     shown: () =>
       document.querySelector("iframe")?.contentDocument?.querySelector<HTMLElement>(".page")?.innerText ?? "",

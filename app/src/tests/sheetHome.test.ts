@@ -3,20 +3,26 @@ import { t } from "../locales";
 import type { Seat } from "../ui/pageWriter";
 import { homeHands } from "../ui/sheetHome";
 
-const homed = (over: { here?: boolean; ours?: boolean; keep?: boolean; now?: string } = {}) => {
-  const { here = true, ours = true, keep = true, now = "uno\n" } = over;
+const homed = (
+  over: { here?: boolean; ours?: boolean; keep?: boolean; now?: string | null } = {},
+) => {
+  const { here = true, ours = true, keep = true, now = null } = over;
   const said = { written: vi.fn(), kept: vi.fn(), told: vi.fn(), lost: vi.fn(), landed: vi.fn() };
   const seat: Seat = {
-    current: (next) => {
-      const words = next(now);
-      if (words === null) return false;
-      said.landed(words);
-      return true;
-    },
+    current:
+      now === null
+        ? null
+        : (next) => {
+            const words = next(now);
+            if (words === null) return false;
+            said.landed(words);
+            return true;
+          },
   };
   const hands = homeHands({
     home: { file: "uno.md", keep: keep ? said.kept : undefined },
     seat,
+    text: () => "uno\n",
     here: () => here,
     ours: () => ours,
     written: said.written,
@@ -54,6 +60,21 @@ it("writes nothing into another document when nobody keeps the words, and says s
   expect(written).not.toHaveBeenCalled();
   expect(told).not.toHaveBeenCalled();
   expect(lost).toHaveBeenCalledWith(t("keyNoPlace"));
+});
+
+it("lands on the sheet that shows the same document by now, over its newer words", () => {
+  const { write, landed, told } = homed({ here: false, keep: false, now: "de fuera\n\nuno\n" });
+  write("uno más\n");
+  expect(landed).toHaveBeenCalledWith("de fuera\n\nuno más\n");
+  expect(told).not.toHaveBeenCalled();
+});
+
+it("never saves over a sheet that shows the same document with words these no longer fit in", () => {
+  const { write, kept, landed, lost } = homed({ here: false, now: "otra cosa\n" });
+  write("dos\n");
+  expect(kept).not.toHaveBeenCalled();
+  expect(landed).not.toHaveBeenCalled();
+  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
 });
 
 it("lays late words over what the page says by then", () => {

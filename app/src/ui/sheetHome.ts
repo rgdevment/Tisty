@@ -8,6 +8,7 @@ export type Home = { readonly file?: string; keep?: (words: string) => void };
 type Reach = {
   readonly home: Home;
   readonly seat: Seat | null;
+  readonly text: () => string;
   readonly here: () => boolean;
   readonly ours: () => boolean;
   readonly written: (next: string) => void;
@@ -17,17 +18,24 @@ type Reach = {
 
 /** Writes for the document the words were typed on, whichever one the sheet shows when they arrive. */
 export const homeHands = (reach: Reach): Pick<Hands, "write" | "late"> => {
-  const { home, seat, here, ours, written, told, lost } = reach;
-  const kept = (words: string) => {
+  const { home, seat, text, here, ours, written, told, lost } = reach;
+  const landed = (was: string, next: string) =>
+    seat?.current?.((now) => laidOver(was, next, now)) ?? false;
+  const kept = (was: string, words: string) => {
+    // Another sheet may show the same document by now, and what it says is newer than these words.
+    if (seat?.current) {
+      if (!landed(was, words)) lost(t("inPlaceUnwritten"));
+      return;
+    }
     if (home.keep) home.keep(words);
     else if (ours()) told(words);
     else lost(t("keyNoPlace"));
   };
   return {
-    write: (next) => (here() ? written(next) : kept(next)),
+    write: (next) => (here() ? written(next) : kept(text(), next)),
     late: (was, next) => {
-      if (!here()) return kept(next);
-      if (!seat?.current?.((now) => laidOver(was, next, now))) lost(t("inPlaceUnwritten"));
+      if (!here()) return kept(was, next);
+      if (!landed(was, next)) lost(t("inPlaceUnwritten"));
     },
   };
 };

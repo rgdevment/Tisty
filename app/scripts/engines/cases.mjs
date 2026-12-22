@@ -668,6 +668,103 @@ cellsWalked.push({
   want: "# Tabla\n\nAntes.\n\n| a | b |\n|---|---|\n| x | 2 |\n| 3 | 4 |\n\nQ\n\nDespués.\n",
 });
 
+const DRAWN_IN_PLACE = {
+  Formula: { drawn: "div.math", block: SHUT_BLOCKS.Formula, now: (block) => block.replace("c^2", "c^2+d") },
+  Diagram: { drawn: "figure.diagram.drawn", block: "```mermaid\ngraph TD\n  A --> B\n```", now: (block) => block.replace("A --> B", "A --> B+d") },
+};
+
+const otherIntact = async (page) => {
+  if (!(await page.evaluate(() => window.engines.otherKept()))) throw new Error("the other document was written over");
+};
+
+const goneToTheOther = async (page) => {
+  await page.evaluate(() => window.engines.leave());
+  await page.waitForFunction(() => window.engines.shown().includes("Lo del otro"));
+  await page.waitForTimeout(3000);
+  await otherIntact(page);
+};
+
+const WAYS_OUT = {
+  AsAnotherDocumentComesIn: ({ page }) => goneToTheOther(page),
+  AsAnotherComesInOnceRested: async ({ page }) => {
+    await page.waitForTimeout(600);
+    await goneToTheOther(page);
+  },
+  AsAnotherComesInAfterEscape: async ({ page }) => {
+    await page.keyboard.press("Escape");
+    await goneToTheOther(page);
+  },
+  AsTheDocumentsAreLeft: async ({ page }) => {
+    await page.evaluate(() => window.engines.shut());
+    await page.waitForTimeout(1500);
+  },
+  AsTistyCloses: async ({ page }) => {
+    if (await page.evaluate(() => window.engines.close())) throw new Error("Tisty said there were words unsaved");
+  },
+};
+
+const FIELDS_LEFT_OPEN = [
+  ...Object.entries(DRAWN_IN_PLACE).flatMap(([shape, { drawn, block, now }]) =>
+    Object.entries(WAYS_OUT).map(([way, out]) => ({
+      name: `open${shape}IsSaved${way}`,
+      entry: "docs.tsx",
+      doc: `Antes\n\n${block}\n\nluego\n`,
+      run: async (hands) => {
+        await hands.frame.locator(drawn).click();
+        await hands.frame.waitForSelector(".in-place textarea");
+        await hands.page.keyboard.type("+d");
+        await out(hands);
+      },
+      want: `Antes\n\n${now(block)}\n\nluego\n`,
+    })),
+  ),
+  // A widget opens in place with the first letter typed in its fence, never by a click.
+  ...["AsAnotherDocumentComesIn", "AsTheDocumentsAreLeft", "AsTistyCloses"].map((way) => ({
+    name: `openWidgetIsSaved${way}`,
+    entry: "docs.tsx",
+    doc: "Antes\n\nluego\n",
+    run: async (hands) => {
+      await hands.clickAt("Antes", true);
+      await hands.press("End");
+      await hands.press("Enter");
+      await hands.typed("```widget");
+      await hands.press("Enter");
+      await hands.typed("<b>42</b>");
+      await writtenInPlace(hands.frame, "<b>42</b>");
+      await WAYS_OUT[way](hands);
+    },
+    want: "Antes\n\n```widget\n<b>42</b>\n```\n\nluego\n",
+  })),
+  {
+    name: "openFormulaIsSavedOverWordsFromOutside",
+    entry: "docs.tsx",
+    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
+    run: async ({ page, frame }) => {
+      await frame.locator("div.math").click();
+      await frame.waitForSelector(".in-place textarea");
+      await page.keyboard.type("+d");
+      await page.evaluate((words) => window.engines.fromOutside(words), `De fuera\n\nAntes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`);
+      await page.waitForFunction(() => window.engines.shown().includes("De fuera"));
+      await goneToTheOther(page);
+    },
+    want: `De fuera\n\nAntes\n\n${SHUT_BLOCKS.Formula.replace("c^2", "c^2+d")}\n\nluego\n`,
+  },
+  ...["AsAnotherDocumentComesIn", "AsTistyCloses"].map((way) => ({
+    name: `openTableCellIsKept${way}`,
+    entry: "docs.tsx",
+    doc: TABLED,
+    run: async (hands) => {
+      await hands.clickAt("1");
+      await hands.frame.waitForSelector(".table-input", { timeout: CELL_PATIENCE_MS });
+      await hands.typed("x");
+      await WAYS_OUT[way](hands);
+      const { saved, aside } = await hands.page.evaluate(() => ({ saved: window.engines.text(), aside: window.engines.aside() }));
+      if (!`${saved}${aside}`.includes("| x | 2 |")) throw new Error(`the cell was kept nowhere: ${JSON.stringify(saved)}`);
+    },
+    want: /^# Tabla\n\nAntes\.\n\n\| a \| b \|/,
+  })),
+];
+
 export const CASES = [
   {
     name: "newPageTitleTyped",
@@ -3927,40 +4024,7 @@ export const CASES = [
     },
     want: "Antesx\n\nZYluego\n",
   },
-  ...[
-    { named: "AtOnce", rests: 0, leaves: false },
-    { named: "Rested", rests: 600, leaves: false },
-    { named: "AfterEscape", rests: 0, leaves: true },
-  ].map(({ named, rests, leaves }) => ({
-    name: `formulaOpenAsAnotherDocumentComesInIsSavedInItsOwn${named}`,
-    entry: "docs.tsx",
-    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
-    run: async ({ page, frame }) => {
-      await frame.locator("div.math").click();
-      await frame.waitForSelector(".in-place textarea");
-      await page.keyboard.type("+d");
-      await page.waitForTimeout(rests);
-      if (leaves) await page.keyboard.press("Escape");
-      await page.evaluate(() => window.engines.leave());
-      await page.waitForFunction(() => window.engines.shown().includes("Lo del otro"));
-      await page.waitForTimeout(3000);
-      if (!(await page.evaluate(() => window.engines.otherKept()))) throw new Error("the other document was written over");
-    },
-    want: "Antes\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
-  })),
-  {
-    name: "formulaOpenAsTheDocumentsAreLeftIsSaved",
-    entry: "docs.tsx",
-    doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,
-    run: async ({ page, frame }) => {
-      await frame.locator("div.math").click();
-      await frame.waitForSelector(".in-place textarea");
-      await page.keyboard.type("+d");
-      await page.evaluate(() => window.engines.shut());
-      await page.waitForTimeout(1500);
-    },
-    want: "Antes\n\n```math\na^2 + b^2 = c^2+d\n```\n\nluego\n",
-  },
+  ...FIELDS_LEFT_OPEN,
   {
     name: "wordsTypedWhileAFormulaOpensGoInItsField",
     doc: `Antes\n\n${SHUT_BLOCKS.Formula}\n\nluego\n`,

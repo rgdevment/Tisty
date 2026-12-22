@@ -24,7 +24,7 @@ import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import type { BlockOpener } from "../plugins/blocks";
 import { named } from "../previews";
-import { settled as savedAll } from "../saving";
+import { handsOver, settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
 import { cardedAt, movedCard, putCard } from "./carded";
 import { LANGUAGES, languageAt, spokenIn } from "./codeLanguages";
@@ -337,6 +337,8 @@ export default function Sheet(props: Readonly<Props>) {
     pending.current = null;
     // Another document keeps this sheet, so its page stays in view until the next one is drawn.
     onFile.current = file;
+    // Not every engine tells a field that it leaves with its page, so the cell open there is closed first.
+    tablesNow.current.whenIdle(() => {});
     pageWriter.current?.hands.stop();
     pageWriter.current = null;
     turnsOn.current = { file, turns: turnsAnew() };
@@ -877,6 +879,10 @@ export default function Sheet(props: Readonly<Props>) {
     fail: (problem) => toldInPassing(problem, said.current),
     seat: () => seated.current,
     lost,
+    keeps: () => {
+      const own = home.current;
+      return own.keep ? (words) => own.keep?.(words) : null;
+    },
     aside: () => {
       const keep = said.current.onAside;
       const named = said.current.file;
@@ -884,6 +890,17 @@ export default function Sheet(props: Readonly<Props>) {
     },
     turned,
   });
+
+  const tablesNow = useRef(tables);
+  tablesNow.current = tables;
+  useEffect(
+    () =>
+      handsOver(async () => {
+        await new Promise<void>((done) => tablesNow.current.whenIdle(done));
+        return (await pageWriter.current?.hands.fieldHanded()) ?? true;
+      }),
+    [],
+  );
 
   const widen = (at: [number, number], widths: Widths) => {
     if (open.current) return left();
@@ -965,6 +982,7 @@ export default function Sheet(props: Readonly<Props>) {
     const homed = homeHands({
       ...{ home: home.current, seat, ours, written, lost },
       here: () => seated.current === seat,
+      text: () => latest.current,
       told: (words) => said.current.onWrite(words),
     });
     pageWriter.current ??= {
@@ -1111,6 +1129,7 @@ export default function Sheet(props: Readonly<Props>) {
   useEffect(() => () => holdingNow.current(), []);
   useEffect(
     () => () => {
+      tablesNow.current.whenIdle(() => {});
       pageWriter.current?.hands.stop();
     },
     [],
