@@ -1,5 +1,5 @@
 import { render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../core";
 import TaskWords from "../ui/TaskWords";
 
@@ -59,6 +59,9 @@ const asked = (page: Document, inputType: string, more: Record<string, unknown>)
   for (const [name, value] of Object.entries(more)) Object.defineProperty(event, name, { value });
   page.querySelector(".page")?.dispatchEvent(event);
 };
+
+// A busy machine takes seconds to load the editor, and the test is of what happens once it is there.
+beforeAll(() => import("../ui/Sheet"), 30000);
 
 beforeEach(() => {
   ipc.calls = [];
