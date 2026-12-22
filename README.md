@@ -185,7 +185,7 @@ and [locales/README.md](locales/README.md).
     <td><strong><a href="https://www.tabear.app/">TaBear</a></strong> — a
       browser selector that asks which browser should open a link instead of
       assuming. If it is installed, the web links you open from Tisty go through
-      it. Windows and macOS.</td>
+      it. Windows and macOS, and Linux in beta.</td>
   </tr>
 </table>
 
