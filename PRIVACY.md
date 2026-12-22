@@ -99,10 +99,11 @@ visible instead of making it for you.
   `cat`, searchable with `grep`, parseable with `jq`.
 - **Documents** — plain Markdown files. The log keeps a note of each one: its
   title, its size, a fingerprint of its text, its language and the key that ties
-  it to its other languages, whether it is a diary or an ideas sheet, and the
-  tags it carries, all read out of the body you wrote. A tag is a word you typed
-  with a hash against it, so nothing is recorded that you did not write in the
-  document itself, and taking the file elsewhere takes its tags with it.
+  it to its other languages, whether it is a diary or an ideas sheet, the task
+  it goes with, and the tags it carries, all read out of the body you wrote. A
+  tag is a word you typed with a hash against it, and taking the file elsewhere
+  takes its tags with it. Beside that, the log says your alias, if you have one,
+  and which assistant wrote it, when one did.
 - **Agents, if you use it** — your assistants' rules, skills and memory, kept
   as documents like the rest. While it syncs, Tisty also writes, outside its
   folder, the files each assistant reads; [Your assistants' files, in
@@ -1457,7 +1458,8 @@ the ones that will come, and for Tisty's own.
   of a type a plugin declares, to hold it to that type and to say that the
   plugin has a guide: its id, and nothing its author wrote. If those files are
   not the ones you approved, no assistant writes in its documents until you
-  reinstall the plugin or remove it. You still do.
+  reinstall the plugin or remove it. You still do. When a document says it is of
+  a type of a plugin, the log notes that type with the rest it keeps of it.
   Nothing is fetched, and whatever the assistant reads goes wherever that
   assistant goes, as with anything else it reads.
 
