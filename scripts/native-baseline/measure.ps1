@@ -109,7 +109,9 @@ function Search-Doc($at, $title) {
 }
 
 # Each document is weighed as it opens and once more read to its end, as a diagram may be drawn only when it is reached.
+# It opens by its address: the first search of a launch takes as long as it likes, and a list that comes late looks like a page.
 function Measure-Diagrams {
+  $ids = Get-Content "$room\made\diagrams.json" -Raw | ConvertFrom-Json
   $many = $views.diagrams.Count
   $region = $views.region
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
@@ -123,8 +125,7 @@ function Measure-Diagrams {
       $at = [Probe]::Place($script:window)
       $left = $at.Left + $region.left; $top = $at.Top + $region.top
       $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
-      Search-Doc $at $doc.title
-      $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000))
+      $row.open = Get-Drawn ([Probe]::Follow("tisty://doc?id=$($ids."$($doc.many)")", $left, $top, $width, $height, 3000, 60000))
       Start-Sleep -Seconds 5
       $row.opened = Get-Weight $one.Process
       if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
@@ -132,6 +133,8 @@ function Measure-Diagrams {
       Start-Sleep -Seconds 5
       $row.read = Get-Weight $one.Process
       if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
+      # Asked once everything is weighed, as asking for the names makes the browser keep them.
+      $row.whole = [bool](Find-Name "*$($views.last)*" 'Text' -Maybe)
       Add-Result 'diagrams.jsonl' $row
     }
   }

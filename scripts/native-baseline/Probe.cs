@@ -197,6 +197,16 @@ public static class Probe {
     }
   }
 
+  // An address followed from outside, as a link in another app is, to its page drawn.
+  public static Drawn Follow(string address, int left, int top, int width, int height, double quiet, double most) {
+    using (Eye eye = new Eye(left, top, width, height)) {
+      Frame before = eye.Look();
+      double acted = Now();
+      using (Process.Start(new ProcessStartInfo(address) { UseShellExecute = true })) { }
+      return Told(before, Watch(eye, acted, quiet, most), acted, quiet);
+    }
+  }
+
   public static void Press(int x, int y) {
     SetCursorPos(x, y);
     Input down = new Input(), up = new Input();

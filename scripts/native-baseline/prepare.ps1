@@ -20,6 +20,7 @@ robocopy "$room\made\home" $env:USERPROFILE /E /NFL /NDL /NJH /NJS /NP | Out-Nul
 # Written by the app's own server, so each build files them as it does.
 $door = New-Object Door "$app\tisty.exe"
 # All hold the same words, so what one weighs over another is its diagrams.
+$ids = [ordered]@{}
 $paragraphs = ($views.diagrams | Measure-Object many -Maximum).Maximum
 foreach ($doc in $views.diagrams) {
   $body = @("# $($doc.title)", '') + @(for ($n = 0; $n -lt $paragraphs; $n++) {
@@ -27,12 +28,15 @@ foreach ($doc in $views.diagrams) {
     if ($n -ge $doc.many) { continue }
     $kind = $views.drawings[$n % $views.drawings.Count]
     '```mermaid', ($kind -join "`n").Replace('{n}', "$($n + 1)"), '```', ''
-  }) -join "`n"
+  }) + @($views.last, '') -join "`n"
   $asked = @{ name = 'doc_create'; arguments = @{ body = $body; anyway = $true } } | ConvertTo-Json -Compress -Depth 5
   $door.Ask('tools/call', $asked) | Out-Null
   if ($door.Said.Contains('"isError":true') -or $door.Said.Contains('"error":')) { throw "the document of $($doc.many) diagrams was not made: $($door.Said)" }
+  if ($door.Said -notmatch '"doc\\?":\s*\\?"([a-z0-9]{8}-\d{4,})') { throw "no id came for the document of $($doc.many) diagrams: $($door.Said)" }
+  $ids["$($doc.many)"] = $Matches[1]
 }
 $door.Close()
+$ids | ConvertTo-Json | Out-File "$room\made\diagrams.json" -Encoding ascii
 # The first launch after an install also makes the WebView's folder, which on a busy machine takes minutes.
 Start-Tisty -Most 300000 | Out-Null
 # The welcome is answered and the assistants' files are brought into AGENTS as a person does it, by the names in views.json.
