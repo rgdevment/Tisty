@@ -345,7 +345,7 @@ describe("PluginSheet", () => {
     expect(last().call).toHaveBeenCalledWith("sheet.changed", next.sheet, 2000);
   });
 
-  it("mounts a page of its own again when the document changes", () => {
+  it("mounts a page of its own again when the document changes", async () => {
     const one = mounted({ kind: "notebook/page", layout: "own" });
     const view = render(
       <PluginSheet file="monday.md" mounted={one} body="x" onFailed={() => {}} />,
@@ -355,7 +355,8 @@ describe("PluginSheet", () => {
     view.rerender(<PluginSheet file="monday.md" mounted={next} body="x" onFailed={() => {}} />);
 
     expect(made).toHaveLength(2);
-    expect(made[0].stop).toHaveBeenCalled();
+    expect(made[0].frame.isConnected).toBe(false);
+    await waitFor(() => expect(made[0].stop).toHaveBeenCalled());
     expect(made[1].plugin.sheet).toEqual(next.sheet);
   });
 

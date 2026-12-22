@@ -2,11 +2,16 @@ import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 const mounts: {
   into: HTMLElement;
   plugin: { id: string; entry?: string };
-  wiring: { methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }> };
+  wiring: {
+    methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
+    onActed?: () => void;
+  };
   look: unknown;
   frame: HTMLIFrameElement;
   stop: ReturnType<typeof vi.fn>;
@@ -212,6 +217,18 @@ describe("pluginBlocks", () => {
     lent[1].drop();
     await open(1);
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the plugin's own settings once for a gesture in that block and in no other", async () => {
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ kind: "settings" });
+    await open(0);
+    mounts[1].wiring.onActed?.();
+    await open(0);
+    expect(configure).not.toHaveBeenCalled();
+    await open(1);
+    await open(1);
+    expect(configure).toHaveBeenCalledExactlyOnceWith("charts");
   });
 });
 

@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn() }));
 vi.mock("../api/app", () => ({ copied: vi.fn() }));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: vi.fn() }));
 
 import type { OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
+import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
+import { handOf } from "../plugins/gesture";
 import {
   askedOf,
   COPY_METHOD,
@@ -23,6 +26,7 @@ import {
 
 const call = vi.mocked(pluginCall);
 const copy = vi.mocked(copied);
+const configure = vi.mocked(pluginConfigure);
 const opened = vi.fn();
 // The window knows a doc by its id or by its file, and reads it in Rust by its id.
 const FILES: Record<string, string> = { "dev_a-12": "d1" };
@@ -49,6 +53,7 @@ const opener = vi.fn((asked: OpenAsked): Found | undefined => {
 beforeEach(() => {
   call.mockReset().mockResolvedValue({});
   opened.mockReset();
+  configure.mockReset().mockResolvedValue(undefined);
   copy.mockReset().mockResolvedValue(undefined);
   opener.mockClear();
   setOpener(opener);
@@ -115,6 +120,63 @@ describe("askedOf", () => {
   });
 });
 
+describe("ui.open with its own settings", () => {
+  const run = (allowed: () => boolean, args: unknown) =>
+    opens(
+      "my-plugin",
+      allowed,
+      handOf(() => true),
+    )[OPEN_METHOD].run(args);
+
+  it("opens the window of the plugin that calls and answers null", async () => {
+    await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("my-plugin");
+    expect(opener).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("takes no other plugin's name nor another kind", async () => {
+    for (const bad of [
+      { kind: "settings", plugin: "other" },
+      { kind: "settings", id: "other" },
+      { kind: "settings", task: "t1" },
+      { kind: "settings", folder: true },
+      { kind: "permissions" },
+      { kind: null },
+    ])
+      await expect(run(() => true, bad)).rejects.toMatchObject({ code: "invalid" });
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("opens nothing on its own, and answers the same", async () => {
+    await expect(run(() => false, { kind: "settings" })).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("waits for the person to act where opening the rest does not", async () => {
+    let acted = false;
+    const open = opens(
+      "my-plugin",
+      () => true,
+      handOf(() => acted),
+    )[OPEN_METHOD];
+
+    await expect(open.run({ kind: "settings" })).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+    await open.run({ task: "t1" });
+    expect(opened).toHaveBeenCalledOnce();
+
+    acted = true;
+    await open.run({ kind: "settings" });
+    expect(configure).toHaveBeenCalledExactlyOnceWith("my-plugin");
+  });
+
+  it("answers the same when the window would not open", async () => {
+    configure.mockRejectedValue({ code: "gone" });
+    await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
+  });
+});
+
 describe("copyAskedOf", () => {
   it("accepts a task or a doc", () => {
     expect(copyAskedOf({ task: "t1" })).toEqual({ task: "t1" });
@@ -131,10 +193,20 @@ describe("copyAskedOf", () => {
 
 describe("copies", () => {
   const run = (allowed: () => boolean, args: unknown) =>
-    copies("my-plugin", allowed)[COPY_METHOD].run(args);
+    copies(
+      "my-plugin",
+      allowed,
+      handOf(() => true),
+    )[COPY_METHOD].run(args);
 
   it("is guarded by a permission of its own", () => {
-    expect(copies("p", () => true)[COPY_METHOD].permission).toBe("ui.copy");
+    expect(
+      copies(
+        "p",
+        () => true,
+        handOf(() => true),
+      )[COPY_METHOD].permission,
+    ).toBe("ui.copy");
   });
 
   it("refuses bad arguments as invalid", async () => {
@@ -223,12 +295,22 @@ describe("leaves", () => {
 
 describe("opens", () => {
   const run = (allowed: () => boolean, args: unknown) => {
-    const method = opens("my-plugin", allowed)[OPEN_METHOD];
+    const method = opens(
+      "my-plugin",
+      allowed,
+      handOf(() => false),
+    )[OPEN_METHOD];
     return method.run(args);
   };
 
   it("is guarded by the ui.open permission", () => {
-    expect(opens("p", () => true)[OPEN_METHOD].permission).toBe("ui.open");
+    expect(
+      opens(
+        "p",
+        () => true,
+        handOf(() => false),
+      )[OPEN_METHOD].permission,
+    ).toBe("ui.open");
   });
 
   it("refuses bad arguments as invalid", async () => {

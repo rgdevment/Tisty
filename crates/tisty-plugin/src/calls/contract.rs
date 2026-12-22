@@ -13,7 +13,7 @@ use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
 };
-use super::ui::UiOpen;
+use super::ui::{UiCopy, UiOpen};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
@@ -399,6 +399,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksAddNote>()?;
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;
+    made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
     made.whole()
 }

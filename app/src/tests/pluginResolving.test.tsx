@@ -13,6 +13,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginLinkedYes } from "../api/plugins";
 import { fill, t } from "../locales";
+import { handOf } from "../plugins/gesture";
 import { proposes, RESOLVE_METHOD } from "../plugins/linkedProposing";
 import { forgetNoes } from "../plugins/noes";
 import PluginAsking from "../ui/PluginAsking";
@@ -43,7 +44,11 @@ const looked = (over: Record<string, unknown> = {}) => ({
 const plugin = (): OpenPlugin =>
   ({ id: "acme", name: "Acme", granted: ["linked.resolve"], hears: [] }) as unknown as OpenPlugin;
 
-const resolve = (args: unknown = ARGS) => proposes(plugin(), () => true)[RESOLVE_METHOD].run(args);
+const resolve = (args: unknown = ARGS) =>
+  proposes(
+    plugin(),
+    handOf(() => true),
+  )[RESOLVE_METHOD].run(args);
 
 const button = (word: Parameters<typeof t>[0]) => screen.getByRole("button", { name: t(word) });
 
@@ -64,7 +69,10 @@ afterEach(cleanup);
 
 describe("a plugin resolves a file that moved", () => {
   it("goes by the permission to resolve, which is not the one to write", () => {
-    const method = proposes(plugin(), () => true)[RESOLVE_METHOD];
+    const method = proposes(
+      plugin(),
+      handOf(() => true),
+    )[RESOLVE_METHOD];
 
     expect(method.permission).toBe("linked.resolve");
     expect(method.patient).toBe(true);
