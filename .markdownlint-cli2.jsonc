@@ -6,7 +6,6 @@
     "!app/.stryker-tmp",
     "!app/reports",
     "!mutants.out",
-    "!ART.md",
     "!THIRD-PARTY-BUNDLED.md",
     "!THIRD-PARTY-LICENSES.md",
     "!crates/tisty-markdown/reference",
