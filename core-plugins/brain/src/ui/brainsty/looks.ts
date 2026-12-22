@@ -1,4 +1,4 @@
-import type { Neuron, NeuronKind, Tie } from "../../brainsty";
+import type { Neuron, NeuronKind, NodeState, Tie } from "../../brainsty";
 import { AGENTS_HUE } from "../../folders";
 
 export type Shape = "square" | "circle";
@@ -71,7 +71,7 @@ const LINE: Record<
   uses: { size: 0.6, alpha: 0.3, gap: 0, tone: "file" },
 };
 
-const LIVE = new Set(["open", "said_done", "said_dropped"]);
+const LIVE = new Set<NodeState>(["open", "said-done", "said-dropped"]);
 
 export const DASH = 4;
 

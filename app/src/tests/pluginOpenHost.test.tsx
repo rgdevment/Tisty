@@ -80,7 +80,7 @@ describe("PluginHost ui.open", () => {
     const opened = vi.fn();
     const onOpen = (asked: OpenAsked) => ({
       read: [
-        asked.task === undefined ? "docs.read" : "tasks.get",
+        asked.task === undefined ? "docs.get" : "tasks.get",
         asked.task ?? asked.doc ?? "",
       ] as const,
       open: () => opened(asked),
@@ -131,7 +131,7 @@ describe("PluginHost ui.open", () => {
     const opened = vi.fn();
     const onOpen = (asked: OpenAsked) => ({
       read: [
-        asked.task === undefined ? "docs.read" : "tasks.get",
+        asked.task === undefined ? "docs.get" : "tasks.get",
         asked.task ?? asked.doc ?? "",
       ] as const,
       open: () => opened(asked),
@@ -154,23 +154,23 @@ describe("PluginHost ui.open", () => {
 
 describe("PluginHost groups", () => {
   const linked: OpenPlugin = { ...one, granted: ["ui.commands", "links.read"] };
-  const network = () => wirings.get("with-commands")?.methods["links.network"];
+  const network = () => wirings.get("with-commands")?.methods["links.getNetwork"];
 
-  it("gives a links.network answer the groups the prop says, and none after it unmounts", async () => {
+  it("gives a links.getNetwork answer the groups the prop says, and none after it unmounts", async () => {
     const { pluginCall } = await import("../api/plugins");
     const answer = { nodes: [{ id: "n", group: "f1" }], edges: [] };
     vi.mocked(pluginCall).mockResolvedValue(answer);
-    let now = [{ id: "f1", name: "Work" }];
+    let now = [{ id: "f1", name: "Work", color: null, agents: false }];
     const shown = render(<PluginHost load={() => Promise.resolve([linked])} groups={() => now} />);
     await waitFor(() => expect(network()).toBeDefined());
 
     await expect(network()?.run({})).resolves.toEqual({
       ...answer,
-      groups: [{ id: "f1", name: "Work" }],
+      groups: [{ id: "f1", name: "Work", color: null, agents: false }],
     });
-    now = [{ id: "f1", name: "Renamed" }];
+    now = [{ id: "f1", name: "Renamed", color: null, agents: false }];
     await expect(network()?.run({})).resolves.toMatchObject({
-      groups: [{ id: "f1", name: "Renamed" }],
+      groups: [{ id: "f1", name: "Renamed", color: null, agents: false }],
     });
 
     const run = network()?.run;

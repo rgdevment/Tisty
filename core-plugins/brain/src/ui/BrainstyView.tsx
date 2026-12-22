@@ -126,7 +126,7 @@ function Inside({
   return (
     <Brainsty
       network={read.network}
-      groups={read.network.groups ?? []}
+      groups={read.network.groups}
       onOpen={onOpen}
       escaping={escaping}
     />
@@ -134,7 +134,7 @@ function Inside({
 }
 
 function Counted({ network }: { readonly network: Network }) {
-  const out = network.left_out;
+  const out = network.leftOut;
   return (
     <p className="flex min-w-0 items-center gap-3 truncate text-[11.5px] text-faint tabular-nums">
       <span>

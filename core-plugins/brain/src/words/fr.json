@@ -10,7 +10,7 @@
   "brainstyCost": "{{name}} ms par image · {{other}} images par seconde",
   "brainstyCounted": "{{name}} nœuds · {{other}} liens",
   "brainstyDue_ahead": "À venir",
-  "brainstyDue_due_soon": "Échéance proche",
+  "brainstyDue_due-soon": "Échéance proche",
   "brainstyDue_late": "En retard",
   "brainstyDue_overdue": "Échéance dépassée",
   "brainstyDue_today": "Pour aujourd'hui",

@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 interface Made {
   id: string;
   call: ReturnType<typeof vi.fn>;
-  bridge: { stopped: boolean };
+  bridge: { stopped: boolean; stop: ReturnType<typeof vi.fn> };
 }
 const made = vi.hoisted(() => [] as Made[]);
+const page = vi.hoisted(() => ({ heard: true }));
+const calls = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>());
 const heard = vi.hoisted(() => ({
   told: {} as Record<string, (event: { payload: unknown }) => void>,
 }));
@@ -33,8 +35,9 @@ vi.mock("../plugins/frame", async (original) => {
     mountPlugin: vi.fn((into: HTMLElement, plugin: { id: string }) => {
       const frame = document.createElement("iframe");
       into.append(frame);
-      const call = vi.fn().mockResolvedValue(null);
-      const bridge = { call, stop: vi.fn(), stopped: false, heard: true };
+      const call = calls.get(plugin.id) ?? vi.fn().mockResolvedValue(null);
+      calls.set(plugin.id, call);
+      const bridge = { call, stop: vi.fn(), stopped: false, heard: page.heard };
       made.push({ id: plugin.id, call, bridge });
       return { frame, bridge, stop: bridge.stop };
     }),
@@ -42,8 +45,9 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { pluginCaptured, pluginFailed } from "../api/plugins";
-import { BridgeRefusal } from "../plugins/bridge";
+import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
 import { setOpen } from "../plugins/host";
+import { IDLE_MS, OPENING_MS } from "../plugins/onDemand";
 import PluginHost, { inTheBack } from "../plugins/PluginHost";
 
 const note = { id: "note", title: "Note", icon: "pencil", hint: "Say it", to: "the notebook" };
@@ -62,6 +66,11 @@ const handed = (id: string, mode = "note", text = "hello", ticket = "t1") => ({
 
 const said = vi.mocked(pluginCaptured);
 const framesOf = (id: string) => made.filter((one) => one.id === id);
+const callOf = (id: string) => {
+  const call = calls.get(id) ?? vi.fn().mockResolvedValue(null);
+  calls.set(id, call);
+  return call;
+};
 
 async function hosting(list: readonly OpenPlugin[]) {
   render(<PluginHost load={() => Promise.resolve(list)} />);
@@ -77,6 +86,8 @@ async function handOver(id: string, mode?: string, text?: string, ticket?: strin
 
 beforeEach(() => {
   made.length = 0;
+  page.heard = true;
+  calls.clear();
   said.mockClear();
   vi.mocked(pluginFailed).mockClear();
 });
@@ -86,10 +97,107 @@ afterEach(() => {
 });
 
 describe("a plugin that takes what is captured", () => {
-  it("runs in the back when it has modes and the permission, and not without it", () => {
-    expect(inTheBack(plugin("with"))).toBe(true);
-    expect(inTheBack(plugin("without", { granted: [] }))).toBe(false);
-    expect(inTheBack(plugin("other", { granted: ["ui.commands"] }))).toBe(false);
+  it("opens no page of its own when Tisty starts, as nothing was captured yet", async () => {
+    expect(inTheBack(plugin("notebook"))).toBe(false);
+    await hosting([plugin("notebook")]);
+
+    expect(made).toHaveLength(0);
+  });
+
+  it("opens its page for the first words, keeps it for the next and closes it once idle", async () => {
+    await hosting([plugin("notebook")]);
+    vi.useFakeTimers();
+    try {
+      const hand = (ticket: string) =>
+        act(async () => heard.told.pluginCapture?.(handed("notebook", "note", "hi", ticket)));
+      await hand("first");
+      await act(() => vi.advanceTimersByTimeAsync(IDLE_MS - 1));
+      await hand("second");
+      await act(() => vi.advanceTimersByTimeAsync(IDLE_MS - 1));
+      expect(framesOf("notebook")).toHaveLength(1);
+      expect(made[0].bridge.stop).not.toHaveBeenCalled();
+
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(made[0].bridge.stop).toHaveBeenCalledOnce();
+
+      await hand("third");
+      expect(framesOf("notebook")).toHaveLength(2);
+      expect(said.mock.calls.map(([ticket]) => ticket)).toEqual(["first", "second", "third"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("opens its page as soon as its mode is chosen, so the first words find it ready", async () => {
+    await hosting([plugin("notebook"), plugin("other")]);
+
+    await act(async () => heard.told.capturing?.({ payload: "notebook" }));
+    expect(made.map(({ id }) => id)).toEqual(["notebook"]);
+
+    await handOver("notebook", "note", "hi", "ticket-12");
+    expect(made).toHaveLength(1);
+    expect(said).toHaveBeenCalledWith("ticket-12", { how: "kept" });
+  });
+
+  it("gives a page that has not talked yet the time to open besides the time to answer", async () => {
+    page.heard = false;
+    await hosting([plugin("notebook")]);
+
+    await handOver("notebook", "note", "hi", "ticket-13");
+
+    expect(callOf("notebook")).toHaveBeenCalledWith("capture", expect.anything(), OPENING_MS);
+    expect(OPENING_MS).toBeGreaterThan(CALL_TIMEOUT_MS);
+  });
+
+  it("closes the page of a mode that was chosen and left with nothing written", async () => {
+    await hosting([plugin("notebook")]);
+    vi.useFakeTimers();
+    try {
+      await act(async () => heard.told.capturing?.({ payload: "notebook" }));
+      await act(() => vi.advanceTimersByTimeAsync(IDLE_MS));
+      expect(made[0].bridge.stop).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stays open while the plugin has not answered, however long it takes", async () => {
+    await hosting([plugin("notebook")]);
+    let answer: (said: null) => void = () => {};
+    callOf("notebook").mockReturnValueOnce(new Promise((done) => (answer = done)));
+    vi.useFakeTimers();
+    try {
+      await act(async () => heard.told.pluginCapture?.(handed("notebook", "note", "hi", "slow")));
+      await act(() => vi.advanceTimersByTimeAsync(IDLE_MS * 2));
+      expect(made[0].bridge.stop).not.toHaveBeenCalled();
+
+      await act(async () => answer(null));
+      await act(() => vi.advanceTimersByTimeAsync(IDLE_MS));
+      expect(made[0].bridge.stop).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("goes on running for good when it also answers commands", async () => {
+    const commands = [{ id: "go", title: "Go" }];
+    await hosting([
+      plugin("both", {
+        contributes: { commands, views: [], bars: [], blocks: [], captures: [note] },
+        granted: ["ui.capture", "ui.commands"],
+      }),
+    ]);
+
+    expect(framesOf("both")).toHaveLength(1);
+  });
+
+  it("tells the capture it is off when the person took the permission away", async () => {
+    await hosting([plugin("notebook", { granted: [] })]);
+
+    await handOver("notebook", "note", "hi", "ticket-11");
+
+    expect(said).toHaveBeenCalledWith("ticket-11", { how: "off" });
+    expect(made).toHaveLength(0);
   });
 
   it("is given the words in a `capture` call, to it alone, and the quick capture is told they are kept", async () => {
@@ -97,17 +205,21 @@ describe("a plugin that takes what is captured", () => {
 
     await handOver("notebook", "note", "hello there", "ticket-1");
 
-    expect(framesOf("notebook")[0].call).toHaveBeenCalledWith("capture", {
-      mode: "note",
-      text: "hello there",
-    });
-    expect(framesOf("other")[0].call).not.toHaveBeenCalled();
+    expect(callOf("notebook")).toHaveBeenCalledWith(
+      "capture",
+      {
+        mode: "note",
+        text: "hello there",
+      },
+      CALL_TIMEOUT_MS,
+    );
+    expect(framesOf("other")).toHaveLength(0);
     expect(said).toHaveBeenCalledWith("ticket-1", { how: "kept" });
   });
 
   it("tells the capture it was refused, with the plugin's reason", async () => {
     await hosting([plugin("notebook")]);
-    framesOf("notebook")[0].call.mockResolvedValue({ refused: "The book is full" });
+    callOf("notebook").mockResolvedValue({ refused: "The book is full" });
 
     await handOver("notebook", "note", "hi", "ticket-2");
 
@@ -116,7 +228,7 @@ describe("a plugin that takes what is captured", () => {
 
   it("tells the capture it failed when the plugin errors or answers a refusal with no reason", async () => {
     await hosting([plugin("notebook")]);
-    const call = framesOf("notebook")[0].call;
+    const call = callOf("notebook");
 
     call.mockRejectedValueOnce(new Error("boom"));
     await handOver("notebook", "note", "hi", "ticket-3");
@@ -129,7 +241,7 @@ describe("a plugin that takes what is captured", () => {
 
   it("says no answer came, never that it failed, when the plugin is cut off before it answers", async () => {
     await hosting([plugin("notebook")]);
-    const call = framesOf("notebook")[0].call;
+    const call = callOf("notebook");
 
     call.mockRejectedValueOnce(new BridgeRefusal("timeout"));
     await handOver("notebook", "note", "hi", "ticket-8");
@@ -159,12 +271,12 @@ describe("a plugin that takes what is captured", () => {
     await handOver("stranger", "note", "hi", "ticket-5");
 
     expect(said).toHaveBeenCalledWith("ticket-5", { how: "off" });
-    expect(framesOf("notebook")[0].call).not.toHaveBeenCalled();
+    expect(callOf("notebook")).not.toHaveBeenCalled();
   });
 
   it("answers each ticket once, with its own ending", async () => {
     await hosting([plugin("notebook")]);
-    const call = framesOf("notebook")[0].call;
+    const call = callOf("notebook");
     call.mockResolvedValueOnce(null).mockResolvedValueOnce({ refused: "no" });
 
     await handOver("notebook", "note", "one", "a");
@@ -178,7 +290,7 @@ describe("a plugin that takes what is captured", () => {
 
   it("is not taken for a plugin that failed when it only refuses the words", async () => {
     await hosting([plugin("notebook")]);
-    framesOf("notebook")[0].call.mockResolvedValue({ refused: "no" });
+    callOf("notebook").mockResolvedValue({ refused: "no" });
 
     await handOver("notebook", "note", "hi", "ticket-7");
 

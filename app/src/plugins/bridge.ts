@@ -3,6 +3,8 @@ import { NUMBERS } from "./api";
 import type { Hand } from "./gesture";
 
 export const BRIDGE_VERSION = 1;
+// Why a call is let go when its page is, against one that took too long.
+export const PAGE_GONE = "page gone";
 export const CALL_TIMEOUT_MS = 10_000;
 export const MOST_PENDING = 32;
 export const MOST_PER_SECOND = 200;
@@ -366,7 +368,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     }
     waiting.clear();
     held.clear();
-    for (const halt of halting) halt.abort();
+    for (const halt of halting) halt.abort(fault ? undefined : PAGE_GONE);
     halting.clear();
     port.onmessage = null;
     port.close();

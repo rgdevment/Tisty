@@ -60,7 +60,7 @@ export default function Preview({
   const file = useFileFacts(neuron);
   const isFile = neuron.kind === "file";
   const facts = card ? factsOf(neuron, card) : file ? fileFactsOf(neuron.id, file) : [];
-  const pointing = [...(card?.cited_by ?? []), ...(card?.mentioned_by ?? [])];
+  const pointing = [...(card?.citedBy ?? []), ...(card?.mentionedBy ?? [])];
   return (
     <aside
       aria-label={neuron.title}
@@ -136,7 +136,7 @@ export default function Preview({
           </Part>
         )}
         {alike.length > 0 && <Guesses alike={alike} onPick={onPick} />}
-        <Address neuron={neuron} address={card?.address} />
+        <Address neuron={neuron} address={card?.address ?? undefined} />
       </div>
       {file && <FileActions id={neuron.id} />}
       {!isFile && (

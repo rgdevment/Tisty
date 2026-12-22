@@ -6,9 +6,9 @@ const made = new Map<string, Promise<string>>();
 export function serve(reference: string): Promise<string> {
   const had = made.get(reference);
   if (had) return had;
-  const asked = call("files.thumb", { id: reference }).then((said) => {
-    if (typeof said !== "string") throw new Error("no picture");
-    return said;
+  const asked = call("links.getPreview", { id: reference }).then((said) => {
+    if (!said) throw new Error("no picture");
+    return said.image;
   });
   asked.catch(() => made.delete(reference));
   made.set(reference, asked);

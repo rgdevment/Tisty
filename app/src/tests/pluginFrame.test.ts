@@ -84,9 +84,11 @@ describe("mountPlugin", () => {
         ports: { value: [port] },
       });
       window.dispatchEvent(event);
-      return port.postMessage.mock.calls.length;
+      return port.postMessage.mock.calls.flatMap(([told]) =>
+        Array.isArray(told) ? told.map((one) => one.name) : [],
+      );
     });
-    expect(asked).toEqual([1, 0]);
+    expect(asked).toEqual([["seek"], []]);
   });
 
   it("names the frame for a screen reader and gives it no title to hover over", () => {
