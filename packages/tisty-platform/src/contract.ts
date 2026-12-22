@@ -98,6 +98,8 @@ export interface Abilities {
   readonly hookExt: "ps1" | "sh";
   /** Whether a dropped file's place arrives already in CSS pixels. */
   readonly dropInCss: boolean;
+  /** Whether a click on a button waits for a plugin's frame to take its last keys, which it would otherwise get ahead of. */
+  readonly clickWaitsForFrame: boolean;
   /** Where the system lists the apps that open with it, if the window can take the person there. */
   readonly startupSettings: string | null;
   /** Where the window's engine serves a scheme of Tisty's own. */
