@@ -138,7 +138,7 @@ describe("PluginWrote", () => {
 
   it("opens the last thing written when the person chooses See", () => {
     const open = vi.fn();
-    const find = vi.fn(() => ({ read: ["docs.read", "D1"] as const, open }));
+    const find = vi.fn(() => ({ read: ["docs.get", "D1"] as const, open }));
     render(<PluginWrote onOpen={find} />);
     act(() => {
       told("notebook", "T1");

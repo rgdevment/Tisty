@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACTED, answersKeys, hearsKeys, KEYS_SAID, SHORTCUTS, told } from "../plugins/keyed";
+import { ACTED, answersKeys, hearsKeys, KEYS_SAID, MENU, SHORTCUTS, told } from "../plugins/keyed";
+import { quickly } from "../ui/quickly";
 import { inTheRepo } from "./repo";
 
 const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
@@ -23,8 +24,13 @@ const press = (win: Win, on: Element, init: KeyboardEventInit) => {
   return event;
 };
 
-const pointed = (win: Win, on: Element, name = "pointerup") => {
-  const event = new win.Event(name, { bubbles: true, cancelable: true, composed: true });
+const pointed = (win: Win, on: Element, name = "pointerup", init: MouseEventInit = {}) => {
+  const event = new win.MouseEvent(name, {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...init,
+  });
   pressedOnes.add(event);
   on.dispatchEvent(event);
   pressedOnes.delete(event);
@@ -64,6 +70,13 @@ const framed = (origin = "null", protocol = "http:") => {
     parent,
     KeyboardEvent: win.KeyboardEvent,
     MessageEvent: win.MessageEvent,
+    MouseEvent: win.MouseEvent,
+    get innerWidth() {
+      return 200;
+    },
+    get innerHeight() {
+      return 100;
+    },
     HTMLElement: win.HTMLElement,
     Element: win.Element,
     Event: win.Event,
@@ -115,6 +128,7 @@ describe("the keys in a plugin's frame", () => {
       ["pointerdown", true],
       ["pointerup", true],
       ["click", true],
+      ["contextmenu", true],
       ["contextmenu", undefined],
     ]);
     for (const [name, met] of others) met(new one.win.Event(name));
@@ -321,6 +335,76 @@ describe("the keys in a plugin's frame", () => {
     expect(met).toEqual([false]);
   });
 
+  it("tells over a block where the menu was asked, before the plugin can hear of it", () => {
+    const { win, body, said, tell } = one;
+    const heard = vi.fn();
+    win.addEventListener("contextmenu", heard, true);
+    body.addEventListener("contextmenu", heard);
+    tell(MENU);
+
+    const asked = pointed(win, body, "contextmenu", { clientX: 50, clientY: 75 });
+    body.dispatchEvent(new win.MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+    expect(said).toEqual([[MENU, 0.25, 0.75]]);
+    expect(asked.defaultPrevented).toBe(true);
+    expect(heard.mock.calls.map(([event]) => event === asked)).toEqual([false, false]);
+    press(win, body, { key: "k", code: "KeyK", ...CTRL });
+    expect(said).toContain("find");
+  });
+
+  it("tells it whatever the plugin makes of the parts of its own window", () => {
+    const { win, body, said, self, tell } = one;
+    tell(MENU);
+    for (const name of ["innerWidth", "innerHeight"])
+      Object.defineProperty(self, name, {
+        configurable: true,
+        get: () => {
+          throw new Error("hidden");
+        },
+      });
+    pointed(win, body, "contextmenu", { clientX: 50, clientY: 75 });
+    expect(said).toEqual([[MENU, 0.25, 0.75]]);
+  });
+
+  it("tells it with no place where the engine keeps the size to itself", () => {
+    const { self, win, body, said, tell } = framed();
+    said.length = 0;
+    runs(
+      Object.defineProperties({ ...self }, { innerWidth: { value: 9 }, innerHeight: { value: 9 } }),
+    );
+    tell(MENU);
+    pointed(win, body, "contextmenu", { clientX: 50, clientY: 75 });
+    expect(said).toContainEqual([MENU, 0, 0]);
+  });
+
+  it("leaves over a block the menu of a field, where the person writes", () => {
+    const { win, body, said, tell } = one;
+    const field = win.document.createElement("textarea");
+    body.append(field);
+    tell(MENU);
+    expect(pointed(win, field, "contextmenu").defaultPrevented).toBe(false);
+    expect(said).toEqual([]);
+  });
+
+  it("never counts asking for that menu as a press the plugin may use", () => {
+    const { win, body, said, tell } = one;
+    const click = (init: MouseEventInit, order: readonly string[]) => {
+      for (const name of order) pointed(win, body, name, init);
+    };
+    tell(MENU);
+    click({ button: 2 }, ["pointerdown", "pointerup", "contextmenu"]);
+    click({ button: 2 }, ["pointerdown", "contextmenu", "pointerup"]);
+    click({ button: 0, ctrlKey: true }, ["pointerdown", "contextmenu", "pointerup"]);
+    press(win, body, { key: "ContextMenu", code: "ContextMenu" });
+    press(win, body, { key: "F10", code: "F10", shiftKey: true });
+    expect(said).toEqual(Array(3).fill([MENU, 0, 0]));
+
+    said.length = 0;
+    click({ button: 0 }, ["pointerdown", "pointerup"]);
+    press(win, body, { key: "F10", code: "F10" });
+    expect(said).toEqual([ACTED, ACTED]);
+  });
+
   it("takes no held key, bare modifier nor Escape for a gesture", () => {
     for (const key of ["Shift", "Control", "Alt", "AltGraph", "Meta", "Escape"])
       press(one.win, one.body, { key, code: key });
@@ -348,11 +432,11 @@ describe("the keys in a plugin's frame", () => {
 
 describe("the window that hears a plugin's frame", () => {
   beforeEach(() => answersKeys(true));
-  const met = () => {
+  const met = (kind?: "view" | "block") => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
     const acted = vi.fn();
-    const drop = hearsKeys(frame, acted);
+    const drop = hearsKeys(frame, kind, acted);
     const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
     const say = (
       data: unknown,
@@ -401,6 +485,87 @@ describe("the window that hears a plugin's frame", () => {
       "F1",
     ]);
     expect(keys.every((one) => one.target === document.body)).toBe(true);
+    drop();
+  });
+
+  const placed = (frame: HTMLIFrameElement) =>
+    vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 200, 400, 80));
+
+  it("opens on a block the page's own menu, where the person asked for it", () => {
+    const { port, say, frame, acted, drop } = met("block");
+    placed(frame);
+    const menu = vi.fn();
+    const at = document.createElement("article");
+    at.className = "page";
+    at.innerHTML = '<figure class="plugin-block drawn" data-at="4-9"></figure>';
+    document.body.append(at);
+    quickly(document, () => ({ onMenu: menu }));
+    at.querySelector("figure")?.append(frame);
+    say(KEYS_SAID, [port], frame.contentWindow);
+    expect(port.postMessage).toHaveBeenCalledWith(MENU);
+    port.onmessage?.({ data: [MENU, 0.25, 0.5] });
+
+    expect(menu).toHaveBeenCalledOnce();
+    expect(menu.mock.calls[0][0]).toMatchObject({
+      x: 200,
+      y: 240,
+      block: { at: [4, 9] },
+      picked: null,
+      word: null,
+    });
+    expect(acted).not.toHaveBeenCalled();
+    drop();
+  });
+
+  it("is pressed as a drawing of Tisty's is, and leaves the words chosen elsewhere as they were", () => {
+    const { port, say, frame, drop } = met("block");
+    const words = document.createElement("p");
+    words.textContent = "chosen words";
+    frame.before(words);
+    say(KEYS_SAID, [port]);
+    const names: string[] = [];
+    for (const name of ["mousedown", "mouseup", "contextmenu"])
+      frame.addEventListener(name, (event) =>
+        names.push(`${name} ${(event as MouseEvent).button}`),
+      );
+    const chosen = document.getSelection() as Selection;
+    chosen.selectAllChildren(words);
+
+    port.onmessage?.({ data: [MENU, 0.5, 0.5] });
+
+    expect(names).toEqual(["mousedown 2", "mouseup 2", "contextmenu 2"]);
+    expect(chosen.toString()).toBe("chosen words");
+    drop();
+  });
+
+  it("keeps the menu within the frame, whatever place it is told", () => {
+    const { port, say, frame, drop } = met("block");
+    placed(frame);
+    const places: number[][] = [];
+    frame.addEventListener("contextmenu", (event) => places.push([event.clientX, event.clientY]));
+    say(KEYS_SAID, [port]);
+    for (const [across, down] of [
+      [-3, 9],
+      [Number.NaN, Number.POSITIVE_INFINITY],
+      ["0.5", null],
+    ])
+      port.onmessage?.({ data: [MENU, across, down] });
+    expect(places).toEqual([
+      [100, 280],
+      [100, 280],
+      [100, 200],
+    ]);
+    drop();
+  });
+
+  it("opens no menu over a view, which is no block of a page", () => {
+    const { port, say, frame, drop } = met("view");
+    const asked = vi.fn();
+    frame.addEventListener("contextmenu", asked);
+    say(KEYS_SAID, [port]);
+    port.onmessage?.({ data: [MENU, 0.5, 0.5] });
+    expect(asked).not.toHaveBeenCalled();
+    expect(port.postMessage).not.toHaveBeenCalledWith(MENU);
     drop();
   });
 

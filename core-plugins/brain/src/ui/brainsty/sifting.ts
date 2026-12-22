@@ -62,7 +62,7 @@ export function hiddenBy(
     if (tagged && !tagged.has(n)) return true;
     if (!kept(one.kind)) return false;
     if (!sift.standings.has(standingOf(one))) return true;
-    return since !== null && (one.when === undefined || one.when < since);
+    return since !== null && (one.day === null || one.day < since);
   });
 }
 

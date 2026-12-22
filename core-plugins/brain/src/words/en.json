@@ -10,7 +10,7 @@
   "brainstyCost": "{{name}} ms a frame · {{other}} frames a second",
   "brainstyCounted": "{{name}} nodes · {{other}} connections",
   "brainstyDue_ahead": "Ahead",
-  "brainstyDue_due_soon": "Due soon",
+  "brainstyDue_due-soon": "Due soon",
   "brainstyDue_late": "Late",
   "brainstyDue_overdue": "Overdue",
   "brainstyDue_today": "For today",

@@ -6,11 +6,11 @@ pub enum Method {
     TasksList,
     TasksGet,
     DocsList,
-    DocsRead,
-    LinksNetwork,
-    LinksCard,
-    FilesFacts,
-    FilesThumb,
+    DocsGet,
+    LinksGetNetwork,
+    LinksGetCard,
+    LinksGetFile,
+    LinksGetPreview,
     StoreGet,
     StoreSet,
     StoreDelete,
@@ -20,8 +20,8 @@ pub enum Method {
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
-    TasksSteps,
-    TasksNote,
+    TasksUpdateSteps,
+    TasksAddNote,
     LinkedList,
     LinkedRead,
     LinkedStatus,
@@ -46,6 +46,7 @@ pub enum Method {
     DocsAddEntry,
     DocsCreate,
     DocsUnflag,
+    DocsMoveEntry,
     TasksListRecords,
     TasksListNotes,
     AgentsListSessions,
@@ -57,11 +58,11 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.list", Method::TasksList),
     ("tasks.get", Method::TasksGet),
     ("docs.list", Method::DocsList),
-    ("docs.read", Method::DocsRead),
-    ("links.network", Method::LinksNetwork),
-    ("links.card", Method::LinksCard),
-    ("files.facts", Method::FilesFacts),
-    ("files.thumb", Method::FilesThumb),
+    ("docs.get", Method::DocsGet),
+    ("links.getNetwork", Method::LinksGetNetwork),
+    ("links.getCard", Method::LinksGetCard),
+    ("links.getFile", Method::LinksGetFile),
+    ("links.getPreview", Method::LinksGetPreview),
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
@@ -71,8 +72,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
-    ("tasks.steps", Method::TasksSteps),
-    ("tasks.note", Method::TasksNote),
+    ("tasks.updateSteps", Method::TasksUpdateSteps),
+    ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
@@ -97,6 +98,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.addEntry", Method::DocsAddEntry),
     ("docs.create", Method::DocsCreate),
     ("docs.unflag", Method::DocsUnflag),
+    ("docs.moveEntry", Method::DocsMoveEntry),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
     ("agents.listSessions", Method::AgentsListSessions),
@@ -202,21 +204,22 @@ impl Method {
                 "tasks.read"
             }
             Self::DocsList
-            | Self::DocsRead
+            | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
             | Self::DocsBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
-            Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
-                "links.read"
-            }
+            Self::LinksGetNetwork
+            | Self::LinksGetCard
+            | Self::LinksGetFile
+            | Self::LinksGetPreview => "links.read",
             Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
             Self::SyncStatus => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
-            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
             }
             Self::LinkedList | Self::LinkedRead => "linked.read",
@@ -238,7 +241,8 @@ impl Method {
             | Self::DocsAddEntry
             | Self::DocsAppend
             | Self::DocsCreate
-            | Self::DocsUnflag => "docs.write",
+            | Self::DocsUnflag
+            | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
             Self::UiSetItems => "ui.bars",
         }
@@ -246,7 +250,7 @@ impl Method {
 
     pub fn beside(self) -> Option<&'static str> {
         match self {
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks => Some(PRIVATE),
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks => Some(PRIVATE),
             // An entry in the sidebar or an option in a menu: each is judged by its own.
             Self::UiSetItems => Some("ui.views"),
             _ => None,

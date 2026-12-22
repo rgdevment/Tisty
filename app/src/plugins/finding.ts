@@ -14,7 +14,7 @@ export const finderOf =
     if (asked.tag !== undefined) {
       const tag = asked.tag;
       return {
-        read: ["links.card", `#${tag}`],
+        read: ["links.getCard", `#${tag}`],
         open: () => desk.choose({ named: "tags", tags: [tag] }),
       };
     }
@@ -22,7 +22,7 @@ export const finderOf =
       const file = asked.file;
       const open = asked.folder ? shownInFolder : opened;
       return {
-        read: ["files.facts", file],
+        read: ["links.getFile", file],
         open: () => open(file).catch((e: unknown) => desk.setError(saidPlainly(e))),
       };
     }
@@ -31,7 +31,7 @@ export const finderOf =
       const doc = desk.papers.docs.find((one) => one.file === asked.doc);
       return (
         doc && {
-          read: ["docs.read", doc.file],
+          read: ["docs.get", doc.file],
           open: () => desk.openDoc(doc.file),
           address: () => docAddress(doc.file),
         }
