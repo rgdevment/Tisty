@@ -280,10 +280,12 @@ earlier release does not receive them. Always use the
 - **The community's directory is believed for its signature, not for where it
   came from.** The signature is checked over the bytes as they came, before the
   directory is read, and again each time the copy kept on this computer is
-  opened. One older than the last one believed under the same key is refused, so
-  nobody can bring back a plugin that was withdrawn by serving an old list, and
-  so is one dated more than two days ahead of this computer. The directory is
-  read to 4 MiB and a package to the size the directory gives, 2 MiB at most. A
+  opened. One older than the last one this computer believed under the same key
+  is refused, so an old list does not bring back a plugin withdrawn since, and
+  so is one dated more than two days ahead of this computer. A computer that has
+  believed none yet has nothing to compare with: it takes any that the key in
+  force signed, however old. The directory is read to 4 MiB and a package to the
+  size the directory gives, 2 MiB at most. A
   package has to match that size and its SHA-256 before it is unpacked, and then
   it is judged like any other: its own signature, its manifest and what it asks
   for. One you install from a folder or a `.zip` of your own carries no such
