@@ -36,6 +36,7 @@ const HELD = { plugin: "sender-plugin", share: "s1", link: LINK };
 const NONE = { plugins: [], usual: null, withFolio: false, keptFromPlugins: false, held: null };
 const ONE = { ...NONE, plugins: ["sender-plugin"] };
 const PARCEL = {
+  doc: "4nnctnme-0341",
   plugin: "sender-plugin",
   hosts: ["a.example.com"],
   title: "Trip",
@@ -181,7 +182,7 @@ describe("sharing through a plugin", () => {
     expect(await screen.findByText(fill("shareWayHeld", "Sender"))).toBeTruthy();
     expect(call.mock.calls[0].slice(0, 2)).toEqual([
       SHARE_METHODS.create,
-      { doc: "d1", title: "Trip", text: PARCEL.text, ttlDays: 30 },
+      { doc: "4nnctnme-0341", title: "Trip", text: PARCEL.text, ttlDays: 30 },
     ]);
     expect(asked("doc_shared_by_plugin")).toEqual([
       ["doc_shared_by_plugin", { id: "d1", ...HELD }],

@@ -63,8 +63,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 - `hello` tells which page this is and the permissions the person gave, so you can
   hide what cannot work before you show it.
 - `onAsked("share.create", …)` answers what Tisty asks of you: the methods are in
-  `PluginMethods`, in `tisty/api.d.ts`. To say no, throw `Refused` with `busy`,
-  `full`, `too-big`, `unfit` or `absent`, and its data. Anything else you throw
+  `PluginMethods`, in `tisty/api.d.ts`. To say no, call `refuse` with `busy`,
+  `full`, `too-big`, `unfit` or `absent`, and its data. Whatever is thrown there
   is told as `failed`, and never why.
 - Wait for `ready` before you draw: Tisty is there by then, and the page wears its
   colours and its language.

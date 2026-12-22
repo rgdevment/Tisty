@@ -399,7 +399,7 @@
         "additionalProperties": false,
         "properties": {
           "doc": {
-            "description": "The id of the document.",
+            "description": "The id of the document, as docs.list gives it.",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
@@ -1015,7 +1015,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The id of the document.",
+          "description": "The id of the document, as docs.list gives it.",
           "name": "doc",
           "required": true,
           "schema": {

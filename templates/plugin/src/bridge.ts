@@ -27,13 +27,26 @@ export class Refused extends Error {
 type Waiting = { done: (value: unknown) => void; refuse: (why: Refused) => void };
 type Heard = (args: unknown) => unknown;
 
-const MAY_SAY: Partial<Record<Refusal, number>> = {
-  busy: 2,
-  full: 6,
-  "too-big": 9,
-  unfit: 10,
-  absent: 15,
-};
+const MAY_SAY = { busy: 2, full: 6, "too-big": 9, unfit: 10, absent: 15 } as const;
+type MaySay = keyof typeof MAY_SAY;
+
+class No extends Error {
+  readonly why: MaySay;
+  readonly data: unknown;
+
+  constructor(why: MaySay, data: unknown) {
+    super(why);
+    this.why = why;
+    this.data = data;
+  }
+}
+
+export function refuse<W extends MaySay>(
+  why: W,
+  data?: W extends keyof RefusalData ? RefusalData[W] : never,
+): never {
+  throw new No(why, data);
+}
 
 const waiting = new Map<number, Waiting>();
 const answers = new Map<string, Heard>([["ping", () => null]]);
@@ -46,9 +59,10 @@ const send = (port: MessagePort, message: object) =>
   port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
 
 function toldFor(method: string, error: unknown) {
-  const code = error instanceof Refused ? MAY_SAY[error.why] : undefined;
-  if (error instanceof Refused && code !== undefined)
-    return { code, message: error.why, ...(error.data === undefined ? {} : { data: error.data }) };
+  if (error instanceof No) {
+    const said = { code: MAY_SAY[error.why], message: error.why };
+    return error.data === undefined ? said : { ...said, data: error.data };
+  }
   console.warn(`${method} was not done`, error);
   return { code: -32603, message: "failed" };
 }

@@ -133,7 +133,7 @@ export interface ShareCheckArgs {
 }
 
 export interface ShareCreateArgs {
-  /** The id of the document. */
+  /** The id of the document, as docs.list gives it. */
   readonly doc: string;
   /** The document as Markdown, not encrypted by Tisty. */
   readonly text: string;

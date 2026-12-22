@@ -336,7 +336,7 @@ function ShareAnyWay(props: Props) {
         provider,
         { id: plugin, hosts },
         {
-          doc,
+          doc: parcel.doc,
           title: parcel.title || title,
           text: parcel.text,
           ttlDays: days,

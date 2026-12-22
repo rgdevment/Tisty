@@ -474,3 +474,53 @@ fn a_type_the_person_keeps_from_plugins_goes_to_none_and_one_kept_to_its_own_onl
     kept_as(&mut state, Plugins::Visible);
     assert!(handed_over(root.path(), &state, &file, "sender-plugin").is_ok());
 }
+
+fn words_of(title: &str, text: &str) -> Words {
+    Words {
+        title: title.to_owned(),
+        text: text.to_owned(),
+        stays: StaysHere::default(),
+    }
+}
+
+#[test]
+fn a_parcel_names_the_document_as_plugins_read_it_and_cuts_its_title_to_what_they_are_told() {
+    let offered = Offered {
+        id: "sender-plugin".to_owned(),
+        hosts: vec!["a.example.com".to_owned()],
+    };
+    let mut chosen = Chosen::default();
+    chosen.sent("4nnctnme-0341", sent_by("sender-plugin"));
+    let long = "é".repeat(LONGEST_TITLE + 1);
+
+    let parcel = packed(
+        &offered,
+        &chosen,
+        "4nnctnme-0341".to_owned(),
+        words_of(&long, "hello"),
+    )
+    .unwrap();
+
+    assert_eq!(parcel.doc, "4nnctnme-0341");
+    assert_eq!(parcel.title.chars().count(), LONGEST_TITLE);
+    assert_eq!(parcel.share.as_deref(), Some("s1"));
+    assert_eq!(serde_json::to_value(&parcel).unwrap()["doc"], parcel.doc);
+}
+
+#[test]
+fn a_parcel_with_more_words_than_a_plugin_is_told_of_is_refused() {
+    let offered = Offered {
+        id: "sender-plugin".to_owned(),
+        hosts: vec!["a.example.com".to_owned()],
+    };
+    let words = words_of("Long", &"a".repeat(LONGEST_TEXT));
+
+    let packed = packed(
+        &offered,
+        &Chosen::default(),
+        "4nnctnme-0341".to_owned(),
+        words,
+    );
+
+    assert_eq!(code_of(packed), TOO_LONG);
+}

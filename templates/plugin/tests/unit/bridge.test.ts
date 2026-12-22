@@ -144,18 +144,19 @@ test("a page knows which one it is and what the person gave it", async () => {
 test("what Tisty asks can be refused with a word of its table, its number and its data", async () => {
   const { bridge, say, next, close } = await talking();
   const untilAt = "2026-12-21T18:08:00Z";
-  for (const [at, [why, data]] of (
-    [
-      ["too-big", undefined],
-      ["busy", { untilAt }],
-      ["full", { kind: "quota", untilAt }],
-      ["absent", {}],
-      ["unfit", undefined],
-    ] as const
-  ).entries()) {
-    bridge.onAsked("share.create", () => {
-      throw new bridge.Refused(why, data);
-    });
+  const noes = [
+    { why: "too-big", say: () => bridge.refuse("too-big") },
+    { why: "unfit", say: () => bridge.refuse("unfit") },
+    { why: "busy", data: { untilAt }, say: () => bridge.refuse("busy", { untilAt }) },
+    { why: "absent", data: {}, say: () => bridge.refuse("absent", {}) },
+    {
+      why: "full",
+      data: { kind: "quota", untilAt },
+      say: () => bridge.refuse("full", { kind: "quota", untilAt }),
+    },
+  ];
+  for (const [at, { why, data, say: no }] of noes.entries()) {
+    bridge.onAsked("share.create", no);
     say({ id: at + 1, method: "share.create", params: {} });
     assert.deepEqual(await next(at + 1), {
       jsonrpc: "2.0",
@@ -166,12 +167,19 @@ test("what Tisty asks can be refused with a word of its table, its number and it
   close();
 });
 
-test("a word that is only Tisty's to say is told as failed", async () => {
+test("what Tisty refused the plugin is not told back as the plugin's own no", async () => {
   const { bridge, say, next, close } = await talking();
-  bridge.onAsked("share.delete", () => {
-    throw new bridge.Refused("denied");
+  bridge.onAsked("share.delete", async () => {
+    await bridge.call("tasks.list", {});
+    return null;
   });
-  say({ id: 1, method: "share.delete", params: { share: "s1" } });
-  assert.deepEqual((await next(1)).error, { code: -32603, message: "failed" });
+  say({ id: 7, method: "share.delete", params: { share: "s1" } });
+  assert.equal((await next(1)).method, "tasks.list");
+  say({ id: 1, error: { code: 9, message: "too-big" } });
+  assert.deepEqual(await next(2), {
+    jsonrpc: "2.0",
+    id: 7,
+    error: { code: -32603, message: "failed" },
+  });
   close();
 });

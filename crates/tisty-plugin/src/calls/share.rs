@@ -4,13 +4,10 @@ use serde_json::json;
 
 use super::contract::{Described, Example, Text, Who};
 use super::{Call, Maybe, Refused};
+use crate::share::{LONGEST_LINK, LONGEST_SHARE, LONGEST_TEXT, LONGEST_TITLE};
 
 const ANSWERED_WITHIN_MS: u64 = 60_000;
 const LONGEST_DOC: usize = 200;
-const LONGEST_TITLE: usize = 500;
-const LONGEST_TEXT: usize = 950_000;
-const LONGEST_SHARE: usize = 200;
-const LONGEST_LINK: usize = 2_048;
 const DOC: &str = "4nnctnme-0341";
 const SHARE: &str = "b7Qx2";
 const LINK: &str = "https://share.example.com/b7Qx2";
@@ -27,7 +24,7 @@ const OFF: (Refused, &str) = (
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ShareCreate {
-    #[schemars(description = "The id of the document.", length(min = 1, max = LONGEST_DOC))]
+    #[schemars(description = "The id of the document, as docs.list gives it.", length(min = 1, max = LONGEST_DOC))]
     pub doc: String,
     #[schemars(description = "What the document is called.", length(max = LONGEST_TITLE))]
     pub title: String,
