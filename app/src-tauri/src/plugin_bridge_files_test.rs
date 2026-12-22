@@ -146,6 +146,29 @@ fn a_small_drawing_goes_as_it_is_and_only_as_the_picture_its_ending_says() {
 }
 
 #[test]
+fn a_heic_is_drawn_by_the_system_first_and_has_no_picture_where_it_cannot() {
+    let tmp = tempfile::tempdir().unwrap();
+    laid(
+        tmp.path(),
+        "attachments/trip-1a2b3c4d.HEIC",
+        &a_photo(1_200, 600),
+    );
+    laid(tmp.path(), "attachments/torn-1a2b3c4d.heic", b"no photo");
+
+    let said = thumb("attachments/trip-1a2b3c4d.HEIC", tmp.path(), None).unwrap();
+
+    let made = image::load_from_memory(&decoded(&said, "image/jpeg")).unwrap();
+    assert_eq!(
+        (made.width(), made.height()),
+        (THUMB_LONGEST, THUMB_LONGEST / 2)
+    );
+    assert_eq!(
+        thumb("attachments/torn-1a2b3c4d.heic", tmp.path(), None),
+        None
+    );
+}
+
+#[test]
 fn a_file_that_is_not_here_has_no_picture() {
     let tmp = tempfile::tempdir().unwrap();
     assert_eq!(thumb(PICTURE, tmp.path(), None), None);
