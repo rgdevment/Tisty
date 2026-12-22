@@ -539,14 +539,19 @@ fn a_computers_name_goes_only_to_tistys_own_plugins() {
     };
     let told = |record: &Installed| serde_json::to_value(told_to(record, behind())).unwrap();
 
-    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+    for provenance in [
+        Provenance::Loose,
+        Provenance::Listed,
+        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
+    ] {
         assert_eq!(
             told(&from("kanban-board", provenance)),
             json!({ "code": 13, "message": "behind" })
         );
     }
     assert_eq!(
-        told(&from("brain", Provenance::Reviewed)),
+        told(&from("brain", Provenance::ReviewedToChangeTisty)),
         json!({ "code": 13, "message": "behind", "reason": { "code": "writesBehind", "name": "Laptop" } })
     );
 }
@@ -566,7 +571,7 @@ fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_non
         told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
         json!({ "code": -32603, "message": "failed" })
     );
-    let tisty = from("brain", Provenance::Reviewed);
+    let tisty = from("brain", Provenance::ReviewedToChangeTisty);
     let too_big = || crate::Refusal::about("documentTooBig", "50.0 MB");
     for record in [&loose, &tisty] {
         assert_eq!(

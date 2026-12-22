@@ -22,6 +22,10 @@ pub fn told(refused: Refusal) -> Fault {
         "docComing" | "noSuchDoc" => Refused::Missing,
         _ => Refused::Failed,
     };
+    because(near, refused)
+}
+
+pub fn because(near: Refused, refused: Refusal) -> Fault {
     let Refusal { code, name, .. } = refused;
     Fault::because(near, Reason { code, name })
 }

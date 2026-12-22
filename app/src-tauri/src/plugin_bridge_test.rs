@@ -3414,7 +3414,7 @@ fn a_document_in_reach_whose_words_are_not_here_says_so_and_one_out_of_reach_nev
     }
     let read = |id: Ulid| {
         let args = json!({ "id": state.docs.get(&id).unwrap().file });
-        ask(&state, tmp.path(), &everything(), Method::DocsRead, args).unwrap_err()
+        ask(&state, tmp.path(), &everything(), Method::DocsGet, args).unwrap_err()
     };
 
     assert_eq!(read(here).code(), "missing");
