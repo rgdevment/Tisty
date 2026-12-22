@@ -214,16 +214,12 @@ fn opened(id: &str, sheets: Vec<Sheet>) -> Opened {
         print: "abc".to_owned(),
         name: format!("Name of {id}"),
         contributes: Contributes {
-            commands: vec![],
-            views: vec![],
-            bars: vec![],
-            blocks: vec![],
-            settings: vec![],
-            captures: vec![],
             sheets,
+            ..Contributes::default()
         },
         draws_mermaid: false,
         granted: vec![],
+        off: vec![],
         locales: BTreeMap::new(),
         hears: vec![],
         theme: None,
