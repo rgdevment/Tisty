@@ -65,7 +65,7 @@ pub struct BlockWritten {
     pub title: String,
 }
 
-fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
+pub(super) fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
     let (home, drawer) = {
         let now = held(session);
         (now.paths.plugins(), now.config.plugins_mermaid.clone())
@@ -306,6 +306,17 @@ fn rewritten(
     }
 }
 
+fn changed_at(text: &str, seek: Seek, place: Place, was: &str) -> Option<(Place, String)> {
+    let known = diagrams::as_read(was);
+    let lies_elsewhere = diagrams::sought_in(text, seek)
+        .iter()
+        .any(|one| diagrams::as_read(&one.source) == known);
+    match lies_elsewhere {
+        true => None,
+        false => diagrams::at_place_sought(text, seek, place),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn write(
     app: &AppHandle,
@@ -350,8 +361,7 @@ fn write(
                 return Err(Refusal::about("pieceUnread", fenced.paper.title));
             }
             Err(Unwritten::Moved) => {
-                let Some((place, says)) = diagrams::at_place_sought(&before, seek, fenced.place)
-                else {
+                let Some((place, says)) = changed_at(&before, seek, fenced.place, &was) else {
                     return Err(Refusal::about("pieceMoved", fenced.paper.title));
                 };
                 let kept = Fenced { place, ..fenced };
