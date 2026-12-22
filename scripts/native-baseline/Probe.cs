@@ -185,15 +185,16 @@ public static class Probe {
     }
   }
 
-  // The pointer is on its target before the clock starts, so a hover is never counted as the view.
-  public static Drawn Click(int x, int y, int left, int top, int width, int height, double quiet, double most) {
+  // The pointer is on its target before the clock starts, so a hover is never counted as the view. With whole it looks for
+  // as long as most says, as a view that loads with nothing drawn yet looks just like one that is done.
+  public static Drawn Click(int x, int y, int left, int top, int width, int height, double quiet, double most, bool whole) {
     SetCursorPos(x, y);
     Thread.Sleep(400);
     using (Eye eye = new Eye(left, top, width, height)) {
       Frame before = eye.Look();
       double acted = Now();
       Press(x, y);
-      return Told(before, Watch(eye, acted, quiet, most), acted, quiet);
+      return Told(before, Watch(eye, acted, whole ? most : quiet, most), acted, quiet);
     }
   }
 

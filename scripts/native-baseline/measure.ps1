@@ -49,7 +49,7 @@ function Get-Places {
   Get-Content $kept -Raw | ConvertFrom-Json
 }
 
-function Open-View($steps, $most) {
+function Open-View($steps, $view) {
   $at = [Probe]::Place($script:window)
   foreach ($step in @($steps | Select-Object -SkipLast 1)) {
     [Probe]::Press($at.Left + $step.x, $at.Top + $step.y)
@@ -59,7 +59,9 @@ function Open-View($steps, $most) {
   $region = $views.region
   $width = $at.Right - $at.Left - $region.left - $region.right
   $height = $at.Bottom - $at.Top - $region.top - $region.bottom
-  [Probe]::Click($at.Left + $last.x, $at.Top + $last.y, $at.Left + $region.left, $at.Top + $region.top, $width, $height, 1500, $most)
+  # One that keeps turning is never still, so a pause of it is not taken as its end in one build and not in another.
+  $quiet = if ($view.turns) { $view.watched } else { 1500 }
+  [Probe]::Click($at.Left + $last.x, $at.Top + $last.y, $at.Left + $region.left, $at.Top + $region.top, $width, $height, $quiet, $view.watched, $true)
 }
 
 function Measure-Views {
@@ -76,7 +78,7 @@ function Measure-Views {
       Start-Sleep -Seconds 10
       $row.restCpu = [Probe]::Busy($one.Process, 10000)
       $row.rest = Get-Weight $one.Process
-      $row.open = Get-Drawn (Open-View $places.($view.id) $view.watched)
+      $row.open = Get-Drawn (Open-View $places.($view.id) $view)
       Start-Sleep -Seconds 5
       $row.viewCpu = [Probe]::Busy($one.Process, 5000)
       $row.opened = Get-Weight $one.Process
@@ -131,7 +133,7 @@ function Measure-Diagrams {
         $left = $at.Left + $region.left; $top = $at.Top + $region.top
         $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
         Search-Doc $at $doc.title
-        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000))
+        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000, $false))
         Start-Sleep -Seconds 5
         $row.opened = Get-Weight $one.Process
         if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
