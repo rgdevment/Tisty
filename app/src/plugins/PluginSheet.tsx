@@ -74,7 +74,8 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
   const gone = useRef(onFailed);
   gone.current = onFailed;
   const bridge = useRef<Bridge | null>(null);
-  const runs = owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.hears]);
+  const runs =
+    owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.off, owner.hears]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another document is another page, though a ref tells it
   useEffect(() => {
@@ -100,6 +101,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       {
         methods,
         grants: grantsOf(owner),
+        off: owner.off,
         onStopped: (fault) => {
           if (here && fault) gone.current(owner.name);
         },
