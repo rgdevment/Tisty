@@ -148,6 +148,24 @@ describe("ui.open with its own settings", () => {
     expect(configure).not.toHaveBeenCalled();
   });
 
+  it("waits for the person to act where opening the rest does not", async () => {
+    let acted = false;
+    const open = opens(
+      "my-plugin",
+      () => true,
+      () => acted,
+    )[OPEN_METHOD];
+
+    await expect(open.run({ kind: "settings" })).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+    await open.run({ task: "t1" });
+    expect(opened).toHaveBeenCalledOnce();
+
+    acted = true;
+    await open.run({ kind: "settings" });
+    expect(configure).toHaveBeenCalledExactlyOnceWith("my-plugin");
+  });
+
   it("answers the same when the window would not open", async () => {
     configure.mockRejectedValue({ code: "gone" });
     await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();

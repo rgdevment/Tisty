@@ -51,7 +51,11 @@ export default function PluginStage({
       {
         methods: {
           ...reads(owner.id),
-          ...opens(owner.id, () => here),
+          ...opens(
+            owner.id,
+            () => here,
+            () => here && justActed(),
+          ),
           ...copies(owner.id, () => here && justActed()),
           ...leaves(
             () => (leaving.current ?? gone.current)(),

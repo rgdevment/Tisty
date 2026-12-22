@@ -79,7 +79,11 @@ export async function withinReach(plugin: string, asked: CommandAsked): Promise<
 }
 
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.
-export function opens(plugin: string, allowed: () => boolean): Methods {
+export function opens(
+  plugin: string,
+  allowed: () => boolean,
+  acting: () => boolean = allowed,
+): Methods {
   return {
     [OPEN_METHOD]: {
       permission: OPEN_METHOD,
@@ -87,7 +91,7 @@ export function opens(plugin: string, allowed: () => boolean): Methods {
         const asked = askedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
         if (asked.kind === "settings") {
-          if (allowed()) await pluginConfigure(plugin).catch(() => undefined);
+          if (acting()) await pluginConfigure(plugin).catch(() => undefined);
           return null;
         }
         const found = allowed() ? finder?.(asked) : undefined;

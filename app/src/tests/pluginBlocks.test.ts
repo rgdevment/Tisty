@@ -2,6 +2,8 @@ import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 const mounts: {
   into: HTMLElement;
@@ -212,6 +214,26 @@ describe("pluginBlocks", () => {
     lent[1].drop();
     await open(1);
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the plugin's own settings only after a gesture of the person", async () => {
+    const acting = (isActive: boolean) =>
+      Object.defineProperty(navigator, "userActivation", {
+        configurable: true,
+        value: { isActive },
+      });
+    try {
+      pluginBlocks(pageDoc(FENCE("chart")), [good]);
+      const open = () => mounts[0].wiring.methods["ui.open"].run({ kind: "settings" });
+      acting(false);
+      await open();
+      expect(configure).not.toHaveBeenCalled();
+      acting(true);
+      await open();
+      expect(configure).toHaveBeenCalledExactlyOnceWith("charts");
+    } finally {
+      Reflect.deleteProperty(navigator, "userActivation");
+    }
   });
 });
 

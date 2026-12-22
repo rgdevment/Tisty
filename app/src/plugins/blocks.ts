@@ -1,6 +1,7 @@
 import type { OpenPlugin, PluginBlock } from "tisty-api";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
+import { justActed } from "./asking";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
@@ -111,7 +112,11 @@ export function pluginBlocks(
     let here = true;
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
-      ...opens(plugin.id, () => here),
+      ...opens(
+        plugin.id,
+        () => here,
+        () => here && justActed(),
+      ),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
     };
     if (item.window && onOpen)

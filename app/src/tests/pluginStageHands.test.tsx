@@ -30,6 +30,8 @@ vi.mock("../plugins/frame", async (original) => {
 });
 vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 import { setOpen } from "../plugins/host";
 import PluginStage from "../plugins/PluginStage";
@@ -53,7 +55,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   setOpen(null);
+  configure.mockClear();
+  Reflect.deleteProperty(navigator, "userActivation");
 });
+
+const acting = (isActive: boolean) =>
+  Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive } });
 
 const last = () => mounts[mounts.length - 1];
 
@@ -83,6 +90,19 @@ describe("PluginStage hands", () => {
     view.unmount();
     await methods["ui.leave"].run(undefined);
     expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it("opens the plugin's own settings only after a gesture of the person", async () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    const open = () => last()?.methods["ui.open"].run({ kind: "settings" });
+
+    acting(false);
+    await expect(open()).resolves.toBeNull();
+    expect(configure).not.toHaveBeenCalled();
+
+    acting(true);
+    await expect(open()).resolves.toBeNull();
+    expect(configure).toHaveBeenCalledExactlyOnceWith("viewer");
   });
 
   it("passes near in the hello", () => {
