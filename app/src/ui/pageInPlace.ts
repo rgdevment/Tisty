@@ -8,7 +8,7 @@ import {
   piecePutBack,
 } from "../pieceWindow";
 import { DOUBLE_MS } from "./dressing";
-import { modKey } from "./macKeys";
+import { lineKey, modKey } from "./macKeys";
 import type { Caret } from "./pageCaret";
 import type { Choosing } from "./pageChoosing";
 import { charAfter, charBefore, lineEnd, lineStart } from "./pageEdits";
@@ -182,6 +182,13 @@ export const inPlaceOn = (
       return;
     }
     if (modKey(event) && event.key.toLowerCase() === "s") return kept(one);
+    // A Mac only scrolls with Home and End, in a field as on the page.
+    const edge = lineKey(event);
+    if (edge) {
+      event.preventDefault();
+      const way = edge.toStart ? "backward" : "forward";
+      steppedIn({ way, by: "lineboundary", reaching: edge.reaching });
+    }
     if (event.key === "Tab" && !event.shiftKey && !modKey(event)) {
       event.preventDefault();
       one.area.setRangeText("  ", one.area.selectionStart, one.area.selectionEnd, "end");
