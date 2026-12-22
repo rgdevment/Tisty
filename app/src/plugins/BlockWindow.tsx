@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Line } from "tisty-api";
 import type { BlockShowing } from "../api/app";
 import { onToldHere } from "../api/events";
+import type { Line } from "../api/linkedFiles";
 import { pluginBlock, pluginBlockOrder } from "../api/plugins";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";

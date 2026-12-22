@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import Docs from "../ui/Docs";
 
@@ -48,6 +48,8 @@ const book = [
   "![La VPN cae](tisty:doc/a3f1-0004)",
   "",
 ].join("\n");
+
+beforeAll(() => import("../ui/Sheet"), 30000);
 
 describe("moving a chapter from the index, through the real editor", () => {
   beforeEach(() => {

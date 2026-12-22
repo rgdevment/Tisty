@@ -712,6 +712,23 @@ describe("the window that hears a plugin's frame", () => {
     drop();
   });
 
+  it("hears that the person acted in any window, and only from Tisty's own port", () => {
+    for (const keys of [true, false]) {
+      answersKeys(keys);
+      const { port, say, acted, heard, drop } = met();
+      say(KEYS_SAID, [port]);
+      const forged = { postMessage: vi.fn(), onmessage: null };
+      say(ACTED, []);
+      say(KEYS_SAID, [forged]);
+      expect(forged.onmessage).toBeNull();
+      expect(acted).not.toHaveBeenCalled();
+      port.onmessage?.({ data: ACTED });
+      expect(acted).toHaveBeenCalledOnce();
+      expect(heard).not.toHaveBeenCalled();
+      drop();
+    }
+  });
+
   it("takes the first message of the frame and never a second", () => {
     const { port, say, drop } = met();
     say(KEYS_SAID, [port]);

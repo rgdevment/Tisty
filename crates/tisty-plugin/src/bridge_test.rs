@@ -52,11 +52,14 @@ fn every_method_is_found_by_its_name() {
     assert_eq!(Method::named("tasks.list"), Some(Method::TasksList));
     assert_eq!(Method::named("tasks.get"), Some(Method::TasksGet));
     assert_eq!(Method::named("docs.list"), Some(Method::DocsList));
-    assert_eq!(Method::named("docs.read"), Some(Method::DocsRead));
+    assert_eq!(Method::named("docs.get"), Some(Method::DocsGet));
     assert_eq!(Method::named("tasks.search"), Some(Method::TasksSearch));
     assert_eq!(Method::named("docs.search"), Some(Method::DocsSearch));
-    assert_eq!(Method::named("links.network"), Some(Method::LinksNetwork));
-    assert_eq!(Method::named("links.card"), Some(Method::LinksCard));
+    assert_eq!(
+        Method::named("links.getNetwork"),
+        Some(Method::LinksGetNetwork)
+    );
+    assert_eq!(Method::named("links.getCard"), Some(Method::LinksGetCard));
     assert_eq!(Method::named("notices.show"), Some(Method::NoticesShow));
 }
 
@@ -72,22 +75,22 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::TasksList.permission(), "tasks.read");
     assert_eq!(Method::TasksGet.permission(), "tasks.read");
     assert_eq!(Method::DocsList.permission(), "docs.read");
-    assert_eq!(Method::DocsRead.permission(), "docs.read");
+    assert_eq!(Method::DocsGet.permission(), "docs.read");
     assert_eq!(Method::TasksSearch.permission(), "tasks.read");
     assert_eq!(Method::DocsSearch.permission(), "docs.read");
     assert_eq!(Method::TasksListLists.permission(), "tasks.read");
     assert_eq!(Method::DocsListFolders.permission(), "docs.read");
     assert_eq!(Method::DocsBlocks.permission(), "docs.read");
-    assert_eq!(Method::LinksNetwork.permission(), "links.read");
-    assert_eq!(Method::LinksCard.permission(), "links.read");
+    assert_eq!(Method::LinksGetNetwork.permission(), "links.read");
+    assert_eq!(Method::LinksGetCard.permission(), "links.read");
     assert_eq!(Method::NoticesShow.permission(), "notices.show");
 }
 
 #[test]
 fn links_read_is_served_and_no_longer_waiting() {
     assert!(!NOT_YET.contains(&"links.read"));
-    assert!(METHODS.iter().any(|(name, _)| *name == "links.network"));
-    assert!(METHODS.iter().any(|(name, _)| *name == "links.card"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "links.getNetwork"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "links.getCard"));
 }
 
 #[test]
@@ -624,12 +627,12 @@ fn only_reading_documents_opens_with_the_private_type_alone() {
         beside,
         [
             Method::DocsList,
-            Method::DocsRead,
+            Method::DocsGet,
             Method::DocsSearch,
             Method::DocsBlocks
         ]
     );
-    assert_eq!(Method::DocsRead.beside(), Some(PRIVATE));
+    assert_eq!(Method::DocsGet.beside(), Some(PRIVATE));
 }
 
 #[test]
@@ -638,11 +641,11 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksList,
         Method::TasksGet,
         Method::DocsList,
-        Method::DocsRead,
-        Method::LinksNetwork,
-        Method::LinksCard,
-        Method::FilesFacts,
-        Method::FilesThumb,
+        Method::DocsGet,
+        Method::LinksGetNetwork,
+        Method::LinksGetCard,
+        Method::LinksGetFile,
+        Method::LinksGetPreview,
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,
@@ -652,8 +655,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
-        Method::TasksSteps,
-        Method::TasksNote,
+        Method::TasksUpdateSteps,
+        Method::TasksAddNote,
         Method::LinkedList,
         Method::LinkedRead,
         Method::LinkedStatus,
@@ -678,6 +681,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsAppend,
         Method::DocsCreate,
         Method::DocsUnflag,
+        Method::DocsMoveEntry,
         Method::TasksListRecords,
         Method::TasksListNotes,
         Method::AgentsListSessions,

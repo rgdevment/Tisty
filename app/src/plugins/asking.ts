@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Lacks, Line } from "tisty-api";
+import type { Lacks } from "tisty-api";
+import type { Line } from "../api/linkedFiles";
 import { BridgeRefusal } from "./bridge";
 
 // One file or folder outside Tisty a plugin asks for: the name its manifest gives it, and where that is on this computer.

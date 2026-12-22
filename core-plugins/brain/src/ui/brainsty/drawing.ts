@@ -35,7 +35,7 @@ import {
   zoomOf,
 } from "./zoom";
 
-export type HueOf = (group?: string) => string | undefined;
+export type HueOf = (group?: string | null) => string | undefined;
 
 export interface Drawing {
   place: (spots: Spots) => void;
@@ -115,7 +115,7 @@ export function drawNetwork(
   hueOf: HueOf,
   palette: Palette,
   font: string,
-  outside: (group?: string) => boolean = () => false,
+  outside: (group?: string | null) => boolean = () => false,
 ): Drawing {
   const graph = new Graph({ type: "directed", multi: true });
   const seen = { palette };

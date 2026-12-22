@@ -1,5 +1,3 @@
-import type { Backup, Said } from "./linkedFiles";
-
 // What a plugin may read of the files outside Tisty the person approved on this computer, named from their base.
 export interface LinkedFile {
   readonly path: string;
@@ -23,9 +21,17 @@ export interface LinkedText {
 // "unwritten", whether or not there is one on disk. One the system keeps from Tisty is "unreadable" with "barred" for why.
 export type LinkedSaid =
   | { state: "unwritten" }
-  | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
+  | { state: "synced" }
+  | { state: "pending" }
+  | { state: "outside"; mine: boolean; gone: boolean }
+  | { state: "both" }
+  | { state: "linked" }
+  | { state: "unreadable"; why: string };
 
-export interface LinkedBackup extends Backup {
+export interface LinkedBackup {
+  readonly n: number;
+  readonly bytes: number;
+  readonly pinned: boolean;
   readonly when?: string;
 }
 
