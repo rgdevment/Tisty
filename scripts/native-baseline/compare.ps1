@@ -45,6 +45,8 @@ function Set-Build($name) {
   $now = "$room\now.txt"
   if ((Test-Path $now) -and (Get-Content $now) -eq $name) { return }
   Clear-Build
+  # Left by a change of build that was cut half way: what is moved now would land inside it.
+  if ((Test-Path "$room\kept") -or (Test-Path "$room\made")) { throw "a build was left half in place in ${room}: start from a clean VM" }
   Copy-Whole "$apart\$name\app" $app
   foreach ($one in 'kept', 'made') { Move-Item "$apart\$name\$one" "$room\$one" }
   Get-ChildItem "$apart\$name" -Filter 'places-*.json' | Move-Item -Destination $room -Force

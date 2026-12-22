@@ -60,10 +60,11 @@ test("what was not measured is never told as the same", () => {
 });
 
 test("the memory of a document that was not read to its end is not told", () => {
-  const read = (whole) => ({
-    "diagrams.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many: 40, whole, read: { private: 300 + shaken(round, 1) } })),
+  const read = (whole, opened = 200) => ({
+    "diagrams.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many: 40, whole, opened: { private: opened }, read: { private: 300 + shaken(round, 1) } })),
   });
   assert.equal(word(read(true), read(true), "memory with 40 diagrams").word, "same");
+  assert.equal(word(read(true), read(true, 500), "memory with 40 diagrams").word, "worse", "what it takes as it opens counts too");
   for (const whole of [false, undefined]) assert.match(word(read(true), read(whole), "memory with 40 diagrams").why, /never came/);
 });
 
@@ -74,7 +75,8 @@ test("one view that stops and one that keeps moving are not held to each other",
 test("a brain view that draws half the nodes in half the time is the same", () => {
   assert.equal(word(views("cerebro", 1800, false, 1000), views("cerebro", 900, false, 500), "opening the brain view").word, "same");
   assert.equal(word(views("cerebro", 1800, false, 1000), views("cerebro", 1800, false, 500), "opening the brain view").word, "worse");
-  assert.match(word(views("cerebro", 1800, false, 1000), views("cerebro", 1800, false), "opening the brain view").why, /how many nodes/);
+  assert.match(word(views("cerebro", 1800, false, 1000), views("cerebro", 1800, false), "opening the brain view").why, /only one of them says how many nodes/);
+  assert.match(word(views("cerebro", 1800, false), views("cerebro", 900, false), "opening the brain view").why, /none of them says how many nodes/);
 });
 
 test("a save is held to its p95, which a slow one in ten moves and the median hides", () => {

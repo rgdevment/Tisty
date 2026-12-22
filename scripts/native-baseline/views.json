@@ -31,7 +31,7 @@
     { "many": 10, "title": "Croquis diez" },
     { "many": 40, "title": "Croquis cuarenta" }
   ],
-  "last": "Fin de la medida.",
+  "last": "Fin de",
   "drawings": [
     ["flowchart TD", "  A{n}[Inicio {n}] --> B{n}{Listo {n}?}", "  B{n} -->|si| C{n}[Enviar {n}]", "  B{n} -->|no| D{n}[Corregir {n}]", "  D{n} --> B{n}"],
     ["sequenceDiagram", "  Ana->>Luis: Pregunta {n}", "  Luis-->>Ana: Responde {n}", "  Ana->>Eva: Cuenta {n}"],

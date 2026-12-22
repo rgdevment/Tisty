@@ -27,7 +27,7 @@ foreach ($doc in $views.diagrams) {
     if ($n -ge $doc.many) { continue }
     $kind = $views.drawings[$n % $views.drawings.Count]
     '```mermaid', ($kind -join "`n").Replace('{n}', "$($n + 1)"), '```', ''
-  }) + @($views.last, '') -join "`n"
+  }) + @("$($views.last) $($doc.title).", '') -join "`n"
   $asked = @{ name = 'doc_create'; arguments = @{ body = $body; anyway = $true } } | ConvertTo-Json -Compress -Depth 5
   $door.Ask('tools/call', $asked) | Out-Null
   if ($door.Said.Contains('"isError":true') -or $door.Said.Contains('"error":')) { throw "the document of $($doc.many) diagrams was not made: $($door.Said)" }

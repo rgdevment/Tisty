@@ -14,9 +14,9 @@ kept in the raw lines as round 0 and never counted.
 | :-- | :-- | :-- |
 | Cold start | The process launched with Windows' file cache emptied, to its window on the screen and to 95 % of its content drawn | 40 |
 | Warm start | The same with the files in the cache | 40 |
-| Memory | Working set and private bytes of `tisty-gui.exe` and every process under it, at rest and 5 s after a view opens | 48 at rest, 12 a view |
+| Memory | Working set and private bytes of `tisty-gui.exe` and every process under it, at rest and 5 s after a view opens | 60 at rest, 12 a view |
 | Opening a view | From the click on its entry to the first change in the content, and to its content drawn; the first opening of that launch | 12 a view |
-| CPU | Processor time of all those processes, as a share of one core: 10 s at rest on Tasks, 5 s with a view open | 48 at rest, 12 a view |
+| CPU | Processor time of all those processes, as a share of one core: 10 s at rest on Tasks, 5 s with a view open | 60 at rest, 12 a view |
 | Writing | From one key to its letter on the screen, in the same two documents | 480 a size |
 | Saving a document | From one key to the `.md` changed on the disk, in a short document (2 KB) and a large one (200 KB) | 144 a size |
 | Diagrams | The memory of a document with 1, 10 and 40 diagrams, as it opens and once read to its end | 12 a document |
@@ -132,6 +132,8 @@ app, its own state and the assistants' files it left.
 | same | the interval does not go over the noise |
 | worse | the whole interval is over the noise |
 | not measured | anything else, with why: too few rounds, one that never came, or runs that do not settle it |
+
+Memory with diagrams is the most each run took, as it opened or once read.
 
 The noise is the greater of 31 ms, which is the screen of the VM between two
 pictures, and 5 % for what is seen; 10 ms for a save; and the greater of 10 MB

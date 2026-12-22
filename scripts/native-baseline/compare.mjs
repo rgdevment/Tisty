@@ -12,14 +12,14 @@ export const ENOUGH = 8;
 const DRAWS = 4000;
 
 const drawn = (view) => (row, counts) => ({ value: row.open.done, still: row.open.still, nodes: counts[view]?.nodes });
-const view = (id, name) => ({ name, unit: "ms", from: "views.jsonl", only: (row) => row.view === id, value: drawn(id), of: middle, noise: SCREEN });
+const view = (id, name, counted = false) => ({ name, counted, unit: "ms", from: "views.jsonl", only: (row) => row.view === id, value: drawn(id), of: middle, noise: SCREEN });
 const diagrams = (many) => ({
   name: `memory with ${many} diagram${many === 1 ? "" : "s"}`,
   unit: "MB",
   from: "diagrams.jsonl",
   only: (row) => row.many === many,
-  // One that never opened, or whose last words were not reached, weighs less for it.
-  value: (row) => ({ value: row.whole ? row.read.private : -1 }),
+  // At its most, which is as it opens or once read. One whose last words were not reached weighs less for it.
+  value: (row) => ({ value: row.whole ? Math.max(row.opened.private, row.read.private) : -1 }),
   of: middle,
   noise: MEMORY,
 });
@@ -40,7 +40,7 @@ export const METRICS = [
   ...[1, 10, 40].map(diagrams),
   view("diario", "opening the Diary"),
   view("ideas", "opening Ideas"),
-  view("cerebro", "opening the brain view"),
+  view("cerebro", "opening the brain view", true),
   view("agents", "opening AGENTS"),
   keys("small", "typed", "p95 from a key to the screen, short document", SCREEN),
   keys("big", "typed", "p95 from a key to the screen, long document", SCREEN),
@@ -94,6 +94,7 @@ export function judged(was, now, metric) {
   // A view that draws fewer nodes is not a faster one: each is told as if it drew those of the first.
   const nodes = [before, after].map((rounds) => [...rounds.values()][0][0].nodes);
   if (!nodes[0] !== !nodes[1]) return unmeasured("only one of them says how many nodes it drew");
+  if (metric.counted && !nodes[0]) return unmeasured("none of them says how many nodes it drew");
   const scale = nodes[0] ? nodes[0] / nodes[1] : 1;
   const pairs = shared.map((round) => [before.get(round).map(({ value }) => value), after.get(round).map(({ value }) => value * scale)]);
   const base = metric.of(pairs.flatMap(([one]) => one));

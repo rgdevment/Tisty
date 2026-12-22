@@ -22,7 +22,11 @@ function Get-Places {
   $names = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes(($views.views | ConvertTo-Json -Depth 6)))
   $print = (Get-FileHash -InputStream $names).Hash.Substring(0, 12)
   $kept = "$room\places-$print.json"
-  if (Test-Path $kept) { return Get-Content $kept -Raw | ConvertFrom-Json }
+  $keptCounts = "$room\places-$print-counts.json"
+  if ((Test-Path $kept) -and (Test-Path $keptCounts)) {
+    Copy-Item $keptCounts "$out\counts.json"
+    return Get-Content $kept -Raw | ConvertFrom-Json
+  }
   $all = @{}
   $counts = @{}
   foreach ($view in $views.views) {
@@ -45,7 +49,8 @@ function Get-Places {
   Stop-Tisty
   $all | ConvertTo-Json -Depth 5 | Out-File $kept -Encoding utf8
   Copy-Item $kept $out
-  [IO.File]::WriteAllText((Join-Path $out 'counts.json'), ($counts | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+  [IO.File]::WriteAllText($keptCounts, ($counts | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+  Copy-Item $keptCounts "$out\counts.json"
   Get-Content $kept -Raw | ConvertFrom-Json
 }
 
@@ -101,7 +106,7 @@ function Measure-Starts($file, [switch]$Cold) {
   }
 }
 
-# By its title in the search box: its link would open the viewer, which does not write.
+# By its title in the search box: its link would open the viewer, which does not write. Says whether it was listed.
 function Search-Doc($at, $title) {
   $list = @(($at.Left + $views.found.x - 60), ($at.Top + $views.found.y - 20), 400, 32)
   $before = [Probe]::Shown($list[0], $list[1], $list[2], $list[3])
@@ -111,7 +116,8 @@ function Search-Doc($at, $title) {
   foreach ($one in $title.ToCharArray()) { [Probe]::Type($one); Start-Sleep -Milliseconds 30 }
   # The first search of a launch may take many seconds, and a click opens nothing on a list not there yet or being redone.
   $took = [Probe]::Written($before, $list[0], $list[1], $list[2], $list[3], 3000, 60000)
-  if ($took -lt 0) { Save-Shot 'not-listed'; throw "the search never listed '$title': see not-listed.png" }
+  if ($took -lt 0) { Save-Shot 'not-listed' }
+  $took -ge 0
 }
 
 # Each document is weighed as it opens and once more read to its end, as a diagram may be drawn only when it is reached.
@@ -132,7 +138,7 @@ function Measure-Diagrams {
         $at = [Probe]::Place($script:window)
         $left = $at.Left + $region.left; $top = $at.Top + $region.top
         $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
-        Search-Doc $at $doc.title
+        if (-not (Search-Doc $at $doc.title)) { continue }
         $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000, $false))
         Start-Sleep -Seconds 5
         $row.opened = Get-Weight $one.Process
@@ -142,7 +148,7 @@ function Measure-Diagrams {
         $row.read = Get-Weight $one.Process
         if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
         # Asked once everything is weighed, as asking for the names makes the browser keep them.
-        $row.whole = [bool](Find-Name "*$($views.last)*" 'Text' -Maybe)
+        $row.whole = [bool](Find-Name "*$($views.last) $($doc.title).*" 'Text' -Maybe)
         if ($row.whole) { break }
       }
       Add-Result 'diagrams.jsonl' $row
@@ -159,7 +165,7 @@ function Measure-Saves {
   $at = [Probe]::Place($script:window)
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
     foreach ($size in @(@('small', $made.smallDoc, 'Documento corto'), @('big', $made.bigDoc, 'Documento grande'))) {
-      Search-Doc $at $size[2]
+      if (-not (Search-Doc $at $size[2])) { throw "the search never listed '$($size[2])': see not-listed.png" }
       if ($round -eq $First) { Save-Shot "search-$($size[0])" }
       [Probe]::Press($at.Left + $views.found.x, $at.Top + $views.found.y)
       Start-Sleep -Seconds 3
@@ -171,10 +177,13 @@ function Measure-Saves {
       # The line and the two under it, where the letters go as they push the words. Each is a word of its own, spelled
       # right, so no red line comes late and is taken for the next one.
       $strip = $at.Left + $views.region.left
+      $line = $at.Top + $views.words.y - 14
+      $wide = $at.Right - $strip - $views.region.right
       for ($n = 0; $n -lt 40; $n++) {
-        [Probe]::Type(' ')
+        # The space has to be on the screen first, or a slow page would be timed on it and not on the letter.
+        [Probe]::Typed(' ', $strip, $line, $wide, 82, 1000) | Out-Null
         Start-Sleep -Milliseconds 200
-        $row.typed += [Probe]::Typed('a', $strip, $at.Top + $views.words.y - 14, $at.Right - $strip - $views.region.right, 82, 5000)
+        $row.typed += [Probe]::Typed('a', $strip, $line, $wide, 82, 5000)
         Start-Sleep -Milliseconds 200
       }
       if ($round -eq $First) { Save-Shot "typed-$($size[0])" }
