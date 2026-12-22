@@ -40,6 +40,16 @@ export interface Short {
   readonly readers: readonly string[];
 }
 
+export type Whom = "global" | "claude" | "codex";
+
+export interface SkillReader {
+  id: string;
+  named: string;
+  folder: string;
+  said: "unasked" | "yes" | "notNow";
+  clashes: string[];
+}
+
 // All under "agents.read". They say how the rules, skills and hooks stand on this computer and never what a file
 // outside Tisty says. Every skill and hook named is one whose document "docs.read" reaches: with "root": "agents", all
 // of them. A place on the disk is told from `~`, the person's own folder.
@@ -560,75 +570,6 @@ export interface CaptureAsked {
 // `refused` is why they were not kept, on one line of up to 200 characters, shown under the plugin's name.
 export type CaptureAnswer = null | { readonly refused: string };
 
-export interface Folded {
-  id: string;
-  name: string;
-  parent: string | null;
-  icon: string | null;
-  color?: string | null;
-  holds: number;
-  /// The folder's own mark: only the one that was shelved offers to come back.
-  archived: boolean;
-  /// What the archive holds, the folders above it counted in.
-  away: boolean;
-  /// Inside a computer's own folder of Agents: whose it is, and the computer's name on that folder alone.
-  agents?: { computer?: string; mine: boolean; room: boolean };
-}
-
-export interface Marked {
-  at: string;
-  said: string;
-  via?: string | null;
-  reason?: string | null;
-  instead?: string | null;
-}
-
-export interface IdeaMarked {
-  heading: string;
-  text: string;
-  mark: Marked;
-}
-
-export interface Compaction {
-  at: string;
-  via?: string | null;
-}
-
-export interface Filed {
-  id: string;
-  file: string;
-  title: string;
-  told?: boolean;
-  bytes?: number | null;
-  wrote?: string | null;
-  folder: string | null;
-  pageOf?: string | null;
-  /// The document's own mark, which is what its own menu can answer for.
-  archived: boolean;
-  /// What the archive holds, the folder above it counted in.
-  away: boolean;
-  locked?: boolean;
-  gone?: boolean;
-  guest?: string | null;
-  editing?: boolean;
-  tags?: string[];
-  flagged?: Marked | null;
-  ideasFlagged?: IdeaMarked[];
-  compacted?: Compaction | null;
-  folderWas?: string[] | null;
-  lang?: string | null;
-  /// The anchor of the languages it is one of, and its place among them.
-  tongue?: [string, number] | null;
-  /// Joined to a group whose language it says is kept by another, so it shows on its own.
-  tongueApart?: boolean;
-}
-
-export interface Papers {
-  folders: Folded[];
-  docs: Filed[];
-  trashed?: number;
-}
-
 // What a plugin may read of the files outside Tisty the person approved on this computer, named from their base.
 export interface LinkedFile {
   readonly path: string;
@@ -652,9 +593,17 @@ export interface LinkedText {
 // "unwritten", whether or not there is one on disk. One the system keeps from Tisty is "unreadable" with "barred" for why.
 export type LinkedSaid =
   | { state: "unwritten" }
-  | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
+  | { state: "synced" }
+  | { state: "pending" }
+  | { state: "outside"; mine: boolean; gone: boolean }
+  | { state: "both" }
+  | { state: "linked" }
+  | { state: "unreadable"; why: string };
 
-export interface LinkedBackup extends Backup {
+export interface LinkedBackup {
+  readonly n: number;
+  readonly bytes: number;
+  readonly pinned: boolean;
   readonly when?: string;
 }
 
@@ -704,201 +653,6 @@ export interface LinkedMethods {
   // Every file the plugin wrote, or the one it names.
   "linked.status": { args: { path?: string }; value: LinkedStatus[] };
 }
-
-export type AgentKind = "rule" | "skill" | "memory" | "hook";
-
-export type Said =
-  | { state: "synced" }
-  | { state: "pending" }
-  | { state: "unled" }
-  | { state: "held" }
-  | { state: "unproven" }
-  | { state: "outside"; mine: boolean; gone: boolean }
-  | { state: "both" }
-  | { state: "off" }
-  | { state: "noConsent" }
-  | { state: "empty" }
-  | { state: "linked" }
-  | { state: "broken"; why: string }
-  | { state: "fronted" }
-  | { state: "unreadable"; why: string };
-
-export interface Backup {
-  readonly n: number;
-  readonly bytes: number;
-  readonly pinned: boolean;
-}
-
-export interface Place {
-  readonly assistant: string;
-  readonly named: string;
-  readonly at: string;
-  readonly said: Said;
-  readonly shared: number;
-  readonly changed: string | null;
-  readonly bytes: number | null;
-  readonly kept: readonly Backup[];
-  readonly heldBy: readonly string[];
-  readonly clash: boolean;
-  readonly theirs: Theirs | null;
-  readonly readers: readonly string[];
-  readonly folder: string;
-  readonly lines?: readonly Line[];
-  readonly cut?: boolean;
-  readonly filePrint?: string | null;
-}
-
-export interface Theirs {
-  readonly unit: string;
-  readonly kept: boolean;
-}
-
-export type Here =
-  | "applied"
-  | "waiting"
-  | "approvedWaiting"
-  | "declined"
-  | "notAgreed"
-  | "placedByAgent"
-  | "otherMemory"
-  | "otherComputer"
-  | "apart"
-  | "contested"
-  | "aside"
-  | "away"
-  | "hookWaiting"
-  | "hookRegistered"
-  | "newer";
-
-export interface Proposal {
-  readonly print: string;
-  readonly via: string | null;
-  readonly at: string;
-  readonly stale: boolean;
-  readonly unfit: "agentProposalRetargeted" | "agentProposalUnfit" | null;
-  readonly lines: readonly Line[];
-  /** On a hook, what the lines are compared against; null on any other document. */
-  readonly against: "registered" | "approved" | null;
-  /** On a hook, the script signals the proposal adds over what it is compared against; never a clean bill. */
-  readonly signals: readonly Signal[];
-  /** On a hook whose trigger the proposal changes: its front lines before and after. */
-  readonly retimed?: readonly [string, string] | null;
-}
-
-export type Hand = "here" | "elsewhere" | "agent" | "earlier" | "outside";
-
-export interface Agreeing {
-  readonly hand: Hand;
-  readonly approved: "never" | "kept" | "elsewhere";
-  readonly lines: readonly Line[];
-}
-
-export interface Wrote {
-  readonly hand: Hand;
-  readonly via: string | null;
-  readonly at: string | null;
-}
-
-export interface OwnFront {
-  readonly about: string | null;
-  readonly fields: readonly (readonly [string, string])[];
-  readonly raw: string | null;
-}
-
-export type Whose = { is: "everyone" } | { is: "mine" } | { is: "other"; name: string };
-
-export interface NamedDoc {
-  readonly title: string;
-  readonly of: Whose;
-}
-
-export interface AgentDoc {
-  readonly kind: AgentKind;
-  readonly level: string;
-  readonly named: string | null;
-  readonly name: string;
-  readonly label: string;
-  readonly code: boolean;
-  readonly folderOff: boolean;
-  readonly called: NamedDoc;
-  readonly rivals: readonly NamedDoc[];
-  readonly here: Here;
-  readonly print: string;
-  readonly places: readonly Place[];
-  readonly proposal: Proposal | null;
-  readonly agreeing?: Agreeing | null;
-  /** Whose hand wrote the document's side when the file changed too. */
-  readonly wrote?: Wrote | null;
-  readonly own: OwnFront;
-  readonly missed: readonly string[];
-  readonly unasked: readonly string[];
-  readonly absent: readonly string[];
-  readonly copyTo: readonly string[];
-  readonly clipboard: boolean;
-}
-
-export interface DraftFile {
-  readonly path: string;
-  readonly text: string;
-}
-
-export interface DraftHook {
-  readonly event: string;
-  readonly tools: string;
-  readonly timeout: number;
-  readonly agents: readonly string[];
-}
-
-export interface DraftWhom {
-  readonly here: boolean;
-  readonly assistant: string | null;
-  readonly suggested: boolean;
-  readonly files: readonly DraftFile[];
-  readonly lands: readonly string[];
-  readonly blocked: { readonly code: string; readonly said: string } | null;
-}
-
-export interface Drafted {
-  readonly id: string;
-  readonly kind: "rule" | "skill" | "hook" | "memory";
-  readonly name: string;
-  readonly print: string;
-  readonly at: string;
-  readonly via: string | null;
-  readonly fits: boolean;
-  readonly files: readonly DraftFile[];
-  readonly hook: DraftHook | null;
-  readonly whoms: readonly DraftWhom[];
-}
-
-/** A copy of an agent's file Tisty kept on this computer before writing over it; its words are read apart. */
-export interface Copy {
-  readonly at: string;
-  readonly named: string;
-  readonly n: number;
-  readonly bytes: number;
-  readonly pinned: boolean;
-  readonly when?: string;
-}
-
-export interface Line {
-  side: "same" | "tisty" | "file";
-  text: string;
-}
-
-export type Whom = "global" | "claude" | "codex";
-
-export interface SkillReader {
-  id: string;
-  named: string;
-  folder: string;
-  said: "unasked" | "yes" | "notNow";
-  clashes: string[];
-}
-
-export type HookEvent = "start" | "prompt" | "before-tool" | "after-tool" | "stop";
-
-export type HookTools = "any" | "shell" | "write" | "mcp";
 
 // The links a plugin may see: only the tasks and documents its approved reads reach, and what ties them.
 export type NeuronKind = "doc" | "page" | "task" | "tag" | "file";
@@ -1175,66 +929,6 @@ export interface PluginManifest {
   readonly theme?: Partial<PluginTheme>;
   // The types of document it declares, which Tisty checks field by field.
   readonly documents?: readonly object[];
-}
-
-export interface Agent {
-  on: boolean;
-  called?: string;
-  code?: string;
-  asks?: boolean;
-  hooks?: boolean;
-}
-
-export interface Wired {
-  id: string;
-  name: string;
-  also?: string | null;
-  place?: string | null;
-  at: string;
-  wired: boolean;
-  astray: boolean;
-  gone?: boolean;
-  apart?: boolean;
-  unread?: boolean;
-  installed?: boolean;
-  points?: string | null;
-  maybe: boolean;
-  byHand: boolean;
-  byPlugin?: boolean;
-  manual: { file: string; snippet: string; cli?: string | null };
-  hooks?: WiredHooks | null;
-  /** Another Copilot home that reaches its files through a link: Tisty leaves it as it is. */
-  linked?: "sharesUsual" | "away" | null;
-}
-
-export type Refreshed = { id: string; name: string };
-
-/** One assistant as the person meets it: what it is called, whether it is wired, what it wrote. */
-export interface Assistant {
-  via: string | null;
-  named: string;
-  wired: boolean | null;
-  filed: number;
-  wrote: number;
-  last: string | null;
-}
-
-export interface Shadow {
-  why: "settings" | "legacy" | "emptied";
-  event: string;
-}
-
-export interface WiredHooks {
-  on: boolean;
-  at: string;
-  plugged?: boolean;
-  pluginUnknown?: boolean;
-  unread?: boolean;
-  apart?: boolean;
-  lacksBefore?: boolean;
-  stray?: { said: string; gone: boolean }[];
-  shadow?: Shadow | null;
-  ran?: string | null;
 }
 
 export type Outcome =
