@@ -319,6 +319,42 @@ fn a_page_that_was_cut_is_not_heard_again_and_the_next_look_brings_the_rest() {
 }
 
 #[test]
+fn an_agent_that_follows_the_guide_hears_everything_that_moved() {
+    let served = Served::new();
+    served.resume();
+    for one in CHORES {
+        served.person().captures(one);
+    }
+    let rules = served.call(
+        "workspace_help",
+        json!({ "kind": "rules", "topic": "tasks/whole" }),
+    );
+    assert!(
+        text(&rules).contains("the next `workspace_resume` without `since` bringing the rest"),
+        "{}",
+        text(&rules)
+    );
+    assert!(
+        !text(&rules).contains("the `cursor` bringing the rest"),
+        "{}",
+        text(&rules)
+    );
+
+    let first = served.resume();
+    let cursor = kept(&first)["cursor"].as_str().unwrap();
+    let after_the_cursor = served.call("workspace_resume", json!({ "since": cursor }));
+    assert!(
+        titles(&after_the_cursor).is_empty(),
+        "the cursor stands past what the first page left out: {after_the_cursor}"
+    );
+
+    let mut heard = titles(&first);
+    heard.extend(titles(&served.resume()));
+    heard.sort();
+    assert_eq!(heard, CHORES);
+}
+
+#[test]
 fn what_an_agent_said_done_and_the_person_has_not_closed_is_counted_only_when_there_is_some() {
     let served = Served::new();
     let none = served.resume();
