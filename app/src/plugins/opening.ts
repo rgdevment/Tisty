@@ -53,10 +53,14 @@ export function copyAskedOf(args: unknown): CopyAsked | undefined {
 const WORDLESS: ReadonlySet<string> = new Set(["missing", "too-big"]);
 
 // Rust judges the reach, so a plugin opens only what it may already read.
-const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
+const readable = (
+  plugin: string,
+  [method, id]: Found["read"],
+  besides?: ReadonlySet<string>,
+): Promise<boolean> =>
   pluginCall(plugin, method, { id }).then(
     () => true,
-    (error: unknown) => WORDLESS.has(refusalOf(error).code),
+    (error: unknown) => besides?.has(refusalOf(error).code) ?? false,
   );
 
 const BUSY_TRIES = 30;
@@ -111,7 +115,7 @@ export function opens(plugin: string, allowed: () => boolean, hand: Hand): Metho
           return null;
         }
         const found = allowed() ? finder?.(asked) : undefined;
-        if (found && (await readable(plugin, found.read)) && allowed()) found.open();
+        if (found && (await readable(plugin, found.read, WORDLESS)) && allowed()) found.open();
         return null;
       },
     },
