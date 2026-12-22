@@ -323,3 +323,64 @@ impl Described for DocsUnflag {
         }]
     }
 }
+
+impl Described for DocsMoveEntry {
+    const TEXT: Text = Text {
+        summary: "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
+        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. It stays the person's own word where the type it leaves says so.",
+        who: Who::Tisty,
+        since: "1.0",
+        result: "moved",
+        refusals: &[
+            (
+                Refused::Denied,
+                "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
+            ),
+            (
+                Refused::Invalid,
+                "kind is none of the three, or to is missing, not wanted, or not the id of a list.",
+            ),
+            (
+                Refused::Changed,
+                "The document says something else than print names. What it says now is in data.print.",
+            ),
+            (
+                Refused::Missing,
+                "There is no entry with that heading on it.",
+            ),
+            (
+                Refused::Behind,
+                "Another of the person's computers may hold something newer of the diary.",
+            ),
+            (
+                Refused::Locked,
+                "One of the two documents, or what holds it, is locked or archived.",
+            ),
+            (Refused::TooBig, "The other document would pass 500 KB."),
+            (
+                Refused::Unfit,
+                "The document is not written by entries, two entries have that heading, the entry is empty, or one of the two documents does not take the change.",
+            ),
+            (
+                Refused::Closed,
+                "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
+            ),
+            (
+                Refused::Busy,
+                "One of the documents is being written by someone else right now.",
+            ),
+        ],
+        limits: &[],
+    };
+
+    fn examples() -> Vec<Example<<Self as Call>::Value>> {
+        vec![Example {
+            name: "An idea that becomes a task",
+            args: json!({ "id": DOC, "print": PRINT, "entry": "2026-12-21 09:30 · teal", "kind": "task", "to": FOLDER }),
+            value: EntryMoved {
+                id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
+                removed: true,
+            },
+        }]
+    }
+}

@@ -130,7 +130,7 @@ export type WriteMethods = Pick<
 
 export type DocWriteMethods = Pick<
   TistyMethods,
-  "docs.update" | "docs.append" | "docs.addEntry" | "docs.create" | "docs.unflag"
+  "docs.update" | "docs.append" | "docs.addEntry" | "docs.create" | "docs.unflag" | "docs.moveEntry"
 >;
 
 export type LinkMethods = Pick<

@@ -39,7 +39,7 @@ pub mod cards;
 #[path = "plugin_bridge_files.rs"]
 mod files;
 #[path = "plugin_bridge_lacks.rs"]
-mod lacks;
+pub(crate) mod lacks;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
@@ -813,7 +813,8 @@ fn planned(
         | Method::DocsAddEntry
         | Method::DocsAppend
         | Method::DocsCreate
-        | Method::DocsUnflag => Err(Refused::Unknown.into()),
+        | Method::DocsUnflag
+        | Method::DocsMoveEntry => Err(Refused::Unknown.into()),
     }
 }
 

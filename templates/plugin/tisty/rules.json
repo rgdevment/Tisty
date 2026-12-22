@@ -268,6 +268,9 @@
     "docs.listFolders": [
       "docs.read"
     ],
+    "docs.moveEntry": [
+      "docs.write"
+    ],
     "docs.search": [
       "docs.read"
     ],

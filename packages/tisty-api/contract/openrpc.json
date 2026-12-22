@@ -571,6 +571,42 @@
         "additionalProperties": false,
         "type": "object"
       },
+      "DocsMoveEntryArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "entry": {
+            "description": "The heading of the entry, as the document writes it.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the document the entry is on, as docs.list gives it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryGoes",
+            "description": "What it becomes."
+          },
+          "print": {
+            "description": "The print docs.get or the last write gave: the entry goes only while it still names what the document says.",
+            "type": "string"
+          },
+          "to": {
+            "description": "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "print",
+          "entry",
+          "kind"
+        ],
+        "type": "object"
+      },
       "DocsUnflagArgs": {
         "additionalProperties": false,
         "properties": {
@@ -661,6 +697,44 @@
             "type": "string"
           }
         ]
+      },
+      "EntryGoes": {
+        "description": "What an entry becomes when it is moved.",
+        "oneOf": [
+          {
+            "const": "task",
+            "description": "A task.",
+            "type": "string"
+          },
+          {
+            "const": "doc",
+            "description": "A note at the end of another document.",
+            "type": "string"
+          },
+          {
+            "const": "diary",
+            "description": "A note under today in the diary.",
+            "type": "string"
+          }
+        ]
+      },
+      "EntryMoved": {
+        "description": "Where an entry went.",
+        "properties": {
+          "id": {
+            "description": "The id of the task or of the document that has it now.",
+            "type": "string"
+          },
+          "removed": {
+            "description": "Whether it was taken off where it was. When false, that document changed or was being written meanwhile, and the entry is in both: do not move it again.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "removed"
+        ],
+        "type": "object"
       },
       "EventKind": {
         "description": "What a plugin may hear of.",
@@ -3826,6 +3900,168 @@
         "invalid": "The heading or the text is missing.",
         "locked": "The document, or what holds it, is locked or archived.",
         "missing": "There is no such mark on it."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. It stays the person's own word where the type it leaves says so.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "An idea that becomes a task",
+          "params": [
+            {
+              "name": "entry",
+              "value": "2026-12-21 09:30 · teal"
+            },
+            {
+              "name": "id",
+              "value": "4nnctnme-0354"
+            },
+            {
+              "name": "kind",
+              "value": "task"
+            },
+            {
+              "name": "print",
+              "value": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            },
+            {
+              "name": "to",
+              "value": "01JH2ZB7E5T8QH3MWK6XVN4D0R"
+            }
+          ],
+          "result": {
+            "name": "moved",
+            "value": {
+              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+              "removed": true
+            }
+          }
+        }
+      ],
+      "name": "docs.moveEntry",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The heading of the entry, as the document writes it.",
+          "name": "entry",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document the entry is on, as docs.list gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What it becomes.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/EntryGoes"
+          }
+        },
+        {
+          "description": "The print docs.get or the last write gave: the entry goes only while it still names what the document says.",
+          "name": "print",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none.",
+          "name": "to",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "moved",
+        "schema": {
+          "$ref": "#/components/schemas/EntryMoved"
+        }
+      },
+      "summary": "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsMoveEntryArgs"
+      },
+      "x-tisty-errors": {
+        "behind": "Another of the person's computers may hold something newer of the diary.",
+        "busy": "One of the documents is being written by someone else right now.",
+        "changed": "The document says something else than print names. What it says now is in data.print.",
+        "closed": "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
+        "denied": "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
+        "invalid": "kind is none of the three, or to is missing, not wanted, or not the id of a list.",
+        "locked": "One of the two documents, or what holds it, is locked or archived.",
+        "missing": "There is no entry with that heading on it.",
+        "too-big": "The other document would pass 500 KB.",
+        "unfit": "The document is not written by entries, two entries have that heading, the entry is empty, or one of the two documents does not take the change."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,

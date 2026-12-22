@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "contract")]
 use super::LONGEST_BODY;
@@ -234,4 +234,47 @@ pub struct DocWritten {
         schemars(description = "Names what it says now, to send to docs.update.")
     )]
     pub print: String,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What an entry becomes when it is moved.")
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum EntryGoes {
+    #[cfg_attr(feature = "contract", schemars(description = "A task."))]
+    Task,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "A note at the end of another document.")
+    )]
+    Doc,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "A note under today in the diary.")
+    )]
+    Diary,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "Where an entry went.")
+)]
+pub struct EntryMoved {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The id of the task or of the document that has it now.")
+    )]
+    pub id: String,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Whether it was taken off where it was. When false, that document changed or was being written meanwhile, and the entry is in both: do not move it again."
+        )
+    )]
+    pub removed: bool,
 }

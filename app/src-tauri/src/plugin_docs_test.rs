@@ -17,6 +17,8 @@ use ulid::Ulid;
 
 #[path = "plugin_docs_fields_test.rs"]
 mod fields;
+#[path = "plugin_docs_move_test.rs"]
+mod moves;
 
 const WRITER: &str = "scribe";
 const OLD: &str = "# Notes\n\nold\n";

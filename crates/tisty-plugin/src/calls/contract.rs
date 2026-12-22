@@ -3,8 +3,8 @@ use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
 use super::docs::{
-    DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsUnflag,
-    DocsUpdate,
+    DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
+    DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
 use super::fault::{ChangedData, InvalidData};
@@ -384,6 +384,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<DocsAddEntry>()?;
     made.method::<DocsCreate>()?;
     made.method::<DocsUnflag>()?;
+    made.method::<DocsMoveEntry>()?;
     made.method::<EventsChanged>()?;
     made.method::<LinksGetNetwork>()?;
     made.method::<LinksGetCard>()?;

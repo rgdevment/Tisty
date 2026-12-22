@@ -69,6 +69,7 @@ export const DRAFTS = {
   "docs.addEntry": "docs.write",
   "docs.create": "docs.write",
   "docs.unflag": "docs.write",
+  "docs.moveEntry": "docs.write",
 } as const;
 
 const isRefusal = (word: unknown): word is Refusal =>

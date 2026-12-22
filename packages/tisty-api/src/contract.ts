@@ -197,6 +197,25 @@ export interface DocsListArgs {
 
 export type DocsListFoldersArgs = Record<string, never>;
 
+export interface DocsMoveEntryArgs {
+  /** The heading of the entry, as the document writes it. */
+  readonly entry: string;
+  /** The id of the document the entry is on, as docs.list gives it. */
+  readonly id: string;
+  /** What it becomes. */
+  readonly kind: EntryGoes;
+  /**
+   * The print docs.get or the last write gave: the entry goes only while it still names what the
+   * document says.
+   */
+  readonly print: string;
+  /**
+   * The id of the document it goes to, which kind doc always asks for, or of the list a task goes
+   * in. The diary takes none.
+   */
+  readonly to?: string;
+}
+
 export interface DocsUnflagArgs {
   /** The heading of the idea, as ideasFlagged gives it. */
   readonly heading: string;
@@ -234,6 +253,26 @@ export type Due =
   | "due-soon"
   /** Its deadline passed. */
   | "overdue";
+
+/** What an entry becomes when it is moved. */
+export type EntryGoes =
+  /** A task. */
+  | "task"
+  /** A note at the end of another document. */
+  | "doc"
+  /** A note under today in the diary. */
+  | "diary";
+
+/** Where an entry went. */
+export interface EntryMoved {
+  /** The id of the task or of the document that has it now. */
+  readonly id: string;
+  /**
+   * Whether it was taken off where it was. When false, that document changed or was being written
+   * meanwhile, and the entry is in both: do not move it again.
+   */
+  readonly removed: boolean;
+}
 
 /** What a plugin may hear of. */
 export type EventKind =
@@ -1095,6 +1134,13 @@ export interface TistyMethods {
    * `docs.write` (medium). Since 1.0.
    */
   "docs.unflag": { args: DocsUnflagArgs; value: DocWritten };
+  /**
+   * Moves an entry from a document written by entries, such as the ideas, to a task, another
+   * document or the diary. It is written there first and taken off here next, so it may be in both
+   * places, never in none: removed says which. A task also needs tasks.write. It stays the person's
+   * own word where the type it leaves says so. Permission `docs.write` (medium). Since 1.0.
+   */
+  "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
    * Reads the links between the tasks and the documents the plugin reaches. With the tags and the
    * files beside them. It is null while Tisty has not read the links yet. Permission `links.read`

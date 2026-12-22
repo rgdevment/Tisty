@@ -4,7 +4,9 @@ use super::{Call, Id, Listed, Mark, Maybe, Text};
 
 pub mod cards;
 
-pub use cards::{Body, DocCard, DocRead, DocWritten, FolderCard, IdeaMark, MarkedIdea};
+pub use cards::{
+    Body, DocCard, DocRead, DocWritten, EntryGoes, EntryMoved, FolderCard, IdeaMark, MarkedIdea,
+};
 
 pub const LONGEST_BODY: usize = 200_000;
 pub const MOST_BYTES: u64 = 500 * 1024;
@@ -169,6 +171,39 @@ pub struct DocsUnflag {
     pub text: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields)]
+pub struct DocsMoveEntry {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The id of the document the entry is on, as docs.list gives it.")
+    )]
+    pub id: Text<LONGEST_DOC_ID>,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The print docs.get or the last write gave: the entry goes only while it still names what the document says."
+        )
+    )]
+    pub print: String,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The heading of the entry, as the document writes it.")
+    )]
+    pub entry: String,
+    #[cfg_attr(feature = "contract", schemars(description = "What it becomes."))]
+    pub kind: EntryGoes,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none."
+        )
+    )]
+    pub to: Maybe<Text<LONGEST_DOC_ID>>,
+}
+
 impl Call for DocsList {
     const NAME: &'static str = "docs.list";
     type Value = Listed<DocCard>;
@@ -207,6 +242,11 @@ impl Call for DocsCreate {
 impl Call for DocsUnflag {
     const NAME: &'static str = "docs.unflag";
     type Value = DocWritten;
+}
+
+impl Call for DocsMoveEntry {
+    const NAME: &'static str = "docs.moveEntry";
+    type Value = EntryMoved;
 }
 
 #[cfg(feature = "contract")]
