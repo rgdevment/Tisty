@@ -428,7 +428,7 @@ fn a_field_it_does_not_know_is_unreadable_in_contributes_and_in_every_item() {
         r#"{"commands":[{"id":"go","title":"G","icon":"grid"}]}"#.to_owned(),
         r#"{"views":[{"id":"v","title":"V","icon":"grid","entry":"a.html","width":3}]}"#.to_owned(),
         r#"{"commands":[{"id":"go","title":"G"}],
-        "bars":[{"id":"b","title":"B","where":"doc","command":"go","icon":"grid"}]}"#
+        "bars":[{"id":"b","title":"B","where":"doc","command":"go","colour":"red"}]}"#
             .to_owned(),
         r#"{"blocks":[{"language":"kanban-board","title":"T","entry":"a.html","icon":"grid"}]}"#
             .to_owned(),
@@ -500,6 +500,9 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             title: "Count here".to_owned(),
             at: Bar::Doc,
             command: "count".to_owned(),
+            icon: None,
+            when: None,
+            reason: None,
         }],
         blocks: vec![],
         captures: vec![],

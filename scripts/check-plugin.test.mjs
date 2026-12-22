@@ -174,6 +174,13 @@ test("a call opened by a ui permission is matched by it", () => {
   assert.match(unmatched(told([]), calling("ui.leave"))[0], /does not ask for ui\.views/);
 });
 
+test("ui.setItems is opened by a view or by an option of a menu", () => {
+  const board = { views: [{ id: "a" }] };
+  assert.deepEqual(unmatched(told(["ui.views"], board), calling("ui.setItems")), []);
+  assert.deepEqual(unmatched(told(["ui.bars"], { bars: [{ id: "a" }] }), calling("ui.setItems")), []);
+  assert.match(unmatched(told([]), calling("ui.setItems"))[0], /does not ask for ui\.bars or ui\.views/);
+});
+
 test("tasks.read and docs.read are not spare beside links.read", () => {
   const ids = ["links.read", "tasks.read", "docs.read"];
   assert.deepEqual(unmatched(told(ids), calling("links.network")), []);

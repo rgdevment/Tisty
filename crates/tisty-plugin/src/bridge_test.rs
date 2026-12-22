@@ -611,7 +611,7 @@ fn the_root_is_looked_for_only_under_the_permission_granted_with_it() {
 }
 
 #[test]
-fn only_reading_documents_opens_with_the_private_type_alone() {
+fn only_reading_documents_and_ones_own_entries_open_with_one_of_two() {
     let beside: Vec<Method> = METHODS
         .iter()
         .map(|(_, method)| *method)
@@ -623,10 +623,12 @@ fn only_reading_documents_opens_with_the_private_type_alone() {
             Method::DocsList,
             Method::DocsRead,
             Method::DocsSearch,
-            Method::DocsBlocks
+            Method::DocsBlocks,
+            Method::UiSetItems
         ]
     );
     assert_eq!(Method::DocsRead.beside(), Some(PRIVATE));
+    assert_eq!(Method::UiSetItems.beside(), Some("ui.views"));
 }
 
 #[test]
@@ -677,6 +679,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsUnflag,
         Method::TasksListRecords,
         Method::TasksListNotes,
+        Method::UiSetItems,
     ];
     for method in all {
         let names: Vec<&str> = METHODS

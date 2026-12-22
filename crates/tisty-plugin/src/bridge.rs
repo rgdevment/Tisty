@@ -48,6 +48,7 @@ pub enum Method {
     DocsUnflag,
     TasksListRecords,
     TasksListNotes,
+    UiSetItems,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -96,6 +97,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.unflag", Method::DocsUnflag),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
+    ("ui.setItems", Method::UiSetItems),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -148,7 +150,6 @@ pub const PRIVATE: &str = "docs.private";
 pub const IN_WINDOW: &[&str] = &[
     "ui.commands",
     "ui.views",
-    "ui.bars",
     "ui.blocks",
     "ui.open",
     "ui.copy",
@@ -233,15 +234,17 @@ impl Method {
             | Self::DocsAppend
             | Self::DocsCreate
             | Self::DocsUnflag => "docs.write",
+            Self::UiSetItems => "ui.bars",
         }
     }
 
     pub fn beside(self) -> Option<&'static str> {
-        let reads = matches!(
-            self,
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks
-        );
-        reads.then_some(PRIVATE)
+        match self {
+            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks => Some(PRIVATE),
+            // An entry in the sidebar or an option in a menu: each is judged by its own.
+            Self::UiSetItems => Some("ui.views"),
+            _ => None,
+        }
     }
 }
 

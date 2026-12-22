@@ -1,6 +1,7 @@
 pub mod api;
 pub mod approved;
 pub mod archive;
+pub mod bars;
 pub mod bridge;
 pub mod bundled;
 pub mod calls;

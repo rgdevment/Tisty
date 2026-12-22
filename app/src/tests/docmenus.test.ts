@@ -903,6 +903,12 @@ describe("the one shape of the menus", () => {
     expect(pick(all, "away").hint).toBeUndefined();
   });
 
+  it("notes no trouble by opening a menu that says why something does not apply", async () => {
+    await placesRules();
+    docChoices(doc, hands(), true);
+    expect(sent().filter((cmd) => cmd.includes("trouble"))).toEqual([]);
+  });
+
   it("lets an archived sheet that was Ideas once come back", () => {
     const h = hands();
     const back = pick(docChoices({ ...doc, archived: true, away: true } as Filed, h, true), "away");

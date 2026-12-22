@@ -18,6 +18,7 @@ import {
   setRunner,
   useHosted,
 } from "./host";
+import { forgetItems, readItems } from "./items";
 import { answersKeys } from "./keyed";
 import { lookAgain } from "./lacking";
 import { asksTargets } from "./linkedAsking";
@@ -167,6 +168,14 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups, onPlugi
   }, []);
 
   useEffect(() => {
+    const heard = onTold("pluginItems", () => void readItems());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  // A plugin that left the list takes with it what it changed of its own entries.
+  useEffect(() => void readItems(), [plugins]);
+
+  useEffect(() => {
     let live = true;
     // One at a time, each named on disk before it runs: if Tisty goes down, the next start knows with which.
     const inTurn = async (open: readonly OpenPlugin[]) => {
@@ -220,6 +229,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups, onPlugi
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      void forgetItems(plugin.id);
       const frame = mountPlugin(
         keep.current,
         { id: plugin.id, page: "main", hears: plugin.hears },

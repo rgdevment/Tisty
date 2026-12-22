@@ -534,3 +534,29 @@ fn a_folder_word_over_forty_characters_or_with_a_slash_is_refused() {
         );
     }
 }
+
+#[test]
+fn a_reason_is_worded_only_for_an_option_that_gives_one() {
+    let said = MANIFEST
+        .replace(
+            r#"{"id":"ui.commands","#,
+            r#"{"id":"ui.bars","why":"It needs it.","required":true},{"id":"ui.commands","#,
+        )
+        .replace(
+            r#""commands":[{"id":"sort","title":"Sort"}]"#,
+            r#""commands":[{"id":"sort","title":"Sort"}],"bars":[
+            {"id":"send","title":"Send","where":"doc","command":"sort","reason":"No board is open"},
+            {"id":"plain","title":"Plain","where":"doc","command":"sort"}]"#,
+        );
+    let manifest = manifest::read(said.as_bytes()).unwrap();
+    let worded = |id: &str| {
+        let words = format!(r#"{{"reasons":{{"{id}":"No hay un tablero abierto"}}}}"#);
+        one("locales/es.json", words.as_bytes(), &manifest)
+    };
+    assert_eq!(
+        worded("send").unwrap().reasons["send"],
+        "No hay un tablero abierto"
+    );
+    assert!(worded("plain").is_err());
+    assert!(worded("other").is_err());
+}

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../api/plugins", () => ({ pluginCall: vi.fn() }));
+vi.mock("../api/plugins", () => ({ pluginCall: vi.fn(), pluginSees: vi.fn() }));
 vi.mock("../api/app", () => ({ copied: vi.fn() }));
 
 import type { OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
-import { pluginCall } from "../api/plugins";
+import { pluginCall, pluginSees } from "../api/plugins";
 import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
@@ -346,6 +346,23 @@ describe("withinReach", () => {
     });
     call.mockClear();
     expect(await withinReach("kanban", { command: "c" })).toEqual({ command: "c" });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("keeps a folder and a list only when Rust says the plugin may read them, and its own entry", async () => {
+    vi.mocked(pluginSees).mockImplementation((at) =>
+      at === "folder"
+        ? Promise.resolve({ locked: false, archived: false, by: { kanban: null } })
+        : Promise.resolve({ locked: false, archived: false, by: { other: null } }),
+    );
+    const asked = { command: "c", folder: "F", list: "L", view: "board" };
+    expect(await withinReach("kanban", asked)).toEqual({
+      command: "c",
+      folder: "F",
+      view: "board",
+    });
+    vi.mocked(pluginSees).mockRejectedValue(new Error("gone"));
+    expect(await withinReach("kanban", { command: "c", folder: "F" })).toEqual({ command: "c" });
     expect(call).not.toHaveBeenCalled();
   });
 

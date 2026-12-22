@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 use super::docs::DocsRead;
 use super::events::EventsChanged;
 use super::fault::InvalidData;
+use super::items::UiSetItems;
 use super::tasks::TasksCreate;
 use super::ui::UiOpen;
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
@@ -359,6 +360,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<EventsChanged>()?;
     made.method::<TasksCreate>()?;
     made.method::<UiOpen>()?;
+    made.method::<UiSetItems>()?;
     made.whole()
 }
 

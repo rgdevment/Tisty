@@ -9,6 +9,8 @@ const wirings = new Map<
 const calls = new Map<string, ReturnType<typeof vi.fn>>();
 
 vi.mock("../api/plugins", () => ({
+  pluginItems: () => Promise.resolve([]),
+  pluginItemsForget: () => Promise.resolve(),
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),
   pluginCancel: vi.fn(async () => undefined),

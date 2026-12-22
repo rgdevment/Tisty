@@ -183,7 +183,7 @@ pub fn folders(state: &State, record: &Installed) -> Listed<FolderCard> {
     Listed::whole(cards.collect())
 }
 
-fn folder_reached(state: &State, record: &Installed, id: FolderId) -> bool {
+pub fn folder_reached(state: &State, record: &Installed, id: FolderId) -> bool {
     let up = folders_up(state, Some(id));
     let common = Kind {
         seen: Seen::Visible,

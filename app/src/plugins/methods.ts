@@ -40,6 +40,7 @@ const BESIDE: Readonly<Record<string, string>> = {
   "docs.read": "docs.private",
   "docs.search": "docs.private",
   "docs.blocks": "docs.private",
+  "ui.setItems": "ui.views",
 };
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
@@ -69,6 +70,11 @@ export const DRAFTS = {
   "docs.addEntry": "docs.write",
   "docs.create": "docs.write",
   "docs.unflag": "docs.write",
+} as const;
+
+// What a plugin shows of its own entries, held by Tisty in Rust and drawn by the window.
+export const SHOWS = {
+  "ui.setItems": "ui.bars",
 } as const;
 
 const isRefusal = (word: unknown): word is Refusal =>
@@ -105,7 +111,7 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS, ...SHOWS };
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,

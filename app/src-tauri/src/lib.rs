@@ -61,6 +61,8 @@ mod plugin_frame;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_items;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_journal;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_launch;

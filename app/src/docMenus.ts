@@ -40,7 +40,7 @@ import { AGENTS_PLUGIN } from "./officialPlugins";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
 import { askedAs, type Creating, MERMAID } from "./plugins/creating";
 import { createsOf, openPlugins } from "./plugins/host";
-import { saidPlainly } from "./refusal";
+import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
 import type { Choice } from "./ui/Menu";
@@ -88,7 +88,7 @@ const placeWhy = (place: Place, rule: Rule): string | null => {
   const rules = rulesOf(place);
   if (rules[rule]) return null;
   const code = rules.says?.[rule];
-  return code ? saidPlainly({ code }) : t("notHereSaid");
+  return code ? plainly({ code }) : t("notHereSaid");
 };
 
 const creates = (h: Hands, folder?: string): Choice[] => {
