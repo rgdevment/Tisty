@@ -111,7 +111,7 @@ export const shownIn = (page: Document, title: string, scrolled = () => {}): Sho
 export interface Layer {
   /** Whether the marks fit the drawing that stands there. */
   show(marks: Marks, over: Picture): boolean;
-  /** Whether the word the person is at shows with the drawing not scrolled. */
+  /** Scrolls the drawing back to its start, and tells whether the word the person is at shows there. */
   sees(): boolean;
   reveal(): void;
   across: number;
@@ -165,9 +165,10 @@ export const layerOver = (page: Document, drawn: HTMLElement): Layer => {
       return true;
     },
     sees() {
-      const from = word.getBoundingClientRect().left + scroller.scrollLeft;
+      scroller.scrollLeft = 0;
+      const at = word.getBoundingClientRect();
       const { left, right } = scroller.getBoundingClientRect();
-      return from >= left && from + word.getBoundingClientRect().width <= right;
+      return at.left >= left && at.right <= right;
     },
     reveal: () => word.scrollIntoView({ block: "center", inline: "nearest" }),
     get across() {

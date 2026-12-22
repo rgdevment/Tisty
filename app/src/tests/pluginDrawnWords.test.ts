@@ -24,7 +24,16 @@ beforeEach(() => {
     append(...nodes);
     const view = (nodes[0] as HTMLIFrameElement).contentWindow as unknown as typeof globalThis;
     Object.assign(view.Element.prototype, {
-      getScreenCTM: () => ({ inverse: () => matrix }),
+      getScreenCTM: () => ({
+        a: 1 / matrix.a,
+        b: 0,
+        c: 0,
+        d: 1 / matrix.d,
+        inverse: () => {
+          if (!Number.isFinite(matrix.a * matrix.d)) throw new Error("not invertible");
+          return matrix;
+        },
+      }),
     });
     Object.assign(view.Range.prototype, {
       getBoundingClientRect(this: Range) {
@@ -104,6 +113,14 @@ describe("where a word lies in a drawing", () => {
     expect(marksOn(drawing(labels), [spot(0, 2, { label: 7 })])).toBeNull();
   });
 
+  it.each([
+    ["across", { a: Number.POSITIVE_INFINITY, d: 1 }],
+    ["down", { a: 1, d: Number.POSITIVE_INFINITY }],
+  ])("is not told for a drawing squashed flat %s", (_, flat) => {
+    matrix = { ...flat, e: 0, f: 0 };
+    expect(marksOn(drawing("<text>hola</text>"), [spot(0, 4)])).toBeNull();
+  });
+
   it("is not told for a drawing with no viewBox", () => {
     expect(marksOn(drawing("<text>hola</text>", ""), [spot(0, 4)])).toBeNull();
   });
@@ -143,6 +160,22 @@ describe("the marks drawn over", () => {
 });
 
 describe("the room a drawing is measured in", () => {
+  const inside = () => room()?.contentDocument?.body;
+
+  it("holds nothing that cleaning a drawing takes away", () => {
+    const unsafe =
+      '<image href="https://out.example/a.png"/><rect onload="x()"/><blink/><text>hola</text>';
+    expect(marksOn(drawing(unsafe), [spot(0, 4)])).not.toBeNull();
+    expect(inside()?.querySelector("text")).not.toBeNull();
+    expect(inside()?.innerHTML).not.toMatch(/out\.example|onload|blink/);
+  });
+
+  it("takes in no drawing that carries a page of its own", () => {
+    const foreign = "<foreignObject><div>hola</div></foreignObject><text>hola</text>";
+    expect(marksOn(drawing(foreign), [spot(0, 4)])).toBeNull();
+    expect(inside()?.innerHTML ?? "").toBe("");
+  });
+
   it("is a sealed frame with no script, gone once the words are forgotten", () => {
     marksOn(drawing("<text>hola</text>"), [spot(0, 4)]);
     expect(room()?.getAttribute("sandbox")).toBe("allow-same-origin");

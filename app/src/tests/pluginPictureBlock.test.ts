@@ -3,14 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
 let markedBox = "0 0 40 20";
-vi.mock("../plugins/drawnWords", async (original) => ({
-  ...(await original<typeof import("../plugins/drawnWords")>()),
-  marksOn: () => ({
-    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>',
-    viewBox: markedBox,
-    here: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 },
-  }),
-}));
+let measured = false;
+vi.mock("../plugins/drawnWords", async (original) => {
+  const real = await original<typeof import("../plugins/drawnWords")>();
+  return {
+    ...real,
+    marksOn: (...asked: Parameters<typeof real.marksOn>) =>
+      measured
+        ? real.marksOn(...asked)
+        : {
+            svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>',
+            viewBox: markedBox,
+            here: { x: 0.5, y: 0.5, width: 0.1, height: 0.1 },
+          },
+  };
+});
 
 type Method = { run(args: unknown): Promise<unknown> };
 type Mount = {
@@ -70,6 +77,7 @@ import { BridgeRefusal } from "../plugins/bridge";
 import { forgetPictures, LINGERS_MS } from "../plugins/gallery";
 import { tellsChange } from "../plugins/lacking";
 import { DWELLS_MS, RESTS_MS } from "../plugins/pictureBlock";
+import { pageSeeker } from "../ui/pageSeeking";
 import type { Lending } from "../ui/widgeting";
 
 const svg = (inside = "") =>
@@ -211,13 +219,19 @@ beforeEach(() => {
   stands = 100;
   wordAt = 0;
   markedBox = "0 0 40 20";
+  measured = false;
   observe("ResizeObserver", Sizes);
   observe("IntersectionObserver", undefined);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const marking = (this.getRootNode() as ShadowRoot).host?.className === "plugin-block-marks";
     const word = marking && (this as HTMLElement).style.left.endsWith("%");
     const sheet = marking && this.parentNode === this.getRootNode();
-    if (word) return { left: wordAt, right: wordAt + 10, width: 10, height: 10 } as DOMRect;
+    if (word) {
+      const zoom = Number(document.documentElement.style.zoom || 1);
+      const scrolled = this.parentElement?.parentElement?.scrollLeft ?? 0;
+      const left = (wordAt - scrolled) * zoom;
+      return { left, right: left + 10 * zoom, width: 10 * zoom, height: 10 } as DOMRect;
+    }
     const width = this.matches("figure") || sheet ? pageWide : 0;
     const height = this.matches(".plugin-block-picture") ? stands : 0;
     return { x: 0, y: 0, top: 0, left: 0, right: width, bottom: 10, width, height } as DOMRect;
@@ -917,6 +931,53 @@ describe("the words marked over a block's picture", () => {
     over.scrollLeft = 70;
     blockRevealed(figure);
     expect(picture.scrollLeft).toBe(70);
+  });
+
+  it("count a word out of sight as out however the layer was scrolled and the page zoomed", async () => {
+    document.documentElement.style.zoom = "2";
+    const [figure] = await drawnOn();
+    seek(figure);
+    const picture = scrolls(hostIn(figure).shadowRoot?.firstElementChild as Element);
+    const over = scrolls(layerIn(figure)?.shadowRoot?.lastElementChild as Element);
+    picture.scrollLeft = 200;
+    over.scrollLeft = 200;
+    wordAt = 350;
+    seek(figure);
+    expect(over.scrollLeft).toBe(200);
+    expect(picture.scrollLeft).toBe(200);
+    point(figure, "pointerenter");
+    point(figure, "pointermove");
+    await pass(1_000);
+    expect(live()).toHaveLength(0);
+  });
+
+  it("leave the rest of the page counted and marked when a drawing is squashed flat", async () => {
+    measured = true;
+    const [figure] = await drawnOn();
+    expect(imageIn(figure)).not.toBeNull();
+    const append = document.body.append.bind(document.body);
+    vi.spyOn(document.body, "append").mockImplementation((...nodes) => {
+      append(...nodes);
+      const view = (nodes[0] as HTMLIFrameElement).contentWindow as unknown as typeof globalThis;
+      Object.assign(view.Element.prototype, {
+        getScreenCTM: () => ({
+          a: 0,
+          b: 0,
+          c: 0,
+          d: 1,
+          inverse: () => {
+            throw new Error("not invertible");
+          },
+        }),
+      });
+    });
+    const written = document.createElement("p");
+    written.textContent = "a";
+    document.body.prepend(written);
+    const seeker = pageSeeker(document.body);
+    expect(seeker.seek("a")).toEqual({ at: 1, of: 2 });
+    expect(figure.dataset.sought).toBe("found");
+    seeker.done(false);
   });
 
   it("are only an outline on a block whose plugin draws no pictures", async () => {

@@ -1,4 +1,5 @@
-import { labelsIn, SVG, svgOf } from "./blockPicture";
+import { addressOf, labelsIn, SVG, svgOf } from "./blockPicture";
+import { inert } from "./inert";
 
 /** A word found in a drawing: which of its labels says it, and from where to where. */
 export interface Spot {
@@ -64,9 +65,13 @@ const roomNow = (): Document | null => {
 const laidOut = (address: string): SVGSVGElement | null => {
   const known = laid.get(address);
   if (known?.isConnected) return known;
+  const said = svgOf(address);
+  // Its HTML would come alive here, and cleaning takes it out with the words it says.
+  if (said.querySelector("foreignObject")) return null;
   const page = roomNow();
   if (!page?.body) return null;
-  const root = page.importNode(svgOf(address), true) as unknown as SVGSVGElement;
+  const clean = svgOf(addressOf(inert(new XMLSerializer().serializeToString(said))));
+  const root = page.importNode(clean, true) as unknown as SVGSVGElement;
   page.body.append(root);
   laid.set(address, root);
   return root;
@@ -174,10 +179,15 @@ const painted = (address: string, viewBox: Box, all: readonly Box[], here: reado
   return new XMLSerializer().serializeToString(root);
 };
 
+const backOf = (root: SVGSVGElement | null): DOMMatrix | null => {
+  const there = root?.getScreenCTM?.();
+  return there && there.a * there.d - there.b * there.c !== 0 ? there.inverse() : null;
+};
+
 /** Marks the words where they lie, or nothing when a word of them lies nowhere that can be told. */
 export const marksOn = (address: string, spots: readonly Spot[]): Marks | null => {
   const root = laidOut(address);
-  const back = root?.getScreenCTM?.()?.inverse();
+  const back = backOf(root);
   const viewBox = root?.getAttribute("viewBox")?.trim() ?? "";
   const [x, y, width, height] = viewBox.split(/[\s,]+/).map(Number);
   if (!root || !back || !(width > 0) || !(height > 0)) return null;
