@@ -204,3 +204,21 @@ fn a_file_that_only_looks_like_the_segment_of_shared_libraries_is_kept() {
         );
     }
 }
+
+#[test]
+fn only_what_sits_under_starts_is_kept_as_something_to_start_from() {
+    let extra: [(&str, &[u8]); 4] = [
+        ("starts/x.mmd", b"a"),
+        ("starts/x.es.mmd", b"b"),
+        ("startsx/y.mmd", b"c"),
+        ("starts.mmd", b"d"),
+    ];
+    let package = Package::from_contents(contents(&extra)).unwrap();
+
+    assert_eq!(
+        package.starts().keys().collect::<Vec<_>>(),
+        ["starts/x.es.mmd", "starts/x.mmd"]
+    );
+    assert_eq!(package.starts()["starts/x.mmd"], b"a");
+    assert!(from_parts(parts(&[])).unwrap().starts().is_empty());
+}
