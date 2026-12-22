@@ -114,6 +114,20 @@ describe("what a sheet has not written yet", () => {
     expect(disk.text).toBe("two");
   });
 
+  it("is written when it goes back to its own words after somebody else changed them", async () => {
+    const page = opened();
+    const { print } = await page.read();
+    await page.write(print, "two");
+    says("two and three");
+    await page.read();
+    await page.say("two");
+
+    page.pending.close();
+    await settled();
+
+    expect(disk.text).toBe("two");
+  });
+
   it("is set aside for the person when somebody else wrote meanwhile, or Rust refuses it", async () => {
     const page = opened();
     await page.read();

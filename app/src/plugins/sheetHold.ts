@@ -43,7 +43,11 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
     ...read,
     run: async (args, ...rest) => {
       const said = (await read.run(args, ...rest)) as DocRead;
-      if (said.id === doc) print = said.print ?? undefined;
+      if (said.id === doc) {
+        const now = said.print ?? undefined;
+        if (now !== print) landed = undefined;
+        print = now;
+      }
       return said;
     },
   };
