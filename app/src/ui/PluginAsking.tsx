@@ -26,23 +26,29 @@ interface Asking<T> {
   readonly question: Question;
 }
 
+const codeOf = (problem: unknown) => (problem as { code?: unknown } | undefined)?.code;
+
 // The person's answer to any question: none counts before they could see it, and a yes that fails says why.
 function useAnswer(question: Question) {
   const settled = useSettled();
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
   const [left, setLeft] = useState<readonly string[]>();
+  const [spent, setSpent] = useState(false);
   const yes = (marked: readonly string[]) => {
     setBusy(true);
     setTrouble(undefined);
     question
       .yes(marked)
-      .catch((problem) =>
-        problem instanceof LeftOut ? setLeft(problem.tickets) : setTrouble(troubleOf(problem)),
-      )
+      .catch((problem) => {
+        if (problem instanceof LeftOut) return setLeft(problem.tickets);
+        setTrouble(troubleOf(problem));
+        setSpent(question.asked.kind === "write" && codeOf(problem) !== "notWritten");
+      })
       .finally(() => setBusy(false));
   };
-  return { ready: settled && !busy, busy, trouble, left, no: () => settled && question.no(), yes };
+  const no = () => settled && question.no();
+  return { ready: settled && !busy, busy, trouble, left, spent, no, yes };
 }
 
 function Trouble({ said }: { said?: string }) {
@@ -109,8 +115,12 @@ function Changes({ asked, tall, brief }: { asked: Change; tall?: boolean; brief?
 }
 
 function Write({ asked, question }: Asking<WriteAsked>) {
-  const { ready, busy, trouble, no, yes } = useAnswer(question);
+  const first = useRef<HTMLButtonElement>(null);
+  const { ready, busy, trouble, spent, no, yes } = useAnswer(question);
   const takes = asked.does === "takes";
+  useEffect(() => {
+    if (spent && !busy) first.current?.focus({ preventScroll: true });
+  }, [spent, busy]);
   return (
     <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
       <p className="text-[12.5px] text-ink">
@@ -124,12 +134,20 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       <Changes asked={asked} tall />
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className={mild} disabled={busy} onClick={no}>
-          {t("pluginWriteNo")}
+        <button
+          ref={first}
+          type="button"
+          className={spent ? strong : mild}
+          disabled={busy}
+          onClick={no}
+        >
+          {t(spent ? "close" : "pluginWriteNo")}
         </button>
-        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
-          {t(WRITE_YES[asked.does])}
-        </button>
+        {!spent && (
+          <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
+            {t(WRITE_YES[asked.does])}
+          </button>
+        )}
       </div>
     </Modal>
   );
