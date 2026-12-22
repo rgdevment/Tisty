@@ -1,3 +1,6 @@
+; The binaries hold more than the 8 MB LZMA looks back over by default: 64 MB takes about 9 % off the download.
+SetCompressorDictSize 64
+
 ; The program goes under Programs, not into the folder the store lives in:
 ; $LOCALAPPDATA\Tisty and $LOCALAPPDATA\tisty are one folder on Windows.
 ;
