@@ -17,7 +17,6 @@ export default function CornerStack({ children }: Readonly<{ children: ReactNode
   );
 }
 
-/** Draws a notice in the corner. They pile up there, so none covers another. */
 export function InCorner({ children }: Readonly<{ children: ReactNode }>) {
   const at = useContext(Stack);
   return at ? createPortal(children, at) : children;
@@ -40,7 +39,7 @@ export function CornerNote({ testid, go, later, onLater, children, ...marks }: N
         role="status"
         data-testid={testid}
         {...marks}
-        className="arrive pointer-events-auto flex w-[280px] items-start gap-2.5 rounded-[10px] border border-line bg-bg p-[11px_13px] shadow-lift"
+        className="arrive pointer-events-auto flex w-[320px] items-start gap-2.5 rounded-[10px] border border-line bg-bg p-[11px_13px] shadow-lift"
       >
         <span className="min-w-0 flex-1">{children}</span>
         {go && (
