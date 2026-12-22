@@ -33,15 +33,14 @@ foreach ($doc in $views.diagrams) {
   if ($door.Said.Contains('"isError":true') -or $door.Said.Contains('"error":')) { throw "the document of $($doc.many) diagrams was not made: $($door.Said)" }
 }
 $door.Close()
-# The first launch after an install also makes the WebView's folder, which on a busy machine takes minutes.
-Start-Tisty -Most 300000 | Out-Null
+Start-Tisty | Out-Null
 # The welcome is answered and the assistants' files are brought into AGENTS as a person does it, by the names in views.json.
 foreach ($step in $views.prepare) { Press-Name $step | Out-Null }
 Start-Sleep -Seconds 10
 Save-Shot 'prepared'
 Stop-Tisty
 # Opened once more, so what the first start leaves to do is not done inside a measure.
-Start-Tisty -Most 300000 | Out-Null
+Start-Tisty | Out-Null
 Start-Sleep -Seconds 15
 foreach ($step in $views.again) { Press-Name $step | Out-Null }
 Save-Shot 'prepared-again'

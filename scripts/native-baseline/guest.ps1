@@ -46,8 +46,9 @@ function Clear-FileCache {
   }
 }
 
-function Start-Tisty([int]$Most = 60000) {
-  $one = [Probe]::Launch("$app\tisty-gui.exe", 3000, $Most)
+# Up to five minutes, as on a busy machine the first launch takes more than one: a slow start is written down as it was.
+function Start-Tisty {
+  $one = [Probe]::Launch("$app\tisty-gui.exe", 3000, 300000)
   $script:window = [Probe]::Window($one.Process, 900)
   [Probe]::SetForegroundWindow($script:window) | Out-Null
   $one
