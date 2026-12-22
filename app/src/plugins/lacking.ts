@@ -11,6 +11,10 @@ export interface Lacking {
 }
 
 const MOST_WATCHED = 32;
+const NOTIFICATIONS = "notifications";
+
+// The person silenced them, in Tisty or in the system: the plugin is told, and they are not asked again.
+export const silenced = (lacks: Lacks) => lacks.permission === NOTIFICATIONS;
 
 let shown: readonly Lacking[] = [];
 const listeners = new Set<() => void>();
@@ -39,7 +43,7 @@ export const forgetLacking = () => {
 
 export function tellsLacking(one: Lacking) {
   const { by, ask } = one.lacks;
-  if (by === "nowhere" || (by === "person" && ask === "never")) return;
+  if (by === "nowhere" || (by === "person" && ask === "never") || silenced(one.lacks)) return;
   const key = keyOf(one);
   if (said.has(key) || shown.some((other) => keyOf(other) === key)) return;
   changed([...shown, one]);

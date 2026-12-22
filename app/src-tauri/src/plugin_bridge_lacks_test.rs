@@ -32,6 +32,7 @@ fn record(declared: &[&str], granted: &[&str], linked: &[&str]) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Reviewed,
+        sealed_by: None,
         declared: declared.iter().map(|one| grant(one)).collect(),
         granted: granted.iter().map(|one| grant(one)).collect(),
         guides: BTreeMap::new(),
@@ -538,7 +539,7 @@ fn a_computers_name_goes_only_to_tistys_own_plugins() {
         assert_eq!(told(&from("kanban-board", provenance)), json!("behind"));
     }
     assert_eq!(
-        told(&from("brain", Provenance::Reviewed)),
+        told(&from("brain", Provenance::ReviewedToChangeTisty)),
         json!({ "code": "behind", "why": { "code": "writesBehind", "name": "Laptop" } })
     );
 }
@@ -558,7 +559,7 @@ fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_non
         told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
         json!("failed")
     );
-    let tisty = from("brain", Provenance::Reviewed);
+    let tisty = from("brain", Provenance::ReviewedToChangeTisty);
     let too_big = || crate::Refusal::about("documentTooBig", "50.0 MB");
     for record in [&loose, &tisty] {
         assert_eq!(told(too_big(), record), json!("too-big"));

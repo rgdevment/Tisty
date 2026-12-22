@@ -18,6 +18,7 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "too-big",
   "unfit",
   "changed",
+  "locked",
   "behind",
   "barred",
   "absent",
@@ -46,6 +47,7 @@ export const READS = {
   "linked.status": "linked.status",
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
+  "agents.listSessions": "agents.sessions",
   "agents.state": "agents.read",
   "agents.rows": "agents.read",
   "agents.waiting": "agents.read",
@@ -88,6 +90,14 @@ export const WRITES = {
   "tasks.note": "tasks.write",
 } as const;
 
+export const DRAFTS = {
+  "docs.update": "docs.write",
+  "docs.append": "docs.write",
+  "docs.addEntry": "docs.write",
+  "docs.create": "docs.write",
+  "docs.unflag": "docs.write",
+} as const;
+
 interface Lacking {
   readonly code: string;
   readonly lacks?: Lacks;
@@ -118,7 +128,7 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,

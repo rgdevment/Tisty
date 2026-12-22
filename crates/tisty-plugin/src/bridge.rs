@@ -1,4 +1,4 @@
-use crate::manifest::{Reach, Root};
+use crate::manifest::{DIARY, Reach, Root};
 use crate::record::{Grant, Installed};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,8 +41,15 @@ pub enum Method {
     DocsListFolders,
     DocsSearch,
     DocsBlocks,
+    DocsUpdate,
+    DocsAppend,
+    DocsAddEntry,
+    DocsCreate,
+    DocsUnflag,
     TasksListRecords,
     TasksListNotes,
+    AgentsListSessions,
+    NoticesShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -84,8 +91,15 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
+    ("docs.update", Method::DocsUpdate),
+    ("docs.append", Method::DocsAppend),
+    ("docs.addEntry", Method::DocsAddEntry),
+    ("docs.create", Method::DocsCreate),
+    ("docs.unflag", Method::DocsUnflag),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
+    ("agents.listSessions", Method::AgentsListSessions),
+    ("notices.show", Method::NoticesShow),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -113,6 +127,7 @@ pub const LINKED: &[&str] = &[
 ];
 
 const READ: &str = "docs.read";
+const WRITE: &str = "docs.write";
 pub const LOCKED: &str = "docs.locked";
 pub const PRIVATE: &str = "docs.private";
 
@@ -143,7 +158,6 @@ pub const ELSEWHERE: &[&str] = &[
 ];
 
 pub const NOT_YET: &[&str] = &[
-    "docs.write",
     "docs.protect",
     "sync.linked",
     "share.folio",
@@ -195,13 +209,20 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::DocsUpdate
+            | Self::DocsAddEntry
+            | Self::DocsAppend
+            | Self::DocsCreate
+            | Self::DocsUnflag => "docs.write",
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
+            Self::AgentsListSessions => "agents.sessions",
             Self::AgentsState
             | Self::AgentsRows
             | Self::AgentsWaiting
             | Self::AgentsReaders
             | Self::AgentsPlan
             | Self::AgentsMeters => "agents.read",
+            Self::NoticesShow => "notices.show",
         }
     }
 
@@ -268,7 +289,11 @@ pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool
             .iter()
             .any(|grant| grant.id == permission && record.within_ceiling(grant) && covers(grant))
     };
-    let named = |kind: &String| permission == READ && reads_type(record, kind);
+    let named = |kind: &String| match permission {
+        READ => reads_type(record, kind),
+        WRITE => kind == DIARY && writes_the_diary(record),
+        _ => false,
+    };
     let granted = match target {
         Target::Doc { kind, .. } => match kind.seen {
             Seen::Hidden => false,
@@ -291,6 +316,12 @@ fn reads_type(record: &Installed, kind: &str) -> bool {
         grant.id == PRIVATE
             && record.within_ceiling(grant)
             && matches!(&grant.reach, Reach::Type(one) if one == kind)
+    })
+}
+
+fn writes_the_diary(record: &Installed) -> bool {
+    record.granted.iter().any(|grant| {
+        grant.id == WRITE && grant.reach == Reach::Diary && record.within_ceiling(grant)
     })
 }
 

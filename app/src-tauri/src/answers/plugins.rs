@@ -4,6 +4,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tisty_plugin::archive::{self, LIMITS, weighed};
+use tisty_plugin::backing::{self, Against, Backing, backs};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
@@ -11,11 +12,13 @@ use tisty_plugin::package::Package;
 use tisty_plugin::permission::{Class, Narrowing, rule_of};
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS, Standing};
 use tisty_plugin::runs::Stated;
-use tisty_plugin::trust::{Provenance, Roots};
+use tisty_plugin::sealed::Sealed;
+use tisty_plugin::trust::{Provenance, SealFault, Trust, vouched};
 use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
+use crate::plugin_keys::Keyring;
 use crate::{Answer, Refusal, Session, elsewhere, held};
 
 const MOST_FILES: usize = 2_000;
@@ -38,6 +41,7 @@ pub struct Judged {
     admission: Admission,
     package: Package,
     source: Source,
+    backing: Option<Backing>,
 }
 
 // Where the judged files are taken from when installing: read again from the folder, or kept from the download.
@@ -210,7 +214,9 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::OtherPlugin(_) | Refused::NotNewer(_) | Refused::LowerProvenance { .. } => {
             ("notAnUpdate", None)
         }
-        Refused::Seal { .. } => ("seal", None),
+        Refused::Seal(SealFault::Expired) => ("sealExpired", None),
+        Refused::Seal(SealFault::Revoked) => ("sealRevoked", None),
+        Refused::Seal(_) => ("seal", None),
         Refused::OverCeiling { id, .. } => ("overCeiling", Some(id.clone())),
         Refused::NotYet(id) => ("notYet", Some(id.clone())),
     }
@@ -240,7 +246,7 @@ const fn provenance_name(provenance: Provenance) -> &'static str {
 }
 
 fn chosen_as(id: &str, reach: &Reach) -> Option<&'static str> {
-    if matches!(reach, Reach::Root(_)) {
+    if matches!(reach, Reach::Diary | Reach::Root(_)) {
         return None;
     }
     match rule_of(id)?.narrowing {
@@ -465,8 +471,6 @@ fn looked_at(at: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged
     (looked, judged)
 }
 
-// A directory's attestation counts only on the explorer's road, against the index in force: here it is left
-// out, so a package withdrawn from the directory installs as a loose one, under the medium ceiling.
 fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
     let folder = (!at.is_file()).then_some(at);
     let read = match folder {
@@ -477,18 +481,15 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
         }),
         None => read_zip(at),
     };
-    let mut contents = match read {
+    let contents = match read {
         Ok(Ok(contents)) => contents,
         Ok(Err(why)) => return refused(&why),
         Err(_) => return spoken("unreadable"),
     };
-    contents.remove(tisty_plugin::package::LISTING);
-    let roots = Roots {
-        maker: tisty_core::api::documents::guide_seal::MAKER_ROOT,
-        directory: "",
-    };
     let looking = LookingAt {
-        roots,
+        seal: None,
+        list: None,
+        trust: Trust { keys: None, now: 0 },
         expected: None,
         community,
         cache,
@@ -497,10 +498,33 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
 }
 
 pub struct LookingAt<'a> {
-    pub roots: Roots<'a>,
+    pub seal: Option<&'a [u8]>,
+    pub list: Option<&'a Sealed>,
+    pub trust: Trust<'a>,
     pub expected: Option<(&'a str, &'a str)>,
     pub community: bool,
     pub cache: &'a Path,
+}
+
+fn card_of(admission: &Admission) -> Card {
+    let manifest = admission.manifest();
+    let official = admission.is_official();
+    Card {
+        print: admission.print().to_owned(),
+        id: manifest.id.clone(),
+        name: manifest.name.clone(),
+        version: manifest.version.to_string(),
+        description: manifest.description.clone(),
+        provenance: provenance_name(admission.provenance()),
+        official,
+        required: admission.required().map(asked).collect(),
+        optional: admission.optional().map(asked).collect(),
+        withheld: admission.withheld().iter().map(asked).collect(),
+        waiting: admission.waiting().iter().map(asked).collect(),
+        warned_required: warning(official, admission.required()),
+        linked: manifest.linked.clone(),
+        documents: manifest.documents.iter().map(typed).collect(),
+    }
 }
 
 pub fn judged_from(
@@ -517,7 +541,8 @@ pub fn judged_from(
         Ok(package) => package,
         Err(why) => return refused(&why),
     };
-    let admission = match admit(&package, at.roots, &[]) {
+    let judging = vouched(&package, at.seal, at.trust).and_then(|by| admit(&package, by));
+    let admission = match judging {
         Ok(admission) => admission,
         Err(why) => return refused(&why),
     };
@@ -534,27 +559,18 @@ pub fn judged_from(
     if !admission.is_official() && !at.community {
         return spoken("communityOff");
     }
-    let official = admission.is_official();
-    let card = Looked::Card(Box::new(Card {
-        print: admission.print().to_owned(),
-        id: manifest.id.clone(),
-        name: manifest.name.clone(),
-        version: manifest.version.to_string(),
-        description: manifest.description.clone(),
-        provenance: provenance_name(admission.provenance()),
-        official,
-        required: admission.required().map(asked).collect(),
-        optional: admission.optional().map(asked).collect(),
-        withheld: admission.withheld().iter().map(asked).collect(),
-        waiting: admission.waiting().iter().map(asked).collect(),
-        warned_required: warning(official, admission.required()),
-        linked: manifest.linked.clone(),
-        documents: manifest.documents.iter().map(typed).collect(),
-    }));
+    let card = Looked::Card(Box::new(card_of(&admission)));
+    let backing = at.seal.zip(at.list).and_then(|(seal, keys)| {
+        Some(Backing {
+            keys: keys.clone(),
+            seal: serde_json::from_slice(seal).ok()?,
+        })
+    });
     *judged = Some(Judged {
         admission,
         package,
         source,
+        backing,
     });
     card
 }
@@ -677,6 +693,19 @@ fn laid_down(
     written(cache, record, judged)
 }
 
+fn taken_back(record: &Installed, judged: &Judged, keyring: &Keyring) -> bool {
+    let held = keyring.held();
+    let against = Against {
+        roots: held.roots,
+        keys: held.keys,
+        prints: &[],
+    };
+    judged
+        .backing
+        .as_ref()
+        .is_some_and(|kept| !backs(record, &judged.package, Some(kept), &against))
+}
+
 fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result<()> {
     let home = cache.join(PACKAGES);
     let part = home.join(format!("{}.part", record.id));
@@ -688,6 +717,7 @@ fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result
     let at = home.join(&record.id);
     let _ = std::fs::remove_dir_all(&at);
     std::fs::rename(&part, &at)?;
+    backing::keep(cache, &record.id, judged.backing.as_ref())?;
     let records = records_at(cache);
     std::fs::create_dir_all(&records)?;
     std::fs::write(
@@ -735,6 +765,9 @@ pub async fn plugin_install(
             return Err(refusal);
         }
     };
+    if taken_back(&record, &judged, &Keyring::at(&cache)) {
+        return Err(Refusal::of("sealRevoked"));
+    }
     let id = record.id.clone();
     let unmarked = cache.clone();
     elsewhere(move || laid_down(&private, &cache, &record, &judged))
@@ -988,6 +1021,7 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
     // Installed again later, it starts without the mark that stopped it.
     let _ = crate::plugin_health::cleared(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
+    let _ = backing::keep(cache, &record.id, None);
     Ok(())
 }
 

@@ -1,50 +1,29 @@
 use serde::{Deserialize, Serialize};
-use tisty_share_proto::identity::{
-    Certificate, Person, Revocation, ShareKey, Signed, Verdict, check,
-};
 
-use crate::Refusal;
-use crate::manifest::Manifest;
-use crate::package::{LISTING, Package, REVIEW};
+use crate::keys::{Keys, NoKey};
+use crate::manifest::{self, Manifest};
+use crate::package::Package;
 use crate::permission::{Class, Rule};
+use crate::sealed::{Broken, Key, Sealed, worded};
+use crate::{RESERVED_IDS, Refusal};
 
-const LISTED: &str = "tisty.plugin.listed.v1";
-const REVIEWED: &str = "tisty.plugin.reviewed.v1";
-const REVIEWED_TO_CHANGE_TISTY: &str = "tisty.plugin.reviewed-to-change-tisty.v1";
+const SEAL: &str = "tisty.plugin.seal.v1";
+pub const SEAL_AT_MOST: usize = 32 << 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Level {
+    Listed,
     Reviewed,
-    ReviewedToChangeTisty,
-}
-
-impl Level {
-    fn about(self) -> &'static str {
-        match self {
-            Self::Reviewed => REVIEWED,
-            Self::ReviewedToChangeTisty => REVIEWED_TO_CHANGE_TISTY,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Review {
-    pub level: Level,
-    pub signed: Signed,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Listing {
-    pub signed: Signed,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Roots<'a> {
-    pub maker: &'a str,
-    pub directory: &'a str,
+struct Vouching {
+    id: String,
+    version: String,
+    print: String,
+    level: Level,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -67,101 +46,113 @@ impl Provenance {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Vouched {
+    pub provenance: Provenance,
+    pub by: Option<String>,
+}
+
+impl From<Provenance> for Vouched {
+    fn from(provenance: Provenance) -> Self {
+        Self {
+            provenance,
+            by: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SealFault {
     Unreadable,
     Broken,
-    ForeignRoot,
+    Another,
+    Reserved,
     Revoked,
+    Expired,
+    NoKey,
 }
 
-fn said(manifest: &Manifest, package: &Package) -> Vec<u8> {
-    serde_json::to_vec(&(&manifest.id, manifest.version.to_string(), package.print()))
-        .unwrap_or_default()
+#[derive(Debug, Clone, Copy)]
+pub struct Trust<'a> {
+    pub keys: Option<&'a Keys>,
+    pub now: u64,
 }
 
-pub fn listed(
-    key: &ShareKey,
-    certificate: &Certificate,
-    manifest: &Manifest,
-    package: &Package,
-) -> Option<Listing> {
-    let signed = key.sign(certificate, LISTED, &said(manifest, package))?;
-    Some(Listing { signed })
+fn vouching(manifest: &Manifest, package: &Package, level: Level) -> Vouching {
+    Vouching {
+        id: manifest.id.clone(),
+        version: manifest.version.to_string(),
+        print: package.print(),
+        level,
+    }
 }
 
-pub fn reviewed(
-    key: &ShareKey,
-    certificate: &Certificate,
-    level: Level,
-    manifest: &Manifest,
-    package: &Package,
-) -> Option<Review> {
-    let signed = key.sign(certificate, level.about(), &said(manifest, package))?;
-    Some(Review { level, signed })
+pub fn to_sign(by: &Key, level: Level, manifest: &Manifest, package: &Package) -> Option<String> {
+    worded(SEAL, by, vouching(manifest, package, level))
 }
 
-// A seal that is there and does not hold refuses the plugin: falling back to a loose `.zip` would hide a tampering.
 pub fn vouched(
-    manifest: &Manifest,
     package: &Package,
-    roots: Roots<'_>,
-    revoked: &[Revocation],
-) -> Result<Provenance, Refusal> {
-    let said = said(manifest, package);
-    let mut provenance = Provenance::Loose;
-    if let Some(bytes) = package.listing() {
-        let listing: Listing = serde_json::from_slice(bytes).map_err(|_| Refusal::Seal {
-            file: LISTING,
-            fault: SealFault::Unreadable,
-        })?;
-        holds(&listing.signed, LISTED, &said, roots.directory, revoked).map_err(|fault| {
-            Refusal::Seal {
-                file: LISTING,
-                fault,
-            }
-        })?;
-        provenance = Provenance::Listed;
-    }
-    if let Some(bytes) = package.review() {
-        let review: Review = serde_json::from_slice(bytes).map_err(|_| Refusal::Seal {
-            file: REVIEW,
-            fault: SealFault::Unreadable,
-        })?;
-        holds(
-            &review.signed,
-            review.level.about(),
-            &said,
-            roots.maker,
-            revoked,
-        )
-        .map_err(|fault| Refusal::Seal {
-            file: REVIEW,
-            fault,
-        })?;
-        provenance = match review.level {
-            Level::Reviewed => Provenance::Reviewed,
-            Level::ReviewedToChangeTisty => Provenance::ReviewedToChangeTisty,
-        };
-    }
-    Ok(provenance)
+    seal: Option<&[u8]>,
+    trust: Trust<'_>,
+) -> Result<Vouched, Refusal> {
+    let Some(seal) = seal else {
+        return Ok(Provenance::Loose.into());
+    };
+    let manifest = manifest::read(package.manifest())?;
+    sealed(&manifest, package, seal, trust).map_err(Refusal::Seal)
 }
 
-fn holds(
-    signed: &Signed,
-    about: &str,
-    said: &[u8],
-    root: &str,
-    revoked: &[Revocation],
-) -> Result<(), SealFault> {
-    let root = Person::read(root);
-    match check(signed, about, said, revoked) {
-        Verdict::Holds { person, .. } if Some(person) == root => Ok(()),
-        Verdict::Revoked { person, .. } if Some(person) == root => Err(SealFault::Revoked),
-        Verdict::Holds { .. } | Verdict::Revoked { .. } => Err(SealFault::ForeignRoot),
-        Verdict::Refused => Err(SealFault::Broken),
-        Verdict::Unreadable => Err(SealFault::Unreadable),
+fn sealed(
+    manifest: &Manifest,
+    package: &Package,
+    seal: &[u8],
+    trust: Trust<'_>,
+) -> Result<Vouched, SealFault> {
+    if seal.len() > SEAL_AT_MOST {
+        return Err(SealFault::Unreadable);
     }
+    let seal: Sealed = serde_json::from_slice(seal).map_err(|_| SealFault::Unreadable)?;
+    if RESERVED_IDS.contains(&manifest.id.as_str()) {
+        return Err(SealFault::Reserved);
+    }
+    let keys = trust.keys.ok_or(SealFault::NoKey)?;
+    let key = keys.for_community(trust.now).map_err(|why| match why {
+        NoKey::None => SealFault::NoKey,
+        NoKey::Expired => SealFault::Expired,
+    })?;
+    let provenance = said_by(key, manifest, package, &seal).map_err(|why| match why {
+        SealFault::Broken if was_revoked(&seal, keys) => SealFault::Revoked,
+        why => why,
+    })?;
+    Ok(Vouched {
+        provenance,
+        by: key.print(),
+    })
+}
+
+pub(crate) fn said_by(
+    key: &Key,
+    manifest: &Manifest,
+    package: &Package,
+    seal: &Sealed,
+) -> Result<Provenance, SealFault> {
+    let said: Vouching = seal.read(key, SEAL).map_err(|why| match why {
+        Broken::Unreadable => SealFault::Unreadable,
+        Broken::Unsigned | Broken::Another => SealFault::Broken,
+    })?;
+    if said != vouching(manifest, package, said.level) {
+        return Err(SealFault::Another);
+    }
+    Ok(match said.level {
+        Level::Listed => Provenance::Listed,
+        Level::Reviewed => Provenance::Reviewed,
+    })
+}
+
+fn was_revoked(seal: &Sealed, keys: &Keys) -> bool {
+    seal.claims()
+        .is_some_and(|claimed| keys.revoked.contains(&claimed))
 }
 
 #[cfg(test)]

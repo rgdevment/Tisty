@@ -23,6 +23,7 @@ const SAID: Readonly<Record<Refusal, Parameters<typeof t>[0]>> = {
   "too-big": "pluginSaidTooBig",
   unfit: "pluginSaidUnfit",
   changed: "pluginSaidChanged",
+  locked: "pluginSaidLocked",
   behind: "pluginSaidBehind",
   barred: "pluginSaidBarred",
   absent: "pluginSaidAbsent",

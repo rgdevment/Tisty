@@ -238,7 +238,7 @@ class ClassifyTest(unittest.TestCase):
             "core-plugins/brain/manifest.json",
             "core-plugins/brain/guide.md",
             "core-plugins/brain/package/view.js",
-            "core-plugins/brain/review.json",
+            "core-plugins/brain/seal.json",
         ):
             scope, unclassified = ci_scope.classify([path], "pull_request")
             self.assertEqual(unclassified, [], path)
@@ -416,6 +416,8 @@ class ClassifyTest(unittest.TestCase):
 
     def test_what_the_plugin_template_is_made_of_runs_its_check(self) -> None:
         for path in (
+            "scripts/feed-plugin-keys.mjs",
+            "crates/tisty-carrier/src/cloud/policy.rs",
             "templates/plugin/manifest.json",
             "scripts/plugin-contract.mjs",
             "scripts/contract-apart.mjs",

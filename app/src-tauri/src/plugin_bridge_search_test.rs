@@ -154,6 +154,7 @@ fn holding(who: &str, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        sealed_by: None,
         stated: tisty_plugin::runs::Stated::default(),
     }
 }
@@ -851,5 +852,42 @@ fn a_search_told_to_stop_gives_what_it_has_without_panicking() {
         if method == Method::DocsSearch {
             assert_eq!(said["found"], json!([]));
         }
+    }
+}
+
+#[test]
+fn a_found_page_names_the_document_above_only_where_that_one_is_read_too() {
+    let tmp = room();
+    let mut state = State::default();
+    let near = doc(&mut state, tmp.path(), "# Near\n");
+    let said = Some(Said {
+        brainstorm: true,
+        ..Said::default()
+    });
+    let sheet = DocAdd {
+        said,
+        ..DocAdd::default()
+    };
+    let far = kept(&mut state, tmp.path(), "# Ideas\n", sheet);
+    let mut under = |above: Ulid| {
+        let add = DocAdd {
+            page_of: Some(above),
+            ..DocAdd::default()
+        };
+        kept(&mut state, tmp.path(), "# Page\n\nthe zephyr line\n", add)
+    };
+    let (told, untold) = (under(near), under(far));
+    hidden_from_plugins(&mut state, "ideas");
+    let record = reader("pages-in-reach");
+
+    let said = search_for(&state, tmp.path(), &record, Method::DocsSearch, "zephyr");
+
+    assert_eq!(ids(&said), sorted(vec![told, untold]));
+    for one in said["found"].as_array().unwrap() {
+        let above = match one["id"] == json!(told.to_string()) {
+            true => json!(near.to_string()),
+            false => Value::Null,
+        };
+        assert_eq!(one["pageOf"], above);
     }
 }

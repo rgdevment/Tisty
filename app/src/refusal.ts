@@ -433,6 +433,7 @@ const KNOWN = [
   "notAnUpdate",
   "scopeGone",
   "scopeMissing",
+  "sealRevoked",
   "unwritable",
   "unreadable",
 ] as const;

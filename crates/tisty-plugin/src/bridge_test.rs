@@ -22,6 +22,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -47,6 +48,7 @@ fn every_method_is_found_by_its_name() {
     assert_eq!(Method::named("docs.search"), Some(Method::DocsSearch));
     assert_eq!(Method::named("links.network"), Some(Method::LinksNetwork));
     assert_eq!(Method::named("links.card"), Some(Method::LinksCard));
+    assert_eq!(Method::named("notices.show"), Some(Method::NoticesShow));
 }
 
 #[test]
@@ -69,6 +71,7 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::DocsBlocks.permission(), "docs.read");
     assert_eq!(Method::LinksNetwork.permission(), "links.read");
     assert_eq!(Method::LinksCard.permission(), "links.read");
+    assert_eq!(Method::NoticesShow.permission(), "notices.show");
 }
 
 #[test]
@@ -661,8 +664,15 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksListLists,
         Method::DocsListFolders,
         Method::DocsBlocks,
+        Method::DocsUpdate,
+        Method::DocsAddEntry,
+        Method::DocsAppend,
+        Method::DocsCreate,
+        Method::DocsUnflag,
         Method::TasksListRecords,
         Method::TasksListNotes,
+        Method::AgentsListSessions,
+        Method::NoticesShow,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -856,6 +866,37 @@ fn a_class_the_policy_hides_is_reached_by_no_grant_its_own_included() {
 }
 
 #[test]
+fn the_diary_is_written_only_with_docs_write_on_it_and_that_opens_nothing_else() {
+    let writes = holding(vec![grant("docs.write", Reach::Diary)]);
+    let mine = |seen| Kind {
+        seen,
+        types: types(&["diary"]),
+    };
+
+    assert!(reaches(&writes, "docs.write", doc_of(mine(Seen::Own))));
+    assert!(reaches(&writes, "docs.write", doc_of(mine(Seen::Visible))));
+    assert!(!reaches(&writes, "docs.write", doc_of(mine(Seen::Hidden))));
+    assert!(!reaches(&writes, "docs.read", doc_of(mine(Seen::Own))));
+    assert!(!reaches(&writes, "docs.write", doc_of(Kind::DOC)));
+    let both = kept_by(&["acme/journal", "diary"]);
+    assert!(!reaches(&writes, "docs.write", doc_of(both)));
+
+    let own = doc_of(mine(Seen::Own));
+    for other in [
+        grant("docs.write", Reach::Everything),
+        grant("docs.read", Reach::Diary),
+        private("diary"),
+    ] {
+        assert!(
+            !reaches(&listed(vec![other.clone()]), "docs.write", own),
+            "{other:?}"
+        );
+    }
+    let old = listed(vec![grant("docs.read", Reach::Diary)]);
+    assert!(!reaches(&old, "docs.read", doc_of(mine(Seen::Visible))));
+}
+
+#[test]
 fn a_type_the_person_shows_to_plugins_is_reached_by_a_broad_grant_and_still_by_its_name() {
     let shown = Kind {
         seen: Seen::Visible,
@@ -939,6 +980,22 @@ fn no_window_method_repeats_a_name_of_tisty() {
 }
 
 #[test]
+fn the_writes_on_documents_are_served_under_one_permission_and_wait_no_longer() {
+    for name in [
+        "docs.update",
+        "docs.append",
+        "docs.addEntry",
+        "docs.create",
+        "docs.unflag",
+    ] {
+        assert_eq!(Method::named(name).unwrap().permission(), "docs.write");
+    }
+    assert!(!NOT_YET.contains(&"docs.write"));
+    assert_eq!(Method::named("docs.write"), None);
+    assert!(NOT_YET.contains(&"mcp.tools"));
+}
+
+#[test]
 fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothing() {
     for (name, method) in [
         ("tasks.listRecords", Method::TasksListRecords),
@@ -954,4 +1011,21 @@ fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothi
     assert!(!NOT_YET.contains(&"tasks.journal"));
     assert!(!ELSEWHERE.contains(&"tasks.journal"));
     assert!(!IN_WINDOW.contains(&"tasks.journal"));
+}
+
+#[test]
+fn the_sessions_method_is_named_and_asks_for_agents_sessions_which_waits_for_nothing() {
+    assert_eq!(
+        Method::named("agents.listSessions"),
+        Some(Method::AgentsListSessions)
+    );
+    assert!(
+        METHODS
+            .iter()
+            .any(|(name, _)| *name == "agents.listSessions")
+    );
+    assert_eq!(Method::AgentsListSessions.permission(), "agents.sessions");
+    assert!(!NOT_YET.contains(&"agents.sessions"));
+    assert!(!ELSEWHERE.contains(&"agents.sessions"));
+    assert!(!IN_WINDOW.contains(&"agents.sessions"));
 }

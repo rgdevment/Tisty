@@ -135,6 +135,7 @@ describe("how far a permission reaches", () => {
   });
 
   it("says the list or folder it suggests", () => {
+    expect(reachSaid(asking({ reach: "diary" }))).toBe("Only your diary");
     expect(reachSaid(asking({ reach: { list: "Inbox" } }))).toBe("It suggests “Inbox”.");
     expect(reachSaid(asking({ reach: { folder: "Notes" } }))).toBe("It suggests “Notes”.");
   });

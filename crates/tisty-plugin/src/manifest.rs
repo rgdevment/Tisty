@@ -22,6 +22,8 @@ const LONGEST_RANGE: usize = 60;
 const LONGEST_ADDRESS: usize = 300;
 const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
+pub const DIARY: &str = "diary";
+const WRITE: &str = "docs.write";
 const LINKED: &str = "linked.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,6 +84,7 @@ pub enum Reach {
     Everything,
     List(String),
     Folder(String),
+    Diary,
     Root(Root),
     Type(String),
     Hosts(Vec<String>),
@@ -365,6 +368,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
                 .map(Reach::Root)
                 .ok_or_else(|| unfitting("root")),
             None => Ok(Reach::Everything),
+            Some(folder) if folder == DIARY && rule.id == WRITE => Ok(Reach::Diary),
             Some(folder) if text_well_formed(folder, LONGEST_PLACE) => {
                 Ok(Reach::Folder(folder.clone()))
             }

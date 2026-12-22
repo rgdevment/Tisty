@@ -8,11 +8,13 @@ export const ANSWER_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
 const TASK = { id: "01K00000000000000000000000" };
+const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
   "tasks.listRecords": { items: [], next: null },
   "tasks.listNotes": { items: [], next: null },
+  "agents.listSessions": { items: [], next: null, lead: null },
   "docs.list": { items: [], next: null },
   "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },
@@ -34,6 +36,11 @@ export const ANSWERS = {
   "tasks.update": TASK,
   "tasks.steps": TASK,
   "tasks.note": TASK,
+  "docs.update": WRITTEN,
+  "docs.append": WRITTEN,
+  "docs.addEntry": WRITTEN,
+  "docs.create": WRITTEN,
+  "docs.unflag": WRITTEN,
   "permissions.check": { lacks: null },
   "permissions.ask": { lacks: null },
   "linked.list": { files: [], crowded: false },
@@ -48,6 +55,7 @@ export const ANSWERS = {
   "agents.readers": { readers: [], short: [] },
   "agents.plan": [],
   "agents.meters": { hooks: [], skills: [], countsSkills: false },
+  "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,

@@ -2,15 +2,15 @@
   "components": {
     "errors": {
       "absent": {
-        "code": 13,
+        "code": 15,
         "message": "absent"
       },
       "barred": {
-        "code": 12,
+        "code": 14,
         "message": "barred"
       },
       "behind": {
-        "code": 14,
+        "code": 13,
         "message": "behind"
       },
       "busy": {
@@ -40,6 +40,10 @@
       "invalid": {
         "code": -32602,
         "message": "invalid"
+      },
+      "locked": {
+        "code": 12,
+        "message": "locked"
       },
       "missing": {
         "code": 8,
@@ -124,6 +128,13 @@
             "description": "The id of the document.",
             "type": "string"
           },
+          "ideasFlagged": {
+            "description": "The ideas on it an assistant left a mark on, waiting for the person. Left out when there are none.",
+            "items": {
+              "$ref": "#/components/schemas/MarkedIdea"
+            },
+            "type": "array"
+          },
           "kind": {
             "description": "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc.",
             "type": "string"
@@ -148,6 +159,20 @@
           },
           "next": {
             "description": "What to send as after for the words that follow, or null when there are no more.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pageOf": {
+            "description": "The id of the document it is a page of, or null: it is none's, or the plugin may not read that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "print": {
+            "description": "Names these exact words, for docs.update to change them only while they stand. Left out when this is not the whole of it.",
             "type": [
               "string",
               "null"
@@ -179,6 +204,7 @@
           "id",
           "title",
           "folder",
+          "pageOf",
           "file",
           "kind",
           "tags",
@@ -209,6 +235,72 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "IdeaMark": {
+        "description": "Why an assistant left a mark, waiting for the person.",
+        "properties": {
+          "at": {
+            "description": "When it was left.",
+            "type": "string"
+          },
+          "instead": {
+            "description": "What it points to in its place.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "description": "Why it asks for a look.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "said": {
+            "description": "What the assistant said.",
+            "type": "string"
+          },
+          "via": {
+            "description": "The assistant that left it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "said"
+        ],
+        "type": "object"
+      },
+      "MarkedIdea": {
+        "description": "An idea with a mark on it.",
+        "properties": {
+          "heading": {
+            "description": "The heading of the idea.",
+            "type": "string"
+          },
+          "mark": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IdeaMark"
+              }
+            ],
+            "description": "The mark on it."
+          },
+          "text": {
+            "description": "What the idea says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading",
+          "text",
+          "mark"
         ],
         "type": "object"
       },
@@ -380,6 +472,8 @@
               "locked": false,
               "made": "2026-12-01T12:00:00Z",
               "next": null,
+              "pageOf": null,
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718",
               "tags": [
                 "travel"
               ],
