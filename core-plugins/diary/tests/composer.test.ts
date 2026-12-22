@@ -112,6 +112,21 @@ describe("the box to write today", () => {
     expect(keep).toHaveBeenCalledOnce();
   });
 
+  it("leaves in the box what was typed while the entry before was being kept", async () => {
+    let end: () => void = () => undefined;
+    keep.mockReturnValue(
+      new Promise<void>((done) => {
+        end = done;
+      }),
+    );
+    write("One");
+    made.box.requestSubmit();
+    write("One\nTwo");
+    end();
+    await vi.waitFor(() => expect(text().value).toBe("Two"));
+    expect(send().disabled).toBe(false);
+  });
+
   it("says why it could not be kept and leaves the words where they were", async () => {
     keep.mockRejectedValueOnce(new Error("locked"));
     write("One");

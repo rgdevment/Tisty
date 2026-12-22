@@ -76,14 +76,15 @@ export function composer(first: Words, keep: (written: Written) => Promise<unkno
   };
 
   const kept = async () => {
-    const said = text.value.trim();
+    const sent = text.value;
+    const said = sent.trim();
     if (!said || keeping) return;
     keeping = true;
     trouble.hidden = true;
     drawAll();
     try {
       await keep({ text: said, note });
-      text.value = "";
+      text.value = text.value.startsWith(sent) ? text.value.slice(sent.length).trimStart() : "";
       note = false;
     } catch (problem) {
       trouble.textContent = whyNot(words, problem);
