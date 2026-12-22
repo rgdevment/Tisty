@@ -36,6 +36,8 @@ export function typeOf(schema, at) {
     .map((kind) => {
       if (kind === "array" && schema.items) {
         const inner = typeOf(schema.items, at);
+        const { minItems, maxItems } = schema;
+        if (minItems > 0 && minItems === maxItems) return `readonly [${Array(minItems).fill(inner).join(", ")}]`;
         return `readonly ${/ /.test(inner) ? `(${inner})` : inner}[]`;
       }
       if (!PLAIN[kind]) throw new Error(`${at} has a type this does not write: ${JSON.stringify(schema)}`);
@@ -69,6 +71,7 @@ function declared(name, schema) {
     return `${text}export type ${name} =\n${words.join("\n")};\n`;
   }
   if (!shapes) {
+    if (schema.type === "object" && !schema.properties) return `${text}export type ${name} = Record<string, never>;\n`;
     if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
     return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
   }

@@ -79,7 +79,7 @@ export async function withinReach(plugin: string, asked: CommandAsked): Promise<
       () => false,
     );
   const [seenDoc, seenTask, seenFolder, seenList] = await Promise.all([
-    doc !== undefined && surelyReadable(plugin, ["docs.read", doc]),
+    doc !== undefined && surelyReadable(plugin, ["docs.get", doc]),
     task !== undefined && surelyReadable(plugin, ["tasks.get", task]),
     folder !== undefined && seen("folder", folder),
     list !== undefined && seen("list", list),

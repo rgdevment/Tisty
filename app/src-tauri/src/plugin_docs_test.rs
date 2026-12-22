@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use serde_json::json;
+
 use super::*;
 use tisty_core::api::documents::history;
 use tisty_core::api::documents::policy::{Declared, POLICY_FROM, Word};
@@ -15,6 +17,8 @@ use ulid::Ulid;
 
 #[path = "plugin_docs_fields_test.rs"]
 mod fields;
+#[path = "plugin_docs_move_test.rs"]
+mod moves;
 
 const WRITER: &str = "scribe";
 const OLD: &str = "# Notes\n\nold\n";
@@ -143,7 +147,7 @@ impl Room {
     fn read(&self, who: &Installed, doc: &Doc) -> Value {
         let now = crate::held(&self.session);
         let args = json!({"id": doc.file});
-        crate::plugin_bridge::answer(&now.state, &now.paths.docs(), who, Method::DocsRead, &args)
+        crate::plugin_bridge::answer(&now.state, &now.paths.docs(), who, Method::DocsGet, &args)
             .unwrap()
     }
 
@@ -152,7 +156,11 @@ impl Room {
     }
 
     fn run(&self, who: &Installed, method: Method, args: Value) -> Result<Written, Refused> {
-        call(&self.session, who, method, &args, &|| false)
+        call(&self.session, who, method, &args, &|| false).map_err(|fault| fault.why)
+    }
+
+    fn fault(&self, who: &Installed, method: Method, args: Value) -> Fault {
+        call(&self.session, who, method, &args, &|| false).unwrap_err()
     }
 
     fn rewrite(&self, who: &Installed, doc: &Doc, text: &str) -> Result<Written, Refused> {
@@ -885,7 +893,7 @@ fn a_later_page_gives_no_print_and_still_tells_the_marked_ideas() {
     let second = {
         let now = crate::held(&room.session);
         let docs = now.paths.docs();
-        crate::plugin_bridge::answer(&now.state, &docs, &who, Method::DocsRead, &args).unwrap()
+        crate::plugin_bridge::answer(&now.state, &docs, &who, Method::DocsGet, &args).unwrap()
     };
 
     assert_eq!(first["print"], Value::Null);
@@ -1158,7 +1166,7 @@ fn a_plugin_granted_docs_write_on_the_diary_writes_in_it_and_reads_nothing_of_it
     let read = crate::plugin_bridge::call_until(
         &room.session,
         &who,
-        Method::DocsRead,
+        Method::DocsGet,
         &json!({ "id": said["id"] }),
         &|| false,
     );
@@ -1408,7 +1416,7 @@ fn a_page_names_the_document_it_hangs_from_in_a_list_and_on_its_own() {
     let book = one_of(&page)["pageOf"].clone();
     assert!(book.is_string());
     assert_eq!(one_of(&book)["pageOf"], Value::Null);
-    assert_eq!(ask(Method::DocsRead, json!({ "id": page }))["pageOf"], book);
+    assert_eq!(ask(Method::DocsGet, json!({ "id": page }))["pageOf"], book);
 }
 
 #[test]

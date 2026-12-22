@@ -41,7 +41,7 @@ afterEach(() => {
   clear();
 });
 
-describe("PluginHost hears of a document a plugin wrote", () => {
+describe("PluginHost hears of what a plugin wrote", () => {
   it("shows the notice for the plugin and the document Rust names", async () => {
     render(<PluginHost load={() => Promise.resolve([])} />);
     await act(async () => {});
@@ -49,5 +49,14 @@ describe("PluginHost hears of a document a plugin wrote", () => {
     act(() => heard.told.pluginDoc?.({ payload: { plugin: "notebook", doc: "D1" } }));
 
     expect(noticed()).toMatchObject([{ plugin: "notebook", docs: ["D1"], tasks: [] }]);
+  });
+
+  it("shows the notice for the plugin and the task Rust names", async () => {
+    render(<PluginHost load={() => Promise.resolve([])} />);
+    await act(async () => {});
+
+    act(() => heard.told.pluginTask?.({ payload: { plugin: "kanban", task: "T1" } }));
+
+    expect(noticed()).toMatchObject([{ plugin: "kanban", docs: [], tasks: ["T1"] }]);
   });
 });

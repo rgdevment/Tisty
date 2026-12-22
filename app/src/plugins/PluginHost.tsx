@@ -34,7 +34,7 @@ import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
-import { toldDoc } from "./wrote";
+import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -184,6 +184,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
 
   // A plugin that left the list takes with it what it changed of its own entries.
   useEffect(() => void readItems(), [plugins]);
+
+  useEffect(() => {
+    const heard = onTold("pluginTask", ({ payload }) => told(payload.plugin, payload.task));
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
