@@ -98,7 +98,6 @@ export interface Told {
 // Said by one window to the others, never by the core.
 export interface FromWindow {
   captured: null;
-  // The plugin whose mode the quick capture is on, before anything is kept in it.
   capturing: string;
   jotted: null;
   stirred: null;

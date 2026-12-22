@@ -43,8 +43,7 @@ interface Props {
   readonly groups?: () => readonly LinkGroup[];
 }
 
-// A plugin's main page runs out of sight when it answers commands, or when it hears events and has no view to hear them in:
-// one with views hears through the views the person has open. One that shares runs to be asked. What is captured opens it on demand.
+// One with views hears through those the person has open, and what is captured opens its page on demand.
 export function inTheBack(plugin: OpenPlugin): boolean {
   const { commands, views } = offered(plugin);
   if (commands.length > 0 || mayShare(plugin)) return true;
@@ -160,8 +159,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       const running = () => frames.current.get(plugin)?.frame;
       const release = hold(plugin);
       try {
-        // Waited for without a timer: hidden in the tray, this window's run a minute apart. One that is loading answers
-        // what it was sent once it can.
+        // Not with a timer: hidden in the tray, this window's run a minute apart.
         if (!running())
           await new Promise<void>((done) => {
             placing.current.set(plugin, [...(placing.current.get(plugin) ?? []), done]);

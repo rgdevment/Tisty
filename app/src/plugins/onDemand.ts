@@ -5,13 +5,13 @@ import { offered } from "./host";
 import { STARTS_WITHIN_MS } from "./starting";
 
 export const IDLE_MS = 60_000;
-// A page that has not talked yet still has to open: the time to start and to answer, short of what Rust waits.
+// Short of what Rust waits, or its answer would come to nobody.
 export const OPENING_MS = STARTS_WITHIN_MS + CALL_TIMEOUT_MS;
 
 export const takesCaptures = (plugin: OpenPlugin): boolean =>
   (offered(plugin).captures ?? []).length > 0;
 
-// Which main pages the quick capture asked for: a page costs a process, so it stays only a while after its last words.
+// A page costs a process, so it stays only a while after its last words.
 export function useOnDemand(): [ReadonlySet<string>, (plugin: string) => () => void] {
   const [wanted, setWanted] = useState<ReadonlySet<string>>(() => new Set());
   const held = useRef(new Map<string, number>());
