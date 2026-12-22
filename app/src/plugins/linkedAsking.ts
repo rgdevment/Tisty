@@ -1,7 +1,8 @@
 import type { OpenPlugin } from "tisty-api";
-import { pluginLinkedApprove, pluginLinkedWithdraw } from "../api/plugins";
+import { pluginLinkedApprove } from "../api/plugins";
 import { askPerson, oneAtATime, reached, type Target } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
+import type { Hand } from "./gesture";
 import { called, checks, linkedOf } from "./methods";
 
 export const ASK_METHOD = "linked.ask";
@@ -22,8 +23,7 @@ export const forgetDeclined = () => {
 };
 
 // Taken back by the person, it is not asked for again until Tisty opens: the plugin does not undo what they did.
-export async function withdraws(plugin: string, pattern: string): Promise<void> {
-  await pluginLinkedWithdraw(plugin, pattern);
+export function takenBack(plugin: string, pattern: string): void {
   unmarked.add(keyOf(plugin, pattern));
 }
 
@@ -38,11 +38,12 @@ const byCode = (one: string, other: string) => Number(one > other) - Number(one 
 
 async function askedOnce(
   plugin: OpenPlugin,
-  allowed: () => boolean,
+  hand: Hand,
   args: unknown,
   signal?: AbortSignal,
   waiting: Waiting = (asked) => asked,
 ) {
+  const claimed = hand.claimToAsk();
   const resolved = (await called(plugin.id, ASK_METHOD, args, signal)) as Resolved[];
   const had = resolved.filter((one) => one.approved).map((one) => one.pattern);
   const targets = resolved.filter(
@@ -50,7 +51,7 @@ async function askedOnce(
   );
   if (targets.length === 0) return { answer: had.length > 0 ? "done" : "declined", approved: had };
   if (refusing.has(plugin.id)) return { answer: "declined", approved: had };
-  if (!allowed()) throw new BridgeRefusal("denied");
+  if (!(await claimed)?.()) throw new BridgeRefusal("denied");
   const marked = await waiting(
     askPerson(
       {
@@ -64,9 +65,13 @@ async function askedOnce(
     ),
   );
   if (!marked) {
-    if (!signal?.aborted) refusing.add(plugin.id);
+    if (!signal?.aborted) {
+      refusing.add(plugin.id);
+      hand.refused();
+    }
     return { answer: "declined", approved: had };
   }
+  hand.agreed();
   const given = targets.filter((one) => reached(one, marked)).map((one) => one.pattern);
   for (const { pattern } of targets)
     if (!given.includes(pattern)) unmarked.add(keyOf(plugin.id, pattern));
@@ -74,9 +79,9 @@ async function askedOnce(
 }
 
 // The plugin learns which names it may use, never where they are: the place is shown to the person alone.
-export function asksTargets(plugin: OpenPlugin, allowed: () => boolean): Methods {
+export function asksTargets(plugin: OpenPlugin, hand: Hand): Methods {
   const run = (args: unknown, signal?: AbortSignal, waiting?: Waiting) =>
-    oneAtATime(plugin.id, () => askedOnce(plugin, allowed, args, signal, waiting));
+    oneAtATime(plugin.id, () => askedOnce(plugin, hand, args, signal, waiting));
   return {
     [ASK_METHOD]: { permission: linkedOf(plugin), patient: true, run },
     ...checks(plugin),

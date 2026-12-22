@@ -1317,8 +1317,10 @@ the ones that will come, and for Tisty's own.
   if you approved the diary itself. A notice in Tisty's window says which plugin
   did it and opens the document, and the text it replaces stays in the
   document's history. An entry it adds to your diary or your ideas is signed as
-  yours, and one of Tisty's own plugins writes there with no notice. A locked or
-  archived document is never changed.
+  yours, and one of Tisty's own plugins writes there with no notice. An idea that
+  such a plugin moves out of your ideas, to a document or a task, stays signed as
+  yours, also with no such notice. A locked or archived document is never
+  changed.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole
@@ -1378,17 +1380,18 @@ the ones that will come, and for Tisty's own.
   not named; one you moved out of it is told whole.
 - **Running a script.** With `processes.run`, a plugin may ask to run one script
   on this computer. A dialog of Tisty's own shows it whole, with hidden
-  characters spelled out, and what would run it; nothing runs until you say yes
-  there, and a yes is for that one run and never remembered. It runs with your
-  own permissions, so it can reach whatever you can, the network included. It
-  reads no input, starts in an empty folder that is deleted afterwards, never
-  inside WSL, and Tisty stops it at its time limit, ten minutes at most, or when
-  the plugin goes away or Tisty closes, with what it started. A script can still
-  leave something running if it means to, such as a scheduled task or, on a Mac,
-  a program it sets apart, and on a Mac it goes on if Tisty crashes. The plugin
-  gets its exit code and what it wrote to its error output, which may name your
-  user's folder, and learns whether this computer has a program for that kind of
-  script.
+  characters spelled out, and what would run it; nothing runs until you reach
+  its end and say yes there, and a yes is for that one run and never remembered.
+  While it runs, a notice names the plugin and the script, with a button that
+  stops it. It runs with your own permissions, so it can reach whatever you can,
+  the network included. It reads no input, starts in an empty folder that is
+  deleted afterwards, never inside WSL, and Tisty stops it at its time limit,
+  ten minutes at most, when you stop it, or when the plugin goes away or Tisty
+  closes, with what it started. A script can still leave something running if it
+  means to, such as a scheduled task or, on a Mac, a program it sets apart, and
+  on a Mac it goes on if Tisty crashes. The plugin gets its exit code and what
+  it wrote to its error output, which may name your user's folder, and learns
+  whether this computer has a program for that kind of script.
 - **What changed in your agents' files.** With `agents.resolve`, a plugin reads
   what those files, and the copies Tisty keeps of them, say outside Tisty, only
   for the documents of AGENTS it may read, and never one with a password or key

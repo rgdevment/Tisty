@@ -2,6 +2,7 @@ import type { LinkedAnswer, OpenPlugin } from "tisty-api";
 import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
+import type { Claim, Hand } from "./gesture";
 import { called } from "./methods";
 import { saidEnough, saidNo, saidNoTo, saidYes, turnedDown } from "./noes";
 
@@ -32,7 +33,7 @@ function endedAll(args: unknown, answer: LinkedAnswer): Said {
 // Rust hands the change to the window alone: the plugin learns how it ended, never what the file held.
 async function changed(
   plugin: OpenPlugin,
-  allowed: () => boolean,
+  hand: Hand,
   method: string,
   args: unknown,
   signal?: AbortSignal,
@@ -40,15 +41,17 @@ async function changed(
   write: typeof pluginLinkedYes = pluginLinkedYes,
   ended: (answer: LinkedAnswer) => Said = (answer) => endedAll(args, answer),
 ): Promise<Said> {
-  if (!allowed()) throw new BridgeRefusal("denied");
+  const claim = await hand.claimToAsk();
+  if (!claim) throw new BridgeRefusal("denied");
   if (saidEnough(plugin.id)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked | Together;
   if (looked.kind === "settled") return ended("done");
-  if (looked.kind === "together") return several(plugin, allowed, looked.files, signal, waiting);
+  if (looked.kind === "together")
+    return several(plugin, hand, claim, looked.files, signal, waiting);
   const { ticket, print, ...shown } = looked;
-  // A command may have ended while Rust looked.
-  if (!allowed()) throw new BridgeRefusal("denied");
   if (saidNoTo(plugin.id, print)) return ended("declined");
+  // A command may have ended while Rust looked, or the gesture gone to another call.
+  if (!claim()) throw new BridgeRefusal("denied");
   let failed = false;
   const yes = await waiting(
     askPerson(
@@ -61,19 +64,24 @@ async function changed(
       signal,
     ),
   );
-  if (yes) saidYes(plugin.id);
-  else if (!signal?.aborted) saidNo(plugin.id, print, failed);
+  if (yes) {
+    saidYes(plugin.id);
+    hand.agreed();
+  } else if (!signal?.aborted) {
+    saidNo(plugin.id, print, failed);
+    hand.refused();
+  }
   return ended(yes === null ? "declined" : "done");
 }
 
 async function several(
   plugin: OpenPlugin,
-  allowed: () => boolean,
+  hand: Hand,
+  claim: Claim,
   files: readonly Among[],
   signal: AbortSignal | undefined,
   waiting: Waiting,
 ): Promise<Said> {
-  if (!allowed()) throw new BridgeRefusal("denied");
   const asks = files.filter(
     (one): one is { path: string } & Ask => one.kind === "ask" && !saidNoTo(plugin.id, one.print),
   );
@@ -87,6 +95,7 @@ async function several(
     }
   };
   if (asks.length > 0) {
+    if (!claim()) throw new BridgeRefusal("denied");
     await waiting(
       askPerson(
         {
@@ -104,12 +113,15 @@ async function several(
     );
     if (tried.size > 0) {
       saidYes(plugin.id);
+      hand.agreed();
       for (const one of asks) if (!tried.has(one.ticket)) turnedDown(plugin.id, one.print);
-    } else if (!signal?.aborted)
+    } else if (!signal?.aborted) {
       saidNo(
         plugin.id,
         asks.map((one) => one.print),
       );
+      hand.refused();
+    }
   }
   return files.map((one) => ({ path: one.path, answer: endedAs(one, tried) }));
 }
@@ -120,14 +132,14 @@ function endedAs(one: Among, tried: ReadonlyMap<string, LinkedAnswer>): LinkedAn
   return tried.get(one.ticket) ?? "declined";
 }
 
-export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
+export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
   const asks = (method: string, permission: string): Methods => ({
     [method]: {
       permission,
       patient: true,
       run: (args, signal, waiting) =>
         oneAtATime(plugin.id, async () => {
-          const items = await changed(plugin, allowed, method, args, signal, waiting);
+          const items = await changed(plugin, hand, method, args, signal, waiting);
           const done = items.some((one) => one.answer === "done");
           return { answer: done ? "done" : "declined", items };
         }),
@@ -143,7 +155,7 @@ export function proposes(plugin: OpenPlugin, allowed: () => boolean): Methods {
         oneAtATime(plugin.id, async () => {
           const [kept] = await changed(
             plugin,
-            allowed,
+            hand,
             KEEP_METHOD,
             args,
             signal,

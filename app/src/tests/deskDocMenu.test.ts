@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Filed, Snapshot } from "../core";
 import { deskOf } from "../desk";
-import { barChoices } from "../plugins/pluginChoices";
+import { withBars } from "../plugins/pluginChoices";
 import type { Choice } from "../ui/Menu";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
-vi.mock("../plugins/pluginChoices", () => ({ barChoices: vi.fn(() => []) }));
+vi.mock("../plugins/pluginChoices", () => ({
+  viewChoices: () => [],
+  withBars: vi.fn((...[, , , , open]: Parameters<typeof withBars>) => open(theirs)),
+}));
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => undefined) }));
+
+const theirs: Choice[] = [{ key: "plugin:p:send", label: "Enviar", group: "P" }];
 
 const one: Filed = {
   id: "D1",
@@ -76,7 +81,16 @@ describe("the menu of a document", () => {
   it("hands a plugin the document by its public id, never by the internal one", () => {
     opened();
 
-    expect(vi.mocked(barChoices).mock.lastCall?.slice(0, 2)).toEqual(["doc", { doc: "f-D1" }]);
+    expect(vi.mocked(withBars).mock.lastCall?.slice(0, 3)).toEqual([
+      "doc",
+      "f-D1",
+      { doc: "f-D1" },
+    ]);
+  });
+
+  it("keeps what plugins add at the end, after every option of Tisty", () => {
+    expect(opened().choices.slice(-1)[0]).toBe(theirs[0]);
+    expect(opened([{ key: "pick", label: "Elegir" }]).choices.slice(-1)[0]).toBe(theirs[0]);
   });
 
   it("puts what it is given at the head, and sets its own first choice apart", () => {

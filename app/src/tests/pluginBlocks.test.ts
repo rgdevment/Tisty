@@ -6,6 +6,8 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: vi.fn(async () => undefined),
   callToken: () => "token",
 }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 const mounts: {
   into: HTMLElement;
@@ -13,6 +15,7 @@ const mounts: {
   wiring: {
     methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
     grants: Grants;
+    onActed?: () => void;
   };
   look: unknown;
   frame: HTMLIFrameElement;
@@ -234,7 +237,7 @@ describe("pluginBlocks", () => {
 
   it("ui.open works until dropped, then is refused silently", async () => {
     const opened = vi.fn();
-    setOpener(() => ({ read: ["docs.read", "d1"], open: opened }));
+    setOpener(() => ({ read: ["docs.get", "d1"], open: opened }));
     const doc = pageDoc(FENCE("chart") + FENCE("chart"));
     const lent = pluginBlocks(doc, [good]);
     const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ doc: "d1" });
@@ -243,6 +246,18 @@ describe("pluginBlocks", () => {
     lent[1].drop();
     await open(1);
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the plugin's own settings once for a gesture in that block and in no other", async () => {
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ kind: "settings" });
+    await open(0);
+    mounts[1].wiring.onActed?.();
+    await open(0);
+    expect(configure).not.toHaveBeenCalled();
+    await open(1);
+    await open(1);
+    expect(configure).toHaveBeenCalledExactlyOnceWith("charts");
   });
 });
 

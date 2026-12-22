@@ -14,6 +14,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginLinkedYes } from "../api/plugins";
 import { fill, t } from "../locales";
+import { handOf } from "../plugins/gesture";
 import { forgetDeclined } from "../plugins/linkedAsking";
 import { PROPOSE_METHOD, proposes, RESOLVE_METHOD } from "../plugins/linkedProposing";
 import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
@@ -58,7 +59,10 @@ const plugin = (): OpenPlugin =>
   }) as unknown as OpenPlugin;
 
 const propose = (args: unknown, signal?: AbortSignal) =>
-  proposes(plugin(), () => true)[PROPOSE_METHOD].run(args, signal);
+  proposes(
+    plugin(),
+    handOf(() => true),
+  )[PROPOSE_METHOD].run(args, signal);
 
 const single = (n: number) => ({
   kind: "ask",
@@ -176,6 +180,24 @@ describe("a plugin proposes several files in one question", () => {
     await expect(answered).resolves.toMatchObject({ answer: "done" });
   });
 
+  it("opens at its title, where no key meant for what was there before marks a file or answers", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(together(among(1), among(2)));
+    const answered = propose(wishes(1, 2));
+    await screen.findByRole("dialog");
+    await settle();
+
+    await userEvent.keyboard("{Enter} a{Enter} ");
+
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
+    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes.map((one) => one.checked)).toEqual([true, true]);
+    expect(yes).not.toHaveBeenCalled();
+    await answer(noButton());
+    await answered;
+  });
+
   it("disables the yes when no file is marked", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(together(among(1), among(2)));
@@ -237,7 +259,10 @@ describe("a plugin proposes several files in one question", () => {
       items: [ended(30, "declined"), ended(31, "declined")],
     });
     await expect(
-      proposes(plugin(), () => true)[RESOLVE_METHOD].run({
+      proposes(
+        plugin(),
+        handOf(() => true),
+      )[RESOLVE_METHOD].run({
         changes: [{ path: path(32), keep: "neither" }],
       }),
     ).resolves.toStrictEqual({ answer: "declined", items: [ended(32, "declined")] });
@@ -377,7 +402,10 @@ describe("a plugin proposes several files in one question", () => {
         { path: path(2), keep: "neither" },
       ],
     };
-    const answered = proposes(plugin(), () => true)[RESOLVE_METHOD].run(args);
+    const answered = proposes(
+      plugin(),
+      handOf(() => true),
+    )[RESOLVE_METHOD].run(args);
 
     expect(
       await screen.findByRole("dialog", { name: fill("pluginWriteTakesTitle", "Acme") }),
@@ -503,7 +531,10 @@ describe("a plugin proposes several files in one question", () => {
     call.mockResolvedValue({ kind: "settled" });
     await expect(propose(wishes(1))).resolves.toStrictEqual(alone(1, "done"));
     await expect(
-      proposes(plugin(), () => true)[RESOLVE_METHOD].run({
+      proposes(
+        plugin(),
+        handOf(() => true),
+      )[RESOLVE_METHOD].run({
         changes: [{ path: path(1), keep: "neither" }],
       }),
     ).resolves.toStrictEqual(alone(1, "done"));

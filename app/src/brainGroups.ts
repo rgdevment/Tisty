@@ -9,11 +9,11 @@ export const brainGroups = (folders: readonly Folded[], lists: readonly List[]):
   const agents = agentsTree(folders);
   return [
     ...folders.map((one) => ({
-      ...one,
+      id: one.id,
       name: folderShown(one),
-      color: isAgentsFolder(one) ? AGENTS_HUE : one.color,
+      color: (isAgentsFolder(one) ? AGENTS_HUE : one.color) ?? null,
       agents: agents.has(one.id),
     })),
-    ...lists,
+    ...lists.map(({ id, name, color }) => ({ id, name, color: color ?? null, agents: false })),
   ];
 };

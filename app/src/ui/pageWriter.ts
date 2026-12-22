@@ -181,6 +181,8 @@ export type Hands = {
   readonly lost?: (notice: string) => void;
   readonly text: () => string;
   readonly write: (next: string) => void;
+  /** Words the core made of an open field once its page was gone, with the text they were asked on. */
+  readonly late?: (was: string, next: string) => void;
   readonly shown: (now: string) => void;
   readonly redraw: (now: string) => void;
   readonly near: (sent: Sent, from: number, to: number) => Promise<PlacedNear>;

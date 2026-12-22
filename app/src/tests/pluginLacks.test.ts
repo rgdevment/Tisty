@@ -81,7 +81,7 @@ describe("a call refused for a permission", () => {
 
   it("says nothing more when it is the thing asked for that is out of reach", async () => {
     call.mockRejectedValue({ code: 1, message: "denied" });
-    expect(await heard(wired(reads("p"), ["docs.read"]), "docs.read", { id: "x" })).toEqual(
+    expect(await heard(wired(reads("p"), ["docs.read"]), "docs.get", { id: "x" })).toEqual(
       failed(1, "denied"),
     );
   });

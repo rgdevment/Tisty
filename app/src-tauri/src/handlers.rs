@@ -4,8 +4,8 @@ use crate::{
 };
 #[cfg(tisty_flag = "plugins")]
 use crate::{
-    plugin_bridge, plugin_capture, plugin_create, plugin_events, plugin_health, plugin_launch,
-    plugin_open, plugin_rounds, plugin_settings,
+    plugin_bridge, plugin_capture, plugin_create, plugin_events, plugin_health, plugin_items,
+    plugin_launch, plugin_open, plugin_rounds, plugin_settings,
 };
 
 // Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
@@ -108,6 +108,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_listed,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugin_kept,
+        #[cfg(tisty_flag = "plugins")]
+        viewing::plugin_setup::plugin_configure,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_remove,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_grant,
@@ -123,6 +127,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_bridge::plugin_agents_yes,
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_process_yes,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::process::plugin_runs,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::process::plugin_run_stop,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]
@@ -155,6 +163,12 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_health::plugin_worked,
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_turn_on,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_items::plugin_items,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_items::plugin_items_forget,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_items::plugin_sees,
         #[cfg(tisty_flag = "plugins")]
         plugin_rounds::plugin_round,
         #[cfg(tisty_flag = "plugins")]

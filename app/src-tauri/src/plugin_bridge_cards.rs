@@ -1,34 +1,26 @@
 use jiff::civil::Date;
-use serde::Serialize;
-use serde_json::Value;
 use tisty_core::api::syncing::agents;
 use tisty_core::model::{DateSpec, Folder, FolderId, Kept, ListId, Priority};
 use tisty_core::{State, Status, Task};
 use tisty_plugin::bridge::{Kind, Seen, Target, reaches, reaches_root};
-use tisty_plugin::calls::Day;
+use tisty_plugin::calls::Fault;
+use tisty_plugin::calls::docs::FolderCard;
+use tisty_plugin::calls::tasks::{self, ListCard, Owner, TaskCard, TaskStatus, TasksList};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
-use super::{Listed, Refused, doc_judged, doc_reached, folders_up, task_reached, text_arg};
+use super::{Listed, doc_judged, doc_reached, folders_up, task_reached};
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct TaskMore {
-    day: Option<String>,
-    deadline: Option<String>,
-    priority: Option<&'static str>,
-    tags: Vec<String>,
-    part_of: Option<String>,
-    closed_at: Option<String>,
-    owner: &'static str,
-}
-
-pub fn task_more(state: &State, record: &Installed, task: &Task) -> TaskMore {
+pub fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
     let above = task.part_of.and_then(|up| state.tasks.get(&up));
-    TaskMore {
+    TaskCard {
+        id: task.id.to_string(),
+        title: task.title.clone(),
+        done: task.status == Status::Done,
+        list: task.list.map(|list| list.to_string()),
         day: task.date.as_ref().map(when),
         deadline: task.deadline.as_ref().map(when),
-        priority: (task.priority != Priority::Unset).then(|| task.priority.name()),
+        priority: priority(task.priority),
         tags: task.tags.iter().map(ToString::to_string).collect(),
         part_of: above
             .filter(|up| task_reached(record, up))
@@ -38,9 +30,19 @@ pub fn task_more(state: &State, record: &Installed, task: &Task) -> TaskMore {
             .filter(|_| task.status == Status::Done)
             .map(|at| at.to_string()),
         owner: match state.agents_own(task) {
-            true => "agent",
-            false => "person",
+            true => Owner::Agent,
+            false => Owner::Person,
         },
+    }
+}
+
+pub fn priority(one: Priority) -> Option<tasks::Priority> {
+    match one {
+        Priority::Do => Some(tasks::Priority::Do),
+        Priority::Decide => Some(tasks::Priority::Decide),
+        Priority::Delegate => Some(tasks::Priority::Delegate),
+        Priority::Minor => Some(tasks::Priority::Minor),
+        Priority::Unset => None,
     }
 }
 
@@ -58,13 +60,6 @@ pub fn when(spec: &DateSpec) -> String {
     at.strftime("%Y-%m-%dT%H:%M").to_string()
 }
 
-fn day_said(said: &str) -> Result<Date, Refused> {
-    match Day::read(said) {
-        Some(Day::Whole(day)) => Ok(day),
-        _ => Err(Refused::Invalid),
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Standing {
     status: Status,
@@ -72,16 +67,18 @@ pub struct Standing {
     to: Option<Date>,
 }
 
-pub fn standing(args: &Value) -> Result<Standing, Refused> {
-    let day = |key| text_arg(args, key)?.map(day_said).transpose();
-    let status = match text_arg(args, "status")? {
-        None | Some("open") => Status::Open,
-        Some("closed") => Status::Done,
-        Some(_) => return Err(Refused::Invalid),
+pub fn standing(asked: &TasksList) -> Result<Standing, Fault> {
+    let status = match asked.status.0.unwrap_or_default() {
+        TaskStatus::Open => Status::Open,
+        TaskStatus::Closed => Status::Done,
     };
-    let (from, to) = (day("from")?, day("to")?);
-    if status == Status::Open && (from.is_some() || to.is_some()) {
-        return Err(Refused::Invalid);
+    let from = asked.from.0.map(|day| day.0);
+    let to = asked.to.0.map(|day| day.0);
+    if status == Status::Open {
+        let wrong = [("from", from), ("to", to)];
+        if let Some((field, _)) = wrong.into_iter().find(|(_, day)| day.is_some()) {
+            return Err(Fault::invalid(field));
+        }
     }
     Ok(Standing { status, from, to })
 }
@@ -124,15 +121,6 @@ pub fn kind(state: &State, record: &Installed, kept: &Kept) -> String {
     }
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct ListCard {
-    id: String,
-    name: String,
-    color: Option<String>,
-    archived: bool,
-}
-
 pub fn lists(state: &State, record: &Installed) -> Listed<ListCard> {
     let reached = |id: &ListId| {
         let list = id.to_string();
@@ -151,16 +139,6 @@ pub fn lists(state: &State, record: &Installed) -> Listed<ListCard> {
         archived: one.archived,
     });
     Listed::whole(cards.collect())
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct FolderCard {
-    id: String,
-    name: String,
-    parent: Option<String>,
-    icon: Option<String>,
-    color: Option<String>,
 }
 
 pub fn folders(state: &State, record: &Installed) -> Listed<FolderCard> {
@@ -183,7 +161,7 @@ pub fn folders(state: &State, record: &Installed) -> Listed<FolderCard> {
     Listed::whole(cards.collect())
 }
 
-fn folder_reached(state: &State, record: &Installed, id: FolderId) -> bool {
+pub fn folder_reached(state: &State, record: &Installed, id: FolderId) -> bool {
     let up = folders_up(state, Some(id));
     let common = Kind {
         seen: Seen::Visible,

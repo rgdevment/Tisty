@@ -5,6 +5,7 @@ import { PLUGINS } from "./featureFlags";
 import { adopt, t } from "./locales";
 import { pieceSave } from "./pieceWindow";
 import BlockWindow from "./plugins/BlockWindow";
+import PluginWindow from "./plugins/PluginWindow";
 import { saidPlainly } from "./refusal";
 import Diagramming from "./ui/drawing/Diagramming";
 import Menu from "./ui/Menu";
@@ -53,6 +54,7 @@ export default function Viewing() {
 
   if (shown?.kind === "diagram") return <Diagramming paper={shown.paper} source={shown.source} />;
   if (PLUGINS && shown?.kind === "block") return <BlockWindow shown={shown} />;
+  if (PLUGINS && shown?.kind === "plugin") return <PluginWindow id={shown.id} />;
   return <Piece shown={shown} trouble={trouble} />;
 }
 

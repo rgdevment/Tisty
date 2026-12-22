@@ -14,6 +14,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginAgentsYes, pluginCall, pluginLinkedYes } from "../api/plugins";
 import { fill, t } from "../locales";
+import { handOf } from "../plugins/gesture";
 import { KEEP_METHOD, proposes } from "../plugins/linkedProposing";
 import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
 import PluginAsking from "../ui/PluginAsking";
@@ -46,7 +47,7 @@ const plugin = (): OpenPlugin =>
   ({ id: "acme", name: "Acme", granted: ["agents.resolve"], hears: [] }) as unknown as OpenPlugin;
 
 const keep = (args: unknown = ARGS, allowed: () => boolean = () => true) =>
-  proposes(plugin(), allowed)[KEEP_METHOD].run(args);
+  proposes(plugin(), handOf(allowed))[KEEP_METHOD].run(args);
 
 const button = (word: Parameters<typeof t>[0]) => screen.getByRole("button", { name: t(word) });
 
@@ -68,7 +69,10 @@ afterEach(cleanup);
 
 describe("a plugin keeps a side of an agent's file", () => {
   it("goes by the permission to resolve an agent's file and waits for the person", () => {
-    const method = proposes(plugin(), () => true)[KEEP_METHOD];
+    const method = proposes(
+      plugin(),
+      handOf(() => true),
+    )[KEEP_METHOD];
 
     expect(KEEP_METHOD).toBe("agents.keep");
     expect(method.permission).toBe("agents.resolve");
@@ -181,7 +185,12 @@ describe("a plugin keeps a side of an agent's file", () => {
   });
 
   it("is the only method of Agents that asks, under its new name alone", () => {
-    const methods = Object.keys(proposes(plugin(), () => true));
+    const methods = Object.keys(
+      proposes(
+        plugin(),
+        handOf(() => true),
+      ),
+    );
 
     expect(methods.filter((name) => name.startsWith("agents."))).toEqual(["agents.keep"]);
   });

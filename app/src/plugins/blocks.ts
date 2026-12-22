@@ -3,6 +3,7 @@ import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
+import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { checks, reads } from "./methods";
 import { opens } from "./opening";
@@ -53,12 +54,13 @@ export const holdsPluginBlock = (one: Element, plugins = openPlugins()): boolean
 };
 
 // A frame says how tall it wants to be; one that keeps climbing stops where it got to.
-const sized = (frame: HTMLIFrameElement) => {
+const sized = (frameOf: () => HTMLIFrameElement) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const height = (args as { height?: unknown } | null)?.height;
     if (typeof height !== "number" || !Number.isFinite(height)) throw new BridgeRefusal("invalid");
     const now = Math.min(TALLEST, Math.max(SHORTEST, Math.ceil(height)));
+    const frame = frameOf();
     const was = Number.parseFloat(frame.style.height) || SHORTEST;
     if (now > was) {
       const at = Date.now();
@@ -109,11 +111,14 @@ export function pluginBlocks(
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);
     let here = true;
+    const gesture = oneGesture();
+    const hand = handWhile(() => here, gesture);
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
       ...checks(plugin),
-      ...opens(plugin.id, () => here),
+      ...opens(plugin.id, () => here, hand),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
+      [BLOCK_SIZE]: { permission: BLOCKS, run: sized(() => mounted.frame) },
     };
     if (item.window && onOpen)
       methods[BLOCK_OPEN] = {
@@ -121,7 +126,7 @@ export function pluginBlocks(
         run: async () => {
           if (!here) throw new BridgeRefusal("stopped");
           // A window comes to the front, so only a click or a key opens it, never the page on its own.
-          if (navigator.userActivation?.isActive === false) throw new BridgeRefusal("denied");
+          if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
           const { at, nth } = whereOf(drawn, language);
           onOpen(plugin.id, language, at, nth, source);
           return null;
@@ -130,10 +135,9 @@ export function pluginBlocks(
     const mounted = mountPlugin(
       drawn,
       { id: plugin.id, page: "block", entry: item.entry },
-      { methods, grants: grantsOf(plugin), off: plugin.off },
+      { methods, grants: grantsOf(plugin), off: plugin.off, onActed: gesture.made },
       page.documentElement,
     );
-    methods[BLOCK_SIZE] = { permission: BLOCKS, run: sized(mounted.frame) };
     mounted.frame.className = "plugin-block-frame";
     mounted.frame.title = item.title;
     mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;

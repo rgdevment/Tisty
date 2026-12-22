@@ -1,5 +1,6 @@
 import { createContext, use, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { PluginView } from "tisty-api";
+import { pluginConfigure } from "./api/pluginKeeping";
 import { brainstormBegun } from "./brainstorm";
 import type { Filed, Folded, List, Snapshot, Task } from "./core";
 import { detailOf, erasing } from "./detailing";
@@ -11,7 +12,7 @@ import { type ListHands, listChoices } from "./listMenus";
 import { t } from "./locales";
 import { docPlace, placeOf } from "./places";
 import type { Shown } from "./plugins/host";
-import { barChoices } from "./plugins/pluginChoices";
+import { viewChoices, withBars } from "./plugins/pluginChoices";
 import { saidPlainly } from "./refusal";
 import { taskChoices } from "./taskMenus";
 import type { Choice } from "./ui/Menu";
@@ -159,12 +160,14 @@ export function deskOf(state: State, data: Snapshot) {
 
   const folderMenu = (folder: Folded, at: { x: number; y: number }) =>
     stageFor(folder, papers, (stage, state) =>
-      setMenu({
-        at,
-        on: folder.id,
-        label: t("folderActions"),
-        choices: folderChoices(folder, hands, stage, state),
-      }),
+      withBars("folder", folder.id, { folder: folder.id }, hands.failWith, (theirs) =>
+        setMenu({
+          at,
+          on: folder.id,
+          label: t("folderActions"),
+          choices: [...folderChoices(folder, hands, stage, state), ...theirs],
+        }),
+      ),
     );
 
   // Agents with nothing brought yet has no folder, so its row's menu offers only to hide it.
@@ -200,7 +203,17 @@ export function deskOf(state: State, data: Snapshot) {
       at,
       on: pluginViewKey(plugin.id, item.id),
       label: `${item.title} · ${plugin.name}`,
-      choices: [{ ...hideChoice(pluginViewKey(plugin.id, item.id)), apart: false }],
+      choices: [
+        {
+          key: "configure",
+          icon: "⚙",
+          label: t("pluginConfigure"),
+          onPick: () =>
+            void pluginConfigure(plugin.id).catch((problem) => setError(saidPlainly(problem))),
+        },
+        hideChoice(pluginViewKey(plugin.id, item.id)),
+        ...viewChoices(plugin.id, item.id, setError),
+      ],
     });
 
   const docMenu = (doc: Filed, at: { x: number; y: number }, first: Choice[] = []) => {
@@ -210,25 +223,18 @@ export function deskOf(state: State, data: Snapshot) {
       .catch(() => docMenuOf(doc, at, first, false));
   };
 
-  const docMenuOf = (
-    doc: Filed,
-    at: { x: number; y: number },
-    first: Choice[],
-    common: boolean,
-  ) => {
-    const own = [
-      ...docChoices(doc, hands, doc.file === board, common),
-      ...barChoices("doc", { doc: doc.file }, hands.failWith),
-    ];
-    setMenu({
-      at,
-      on: doc.id,
-      label: t("docActions"),
-      choices: first.length
-        ? [...first, ...own.map((one, index) => (index ? one : { ...one, apart: true }))]
-        : own,
+  const docMenuOf = (doc: Filed, at: { x: number; y: number }, first: Choice[], common: boolean) =>
+    withBars("doc", doc.file, { doc: doc.file }, hands.failWith, (theirs) => {
+      const own = [...docChoices(doc, hands, doc.file === board, common), ...theirs];
+      setMenu({
+        at,
+        on: doc.id,
+        label: t("docActions"),
+        choices: first.length
+          ? [...first, ...own.map((one, index) => (index ? one : { ...one, apart: true }))]
+          : own,
+      });
     });
-  };
 
   const listHands: ListHands = {
     edit: setEditingList,
@@ -240,23 +246,27 @@ export function deskOf(state: State, data: Snapshot) {
   };
 
   const listMenu = (list: List, at: { x: number; y: number }) =>
-    setMenu({
-      at,
-      on: list.id,
-      label: t("listActions"),
-      choices: listChoices(list, data.counts[list.id] ?? 0, listHands),
-    });
+    withBars("list", list.id, { list: list.id }, setError, (theirs) =>
+      setMenu({
+        at,
+        on: list.id,
+        label: t("listActions"),
+        choices: [...listChoices(list, data.counts[list.id] ?? 0, listHands), ...theirs],
+      }),
+    );
 
   const taskMenu = (task: Task, at: { x: number; y: number }) =>
-    setMenu({
-      at,
-      on: task.id,
-      label: t("taskDoings"),
-      choices: [
-        ...taskChoices(task, { noted, fail: (e) => setError(saidPlainly(e)) }),
-        ...barChoices("tasks", { task: task.id }, setError),
-      ],
-    });
+    withBars("tasks", task.id, { task: task.id }, setError, (theirs) =>
+      setMenu({
+        at,
+        on: task.id,
+        label: t("taskDoings"),
+        choices: [
+          ...taskChoices(task, { noted, fail: (e) => setError(saidPlainly(e)) }),
+          ...theirs,
+        ],
+      }),
+    );
 
   const shown = found?.tasks ?? (chosen.named === "search" ? NOTHING : data.tasks);
 
@@ -285,6 +295,7 @@ export function deskOf(state: State, data: Snapshot) {
       say,
       noted,
       fail: (e) => setError(saidPlainly(e)),
+      failWith: setError,
       papers: papers.docs,
     });
 

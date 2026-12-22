@@ -1,7 +1,9 @@
 import type { CommandAsked, CopyAsked, OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
-import { pluginCall } from "../api/plugins";
+import { pluginConfigure } from "../api/pluginKeeping";
+import { pluginCall, pluginSees } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
+import type { Hand } from "./gesture";
 import { refusalOf } from "./methods";
 
 export const OPEN_METHOD = "ui.open";
@@ -29,10 +31,11 @@ const isId = (said: unknown): said is string =>
 
 export function askedOf(args: unknown): OpenAsked | undefined {
   if (typeof args !== "object" || args === null || Array.isArray(args)) return undefined;
-  const { task, doc, tag, file, folder, ...rest } = args as Record<string, unknown>;
-  const named = [task, doc, tag, file].filter((one) => one !== undefined);
+  const { kind, task, doc, tag, file, folder, ...rest } = args as Record<string, unknown>;
+  const named = [kind, task, doc, tag, file].filter((one) => one !== undefined);
   if (Object.keys(rest).length > 0 || named.length !== 1) return undefined;
   if (folder !== undefined && (file === undefined || typeof folder !== "boolean")) return undefined;
+  if (kind === "settings") return { kind };
   if (isId(task)) return { task };
   if (isId(doc)) return { doc };
   if (isId(tag)) return { tag };
@@ -69,22 +72,41 @@ async function surelyReadable(plugin: string, [method, id]: Found["read"]): Prom
 }
 
 export async function withinReach(plugin: string, asked: CommandAsked): Promise<CommandAsked> {
-  const { command, doc, task } = asked;
-  const [seenDoc, seenTask] = await Promise.all([
-    doc !== undefined && surelyReadable(plugin, ["docs.read", doc]),
+  const { command, doc, task, folder, list, view } = asked;
+  const seen = (at: "folder" | "list", id: string) =>
+    pluginSees(at, id).then(
+      ({ by }) => plugin in by,
+      () => false,
+    );
+  const [seenDoc, seenTask, seenFolder, seenList] = await Promise.all([
+    doc !== undefined && surelyReadable(plugin, ["docs.get", doc]),
     task !== undefined && surelyReadable(plugin, ["tasks.get", task]),
+    folder !== undefined && seen("folder", folder),
+    list !== undefined && seen("list", list),
   ]);
-  return { command, ...(seenDoc && { doc }), ...(seenTask && { task }) };
+  return {
+    command,
+    ...(seenDoc && { doc }),
+    ...(seenTask && { task }),
+    ...(seenFolder && { folder }),
+    ...(seenList && { list }),
+    ...(view !== undefined && { view }),
+  };
 }
 
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.
-export function opens(plugin: string, allowed: () => boolean): Methods {
+export function opens(plugin: string, allowed: () => boolean, hand: Hand): Methods {
   return {
     [OPEN_METHOD]: {
       permission: OPEN_METHOD,
       run: async (args) => {
         const asked = askedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
+        if (asked.kind === "settings") {
+          if (allowed() && (await hand.claim())?.() && allowed())
+            await pluginConfigure(plugin).catch(() => undefined);
+          return null;
+        }
         const found = allowed() ? finder?.(asked) : undefined;
         if (found && (await readable(plugin, found.read)) && allowed()) found.open();
         return null;
@@ -94,14 +116,15 @@ export function opens(plugin: string, allowed: () => boolean): Methods {
 }
 
 // Only a link the plugin could already read, and only right after the person pressed something in its frame.
-export function copies(plugin: string, allowed: () => boolean): Methods {
+export function copies(plugin: string, allowed: () => boolean, hand: Hand): Methods {
   return {
     [COPY_METHOD]: {
       permission: COPY_METHOD,
       run: async (args) => {
         const asked = copyAskedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
-        const found = allowed() ? finder?.(asked) : undefined;
+        // Spent whether or not it could be read, which the plugin would learn otherwise.
+        const found = (await hand.claim())?.() && allowed() ? finder?.(asked) : undefined;
         if (found?.address && (await readable(plugin, found.read)) && allowed())
           await copied(await found.address());
         return null;

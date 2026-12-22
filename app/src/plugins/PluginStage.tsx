@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { justActed } from "./asking";
 import { mountPlugin } from "./frame";
+import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
@@ -46,27 +46,31 @@ export default function PluginStage({
     if (!owner || !entry || !into.current) return;
     // A view the person already left may not move the window when its answer comes late.
     let here = true;
+    const gesture = oneGesture();
+    const hand = handWhile(() => here, gesture);
     const mounted = mountPlugin(
       into.current,
       { id: owner.id, page: "view", entry, hears: owner.hears, near },
       {
         methods: {
           ...reads(owner.id),
-          ...opens(owner.id, () => here),
-          ...copies(owner.id, () => here && justActed()),
+          ...opens(owner.id, () => here, hand),
+          ...copies(owner.id, () => here, hand),
           ...leaves(
             () => (leaving.current ?? gone.current)(),
             () => here,
           ),
-          ...asksTargets(owner, () => here && justActed()),
-          ...proposes(owner, () => here && justActed()),
-          ...runs(owner, () => here && justActed()),
+          ...asksTargets(owner, hand),
+          ...proposes(owner, hand),
+          ...runs(owner, hand),
           ...rounds(owner.id, () => here),
           ...notices(owner.id),
         },
         grants: grantsOf(owner),
         off: owner.off,
-        acting: () => here && justActed(),
+        acting: () => here && gesture.recent(),
+        hand,
+        onActed: gesture.made,
       },
     );
     mounted.frame.className = "h-full w-full border-0";

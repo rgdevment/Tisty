@@ -71,13 +71,12 @@ export function mountPlugin(
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
-    onLacking: (method, args, lacks) => {
+    onLacking: (method, args, lacks, acting) => {
       const said = (args as { path?: unknown } | null)?.path;
       const path = typeof said === "string" ? said : undefined;
       follows(plugin.id, method, path, lacks);
       const option = wiring.methods[method]?.permission;
-      if (option && wiring.acting?.())
-        tellsLacking({ plugin: plugin.id, method, option, path, lacks });
+      if (option && acting) tellsLacking({ plugin: plugin.id, method, option, path, lacks });
     },
     onStopped: (fault) => {
       unwatch();
@@ -134,7 +133,7 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame);
+  unkeyed = hearsKeys(frame, plugin.page, wiring.onActed);
   frame.src = address;
   into.append(frame);
   mounted = {

@@ -4,7 +4,7 @@ import "/src/index.css";
 import { createElement, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-const BRIDGED = new Set(["doc_placed", "doc_drawn", "doc_placed_near"]);
+const BRIDGED = new Set(["doc_placed", "doc_drawn", "doc_placed_near", "piece_in_place", "piece_put_back"]);
 const DRAWN = new Set(["doc_placed", "doc_drawn"]);
 
 const errors: string[] = [];
@@ -83,11 +83,17 @@ const desk = new Proxy({}, { get: () => () => {} });
 let count = 0;
 let root: ReturnType<typeof createRoot> | null = null;
 let file = "";
+// The other document of the window, for what a case leaves half done as it goes there.
+const OTHER = "other-0002";
+const OTHER_WORDS = "# Otro\n\nLo del otro.\n";
+let goTo: (id: string) => void = () => {};
 
 type Filed = { id: string; file: string; title: string; folder: null; archived: false; away: false };
 
 const Held = ({ first }: { readonly first: Filed }) => {
-  const [known, setKnown] = useState<Filed[]>([first]);
+  const [known, setKnown] = useState<Filed[]>([first, { ...first, id: OTHER, file: OTHER, title: titleOf(OTHER_WORDS) }]);
+  const [shown, setShown] = useState(first.file);
+  goTo = setShown;
   const [rounds, setRounds] = useState(0);
   useEffect(() => {
     const round = () => setRounds((many) => many + 1);
@@ -103,7 +109,7 @@ const Held = ({ first }: { readonly first: Filed }) => {
   return createElement(
     DeskProvider,
     { value: desk as never },
-    createElement(Docs, { open: first.file, known, fresh: rounds, onKept: renamed, onError: failed }),
+    createElement(Docs, { open: shown, known, fresh: rounds, onKept: renamed, onError: failed }),
   );
 };
 
@@ -116,6 +122,7 @@ const open = async (doc: string) => {
   count += 1;
   file = `case${count}-0001`;
   kept(file, doc);
+  kept(OTHER, OTHER_WORDS);
   const holder = document.createElement("div");
   holder.style.cssText = "display:flex;flex-direction:column;width:900px;height:760px";
   document.getElementById("root")?.append(holder);
@@ -136,6 +143,9 @@ Object.assign(window, {
     open,
     drawn: () => awaited === 0,
     text: () => disk.get(file) ?? "",
+    leave: () => goTo(OTHER),
+    shut: () => root?.unmount(),
+    otherKept: () => disk.get(OTHER) === OTHER_WORDS,
     shown: () =>
       document.querySelector("iframe")?.contentDocument?.querySelector<HTMLElement>(".page")?.innerText ?? "",
     errors: () => [...errors],

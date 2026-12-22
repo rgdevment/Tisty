@@ -4,7 +4,6 @@ export type * from "./agents";
 export type * from "./contract";
 export type * from "./contributes";
 export type * from "./linkedBridge";
-export type * from "./links";
 export type * from "./look";
 export type * from "./manifest";
 export type * from "./meters";

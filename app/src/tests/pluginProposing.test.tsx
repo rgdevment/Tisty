@@ -15,6 +15,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginLinkedYes } from "../api/plugins";
 import { fill, t } from "../locales";
+import { handOf } from "../plugins/gesture";
 import { ASK_METHOD, asksTargets, forgetDeclined } from "../plugins/linkedAsking";
 import { PROPOSE_METHOD, proposes } from "../plugins/linkedProposing";
 import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
@@ -61,7 +62,7 @@ const propose = (
     allowed?: () => boolean;
     signal?: AbortSignal;
   },
-) => proposes(plugin(), allowed)[PROPOSE_METHOD].run(args, signal);
+) => proposes(plugin(), handOf(allowed))[PROPOSE_METHOD].run(args, signal);
 
 const button = (word: Parameters<typeof t>[0]) => screen.getByRole("button", { name: t(word) });
 
@@ -258,7 +259,11 @@ describe("a plugin proposes a file outside Tisty", () => {
 
   it("refuses a proposal while the plugin has a question open, and the other way round", async () => {
     render(<PluginAsking />);
-    const asking = () => asksTargets(plugin(), () => true)[ASK_METHOD];
+    const asking = () =>
+      asksTargets(
+        plugin(),
+        handOf(() => true),
+      )[ASK_METHOD];
     call.mockResolvedValueOnce([{ pattern: "{home}/a", at: "C:/a", approved: false, inside: [] }]);
     const targets = asking().run({});
     await screen.findByRole("dialog");
@@ -358,7 +363,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked());
     const allowed = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
-    const late = proposes(plugin(), allowed)[PROPOSE_METHOD].run(ARGS);
+    const late = proposes(plugin(), handOf(allowed))[PROPOSE_METHOD].run(ARGS);
     await expect(late).rejects.toMatchObject({ code: "denied" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -369,7 +374,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     const answered = propose();
 
     await screen.findByRole("dialog");
-    expect(document.activeElement).toBe(button("pluginWriteNo"));
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
     expect((button("pluginWriteYes") as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(button("pluginWriteYes"));
     await userEvent.click(button("pluginWriteNo"));
@@ -457,7 +462,10 @@ describe("a plugin proposes a file outside Tisty", () => {
   });
 
   it("goes by the permission to write, and runs no clock", () => {
-    const method = proposes(plugin(), () => true)[PROPOSE_METHOD];
+    const method = proposes(
+      plugin(),
+      handOf(() => true),
+    )[PROPOSE_METHOD];
 
     expect(method.permission).toBe("linked.write");
     expect(method.patient).toBe(true);
