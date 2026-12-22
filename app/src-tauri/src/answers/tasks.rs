@@ -397,8 +397,8 @@ pub fn dated(
 #[derive(serde::Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Carried {
-    pub(crate) described: Option<String>,
-    pub(crate) verbatim: Option<bool>,
+    described: Option<String>,
+    verbatim: Option<bool>,
 }
 
 fn short_enough(body: &str) -> Result<(), Refusal> {

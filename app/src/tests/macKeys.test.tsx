@@ -1,10 +1,10 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../core";
 import type { PageWriting } from "../ui/pageWriting";
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: () => Promise.resolve(null),
+  invoke: (cmd: string) => Promise.resolve(cmd === "piece_in_place" ? "ab\nx^2\n" : null),
   convertFileSrc: (path: string) => path,
 }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -1200,6 +1200,44 @@ describe("Home and End on a Mac", () => {
       ["move", "backward", "lineboundary"],
       ["extend", "forward", "lineboundary"],
     ]);
+  });
+
+  const formulaOpened = async () => {
+    await written(
+      "```math\nab\nx^2\n```\n",
+      '<div class="math" data-at="0-18"><math><mi>x</mi></math></div>',
+    );
+    fireEvent.click(document.querySelector("math") as Element, { detail: 1 });
+    return waitFor(() => {
+      const area = document.querySelector<HTMLTextAreaElement>(".in-place textarea");
+      if (!area) throw new Error("the formula never opened");
+      return area;
+    });
+  };
+
+  const chosenIn = (area: HTMLTextAreaElement) => [
+    area.selectionStart,
+    area.selectionEnd,
+    area.selectionDirection,
+  ];
+
+  it("walks the caret to its line's edge in the field of an open formula, where the system only scrolls too", async () => {
+    on(MAC);
+    const area = await formulaOpened();
+    expect(chosenIn(area).slice(0, 2)).toEqual([6, 6]);
+    expect(keyOn(area, "Home").defaultPrevented).toBe(true);
+    expect(chosenIn(area).slice(0, 2)).toEqual([3, 3]);
+    expect(keyOn(area, "End").defaultPrevented).toBe(true);
+    expect(chosenIn(area).slice(0, 2)).toEqual([6, 6]);
+    keyOn(area, "Home", { shiftKey: true });
+    expect(chosenIn(area)).toEqual([3, 6, "backward"]);
+  });
+
+  it("leaves Home and End in that field to the system off a Mac", async () => {
+    on(WINDOWS);
+    const area = await formulaOpened();
+    expect(keyOn(area, "Home").defaultPrevented).toBe(false);
+    expect(chosenIn(area).slice(0, 2)).toEqual([6, 6]);
   });
 });
 

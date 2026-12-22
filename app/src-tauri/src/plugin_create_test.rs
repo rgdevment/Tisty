@@ -26,7 +26,7 @@ fn installed(cache: &Path, language: &str, granted: &[&str]) -> Installed {
         "id": "demo", "name": "Demo", "version": "1.0.0", "api": "1.0.0",
         "description": "Draws.", "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/demo", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"],
+        "platforms": ["windows", "macos", "linux"],
         "permissions": [{"id": "ui.blocks", "why": "It draws.", "required": true}],
         "contributes": {
             "blocks": [{"language": language, "title": "T", "entry": "block.html"}],
@@ -59,6 +59,7 @@ fn installed(cache: &Path, language: &str, granted: &[&str]) -> Installed {
         api: "1.0.0".to_owned(),
         print: Package::from_contents(files).unwrap().print(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),

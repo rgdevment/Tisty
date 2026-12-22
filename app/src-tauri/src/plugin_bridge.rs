@@ -842,8 +842,7 @@ fn planned(
         | Method::DocsAddEntry
         | Method::DocsAppend
         | Method::DocsCreate
-        | Method::DocsUnflag
-        | Method::DocsMoveEntry => Err(Refused::Unknown.into()),
+        | Method::DocsUnflag => Err(Refused::Unknown.into()),
     }
 }
 
@@ -1193,7 +1192,7 @@ pub async fn plugin_standing(
         })?;
         Ok::<_, Refused>(said.or_else(|| match method {
             Method::FilesThumb => files::shared_shut(&private, shared.as_deref()),
-            one if notices::answers(one) => notices::lacking_now(&app),
+            _ if notices::answers(method) => notices::lacking_now(&app),
             _ => None,
         }))
     });

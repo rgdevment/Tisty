@@ -1311,6 +1311,11 @@ jobs:
           fi
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
+      - name: The list of plugin keys fits in the feed
+        run: |
+          git show FETCH_HEAD:release-manifest.json > "$RUNNER_TEMP/feed.json" 2>/dev/null || echo '{}' > "$RUNNER_TEMP/feed.json"
+          node scripts/feed-plugin-keys.mjs --fits "$RUNNER_TEMP/feed.json" crates/tisty-plugin/keys/list.json
+
       # Asked before anything is out: found after, the release would stand published with no feed.
       - name: The feed can be signed with the key the app carries
         env:
@@ -1459,6 +1464,7 @@ jobs:
                 + (if $is == "" then {} else {"darwin-x86_64": {url: $iu, signature: $is}} end))}' \
             > "$RUNNER_TEMP/channel.json"
           cat "$RUNNER_TEMP/channel.json"
+          cp scripts/feed-plugin-keys.mjs crates/tisty-plugin/keys/list.json "$RUNNER_TEMP/"
 
           if git fetch origin manifest --depth 1 2>/dev/null; then
             git checkout -B manifest FETCH_HEAD
@@ -1493,6 +1499,8 @@ jobs:
 
           latest=$(jq -r '.latest // ""' release-manifest.json 2>/dev/null || echo "")
           ahead=$(jq -r '.latestPrerelease // ""' release-manifest.json 2>/dev/null || echo "")
+          jq '.pluginKeys // null' release-manifest.json > "$RUNNER_TEMP/carried.json" 2>/dev/null \
+            || echo null > "$RUNNER_TEMP/carried.json"
           # Copies keep the newest date they believed and the bases announced here, so a move is named before it happens.
           published=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           feeds=$(jq -nc --arg raw "https://raw.githubusercontent.com/${{ github.repository }}/manifest/" \
@@ -1520,6 +1528,9 @@ jobs:
             fi
             [ -s "$RUNNER_TEMP/channel.json" ] && cp "$RUNNER_TEMP/channel.json" latest.json
           fi
+          node "$RUNNER_TEMP/feed-plugin-keys.mjs" release-manifest.json \
+            "$RUNNER_TEMP/carried.json" "$RUNNER_TEMP/list.json" \
+            || echo "::warning::the list of plugin keys is not in the feed: copies go on with the last one they took"
           cat release-manifest.json
 
           key="$RUNNER_TEMP/feed.key"

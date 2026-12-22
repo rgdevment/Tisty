@@ -122,7 +122,7 @@ pub fn writing(
     if text.trim().is_empty() {
         return Err(Refusal::of("untitled"));
     }
-    written_today(session, &alone, today, |_| text.to_string())
+    written_today(session, alone, today, |_| text.to_string())
 }
 
 #[tauri::command(async)]
@@ -147,7 +147,7 @@ pub fn sticking(
             brainstorm::IDEA_AT_MOST.to_string(),
         ));
     }
-    written_today(session, &alone, at.date(), |was| {
+    written_today(session, alone, at.date(), |was| {
         brainstorm::stuck_beside(was, note, at, roll)
     })
 }
@@ -169,16 +169,6 @@ pub fn filing(
     heading: &str,
     today: Date,
 ) -> Answer<Today> {
-    filing_on(session, &alone, idea, heading, today)
-}
-
-pub fn filing_on(
-    session: &mut Session,
-    alone: &docs::Alone,
-    idea: &str,
-    heading: &str,
-    today: Date,
-) -> Answer<Today> {
     if idea.trim().is_empty() {
         return Err(Refusal::of("untitled"));
     }
@@ -187,18 +177,19 @@ pub fn filing_on(
 
 fn written_today(
     session: &mut Session,
-    alone: &docs::Alone,
+    alone: docs::Alone,
     today: Date,
     said: impl FnOnce(&str) -> String,
 ) -> Answer<Today> {
-    let opened = opening(session, alone, today)?;
+    let opened = opening(session, &alone, today)?;
     super::papers::writable(&session.state, &opened.page)?;
     let words = words(session);
-    let whole = docs::amend_unkept(alone, &session.writer(), &opened.page, |was| {
+    let whole = docs::amend_unkept(&alone, &session.writer(), &opened.page, |was| {
         Some(diary::written_on(was, today, words, &said(was)))
     })
     .map_err(super::papers::unwritten)?
     .unwrap_or_default();
+    drop(alone);
     session.corpus.forget(&opened.page);
     let hand = signing(&session.state);
     session.retell(&opened.page, &whole, hand);

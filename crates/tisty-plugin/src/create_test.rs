@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::manifest;
-use crate::trust::Roots;
+use crate::trust::Provenance;
 use crate::{Admission, admit};
 
 fn a_start(id: &str, source: &str) -> Value {
@@ -55,14 +55,7 @@ fn packed(files: &[(&str, &[u8])]) -> Package {
 }
 
 fn admitted(files: &[(&str, &[u8])]) -> Result<Admission, Refusal> {
-    admit(
-        &packed(files),
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    )
+    admit(&packed(files), Provenance::Loose)
 }
 
 fn refused_start(files: &[(&str, &[u8])]) -> (String, &'static str) {

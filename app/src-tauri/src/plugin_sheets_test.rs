@@ -161,6 +161,7 @@ fn record(id: &str, provenance: Provenance, granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -252,7 +253,7 @@ fn official_diary() -> (Installed, Opened) {
     let granted = docs_grants("diary", true, true);
     showing(
         "diary",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         "diary",
         Layout::Days,
         granted,
@@ -483,7 +484,7 @@ fn the_ideas_are_shown_to_a_plugin_that_may_read_and_write_them() {
     let sheet = room.idea();
     let one = showing(
         "ideas",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         "ideas",
         Layout::Own,
         docs_grants("ideas", true, true),
@@ -734,7 +735,7 @@ fn a_type_nobody_else_shows_needs_no_choice_from_its_maker() {
 fn the_ideas_are_never_offered_drawn_by_days() {
     let days = showing(
         "ideas",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         "ideas",
         Layout::Days,
         docs_grants("ideas", true, true),
@@ -748,7 +749,7 @@ fn the_ideas_are_never_offered_drawn_by_days() {
 fn the_ideas_drawn_on_their_own_are_offered() {
     let own = showing(
         "ideas",
-        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
         "ideas",
         Layout::Own,
         docs_grants("ideas", true, true),
@@ -917,7 +918,7 @@ fn answering_the_question_of_one_kind_leaves_the_other_kind_fresh() {
     let room = room();
     let (sheets, approved) = kept_in(&[
         both_kinds("scribe", Provenance::Listed),
-        both_kinds("diary", Provenance::Reviewed),
+        both_kinds("diary", Provenance::ReviewedToChangeTisty),
     ]);
     let before = sheets.ways(&approved, &Chosen::default());
     assert_eq!(the_way(&before, "diary").fresh, text(&["scribe"]));

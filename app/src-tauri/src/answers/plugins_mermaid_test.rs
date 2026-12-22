@@ -2,7 +2,7 @@ use super::*;
 
 fn drawing_manifest(id: &str) -> String {
     format!(
-        r#"{{"id":"{id}","name":"Diagrams","version":"1.0.0","api":"1.0.0","description":"Draws.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/d","license":"MIT","tisty":">=1.0.0","platforms":["windows"],
+        r#"{{"id":"{id}","name":"Diagrams","version":"1.0.0","api":"1.0.0","description":"Draws.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/d","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
         "permissions":[{{"id":"ui.blocks","why":"It needs it.","required":true}}],
         "contributes":{{"blocks":[{{"language":"mermaid","title":"Diagram","entry":"board.html"}}]}}}}"#
     )
