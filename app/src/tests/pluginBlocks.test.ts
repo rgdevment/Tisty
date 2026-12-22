@@ -327,6 +327,19 @@ describe("pluginBlocks", () => {
   });
 });
 
+describe("a block far from view", () => {
+  it("is laid out all the same, alone or in a fold, and leaves the rest of the page to the sheet", () => {
+    const doc = pageDoc(
+      `<article class="page"><p>words</p>${FENCE("chart")}<details><summary>s</summary>${FENCE("chart")}</details></article>`,
+    );
+
+    pluginBlocks(doc, [good]);
+
+    const tops = [...doc.querySelectorAll<HTMLElement>(".page > *")];
+    expect(tops.map((one) => one.style.contentVisibility)).toEqual(["", "visible", "visible"]);
+  });
+});
+
 describe("holdsPluginBlock", () => {
   const el = (html: string) => {
     const d = document.createElement("div");

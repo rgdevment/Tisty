@@ -147,6 +147,12 @@ const whereOf = (drawn: HTMLElement, language: string) => {
   return { at: at ?? 0, nth: Math.max(0, alike.indexOf(drawn as HTMLElement)) };
 };
 
+// The sheet skips what is far from view, and a plugin that draws there would find that nothing has a size.
+const laidOut = (drawn: Element) => {
+  const top = drawn.closest<HTMLElement>(".page > *");
+  if (top) top.style.contentVisibility = "visible";
+};
+
 // The fence is drawn by the plugin that declares its language; without it the page keeps the code.
 export function pluginBlocks(
   page: Document,
@@ -168,6 +174,7 @@ export function pluginBlocks(
     drawn.dataset.language = language;
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);
+    laidOut(drawn);
     let here = true;
     const gesture = oneGesture();
     const hand = handWhile(() => here, gesture);

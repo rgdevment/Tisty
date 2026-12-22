@@ -50,10 +50,6 @@ body {
 .page > :is(ul, ol, blockquote[data-callout="idea"]) {
   content-visibility: visible;
 }
-/* A plugin draws in its frame as the page opens, and what it draws with nothing laid out has no size. */
-.page > :is(.plugin-block, :has(.plugin-block)) {
-  content-visibility: visible;
-}
 @supports (font: -apple-system-body) {
   .page > * {
     content-visibility: visible;
