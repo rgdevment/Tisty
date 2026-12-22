@@ -1397,6 +1397,24 @@ describe("blocks chosen with Escape", () => {
     expect(writing?.caretAt()).toBe(at);
   });
 
+  it.each(["x", "Home"])("leaves the keys on a cell that opens while %s is on its way", (key) => {
+    writer();
+    const sheet = document.querySelector<HTMLElement>(".page") as HTMLElement;
+    sheet.focus();
+    caretIn("Uno ", 1);
+    sheet.blur();
+    const cell = document.createElement("input");
+    const opens = () => {
+      sheet.append(cell);
+      cell.focus();
+    };
+    window.addEventListener("keydown", opens, { capture: true, once: true });
+    const pressed = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(pressed);
+    expect(document.activeElement).toBe(cell);
+    expect(pressed.defaultPrevented).toBe(false);
+  });
+
   it("leaves a key that only holds, like Shift, where it landed", () => {
     writer();
     (document.activeElement as HTMLElement | null)?.blur();

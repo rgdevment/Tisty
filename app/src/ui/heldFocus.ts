@@ -7,10 +7,10 @@ export const tabbedInside = (box: HTMLElement, backwards: boolean): HTMLElement 
   const inside = Array.from(box.querySelectorAll<HTMLElement>(REACHABLE));
   if (inside.length === 0) return null;
   const first = backwards ? inside[inside.length - 1] : inside[0];
-  const edge = backwards ? inside[0] : inside[inside.length - 1];
   const at = box.ownerDocument.activeElement;
-  if (at === box || !box.contains(at)) return first;
-  return at === edge ? first : null;
+  if (!at || at === box || !box.contains(at)) return first;
+  const ahead = backwards ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+  return inside.some((one) => at.compareDocumentPosition(one) & ahead) ? null : first;
 };
 
 // What sits over the window takes the focus in, keeps it inside and gives it back when it shuts.

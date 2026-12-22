@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
-import { onTold } from "../api/events";
+import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
@@ -93,14 +93,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     answersKeys(true);
     setOpener((asked) => opened.current?.(asked));
     setGroups(() => grouped.current?.() ?? []);
-    const again = () => void lookAgain();
-    window.addEventListener("focus", again);
     return () => {
       answersKeys(false);
-      window.removeEventListener("focus", again);
       setOpener(null);
       setGroups(null);
     };
+  }, []);
+
+  useEffect(() => {
+    const heard = onFocused(() => void lookAgain());
+    return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
   useEffect(

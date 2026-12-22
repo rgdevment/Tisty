@@ -38,6 +38,7 @@ import {
   emptyOfWords,
   FIELDS,
   inCode,
+  keyLoose,
   letterAhead,
   onSheet,
   pieceEnding,
@@ -672,7 +673,7 @@ export const keysOn = (
     const viewed = Boolean(page.querySelector(".page.whole"));
     const jump = viewed ? null : pageJump(event);
     // A window closed hands the focus to the frame, not to the sheet, and the page's edges are still asked for.
-    const loose = event.target === page.body || event.target === page.documentElement;
+    const loose = keyLoose(page, event);
     if (jump && loose) caret.writable();
     if (jump && (loose || onSheet(page, event))) return jumped(event, jump === "start");
     if (!onSheet(page, event)) return;
@@ -870,7 +871,7 @@ export const keysOn = (
   // Behind a step that waits for the page, the keys that write wait too; any other key reads the page as it stands.
   const heldBehind = (event: KeyboardEvent) => {
     // A sheet written anew loses the focus to the body, and what is typed meanwhile waits all the same.
-    const loose = event.target === page.body || event.target === page.documentElement;
+    const loose = keyLoose(page, event);
     const waits = stepping.waiting() || stepping.opening();
     if (!waits || STILL.has(event.key) || !(loose || onSheet(page, event))) return;
     const step = stepOf(event);
