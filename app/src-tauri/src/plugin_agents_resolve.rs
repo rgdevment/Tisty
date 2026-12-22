@@ -187,19 +187,30 @@ fn look(
         Side::Tisty => Some(spot.title.clone()),
         Side::Copy(_) => None,
     };
+    let shown = match change.asked.side {
+        Side::File => without_card(&change),
+        _ => None,
+    };
+    let (was, will) = shown.unwrap_or_else(|| (change.was.clone(), change.will.clone()));
     let ticket = ulid::Ulid::generate().to_string();
     let looked = asked_for(
         &ticket,
         change.does(),
         &spot.target.at,
         title,
-        (Some(&change.was), Some(&change.will)),
+        (Some(&was), Some(&will)),
     )?;
     WAITING
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .insert(record.id.clone(), (ticket, change));
     Ok(looked)
+}
+
+fn without_card(change: &Change) -> Option<(Vec<u8>, Vec<u8>)> {
+    let words = |side: &[u8]| agents::rendered(std::str::from_utf8(side).ok()?).ok();
+    let (was, will) = (words(&change.was)?, words(&change.will)?);
+    (was != will).then_some((was, will))
 }
 
 fn worked_out(

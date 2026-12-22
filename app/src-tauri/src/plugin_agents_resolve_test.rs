@@ -374,6 +374,10 @@ fn each_side_asks_a_question_that_says_what_it_does_and_with_which_lines() {
     assert!(has(&takes["lines"], "tisty", "Tests first."), "{takes}");
     assert!(has(&takes["lines"], "file", "Tests last."), "{takes}");
 
+    let card = |one: &Value| one["text"].as_str().unwrap().starts_with("agent:");
+    assert!(desk.doc_now().contains("agent:"));
+    assert!(!takes["lines"].as_array().unwrap().iter().any(card));
+
     let changes = desk.question("tisty");
     assert_eq!(changes["does"], "changes");
     assert!(changes["title"].is_string(), "{changes}");
