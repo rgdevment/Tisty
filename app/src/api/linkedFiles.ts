@@ -3,21 +3,16 @@ import type {
   AgentDoc,
   AgentRow,
   AgentsState,
-  Copy,
-  Drafted,
-  DraftWhom,
-  HookEvent,
-  HookTools,
   Line,
   Meter,
   PlanRow,
-  Shadow,
   Short,
   SkillMeter,
   SkillReader,
   Whom,
 } from "tisty-api";
 import type { TistySkills } from "../agentsSync";
+import type { Shadow } from "../wiredHooks";
 import type { Shelf } from "./documents";
 
 export type {
@@ -27,15 +22,8 @@ export type {
   AgentsState,
   Agreeing,
   Backup,
-  Copy,
-  Drafted,
-  DraftFile,
-  DraftHook,
-  DraftWhom,
   Hand,
   Here,
-  HookEvent,
-  HookTools,
   Line,
   NamedDoc,
   OwnFront,
@@ -50,6 +38,55 @@ export type {
   Whose,
   Wrote,
 } from "tisty-api";
+
+export interface DraftFile {
+  readonly path: string;
+  readonly text: string;
+}
+
+export interface DraftHook {
+  readonly event: string;
+  readonly tools: string;
+  readonly timeout: number;
+  readonly agents: readonly string[];
+}
+
+export interface DraftWhom {
+  readonly here: boolean;
+  readonly assistant: string | null;
+  readonly suggested: boolean;
+  readonly files: readonly DraftFile[];
+  readonly lands: readonly string[];
+  readonly blocked: { readonly code: string; readonly said: string } | null;
+}
+
+export interface Drafted {
+  readonly id: string;
+  readonly kind: "rule" | "skill" | "hook" | "memory";
+  readonly name: string;
+  readonly print: string;
+  readonly at: string;
+  readonly via: string | null;
+  readonly fits: boolean;
+  readonly files: readonly DraftFile[];
+  readonly hook: DraftHook | null;
+  readonly whoms: readonly DraftWhom[];
+}
+
+/** A copy of an agent's file Tisty kept on this computer before writing over it; its words are read apart. */
+export interface Copy {
+  readonly at: string;
+  readonly named: string;
+  readonly n: number;
+  readonly bytes: number;
+  readonly pinned: boolean;
+  readonly when?: string;
+}
+
+export type HookEvent = "start" | "prompt" | "before-tool" | "after-tool" | "stop";
+
+export type HookTools = "any" | "shell" | "write" | "mcp";
+
 export const agentDoc = (file: string): Promise<AgentDoc | null> => invoke("agent_doc", { file });
 
 type Asked =

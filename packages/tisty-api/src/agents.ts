@@ -1,5 +1,5 @@
+import type { AgentDoc, Line } from "./agentDocs";
 import type { Body } from "./contract";
-import type { AgentDoc, Line, SkillReader, Whom } from "./linkedFiles";
 import type { Meter, SkillMeter } from "./meters";
 
 // A document of the AGENTS folder that carries an agent's rule, skill, memory or hook, read from its first lines.
@@ -39,6 +39,16 @@ export interface Short {
   readonly name: string;
   readonly file: string;
   readonly readers: readonly string[];
+}
+
+export type Whom = "global" | "claude" | "codex";
+
+export interface SkillReader {
+  id: string;
+  named: string;
+  folder: string;
+  said: "unasked" | "yes" | "notNow";
+  clashes: string[];
 }
 
 // All under "agents.read". They say how the rules, skills and hooks stand on this computer and never what a file
