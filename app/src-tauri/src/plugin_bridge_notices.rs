@@ -237,11 +237,6 @@ pub fn pressed(app: &AppHandle, plugin: &str) {
     let _ = ToWindow::PluginNotice(pressed).to(app, "main");
 }
 
-#[allow(dead_code, reason = "macOS names the plugin on a press")]
-pub fn link(id: &str) -> String {
-    format!("tisty://notice?id={id}")
-}
-
 fn whose(said: &str) -> Option<String> {
     let link = url::Url::parse(said.trim()).ok()?;
     if link.scheme() != "tisty" || link.host_str() != Some("notice") {
