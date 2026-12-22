@@ -2630,6 +2630,23 @@ fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
 }
 
 #[test]
+fn a_move_under_way_ends_when_the_tasks_are_taken_back() {
+    let record = holding(vec![
+        grant("docs.write", Reach::Everything),
+        grant("tasks.write", Reach::Everything),
+    ]);
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let mut without = record.clone();
+    without.granted.retain(|one| one.id != "tasks.write");
+
+    approved.renew(without);
+
+    assert!(!approved.stands(&record, Method::DocsMoveEntry));
+    assert!(approved.stands(&record, Method::DocsAppend));
+}
+
+#[test]
 fn a_file_taken_back_ends_the_read_under_way_and_one_approved_meanwhile_does_not() {
     let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
     record.provenance = Provenance::Reviewed;

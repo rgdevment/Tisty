@@ -243,7 +243,7 @@ fn an_idea_moved_to_the_diary_arrives_today_with_its_day_and_colour() {
 }
 
 #[test]
-fn what_an_official_moves_is_the_persons_own_and_told_only_on_a_plain_document() {
+fn what_an_official_moves_is_the_persons_own_and_not_told() {
     for kind in ["task", "doc", "diary"] {
         let room = seated();
         let sheet = room.sheet(SHEET);
@@ -257,7 +257,7 @@ fn what_an_official_moves_is_the_persons_own_and_told_only_on_a_plain_document()
 
         let written = room.shift(&shower(), &sheet, SECOND, kind, at).unwrap();
 
-        assert_eq!(written.told, kind == "doc", "{kind}");
+        assert!(!written.told, "{kind}");
         assert!(
             room.log()[before..].iter().all(|one| one.via.is_none()),
             "{kind}"
@@ -738,7 +738,7 @@ fn of_ideas_that_are_the_same_the_first_goes_once() {
 
 #[test]
 fn an_idea_that_arrived_but_could_not_leave_is_told_and_announced() {
-    for who in [shower(), guest()] {
+    for (who, told) in [(shower(), false), (guest(), true)] {
         let room = seated();
         let sheet = room.sheet(SHEET);
         let there = room.doc(HELD);
@@ -765,7 +765,7 @@ fn an_idea_that_arrived_but_could_not_leave_is_told_and_announced() {
 
         assert_eq!(asked.get(), 2);
         assert_eq!(done.said["removed"], false);
-        assert!(done.told);
+        assert_eq!(done.told, told);
         assert_eq!(done.stirred.len(), 1);
         assert_eq!(room.body(&sheet), later);
         assert_eq!(room.body(&there), format!("{HELD}\n{ARRIVED}"));
