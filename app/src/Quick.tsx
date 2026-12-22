@@ -67,6 +67,11 @@ export default function Quick() {
   // A mode whose plugin went away while it was chosen gives way to a task.
   const mode = modes.includes(chosen) ? chosen : "task";
   const plugin = plugged.find((one) => one.key === mode);
+  // Its page takes a moment to open, and whoever writes gives it that moment.
+  const coming = plugin?.plugin;
+  useEffect(() => {
+    if (coming && round >= 0) void tellWindows("capturing", coming).catch(() => undefined);
+  }, [coming, round]);
   const [handing, setHanding] = useState<ReadonlySet<ModeKey>>(() => new Set());
   const roundNow = useRef(0);
   const finished = useRef((_said: string) => {});

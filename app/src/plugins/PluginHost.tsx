@@ -187,7 +187,10 @@ export default function PluginHost({
         .then((ended) => pluginCaptured(payload.ticket, ended))
         .catch(() => undefined);
     });
-    return () => void heard.then((off) => off()).catch(() => undefined);
+    const coming = onTold("capturing", ({ payload }) => hold(payload)());
+    return () => {
+      for (const one of [heard, coming]) void one.then((off) => off()).catch(() => undefined);
+    };
   }, [hold]);
 
   useEffect(() => {

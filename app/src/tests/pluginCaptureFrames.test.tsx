@@ -126,6 +126,29 @@ describe("a plugin that takes what is captured", () => {
     }
   });
 
+  it("opens its page as soon as its mode is chosen, so the first words find it ready", async () => {
+    await hosting([plugin("notebook"), plugin("other")]);
+
+    await act(async () => heard.told.capturing?.({ payload: "notebook" }));
+    expect(made.map(({ id }) => id)).toEqual(["notebook"]);
+
+    await handOver("notebook", "note", "hi", "ticket-12");
+    expect(made).toHaveLength(1);
+    expect(said).toHaveBeenCalledWith("ticket-12", { how: "kept" });
+  });
+
+  it("closes the page of a mode that was chosen and left with nothing written", async () => {
+    await hosting([plugin("notebook")]);
+    vi.useFakeTimers();
+    try {
+      await act(async () => heard.told.capturing?.({ payload: "notebook" }));
+      await act(() => vi.advanceTimersByTimeAsync(IDLE_MS));
+      expect(made[0].bridge.stop).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("stays open while the plugin has not answered, however long it takes", async () => {
     await hosting([plugin("notebook")]);
     let answer: (said: null) => void = () => {};
