@@ -59,8 +59,9 @@ function Install-Build($name) {
     Start-Process "$app\uninstall.exe" -ArgumentList '/S' -Wait
     Start-Sleep -Seconds 5
   }
-  $homes = @(Get-ChildItem $apart -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path "$($_.FullName)\made\home" } | Select-Object -First 1)
-  if ($homes) { foreach ($one in Get-ChildItem "$($homes[0].FullName)\made\home" -Directory -Force) { Remove-Whole "$env:USERPROFILE\$($one.Name)" } }
+  # Also what a try that failed half way left, which is still in the room.
+  $homes = @(Get-Item "$room\made\home", "$apart\*\made\home" -ErrorAction SilentlyContinue)
+  foreach ($one in $homes | Get-ChildItem -Directory -Force) { Remove-Whole "$env:USERPROFILE\$($one.Name)" }
   foreach ($at in $app, $web, $store, "$room\made", "$room\kept", "$apart\$name") { Remove-Whole $at }
   Get-ChildItem $PSScriptRoot -Filter '*-setup.exe' | Remove-Item
   $setup = @(Get-ChildItem "$PSScriptRoot\builds\$name" -Filter '*.exe')

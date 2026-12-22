@@ -59,6 +59,14 @@ test("what was not measured is never told as the same", () => {
   for (const one of [word(starts(800), {}, "warm start"), word(starts(800), lost, "warm start")]) assert.equal(one.word, "not measured");
 });
 
+test("the memory of a document that was not read to its end is not told", () => {
+  const read = (screens) => ({
+    "diagrams.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many: 40, screens, read: { private: 300 + shaken(round, 1) } })),
+  });
+  assert.equal(word(read(38), read(20), "memory with 40 diagrams").word, "same");
+  for (const screens of [-1, 0, 1]) assert.match(word(read(38), read(screens), "memory with 40 diagrams").why, /never came/);
+});
+
 test("one view that stops and one that keeps moving are not held to each other", () => {
   assert.match(word(views("cerebro", 900, true), views("cerebro", 900, false), "opening the brain view").why, /two rules/);
 });

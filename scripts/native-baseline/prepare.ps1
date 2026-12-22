@@ -37,7 +37,7 @@ Start-Sleep -Seconds 10
 Save-Shot 'prepared'
 Stop-Tisty
 # Opened once more, so what the first start leaves to do is not done inside a measure.
-Start-Tisty | Out-Null
+Start-Tisty -Most 300000 | Out-Null
 Start-Sleep -Seconds 15
 foreach ($step in $views.again) { Press-Name $step | Out-Null }
 Save-Shot 'prepared-again'
