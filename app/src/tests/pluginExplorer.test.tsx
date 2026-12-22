@@ -10,6 +10,7 @@ const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   open: null as unknown,
   refresh: null as unknown,
+  refusal: null as unknown,
   install: null as unknown,
 }));
 
@@ -17,7 +18,9 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
     if (cmd === "directory_open") return Promise.resolve(ipc.open);
-    if (cmd === "directory_refresh") return Promise.resolve(ipc.refresh);
+    if (cmd === "directory_refresh") {
+      return ipc.refusal ? Promise.reject(ipc.refusal) : Promise.resolve(ipc.refresh);
+    }
     if (cmd === "directory_install") return Promise.resolve(ipc.install);
     return Promise.resolve(null);
   },
@@ -69,6 +72,7 @@ beforeEach(() => {
   adopt("en");
   ipc.calls = [];
   ipc.refresh = null;
+  ipc.refusal = null;
   ipc.install = null;
 });
 
@@ -143,6 +147,37 @@ describe("The plugin explorer", () => {
 
     expect(await screen.findByText("Fresh One")).toBeTruthy();
     expect(called("directory_refresh")).toHaveLength(1);
+  });
+
+  it.each([
+    ["there is none to update yet", "noDirectory", "explorerStillNoDirectory"],
+    ["it is up to date", "ready", "explorerRefreshed"],
+  ] as const)("answers that %s each time it is told to update it", async (_, standing, word) => {
+    ipc.refresh = shelf([], standing);
+    await mount(shelf([], standing));
+    const button = screen.getByRole("button", { name: t("explorerRefresh") });
+    expect(screen.queryByText(t(word))).toBeNull();
+
+    await userEvent.click(button);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(t(word)));
+    await userEvent.click(button);
+
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe(t(word)));
+    expect(called("directory_refresh")).toHaveLength(2);
+  });
+
+  it("takes the answer back when the next update fails", async () => {
+    ipc.refresh = shelf([entry()]);
+    await mount(shelf([entry()]));
+    const button = screen.getByRole("button", { name: t("explorerRefresh") });
+    await userEvent.click(button);
+    await screen.findByText(t("explorerRefreshed"));
+    ipc.refusal = { code: "offline" };
+
+    await userEvent.click(button);
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText(t("explorerRefreshed"))).toBeNull();
   });
 
   it.each([

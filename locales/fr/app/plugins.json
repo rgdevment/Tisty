@@ -241,6 +241,8 @@
   "explorerRefresh": "Mettre à jour l'annuaire",
   "explorerEmpty": "Aucun annuaire n'est encore gardé sur cet ordinateur. Mettez-le à jour pour voir ce que propose la communauté.",
   "explorerNoDirectory": "Tisty n'a pas encore d'annuaire de la communauté à lire.",
+  "explorerStillNoDirectory": "Il n'y a rien à mettre à jour pour l'instant : cette version de Tisty n'a pas d'annuaire de la communauté à lire.",
+  "explorerRefreshed": "L'annuaire est à jour.",
   "explorerCommunityOff": "Activez les extensions de la communauté pour voir l'annuaire.",
   "explorerNone": "Rien ne correspond à cette recherche.",
   "explorerBack": "Retour à la liste",

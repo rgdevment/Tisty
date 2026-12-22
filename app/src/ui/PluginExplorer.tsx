@@ -22,6 +22,11 @@ const STANDING: Partial<Record<Shelf["standing"], Word>> = {
   noDirectory: "explorerNoDirectory",
 };
 
+const REFRESHED: Partial<Record<Shelf["standing"], Word>> = {
+  ready: "explorerRefreshed",
+  noDirectory: "explorerStillNoDirectory",
+};
+
 const TONE: Record<Shelved["permissions"][number]["class"], string> = {
   minimal: "text-faint",
   medium: "text-soft",
@@ -35,6 +40,7 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
   const [chosen, setChosen] = useState<Shelved | null>(null);
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
+  const [refreshed, setRefreshed] = useState<Word>();
 
   useEffect(() => {
     directoryOpen()
@@ -45,8 +51,12 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
   const refresh = () => {
     setBusy(true);
     setTrouble(undefined);
+    setRefreshed(undefined);
     directoryRefresh()
-      .then(setShelf)
+      .then((next) => {
+        setShelf(next);
+        setRefreshed(REFRESHED[next.standing]);
+      })
       .catch((problem) => setTrouble(troubleOf(problem)))
       .finally(() => setBusy(false));
   };
@@ -62,7 +72,7 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
       .finally(() => setBusy(false));
   };
 
-  const said = shelf && STANDING[shelf.standing];
+  const said = refreshed ?? (shelf && STANDING[shelf.standing]);
   const found = shelf ? matching(shelf.entries, asked) : [];
   return (
     <Modal title={t("pluginsExplore")} wide="page" onClose={onClose} closable>
@@ -88,16 +98,13 @@ export default function PluginExplorer({ onClose, onCard }: Props) {
               disabled={shelf?.standing !== "ready"}
               className="min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3 py-1.5 text-[13px]"
             />
-            <button
-              type="button"
-              onClick={refresh}
-              disabled={busy || shelf?.standing === "noDirectory"}
-              className={mild}
-            >
+            <button type="button" onClick={refresh} disabled={busy} className={mild}>
               {t("explorerRefresh")}
             </button>
           </div>
-          {said && <p className="mt-4 text-[13px] text-faint">{t(said)}</p>}
+          <p role="status" className="mt-4 text-[13px] text-faint empty:hidden">
+            {said && t(said)}
+          </p>
           {shelf?.standing === "ready" && shelf.community && found.length === 0 && (
             <p className="mt-4 text-[13px] text-faint">{t("explorerNone")}</p>
           )}
