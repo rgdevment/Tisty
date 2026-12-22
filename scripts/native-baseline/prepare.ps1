@@ -19,10 +19,14 @@ Copy-Whole "$room\made\config" "$store\config"
 robocopy "$room\made\home" $env:USERPROFILE /E /NFL /NDL /NJH /NJS /NP | Out-Null
 # Written by the app's own server, so each build files them as it does.
 $door = New-Object Door "$app\tisty.exe"
+# All hold the same words, so what one weighs over another is its diagrams.
+$paragraphs = ($views.diagrams | Measure-Object many -Maximum).Maximum
 foreach ($doc in $views.diagrams) {
-  $body = @("# $($doc.title)", '') + @(for ($n = 0; $n -lt $doc.many; $n++) {
+  $body = @("# $($doc.title)", '') + @(for ($n = 0; $n -lt $paragraphs; $n++) {
+    "Frase $($n + 1), la misma en todos los documentos que se miden.", ''
+    if ($n -ge $doc.many) { continue }
     $kind = $views.drawings[$n % $views.drawings.Count]
-    "Dibujo $($n + 1) de $($doc.many).", '', '```mermaid', ($kind -join "`n").Replace('{n}', "$($n + 1)"), '```', ''
+    '```mermaid', ($kind -join "`n").Replace('{n}', "$($n + 1)"), '```', ''
   }) -join "`n"
   $asked = @{ name = 'doc_create'; arguments = @{ body = $body; anyway = $true } } | ConvertTo-Json -Compress -Depth 5
   $door.Ask('tools/call', $asked) | Out-Null

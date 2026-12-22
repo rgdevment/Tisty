@@ -13,8 +13,9 @@ const DRAWS = 4000;
 
 const drawn = (view) => (row, counts) => ({ value: row.open.done, still: row.open.still, nodes: counts[view]?.nodes });
 const view = (id, name) => ({ name, unit: "ms", from: "views.jsonl", only: (row) => row.view === id, value: drawn(id), of: middle, noise: SCREEN });
-// A screenful holds four diagrams at most: one that took fewer to its end was not read, and weighs less for it.
-const readWhole = (row) => row.screens >= Math.floor(row.many / 4);
+// One that never opened, or whose end was not reached, weighs less for it. A screenful holds four diagrams at most, and
+// each document has more words than one screen.
+const readWhole = (row) => row.open.first >= 0 && row.screens >= Math.max(1, Math.floor(row.many / 4));
 const diagrams = (many) => ({
   name: `memory with ${many} diagram${many === 1 ? "" : "s"}`,
   unit: "MB",

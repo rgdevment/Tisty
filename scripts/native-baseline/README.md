@@ -69,13 +69,10 @@ The release installer: `npx tauri build --bundles nsis` from `app/`, with no
 `TISTY_FLAGS`, so with the flags `features.toml` ships. Both passes use this
 profile, and never a debug build.
 
-For the plugin pass that build has to change in two ways:
-
-- `TISTY_FLAGS=plugins`, as `features.toml` ships the flag off.
-- Each official plugin signed, which this pass requires: its two signatures in
-  `core-plugins/<id>/seal.json`. A release build refuses one without them; only
-  builds with `debug_assertions` take it unsigned
-  (`app/src-tauri/src/plugin_bundled.rs`).
+For the plugin pass that build changes in one way: `TISTY_FLAGS=plugins`, as
+`features.toml` ships the flag off. The official plugins need no signature: a
+build knows each of those in `OFFICIALS` (`app/src-tauri/src/plugin_bundled.rs`)
+by the print it was compiled with, and installs it on the first launch.
 
 To tell what the flag costs from what the plugins cost, run the pass once more
 with the flag on and no official installed.

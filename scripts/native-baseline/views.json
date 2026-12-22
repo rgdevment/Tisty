@@ -32,12 +32,14 @@
     { "many": 40, "title": "Croquis cuarenta" }
   ],
   "drawings": [
-    ["flowchart LR", "  a{n}[Pedido {n}] --> b{n}{Revisar}", "  b{n} -->|listo| c{n}[Enviar]", "  b{n} -->|falta| d{n}[Corregir]", "  d{n} --> b{n}"],
-    ["sequenceDiagram", "  participant A as Persona {n}", "  participant B as Tisty", "  A->>B: anota {n}", "  B-->>A: listo {n}"],
-    ["classDiagram", "  class Tarea{n} {", "    +titulo", "    +cerrar()", "  }", "  Tarea{n} <|-- Paso{n}"],
-    ["stateDiagram-v2", "  [*] --> Abierta{n}", "  Abierta{n} --> Cerrada{n}", "  Cerrada{n} --> [*]"],
-    ["erDiagram", "  LISTA{n} ||--o{ TAREA{n} : tiene", "  TAREA{n} ||--o{ PASO{n} : tiene"],
-    ["pie title Reparto {n}", "  \"Hechas\" : {n}", "  \"Abiertas\" : 20"]
+    ["flowchart TD", "  A{n}[Inicio {n}] --> B{n}{Listo {n}?}", "  B{n} -->|si| C{n}[Enviar {n}]", "  B{n} -->|no| D{n}[Corregir {n}]", "  D{n} --> B{n}"],
+    ["sequenceDiagram", "  Ana->>Luis: Pregunta {n}", "  Luis-->>Ana: Responde {n}", "  Ana->>Eva: Cuenta {n}"],
+    ["erDiagram", "  cliente{n} {", "    int id PK", "    string nombre", "  }", "  pedido{n} {", "    int id PK", "    int cliente_id FK", "  }", "  cliente{n} ||--o{ pedido{n} : hace"],
+    ["gantt", "  title Plan {n}", "  dateFormat YYYY-MM-DD", "  section Etapa", "  Primero {n} :a1, 2026-01-05, 7d", "  Segundo {n} :after a1, 5d"],
+    ["classDiagram", "  class Animal{n} {", "    +String nombre", "    +comer()", "  }", "  class Perro{n}", "  Animal{n} <|-- Perro{n}"],
+    ["pie title Gastos {n}", "  \"Casa {n}\" : 40", "  \"Comida\" : 25", "  \"Paseo\" : 20"],
+    ["mindmap", "  root((Idea {n}))", "    Primera {n}", "    Segunda {n}"],
+    ["stateDiagram-v2", "  [*] --> Quieto{n}", "  Quieto{n} --> Ocupado{n}", "  Ocupado{n} --> [*]"]
   ],
   "mcp": [
     { "id": "diary: read the month", "tool": "workspace_read", "arguments": { "doc": "{diary}" } },

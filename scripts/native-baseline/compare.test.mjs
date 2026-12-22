@@ -60,9 +60,13 @@ test("what was not measured is never told as the same", () => {
 });
 
 test("the memory of a document that was not read to its end is not told", () => {
-  const read = (screens) => ({
-    "diagrams.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many: 40, screens, read: { private: 300 + shaken(round, 1) } })),
+  const read = (screens, { many = 40, first = 90 } = {}) => ({
+    "diagrams.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many, screens, open: { first }, read: { private: 300 + shaken(round, 1) } })),
   });
+  const one = { many: 1 };
+  assert.equal(word(read(3, one), read(3, one), "memory with 1 diagram").word, "same");
+  assert.match(word(read(3, one), read(3, { many: 1, first: -1 }), "memory with 1 diagram").why, /never came/);
+  assert.match(word(read(3, one), read(0, one), "memory with 1 diagram").why, /never came/);
   assert.equal(word(read(38), read(20), "memory with 40 diagrams").word, "same");
   for (const screens of [-1, 0, 1]) assert.match(word(read(38), read(screens), "memory with 40 diagrams").why, /never came/);
 });
