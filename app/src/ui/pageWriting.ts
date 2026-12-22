@@ -16,7 +16,7 @@ import { keysOn } from "./pageKeys";
 import { layingOn } from "./pageLaying";
 import type { Act } from "./pageMoving";
 import { nativeOn } from "./pageNative";
-import { elementOf, inCode, onSheet, opened, shownWords, undressed } from "./pageNodes";
+import { elementOf, inCode, keyLoose, onSheet, opened, shownWords, undressed } from "./pageNodes";
 import { sectionCarryOn, sectionChoiceOn } from "./pageSectionChoice";
 import { steppingOn } from "./pageStepping";
 import { linkList, linkMatch, tagList, tagMatch } from "./pageTags";
@@ -243,7 +243,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     if ((from as Element | null)?.matches?.(".page")) stood = caret.caretSpan()?.from ?? stood;
   };
   const strayed = (event: KeyboardEvent) => {
-    if (event.target !== page.body && event.target !== page.documentElement) return;
+    if (!keyLoose(page, event)) return;
     if (hands.elsewhere?.()) return;
     if (HELD_STILL.has(event.key) || event.isComposing) return;
     if (writer.kept && writer.kept.offset < 0) return;

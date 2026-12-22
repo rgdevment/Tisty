@@ -91,6 +91,15 @@ export type Ask =
   /** Nothing the person is asked would give it. */
   | "never";
 
+/** Who wrote something. Never the computer it came from. */
+export type Author =
+  /** The person. */
+  | "person"
+  /** An assistant. */
+  | "agent"
+  /** A plugin. */
+  | "plugin";
+
 /** What became of a task, by how it stood and how it stands. */
 export type Became =
   /** A task the plugin may read is there now. */
@@ -233,6 +242,50 @@ export interface LacksData {
   readonly lacks: Lacks;
 }
 
+/** A list of tasks. */
+export interface ListCard {
+  /** Whether the person put it away. */
+  readonly archived: boolean;
+  /** Its color as Tisty names it, or null. */
+  readonly color: string | null;
+  /** The id of the list. */
+  readonly id: string;
+  /** Its name. */
+  readonly name: string;
+}
+
+/** One page of a list that can be read to its end. */
+export interface ListOfListCard {
+  /** What this page holds. */
+  readonly items: readonly ListCard[];
+  /** What to send back as after for the page that follows, or null when this is the last. */
+  readonly next: string | null;
+}
+
+/** One page of a list that can be read to its end. */
+export interface ListOfTaskCard {
+  /** What this page holds. */
+  readonly items: readonly TaskCard[];
+  /** What to send back as after for the page that follows, or null when this is the last. */
+  readonly next: string | null;
+}
+
+/** One page of a list that can be read to its end. */
+export interface ListOfTaskNote {
+  /** What this page holds. */
+  readonly items: readonly TaskNote[];
+  /** What to send back as after for the page that follows, or null when this is the last. */
+  readonly next: string | null;
+}
+
+/** One page of a list that can be read to its end. */
+export interface ListOfTaskRecord {
+  /** What this page holds. */
+  readonly items: readonly TaskRecord[];
+  /** What to send back as after for the page that follows, or null when this is the last. */
+  readonly next: string | null;
+}
+
 /** An idea with a mark on it. */
 export interface MarkedIdea {
   /** The heading of the idea. */
@@ -243,7 +296,55 @@ export interface MarkedIdea {
   readonly text: string;
 }
 
+/** The note that was written. */
+export interface NoteWritten {
+  /** The id of the note. */
+  readonly id: string;
+}
+
 export type OwnWindow = "settings";
+
+/** Whose task it is. */
+export type Owner =
+  /** The person's. */
+  | "person"
+  /** An assistant's. */
+  | "agent";
+
+/** How much a task asks of the person. */
+export type Priority =
+  /** Do it first. */
+  | "do"
+  /** Plan when to do it. */
+  | "decide"
+  /** Let someone else do it. */
+  | "delegate"
+  /** It can wait. */
+  | "minor";
+
+/** What a record keeps. */
+export type RecordKind =
+  /** A pull request. With no url, a branch that has none yet. */
+  | "pr"
+  /** An issue. */
+  | "issue"
+  /** Something left to do. */
+  | "pending";
+
+/** Where a record stands. */
+export type RecordStage =
+  /** It is under way. */
+  | "open"
+  /** A check or a review failed. */
+  | "failed"
+  /** What failed was fixed. */
+  | "fixed"
+  /** It was merged. */
+  | "merged"
+  /** It was solved. */
+  | "solved"
+  /** It was given up. */
+  | "discarded";
 
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
@@ -288,6 +389,44 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** A step of a task. */
+export interface StepCard {
+  /** Whether it is ticked. */
+  readonly done: boolean;
+  /** The id of the step. */
+  readonly id: string;
+  /** What the step says. */
+  readonly text: string;
+}
+
+/** A task, without what it holds. */
+export interface TaskCard {
+  /** When it was done, or null while it is open. */
+  readonly closedAt: string | null;
+  /** The day it is for, or null. With an hour, it is in this computer's zone. */
+  readonly day: string | null;
+  /** The day it is due by, or null, written as day is. */
+  readonly deadline: string | null;
+  /** Whether it is done. */
+  readonly done: boolean;
+  /** The id of the task. */
+  readonly id: string;
+  /** The id of its list, or null when it is in none. */
+  readonly list: string | null;
+  /** Whose task it is. */
+  readonly owner: Owner;
+  /**
+   * The id of the task it is a part of, or null. Null too when the plugin does not reach that one.
+   */
+  readonly partOf: string | null;
+  /** Its priority, or null when the person gave it none. */
+  readonly priority: Priority | null;
+  /** Its tags, without their #. */
+  readonly tags: readonly string[];
+  /** What the task says. */
+  readonly title: string;
+}
+
 /** One task that changed. */
 export interface TaskChange {
   /** What became of it. */
@@ -296,10 +435,113 @@ export interface TaskChange {
   readonly id: string;
 }
 
+/** A note in a task's journal. */
+export interface TaskNote {
+  /** When it was written. */
+  readonly at: string;
+  /** What the note says. A secret Tisty knows by its shape comes cut out. */
+  readonly body: Body;
+  /** Who wrote it. */
+  readonly by: Author;
+  /**
+   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
+   */
+  readonly client: string | null;
+  /** The id of the note. */
+  readonly id: string;
+  /** The id of the note that took its place, or null. */
+  readonly replacedBy: string | null;
+  /** The id of the step it is about, or null when it is about the whole task. */
+  readonly step: string | null;
+}
+
+/** A task with what it holds. */
+export interface TaskRead {
+  /** When it was done, or null while it is open. */
+  readonly closedAt: string | null;
+  /** The day it is for, or null. With an hour, it is in this computer's zone. */
+  readonly day: string | null;
+  /** The day it is due by, or null, written as day is. */
+  readonly deadline: string | null;
+  /** What was written to describe it, or null. */
+  readonly description: string | null;
+  /** Whether it is done. */
+  readonly done: boolean;
+  /** The id of the task. */
+  readonly id: string;
+  /** The id of its list, or null when it is in none. */
+  readonly list: string | null;
+  /** Whose task it is. */
+  readonly owner: Owner;
+  /**
+   * What its page says, or null when it has none. Null too when docs.read does not reach it, which
+   * a plugin kept to one folder never does.
+   */
+  readonly page: Body | null;
+  /**
+   * The id of the task it is a part of, or null. Null too when the plugin does not reach that one.
+   */
+  readonly partOf: string | null;
+  /** Its priority, or null when the person gave it none. */
+  readonly priority: Priority | null;
+  /** Its steps, in order. */
+  readonly steps: readonly StepCard[];
+  /** Its tags, without their #. */
+  readonly tags: readonly string[];
+  /** What the task says. */
+  readonly title: string;
+}
+
+/** A pull request, an issue or something pending, filed on a task. */
+export interface TaskRecord {
+  /** When it was written. */
+  readonly at: string;
+  /** Its branch, or null. */
+  readonly branch: string | null;
+  /** Who wrote it. */
+  readonly by: Author;
+  /**
+   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
+   */
+  readonly client: string | null;
+  /** Its last commit, or null. */
+  readonly commit: string | null;
+  /** The id of the record. */
+  readonly id: string;
+  /** What it is. */
+  readonly kind: RecordKind;
+  /** Its repository, or null. */
+  readonly repo: string | null;
+  /** Where it stands. */
+  readonly stage: RecordStage;
+  /** The id of the step it is about, or null when it is about the whole task. */
+  readonly step: string | null;
+  /** Its title. */
+  readonly title: string;
+  /** Its address, or null. */
+  readonly url: string | null;
+  /** Why it stands where it does, or null. */
+  readonly why: string | null;
+}
+
+/** Which tasks to list. */
+export type TaskStatus =
+  /** Those still to do. */
+  | "open"
+  /** Those done. One that was dropped is never told. */
+  | "closed";
+
 /** The task that was written. */
 export interface TaskWritten {
   /** The id of the task. */
   readonly id: string;
+}
+
+export interface TasksAddNoteArgs {
+  /** The id of the task. */
+  readonly task: string;
+  /** What the note says. */
+  readonly text: string;
 }
 
 export interface TasksCreateArgs {
@@ -313,6 +555,65 @@ export interface TasksCreateArgs {
   readonly list?: string;
   /** Its first steps, in order. */
   readonly steps?: readonly string[];
+}
+
+export interface TasksGetArgs {
+  /** The id of the task. */
+  readonly id: string;
+}
+
+export interface TasksListArgs {
+  /** What next said, for the page that follows. */
+  readonly after?: string;
+  /** With status closed, the first day they were done on, that day too. */
+  readonly from?: string;
+  /** The id of a list, for the tasks in it alone. */
+  readonly list?: string;
+  /** Which ones to list. Left out, the open ones. */
+  readonly status?: TaskStatus;
+  /** With status closed, the last day they were done on, that day too. */
+  readonly to?: string;
+}
+
+export type TasksListListsArgs = Record<string, never>;
+
+export interface TasksListNotesArgs {
+  /** The id of the task. */
+  readonly task: string;
+  /** What next said, for the notes before those. */
+  readonly after?: string;
+}
+
+export interface TasksListRecordsArgs {
+  /** The id of the task. */
+  readonly task: string;
+}
+
+export interface TasksUpdateArgs {
+  /** The id of the task. */
+  readonly id: string;
+  /**
+   * The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone.
+   * Null takes it off.
+   */
+  readonly day?: string | null;
+  /** The day it is due by, written as day is. Null takes it off. */
+  readonly deadline?: string | null;
+  /** The id of the list to move it to. */
+  readonly list?: string;
+  /** What the task is to say. */
+  readonly title?: string;
+}
+
+export interface TasksUpdateStepsArgs {
+  /** The id of the task. */
+  readonly task: string;
+  /** Steps to add at the end, in order. */
+  readonly add?: readonly string[];
+  /** The ids of the steps to tick. */
+  readonly tick?: readonly string[];
+  /** The ids of the steps to open again. */
+  readonly untick?: readonly string[];
 }
 
 export type UiCopyArgs =
@@ -393,10 +694,53 @@ export interface TistyMethods {
    */
   "docs.read": { args: DocsReadArgs; value: DocRead };
   /**
+   * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
+   * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
+   * Permission `tasks.read` (minimal). Since 1.0.
+   */
+  "tasks.list": { args: TasksListArgs; value: ListOfTaskCard };
+  /**
+   * Reads one task whole: its description, its steps and its page. An open one or a done one.
+   * Permission `tasks.read` (minimal). Since 1.0.
+   */
+  "tasks.get": { args: TasksGetArgs; value: TaskRead };
+  /**
+   * Lists the lists of tasks the plugin reaches. In the person's order. They come all at once.
+   * Permission `tasks.read` (minimal). Since 1.0.
+   */
+  "tasks.listLists": { args: TasksListListsArgs; value: ListOfListCard };
+  /**
    * Creates a task in a list the plugin reaches. Tisty writes it as this computer's agent and tells
    * the person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
+  /**
+   * Changes the title, the days or the list of a task an assistant owns. What is left out stays as
+   * it was. Asking for what it already says writes nothing. Tisty writes it as this computer's
+   * agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
+   */
+  "tasks.update": { args: TasksUpdateArgs; value: TaskWritten };
+  /**
+   * Adds, ticks and unticks the steps of a task an assistant owns. All in one go, or nothing.
+   * Permission `tasks.write` (medium). Since 1.0.
+   */
+  "tasks.updateSteps": { args: TasksUpdateStepsArgs; value: TaskWritten };
+  /**
+   * Leaves a note in a task's journal. Also on a task of the person's. Tisty writes it as this
+   * computer's agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
+   */
+  "tasks.addNote": { args: TasksAddNoteArgs; value: NoteWritten };
+  /**
+   * Lists the notes in a task's journal. Newest first, each cut past 10,000 characters. A secret
+   * Tisty knows by its shape comes cut out. Permission `tasks.journal` (medium) and `tasks.read`
+   * (minimal). Since 1.0.
+   */
+  "tasks.listNotes": { args: TasksListNotesArgs; value: ListOfTaskNote };
+  /**
+   * Lists the pull requests, issues and pending items filed on a task. They come all at once.
+   * Permission `tasks.journal` (medium) and `tasks.read` (minimal). Since 1.0.
+   */
+  "tasks.listRecords": { args: TasksListRecordsArgs; value: ListOfTaskRecord };
   /**
    * Copies the link of a task or a document. It copies once for each click or key in the frame that
    * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
@@ -1165,45 +1509,12 @@ export interface PlatformMethods {
 }
 
 // What a plugin's reads give back: only what its approved reach lets it see.
-export interface TaskCard {
-  readonly id: string;
-  readonly title: string;
-  readonly done: boolean;
-  readonly list: string | null;
-  readonly day: string | null;
-  readonly deadline: string | null;
-  readonly priority: "do" | "decide" | "delegate" | "minor" | null;
-  readonly tags: readonly string[];
-  readonly partOf: string | null;
-  readonly closedAt: string | null;
-  readonly owner: "person" | "agent";
-}
-
-export interface ListCard {
-  readonly id: string;
-  readonly name: string;
-  readonly color: string | null;
-  readonly archived: boolean;
-}
-
 export interface FolderCard {
   readonly id: string;
   readonly name: string;
   readonly parent: string | null;
   readonly icon: string | null;
   readonly color: string | null;
-}
-
-export interface StepCard {
-  readonly id: string;
-  readonly text: string;
-  readonly done: boolean;
-}
-
-export interface TaskRead extends TaskCard {
-  readonly description: string | null;
-  readonly steps: readonly StepCard[];
-  readonly page: Body | null;
 }
 
 // A document without its words.
@@ -1263,14 +1574,6 @@ export interface Found<Card> {
   readonly more: boolean;
 }
 
-export interface TasksAsked {
-  readonly list?: string;
-  readonly after?: string;
-  readonly status?: "open" | "closed";
-  readonly from?: string;
-  readonly to?: string;
-}
-
 export interface BlockFound {
   readonly doc: DocCard;
   readonly language: string;
@@ -1283,42 +1586,6 @@ export interface BlockFound {
 export interface BlocksFound {
   readonly found: readonly BlockFound[];
   readonly more: boolean;
-}
-
-// Who wrote it: the person, an assistant or another plugin, with the client's name or the plugin's id where it is known.
-// Never the computer it came from.
-export interface Written {
-  readonly at: string;
-  readonly by: "person" | "agent" | "plugin";
-  readonly client: string | null;
-  readonly step: string | null;
-}
-
-// A "pr" with no url is a branch with no pull request yet.
-export interface TaskRecord extends Written {
-  readonly id: string;
-  readonly kind: "pr" | "issue" | "pending";
-  readonly stage: "open" | "failed" | "fixed" | "merged" | "solved" | "discarded";
-  readonly title: string;
-  readonly url: string | null;
-  readonly repo: string | null;
-  readonly branch: string | null;
-  readonly commit: string | null;
-  readonly why: string | null;
-}
-
-export interface TaskNote extends Written {
-  readonly id: string;
-  readonly body: Body;
-  readonly replacedBy: string | null;
-}
-
-// What was written on a task, under tasks.journal and tasks.read both, each within its lists. A secret Tisty knows by its
-// shape comes cut out, and a task the person put out of sight is refused. Notes come 50 at a time, newest first, each cut
-// past 10,000 characters; records come all at once.
-export interface JournalMethods {
-  "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
-  "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
 }
 
 // Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
@@ -1341,9 +1608,9 @@ export interface SessionMethods {
 }
 
 export interface ReadMethods {
-  "tasks.list": { args: TasksAsked; value: Listed<TaskCard> };
-  "tasks.listLists": { args: Record<string, never>; value: Listed<ListCard> };
-  "tasks.get": { args: { id: string }; value: TaskRead };
+  "tasks.list": TistyMethods["tasks.list"];
+  "tasks.listLists": TistyMethods["tasks.listLists"];
+  "tasks.get": TistyMethods["tasks.get"];
   "docs.list": { args: { folder?: string; after?: string }; value: Listed<DocCard> };
   "docs.read": TistyMethods["docs.read"];
   "docs.listFolders": { args: Record<string, never>; value: Listed<FolderCard> };
@@ -1404,29 +1671,12 @@ export interface NetworkMethods {
   "network.fetch": { args: Fetching; value: Fetched };
 }
 
-// Writes on tasks, under tasks.write and within its lists, held to the same door as an assistant over MCP.
-// On a task of the person's it may only leave a note; never tick, close or delete. Each returns the task's id;
-// "closed" means the person turned assistants off in Settings › Agents, so no plugin writes either.
-// A title or step is up to 500 characters, 50 steps a call, a note 10,000; a day is
-// YYYY-MM-DD, with THH:MM for an hour, or null to clear it.
-export interface WriteMethods {
-  "tasks.create": TistyMethods["tasks.create"];
-  "tasks.update": {
-    args: {
-      id: string;
-      title?: string;
-      day?: string | null;
-      deadline?: string | null;
-      list?: string;
-    };
-    value: { id: string };
-  };
-  "tasks.steps": {
-    args: { id: string; add?: string[]; tick?: string[]; untick?: string[] };
-    value: { id: string };
-  };
-  "tasks.note": { args: { id: string; body: string }; value: { id: string } };
-}
+export type WriteMethods = Pick<
+  TistyMethods,
+  "tasks.create" | "tasks.update" | "tasks.updateSteps" | "tasks.addNote"
+>;
+
+export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
 
 export interface BlockSource {
   readonly language: string;

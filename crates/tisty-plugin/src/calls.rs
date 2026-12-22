@@ -21,7 +21,7 @@ pub mod ui;
 
 pub use answers::{Answer, Answered, Listed, Partly};
 pub use fault::Fault;
-pub use held::{Day, Few, Id, Mark, Text, plain};
+pub use held::{Day, Few, Id, Mark, Text, WholeDay, plain};
 pub use lacks::{Ask, By, FOLDERS, Lacks, LacksData};
 pub use maybe::{Change, Maybe};
 pub use refused::Refused;
