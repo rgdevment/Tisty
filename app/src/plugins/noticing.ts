@@ -36,7 +36,7 @@ export async function openPressed(
     opens(
       plugin,
       () => mine.granted.includes("ui.open"),
-      () => false,
+      async () => false,
     ),
   );
   await method.run({ [open.kind]: open.id });

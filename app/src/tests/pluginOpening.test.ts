@@ -121,7 +121,7 @@ describe("askedOf", () => {
 
 describe("ui.open with its own settings", () => {
   const run = (allowed: () => boolean, args: unknown) =>
-    opens("my-plugin", allowed, () => true)[OPEN_METHOD].run(args);
+    opens("my-plugin", allowed, async () => true)[OPEN_METHOD].run(args);
 
   it("opens the window of the plugin that calls and answers null", async () => {
     await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
@@ -153,7 +153,7 @@ describe("ui.open with its own settings", () => {
     const open = opens(
       "my-plugin",
       () => true,
-      () => acted,
+      async () => acted,
     )[OPEN_METHOD];
 
     await expect(open.run({ kind: "settings" })).resolves.toBeNull();
@@ -280,7 +280,7 @@ describe("leaves", () => {
 
 describe("opens", () => {
   const run = (allowed: () => boolean, args: unknown) => {
-    const method = opens("my-plugin", allowed, () => false)[OPEN_METHOD];
+    const method = opens("my-plugin", allowed, async () => false)[OPEN_METHOD];
     return method.run(args);
   };
 
@@ -289,7 +289,7 @@ describe("opens", () => {
       opens(
         "p",
         () => true,
-        () => false,
+        async () => false,
       )[OPEN_METHOD].permission,
     ).toBe("ui.open");
   });

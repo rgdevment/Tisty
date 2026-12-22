@@ -23,8 +23,8 @@ const press = (win: Win, on: Element, init: KeyboardEventInit) => {
   return event;
 };
 
-const pointed = (win: Win, on: Element) => {
-  const event = new win.Event("pointerup", { bubbles: true, cancelable: true, composed: true });
+const pointed = (win: Win, on: Element, name = "pointerup") => {
+  const event = new win.Event(name, { bubbles: true, cancelable: true, composed: true });
   pressedOnes.add(event);
   on.dispatchEvent(event);
   pressedOnes.delete(event);
@@ -52,6 +52,12 @@ const framed = (origin = "null", protocol = "http:") => {
   const said: unknown[] = [];
   const port1 = { onmessage: null, said } as unknown as Port;
   const parent = { postMessage: vi.fn() };
+  const woken = { at: 60_000, active: false };
+  class Activation {
+    get isActive() {
+      return woken.active;
+    }
+  }
   const self = {
     origin,
     location: { protocol },
@@ -73,11 +79,13 @@ const framed = (origin = "null", protocol = "http:") => {
     },
     addEventListener: win.addEventListener.bind(win),
     trusts: (event: Event) => pressedOnes.has(event),
+    performance: { now: () => woken.at },
+    navigator: { userActivation: new Activation() },
   };
   runs(self);
   const tell = (list: unknown) =>
     port1.onmessage?.(new win.MessageEvent("message", { data: list }) as never);
-  return { frame, win, body: win.document.body, said, parent, self, tell };
+  return { frame, win, body: win.document.body, said, parent, self, tell, woken };
 };
 
 const CTRL = { ctrlKey: true };
@@ -102,9 +110,13 @@ describe("the keys in a plugin's frame", () => {
     expect([kind, first]).toEqual(["keydown", true]);
     const made = new one.win.KeyboardEvent("keydown", { key: "n", code: "KeyN", ...CTRL });
     hears(made);
-    const [pointer, clicked, before] = heard.mock.calls[1];
-    expect([pointer, before]).toEqual(["pointerup", true]);
-    clicked(new one.win.Event("pointerup"));
+    const others = heard.mock.calls.slice(1);
+    expect(others.map(([name, , before]) => [name, before])).toEqual([
+      ["pointerdown", true],
+      ["pointerup", true],
+      ["click", true],
+    ]);
+    for (const [name, met] of others) met(new one.win.Event(name));
     expect(one.said).toEqual([]);
   });
 
@@ -236,6 +248,52 @@ describe("the keys in a plugin's frame", () => {
     const real = pointed(win, button);
     button.dispatchEvent(real);
     expect(one.said).toEqual([ACTED]);
+  });
+
+  it("tells a button pressed by a screen reader, with no key nor pointer", () => {
+    const { win, body, woken } = one;
+    pointed(win, body, "click");
+    expect(one.said).toEqual([]);
+    woken.active = true;
+    pointed(win, body, "click");
+    expect(one.said).toEqual([ACTED]);
+  });
+
+  it("takes no click a plugin brings about through a label while a gesture still wakes the frame", () => {
+    const { win, body, woken } = one;
+    const wakes = [
+      () => pointed(win, body),
+      () => pointed(win, body, "pointerdown"),
+      () => press(win, body, { key: "x", code: "KeyX", repeat: true }),
+      () => press(win, body, { key: "k", code: "KeyK", ...CTRL }),
+      () => {
+        woken.at += 10_000;
+        pointed(win, body, "click");
+      },
+    ];
+    for (const wake of wakes) {
+      woken.active = true;
+      wake();
+      one.said.length = 0;
+      for (const later of [0, 1_000, 4_000]) {
+        woken.at += later;
+        pointed(win, body, "click");
+      }
+      expect(one.said, String(wake)).toEqual([]);
+      woken.active = false;
+      woken.at += 1;
+      pointed(win, body, "click");
+      expect(one.said, String(wake)).toEqual([]);
+    }
+  });
+
+  it("keeps the shortcuts where the engine tells no activation", () => {
+    const { self, win, body, said, tell } = framed();
+    said.length = 0;
+    expect(() => runs({ ...self, navigator: {} })).not.toThrow();
+    tell(told());
+    press(win, body, { key: "k", code: "KeyK", ...CTRL });
+    expect(said).toContain("find");
   });
 
   it("takes no held key, bare modifier nor Escape for a gesture", () => {

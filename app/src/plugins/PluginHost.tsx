@@ -4,7 +4,7 @@ import { onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
-import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
+import { BridgeRefusal } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
@@ -128,14 +128,13 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     const count = (plugin: string, by: number) =>
       running.current.set(plugin, (running.current.get(plugin) ?? 0) + by);
     setRunner((plugin, asked) => {
-      const { frame, gesture } = kept.get(plugin) ?? {};
-      if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
+      const one = kept.get(plugin);
+      if (!one) return Promise.reject(new BridgeRefusal("stopped"));
+      const { frame, gesture } = one;
       count(plugin, 1);
+      gesture.made();
       return withinReach(plugin, asked)
-        .then((told) => {
-          gesture?.made();
-          return tended(plugin, frame.bridge.call(COMMAND_METHOD, told));
-        })
+        .then((told) => tended(plugin, frame.bridge.call(COMMAND_METHOD, told)))
         .finally(() => count(plugin, -1));
     });
     setProviders((id) => {
@@ -239,7 +238,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
-      const gesture = oneGesture(CALL_TIMEOUT_MS);
+      const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(
         keep.current,
         { id: plugin.id, hears: plugin.hears },

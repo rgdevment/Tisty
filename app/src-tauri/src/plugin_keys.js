@@ -55,7 +55,16 @@
     }
   }
 
+  const { performance: clock, navigator: { userActivation: activation } = {} } = self
+  const { now } = clock
+  const activeOf = activation && Reflect.getOwnPropertyDescriptor(Reflect.getPrototypeOf(activation), 'isActive')?.get
+  const ACTIVE_MS = 5000
+
+  let touched = -ACTIVE_MS
   const real = (event) => event.isTrusted
+  const touch = () => {
+    touched = apply(now, clock, [])
+  }
   const acted = () => apply(say, port1, ['acted'])
   const idle = (key) =>
     key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
@@ -67,6 +76,7 @@
     'keydown',
     (event) => {
       if (!real(event)) return
+      touch()
       const held = apply(altOf, event, []) || apply(composingOf, event, [])
       const one = held ? null : asked(event)
       if (!one || written(event, one.keeps)) {
@@ -80,9 +90,29 @@
     true,
   )
   self.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (real(event)) touch()
+    },
+    true,
+  )
+  self.addEventListener(
     'pointerup',
     (event) => {
-      if (real(event)) acted()
+      if (!real(event)) return
+      touch()
+      acted()
+    },
+    true,
+  )
+  // A screen reader presses a button with no key nor pointer: its click counts if it alone can have woken the frame.
+  self.addEventListener(
+    'click',
+    (event) => {
+      if (!real(event) || apply(now, clock, []) - touched <= ACTIVE_MS) return
+      if (!activeOf || !apply(activeOf, activation, [])) return
+      touch()
+      acted()
     },
     true,
   )
