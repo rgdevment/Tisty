@@ -56,7 +56,7 @@ pub fn open(cache: &Path, seat: &str) -> bool {
     let Ok(file) = File::options().read(true).write(true).open(at) else {
         return false;
     };
-    match file.try_lock() {
+    match file.try_lock_shared() {
         Ok(()) => {
             let _ = file.unlock();
             false
@@ -73,6 +73,14 @@ pub struct Lead {
     pub at: jiff::Timestamp,
 }
 
+pub const LEAD_IDLE_MINUTES: i64 = 60;
+
+impl Lead {
+    pub fn idle(&self, now: jiff::Timestamp) -> bool {
+        now.as_second() - self.at.as_second() >= LEAD_IDLE_MINUTES * 60
+    }
+}
+
 pub fn lead_of(cache: &Path, task: &str) -> Option<Lead> {
     let said = std::fs::read_to_string(lead_file(cache, task)?).ok()?;
     let mut words = said.split_whitespace();
@@ -84,6 +92,27 @@ pub fn lead_of(cache: &Path, task: &str) -> Option<Lead> {
         parent: words.next().and_then(|parent| parent.parse().ok()),
         at: jiff::Timestamp::from_nanosecond(at).ok()?,
     })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Standing {
+    pub at: jiff::Timestamp,
+    pub open: bool,
+    pub leading: bool,
+}
+
+pub fn standing(cache: &Path, task: &str, now: jiff::Timestamp) -> Option<Standing> {
+    let lead = lead_of(cache, task)?;
+    let open = open(cache, &lead.seat);
+    Some(Standing {
+        at: lead.at,
+        open,
+        leading: open && !lead.idle(now),
+    })
+}
+
+pub fn standing_here(paths: &crate::Paths, task: &str, now: jiff::Timestamp) -> Option<Standing> {
+    standing(paths.cache(), task, now)
 }
 
 pub fn led(cache: &Path, task: &str, lead: &Lead) {

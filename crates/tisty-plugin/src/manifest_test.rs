@@ -220,6 +220,15 @@ fn locked_docs_cannot_be_required_but_can_be_optional() {
 }
 
 #[test]
+fn agents_sessions_cannot_be_required_but_can_be_optional() {
+    assert_eq!(
+        perms(r#"{"id":"agents.sessions","why":"It needs it.","required":true}"#),
+        Err(Refusal::MustBeOptional("agents.sessions".to_owned()))
+    );
+    assert!(perms(r#"{"id":"agents.sessions","why":"It needs it.","required":false}"#).is_ok());
+}
+
+#[test]
 fn an_id_that_is_not_lowercase_words_and_single_dashes_is_refused() {
     let long = "a".repeat(41);
     for id in [

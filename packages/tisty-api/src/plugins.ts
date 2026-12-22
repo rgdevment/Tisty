@@ -174,6 +174,25 @@ export interface JournalMethods {
   "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
 }
 
+// Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
+// computer alone and for a week: when it last wrote the task's state, whether it is still open, and whether it still
+// counts as leading. Nothing names a session: two of the same client on one computer are told as one in `items`.
+export interface TaskSessions extends Listed<TaskClient> {
+  readonly lead: { readonly at: string; readonly open: boolean; readonly leading: boolean } | null;
+}
+
+export interface TaskClient {
+  readonly client: string | null;
+  readonly firstAt: string;
+  readonly lastAt: string;
+  readonly notes: number;
+  readonly records: number;
+}
+
+export interface SessionMethods {
+  "agents.listSessions": { args: { task: string }; value: TaskSessions };
+}
+
 export interface ReadMethods {
   "tasks.list": { args: TasksAsked; value: Listed<TaskCard> };
   "tasks.listLists": { args: Record<string, never>; value: Listed<ListCard> };
