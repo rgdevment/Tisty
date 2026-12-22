@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use super::docs::DocsRead;
 use super::tasks::TasksCreate;
 use super::ui::UiOpen;
-use super::{Call, LONGEST_WAIT_MS, MOST_RUNNING_EACH, Refused, read};
+use super::{Ask, By, Call, LONGEST_WAIT_MS, Lacks, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
 use crate::bridge::{Method, WINDOW_METHODS};
 use crate::permission::{Narrowing, Rule, rule_of};
@@ -77,6 +77,8 @@ impl Refused {
         Self::Changed,
         Self::Locked,
         Self::Behind,
+        Self::Lacks(Lacks::system(Ask::Never)),
+        Self::Lacks(Lacks::nowhere("platform.wsl")),
     ];
 
     pub fn number(self) -> i32 {
@@ -96,6 +98,11 @@ impl Refused {
             Self::Changed => 11,
             Self::Locked => 12,
             Self::Behind => 13,
+            Self::Lacks(lacks) => match lacks.by {
+                By::Person => Self::Denied.number(),
+                By::System => 14,
+                By::Nowhere => 15,
+            },
         }
     }
 }

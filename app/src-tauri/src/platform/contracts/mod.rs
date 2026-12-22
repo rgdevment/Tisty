@@ -3,6 +3,8 @@ pub mod chimes;
 pub mod command_reach;
 pub mod distros;
 pub mod file_stamp;
+#[cfg(tisty_flag = "plugins")]
+pub mod folder_guard;
 pub mod global_shortcut;
 pub mod lifecycle;
 pub mod links;

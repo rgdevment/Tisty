@@ -22,9 +22,6 @@ app/src-tauri/binaries/
 # Laid down by app/src-tauri/build.rs: the officials this build carries, none without the plugins flag.
 app/src-tauri/officials/
 
-# Written by `npm run notices` for each release, and shipped with it, not here.
-THIRD-PARTY-BUNDLED.md
-
 mutants.out
 mutants.out.old
 app/.stryker-tmp

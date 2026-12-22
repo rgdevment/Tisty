@@ -13,6 +13,7 @@ use tisty_core::processes::{self, Held, Started};
 use tisty_plugin::bridge::Method;
 use tisty_plugin::record::Installed;
 
+use super::lacks::Said;
 use super::proposed::plain_to_see;
 use super::{Approved, Calls, Refused, admitted, text_arg};
 use crate::platform::{Current, Tether};
@@ -239,10 +240,10 @@ pub async fn plugin_process_yes(
     id: String,
     ticket: String,
     call: String,
-) -> Result<Ran, String> {
+) -> Result<Ran, Said> {
     use tauri::Manager;
-    let record = approved.record(&id).ok_or_else(|| Refused::Denied.code())?;
-    let place = calls.begin(&id, &call).map_err(Refused::code)?;
+    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let place = calls.begin(&id, &call)?;
     tauri::async_runtime::spawn_blocking(move || {
         let scratch = held(&app.state::<Mutex<Session>>()).paths.plugin_runs();
         let open = app.state::<Approved>();
@@ -251,8 +252,8 @@ pub async fn plugin_process_yes(
         run(&record, &ticket, &scratch, &stopped)
     })
     .await
-    .map_err(|_| "failed".to_owned())?
-    .map_err(Refused::code)
+    .map_err(|_| Refused::Failed)?
+    .map_err(Said::from)
 }
 
 #[cfg(test)]

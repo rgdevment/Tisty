@@ -88,9 +88,11 @@ export const useSlashAsks = ({
                   t(
                     kind.startsWith("diagram")
                       ? "diagramNeedsTitle"
-                      : kind === "task" || kind === "newTask"
-                        ? "taskNeedsTitle"
-                        : "leafNeedsTitle",
+                      : kind.startsWith("create:")
+                        ? "pluginCreateNeedsTitle"
+                        : kind === "task" || kind === "newTask"
+                          ? "taskNeedsTitle"
+                          : "leafNeedsTitle",
                   ),
                 );
               onPicked({ kind, at, put, file, before });

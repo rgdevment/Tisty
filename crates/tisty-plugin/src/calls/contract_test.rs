@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::*;
 
-const ALL: [Refused; 15] = [
+const ALL: [Refused; 17] = [
     Refused::Unknown,
     Refused::Denied,
     Refused::Invalid,
@@ -20,6 +20,8 @@ const ALL: [Refused; 15] = [
     Refused::Closed,
     Refused::Locked,
     Refused::Behind,
+    Refused::Lacks(Lacks::system(Ask::Now)),
+    Refused::Lacks(Lacks::nowhere("platform.wsl")),
 ];
 
 fn document() -> Value {
@@ -161,6 +163,20 @@ fn the_standard_refusals_keep_their_json_rpc_numbers() {
 }
 
 #[test]
+fn a_permission_the_person_did_not_give_is_told_as_denied() {
+    let lacks = Lacks {
+        by: By::Person,
+        permission: "tasks.read",
+        ask: Ask::Settings,
+    };
+    let why = Refused::Lacks(lacks);
+    assert_eq!(
+        (why.word(), why.number()),
+        ("denied", Refused::Denied.number())
+    );
+}
+
+#[test]
 fn the_errors_published_are_the_told_ones_with_their_numbers() {
     let document = document();
     let errors = document["components"]["errors"].as_object().unwrap();
@@ -262,4 +278,25 @@ fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let window = &method_of(&document, "ui.open")["x-tisty-limits"];
     assert_eq!(window["timeoutMs"], LONGEST_WAIT_MS);
     assert!(window.get("runningAtOnce").is_none());
+}
+
+#[test]
+fn what_is_locked_behind_barred_and_absent_keeps_the_number_the_contract_gave_it() {
+    let numbers = [
+        Refused::Locked,
+        Refused::Behind,
+        Refused::Lacks(Lacks::system(Ask::Now)),
+        Refused::Lacks(Lacks::nowhere("platform.wsl")),
+    ]
+    .map(|one| (one.word(), one.number()));
+
+    assert_eq!(
+        numbers,
+        [
+            ("locked", 12),
+            ("behind", 13),
+            ("barred", 14),
+            ("absent", 15)
+        ]
+    );
 }

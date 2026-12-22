@@ -25,7 +25,8 @@ import { folderDropAsked, folderDropped } from "./folderDropping";
 import { letAsideGo } from "./keptAside";
 import { leftBehind } from "./leftBehind";
 import { fill, t } from "./locales";
-import { drafted, placeOf } from "./making";
+import { drafted, draftedBy, placeOf } from "./making";
+import { type Creating, openedIn } from "./plugins/creating";
 import { saidPlainly } from "./refusal";
 import { cut } from "./saving";
 import { steady } from "./steady";
@@ -97,6 +98,20 @@ export function usePapers({
         const place = placeOf(papers.folders, made.folder);
         const paper = { id: "", file: made.id, title: made.title, place };
         return viewDiagram(paper, made.at, 0, made.source);
+      })
+      .catch((e) => setError(saidPlainly(e)));
+
+  const newFromPlugin = (name: string, create: Creating, start: string, into?: string) =>
+    draftedBy(name, create, start, into)
+      .then((made) => {
+        papersChanged();
+        setChosen({ named: "docs", doc: made.id });
+        lookForAStar();
+        const place = made.folder
+          ? placeOf(papers.folders, made.folder, create.item.folder?.title)
+          : "";
+        const paper = { id: "", file: made.id, title: made.title, place };
+        return openedIn(create, paper, made.at, 0, made.source);
       })
       .catch((e) => setError(saidPlainly(e)));
 
@@ -430,6 +445,7 @@ export function usePapers({
     papersChanged,
     newDoc,
     newDiagram,
+    newFromPlugin,
     bringIn,
     dropFolder,
     dropDoc,

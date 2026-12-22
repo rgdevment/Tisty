@@ -81,6 +81,20 @@ export interface PluginSheet {
   readonly menu?: readonly string[];
 }
 
+export interface PluginStart {
+  readonly id: string;
+  readonly title: string;
+  readonly source: string;
+}
+
+export interface PluginCreate {
+  readonly id: string;
+  readonly title: string;
+  readonly language: string;
+  readonly folder?: { readonly title: string; readonly icon?: string; readonly hue?: string };
+  readonly starts: readonly PluginStart[];
+}
+
 export type SettingValue = boolean | string | number | null;
 
 export interface Contributes {
@@ -91,6 +105,7 @@ export interface Contributes {
   readonly settings?: readonly PluginSetting[];
   readonly captures?: readonly PluginCapture[];
   readonly sheets?: readonly PluginSheet[];
+  readonly create?: readonly PluginCreate[];
 }
 
 export interface PluginSettingWords {
@@ -105,6 +120,12 @@ export interface PluginCaptureWords {
   readonly to?: string;
 }
 
+export interface PluginCreateWords {
+  readonly title?: string;
+  readonly folder?: string;
+  readonly starts?: Readonly<Record<string, string>>;
+}
+
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
 export interface PluginLocale {
   readonly name?: string;
@@ -116,6 +137,7 @@ export interface PluginLocale {
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
   readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
+  readonly create?: Readonly<Record<string, PluginCreateWords>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }
@@ -127,6 +149,8 @@ export interface OpenPlugin {
   readonly name: string;
   readonly contributes: Contributes;
   readonly granted: readonly string[];
+  // What it asks for that the person left off and can turn on in Settings.
+  readonly off?: readonly string[];
   // By language; the window falls back to "en", then to `name` and the manifest's titles.
   readonly locales?: Readonly<Record<string, PluginLocale>>;
   // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
@@ -142,7 +166,8 @@ export interface PluginTheme {
   readonly dark: Readonly<Partial<Record<ThemeToken, string>>>;
 }
 
-// What the window sends a plugin's main page when the person runs one of its commands.
+// What the window sends a plugin's main page when the person runs one of its commands. The document or the task they had
+// open comes only when the plugin may read it.
 export interface CommandAsked {
   readonly command: string;
   readonly doc?: string;

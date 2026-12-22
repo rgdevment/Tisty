@@ -1,3 +1,5 @@
+use tisty_plugin::bridge::FREE;
+
 use super::*;
 
 const TASKS: &str = r#"{"id":"tasks.read","required":true,"why":"List them."}"#;
@@ -107,7 +109,9 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
     assert_eq!(said.methods["tasks.list"], ["tasks.read"]);
     assert_eq!(said.methods["ui.leave"], ["ui.views"]);
     assert_eq!(said.methods["block.write"], ["blocks.write"]);
-    assert_eq!(said.methods.len(), METHODS.len() + WINDOW_METHODS.len());
+    assert!(said.methods["permissions.check"].is_empty());
+    let all = METHODS.len() + WINDOW_METHODS.len() + FREE.len();
+    assert_eq!(said.methods.len(), all);
 }
 
 #[test]
@@ -311,6 +315,9 @@ fn the_rules_tell_what_is_known_of_any_package() {
     assert!(said.licenses.iter().all(|one| license::fits(one)));
     assert!(said.licenses.iter().any(|one| one == "GPL-3.0-or-later"));
     assert_eq!(said.limits.packed_bytes, LIMITS.packed_bytes);
+    assert_eq!(said.limits.creates, create::MOST);
+    assert_eq!(said.limits.starts, create::MOST_STARTS);
+    assert_eq!(said.limits.start_bytes, create::LONGEST_START);
     assert_eq!(said.api, "1.0.0");
 }
 

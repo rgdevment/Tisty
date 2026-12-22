@@ -7,11 +7,12 @@ use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
 use tisty_plugin::bridge::{Method, Target, reaches};
 pub use tisty_plugin::calls::tasks::{LONGEST_ID, LONGEST_STEP, LONGEST_TITLE, MOST_STEPS};
 use tisty_plugin::calls::tasks::{TaskWritten, TasksCreate};
-use tisty_plugin::calls::{Text, plain};
+use tisty_plugin::calls::{Day, Text, plain};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
 use crate::plugin_bridge::Refused;
+use crate::plugin_bridge::cards::when;
 
 pub const PERMISSION: &str = "tasks.write";
 pub const LONGEST_NOTE: usize = 10_000;
@@ -105,17 +106,53 @@ fn task_of<'a>(state: &'a State, record: &Installed, args: &Value) -> Result<&'a
         .ok_or(Refused::Denied)
 }
 
+fn spec(day: Day) -> DateSpec {
+    let zone = jiff::tz::TimeZone::system();
+    let zone = zone.iana_name().unwrap_or("UTC");
+    match day {
+        Day::Whole(date) => DateSpec::all_day(date, zone),
+        Day::At(at) => DateSpec::floating(at, zone),
+    }
+}
+
 fn day(args: &Value, key: &str) -> Result<Option<Option<DateSpec>>, Refused> {
     match args.get(key) {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(None)),
         Some(Value::String(said)) => {
-            let date: jiff::civil::Date = said.parse().map_err(|_| Refused::Invalid)?;
-            let zone = jiff::tz::TimeZone::system();
-            let zone = zone.iana_name().unwrap_or("UTC");
-            Ok(Some(Some(DateSpec::all_day(date, zone))))
+            let day = Day::read(said).ok_or(Refused::Invalid)?;
+            Ok(Some(Some(spec(day))))
         }
         Some(_) => Err(Refused::Invalid),
+    }
+}
+
+fn changing(state: &State, planned: Planned) -> Planned {
+    let now = |id: &TaskId| state.tasks.get(id);
+    let same = |said: &Option<Option<DateSpec>>, kept: Option<&DateSpec>| {
+        said.as_ref()
+            .is_some_and(|said| said.as_ref().map(when) == kept.map(when))
+    };
+    let ops = planned
+        .ops
+        .into_iter()
+        .filter_map(|op| match op {
+            Op::TaskUpdate { id, mut d } => {
+                let task = now(&id);
+                if same(&d.date, task.and_then(|task| task.date.as_ref())) {
+                    d.date = None;
+                }
+                if same(&d.deadline, task.and_then(|task| task.deadline.as_ref())) {
+                    d.deadline = None;
+                }
+                (d != TaskPatch::default()).then_some(Op::TaskUpdate { id, d })
+            }
+            op => Some(op),
+        })
+        .collect();
+    Planned {
+        task: planned.task,
+        ops,
     }
 }
 
@@ -146,7 +183,13 @@ fn steps_after(task: TaskId, mut order: String, texts: Vec<String>) -> Vec<Op> {
 }
 
 fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, Refused> {
-    let TasksCreate { title, list, steps } = tisty_plugin::calls::read(args)?;
+    let TasksCreate {
+        title,
+        list,
+        steps,
+        day,
+        deadline,
+    } = tisty_plugin::calls::read(args)?;
     let list = match list_named(state, record, list.as_ref().map(Text::as_str))? {
         Some(list) => Some(list),
         None if reached(record, None) => None,
@@ -157,6 +200,8 @@ fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, R
         id: task,
         d: TaskAdd {
             list,
+            date: day.map(spec),
+            deadline: deadline.map(spec),
             ..TaskAdd::new(title.as_str(), state.next_task_order())
         },
     }];
@@ -273,7 +318,7 @@ pub fn planned(
     }) {
         return Err(Refused::Denied);
     }
-    Ok(planned)
+    Ok(changing(state, planned))
 }
 
 pub fn written(
@@ -282,6 +327,13 @@ pub fn written(
     record: &Installed,
     planned: Planned,
 ) -> Result<Value, Refused> {
+    let said = serde_json::to_value(TaskWritten {
+        id: planned.task.to_string(),
+    })
+    .map_err(|_| Refused::Failed)?;
+    if planned.ops.is_empty() {
+        return Ok(said);
+    }
     let key = tisty_core::signing::mine(paths, agent);
     let mut store = Store::open(paths.store(), agent.clone())
         .map_err(|_| Refused::Failed)?
@@ -293,10 +345,7 @@ pub fn written(
         .write_batch(planned.ops)
         .map_err(|_| Refused::Failed)?;
     tisty_core::api::syncing::stirring::stir(paths);
-    serde_json::to_value(TaskWritten {
-        id: planned.task.to_string(),
-    })
-    .map_err(|_| Refused::Failed)
+    Ok(said)
 }
 
 #[cfg(test)]

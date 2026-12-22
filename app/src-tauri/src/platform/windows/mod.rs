@@ -5,6 +5,8 @@ mod chimes;
 mod command_reach;
 mod distros;
 mod file_stamp;
+#[cfg(tisty_flag = "plugins")]
+mod folder_guard;
 #[cfg(feature = "isolation-probe")]
 pub mod frame_probe;
 mod global_shortcut;

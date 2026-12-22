@@ -504,6 +504,7 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
         blocks: vec![],
         captures: vec![],
         sheets: vec![],
+        create: vec![],
         settings: vec![crate::settings::Setting {
             id: "days".to_owned(),
             title: "Days".to_owned(),

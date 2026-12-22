@@ -185,19 +185,23 @@ pub(super) fn uses(cache: &Path, now: jiff::Timestamp, on: bool) -> Vec<SkillRun
 #[tauri::command(async)]
 pub fn agent_skill_meters(session: tauri::State<'_, Mutex<Session>>) -> Answer<Vec<SkillMeter>> {
     let homes = super::agents_sync::homes()?;
+    Ok(skill_meters(&session, &homes, &here()))
+}
+
+pub(crate) fn skill_meters(session: &Mutex<Session>, homes: &Homes, here: &str) -> Vec<SkillMeter> {
     let (installed, cache, on) = {
-        let session = held(&session);
-        if !Ledger::open(session.paths.data(), &here()).consented() {
-            return Ok(Vec::new());
+        let session = held(session);
+        if !Ledger::open(session.paths.data(), here).consented() {
+            return Vec::new();
         }
         (
-            installed(&session, &homes),
+            installed(&session, homes),
             session.paths.cache().to_path_buf(),
             session.config.skill_use(),
         )
     };
     let runs = uses(&cache, jiff::Timestamp::now(), on);
-    Ok(measured(&installed, &runs, &jiff::tz::TimeZone::system()))
+    measured(&installed, &runs, &jiff::tz::TimeZone::system())
 }
 
 #[tauri::command(async)]

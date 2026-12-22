@@ -55,6 +55,7 @@ describe("offered", () => {
       settings: [],
       captures: [],
       sheets: [],
+      create: [],
     });
   });
 
@@ -67,6 +68,7 @@ describe("offered", () => {
       settings: [],
       captures: [],
       sheets: [],
+      create: [],
     });
   });
 
@@ -104,6 +106,7 @@ describe("offered", () => {
       settings: [],
       captures: [],
       sheets: [],
+      create: [],
     });
   });
 

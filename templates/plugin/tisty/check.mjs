@@ -51,7 +51,7 @@ export function unmatched(told, calls) {
   const wrong = [];
   for (const name of calls) {
     const opens = told.methods[name];
-    if (!opens.some((one) => asked.has(one))) {
+    if (opens.length > 0 && !opens.some((one) => asked.has(one))) {
       wrong.push(`the package calls ${name} and manifest.json does not ask for ${opens.join(" or ")}: ask for it, with its why, or take the call out`);
     }
   }

@@ -12,6 +12,7 @@ use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
 use super::*;
+use crate::plugin_bridge::lacks::testing::Shut;
 
 const PICTURE: &str = "attachments/map-1a2b3c4d.png";
 
@@ -228,4 +229,32 @@ fn a_call_stopped_while_it_looks_is_cancelled() {
     );
 
     assert_eq!(got, Err(Refused::Cancelled));
+}
+
+#[test]
+fn a_picture_only_in_a_shared_folder_the_system_shut_is_told_as_kept_out() {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let shared = tmp.path().join("shared");
+    laid(&shared, PICTURE, b"away");
+    let _shut = Shut::at(&shared);
+
+    let lacks = kept_out(PICTURE, &paths, Some(&shared)).unwrap();
+    assert_eq!(lacks.code(), "barred");
+
+    laid(paths.data(), PICTURE, b"here");
+    assert_eq!(kept_out(PICTURE, &paths, Some(&shared)), None);
+}
+
+#[test]
+fn a_picture_that_is_nowhere_is_not_told_as_kept_out() {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+
+    assert_eq!(kept_out(PICTURE, &paths, None), None);
+    assert_eq!(kept_out(PICTURE, &paths, Some(tmp.path())), None);
+    assert_eq!(
+        kept_out(PICTURE, &paths, Some(&tmp.path().join("gone"))),
+        None
+    );
 }

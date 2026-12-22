@@ -73,6 +73,7 @@ const fn changes_tisty(id: &'static str) -> Rule {
 pub const TABLE: &[Rule] = &[
     rule("tasks.read", Class::Minimal, Narrowing::OptionalList),
     rule("tasks.write", Class::Medium, Narrowing::OptionalList),
+    rule("tasks.journal", Class::Medium, Narrowing::OptionalList),
     rule("docs.read", Class::Minimal, Narrowing::OptionalFolder),
     rule("docs.write", Class::Medium, Narrowing::OptionalFolder),
     // Writes its own fence back with no diff shown first: only the block's text, judged in Rust against what was there.
@@ -108,6 +109,7 @@ pub const TABLE: &[Rule] = &[
     rule("linked.read", Class::Critical, Narrowing::Nothing),
     rule("linked.write", Class::Critical, Narrowing::Nothing),
     rule("linked.resolve", Class::Critical, Narrowing::Nothing),
+    rule("agents.read", Class::Medium, Narrowing::Nothing),
     rule("processes.run", Class::Critical, Narrowing::Nothing),
     rule("platform.wsl", Class::Critical, Narrowing::Nothing),
     rule("editor.inside", Class::Critical, Narrowing::Nothing),

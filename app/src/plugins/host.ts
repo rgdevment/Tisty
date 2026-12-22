@@ -6,6 +6,7 @@ import type {
   OpenPlugin,
   PluginBarItem,
   PluginBlock,
+  PluginCreate,
   PluginLocale,
   PluginView,
 } from "tisty-api";
@@ -27,6 +28,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     settings = [],
     captures = [],
     sheets = [],
+    create = [],
   } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
@@ -36,6 +38,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
     sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
+    create: has("ui.blocks") ? create : [],
   };
 }
 
@@ -47,7 +50,14 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
   if (said.length === 0) return plugin;
   const word = (pick: (one: PluginLocale) => string | undefined, manifest: string) =>
     said.map(pick).find((one) => one !== undefined) ?? manifest;
-  const { commands, views, bars, blocks, settings = [] } = plugin.contributes ?? NOTHING;
+  const {
+    commands,
+    views,
+    bars,
+    blocks,
+    settings = [],
+    create = [],
+  } = plugin.contributes ?? NOTHING;
   const setting = (id: string) => said.map((one) => one.settings?.[id]);
   return {
     ...plugin,
@@ -63,6 +73,18 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
       blocks: blocks.map((one) => ({
         ...one,
         title: word((l) => l.blocks?.[one.language], one.title),
+      })),
+      create: create.map((one) => ({
+        ...one,
+        title: word((l) => l.create?.[one.id]?.title, one.title),
+        folder: one.folder && {
+          ...one.folder,
+          title: word((l) => l.create?.[one.id]?.folder, one.folder.title),
+        },
+        starts: one.starts.map((start) => ({
+          ...start,
+          title: word((l) => l.create?.[one.id]?.starts?.[start.id], start.title),
+        })),
       })),
       settings: settings.map((one) => {
         const words = setting(one.id);
@@ -112,6 +134,15 @@ export const barOf = (plugins: readonly OpenPlugin[], where: BarPlace): Shown<Pl
 
 export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =>
   plugins.flatMap((plugin) => offered(plugin).blocks.map((item) => ({ plugin, item })));
+
+export const createsOf = (plugins: readonly OpenPlugin[]): Shown<PluginCreate>[] =>
+  plugins.flatMap((plugin) => offered(plugin).create?.map((item) => ({ plugin, item })) ?? []);
+
+export const createFor = (
+  plugins: readonly OpenPlugin[],
+  language: string,
+): Shown<PluginCreate> | undefined =>
+  createsOf(plugins).find(({ item }) => item.language === language);
 
 export const BRAIN_PLUGIN = "brain";
 

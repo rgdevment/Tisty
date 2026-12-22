@@ -19,6 +19,7 @@ pub struct Package {
     listing: Option<Vec<u8>>,
     guides: BTreeMap<String, Vec<u8>>,
     locales: BTreeMap<String, Vec<u8>>,
+    starts: BTreeMap<String, Vec<u8>>,
 }
 
 impl Package {
@@ -34,6 +35,11 @@ impl Package {
         package.locales = contents
             .iter()
             .filter(|(path, _)| crate::locale::is_locale(path))
+            .map(|(path, bytes)| (path.clone(), bytes.clone()))
+            .collect();
+        package.starts = contents
+            .iter()
+            .filter(|(path, _)| crate::create::is_start(path))
             .map(|(path, bytes)| (path.clone(), bytes.clone()))
             .collect();
         package.guides = contents
@@ -79,6 +85,7 @@ impl Package {
             listing,
             guides: BTreeMap::new(),
             locales: BTreeMap::new(),
+            starts: BTreeMap::new(),
         })
     }
 
@@ -104,6 +111,10 @@ impl Package {
 
     pub fn locales(&self) -> &BTreeMap<String, Vec<u8>> {
         &self.locales
+    }
+
+    pub fn starts(&self) -> &BTreeMap<String, Vec<u8>> {
+        &self.starts
     }
 
     pub fn print(&self) -> String {

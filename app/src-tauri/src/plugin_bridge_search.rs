@@ -8,13 +8,14 @@ use serde_json::Value;
 use tisty_core::api::documents::docs::{Corpus, SAID_AT_MOST, cut_around};
 use tisty_core::api::links::search::{Asked as Query, Listed, Order, search};
 use tisty_core::api::tasks::view::{Scope, mentioned_where};
-use tisty_core::model::Step;
-use tisty_core::{State, Task};
-use tisty_plugin::bridge::{Method, holds, unlocks};
+use tisty_core::model::{Kept, Step};
+use tisty_core::{State, Task, TaskId};
+use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
+use super::cards::page_reached;
 use super::{
-    DocCard, Refused, TaskCard, card_under, doc_reached, json, task_card, task_reached, text_arg,
+    DocCard, Refused, TaskCard, doc_card, doc_reached, json, task_card, task_reached, text_arg,
 };
 
 const LONGEST_QUERY: usize = 200;
@@ -48,6 +49,13 @@ pub struct Asked {
     most: usize,
     // Holds what the plugin may read and nothing else, so what it may not cannot change the answer nor its time.
     readable: State,
+    cards: Cards,
+}
+
+#[derive(Debug)]
+enum Cards {
+    Tasks(BTreeMap<TaskId, TaskCard>),
+    Docs(BTreeMap<String, DocCard>),
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -84,15 +92,29 @@ pub fn asked(
             .filter(|said| (1..=MOST_FOUND).contains(said))
             .ok_or(Refused::Invalid)?,
     };
+    let (readable, cards) = match method {
+        Method::DocsSearch => {
+            let readable = readable_docs(state, record, stopped);
+            let card = |kept: &Kept| (kept.file.clone(), doc_card(state, record, kept));
+            let cards = readable.docs.values().map(card).collect();
+            (readable, Cards::Docs(cards))
+        }
+        _ => {
+            let readable = readable_tasks(state, record, stopped);
+            let whole = readable.tasks.keys().filter_map(|id| state.tasks.get(id));
+            let cards = whole
+                .map(|task| (task.id, task_card(state, record, task)))
+                .collect();
+            (readable, Cards::Tasks(cards))
+        }
+    };
     Ok(Asked {
         plugin: record.id.clone(),
         method,
         query: query.to_owned(),
         most,
-        readable: match method {
-            Method::DocsSearch => readable_docs(state, record, stopped),
-            _ => readable_tasks(state, record, stopped),
-        },
+        readable,
+        cards,
     })
 }
 
@@ -116,26 +138,27 @@ fn readable_tasks(state: &State, record: &Installed, stopped: &dyn Fn() -> bool)
         .filter(|task| !task.folded() && task_reached(record, task))
         .map(|task| (task.id, as_told(task)))
         .collect();
-    // The same page `tasks.get` gives: the first the task has, and none at all when that one is locked.
+    // The same page `tasks.get` gives: the first the task has, and none at all when the plugin does not read that one.
     let mut paged = BTreeSet::new();
     for kept in state.docs.values() {
         let Some(task) = kept.task_of.filter(|id| readable.tasks.contains_key(id)) else {
             continue;
         };
-        if paged.insert(task) && (unlocks(record) || !state.shut(kept.id)) {
+        if paged.insert(task) && page_reached(state, record, kept, task) {
             readable.docs.insert(kept.id, kept.clone());
         }
     }
     readable
 }
 
-// What `tasks.get` tells of it and no more: found by its notes, records or tags, it would give them away word by word.
+// What `tasks.get` tells of it and no more: found by its notes or records, it would give them away word by word.
 fn as_told(task: &Task) -> Task {
     let mut told = Task::new(task.id, task.title.clone(), String::new());
     told.status = task.status;
     told.completed_at = task.completed_at;
     told.list = task.list;
     told.description = task.description.clone();
+    told.tags = task.tags.clone();
     told.steps = task
         .steps
         .iter()
@@ -156,6 +179,7 @@ pub fn found(asked: &Asked, docs: &Path, stopped: &dyn Fn() -> bool) -> Result<V
         query,
         most,
         readable,
+        cards,
     } = asked;
     let files: BTreeSet<String> = readable
         .docs
@@ -189,29 +213,20 @@ pub fn found(asked: &Asked, docs: &Path, stopped: &dyn Fn() -> bool) -> Result<V
     );
     let terms = tisty_core::text::terms(query);
     let told = |line: String| (!line.is_empty()).then(|| cut_around(line, &terms, SAID_AT_MOST));
-    let said = if papers {
-        let by_file: BTreeMap<&str, DocCard> = readable
-            .docs
-            .values()
-            .map(|kept| {
-                let above = kept.page_of.filter(|up| readable.docs.contains_key(up));
-                (kept.file.as_str(), card_under(kept, above))
-            })
-            .collect();
-        json(&first(*most, sought.papers.into_iter(), |one| Hit {
-            card: by_file[one.id.as_str()].clone(),
+    let said = match cards {
+        Cards::Docs(cards) => json(&first(*most, sought.papers.into_iter(), |one| Hit {
+            card: cards[&one.id].clone(),
             line: told(one.line),
-        }))
-    } else {
-        json(&first(*most, sought.tasks.iter(), |task| Hit::<TaskCard> {
-            card: task_card(task),
+        })),
+        Cards::Tasks(cards) => json(&first(*most, sought.tasks.iter(), |task| Hit {
+            card: cards[&task.id].clone(),
             line: sought
                 .lined
                 .get(&task.id)
                 .cloned()
                 .or_else(|| mentioned_where(task, query).map(|(_, line)| line))
                 .and_then(told),
-        }))
+        })),
     };
     keep_words(plugin, *method, corpus);
     said

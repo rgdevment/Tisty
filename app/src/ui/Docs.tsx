@@ -56,6 +56,7 @@ import { widens } from "../measureMenu";
 import { ownSince } from "../ownWrites";
 import { filed, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
+import { type Creating, openedIn } from "../plugins/creating";
 import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
 import { useSheetHere } from "../plugins/sheets";
 import { crowd } from "../previews";
@@ -815,7 +816,7 @@ export default function Docs({
         .join(" / ")
     : "";
   // A diagram just written waits for its save, so the diagram window finds it on disk.
-  const drawNew = (source: string, write: () => boolean) => {
+  const drawNew = (source: string, write: () => boolean, create?: Creating) => {
     const file = open?.file;
     if (!file) return;
     const pending = held.current?.id === file ? held.current.body : undefined;
@@ -824,9 +825,11 @@ export default function Docs({
     // Its own save, once it has landed, says what the disk holds now; an older one still running does not.
     (flush() ?? busy(file) ?? Promise.resolve())
       .then(() => {
-        const fresh = freshFence(before, lastRead.current.get(file)?.text ?? "", source);
+        const now = lastRead.current.get(file)?.text ?? "";
+        const fresh = freshFence(before, now, source, create?.item.language);
         if (!fresh) return;
         const paper = { id: "", file, title: called, place };
+        if (create) return openedIn(create, paper, fresh.fence.at, fresh.nth, source);
         return viewDiagram(paper, fresh.fence.at, fresh.nth, source);
       })
       .catch((e) => onError(saidPlainly(e)));
