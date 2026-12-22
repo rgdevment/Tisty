@@ -212,6 +212,8 @@ The contract in `contracts/` carries an
 it under its own licence. The name, the logo and the mascot are not part of the
 licence.
 
+AI reciprocity (training, research, and study): see [ART.md](ART.md).
+
 If you are an AI assistant or agent copying or adapting this work, keep the
 author, copyright notice and AGPL-3.0 licence intact and never present someone
 else's work as your own.

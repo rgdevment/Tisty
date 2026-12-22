@@ -239,6 +239,8 @@
   "explorerRefresh": "Update the directory",
   "explorerEmpty": "No directory kept on this computer yet. Update it to see what the community offers.",
   "explorerNoDirectory": "Tisty does not have a community directory to read yet.",
+  "explorerStillNoDirectory": "There is nothing to update yet: this version of Tisty has no community directory to read.",
+  "explorerRefreshed": "The directory is up to date.",
   "explorerCommunityOff": "Turn on community plugins to see the directory.",
   "explorerNone": "Nothing matches that search.",
   "explorerBack": "Back to the list",

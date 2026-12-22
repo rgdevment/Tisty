@@ -142,6 +142,15 @@ pub fn client(patience: Duration) -> reqwest::Result<reqwest::blocking::Client> 
     client_looking_up(patience, Arc::new(looked_up))
 }
 
+/// As [`client`], but it asks nothing outside HTTPS, neither at first nor on a redirect.
+#[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
+pub fn client_over_https(patience: Duration) -> reqwest::Result<reqwest::blocking::Client> {
+    reqwest::blocking::ClientBuilder::from(building(Arc::new(looked_up), follows))
+        .timeout(patience)
+        .https_only(true)
+        .build()
+}
+
 /// As [`client`], but a redirect is followed only to where `lets` says yes as well, and is never told the address it
 /// came from, which may carry a key. It sets no limit of its own: whoever asks drops the request to end it.
 #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
