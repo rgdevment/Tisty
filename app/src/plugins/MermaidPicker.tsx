@@ -27,7 +27,7 @@ export default function MermaidPicker({ plugins, working, onPick }: Props) {
         value={drawing ?? ""}
         disabled={working}
         onChange={(e) => e.target.value && onPick(e.target.value)}
-        className={`rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] ${off}`}
+        className={`rounded-md border border-line bg-bg px-2 py-1 text-[12.5px] ${off}`}
       >
         {!drawing && <option value="">{t("pluginMermaidNone")}</option>}
         {able.map((one) => (

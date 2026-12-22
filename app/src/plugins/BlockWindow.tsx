@@ -195,7 +195,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     <main className="relative flex h-full flex-col bg-desk font-sans">
       <WindowChrome flush />
       <TitleBar title={title} under={`${plugin.name} · ${shown.paper.title}`}>
-        {unsaved && <output className="text-[12px] text-faint">{t("pluginBlockUnsaved")}</output>}
+        {unsaved && <output className="text-[11.5px] text-faint">{t("pluginBlockUnsaved")}</output>}
       </TitleBar>
       {note && (
         <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
