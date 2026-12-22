@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
+  pluginSave: vi.fn().mockResolvedValue({ answer: "done" }),
 }));
 
 const mounts: {
@@ -38,6 +39,7 @@ vi.mock("../plugins/frame", async (original) => {
   };
 });
 
+import { pluginSave } from "../api/plugins";
 import {
   blockChanged,
   blockOpens,
@@ -219,6 +221,16 @@ describe("pluginBlocks", () => {
     }
   });
 
+  it("offers save, which asks for the person to have just acted", async () => {
+    pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    const save = mounts[0].wiring.methods["ui.save"];
+
+    expect(save.permission).toBe("ui.save");
+    await expect(save.run({ name: "a", kind: "txt", text: "x" })).rejects.toMatchObject({
+      code: "denied",
+    });
+  });
+
   it("ui.open works until dropped, then is refused silently", async () => {
     const opened = vi.fn();
     setOpener(() => ({ read: ["docs.read", "d1"], open: opened }));
@@ -230,6 +242,24 @@ describe("pluginBlocks", () => {
     lent[1].drop();
     await open(1);
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("is denied a save once the block is dropped, whatever the person pressed", async () => {
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: true },
+    });
+    try {
+      const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
+      lent.drop();
+
+      await expect(
+        mounts[0].wiring.methods["ui.save"].run({ name: "a", kind: "txt", text: "x" }),
+      ).rejects.toMatchObject({ code: "denied" });
+      expect(pluginSave).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, "userActivation");
+    }
   });
 });
 
@@ -841,5 +871,95 @@ describe("what a page lends a block", () => {
     expect(blocksAlike(doc, "other")).toHaveLength(1);
     expect(blocksAlike(doc, "none")).toEqual([]);
     expect(blocksAlike(doc, undefined)).toEqual([]);
+  });
+});
+
+describe("the name of a file a block saves", () => {
+  const two: OpenPlugin = {
+    ...plugin("charts", ["ui.blocks"]),
+    contributes: {
+      commands: [],
+      views: [],
+      bars: [],
+      blocks: [
+        { language: "chart", title: "Chart", entry: "ui/block.html" },
+        { language: "plot", title: "Plot", entry: "ui/block.html" },
+      ],
+    },
+  };
+  const saved = vi.mocked(pluginSave);
+  const save = (at: number) => mounts[at].wiring.methods["ui.save"].run({ kind: "txt", text: "x" });
+  beforeEach(() => {
+    saved.mockClear();
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: true },
+    });
+  });
+  afterEach(() => Reflect.deleteProperty(navigator, "userActivation"));
+
+  it("is the document's, and which of the plugin's blocks it is, all its languages counted together", async () => {
+    const doc = pageDoc(FENCE("chart") + FENCE("plot") + FENCE("rust") + FENCE("chart"));
+    pluginBlocks(doc, [two], { title: () => "Doc" });
+
+    await save(0);
+    await save(1);
+    await save(2);
+
+    expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Doc", "Doc-2", "Doc-3"]);
+  });
+
+  it("does not count the blocks of another plugin", async () => {
+    const doc = pageDoc(FENCE("other") + FENCE("chart") + FENCE("chart"));
+    pluginBlocks(doc, [good, plugin("others", ["ui.blocks"], "other")], { title: () => "Doc" });
+
+    await save(1);
+    await save(2);
+
+    expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Doc", "Doc-2"]);
+  });
+
+  it("is asked of the page as it stands when saving, not as it was drawn", async () => {
+    let title = "First";
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good], { title: () => title });
+    title = "Second";
+
+    await save(0);
+
+    expect(saved.mock.calls[0][1]).toBe("Second");
+  });
+
+  it("is counted as the blocks lie now, after one before it is gone", async () => {
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("chart", "b"));
+    pluginBlocks(doc, [good], { title: () => "Doc" });
+    doc.querySelector("figure.plugin-block")?.remove();
+
+    await save(1);
+
+    expect(saved.mock.calls[0][1]).toBe("Doc");
+  });
+
+  it("names the file the plugin names, and takes the untitled word for one with no name where the page gives no title", async () => {
+    const named = pageDoc(FENCE("chart"));
+    pluginBlocks(named, [good], { title: () => "Doc" });
+    await mounts[0].wiring.methods["ui.save"].run({ name: "mine", kind: "txt", text: "x" });
+    expect(saved.mock.calls[0][1]).toBe("mine");
+
+    pluginBlocks(pageDoc(FENCE("chart")), [good], { open: vi.fn() });
+    await save(1);
+    pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    await save(2);
+    expect(saved.mock.calls.slice(1).map(([, name]) => name)).toEqual(["Untitled", "Untitled"]);
+  });
+
+  it("numbers the blocks of a page that lends no title after the untitled word", async () => {
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("chart", "b"));
+    pluginBlocks(doc, [good]);
+
+    await save(0);
+    await save(1);
+
+    expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Untitled", "Untitled-2"]);
   });
 });

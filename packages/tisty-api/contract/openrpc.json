@@ -83,6 +83,31 @@
       }
     },
     "schemas": {
+      "Answer": {
+        "description": "What the person said when Tisty asked them.",
+        "enum": [
+          "done",
+          "declined"
+        ],
+        "type": "string"
+      },
+      "Answered": {
+        "description": "How a question to the person ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Done when they said yes and it was done; declined when they said no, which is no error."
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "type": "object"
+      },
       "Ask": {
         "description": "Whether it can still be given.",
         "oneOf": [
@@ -794,6 +819,18 @@
           }
         ]
       },
+      "SaveKind": {
+        "description": "The kinds of file a plugin may save: none that a system runs.",
+        "enum": [
+          "png",
+          "jpg",
+          "svg",
+          "csv",
+          "txt",
+          "md"
+        ],
+        "type": "string"
+      },
       "TaskChange": {
         "description": "One task that changed.",
         "properties": {
@@ -937,6 +974,30 @@
             "type": "object"
           }
         ]
+      },
+      "UiSaveArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SaveKind",
+            "description": "What kind of file it is, which is also its ending."
+          },
+          "name": {
+            "description": "The name the dialog comes up with, without its ending. Without it, the title of the document the block is in and its order there, or the plugin's own name in a view.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "text": {
+            "description": "What the file says. For a png, a jpg or an svg, one SVG that says its size.",
+            "maxLength": 900000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "type": "object"
       }
     }
   },
@@ -2246,6 +2307,139 @@
           {
             "id": "ui.open",
             "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only right after the person pressed something. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A drawing as an image, named after its document",
+          "params": [
+            {
+              "name": "kind",
+              "value": "png"
+            },
+            {
+              "name": "text",
+              "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "answer": "done"
+            }
+          }
+        },
+        {
+          "name": "A table the person chose not to save",
+          "params": [
+            {
+              "name": "kind",
+              "value": "csv"
+            },
+            {
+              "name": "name",
+              "value": "Hours"
+            },
+            {
+              "name": "text",
+              "value": "day,hours\nMonday,6\n"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "answer": "declined"
+            }
+          }
+        }
+      ],
+      "name": "ui.save",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What kind of file it is, which is also its ending.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/SaveKind"
+          }
+        },
+        {
+          "description": "What the file says. For a png, a jpg or an svg, one SVG that says its size.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 900000,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The name the dialog comes up with, without its ending. Without it, the title of the document the block is in and its order there, or the plugin's own name in a view.",
+          "name": "name",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "answer",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Saves a file the plugin made where the person says, in Tisty's own dialog.",
+      "tags": [
+        {
+          "name": "ui"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/UiSaveArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another file waits for the person to say where.",
+        "denied": "The plugin lacks the permission, or the person pressed nothing just now.",
+        "failed": "It could not be written there.",
+        "invalid": "The kind is not one of these, the name is too long, or the text is not one SVG that says its size where the kind asks for it.",
+        "too-big": "The text, or the image painted from it, does not fit."
+      },
+      "x-tisty-limits": {
+        "textCharacters": 900000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.save",
+            "risk": "medium"
           }
         ]
       },

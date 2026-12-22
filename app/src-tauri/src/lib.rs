@@ -71,6 +71,8 @@ mod plugin_own;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_rounds;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_save;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;

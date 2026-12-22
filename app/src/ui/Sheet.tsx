@@ -161,7 +161,10 @@ export default function Sheet(props: Readonly<Props>) {
       })
       .catch((e) => said.current.onFail?.(e));
   const blocks: BlockReach | undefined = PLUGINS
-    ? { open: reading || fixed || !props.wholeable ? undefined : block }
+    ? {
+        open: reading || fixed || !props.wholeable ? undefined : block,
+        title: () => said.current.label,
+      }
     : undefined;
   const diagramOut = (nth: number, source: string, at: { x: number; y: number }) =>
     setMenu({

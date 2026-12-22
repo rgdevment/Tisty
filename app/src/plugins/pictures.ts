@@ -90,7 +90,7 @@ const costOf = (root: Element): number => {
 };
 
 // What the plugin answered, only as an image of a known size: its markup never enters a page of Tisty's.
-export const pictured = (said: unknown): string | null => {
+export const pictured = (said: unknown, largest = LARGEST): string | null => {
   const svg = (said as { svg?: unknown } | null)?.svg;
   if (typeof svg !== "string" || svg.length > LONGEST) return null;
   if (DECLARES.test(svg) || HALVED.test(svg)) return null;
@@ -107,7 +107,7 @@ export const pictured = (said: unknown): string | null => {
   const high = pixels(root.getAttribute("height")) || (boxed ? box[3] : 0);
   if (!(wide > 0 && high > 0)) return null;
   if (!boxed) root.setAttribute("viewBox", `0 0 ${wide} ${high}`);
-  const scale = Math.min(1, LARGEST / Math.max(wide, high));
+  const scale = Math.min(1, largest / Math.max(wide, high));
   root.setAttribute("width", String(wide * scale));
   root.setAttribute("height", String(high * scale));
   root.removeAttribute("style");

@@ -59,6 +59,7 @@ export const ANSWERS = {
   "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
+  "ui.save": { answer: "done" },
   "ui.leave": null,
   "block.get": (_, { language }) => ({ language, source: "" }),
   "block.resize": null,

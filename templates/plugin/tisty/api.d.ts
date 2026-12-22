@@ -72,6 +72,15 @@ export interface AgentsMethods {
 }
 
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/** What the person said when Tisty asked them. */
+export type Answer = "done" | "declined";
+
+/** How a question to the person ended. */
+export interface Answered {
+  /** Done when they said yes and it was done; declined when they said no, which is no error. */
+  readonly answer: Answer;
+}
+
 /** Whether it can still be given. */
 export type Ask =
   /** Tisty can still ask for it. */
@@ -373,6 +382,9 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** The kinds of file a plugin may save: none that a system runs. */
+export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
+
 /** One task that changed. */
 export interface TaskChange {
   /** What became of it. */
@@ -434,6 +446,18 @@ export type UiOpenArgs =
       readonly doc?: never;
       readonly tag?: never;
     };
+
+export interface UiSaveArgs {
+  /** What kind of file it is, which is also its ending. */
+  readonly kind: SaveKind;
+  /** What the file says. For a png, a jpg or an svg, one SVG that says its size. */
+  readonly text: string;
+  /**
+   * The name the dialog comes up with, without its ending. Without it, the title of the document
+   * the block is in and its order there, or the plugin's own name in a view.
+   */
+  readonly name?: string;
+}
 
 export interface RefusalData {
   readonly absent: LacksData;
@@ -502,6 +526,13 @@ export interface TistyMethods {
    * Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+  /**
+   * Saves a file the plugin made where the person says, in Tisty's own dialog. Only right after the
+   * person pressed something. Tisty paints a png or a jpg from the SVG, at twice its size where
+   * that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is
+   * never told where it was saved. Permission `ui.save` (medium). Since 1.0.
+   */
+  "ui.save": { args: UiSaveArgs; value: Answered };
 }
 
 export interface PluginMethods {

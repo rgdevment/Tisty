@@ -9,6 +9,7 @@ import { notices } from "./noticing";
 import { copies, leaves, opens } from "./opening";
 import { runs } from "./processAsking";
 import { rounds } from "./rounds";
+import { saves } from "./saving";
 
 interface Props {
   readonly plugin?: string;
@@ -54,6 +55,11 @@ export default function PluginStage({
           ...reads(owner.id),
           ...opens(owner.id, () => here),
           ...copies(owner.id, () => here && justActed()),
+          ...saves(
+            owner.id,
+            () => here && justActed(),
+            () => owner.name,
+          ),
           ...leaves(
             () => (leaving.current ?? gone.current)(),
             () => here,

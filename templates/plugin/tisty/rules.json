@@ -97,6 +97,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.save",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
       "not_yet": false
@@ -389,6 +394,9 @@
     ],
     "ui.open": [
       "ui.open"
+    ],
+    "ui.save": [
+      "ui.save"
     ]
   },
   "refusals": {

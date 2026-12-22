@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
 
 const pluginBlock = vi.fn();
+const pluginBlockOrder = vi.fn();
+const pluginSave = vi.fn();
 vi.mock("../api/plugins", () => ({
   pluginBlock: (asked: unknown) => pluginBlock(asked),
+  pluginBlockOrder: () => pluginBlockOrder(),
+  pluginSave: (...asked: unknown[]) => pluginSave(...asked),
   pluginCall: vi.fn().mockResolvedValue({}),
 }));
 vi.mock("@tauri-apps/api/window", () => ({
@@ -76,6 +80,8 @@ const pageDoc = (html: string) => {
 beforeEach(() => {
   mounts.length = 0;
   pluginBlock.mockReset().mockResolvedValue(null);
+  pluginBlockOrder.mockReset().mockResolvedValue(0);
+  pluginSave.mockReset().mockResolvedValue({ answer: "done" });
 });
 afterEach(() => cleanup());
 
@@ -636,6 +642,96 @@ describe("BlockWindow", () => {
 
     expect(pluginBlock).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers save, which asks for the person to have just acted", async () => {
+    render(<BlockWindow shown={shown()} />);
+
+    expect(methods()["ui.save"].permission).toBe("ui.save");
+    await expect(
+      methods()["ui.save"].run({ name: "a", kind: "txt", text: "x" }),
+    ).rejects.toMatchObject({ code: "denied" });
+  });
+
+  describe("ui.save in its window", () => {
+    const active = vi.fn(() => true);
+    beforeEach(() => {
+      active.mockReturnValue(true);
+      Object.defineProperty(navigator, "userActivation", {
+        configurable: true,
+        value: {
+          get isActive() {
+            return active();
+          },
+        },
+      });
+    });
+    afterEach(() => Reflect.deleteProperty(navigator, "userActivation"));
+
+    const save = (args: unknown) => methods()["ui.save"].run(args);
+
+    it("names a file the plugin did not name after the document and which of its blocks it is", async () => {
+      pluginBlockOrder.mockResolvedValue(2);
+      render(<BlockWindow shown={shown()} />);
+
+      await save({ kind: "txt", text: "x" });
+
+      expect(pluginSave).toHaveBeenCalledWith("charts", "Doc-3", "txt", expect.any(Array));
+    });
+
+    it("names the first block of the plugin as the document alone", async () => {
+      render(<BlockWindow shown={shown()} />);
+
+      await save({ kind: "txt", text: "x" });
+
+      expect(pluginSave.mock.calls[0][1]).toBe("Doc");
+    });
+
+    it("falls back to the first block when Rust cannot say which it is", async () => {
+      pluginBlockOrder.mockRejectedValue(new Error("gone"));
+      render(<BlockWindow shown={shown()} />);
+
+      await save({ kind: "txt", text: "x" });
+
+      expect(pluginSave.mock.calls[0][1]).toBe("Doc");
+    });
+
+    it("keeps the name the plugin gives, and asks Rust nothing", async () => {
+      render(<BlockWindow shown={shown()} />);
+
+      await save({ name: "mine", kind: "txt", text: "x" });
+
+      expect(pluginSave.mock.calls[0][1]).toBe("mine");
+      expect(pluginBlockOrder).not.toHaveBeenCalled();
+    });
+
+    it("is denied without a press, and asks Rust nothing", async () => {
+      active.mockReturnValue(false);
+      render(<BlockWindow shown={shown()} />);
+
+      await expect(save({ kind: "txt", text: "x" })).rejects.toMatchObject({ code: "denied" });
+
+      expect(pluginBlockOrder).not.toHaveBeenCalled();
+      expect(pluginSave).not.toHaveBeenCalled();
+    });
+
+    it("is denied once the window is gone, whatever the person pressed", async () => {
+      const view = render(<BlockWindow shown={shown()} />);
+      const gone = methods()["ui.save"];
+      view.unmount();
+
+      await expect(gone.run({ kind: "txt", text: "x" })).rejects.toMatchObject({ code: "denied" });
+
+      expect(pluginSave).not.toHaveBeenCalled();
+    });
+
+    it("names the file after the title of the document with what a file cannot hold taken out", async () => {
+      render(<BlockWindow shown={{ ...shown(), paper: { ...shown().paper, title: "A/B: C" } }} />);
+
+      await save({ kind: "txt", text: "x" });
+
+      expect(pluginSave.mock.calls[0][1]).toBe("AB C");
+    });
   });
 
   it("says the plugin and its block in the language Tisty speaks", () => {

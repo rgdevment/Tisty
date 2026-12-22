@@ -5,7 +5,7 @@ use crate::{
 #[cfg(tisty_flag = "plugins")]
 use crate::{
     plugin_bridge, plugin_capture, plugin_create, plugin_events, plugin_health, plugin_launch,
-    plugin_open, plugin_rounds, plugin_settings,
+    plugin_open, plugin_rounds, plugin_save, plugin_settings,
 };
 
 // Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
@@ -170,7 +170,11 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_in_force,
         #[cfg(tisty_flag = "plugins")]
+        plugin_save::plugin_save,
+        #[cfg(tisty_flag = "plugins")]
         viewing::plugin_window::plugin_block,
+        #[cfg(tisty_flag = "plugins")]
+        viewing::plugin_window::plugin_block_order,
         #[cfg(tisty_flag = "plugins")]
         answers::directory::directory_open,
         #[cfg(tisty_flag = "plugins")]

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Lacks, OpenPlugin, ProcessRan, SettingValue } from "tisty-api";
+import type { Answered, Lacks, OpenPlugin, ProcessRan, SaveKind, SettingValue } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 
@@ -87,6 +87,15 @@ export const pluginProcessYes = (
   ticket: string,
   call: string,
 ): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
+
+export const pluginSave = (
+  id: string,
+  name: string,
+  kind: SaveKind,
+  bytes: readonly number[],
+): Promise<Answered> => invoke("plugin_save", { id, name, kind, bytes });
+
+export const pluginBlockOrder = (): Promise<number> => invoke("plugin_block_order");
 
 export interface PluginStarted {
   readonly source: string;

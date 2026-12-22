@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Line } from "tisty-api";
 import type { BlockShowing } from "../api/app";
-import { pluginBlock } from "../api/plugins";
+import { pluginBlock, pluginBlockOrder } from "../api/plugins";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import ComparedLines from "../ui/ComparedLines";
@@ -10,10 +10,12 @@ import { mild, strong } from "../ui/Rows";
 import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
 import { argued } from "./argued";
+import { justActed } from "./asking";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
+import { namedAfter, saves } from "./saving";
 
 export const BLOCK_GET = "block.get";
 export const BLOCK_UPDATE = "block.update";
@@ -86,8 +88,10 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   // One write at a time: each is judged against the text the one before it left.
   const writing = useRef(false);
 
+  const documentTitle = shown.paper.title;
   useEffect(() => {
     if (!room.current) return;
+    let here = true;
     const written = (now: string) => {
       source.current = now;
       known.current = now;
@@ -95,6 +99,11 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
+      ...saves(
+        plugin.id,
+        () => here && justActed(),
+        async () => namedAfter(documentTitle, await pluginBlockOrder().catch(() => 0)),
+      ),
       [BLOCK_GET]: {
         permission: BLOCKS,
         run: async (args) => {
@@ -175,10 +184,11 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     frame.frame.className = "h-full w-full border-0";
     mounted.current = frame;
     return () => {
+      here = false;
       mounted.current = null;
       frame.stop();
     };
-  }, [shown.window, shown.language, shown.asks, plugin]);
+  }, [shown.window, shown.language, shown.asks, documentTitle, plugin]);
 
   const waits = proposed !== null;
   useEffect(() => {

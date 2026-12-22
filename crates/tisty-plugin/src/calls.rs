@@ -17,6 +17,7 @@ mod held;
 mod lacks;
 mod maybe;
 mod refused;
+mod saving;
 pub mod tasks;
 #[cfg(feature = "contract")]
 pub mod ui;
@@ -27,6 +28,7 @@ pub use held::{Day, Few, Id, Mark, Text, plain};
 pub use lacks::{Ask, By, FOLDERS, Lacks, LacksData};
 pub use maybe::{Change, Maybe};
 pub use refused::Refused;
+pub use saving::SaveKind;
 
 pub trait Call: DeserializeOwned {
     const NAME: &'static str;

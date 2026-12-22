@@ -706,3 +706,73 @@ fn what_a_write_says_over_must_be_words_or_nothing() {
         );
     }
 }
+
+fn two_languages() -> Opened {
+    let mut open = plugin(&["ui.blocks"], None);
+    let chart = open.contributes.blocks[0].clone();
+    open.contributes.blocks.push(Block {
+        language: "probe:plot".into(),
+        title: "Plot".into(),
+        ..chart
+    });
+    open
+}
+
+const BLOCKS: &str = "# T\n\n```probe:chart\none\n```\n\n```probe:plot\nplotted\n```\n\n```other:chart\nforeign\n```\n\n```probe:chart\ntwo\n```\n\n```probe:plot\nlast\n```\n";
+
+#[test]
+fn which_block_of_its_plugin_a_window_has_counts_every_language_of_the_plugin_together() {
+    let open = two_languages();
+    let cases = [
+        ("probe:chart", "one", 0),
+        ("probe:plot", "plotted", 1),
+        ("probe:chart", "two", 2),
+        ("probe:plot", "last", 3),
+    ];
+
+    for (language, was, order) in cases {
+        let one = fenced_at(BLOCKS, language, was, 0);
+        assert_eq!(order_in(BLOCKS, &open, &one), order, "{was}");
+    }
+}
+
+#[test]
+fn the_fences_of_another_plugins_language_do_not_count() {
+    let open = plugin(&["ui.blocks"], None);
+    let one = fenced_at(BLOCKS, "probe:chart", "two", 1);
+
+    assert_eq!(order_in(BLOCKS, &open, &one), 1);
+}
+
+#[test]
+fn a_block_found_where_it_moved_is_counted_from_where_it_lies_now() {
+    let open = two_languages();
+    let mut one = fenced_at(BLOCKS, "probe:chart", "two", 1);
+    one.place.at = 0;
+    one.place.nth = 1;
+
+    assert_eq!(order_in(BLOCKS, &open, &one), 2);
+}
+
+#[test]
+fn a_block_that_is_no_longer_there_is_counted_from_the_place_it_had() {
+    let open = two_languages();
+    let mut one = fenced_at(BLOCKS, "probe:chart", "two", 1);
+    one.was = "gone\n".into();
+    let after_plot = BLOCKS.find("```probe:plot").unwrap() + 1;
+    one.place.at = after_plot;
+
+    assert_eq!(order_in(BLOCKS, &open, &one), 2);
+    one.place.at = 0;
+    assert_eq!(order_in(BLOCKS, &open, &one), 0);
+}
+
+#[test]
+fn the_first_block_of_a_document_with_none_of_its_plugin_before_it_is_the_first() {
+    let open = two_languages();
+    let body = "text\n\n```probe:chart\nonly\n```\n";
+    let one = fenced_at(body, "probe:chart", "only", 0);
+
+    assert_eq!(order_in(body, &open, &one), 0);
+    assert_eq!(order_in("", &open, &one), 0);
+}

@@ -462,6 +462,29 @@ fn no_param_of_ui_open_is_required_because_its_shapes_exclude_each_other() {
 }
 
 #[test]
+fn saving_a_file_is_told_with_its_kind_and_text_required_and_its_name_optional() {
+    let document = document();
+    let save = method_of(&document, "ui.save");
+    let params: Vec<(&str, bool)> = save["params"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (
+                one["name"].as_str().unwrap(),
+                one["required"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+
+    assert_eq!(params, [("kind", true), ("text", true), ("name", false)]);
+    assert_eq!(save["x-tisty-permissions"]["of"][0]["id"], "ui.save");
+    assert_eq!(save["x-tisty-permissions"]["of"][0]["risk"], "medium");
+    assert_eq!(save["x-tisty-limits"]["textCharacters"], 900_000);
+    assert!(save["x-tisty-limits"].get("runningAtOnce").is_none());
+}
+
+#[test]
 fn an_optional_argument_is_not_nullable_but_a_nullable_answer_field_is() {
     let document = document();
     let schemas = &document["components"]["schemas"];

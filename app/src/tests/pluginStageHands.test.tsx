@@ -29,7 +29,11 @@ vi.mock("../plugins/frame", async (original) => {
   };
 });
 vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
-vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+const pluginSave = vi.fn();
+vi.mock("../api/plugins", () => ({
+  pluginCall: vi.fn().mockResolvedValue({}),
+  pluginSave: (...asked: unknown[]) => pluginSave(...asked),
+}));
 
 import { setOpen } from "../plugins/host";
 import PluginStage from "../plugins/PluginStage";
@@ -48,6 +52,7 @@ const viewer: OpenPlugin = {
 
 beforeEach(() => {
   mounts.length = 0;
+  pluginSave.mockReset().mockResolvedValue({ answer: "done" });
   setOpen([viewer]);
 });
 afterEach(() => {
@@ -114,6 +119,40 @@ describe("PluginStage hands", () => {
     expect(Object.keys(last()?.methods ?? {})).toEqual(
       expect.arrayContaining(["ui.open", "ui.copy", "ui.leave"]),
     );
+  });
+
+  it("names a file a view saves without a name after the plugin", async () => {
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: true },
+    });
+    try {
+      render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+
+      await last()?.methods["ui.save"].run({ kind: "txt", text: "x" });
+
+      expect(pluginSave).toHaveBeenCalledWith("viewer", "Viewer", "txt", [120]);
+    } finally {
+      Reflect.deleteProperty(navigator, "userActivation");
+    }
+  });
+
+  it("is denied a save without a press, and once the view is gone", async () => {
+    const view = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    const save = () => last()?.methods["ui.save"].run({ kind: "txt", text: "x" });
+    await expect(save()).rejects.toMatchObject({ code: "denied" });
+
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: true },
+    });
+    try {
+      view.unmount();
+      await expect(save()).rejects.toMatchObject({ code: "denied" });
+    } finally {
+      Reflect.deleteProperty(navigator, "userActivation");
+    }
+    expect(pluginSave).not.toHaveBeenCalled();
   });
 
   it("focuses the frame of a view standing in for one of Tisty's own", () => {

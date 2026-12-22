@@ -2,12 +2,14 @@ import type { OpenPlugin, PluginBlock } from "tisty-api";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
+import { justActed } from "./asking";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
 import { opens } from "./opening";
 import { pictured } from "./pictures";
+import { namedAfter, saves } from "./saving";
 
 export const BLOCK_GET = "block.get";
 export const BLOCK_RESIZE = "block.resize";
@@ -101,6 +103,7 @@ export type BlockOpener = (
 
 export interface BlockReach {
   readonly open?: BlockOpener;
+  readonly title?: () => string;
 }
 
 const pressedOn = (drawn: HTMLElement, times: 1 | 2) => {
@@ -147,7 +150,11 @@ export function pluginBlocks(
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);
     let here = true;
-    const { open } = reach;
+    const orderOf = () =>
+      Array.from(page.querySelectorAll<HTMLElement>("figure.plugin-block"))
+        .filter((one) => known.get(one.dataset.language ?? "")?.plugin.id === plugin.id)
+        .indexOf(drawn);
+    const { open, title } = reach;
     const opened =
       item.window && open
         ? () => {
@@ -158,6 +165,11 @@ export function pluginBlocks(
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
       ...opens(plugin.id, () => here),
+      ...saves(
+        plugin.id,
+        () => here && justActed(),
+        () => namedAfter(title?.() ?? "", orderOf()),
+      ),
       [BLOCK_GET]: {
         permission: BLOCKS,
         run: async (args) => {

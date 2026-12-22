@@ -3,9 +3,11 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::contract::{Described, Example, Text, Who};
-use super::{Call, Maybe, Refused};
+use super::{Answer, Answered, Call, Maybe, Refused, SaveKind};
 
 const LONGEST_ID: usize = 200;
+const LONGEST_NAME: usize = 200;
+const LONGEST_FILE: usize = 900_000;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(untagged, deny_unknown_fields)]
@@ -69,6 +71,78 @@ impl Described for UiOpen {
                 name: "The folder a file is in",
                 args: json!({ "file": "files/ticket.pdf", "folder": true }),
                 value: (),
+            },
+        ]
+    }
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct UiSave {
+    #[schemars(description = "What kind of file it is, which is also its ending.")]
+    pub kind: SaveKind,
+    #[serde(default)]
+    #[schemars(
+        description = "The name the dialog comes up with, without its ending. Without it, the title of the document the block is in and its order there, or the plugin's own name in a view.",
+        length(max = LONGEST_NAME)
+    )]
+    pub name: Maybe<String>,
+    #[schemars(
+        description = "What the file says. For a png, a jpg or an svg, one SVG that says its size.",
+        length(max = LONGEST_FILE)
+    )]
+    pub text: String,
+}
+
+impl Call for UiSave {
+    const NAME: &'static str = "ui.save";
+    type Value = Answered;
+}
+
+impl Described for UiSave {
+    const TEXT: Text = Text {
+        summary: "Saves a file the plugin made where the person says, in Tisty's own dialog.",
+        description: "Only right after the person pressed something. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",
+        who: Who::Window,
+        since: "1.0",
+        result: "answer",
+        refusals: &[
+            (
+                Refused::Denied,
+                "The plugin lacks the permission, or the person pressed nothing just now.",
+            ),
+            (
+                Refused::Invalid,
+                "The kind is not one of these, the name is too long, or the text is not one SVG that says its size where the kind asks for it.",
+            ),
+            (
+                Refused::TooBig,
+                "The text, or the image painted from it, does not fit.",
+            ),
+            (
+                Refused::Busy,
+                "Another file waits for the person to say where.",
+            ),
+            (Refused::Failed, "It could not be written there."),
+        ],
+        limits: &[("textCharacters", LONGEST_FILE as u64)],
+    };
+
+    fn examples() -> Vec<Example<Answered>> {
+        vec![
+            Example {
+                name: "A drawing as an image, named after its document",
+                args: json!({ "kind": "png", "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>" }),
+                value: Answered {
+                    answer: Answer::Done,
+                },
+            },
+            Example {
+                name: "A table the person chose not to save",
+                args: json!({ "kind": "csv", "name": "Hours", "text": "day,hours\nMonday,6\n" }),
+                value: Answered {
+                    answer: Answer::Declined,
+                },
             },
         ]
     }

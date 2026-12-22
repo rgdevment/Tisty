@@ -223,6 +223,32 @@ pub fn plugin_block(
     }
 }
 
+#[tauri::command(async)]
+pub fn plugin_block_order(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+    views: tauri::State<'_, Views>,
+) -> Answer<usize> {
+    let fenced = fenced_in(&views, &window)?;
+    let plugin = open_one(&session, &fenced.plugin)?;
+    let body = viewing::doc_body(&app, &fenced.paper.file)?;
+    Ok(order_in(&body, &plugin, &fenced))
+}
+
+fn order_in(body: &str, plugin: &Opened, fenced: &Fenced) -> usize {
+    let seek = Seek::Fence(&fenced.language);
+    let place = diagrams::still_sought(body, seek, fenced.place, &fenced.was)
+        .map_or(fenced.place, |(place, _)| place);
+    plugin
+        .contributes
+        .blocks
+        .iter()
+        .flat_map(|one| diagrams::sought_in(body, Seek::Fence(&one.language)))
+        .filter(|one| one.at.start < place.at)
+        .count()
+}
+
 fn open(app: &AppHandle, session: &Mutex<Session>, views: &Views, asked: Fenced) -> Answer<()> {
     {
         let session = held(session);

@@ -439,6 +439,49 @@ fn what_is_held_left_out_is_refused() {
 }
 
 #[test]
+fn only_the_closed_kinds_of_file_are_read_and_each_is_its_own_ending() {
+    for (said, kind) in [
+        ("png", SaveKind::Png),
+        ("jpg", SaveKind::Jpg),
+        ("svg", SaveKind::Svg),
+        ("csv", SaveKind::Csv),
+        ("txt", SaveKind::Txt),
+        ("md", SaveKind::Md),
+    ] {
+        assert_eq!(
+            serde_json::from_value::<SaveKind>(json!(said)).unwrap(),
+            kind
+        );
+        assert_eq!(kind.ending(), said);
+    }
+    for bad in [
+        "exe", "html", "svgz", "PNG", "Png", "jpeg", "", " png", "png ", "js", "bat", "lnk",
+        "csv\0",
+    ] {
+        assert!(
+            serde_json::from_value::<SaveKind>(json!(bad)).is_err(),
+            "{bad:?}"
+        );
+    }
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn a_file_to_save_needs_its_kind_and_text_and_takes_no_other_argument() {
+    use super::ui::UiSave;
+
+    let said = read::<UiSave>(&json!({ "kind": "md", "text": "" })).unwrap();
+    assert_eq!(said.kind, SaveKind::Md);
+    assert!(read::<UiSave>(&json!({ "kind": "md", "name": "n", "text": "x" })).is_ok());
+
+    refused_at::<UiSave>(json!({ "text": "x" }), "kind");
+    refused_at::<UiSave>(json!({ "kind": "txt" }), "text");
+    refused_at::<UiSave>(json!({ "kind": "exe", "text": "x" }), "kind");
+    assert!(read::<UiSave>(&json!({ "kind": "txt", "text": "x", "svg": "x" })).is_err());
+    assert!(read::<UiSave>(&json!({ "kind": "txt", "name": null, "text": "x" })).is_err());
+}
+
+#[test]
 fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
     let id = |said: &str| serde_json::from_value::<Id>(json!(said));
     for said in [ULID, &ULID.to_lowercase()] {
