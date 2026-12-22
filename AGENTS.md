@@ -48,7 +48,3 @@ npm run check             # CONTRIBUTING.md lists what it leaves out
 - Generated, never edited by hand: `contracts/dist/`
   (`node contracts/generate.mjs`), the plugin API's contract and template kit
   (`node scripts/plugin-kit.mjs`), `THIRD-PARTY-*.md` (`npm run notices`).
-
-## Licence
-
-AI reciprocity (training, research, and study): see [ART.md](ART.md).
