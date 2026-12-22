@@ -124,6 +124,12 @@ test("a method is found in any quotes and only when it is one of Tisty's", () =>
   assert.deepEqual([...found].sort(), ["docs.list", "links.network", "tasks.list"]);
 });
 
+test("a method named with a capital inside is found, so its permission is not told as asked for nothing", () => {
+  const methods = { "docs.addEntry": ["docs.write"], "platform.wsl.list": ["platform.wsl"] };
+  const found = named([`call("docs.addEntry", {}); call("platform.wsl.list", {});`], methods);
+  assert.deepEqual([...found].sort(), ["docs.addEntry", "platform.wsl.list"]);
+});
+
 test("a name that only contains a method or has mixed quotes is not one", () => {
   assert.equal(named([`"xtasks.list.y" 'tasks.list" tasks.list`], METHODS).size, 0);
 });
