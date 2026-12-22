@@ -6,6 +6,8 @@ export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view";
 
 // What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
 // or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
+// A locked or archived document is read only with docs.locked, and a private one, as the diary is at first, only with
+// docs.private: without it, an option for them never shows.
 export interface BarWhen {
   readonly types?: readonly string[];
   readonly locked?: boolean;
