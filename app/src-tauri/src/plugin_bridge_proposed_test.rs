@@ -332,6 +332,29 @@ fn a_link_on_the_way_is_unfit_and_nothing_is_written() {
 }
 
 #[test]
+fn a_link_to_a_place_of_tisty_not_there_yet_is_unfit_on_the_way_and_as_the_file() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let who = plugin("p-door-to-nowhere");
+    let missing = room.home.path().join(".tisty").join("later");
+    if !link(&missing, &room.at("door")) || !link(&missing, &room.at("door.md")) {
+        return;
+    }
+
+    for path in [
+        "{home}/.claude/skills/door/a.md",
+        "{home}/.claude/skills/door.md",
+    ] {
+        assert_eq!(
+            room.look(&who, &writes(&doc, path)),
+            Err(Refused::Unfit),
+            "{path}"
+        );
+    }
+    assert!(!missing.exists());
+}
+
+#[test]
 fn a_link_put_on_the_way_after_the_look_is_unfit_at_the_write() {
     let room = room();
     let doc = room.doc("# Voice\n\nhello");

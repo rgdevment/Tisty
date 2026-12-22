@@ -709,3 +709,15 @@ fn no_pattern_reaches_the_tisty_of_this_computer() {
         }
     });
 }
+
+// The day a distribution gets a base, its `/mnt/<drive>` reaches this computer's Tisty by a name `own` does not know.
+#[test]
+fn a_name_in_a_distribution_reaches_nothing_yet() {
+    let said = "{wsl}/mnt/c/**";
+    assert!(targets::parse(said).is_some());
+
+    with_bases_here(|bases| {
+        assert!(targets::starts(&[said.to_owned()], bases).is_empty());
+        assert!(targets::unspelled("{wsl}/mnt/c/a.md", bases).is_none());
+    });
+}
