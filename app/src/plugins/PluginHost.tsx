@@ -201,19 +201,6 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   useEffect(() => void readItems(), [plugins]);
 
   useEffect(() => {
-    const heard = onTold("pluginTask", ({ payload }) => told(payload.plugin, payload.task));
-    return () => void heard.then((off) => off()).catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
-      if (plugin && taken) takenBack(plugin, taken);
-      void reopened().catch(() => undefined);
-    });
-    return () => void heard.then((off) => off()).catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
     let live = true;
     // One at a time, each named on disk before it runs: if Tisty goes down, the next start knows with which.
     const inTurn = async (open: readonly OpenPlugin[]) => {
