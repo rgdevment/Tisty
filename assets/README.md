@@ -32,7 +32,7 @@ sizes. `originals/` keeps the four SVGs exactly as the designer delivered them.
 | `tisty-menubar.svg` | vector | The tray and the menu bar, in one ink |
 | `originals/` | vector | The light, dark, macOS and menu-bar SVGs as delivered |
 | `tisty-512.png` | 512×512 | Press, release pages, the MCP registry |
-| `tisty-256.png` | 256×256 | The logo at the top of the README and of the help's first page |
+| `tisty-256.png` | 256×256 | The logo at the top of the README and the wiki |
 | `tisty-128.png` | 128×128 | Small inline use |
 | `store-logo-300.png` | 300×300 | Microsoft Store listing logo |
 
