@@ -24,7 +24,7 @@
       "why": "Write a diagram back to its document when you press Save in its window."
     },
     {
-      "id": "ui.open",
+      "id": "ui.copy",
       "required": true,
       "why": "Copy a diagram as an image or as text."
     },

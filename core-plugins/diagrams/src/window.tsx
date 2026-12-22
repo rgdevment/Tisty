@@ -19,7 +19,7 @@ const tinted =
 // One object for the life of the window, so the studio's hands stay the same between renders.
 const LOOKS = { button };
 
-const copied = (text: string) => call("ui.copy", { kind: "text", text }).then(() => undefined);
+const copied = (text: string) => call("ui.copy", { text }).then(() => undefined);
 
 const stateOf = (saving: boolean, unsaved: boolean) => {
   if (saving) return t("saving");

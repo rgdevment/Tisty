@@ -16,7 +16,7 @@ const UNKNOWN = -32601;
 const FAILED = -32603;
 
 interface CopyMethods {
-  "ui.copy": { args: { kind: "text" | "png"; text: string }; value: null };
+  "ui.copy": { args: { text: string } | { png: string }; value: null };
 }
 
 type Methods = TistyMethods & CopyMethods;

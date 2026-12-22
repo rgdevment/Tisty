@@ -586,8 +586,8 @@ describe("exporting and copying an image", () => {
     await click(row(en.copyImage));
 
     const [asked] = called("ui.copy");
-    expect(asked.kind).toBe("png");
-    expect(asked.text).toContain("<svg");
+    expect(Object.keys(asked)).toEqual(["png"]);
+    expect(asked.png).toContain("<svg");
     expect(screen.getByText(en.copiedImage)).toBeTruthy();
   });
 
@@ -599,8 +599,7 @@ describe("exporting and copying an image", () => {
     await click(await screen.findByRole("button", { name: "Copy as SQL" }));
 
     const [asked] = called("ui.copy");
-    expect(Object.keys(asked)).toEqual(["kind", "text"]);
-    expect(asked.kind).toBe("text");
+    expect(Object.keys(asked)).toEqual(["text"]);
     expect(asked.text).toMatch(/CREATE TABLE/i);
   });
 });

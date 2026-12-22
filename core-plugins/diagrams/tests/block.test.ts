@@ -406,8 +406,8 @@ describe("the export menu", () => {
     await vi.waitFor(() => expect(said()).toBe(en.copiedImage));
 
     const [, asked] = bridge.call.mock.calls.find(([method]) => method === "ui.copy") ?? [];
-    expect(asked.kind).toBe("png");
-    expect(asked.text).toContain(`<rect width="100%" height="100%" fill="${sheet}"/>`);
+    expect(Object.keys(asked)).toEqual(["png"]);
+    expect(asked.png).toContain(`<rect width="100%" height="100%" fill="${sheet}"/>`);
   });
 
   it("says it did not work when Tisty refuses the copy", async () => {
