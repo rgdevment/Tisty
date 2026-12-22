@@ -930,6 +930,125 @@ fn a_locked_document_and_a_locked_task_page_are_shown_only_with_docs_locked() {
     assert!(with.shows(&seen_file(&state, page)));
 }
 
+// One document of each kind a plugin may be kept from, and one of none.
+fn one_of_each(state: &mut State, docs: &Path) -> Vec<(&'static str, Ulid)> {
+    let plain = doc(state, docs, "plain", None);
+    let locked = doc(state, docs, "locked", None);
+    apply(state, Op::DocLock { id: locked });
+    let archived = doc(state, docs, "archived", None);
+    apply(state, Op::DocArchive { id: archived });
+    let shelf = folder(state, None);
+    let shelved = doc(state, docs, "shelved", Some(shelf));
+    apply(state, Op::FolderArchive { id: shelf });
+
+    let mother = task(state, "Moving", None);
+    let closed = Ulid::generate();
+    let file = format!("dev_a-{}", state.docs.len() + 1);
+    std::fs::write(docs.join(format!("{file}.md")), "closed").unwrap();
+    let d = DocAdd {
+        file,
+        order: "a0".into(),
+        said: Some(tisty_core::event::Said {
+            with_task: Some(Some(mother)),
+            ..Default::default()
+        }),
+        ..DocAdd::default()
+    };
+    apply(state, Op::DocAdd { id: closed, d });
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::from_millisecond(2).unwrap(),
+        Op::TaskDone {
+            id: mother,
+            filled: false,
+        },
+    ));
+
+    let words = task(state, "Packing", None);
+    let page = doc_with(state, docs, "page", None, None, Some(words));
+    let diary = diary_book(state, docs, None);
+    let ideas = ideas_sheet(state, docs);
+    told_after_the_cut(state, "ideas", json!({ "plugins": "hidden" }));
+    vec![
+        ("plain", plain),
+        ("locked", locked),
+        ("archived", archived),
+        ("shelved", shelved),
+        ("closed", closed),
+        ("page", page),
+        ("diary", diary),
+        ("ideas", ideas),
+    ]
+}
+
+#[test]
+fn sight_shows_the_same_whether_or_not_it_asks_what_is_put_away() {
+    let tmp = room();
+    let mut state = State::default();
+    let each = one_of_each(&mut state, tmp.path());
+    let asking_always = |record: &Installed, kept: &Kept| match state.of_a_task(kept) {
+        Some(task) => cards::page_reached(&state, record, kept, task),
+        None => doc_judged(&state, record, kept, "docs.read", put_away(&state, kept)),
+    };
+
+    for (record, expected) in [
+        (everything(), vec!["plain", "page"]),
+        (
+            unlocked(),
+            vec!["plain", "locked", "archived", "shelved", "closed", "page"],
+        ),
+        (diary_only(), vec!["diary"]),
+        (links_only(), vec![]),
+    ] {
+        let seen = sight(&state, &record);
+        let shown: Vec<&str> = each
+            .iter()
+            .filter(|(_, id)| seen.shows(&seen_file(&state, *id)))
+            .map(|(name, _)| *name)
+            .collect();
+        let before: Vec<&str> = each
+            .iter()
+            .filter(|(_, id)| asking_always(&record, &state.docs[id]))
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(shown, expected);
+        assert_eq!(shown, before);
+    }
+}
+
+#[test]
+fn sight_asks_what_is_put_away_unless_docs_locked_is_granted_now() {
+    let tmp = room();
+    let mut state = State::default();
+    let each = one_of_each(&mut state, tmp.path());
+    let asked = |record: &Installed| {
+        let times = std::cell::Cell::new(0);
+        sight_telling(&state, record, &|kept| {
+            times.set(times.get() + 1);
+            put_away(&state, kept)
+        });
+        times.get()
+    };
+
+    assert_eq!(asked(&unlocked()), 0);
+    assert_eq!(asked(&everything()), each.len() - 1);
+
+    let only_declared = Installed {
+        declared: unlocked().declared,
+        ..everything()
+    };
+    let approved = Approved::default();
+    approved.keep([unlocked()]);
+    let running = || approved.record("kanban-board").unwrap();
+    assert_eq!(asked(&running()), 0);
+    assert!(sight(&state, &running()).shows(&seen_file(&state, each[4].1)));
+
+    approved.renew(only_declared);
+
+    assert_eq!(asked(&running()), each.len() - 1);
+    assert!(!sight(&state, &running()).shows(&seen_file(&state, each[4].1)));
+}
+
 fn kept_from_the_brain(state: &mut State, kind: &str) {
     let kept = json!({ "indices": ["alike", "review", "forgotten"] });
     state.apply(&Event::new(

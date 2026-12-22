@@ -15,7 +15,7 @@ use tisty_core::model::{FlaggedIdea, FolderId, Kept};
 use tisty_core::{State, Task};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
-    Kind, LINKED, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
+    Kind, LINKED, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
 };
 use tisty_plugin::calls::computer::{PlatformListWsl, SyncCheck, SyncMode, SyncState};
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
@@ -429,8 +429,17 @@ pub(crate) fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bo
 }
 
 fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) -> bool {
-    let held_back = state.shut(kept.id) || state.held_away(kept);
+    let held_back = held_back(record, || put_away(state, kept));
     doc_judged(state, record, kept, permission, held_back)
+}
+
+fn put_away(state: &State, kept: &Kept) -> bool {
+    state.shut(kept.id) || state.held_away(kept)
+}
+
+// Never asked for one let see them anyway: to tell a document is put away may walk every task.
+fn held_back(record: &Installed, away: impl FnOnce() -> bool) -> bool {
+    !unlocks(record) && away()
 }
 
 pub(crate) fn doc_judged(
@@ -572,6 +581,10 @@ impl Sight {
 }
 
 pub fn sight(state: &State, record: &Installed) -> Sight {
+    sight_telling(state, record, &|kept| put_away(state, kept))
+}
+
+fn sight_telling(state: &State, record: &Installed, away: &dyn Fn(&Kept) -> bool) -> Sight {
     let tasks = state
         .tasks
         .values()
@@ -580,7 +593,10 @@ pub fn sight(state: &State, record: &Installed) -> Sight {
         let shown = state.doc_in_sight(kept)
             && match state.of_a_task(kept) {
                 Some(task) => cards::page_reached(state, record, kept, task),
-                None => doc_reached(state, record, kept),
+                None => {
+                    let held_back = held_back(record, || away(kept));
+                    doc_judged(state, record, kept, "docs.read", held_back)
+                }
             };
         (kept.file.clone(), shown)
     });
