@@ -119,7 +119,7 @@ describe("the window's words about what is written", () => {
     const words = `${SEQUENCE}  B->>A: adios\n`;
 
     await typed(words);
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(saveButton().disabled).toBe(false);
     await vi.waitFor(() =>
       expect(called("block.hold")).toEqual([{ source: null }, { source: words }]),
@@ -227,7 +227,7 @@ describe("saving", () => {
     await act(async () => held[0].fail(new bridge.Refused("failed")));
 
     expect(screen.getByRole("alert").textContent).toBe(en.notSaved);
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(saveButton().disabled).toBe(false);
     expect(called("block.hold").at(-1)).toEqual({ source: words });
 
@@ -248,7 +248,7 @@ describe("saving", () => {
     await typed(`${SEQUENCE}  B->>A: two\n`);
     await act(async () => held[0].done(null));
 
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(saveButton().disabled).toBe(false);
   });
 });
@@ -293,7 +293,7 @@ describe("saving where Tisty asks the person first", () => {
 
     await decide(false, SEQUENCE);
 
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(saveButton().disabled).toBe(false);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: en.keepMine })).toBeNull();
@@ -308,7 +308,7 @@ describe("saving where Tisty asks the person first", () => {
 
     await decide(false, THEIRS);
 
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(screen.getByRole("alert").textContent).toBe(en.moved);
     expect(text().value).toBe(MINE);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: en.keepMine }).disabled).toBe(
@@ -372,7 +372,7 @@ describe("saving where Tisty asks the person first", () => {
     await click(saveButton());
 
     expect(screen.getByRole("alert").textContent).toBe(en.notSaved);
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(saveButton().disabled).toBe(false);
   });
 
@@ -423,7 +423,7 @@ describe("a block that changed in its document", () => {
     expect(keepMine().disabled).toBe(false);
     expect(called("block.get")).toEqual([{}]);
     expect(writes()).toEqual([{ source: MINE }]);
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(text().value).toBe(MINE);
     expect(screen.queryByText(en.notSaved)).toBeNull();
     expect(called("block.hold").at(-1)).toEqual({ source: MINE });
@@ -500,7 +500,7 @@ describe("a block that changed in its document", () => {
     await moved(1);
 
     expect(screen.getByRole("alert").textContent).toBe(en.moved);
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(called("block.get")).toHaveLength(2);
     await click(takeTheirs());
     expect(text().value).toBe(LATER);
@@ -522,7 +522,7 @@ describe("a block that changed in its document", () => {
 
     expect(screen.getByRole("alert").textContent).toBe(en.notSaved);
     expect(screen.queryByText(en.moved)).toBeNull();
-    expect(state()).toBe(en.unsaved);
+    expect(state()).toBe("");
     expect(saveButton().disabled).toBe(false);
   });
 

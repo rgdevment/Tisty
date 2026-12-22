@@ -23,7 +23,7 @@ const copied = (text: string) => call("ui.copy", { kind: "text", text }).then(()
 
 const stateOf = (saving: boolean, unsaved: boolean) => {
   if (saving) return t("saving");
-  return t(unsaved ? "unsaved" : "saved");
+  return unsaved ? null : t("saved");
 };
 
 // `asks` where Tisty shows each change to the person and writes it itself, as in an assistant's file.
