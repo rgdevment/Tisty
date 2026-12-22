@@ -45,6 +45,8 @@ mod plugin_bridge_platform;
 mod plugin_bundled;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_capture;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_create;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
 use tisty_plugin as _;
@@ -58,6 +60,8 @@ mod plugin_events;
 mod plugin_frame;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_health;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_journal;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_launch;
 #[cfg(tisty_flag = "plugins")]

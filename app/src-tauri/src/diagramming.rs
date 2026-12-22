@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager, Runtime};
-use tisty_markdown::diagrams::{self, Place};
+use tisty_markdown::diagrams::{self, Place, Seek};
 
 use crate::answers::papers::{unwritten, writable};
 use crate::to_window::ToWindow;
@@ -140,7 +140,10 @@ pub struct Found {
 
 // Read after the lock is let go: a store of many documents must not hold every other command back.
 #[tauri::command(async)]
-pub fn diagrams_everywhere(session: tauri::State<'_, Mutex<Session>>) -> Answer<Vec<Found>> {
+pub fn diagrams_everywhere(
+    session: tauri::State<'_, Mutex<Session>>,
+    language: Option<String>,
+) -> Answer<Vec<Found>> {
     let (root, papers) = {
         let session = held(&session);
         let papers: Vec<(String, String)> = session
@@ -155,7 +158,7 @@ pub fn diagrams_everywhere(session: tauri::State<'_, Mutex<Session>>) -> Answer<
         .into_iter()
         .flat_map(|(file, title)| {
             let body = docs::read(&root, &file).unwrap_or_default();
-            found_in(&file, &title, &body)
+            found_in(&file, &title, &body, language.as_deref())
         })
         .collect())
 }
@@ -172,9 +175,17 @@ pub(crate) fn section_over(
         .map(|head| head.said.clone())
 }
 
-fn found_in(file: &str, title: &str, body: &str) -> Vec<Found> {
+fn found_in(file: &str, title: &str, body: &str, language: Option<&str>) -> Vec<Found> {
+    let found = match language {
+        Some(language) if !body.contains(language) => Vec::new(),
+        Some(language) => diagrams::sought_in(body, Seek::Fence(language)),
+        None => diagrams::diagrams(body),
+    };
+    if found.is_empty() {
+        return Vec::new();
+    }
     let heads = tisty_markdown::outline(&tisty_markdown::read(body));
-    diagrams::diagrams(body)
+    found
         .into_iter()
         .enumerate()
         .map(|(nth, one)| Found {

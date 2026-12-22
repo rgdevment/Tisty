@@ -62,6 +62,7 @@
   "pluginAllow": "Autoriser",
   "pluginCanTasksRead": "Lire vos tâches",
   "pluginCanTasksWrite": "Créer et modifier vos tâches",
+  "pluginCanTasksJournal": "Voir les PR, les issues et les notes de vos tâches",
   "pluginCanDocsRead": "Lire vos documents",
   "pluginCanDocsWrite": "Créer et modifier vos documents",
   "pluginCanDocsLocked": "Ouvrir les documents que vous avez verrouillés",
@@ -241,5 +242,10 @@
   "explorerInstalledAt": "Installée · {{name}}",
   "explorerOfficial": "Officielles",
   "explorerCommunity": "Communauté",
-  "pluginsInstallZip": "Installer depuis un .zip…"
+  "pluginsInstallZip": "Installer depuis un .zip…",
+  "pluginCreateName": "Nom",
+  "pluginCreateExisting": "Utiliser un bloc existant…",
+  "pluginCreateFind": "Chercher un document",
+  "pluginCreateNoneYet": "Aucun document n'en contient encore",
+  "pluginCreateNeedsTitle": "Ce document ne dit encore rien, donc le bloc n'aurait pas de titre au-dessus. Écris d'abord le titre."
 }

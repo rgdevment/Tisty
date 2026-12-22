@@ -1282,11 +1282,16 @@ the ones that will come, and for Tisty's own.
   links between tasks and documents show it only what those reads already
   reach. The same reads let it search, with Tisty's own search and among those
   alone: a task is found by its title, description, tags, steps and page, never
-  by its notes, which the plugin does not read. It is never told that anything
+  by its notes, which those reads do not give. It is never told that anything
   else matched. With `ui.blocks` too, it may list the blocks of its own
   languages in those documents, never in an archived one. A task's page is a
   document, so it takes both reads. A command of a plugin learns which task or
   document you have open only when it may read it.
+- **What was written on your tasks.** With `tasks.journal`, a plugin sees the
+  pull requests, issues, pending items and notes of the tasks it may also read,
+  when each was written, and whether by you, by an assistant or by a plugin,
+  with its name. It never learns which computer wrote it. A password or key that
+  Tisty recognizes is cut out first, and a task you hid is not shown.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole

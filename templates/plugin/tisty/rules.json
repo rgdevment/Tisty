@@ -12,6 +12,11 @@
       "not_yet": false
     },
     {
+      "id": "tasks.journal",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "docs.read",
       "class": "minimal",
       "not_yet": false
@@ -328,6 +333,12 @@
     "tasks.listLists": [
       "tasks.read"
     ],
+    "tasks.listNotes": [
+      "tasks.journal"
+    ],
+    "tasks.listRecords": [
+      "tasks.journal"
+    ],
     "tasks.note": [
       "tasks.write"
     ],
@@ -383,7 +394,10 @@
     "packed_bytes": 2097152,
     "total_bytes": 134217728,
     "file_bytes": 33554432,
-    "files": 2000
+    "files": 2000,
+    "creates": 3,
+    "starts": 12,
+    "start_bytes": 16384
   },
   "headers": {
     "Access-Control-Allow-Origin": "*",

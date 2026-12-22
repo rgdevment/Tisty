@@ -158,6 +158,42 @@ export interface BlocksFound {
   readonly more: boolean;
 }
 
+// Who wrote it: the person, an assistant or another plugin, with the client's name or the plugin's id where it is known.
+// Never the computer it came from.
+export interface Written {
+  readonly at: string;
+  readonly by: "person" | "agent" | "plugin";
+  readonly client: string | null;
+  readonly step: string | null;
+}
+
+// A "pr" with no url is a branch with no pull request yet.
+export interface TaskRecord extends Written {
+  readonly id: string;
+  readonly kind: "pr" | "issue" | "pending";
+  readonly stage: "open" | "failed" | "fixed" | "merged" | "solved" | "discarded";
+  readonly title: string;
+  readonly url: string | null;
+  readonly repo: string | null;
+  readonly branch: string | null;
+  readonly commit: string | null;
+  readonly why: string | null;
+}
+
+export interface TaskNote extends Written {
+  readonly id: string;
+  readonly body: Body;
+  readonly replacedBy: string | null;
+}
+
+// What was written on a task, under tasks.journal and tasks.read both, each within its lists. A secret Tisty knows by its
+// shape comes cut out, and a task the person put out of sight is refused. Notes come 50 at a time, newest first, each cut
+// past 10,000 characters; records come all at once.
+export interface JournalMethods {
+  "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
+  "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
+}
+
 export interface ReadMethods {
   "tasks.list": { args: TasksAsked; value: Listed<TaskCard> };
   "tasks.listLists": { args: Record<string, never>; value: Listed<ListCard> };
