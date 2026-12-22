@@ -6,6 +6,8 @@ is deleted afterwards.
 
 - `*.e2e.mjs`: one case per bug that reached the window.
 - `battery/`: the usability scenarios E-01 to E-12.
+- `plugins/`: what a plugin's block does in the real window. They need one built
+  with `TISTY_FLAGS=plugins`, so they run apart, with `npm run e2e -- --plugins`.
 - `pending/`: findings not yet fixed, as `todo` entries that open nothing.
   Whoever fixes one turns it into a case.
 
@@ -41,7 +43,8 @@ node --test --test-concurrency=1 --test-force-exit "e2e/battery/*.e2e.mjs"
 `npm run e2e -- --shard 2/4` runs the second of four slices of the same files.
 
 CI runs all of it on every change that touches the window: one job builds the
-window and four drive it, a slice each, and "the desktop window works when
+window and four drive it, a slice each, another pair does the same for the
+plugins' cases, and "the desktop window works when
 driven like a person" is green only when the build and every slice are. A slice
 that fails uploads `desktop-e2e-<n>`. `E2E_OUT` keeps the logs, screenshots and
 saved files of a run.

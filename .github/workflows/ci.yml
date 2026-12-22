@@ -918,13 +918,22 @@ jobs:
   # The debug build opened by tauri-driver and driven through WebDriver, on a store that is thrown away.
   # One job builds the window and the slices drive it, so the build is paid once and the cases split four ways.
   desktop-build:
-    name: the desktop window builds for the cases
+    name: the desktop window builds for the cases${{ matrix.flags && format(' / with {0} on', matrix.flags) || '' }}
     needs: changes
     if: needs.changes.outputs.window == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The window as it ships, and one with the plugins flag on for the cases that need a plugin.
+        include:
+          - window: desktop-window
+          - window: desktop-window-plugins
+            flags: plugins
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      TISTY_FLAGS: ${{ matrix.flags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -932,7 +941,7 @@ jobs:
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: desktop
+          shared-key: desktop${{ matrix.flags && format('-{0}', matrix.flags) || '' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -956,16 +965,17 @@ jobs:
       - name: The window the slices drive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-window
+          name: ${{ matrix.window }}
           path: |
             target/debug/tisty-gui.exe
             target/debug/tisty.exe
             target/debug/resources
+            target/debug/plugins
           if-no-files-found: error
           retention-days: 1
 
   desktop-shards:
-    name: the desktop window driven / ${{ matrix.shard }}
+    name: the desktop window driven / ${{ matrix.shard || 'plugins' }}
     needs: [changes, desktop-build]
     if: needs.changes.outputs.window == 'true'
     runs-on: windows-latest
@@ -976,9 +986,14 @@ jobs:
         # app/e2e/shard.test.mjs holds that the slices are one set of files, each once.
         include:
           - shard: "1/4"
+            window: desktop-window
           - shard: "2/4"
+            window: desktop-window
           - shard: "3/4"
+            window: desktop-window
           - shard: "4/4"
+            window: desktop-window
+          - window: desktop-window-plugins
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -991,7 +1006,7 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: desktop-window
+          name: ${{ matrix.window }}
           path: target/debug
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: driver
@@ -1002,12 +1017,21 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: cargo install tauri-driver --locked --version 2.2.0 --force
       - name: Drive it
+        if: matrix.shard
         shell: bash
         working-directory: app
         timeout-minutes: 35
         env:
           E2E_OUT: ${{ runner.temp }}/e2e-out
         run: npm run e2e -- --shard ${{ matrix.shard }}
+      - name: Drive it with a plugin
+        if: ${{ !matrix.shard }}
+        shell: bash
+        working-directory: app
+        timeout-minutes: 35
+        env:
+          E2E_OUT: ${{ runner.temp }}/e2e-out
+        run: npm run e2e -- --plugins
       - name: Open the window by itself to see why it did not start
         if: failure()
         timeout-minutes: 3
