@@ -599,7 +599,7 @@ fn docs_read_cuts_a_body_past_the_longest() {
 }
 
 #[test]
-fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_bad_id_invalid() {
+fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_invalid() {
     let tmp = room();
     let mut state = State::default();
     let top = folder(&mut state, None);
@@ -627,7 +627,17 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_bad_id_invalid() {
         ),
         Err(Refused::Denied)
     );
-    for args in [json!({}), json!({"id": "nope"}), json!({"id": 1})] {
+    assert_eq!(
+        ask(
+            &state,
+            tmp.path(),
+            &everything(),
+            Method::DocsRead,
+            json!({"id": "nope"})
+        ),
+        Err(Refused::Denied)
+    );
+    for args in [json!({}), json!({"id": 1}), json!({"id": null})] {
         assert_eq!(
             ask(&state, tmp.path(), &everything(), Method::DocsRead, args),
             Err(Refused::Invalid)

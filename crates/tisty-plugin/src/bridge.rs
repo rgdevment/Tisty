@@ -31,6 +31,8 @@ pub enum Method {
     ProcessesRun,
     SettingsGet,
     TasksSearch,
+    TasksListLists,
+    DocsListFolders,
     DocsSearch,
     DocsBlocks,
 }
@@ -64,6 +66,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
     ("tasks.search", Method::TasksSearch),
+    ("tasks.listLists", Method::TasksListLists),
+    ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
 ];
@@ -129,8 +133,14 @@ impl Method {
 
     pub const fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksListLists | Self::TasksSearch => {
+                "tasks.read"
+            }
+            Self::DocsList
+            | Self::DocsRead
+            | Self::DocsListFolders
+            | Self::DocsSearch
+            | Self::DocsBlocks => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"
