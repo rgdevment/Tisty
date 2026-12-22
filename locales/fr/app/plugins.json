@@ -105,7 +105,7 @@
   "pluginCanUiBlocks": "Ajouter des blocs aux documents",
   "pluginCanUiOpen": "Ouvrir vos tâches et documents dans la fenêtre",
   "pluginCanUiCopy": "Copier dans le presse-papiers un texte, une image ou le lien de ce qu'elle lit",
-  "pluginCanUiSave": "Enregistrer un fichier où vous le choisissez",
+  "pluginCanUiSave": "Enregistrer un fichier où tu choisis",
   "pluginCanUiCapture": "Recevoir ce que vous écrivez dans son mode de la capture rapide",
   "pluginNoMalformed": "Le paquet n'est pas une extension lisible par Tisty : son manifeste ou ses fichiers sont incorrects.",
   "pluginNoMissing": "Son manifeste n'indique pas {{name}}, et chaque extension doit le faire. Elle ne s'installe pas.",

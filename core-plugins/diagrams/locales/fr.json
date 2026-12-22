@@ -1,6 +1,6 @@
 {
   "name": "Diagrammes",
-  "description": "Dessine les diagrammes Mermaid de vos documents, avec une fenêtre pour les travailler.",
+  "description": "Dessine les diagrammes Mermaid de tes documents, avec une fenêtre pour les travailler.",
   "blocks": {
     "mermaid": "Diagramme"
   },
