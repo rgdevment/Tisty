@@ -41,6 +41,8 @@ export interface PictureBlock {
 
 // The person moves to a block to use it, while a page that scrolls under a still pointer mostly goes on.
 export const DWELLS_MS = 40;
+// One that only crosses a block never stops, and one that keeps moving inside it is not left waiting.
+export const CROSSES_MS = 300;
 export const STAYS_MS = 250;
 export const RESTS_MS = 4_000;
 const RESIZED_MS = 250;
@@ -278,20 +280,21 @@ export const pictureBlock = ({
     for (const one of all) if (one !== reached) one.yields();
     wake();
   };
-  let moving = false;
+  let until = 0;
   const dwells = (ms: number) => {
     clearTimeout(dwelling);
     dwelling = setTimeout(reach, ms);
   };
   drawn.addEventListener("pointerenter", (event) => {
     over = true;
-    moving = false;
+    until = 0;
     if (event.pointerType === "mouse") dwells(STAYS_MS);
   });
   drawn.addEventListener("pointermove", (event) => {
-    if (moving || event.pointerType !== "mouse") return;
-    moving = true;
-    dwells(DWELLS_MS);
+    const now = Date.now();
+    if (event.pointerType !== "mouse" || (until && now >= until)) return;
+    until ||= now + CROSSES_MS;
+    dwells(Math.min(DWELLS_MS, until - now));
   });
   const released = () => {
     if (!pressed) return;

@@ -58,7 +58,7 @@ import {
 import { BridgeRefusal } from "../plugins/bridge";
 import { forgetPictures, LINGERS_MS } from "../plugins/gallery";
 import { tellsChange } from "../plugins/lacking";
-import { DWELLS_MS, RESTS_MS } from "../plugins/pictureBlock";
+import { CROSSES_MS, DWELLS_MS, RESTS_MS } from "../plugins/pictureBlock";
 import type { Lending } from "../ui/widgeting";
 
 const svg = (inside = "") =>
@@ -462,16 +462,41 @@ describe("a pointer over a block", () => {
     expect(live()).toHaveLength(0);
   });
 
-  it("opens the frame soon once it moves inside, however much it moves", async () => {
+  it("opens the frame soon once it stops inside", async () => {
     const [figure] = await drawnOn();
     point(figure, "pointerenter");
-    point(figure, "pointermove");
-    await pass(30);
-    point(figure, "pointermove");
-    await pass(9);
+    for (let step = 0; step < 5; step += 1) {
+      point(figure, "pointermove");
+      await pass(20);
+    }
     expect(live()).toHaveLength(0);
-    await pass(1);
+    await pass(DWELLS_MS - 20);
     expect(live()).toHaveLength(1);
+  });
+
+  it("opens the frame while it keeps moving inside, once it is not just crossing", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    for (let step = 0; step * 20 < CROSSES_MS - 20; step += 1) {
+      point(figure, "pointermove");
+      await pass(20);
+    }
+    expect(live()).toHaveLength(0);
+    point(figure, "pointermove");
+    await pass(20);
+    expect(live()).toHaveLength(1);
+  });
+
+  it("opens nothing when it crosses without stopping", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    for (let step = 0; step < 10; step += 1) {
+      point(figure, "pointermove");
+      await pass(20);
+    }
+    point(figure, "pointerleave");
+    await pass(1_000);
+    expect(live()).toHaveLength(0);
   });
 
   it("waits longer for one the page brought under it while it stood still", async () => {
