@@ -1318,7 +1318,9 @@ the ones that will come, and for Tisty's own.
   did it and opens the document, and the text it replaces stays in the
   document's history. An entry it adds to your diary or your ideas is signed as
   yours, and one of Tisty's own plugins that shows you that document writes
-  there with no notice. A locked or archived document is never changed.
+  there with no notice. An idea that such a plugin moves out of your ideas, to a
+  document or a task, stays signed as yours, also with no such notice. A locked
+  or archived document is never changed.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole

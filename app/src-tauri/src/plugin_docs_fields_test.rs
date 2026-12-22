@@ -1,3 +1,5 @@
+use serde_json::json;
+
 use super::*;
 
 fn sheet_with_a_mark(room: &Room, who: &Installed) -> (Doc, Idea) {
@@ -248,7 +250,7 @@ fn the_print_comes_only_with_the_whole_document_and_never_with_a_part_of_it() {
             args["after"] = after.clone();
         }
         let never = || false;
-        crate::plugin_bridge::call_until(&room.session, &who, Method::DocsRead, &args, &never)
+        crate::plugin_bridge::call_until(&room.session, &who, Method::DocsGet, &args, &never)
             .unwrap()
     };
 
@@ -300,4 +302,120 @@ fn a_mark_on_an_idea_names_who_left_it_as_the_person_reads_it() {
 
         assert_eq!(read["ideasFlagged"][0]["mark"]["via"], said, "{via:?}");
     }
+}
+
+#[test]
+fn an_update_with_an_old_print_tells_the_current_one_and_writes_when_sent_again_with_it() {
+    let room = room();
+    let who = scribe();
+    let doc = room.doc(OLD);
+    let old = room.print(&who, &doc);
+    room.person_writes(&doc, "# Notes\n\ntheirs\n");
+    let current = room.print(&who, &doc);
+    let args = json!({"id": doc.file, "print": old, "text": "# Notes\n\nmine\n"});
+
+    let fault = room.fault(&who, Method::DocsUpdate, args.clone());
+
+    assert_eq!((fault.why, fault.why.number()), (Refused::Changed, 11));
+    assert_eq!(fault.data, Some(json!({ "print": current })));
+    assert_eq!(room.body(&doc), "# Notes\n\ntheirs\n");
+    let mut again = args;
+    again["print"] = fault.data.unwrap()["print"].clone();
+    room.run(&who, Method::DocsUpdate, again).unwrap();
+    assert_eq!(room.body(&doc), "# Notes\n\nmine\n");
+}
+
+#[test]
+fn an_append_keeps_the_leading_indentation_of_the_text() {
+    let room = room();
+    let doc = room.doc(OLD);
+
+    room.append(&scribe(), &doc, "    indented code").unwrap();
+
+    let body = room.body(&doc);
+    assert!(body.ends_with("old\n\n    indented code\n"), "{body:?}");
+}
+
+#[test]
+fn a_write_over_the_most_a_document_holds_is_too_big_and_names_no_argument() {
+    let room = room();
+    let who = scribe();
+    let doc = room.doc(OLD);
+    let huge = "a".repeat(BODY_AT_MOST as usize + 1);
+    let print = room.print(&who, &doc);
+
+    for (method, args) in [
+        (
+            Method::DocsUpdate,
+            json!({"id": doc.file, "print": print, "text": huge}),
+        ),
+        (Method::DocsAppend, json!({"id": doc.file, "text": huge})),
+        (Method::DocsCreate, json!({"text": huge})),
+    ] {
+        let fault = room.fault(&who, method, args);
+
+        assert_eq!(fault, Fault::from(Refused::TooBig), "{method:?}");
+    }
+}
+
+#[test]
+fn an_entry_that_is_invalid_names_the_argument() {
+    let room = room();
+    let who = scribe();
+
+    for (args, field) in [
+        (json!({"type": "letters", "text": "x"}), "type"),
+        (
+            json!({"type": "ideas", "title": "Ideas", "note": true, "text": "x"}),
+            "note",
+        ),
+        (json!({"type": "ideas", "text": "x"}), "title"),
+        (
+            json!({"type": "ideas", "title": "Ide\u{7}as", "text": "x"}),
+            "title",
+        ),
+        (
+            json!({"type": "ideas", "title": "Ide\nas", "text": "x"}),
+            "title",
+        ),
+    ] {
+        let fault = room.fault(&who, Method::DocsAddEntry, args.clone());
+
+        assert_eq!(fault, Fault::invalid(field), "{args}");
+    }
+    assert_eq!(room.count(), 0);
+}
+
+#[test]
+fn a_create_in_a_folder_that_is_not_an_id_names_the_folder() {
+    let room = room();
+
+    let fault = room.fault(
+        &scribe(),
+        Method::DocsCreate,
+        json!({"text": "made", "folder": "work"}),
+    );
+
+    assert_eq!(fault, Fault::invalid("folder"));
+    assert_eq!(room.count(), 0);
+}
+
+#[test]
+fn a_list_that_goes_on_from_what_it_never_said_and_folders_asked_with_more_are_invalid() {
+    let room = room();
+    let who = scribe();
+    let ask = |method: Method, args: Value| {
+        crate::plugin_bridge::call_until(&room.session, &who, method, &args, &|| false).unwrap_err()
+    };
+
+    let after = ask(Method::DocsList, json!({"after": "work"}));
+    let more = ask(Method::DocsListFolders, json!({"folder": "work"}));
+
+    assert_eq!(after, Fault::invalid("after"));
+    assert_eq!(more, Fault::invalid("folder"));
+}
+
+#[test]
+fn the_most_bytes_the_contract_tells_is_the_most_a_document_holds() {
+    assert_eq!(tisty_plugin::calls::docs::MOST_BYTES, BODY_AT_MOST);
 }

@@ -1,11 +1,11 @@
-import type { DocRead, DocWritten } from "tisty-api";
+import type { DocRead, DocWritten, TistyMethods } from "tisty-api";
 import { setAside } from "../keptAside";
 import { holds, queued, within } from "../saving";
 import { BridgeRefusal, type Method } from "./bridge";
 import { called } from "./methods";
 
-const READ = "docs.read";
-const WRITE = "docs.update";
+const READ = "docs.get" satisfies keyof TistyMethods;
+const WRITE = "docs.update" satisfies keyof TistyMethods;
 const TEXT_AT_MOST = 500_000;
 
 interface Shown {

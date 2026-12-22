@@ -159,7 +159,7 @@ function Rows({ choices, active, opened, named, roving, onHover, onPick }: Liste
           )}
           <span className="truncate">{one.label}</span>
           {one.mark && (
-            <span aria-hidden className="ml-auto pl-4 font-mono text-[10.5px] text-faint">
+            <span aria-hidden className="ml-auto pl-4 text-[10.5px] text-faint">
               {one.mark}
             </span>
           )}

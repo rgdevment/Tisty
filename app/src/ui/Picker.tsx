@@ -119,9 +119,7 @@ export function PickList({
                   </span>
                 )}
                 {(row.keys || row.mark) && (
-                  <kbd
-                    className={`ml-auto shrink-0 text-[11.5px] text-faint ${row.keys ? "font-sans" : "font-mono"}`}
-                  >
+                  <kbd className="ml-auto shrink-0 text-[11.5px] text-faint">
                     {row.keys ?? row.mark}
                   </kbd>
                 )}

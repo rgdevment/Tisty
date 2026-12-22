@@ -1,4 +1,12 @@
-import { type Group, type Network, type NeuronKind, TIES, type Tie } from "../../brainsty";
+import {
+  type Group,
+  type Network,
+  type Neuron,
+  type NeuronKind,
+  type NodeState,
+  TIES,
+  type Tie,
+} from "../../brainsty";
 import { WIDTH } from "./curves";
 import { alphaOf } from "./guessing";
 import { lineLook, nodeLook, type Palette, rgba, type Shape, type Standing } from "./looks";
@@ -40,17 +48,26 @@ export interface Legend {
   outside: { color: string; count: number } | null;
 }
 
-const STATES: Record<Standing, string | undefined> = {
-  live: undefined,
+const STATES: Record<Standing, NodeState | null> = {
+  live: null,
   done: "done",
   archived: "archived",
 };
+
+const bare = (kind: NeuronKind): Neuron => ({
+  id: "",
+  kind,
+  title: "",
+  group: null,
+  state: null,
+  day: null,
+});
 
 // Each key is drawn by the same looks as the network, so the legend cannot drift from the drawing.
 export function legendOf(network: Network, groups: readonly Group[], palette: Palette): Legend {
   const present = new Set(network.nodes.map((one) => one.kind));
   const kinds = KINDS.filter((kind) => present.has(kind)).map((kind) => {
-    const look = nodeLook({ id: "", kind, title: "" }, undefined, palette);
+    const look = nodeLook(bare(kind), undefined, palette);
     return { kind, ...look };
   });
 
@@ -66,11 +83,7 @@ export function legendOf(network: Network, groups: readonly Group[], palette: Pa
   tinted.sort((one, other) => other.count - one.count || one.name.localeCompare(other.name));
 
   const standings = (Object.keys(STATES) as Standing[]).map((standing) => {
-    const look = nodeLook(
-      { id: "", kind: "task", title: "", state: STATES[standing] },
-      undefined,
-      palette,
-    );
+    const look = nodeLook({ ...bare("task"), state: STATES[standing] }, undefined, palette);
     return { standing, size: look.size, color: look.color };
   });
 
@@ -80,7 +93,7 @@ export function legendOf(network: Network, groups: readonly Group[], palette: Pa
     return { tie, color: look.color, size: look.size, dashed: look.gap > 0 };
   });
 
-  const alike = network.alike?.length
+  const alike = network.alike.length
     ? { color: rgba(palette.hues.amber, alphaOf(1)), size: WIDTH }
     : null;
 
@@ -91,7 +104,7 @@ export function legendOf(network: Network, groups: readonly Group[], palette: Pa
   const outside =
     theirs > 0
       ? {
-          color: nodeLook({ id: "", kind: "doc", title: "" }, undefined, palette, 0, true).color,
+          color: nodeLook(bare("doc"), undefined, palette, 0, true).color,
           count: theirs,
         }
       : null;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Listed } from "../api/pluginKeeping";
+import type { Kept } from "../api/pluginKeeping";
 import { type FolderKept, openFilesSettings, pluginFoldersKept } from "../api/plugins";
 import { t } from "../locales";
 import PathSaid from "./PathSaid";
@@ -7,7 +7,7 @@ import { mild } from "./Rows";
 
 interface Props {
   readonly id: string;
-  readonly listed: Listed;
+  readonly from: Kept;
   readonly onFailed: (problem: unknown) => void;
 }
 
@@ -17,7 +17,7 @@ const STANDS = {
   never: "pluginSystemNever",
 } as const;
 
-export default function PluginSystem({ id, listed, onFailed }: Props) {
+export default function PluginSystem({ id, from, onFailed }: Props) {
   const [kept, setKept] = useState<readonly FolderKept[]>([]);
   useEffect(() => {
     let here = true;
@@ -31,7 +31,7 @@ export default function PluginSystem({ id, listed, onFailed }: Props) {
       here = false;
       window.removeEventListener("focus", look);
     };
-  }, [id, listed]);
+  }, [id, from]);
 
   if (kept.length === 0) return null;
   const changed = kept.some((one) => one.ask === null || one.ask === "settings");

@@ -1,6 +1,9 @@
+import type { PageKind } from "tisty-api";
 import { modKey } from "../ui/macKeys";
 
 export const KEYS_SAID = "tisty-keys";
+export const ACTED = "acted";
+export const MENU = "menu";
 const SEALED_ORIGIN = "null";
 
 interface Shortcut {
@@ -57,13 +60,33 @@ const pressed = ({ key, code, shift, command }: Shortcut) =>
     cancelable: true,
   });
 
+const share = (said: unknown) => (typeof said === "number" && said > 0 ? Math.min(said, 1) : 0);
+
+// The page meets it on the frame as on a drawing of Tisty's own, so it opens the menu it always opens there.
+const asksMenu = (frame: HTMLIFrameElement, across: unknown, down: unknown) => {
+  const box = frame.getBoundingClientRect();
+  const pressed = {
+    bubbles: true,
+    cancelable: true,
+    button: 2,
+    clientX: box.left + share(across) * box.width,
+    clientY: box.top + share(down) * box.height,
+  };
+  for (const name of ["mousedown", "mouseup"]) frame.dispatchEvent(new MouseEvent(name, pressed));
+  frame.dispatchEvent(new MouseEvent("contextmenu", pressed));
+};
+
 let answering = false;
 
 export const answersKeys = (yes: boolean) => {
   answering = yes;
 };
 
-export function hearsKeys(frame: HTMLIFrameElement): () => void {
+export function hearsKeys(
+  frame: HTMLIFrameElement,
+  kind: PageKind = "view",
+  onActed?: () => void,
+): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
   let port: MessagePort | undefined;
@@ -71,14 +94,21 @@ export function hearsKeys(frame: HTMLIFrameElement): () => void {
     if (!event.source || event.source !== frame.contentWindow) return;
     window?.removeEventListener("message", met);
     if (event.origin !== SEALED_ORIGIN) return;
-    if (!answering || event.data !== KEYS_SAID || !event.ports[0]) return;
+    if (event.data !== KEYS_SAID || !event.ports[0]) return;
     port = event.ports[0];
+    const keyed = answering;
+    const menus = kind === "block";
     port.onmessage = ({ data }) => {
+      if (data === ACTED) return onActed?.();
+      if (Array.isArray(data) && data[0] === MENU)
+        return menus ? asksMenu(frame, data[1], data[2]) : undefined;
+      if (!keyed) return;
       const one = SHORTCUTS.find(({ name }) => name === data);
       if (one && page.activeElement === frame && page.hasFocus())
         document.body.dispatchEvent(pressed(one));
     };
-    port.postMessage(told());
+    if (menus) port.postMessage(MENU);
+    if (keyed) port.postMessage(told());
   };
   window?.addEventListener("message", met);
   return () => {

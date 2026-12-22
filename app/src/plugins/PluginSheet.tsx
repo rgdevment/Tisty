@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Mounted } from "../api/pluginSheets";
 import { fill, t } from "../locales";
 import { queued, within } from "../saving";
-import { justActed } from "./asking";
 import { sized } from "./blocks";
 import { type Bridge, CALL_TIMEOUT_MS, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
+import { handWhile, oneGesture } from "./gesture";
 import { PING_METHOD } from "./health";
 import { grantsOf, useHosted } from "./host";
 import { DRAFTS, reads } from "./methods";
@@ -26,12 +26,10 @@ const sheetPermission = (plugin: string, kind: string): string =>
 const lastTall = new Map<string, string>();
 
 const sizedAsLast = (framed: () => HTMLIFrameElement, page: string): Method["run"] => {
-  let size: Method["run"] | undefined;
+  const size = sized(framed);
   return async (args) => {
-    const frame = framed();
-    size ??= sized(frame);
     const done = await size(args);
-    lastTall.set(page, frame.style.height);
+    lastTall.set(page, framed().style.height);
     return done;
   };
 };
@@ -118,10 +116,12 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
   useEffect(() => {
     if (!owner || !into.current) return;
     let here = true;
+    const gesture = oneGesture();
+    const hand = handWhile(() => here, gesture);
     const methods: Record<string, Method> = {
       ...reads(owner.id),
-      ...opens(owner.id, () => here),
-      ...copies(owner.id, () => here && justActed()),
+      ...opens(owner.id, () => here, hand),
+      ...copies(owner.id, () => here, hand),
     };
     const permission = sheetPermission(owner.id, kind);
     const hold =
@@ -143,7 +143,9 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
         methods,
         grants: grantsOf(owner),
         off: owner.off,
-        acting: () => here && justActed(),
+        acting: () => here && gesture.recent(),
+        hand,
+        onActed: gesture.made,
         onStopped: (fault) => {
           if (here && fault) gone.current(owner.name);
         },

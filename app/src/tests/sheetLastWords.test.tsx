@@ -106,7 +106,7 @@ const opened = async () => {
     <PluginSheet file={FILE} mounted={mounted} body={disk.text} onFailed={() => {}} />,
   );
   const its = page();
-  await act(async () => void (await its.call("docs.read", { id: DOC })));
+  await act(async () => void (await its.call("docs.get", { id: DOC })));
   return { view, its };
 };
 const ended = () =>
@@ -122,7 +122,7 @@ beforeEach(() => {
   ipc.cancel.mockReset().mockResolvedValue(undefined);
   ipc.call.mockReset().mockImplementation(async (_id: string, name: string, args: never) => {
     const asked = args as { print?: string; text: string };
-    if (name === "docs.read")
+    if (name === "docs.get")
       return { id: DOC, print: disk.print, body: { text: disk.text, cut: false } };
     if (asked.print !== disk.print) throw "changed";
     says(asked.text);
@@ -164,7 +164,7 @@ describe("the last words of a page the person leaves at once", () => {
     says("one, theirs");
 
     // It reads theirs, and is let go before it says its own words over them.
-    await act(async () => void (await its.call("docs.read", { id: DOC })));
+    await act(async () => void (await its.call("docs.get", { id: DOC })));
     view.unmount();
     await ended();
 

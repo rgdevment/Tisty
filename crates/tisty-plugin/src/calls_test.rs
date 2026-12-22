@@ -3,7 +3,11 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::docs::{DocsRead, LONGEST_DOC_ID};
+use super::docs::{
+    DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsUnflag,
+    DocsUpdate, LONGEST_DOC_ID,
+};
+use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::tasks::{LONGEST_STEP, LONGEST_TITLE, MOST_STEPS, TasksCreate};
 use super::*;
 
@@ -31,7 +35,7 @@ fn read_refuses_anything_that_is_not_an_object() {
         Value::Null,
     ] {
         assert_eq!(read::<TasksCreate>(&args).unwrap_err(), Refused::Invalid);
-        assert_eq!(read::<DocsRead>(&args).unwrap_err(), Refused::Invalid);
+        assert_eq!(read::<DocsGet>(&args).unwrap_err(), Refused::Invalid);
     }
 }
 
@@ -108,8 +112,8 @@ fn null_for_an_optional_argument_is_refused_and_names_it() {
 
 #[test]
 fn a_task_keeps_its_list_and_its_steps_in_order() {
-    let made = task(json!({ "title": "a", "list": " work ", "steps": [" one ", "two"] })).unwrap();
-    assert_eq!(made.list.0.as_ref().map(Text::as_str), Some("work"));
+    let made = task(json!({ "title": "a", "list": ULID, "steps": [" one ", "two"] })).unwrap();
+    assert_eq!(made.list.0, Some(Id(ULID.parse().unwrap())));
     assert_eq!(steps_of(made), ["one", "two"]);
 }
 
@@ -150,9 +154,12 @@ fn an_invalid_call_names_the_argument_that_is_wrong() {
         (json!({ "title": 7 }), "title"),
         (json!({ "title": "  " }), "title"),
         (json!({ "title": "a", "list": 7 }), "list"),
+        (json!({ "title": "a", "list": "work" }), "list"),
         (json!({ "title": "a", "steps": ["ok", "  "] }), "steps"),
         (json!({ "title": "a", "steps": ["ok", 7] }), "steps"),
         (json!({ "title": "a", "steps": "one" }), "steps"),
+        (json!({ "title": "a", "day": "tomorrow" }), "day"),
+        (json!({ "title": "a", "deadline": 7 }), "deadline"),
     ] {
         assert_eq!(task(args.clone()).unwrap_err(), invalid_at(field), "{args}");
     }
@@ -171,7 +178,7 @@ fn arguments_that_are_not_an_object_name_no_argument() {
 #[test]
 fn an_unknown_argument_of_a_document_read_is_refused() {
     assert_eq!(
-        read::<DocsRead>(&json!({ "id": DOC, "colour": "red" })).unwrap_err(),
+        read::<DocsGet>(&json!({ "id": DOC, "colour": "red" })).unwrap_err(),
         invalid_at("colour")
     );
 }
@@ -191,6 +198,26 @@ fn ui_open_refuses_an_unknown_argument_two_targets_and_a_null_folder() {
     ] {
         assert_eq!(
             read::<UiOpen>(&args).unwrap_err(),
+            Refused::Invalid,
+            "{args}"
+        );
+    }
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn ui_copy_takes_one_task_or_one_document_and_nothing_else() {
+    use super::ui::UiCopy;
+
+    assert!(read::<UiCopy>(&json!({ "task": ULID })).is_ok());
+    assert!(read::<UiCopy>(&json!({ "doc": DOC })).is_ok());
+    for args in [
+        json!({ "task": ULID, "doc": DOC }),
+        json!({ "tag": "home" }),
+        json!({}),
+    ] {
+        assert_eq!(
+            read::<UiCopy>(&args).unwrap_err(),
             Refused::Invalid,
             "{args}"
         );
@@ -245,21 +272,25 @@ fn a_fault_equals_a_refusal_by_why_alone() {
 #[test]
 fn a_document_id_is_any_name_within_the_limit() {
     for id in [DOC, ULID, "not-an-id"] {
-        let read = read::<DocsRead>(&json!({ "id": id })).unwrap();
+        let read = read::<DocsGet>(&json!({ "id": id })).unwrap();
         assert_eq!(read.id.as_str(), id);
+        assert_eq!(read.after, Maybe(None));
     }
     let longest = "a".repeat(LONGEST_DOC_ID);
-    assert!(read::<DocsRead>(&json!({ "id": longest })).is_ok());
+    assert!(read::<DocsGet>(&json!({ "id": longest })).is_ok());
 }
 
 #[test]
 fn a_document_goes_on_from_what_next_said_and_from_nothing_else() {
-    let after = |said: Value| read::<DocsRead>(&json!({ "id": DOC, "after": said }));
-    assert_eq!(after(json!("200000")).unwrap().after.0, Some(Mark(200_000)));
+    let after = |said: Value| read::<DocsGet>(&json!({ "id": ULID, "after": said }));
+    assert_eq!(
+        after(json!("200000")).unwrap().after,
+        Maybe(Some(Mark(200_000)))
+    );
     assert_eq!(Mark(200_000).to_string(), "200000");
     for said in [
-        json!(200_000),
         json!(null),
+        json!(200_000),
         json!(""),
         json!("-1"),
         json!("+1"),
@@ -268,7 +299,7 @@ fn a_document_goes_on_from_what_next_said_and_from_nothing_else() {
         json!("x"),
         json!("9".repeat(40)),
     ] {
-        assert_eq!(after(said).unwrap_err(), Refused::Invalid);
+        assert_eq!(after(said).unwrap_err(), invalid_at("after"));
     }
 }
 
@@ -277,17 +308,24 @@ fn a_task_day_is_a_whole_day_or_one_with_its_hour() {
     let day = |said: Value| task(json!({ "title": "a", "day": said, "deadline": said }));
     let whole = day(json!("2026-12-21")).unwrap();
     let date = jiff::civil::date(2026, 12, 21);
-    assert_eq!(whole.day.0, Some(Day::Whole(date)));
+    assert_eq!(whole.day, Maybe(Some(Day::Whole(date))));
     assert_eq!(whole.deadline, whole.day);
     let at = day(json!("2026-12-21T09:30")).unwrap();
-    assert_eq!(at.day.0, Some(Day::At(date.at(9, 30, 0, 0))));
+    assert_eq!(at.day, Maybe(Some(Day::At(date.at(9, 30, 0, 0)))));
     for said in [
+        json!(null),
         json!(""),
         json!("2026-13-01"),
         json!("2026-12-21T25:00"),
         json!("2026-12-21T09:30:00Z"),
+        json!("26-12-21"),
+        json!("2026-1-05"),
+        json!("+2026-12-21"),
+        json!("-2026-12-21"),
+        json!("2026-12- 21"),
+        json!(" 2026-12-21"),
+        json!("2026-12-21T9:30"),
         json!("tomorrow"),
-        json!(null),
         json!(20_261_221),
     ] {
         assert_eq!(day(said).unwrap_err(), Refused::Invalid);
@@ -304,7 +342,7 @@ fn a_document_id_that_is_missing_empty_too_long_or_not_text_is_invalid() {
         json!({ "id": "  " }),
         json!({ "id": "a".repeat(LONGEST_DOC_ID + 1) }),
     ] {
-        assert_eq!(read::<DocsRead>(&args).unwrap_err(), invalid_at("id"));
+        assert_eq!(read::<DocsGet>(&args).unwrap_err(), invalid_at("id"));
     }
 }
 
@@ -361,4 +399,275 @@ fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
     }
     assert!(id(&format!(" {ULID} ")).is_err());
     assert!(id(&format!("{ULID}0")).is_err());
+}
+
+use super::tasks::{
+    LONGEST_NOTE, TaskStatus, TasksAddNote, TasksGet, TasksList, TasksListLists, TasksListNotes,
+    TasksListRecords, TasksUpdate, TasksUpdateSteps,
+};
+
+fn refused_at<C: Call>(args: Value) -> Option<Fault> {
+    read::<C>(&args).err()
+}
+
+#[test]
+fn every_argument_of_a_task_write_with_a_wrong_type_is_named() {
+    let writes: [(Check, Value, &[&str]); 4] = [
+        (
+            refused_at::<TasksCreate>,
+            json!({ "title": "a" }),
+            &["title", "list", "steps", "day", "deadline"],
+        ),
+        (
+            refused_at::<TasksUpdate>,
+            json!({ "id": ULID }),
+            &["id", "title", "list", "day", "deadline"],
+        ),
+        (
+            refused_at::<TasksUpdateSteps>,
+            json!({ "task": ULID }),
+            &["task", "add", "tick", "untick"],
+        ),
+        (
+            refused_at::<TasksAddNote>,
+            json!({ "task": ULID, "text": "a" }),
+            &["task", "text"],
+        ),
+    ];
+    for (refused, good, fields) in writes {
+        assert_eq!(refused(good.clone()), None, "{good}");
+        for field in fields {
+            for bad in [json!(7), json!(true), json!({}), json!([7])] {
+                let mut args = good.clone();
+                args[*field] = bad;
+                assert_eq!(refused(args.clone()), Some(invalid_at(field)), "{args}");
+            }
+        }
+    }
+}
+
+#[test]
+fn only_the_days_of_a_task_update_take_null() {
+    for field in ["day", "deadline"] {
+        let mut args = json!({ "id": ULID });
+        args[field] = Value::Null;
+        assert_eq!(refused_at::<TasksUpdate>(args), None, "{field}");
+    }
+    for field in ["id", "title", "list"] {
+        let mut args = json!({ "id": ULID });
+        args[field] = Value::Null;
+        assert_eq!(refused_at::<TasksUpdate>(args), Some(invalid_at(field)));
+    }
+    for field in ["add", "tick", "untick"] {
+        let mut args = json!({ "task": ULID });
+        args[field] = Value::Null;
+        assert_eq!(
+            refused_at::<TasksUpdateSteps>(args),
+            Some(invalid_at(field))
+        );
+    }
+}
+
+#[test]
+fn a_task_call_missing_what_it_needs_names_it() {
+    assert_eq!(refused_at::<TasksGet>(json!({})), Some(invalid_at("id")));
+    assert_eq!(refused_at::<TasksUpdate>(json!({})), Some(invalid_at("id")));
+    assert_eq!(
+        refused_at::<TasksUpdateSteps>(json!({})),
+        Some(invalid_at("task"))
+    );
+    assert_eq!(
+        refused_at::<TasksAddNote>(json!({ "task": ULID })),
+        Some(invalid_at("text"))
+    );
+    assert_eq!(
+        refused_at::<TasksListNotes>(json!({})),
+        Some(invalid_at("task"))
+    );
+    assert_eq!(
+        refused_at::<TasksListRecords>(json!({})),
+        Some(invalid_at("task"))
+    );
+}
+
+#[test]
+fn no_call_of_the_tasks_area_takes_an_unknown_argument() {
+    let extra = |mut args: Value| {
+        args["colour"] = json!("red");
+        args
+    };
+    let found = [
+        refused_at::<TasksList>(extra(json!({}))),
+        refused_at::<TasksGet>(extra(json!({ "id": ULID }))),
+        refused_at::<TasksListLists>(extra(json!({}))),
+        refused_at::<TasksCreate>(extra(json!({ "title": "a" }))),
+        refused_at::<TasksUpdate>(extra(json!({ "id": ULID }))),
+        refused_at::<TasksUpdateSteps>(extra(json!({ "task": ULID }))),
+        refused_at::<TasksAddNote>(extra(json!({ "task": ULID, "text": "a" }))),
+        refused_at::<TasksListNotes>(extra(json!({ "task": ULID }))),
+        refused_at::<TasksListRecords>(extra(json!({ "task": ULID }))),
+    ];
+    for one in found {
+        assert_eq!(one, Some(invalid_at("colour")));
+    }
+}
+
+#[test]
+fn a_task_listing_reads_its_status_and_whole_days() {
+    let asked = read::<TasksList>(&json!({})).unwrap();
+    assert_eq!(asked.status, Maybe(None));
+    let asked = read::<TasksList>(
+        &json!({ "status": "closed", "from": "2026-12-14", "to": "2026-12-20", "after": ULID }),
+    )
+    .unwrap();
+    assert_eq!(asked.status, Maybe(Some(TaskStatus::Closed)));
+    assert!(asked.from.0.is_some() && asked.to.0.is_some() && asked.after.0.is_some());
+    for (field, bad) in [
+        ("status", json!("done")),
+        ("from", json!("2026-12-14T09:00")),
+        ("to", json!(7)),
+        ("list", json!("home")),
+        ("after", Value::Null),
+    ] {
+        let mut args = json!({});
+        args[field] = bad;
+        assert_eq!(refused_at::<TasksList>(args), Some(invalid_at(field)));
+    }
+}
+
+#[test]
+fn a_note_is_bounded_and_may_not_be_blank() {
+    let said = |text: String| refused_at::<TasksAddNote>(json!({ "task": ULID, "text": text }));
+    assert_eq!(said("a".repeat(LONGEST_NOTE)), None);
+    assert_eq!(said("a".repeat(LONGEST_NOTE + 1)), Some(invalid_at("text")));
+    assert_eq!(said("  ".to_owned()), Some(invalid_at("text")));
+}
+
+type Check = fn(Value) -> Option<Fault>;
+
+fn calls_of_documents_and_links() -> [(Check, Value, Value); 12] {
+    let text = || json!([7, true, {}, ["a"], ""]);
+    let id = || json!([7, true, {}, ["a"], "work"]);
+    [
+        (
+            refused_at::<DocsList>,
+            json!({}),
+            json!({ "folder": id(), "after": text() }),
+        ),
+        (
+            refused_at::<DocsGet>,
+            json!({ "id": DOC }),
+            json!({ "id": text(), "after": text() }),
+        ),
+        (refused_at::<DocsListFolders>, json!({}), json!({})),
+        (
+            refused_at::<DocsUpdate>,
+            json!({ "id": DOC, "print": "p", "text": "a" }),
+            json!({ "id": text(), "print": [7, true, {}, ["a"]], "text": [7, true, {}, ["a"]] }),
+        ),
+        (
+            refused_at::<DocsAppend>,
+            json!({ "id": DOC, "text": "a" }),
+            json!({ "id": text(), "text": [7, true, {}, ["a"]] }),
+        ),
+        (
+            refused_at::<DocsAddEntry>,
+            json!({ "type": "diary", "text": "a" }),
+            json!({
+                "type": text(),
+                "text": [7, true, {}, ["a"]],
+                "title": text(),
+                "note": [7, "true", {}, [true]],
+            }),
+        ),
+        (
+            refused_at::<DocsCreate>,
+            json!({ "text": "a" }),
+            json!({ "text": [7, true, {}, ["a"]], "folder": id() }),
+        ),
+        (
+            refused_at::<DocsUnflag>,
+            json!({ "id": DOC, "heading": "h", "text": "a" }),
+            json!({ "id": text(), "heading": [7, true, {}, ["a"]], "text": [7, true, {}, ["a"]] }),
+        ),
+        (
+            refused_at::<LinksGetNetwork>,
+            json!({}),
+            json!({ "near": text() }),
+        ),
+        (
+            refused_at::<LinksGetCard>,
+            json!({ "id": DOC }),
+            json!({ "id": text() }),
+        ),
+        (
+            refused_at::<LinksGetFile>,
+            json!({ "id": DOC }),
+            json!({ "id": text() }),
+        ),
+        (
+            refused_at::<LinksGetPreview>,
+            json!({ "id": DOC }),
+            json!({ "id": text() }),
+        ),
+    ]
+}
+
+#[test]
+fn every_call_of_documents_and_links_takes_its_least_arguments() {
+    for (refused, good, _) in calls_of_documents_and_links() {
+        assert_eq!(refused(good.clone()), None, "{good}");
+    }
+}
+
+#[test]
+fn every_call_of_documents_and_links_names_an_unknown_argument() {
+    for (refused, good, _) in calls_of_documents_and_links() {
+        let mut args = good;
+        args["colour"] = json!("red");
+        assert_eq!(refused(args.clone()), Some(invalid_at("colour")), "{args}");
+    }
+}
+
+#[test]
+fn every_argument_of_documents_and_links_that_is_null_or_of_another_type_is_named() {
+    for (refused, good, bad) in calls_of_documents_and_links() {
+        for (field, values) in bad.as_object().unwrap() {
+            for value in values.as_array().unwrap().iter().chain([&Value::Null]) {
+                let mut args = good.clone();
+                args[field.as_str()] = value.clone();
+                assert_eq!(refused(args.clone()), Some(invalid_at(field)), "{args}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_call_of_documents_and_links_missing_what_it_needs_names_it() {
+    for (refused, good, _) in calls_of_documents_and_links() {
+        for field in good.as_object().unwrap().keys() {
+            let mut args = good.clone();
+            args.as_object_mut().unwrap().remove(field);
+            assert_eq!(refused(args.clone()), Some(invalid_at(field)), "{args}");
+        }
+    }
+}
+
+#[test]
+fn the_text_of_a_write_keeps_its_leading_spaces_and_line_endings() {
+    let said = "    code\r\n\r\n";
+    let update = read::<DocsUpdate>(&json!({ "id": DOC, "print": "p", "text": said })).unwrap();
+    let append = read::<DocsAppend>(&json!({ "id": DOC, "text": said })).unwrap();
+    let entry = read::<DocsAddEntry>(&json!({ "type": "diary", "text": said })).unwrap();
+    let create = read::<DocsCreate>(&json!({ "text": said })).unwrap();
+    let unflag = read::<DocsUnflag>(&json!({ "id": DOC, "heading": "h", "text": said })).unwrap();
+    for text in [
+        update.text,
+        append.text,
+        entry.text,
+        create.text,
+        unflag.text,
+    ] {
+        assert_eq!(text, said);
+    }
 }
