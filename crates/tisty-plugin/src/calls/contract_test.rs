@@ -9,6 +9,7 @@ use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
 use crate::calls::{Ask, By, Lacks};
 
 const UNDECLARED: &[&str] = &[
+    "agents.listSessions",
     "agents.meters",
     "agents.plan",
     "agents.readers",
@@ -47,6 +48,7 @@ const UNDECLARED: &[&str] = &[
     "links.network",
     "look",
     "network.fetch",
+    "notices.show",
     "permissions.ask",
     "permissions.changed",
     "permissions.check",
