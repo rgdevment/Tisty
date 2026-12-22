@@ -21,6 +21,7 @@ fn record(id: &str) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Reviewed,
+        sealed_by: None,
         declared: vec![grant.clone()],
         granted: vec![grant],
         guides: BTreeMap::new(),

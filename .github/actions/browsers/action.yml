@@ -1,0 +1,57 @@
+name: The browsers the tests drive
+description: Playwright's browsers on Linux, with the system packages an earlier run kept, so a slow Ubuntu mirror serves only what changed.
+
+inputs:
+  engines:
+    description: The browsers to install, space separated.
+    required: false
+    default: webkit chromium
+
+runs:
+  using: composite
+  steps:
+    # What is missing depends on what the runner's image already carries and on what Playwright asks for.
+    - id: key
+      shell: bash
+      working-directory: app
+      env:
+        ENGINES: ${{ inputs.engines }}
+      run: |
+        set -euo pipefail
+        playwright=$(node -p "require('playwright-core/package.json').version")
+        base="apt-$RUNNER_OS-${ENGINES// /-}-"
+        {
+          echo "base=$base"
+          echo "key=$base$playwright-${ImageVersion:-unknown}"
+        } >> "$GITHUB_OUTPUT"
+
+    # Playwright names packages the image already has, and asking for them again brought the whole GCC up to date with them.
+    - name: Only what is missing is downloaded
+      shell: bash
+      run: |
+        printf '%s\n' 'APT::Get::Upgrade "false";' 'Acquire::Languages "none";' |
+          sudo tee /etc/apt/apt.conf.d/99-only-missing > /dev/null
+        sudo chown "$(id -u)" /var/cache/apt/archives
+
+    - id: kept
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /var/cache/apt/archives/*.deb
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.base }}
+
+    - shell: bash
+      working-directory: app
+      env:
+        ENGINES: ${{ inputs.engines }}
+      run: |
+        read -ra engines <<< "$ENGINES"
+        npx playwright install --with-deps "${engines[@]}"
+        sudo apt-get autoclean -qq
+
+    # Main keeps them for every branch; a branch does only while there is nothing kept to start from.
+    - if: steps.kept.outputs.cache-matched-key == '' || (github.ref == 'refs/heads/main' && steps.kept.outputs.cache-hit != 'true')
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /var/cache/apt/archives/*.deb
+        key: ${{ steps.key.outputs.key }}

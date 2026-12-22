@@ -3606,6 +3606,7 @@
   "notAnUpdate": "Cette version n'est plus celle qui attend ; rouvrez Extensions.",
   "scopeGone": "La liste ou le dossier choisi n'existe plus. Choisissez-en un autre.",
   "scopeMissing": "Choisissez d'abord une liste ou un dossier.",
+  "sealRevoked": "La clé qui l'a signée a été retirée, elle ne s'installe donc pas. Mettez l'annuaire à jour et réessayez.",
   "unwritable": "Tisty n'a pas pu l'écrire sur le disque.",
   "unreadable": "Tisty n'a pas pu le lire."
 }

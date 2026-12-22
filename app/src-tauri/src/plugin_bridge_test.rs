@@ -103,6 +103,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -2604,7 +2605,7 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
     let approved = Approved::default();
     for one in [
         named("zeta-board", Provenance::Loose),
-        named("agents", Provenance::Reviewed),
+        named("agents", Provenance::ReviewedToChangeTisty),
         named("alpha-board", Provenance::Listed),
     ] {
         assert!(approved.open(one));
@@ -2620,10 +2621,10 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
 }
 
 #[test]
-fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
+fn a_reserved_id_that_is_not_tistys_own_counts_as_community_when_closing() {
     let approved = Approved::default();
     assert!(approved.open(named("agents", Provenance::Loose)));
-    assert!(approved.open(named("brain", Provenance::Reviewed)));
+    assert!(approved.open(named("brain", Provenance::ReviewedToChangeTisty)));
     assert_eq!(approved.close_community(), vec!["agents".to_owned()]);
     assert!(approved.record("agents").is_none());
     assert!(approved.record("brain").is_some());

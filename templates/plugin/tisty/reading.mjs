@@ -59,7 +59,6 @@ export function read(built) {
   const names = filesIn(built);
   for (const name of names) {
     if (lstatSync(join(built, name)).isSymbolicLink()) refused.push(`${name} is a link, and a plugin carries only files`);
-    if (RULES.seals.includes(name)) refused.push(`the package carries ${name}, which only Tisty adds`);
   }
   if (refused.length > 0) return { refused };
   const { limits } = RULES;
