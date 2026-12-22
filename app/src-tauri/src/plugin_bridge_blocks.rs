@@ -48,7 +48,9 @@ pub fn asked(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Asked, Refused> {
-    if !holds(record, Method::DocsBlocks.permission()) || !holds(record, DRAWS) {
+    let reads = |one: &str| holds(record, one);
+    let method = Method::DocsBlocks;
+    if !(reads(method.permission()) || method.beside().is_some_and(reads)) || !reads(DRAWS) {
         return Err(Refused::Denied);
     }
     let language = text_arg(args, "language")?.map(str::to_owned);

@@ -136,8 +136,8 @@ describe("copies", () => {
   const run = (allowed: () => boolean, args: unknown) =>
     copies("my-plugin", allowed)[COPY_METHOD].run(args);
 
-  it("is guarded by the ui.open permission", () => {
-    expect(copies("p", () => true)[COPY_METHOD].permission).toBe("ui.open");
+  it("is guarded by a permission of its own", () => {
+    expect(copies("p", () => true)[COPY_METHOD].permission).toBe("ui.copy");
   });
 
   it("refuses bad arguments as invalid", async () => {

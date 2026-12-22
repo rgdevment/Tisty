@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Error, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -16,22 +16,23 @@ use crate::wiring::places::Os;
 const ASKED: &str = "folders-asked.json";
 
 pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
-    let permission = method.permission();
+    let ways = || std::iter::once(method.permission()).chain(method.beside());
     let held = match method {
         Method::LinkedAsk => holds_linked(record),
-        _ => holds(record, permission),
+        _ => ways().any(|one| holds(record, one)),
     };
     if held {
         return None;
     }
     let offered = |one: &str| record.off().iter().any(|off| off.id == one);
+    let askable = ways().find(|one| offered(one));
     let can = match method {
         Method::LinkedAsk => LINKED.iter().any(|one| offered(one)),
-        _ => offered(permission),
+        _ => askable.is_some(),
     };
     Some(Lacks {
         by: By::Person,
-        permission,
+        permission: askable.unwrap_or(method.permission()),
         ask: match can {
             true => Ask::Settings,
             false => Ask::Never,
@@ -239,6 +240,69 @@ fn below(root: &Path, at: &Path) -> Option<Vec<String>> {
         .collect()
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FolderKept {
+    pub folder: String,
+    pub ask: Option<Ask>,
+}
+
+fn reached(names: &[String], doors: &Doors, bases: &Bases<'_>) -> Vec<PathBuf> {
+    targets::starts(names, bases)
+        .into_iter()
+        .flat_map(|(_, at)| {
+            let within = doors
+                .guard
+                .map_or_else(Vec::new, |guard| shelved(guard, bases.home, &at));
+            match within.is_empty() {
+                true => vec![at],
+                false => within,
+            }
+        })
+        .collect()
+}
+
+pub fn kept(names: &[String], doors: &Doors, bases: &Bases<'_>) -> Vec<FolderKept> {
+    let mut all: BTreeMap<PathBuf, Option<Ask>> = BTreeMap::new();
+    for at in reached(names, doors, bases) {
+        let ask = doors.lacking(bases.home, &at).map(|lacks| lacks.ask);
+        let folder = match ask {
+            Some(Ask::Never) => None,
+            _ => doors
+                .guard
+                .and_then(|guard| guarded(guard, bases.home, &at)),
+        };
+        if folder.is_none() && ask.is_none() {
+            continue;
+        }
+        let held = all.entry(folder.unwrap_or(at)).or_default();
+        *held = (*held).max(ask);
+    }
+    all.into_iter()
+        .map(|(folder, ask)| FolderKept {
+            folder: folder.to_string_lossy().into_owned(),
+            ask,
+        })
+        .collect()
+}
+
+pub fn named(
+    record: &Installed,
+    path: Option<&str>,
+    bases: &Bases<'_>,
+) -> Result<Vec<String>, Refused> {
+    let Some(said) = path else {
+        return Ok(record.linked.clone());
+    };
+    if record.linked.iter().any(|one| one == said) {
+        return Ok(vec![said.to_owned()]);
+    }
+    let (_, at) = targets::unspelled(said, bases).ok_or(Refused::Invalid)?;
+    match targets::allows(&record.linked, &at, bases) {
+        true => Ok(vec![said.to_owned()]),
+        false => Err(Refused::Unapproved),
+    }
+}
+
 pub fn standing(
     record: &Installed,
     method: Method,
@@ -252,16 +316,10 @@ pub fn standing(
     if !method.permission().starts_with("linked.") {
         return Ok(None);
     }
-    if let Some(said) = path {
-        let (_, at) = targets::unspelled(said, bases).ok_or(Refused::Invalid)?;
-        if !targets::allows(&record.linked, &at, bases) {
-            return Err(Refused::Unapproved);
-        }
-        return Ok(doors.lacking(bases.home, &at));
-    }
-    let all: Vec<Option<Lacks>> = targets::starts(&record.linked, bases)
+    let names = named(record, path, bases)?;
+    let all: Vec<Option<Lacks>> = reached(&names, doors, bases)
         .iter()
-        .map(|(_, at)| doors.lacking(bases.home, at))
+        .map(|at| doors.lacking(bases.home, at))
         .collect();
     Ok(match all.contains(&None) {
         true => None,

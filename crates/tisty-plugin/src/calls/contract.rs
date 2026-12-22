@@ -96,6 +96,7 @@ fn reach(rule: &Rule) -> Option<&'static str> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
+        Narrowing::RequiredType => Some("type"),
     }
 }
 
@@ -234,6 +235,9 @@ impl Made {
     {
         let (name, text) = (C::NAME, C::TEXT);
         let rule = permission(name)?;
+        let beside = Method::named(name)
+            .and_then(Method::beside)
+            .and_then(rule_of);
         told(name, text.summary)?;
         let type_name = C::schema_name();
         self.asked.subschema_for::<C>();
@@ -289,7 +293,10 @@ impl Made {
                 Who::Plugin => "plugin",
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
-            "x-tisty-permissions": { "needs": "all", "of": rule.iter().map(|one| asked_for(one)).collect::<Vec<_>>() },
+            "x-tisty-permissions": {
+                "needs": if beside.is_some() { "any" } else { "all" },
+                "of": rule.into_iter().chain(beside).map(asked_for).collect::<Vec<_>>(),
+            },
             "x-tisty-limits": limits(&text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,

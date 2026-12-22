@@ -38,6 +38,7 @@ import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
 import PluginPaused from "./PluginPaused";
 import PluginSettings from "./PluginSettings";
+import PluginSystem from "./PluginSystem";
 import { Knob, mild, risky, strong } from "./Rows";
 
 interface Props {
@@ -310,6 +311,11 @@ export default function Plugins({ tell, fail }: Props) {
                   )
                 }
               />
+              <PluginSystem
+                id={row.id}
+                listed={listed}
+                onFailed={(problem) => fail({ card: "plugins", text: troubleOf(problem) })}
+              />
             </Plugin>
           ))}
         </ul>
@@ -401,6 +407,18 @@ function Plugin({
               {refusedAs(row.why, row.about)}
             </span>
           )}
+          {row.standing === "short" && !paused && (
+            <span role="status" className="mt-1 block text-[11.5px] text-hue-amber">
+              <span className="font-semibold">{t("pluginPaused")}</span> ·{" "}
+              {fill(
+                "pluginShortWhy",
+                row.off
+                  .filter((one) => one.required)
+                  .map((one) => canOf(one.id))
+                  .join(" · "),
+              )}
+            </span>
+          )}
           {row.failed && (
             <span role="status" className="mt-1 block text-[11.5px] text-urgent">
               <span className="font-semibold">{t("pluginFailed")}</span> · {t("pluginFailedWhy")}
@@ -437,47 +455,73 @@ function Plugin({
           {t("pluginRemove")}
         </button>
       </div>
+      <TurnedOff
+        title={t("pluginAsksRequired")}
+        all={row.off.filter((one) => one.required)}
+        working={working}
+        onTurn={onTurn}
+      />
       {row.granted.length > 0 && (
         <>
           <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginGranted")}</h4>
           <ul>
             {row.granted.map((asked) => (
               <PluginAsked key={asked.key} asked={asked} places={places}>
-                {asked.required ? (
-                  <span className="shrink-0 text-[11.5px] text-faint">{t("pluginRequired")}</span>
-                ) : (
-                  <Knob
-                    on
-                    label={canOf(asked.id)}
-                    disabled={working}
-                    onPress={() => onTurn(asked, false)}
-                  />
-                )}
-              </PluginAsked>
-            ))}
-          </ul>
-        </>
-      )}
-      {row.off.length > 0 && (
-        <>
-          <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginOffered")}</h4>
-          <ul>
-            {row.off.map((asked) => (
-              <PluginAsked key={asked.key} asked={asked}>
+                <Needed asked={asked} />
                 <Knob
-                  on={false}
+                  on
                   label={canOf(asked.id)}
                   disabled={working}
-                  onPress={() => onTurn(asked, true)}
+                  onPress={() => onTurn(asked, false)}
                 />
               </PluginAsked>
             ))}
           </ul>
         </>
       )}
+      <TurnedOff
+        title={t("pluginOffered")}
+        all={row.off.filter((one) => !one.required)}
+        working={working}
+        onTurn={onTurn}
+      />
       {children}
     </li>
   );
+}
+
+interface TurnedOffProps {
+  title: string;
+  all: Asked[];
+  working: boolean;
+  onTurn: (asked: Asked, on: boolean) => void;
+}
+
+function TurnedOff({ title, all, working, onTurn }: TurnedOffProps) {
+  if (all.length === 0) return null;
+  return (
+    <>
+      <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{title}</h4>
+      <ul>
+        {all.map((asked) => (
+          <PluginAsked key={asked.key} asked={asked}>
+            <Needed asked={asked} />
+            <Knob
+              on={false}
+              label={canOf(asked.id)}
+              disabled={working}
+              onPress={() => onTurn(asked, true)}
+            />
+          </PluginAsked>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Needed({ asked }: { asked: Asked }) {
+  if (!asked.required) return null;
+  return <span className="shrink-0 text-[11.5px] text-faint">{t("pluginRequired")}</span>;
 }
 
 interface AllowingProps {

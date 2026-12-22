@@ -232,6 +232,25 @@ fn a_record_with_a_name_its_manifest_does_not_say_does_not_stand() {
     assert!(!backed(&record, &manifest, &package, &[], ""));
 }
 
+#[test]
+fn a_plugin_short_of_what_it_needs_still_rules_its_documents_and_offers_no_guide() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path());
+    record.declared = vec![Grant {
+        id: "tasks.read".to_owned(),
+        reach: crate::manifest::Reach::Everything,
+        within: None,
+        required: true,
+    }];
+    write_record(tmp.path(), "kanban-board", &record);
+
+    assert!(!record.is_let_in(SERVED, true));
+    assert!(!record.offers_guide(SERVED, true));
+    assert_eq!(how(tmp.path(), true, true), "backed");
+    assert_eq!(how(tmp.path(), true, false), "shut");
+    assert_eq!(how(tmp.path(), false, true), "absent");
+}
+
 fn how(cache: &Path, community: bool, backed: bool) -> &'static str {
     match held(cache, "kanban-board", SERVED, community, |_, _, _| backed) {
         Hold::Absent => "absent",

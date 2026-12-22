@@ -94,7 +94,7 @@ fn admitted(cache: &Path, id: &str, served: &[(u64, u64)], community: bool) -> O
     let record = record(cache, id)?;
     let stopped = std::fs::read(cache.join(HEALTH))
         .is_ok_and(|bytes| Marks::read(&bytes).stopped(id).is_some());
-    (!stopped && record.is_let_in(served, community)).then_some(record)
+    (!stopped && record.rules_its_documents(served, community)).then_some(record)
 }
 
 pub enum Hold {

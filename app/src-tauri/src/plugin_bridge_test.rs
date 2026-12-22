@@ -745,14 +745,33 @@ fn renewing_does_not_open_a_plugin_that_is_not_open() {
 }
 
 #[test]
-fn renewing_ignores_a_record_that_is_not_ready() {
+fn renewing_with_a_record_that_is_not_ready_closes_the_plugin() {
     let approved = Approved::default();
     assert!(approved.open(everything()));
     let mut stale = everything();
     stale.api = "2.0.0".to_owned();
-    stale.linked = vec!["{home}/.claude/skills/**".to_owned()];
     approved.renew(stale);
-    assert_eq!(approved.record("kanban-board"), Some(everything()));
+    assert_eq!(approved.record("kanban-board"), None);
+}
+
+#[test]
+fn taking_back_what_a_plugin_needs_closes_it_and_ends_its_running_call() {
+    let approved = Approved::default();
+    let mut whole = everything();
+    whole.declared[0].required = true;
+    whole.granted[0].required = true;
+    assert!(approved.open(whole.clone()));
+    assert!(approved.stands(&whole, Method::DocsRead));
+
+    let mut short = whole.clone();
+    short.granted.remove(0);
+    approved.renew(short);
+
+    assert!(approved.record("kanban-board").is_none());
+    assert!(
+        !approved.stands(&whole, Method::DocsRead),
+        "a call under another permission ends too"
+    );
 }
 
 #[test]
@@ -1371,8 +1390,19 @@ fn diary_book(state: &mut State, docs: &Path, folder: Option<Ulid>) -> Ulid {
     id
 }
 
+fn private(kind: &str) -> Grant {
+    grant("docs.private", Reach::Type(kind.to_owned()))
+}
+
+fn reading_type(kind: &str) -> Installed {
+    Installed {
+        provenance: Provenance::Listed,
+        ..holding(vec![private(kind)])
+    }
+}
+
 fn diary_only() -> Installed {
-    holding(vec![grant("docs.read", Reach::Diary)])
+    reading_type("diary")
 }
 
 #[test]
@@ -1411,7 +1441,7 @@ fn the_diary_is_out_of_docs_read_for_everything_in_list_read_and_sight() {
 }
 
 #[test]
-fn the_diary_reach_brings_only_the_diary_book_and_its_pages() {
+fn the_type_of_the_diary_brings_only_the_diary_book_and_its_pages() {
     let tmp = room();
     let mut state = State::default();
     let ordinary = doc(&mut state, tmp.path(), "plain", None);
@@ -1602,11 +1632,14 @@ fn a_real_card_of_a_document_citing_the_diary_does_not_name_it_under_a_broad_rea
 fn a_real_card_names_the_diary_page_it_cites_once_the_diary_is_in_reach() {
     let tmp = room();
     let d = diaried(tmp.path());
-    let with_diary = holding(vec![
-        grant("links.read", Reach::Everything),
-        grant("docs.read", Reach::Everything),
-        grant("docs.read", Reach::Diary),
-    ]);
+    let with_diary = Installed {
+        provenance: Provenance::Listed,
+        ..holding(vec![
+            grant("links.read", Reach::Everything),
+            grant("docs.read", Reach::Everything),
+            private("diary"),
+        ])
+    };
 
     let page = answer_in(
         &d.state,
@@ -2619,16 +2652,12 @@ fn read_by(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<V
 }
 
 fn card_of(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<Value, Refused> {
+    let mut linking = record.clone();
+    linking.granted.push(grant("links.read", Reach::Everything));
     ask(
         state,
         docs,
-        &holding(
-            [
-                record.granted.clone(),
-                vec![grant("links.read", Reach::Everything)],
-            ]
-            .concat(),
-        ),
+        &linking,
         Method::LinksCard,
         json!({"id": seen_file(state, id)}),
     )
@@ -2709,6 +2738,99 @@ fn a_type_kept_to_its_own_plugin_is_reached_by_that_plugin_alone() {
 }
 
 #[test]
+fn a_private_type_of_another_plugin_is_read_by_who_was_given_that_type_alone() {
+    let tmp = room();
+    let mut state = State::default();
+    let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
+    let theirs = marked_doc(&mut state, tmp.path(), Some(&["other-plugin/ticket"]));
+    let both = marked_doc(
+        &mut state,
+        tmp.path(),
+        Some(&["other-plugin/ticket", "third/note"]),
+    );
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    let mine_too = marked_doc(
+        &mut state,
+        tmp.path(),
+        Some(&["kanban-board/card", "other-plugin/ticket"]),
+    );
+    for kind in ["other-plugin/ticket", "third/note", "kanban-board/card"] {
+        told_after_the_cut(&mut state, kind, json!({ "plugins": "own" }));
+    }
+    let given = reading_type("other-plugin/ticket");
+
+    assert_eq!(reaches(&state, tmp.path(), &given, theirs), [true; 4]);
+    assert_eq!(
+        reaches(&state, tmp.path(), &given, mine_too),
+        [true; 4],
+        "its own type keeps nothing from it"
+    );
+    for closed in [plain, both, unread] {
+        assert_eq!(reaches(&state, tmp.path(), &given, closed), [false; 4]);
+    }
+
+    told_after_the_cut(
+        &mut state,
+        "other-plugin/ticket",
+        json!({ "plugins": "hidden" }),
+    );
+    assert_eq!(
+        reaches(&state, tmp.path(), &given, theirs),
+        [false; 4],
+        "the person's policy stands above the permission"
+    );
+}
+
+#[test]
+fn a_type_the_person_opens_to_plugins_is_not_lost_to_who_was_given_it() {
+    let tmp = room();
+    let mut state = State::default();
+    let theirs = marked_doc(&mut state, tmp.path(), Some(&["other-plugin/ticket"]));
+    told_after_the_cut(
+        &mut state,
+        "other-plugin/ticket",
+        json!({ "plugins": "visible" }),
+    );
+
+    let given = reading_type("other-plugin/ticket");
+    assert_eq!(reaches(&state, tmp.path(), &given, theirs), [true; 4]);
+}
+
+#[test]
+fn reading_the_diary_hands_none_of_it_over() {
+    let tmp = room();
+    let mut state = State::default();
+    let book = diary_book(&mut state, tmp.path(), None);
+    let page = doc_with(&mut state, tmp.path(), "month", None, Some(book), None);
+    let plain = doc(&mut state, tmp.path(), "plain", None);
+    let kept = |state: &State, id: Ulid| {
+        kept_from_plugins(tmp.path(), state, "kanban-board", &state.docs[&id])
+    };
+
+    assert!(kept(&state, book) && kept(&state, page));
+    assert!(!kept(&state, plain));
+    told_after_the_cut(&mut state, "diary", json!({ "plugins": "visible" }));
+    assert!(
+        kept(&state, book) && kept(&state, page),
+        "shown to plugins, and still written and shared by none"
+    );
+}
+
+#[test]
+fn a_call_let_in_by_the_private_type_ends_once_that_is_taken_back() {
+    let approved = Approved::default();
+    let whole = diary_only();
+    assert!(approved.open(whole.clone()));
+    assert!(approved.stands(&whole, Method::DocsRead));
+
+    let mut without = whole.clone();
+    without.granted.clear();
+    approved.renew(without);
+
+    assert!(!approved.stands(&whole, Method::DocsRead));
+}
+
+#[test]
 fn a_document_nobody_read_the_marks_of_is_hidden_when_a_choice_is_more_closed_on_that_axis() {
     let tmp = room();
     let mut state = State::default();
@@ -2786,11 +2908,11 @@ fn the_settings_are_read_only_with_settings_own_and_only_with_folders_tisty_know
     }
 }
 
-// Every permission in the table but the one named, each approved whole, for a plugin whose seal allows them all.
-fn all_but(left_out: &str) -> Installed {
+fn all_but(method: Option<Method>) -> Installed {
+    let ways = method.map(|one| [Some(one.permission()), one.beside()]);
     let granted = tisty_plugin::permission::TABLE
         .iter()
-        .filter(|rule| rule.id != left_out)
+        .filter(|rule| !ways.is_some_and(|ways| ways.contains(&Some(rule.id))))
         .map(|rule| grant(rule.id, Reach::Everything))
         .collect();
     let mut record = holding(granted);
@@ -2808,14 +2930,14 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
         // Any linked permission opens it, which its own test holds.
         if *method != Method::LinkedAsk {
             assert_eq!(
-                ask(&all_but(method.permission()), *method),
+                ask(&all_but(Some(*method)), *method),
                 Err(Refused::Denied.into()),
                 "{name} answered without {}",
                 method.permission()
             );
         }
         assert_ne!(
-            ask(&all_but("none"), *method),
+            ask(&all_but(None), *method),
             Err(Refused::Denied.into()),
             "{name} is denied with {} approved",
             method.permission()
@@ -2827,7 +2949,7 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
 fn a_permission_the_seal_does_not_allow_admits_no_method() {
     let tmp = room();
     let session = opened_session(tmp.path());
-    let mut record = all_but("none");
+    let mut record = all_but(None);
     record.provenance = Provenance::Loose;
     for (name, method) in tisty_plugin::bridge::METHODS {
         let rule = tisty_plugin::permission::rule_of(method.permission()).unwrap();
