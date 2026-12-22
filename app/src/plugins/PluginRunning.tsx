@@ -38,7 +38,7 @@ function One({ going, name }: { going: PluginRun; name: string }) {
         aria-disabled={stopping}
         aria-label={stopping ? undefined : fill("pluginRunningStopThis", going.script, name)}
         onClick={() => !stopping && stop()}
-        className="rounded-md text-[12px] text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent aria-disabled:text-faint aria-disabled:no-underline"
+        className="rounded-md text-[11.5px] text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent aria-disabled:text-faint aria-disabled:no-underline"
       >
         {t(stopping ? "pluginRunningStopping" : "pluginRunningStop")}
       </button>
@@ -54,7 +54,7 @@ export default function PluginRunning() {
   return createPortal(
     <div
       data-plugin-running
-      className="tisty-own pointer-events-none fixed top-[46px] right-4 z-[61] flex w-[280px] flex-col gap-2"
+      className="tisty-own pointer-events-none fixed top-[46px] right-4 z-[61] flex w-[320px] flex-col gap-2"
     >
       {running.map((one) => (
         <One
