@@ -14,7 +14,7 @@ import { PLUGINS } from "../featureFlags";
 import { fill, perCount, t, type Word } from "../locales";
 import { openPlugins } from "../plugins/host";
 import { providerOf } from "../plugins/providing";
-import { ShareRefusal, type ShareRefused, sendThrough, stopThrough } from "../plugins/sharing";
+import { deleteThrough, ShareRefusal, type ShareRefused, shareThrough } from "../plugins/sharing";
 import Modal from "./Modal";
 import SecretsFound from "./SecretsFound";
 import Sharing from "./Sharing";
@@ -31,11 +31,11 @@ export const pluginNamed = (id: string): string =>
   openPlugins().find((one) => one.id === id)?.name ?? id;
 
 const SAID: Partial<Record<ShareRefused, Word>> = {
-  tooBig: "shareWaySaidTooBig",
+  "too-big": "shareWaySaidTooBig",
   quota: "shareWaySaidQuota",
-  slow: "shareWaySaidSlow",
+  busy: "shareWaySaidSlow",
   full: "shareWaySaidFull",
-  off: "shareWaySaidOff",
+  absent: "shareWaySaidOff",
 };
 
 // A plugin's own no is said in Tisty's words; anything else it does is an answer that never came.
@@ -332,7 +332,7 @@ function ShareAnyWay(props: Props) {
     goTo({ at: "asking", plugin });
     let sent: { share: string; link: string };
     try {
-      sent = await sendThrough(
+      sent = await shareThrough(
         provider,
         { id: plugin, hosts },
         {
@@ -350,12 +350,12 @@ function ShareAnyWay(props: Props) {
       const link = await sharedByPlugin(doc, { plugin, ...sent });
       const held = { plugin, share: sent.share, link };
       // A plugin that gave it another name still holds the one before, which nothing here would name any more.
-      if (was !== null && was !== sent.share) void stopThrough(provider, was).catch(() => {});
+      if (was !== null && was !== sent.share) void deleteThrough(provider, was).catch(() => {});
       if (live.current) void copied(link).catch(() => {});
       goTo({ at: "held", held, here: true, done: false, fresh: true, trouble: null });
     } catch (problem) {
       // A link this computer could not keep could never be stopped from here, so it is taken back at once.
-      if (was === null) await stopThrough(provider, sent.share).catch(() => {});
+      if (was === null) await deleteThrough(provider, sent.share).catch(() => {});
       failed(problem);
     }
   };
@@ -369,7 +369,7 @@ function ShareAnyWay(props: Props) {
     if (!provider) return goTo({ ...back, trouble: null });
     const told = (problem: unknown) => goTo({ ...back, trouble: saidBy(held.plugin, problem) });
     goTo({ at: "asking", plugin: held.plugin });
-    void stopThrough(provider, held.share).then(letGo, told);
+    void deleteThrough(provider, held.share).then(letGo, told);
   };
 
   switch (step.at) {

@@ -4,6 +4,7 @@ use serde_json::{Map, Value, json};
 
 use super::docs::DocsRead;
 use super::events::EventsChanged;
+use super::share::{FullData, LaterData, ShareCheck, ShareCreate, ShareDelete, ShareRenew};
 use super::tasks::TasksCreate;
 use super::ui::UiOpen;
 use super::{Call, LONGEST_WAIT_MS, MOST_RUNNING_EACH, Refused, read};
@@ -60,9 +61,14 @@ const ANY_CALL: &[Refused] = &[
 ];
 
 type Schema = fn(&mut SchemaGenerator) -> schemars::Schema;
-const DATA: &[(Refused, Schema)] = &[(Refused::Invalid, |made| {
-    made.subschema_for::<super::fault::InvalidData>()
-})];
+const DATA: &[(Refused, Schema)] = &[
+    (Refused::Invalid, |made| {
+        made.subschema_for::<super::fault::InvalidData>()
+    }),
+    (Refused::Busy, |made| made.subschema_for::<LaterData>()),
+    (Refused::Full, |made| made.subschema_for::<FullData>()),
+    (Refused::Absent, |made| made.subschema_for::<LaterData>()),
+];
 
 fn permission(name: &str) -> Result<Option<&'static Rule>, String> {
     let id = match Method::named(name) {
@@ -342,6 +348,10 @@ pub fn openrpc() -> Result<Value, String> {
     }
     made.method::<DocsRead>()?;
     made.method::<EventsChanged>()?;
+    made.method::<ShareCheck>()?;
+    made.method::<ShareCreate>()?;
+    made.method::<ShareDelete>()?;
+    made.method::<ShareRenew>()?;
     made.method::<TasksCreate>()?;
     made.method::<UiOpen>()?;
     made.whole()

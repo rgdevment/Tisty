@@ -9,11 +9,11 @@ probe.answer("command", function (asked) {
   });
 });
 // It shares with no one: it answers as a plugin that did, with a link on the host it was approved for.
-probe.answer("share.send", function (parcel) {
-  if (parcel.text.indexOf("too big") >= 0) return { refused: "tooBig" };
+probe.answer("share.create", function (parcel) {
+  if (parcel.text.indexOf("too big") >= 0) return probe.refuse(9, "too-big");
   var share = parcel.share || "probe-" + parcel.doc;
   return { share: share, link: "https://probe.example.com/" + share };
 });
-probe.answer("share.stop", function () {
-  return {};
+probe.answer("share.delete", function () {
+  return null;
 });

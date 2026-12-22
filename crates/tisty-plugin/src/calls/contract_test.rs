@@ -38,10 +38,6 @@ const UNDECLARED: &[&str] = &[
     "processes.run",
     "settings",
     "settings.get",
-    "share.renew",
-    "share.send",
-    "share.status",
-    "share.stop",
     "store.delete",
     "store.get",
     "store.keys",
@@ -318,14 +314,46 @@ struct Extra {
 }
 
 #[test]
-fn only_an_invalid_call_carries_data_and_it_names_a_field() {
+fn an_invalid_call_carries_data_that_names_a_field() {
     let document = document();
     let data = document["x-tisty-error-data"].as_object().unwrap();
-    assert_eq!(data.keys().collect::<Vec<_>>(), ["invalid"]);
     let reference = data["invalid"]["$ref"].as_str().unwrap();
     let name = reference.strip_prefix("#/components/schemas/").unwrap();
     let shape = &document["components"]["schemas"][name];
     assert_eq!(shape["properties"]["field"]["type"], "string");
+}
+
+#[test]
+fn a_plugin_that_cannot_share_tells_which_limit_and_when_to_try_again() {
+    let document = document();
+    let data = document["x-tisty-error-data"].as_object().unwrap();
+    assert_eq!(
+        data.keys().collect::<Vec<_>>(),
+        ["absent", "busy", "full", "invalid"]
+    );
+    let shape = |word: &str| {
+        let reference = data[word]["$ref"].as_str().unwrap();
+        document["components"]["schemas"][reference.rsplit('/').next().unwrap()].clone()
+    };
+    assert_eq!(shape("full")["required"], json!(["kind"]));
+    for word in ["absent", "busy", "full"] {
+        assert!(shape(word)["properties"]["untilAt"].is_object(), "{word}");
+    }
+}
+
+#[test]
+fn sharing_is_answered_by_the_plugin_within_a_minute_and_under_one_permission() {
+    let document = document();
+    for name in ["share.check", "share.create", "share.delete", "share.renew"] {
+        let told = method_of(&document, name);
+        assert_eq!(told["x-implemented-by"], json!(["plugin"]), "{name}");
+        assert_eq!(
+            told["x-tisty-permissions"]["of"][0]["id"], "share.provider",
+            "{name}"
+        );
+        assert_eq!(told["x-tisty-limits"]["timeoutMs"], 60_000, "{name}");
+        assert!(told["x-tisty-errors"]["absent"].is_string(), "{name}");
+    }
 }
 
 #[test]

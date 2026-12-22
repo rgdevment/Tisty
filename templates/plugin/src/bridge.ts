@@ -2,6 +2,7 @@ import type {
   CommandAsked,
   Hello,
   Look,
+  PluginMethods,
   ReadMethods,
   Refusal,
   RefusalData,
@@ -26,6 +27,14 @@ export class Refused extends Error {
 type Waiting = { done: (value: unknown) => void; refuse: (why: Refused) => void };
 type Heard = (args: unknown) => unknown;
 
+const MAY_SAY: Partial<Record<Refusal, number>> = {
+  busy: 2,
+  full: 6,
+  "too-big": 9,
+  unfit: 10,
+  absent: 15,
+};
+
 const waiting = new Map<number, Waiting>();
 const answers = new Map<string, Heard>([["ping", () => null]]);
 let asked = 0;
@@ -36,14 +45,21 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const send = (port: MessagePort, message: object) =>
   port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
 
+function toldFor(method: string, error: unknown) {
+  const code = error instanceof Refused ? MAY_SAY[error.why] : undefined;
+  if (error instanceof Refused && code !== undefined)
+    return { code, message: error.why, ...(error.data === undefined ? {} : { data: error.data }) };
+  console.warn(`${method} was not done`, error);
+  return { code: -32603, message: "failed" };
+}
+
 async function answer(port: MessagePort, id: number, method: string, params: unknown) {
   const heard = answers.get(method);
   if (!heard) return send(port, { id, error: { code: -32601, message: "unknown" } });
   try {
     send(port, { id, result: (await heard(params)) ?? null });
   } catch (error) {
-    console.warn(`${method} was not done`, error);
-    send(port, { id, error: { code: -32603, message: "failed" } });
+    send(port, { id, error: toldFor(method, error) });
   }
 }
 
@@ -64,7 +80,7 @@ function wear(look: Look) {
   document.documentElement.lang = look.language;
 }
 
-const opened = new Promise<MessagePort>((done) => {
+const opened = new Promise<{ port: MessagePort; hello: Hello }>((done) => {
   window.addEventListener("message", (event: MessageEvent) => {
     const hello = event.data as Hello | undefined;
     const port = event.ports[0];
@@ -78,13 +94,23 @@ const opened = new Promise<MessagePort>((done) => {
       else settle(said);
     };
     wear(hello.look);
-    done(port);
+    done({ port, hello });
   });
 });
 
 answers.set("look", (look) => wear(look as Look));
 
+export const hello = opened.then((one) => one.hello);
 export const ready = opened.then(() => undefined);
+
+export function onAsked<M extends keyof PluginMethods>(
+  method: M,
+  run: (
+    args: PluginMethods[M]["args"],
+  ) => PluginMethods[M]["value"] | Promise<PluginMethods[M]["value"]>,
+) {
+  answers.set(method, (args) => run(args as PluginMethods[M]["args"]));
+}
 
 export function onCommand(run: (asked: CommandAsked) => unknown) {
   answers.set("command", (args) => run(args as CommandAsked));
@@ -94,7 +120,7 @@ export async function call<M extends keyof Methods>(
   method: M,
   args: Methods[M]["args"],
 ): Promise<Methods[M]["value"]> {
-  const port = await opened;
+  const { port } = await opened;
   asked += 1;
   const id = asked;
   return new Promise((done, refuse) => {

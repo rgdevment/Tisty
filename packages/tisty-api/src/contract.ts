@@ -57,10 +57,31 @@ export interface EventsChangedArgs {
   readonly more: boolean;
 }
 
+/** What a plugin tells when a limit keeps it from sharing. */
+export interface FullData {
+  /** Which limit it is. */
+  readonly kind: FullKind;
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
+}
+
+/** Which limit was reached. */
+export type FullKind =
+  /** What the person may share in a while. */
+  | "quota"
+  /** What the service holds. */
+  | "full";
+
 /** What comes with an invalid call. */
 export interface InvalidData {
   /** The argument that is missing, unknown, or not what the method takes. */
   readonly field: string;
+}
+
+/** What a plugin tells when it cannot share for now. */
+export interface LaterData {
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
 }
 
 /** Why a call was refused. None of them counts against the plugin. */
@@ -105,6 +126,57 @@ export type Refusal =
   | "barred"
   /** This system has no such thing. */
   | "absent";
+
+export interface ShareCheckArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareCreateArgs {
+  /** The id of the document. */
+  readonly doc: string;
+  /** The document as Markdown, not encrypted by Tisty. */
+  readonly text: string;
+  /** What the document is called. */
+  readonly title: string;
+  /** The share the plugin already holds of this document, which this one takes the place of. */
+  readonly share?: string;
+  /** How many days the person wants it to last. Left out, the plugin decides. */
+  readonly ttlDays?: number;
+}
+
+export interface ShareDeleteArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+/** What the plugin shared. */
+export interface ShareMade {
+  /**
+   * An https address with no port and no user, on a host approved under network. Tisty refuses any
+   * other.
+   */
+  readonly link: string;
+  /** The plugin's own name for the share, which Tisty gives back in the other calls. */
+  readonly share: string;
+}
+
+export interface ShareRenewArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+/** Where a share is now. */
+export interface ShareRenewed {
+  /** An address held to the same as the one of share.create. */
+  readonly link: string;
+}
+
+/** How a share stands. */
+export interface ShareStanding {
+  /** Whether its link still opens the document. */
+  readonly live: boolean;
+}
 
 /** One task that changed. */
 export interface TaskChange {
@@ -165,6 +237,9 @@ export type UiOpenArgs =
     };
 
 export interface RefusalData {
+  readonly absent: LaterData;
+  readonly busy: LaterData;
+  readonly full: FullData;
   readonly invalid: InvalidData;
 }
 
@@ -195,4 +270,26 @@ export interface PluginMethods {
    * `events.hear` (minimal). Since 1.0.
    */
   "events.changed": { args: EventsChangedArgs; value: null };
+  /**
+   * Asks the plugin whether a share is still there. It changes nothing. Permission `share.provider`
+   * (risky). Since 1.0.
+   */
+  "share.check": { args: ShareCheckArgs; value: ShareStanding };
+  /**
+   * Asks the plugin to share a document the person sends through it. It comes once the person picks
+   * the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes
+   * the place of. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.create": { args: ShareCreateArgs; value: ShareMade };
+  /**
+   * Asks the plugin to stop a share, so its link opens nothing. It is asked even of a plugin that
+   * lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped
+   * already: answer as done. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.delete": { args: ShareDeleteArgs; value: null };
+  /**
+   * Asks the plugin to make a share last longer. The document is not sent again. Permission
+   * `share.provider` (risky). Since 1.0.
+   */
+  "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
 }

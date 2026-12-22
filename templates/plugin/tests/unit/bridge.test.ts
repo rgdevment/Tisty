@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { RULES } from "../../tisty/rules.mjs";
 
 type Heard = (event: object) => void;
 type Bridge = typeof import("../../src/bridge.ts");
@@ -7,6 +8,9 @@ type Bridge = typeof import("../../src/bridge.ts");
 const HELLO = {
   tisty: 1,
   kind: "hello",
+  api: "1.0",
+  page: "view",
+  permissions: ["tasks.read"],
   look: { theme: {}, hues: {}, urgent: "", lift: "", dark: false, language: "en" },
 };
 const top = { name: "Tisty" };
@@ -127,5 +131,47 @@ test("a command hears its params, and one that throws says nothing of why", asyn
     id: 2,
     error: { code: -32603, message: "failed" },
   });
+  close();
+});
+
+test("a page knows which one it is and what the person gave it", async () => {
+  const { bridge, close } = await talking();
+  const { page, permissions } = await bridge.hello;
+  assert.deepEqual([page, permissions], ["view", ["tasks.read"]]);
+  close();
+});
+
+test("what Tisty asks can be refused with a word of its table, its number and its data", async () => {
+  const { bridge, say, next, close } = await talking();
+  const untilAt = "2026-12-21T18:08:00Z";
+  for (const [at, [why, data]] of (
+    [
+      ["too-big", undefined],
+      ["busy", { untilAt }],
+      ["full", { kind: "quota", untilAt }],
+      ["absent", {}],
+      ["unfit", undefined],
+    ] as const
+  ).entries()) {
+    bridge.onAsked("share.create", () => {
+      throw new bridge.Refused(why, data);
+    });
+    say({ id: at + 1, method: "share.create", params: {} });
+    assert.deepEqual(await next(at + 1), {
+      jsonrpc: "2.0",
+      id: at + 1,
+      error: { code: RULES.refusals[why], message: why, ...(data ? { data } : {}) },
+    });
+  }
+  close();
+});
+
+test("a word that is only Tisty's to say is told as failed", async () => {
+  const { bridge, say, next, close } = await talking();
+  bridge.onAsked("share.delete", () => {
+    throw new bridge.Refused("denied");
+  });
+  say({ id: 1, method: "share.delete", params: { share: "s1" } });
+  assert.deepEqual((await next(1)).error, { code: -32603, message: "failed" });
   close();
 });

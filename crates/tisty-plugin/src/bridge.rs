@@ -91,10 +91,10 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("events.changed", Some("events.hear")),
     ("block.decided", Some("ui.blocks")),
     ("block.picture", Some("ui.blocks")),
-    ("share.send", Some("share.provider")),
+    ("share.create", Some("share.provider")),
     ("share.renew", Some("share.provider")),
-    ("share.stop", Some("share.provider")),
-    ("share.status", Some("share.provider")),
+    ("share.delete", Some("share.provider")),
+    ("share.check", Some("share.provider")),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.

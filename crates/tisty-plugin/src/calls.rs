@@ -14,6 +14,8 @@ pub mod fault;
 mod held;
 mod maybe;
 mod refused;
+#[cfg(feature = "contract")]
+pub mod share;
 pub mod tasks;
 #[cfg(feature = "contract")]
 pub mod ui;

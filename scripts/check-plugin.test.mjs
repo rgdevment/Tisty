@@ -484,7 +484,7 @@ const ASKS = `window.addEventListener("message", (event) => {
   if (!port) return;
   port.onmessage = ({ data }) => {
     const { id, method, params, result, error } = JSON.parse(data);
-    const said = method === "block.picture" ? { result: params } : { error: { code: -32601, message: "unknown" } };
+    const said = method === "block.picture" ? { result: params } : { error: { code: 6, message: "full", data: { kind: "quota" } } };
     if (method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, ...said }));
     else document.body.append(\`\${error ? \`\${error.code}:\${error.message}\` : JSON.stringify(result)} \`);
   };
@@ -493,20 +493,22 @@ const ASKS = `window.addEventListener("message", (event) => {
   }
 });`;
 
-test("a permission taken away denies its calls, and each other refusal says its own reason", async () => {
+test("a permission taken away denies its calls, and each other refusal says its own reason", async (t) => {
   const { built, told } = packed("page-asks", { "view.html": page(), "view.js": ASKS });
   const permissions = ["tasks.read", "tasks.write", "docs.read"].map((id) => ({ id }));
   const methods = { "tasks.list": ["tasks.read"], "tasks.create": ["tasks.write"], "docs.read": ["docs.read"] };
   const mine = await simulated({ built, told: { ...told, permissions, methods }, without: ["tasks.write"], answers: { "tasks.list": () => [1] } });
+  t.after(() => mine.close());
   const { frame, ask } = await mine.open("view.html");
   await frame.getByText("[1] 1:denied 8:missing -32601:unknown").waitFor({ timeout: 5000 });
-  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: { width: 9 } });
-  assert.equal((await ask("command", {})).ok, false);
+  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: { width: 9 }, error: null });
+  const { ok, error } = await ask("share.create", {});
+  assert.equal(ok, false);
+  assert.deepEqual(error, { code: RULES.refusals.full, message: "full", data: { kind: "quota" } });
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),
     [["tasks.list", null], ["tasks.create", "denied"], ["docs.read", "missing"], ["tasks.burn", "unknown"]],
   );
-  await mine.close();
 });
 
 const BESIDE = `window.addEventListener("message", (event) => {
@@ -522,13 +524,14 @@ const BESIDE = `window.addEventListener("message", (event) => {
   call(3, "store.get", {});
 });`;
 
-test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async () => {
+test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async (t) => {
   const { built, told } = packed("page-beside", { "view.html": page(), "view.js": BESIDE });
   let answer;
   const slow = new Promise((done) => (answer = done));
   const methods = { "tasks.list": ["tasks.read"], "store.get": ["tasks.read"] };
   const world = { ...told, permissions: [{ id: "tasks.read" }], methods };
   const mine = await simulated({ built, told: world, answers: { "tasks.list": () => slow }, measured: true });
+  t.after(() => mine.close());
   const { frame, page: opened } = await mine.open("view.html");
   await frame.getByText("2:invalid 3:null").waitFor({ timeout: 5000 });
   answer([]);
