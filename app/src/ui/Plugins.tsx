@@ -455,6 +455,12 @@ function Plugin({
           {t("pluginRemove")}
         </button>
       </div>
+      <TurnedOff
+        title={t("pluginAsksRequired")}
+        all={row.off.filter((one) => one.required)}
+        working={working}
+        onTurn={onTurn}
+      />
       {row.granted.length > 0 && (
         <>
           <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginGranted")}</h4>
@@ -473,26 +479,43 @@ function Plugin({
           </ul>
         </>
       )}
-      {row.off.length > 0 && (
-        <>
-          <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginOffered")}</h4>
-          <ul>
-            {row.off.map((asked) => (
-              <PluginAsked key={asked.key} asked={asked}>
-                <Needed asked={asked} />
-                <Knob
-                  on={false}
-                  label={canOf(asked.id)}
-                  disabled={working}
-                  onPress={() => onTurn(asked, true)}
-                />
-              </PluginAsked>
-            ))}
-          </ul>
-        </>
-      )}
+      <TurnedOff
+        title={t("pluginOffered")}
+        all={row.off.filter((one) => !one.required)}
+        working={working}
+        onTurn={onTurn}
+      />
       {children}
     </li>
+  );
+}
+
+interface TurnedOffProps {
+  title: string;
+  all: Asked[];
+  working: boolean;
+  onTurn: (asked: Asked, on: boolean) => void;
+}
+
+function TurnedOff({ title, all, working, onTurn }: TurnedOffProps) {
+  if (all.length === 0) return null;
+  return (
+    <>
+      <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{title}</h4>
+      <ul>
+        {all.map((asked) => (
+          <PluginAsked key={asked.key} asked={asked}>
+            <Needed asked={asked} />
+            <Knob
+              on={false}
+              label={canOf(asked.id)}
+              disabled={working}
+              onPress={() => onTurn(asked, true)}
+            />
+          </PluginAsked>
+        ))}
+      </ul>
+    </>
   );
 }
 

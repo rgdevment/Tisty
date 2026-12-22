@@ -51,7 +51,7 @@ fn root(n: u8) -> Root {
     Root::from_bytes(&[n; 32])
 }
 
-fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
+fn sealed(permissions: &[String]) -> tempfile::TempDir {
     let folder = loose(permissions);
     let bare = Package::from_contents(read_folder(folder.path()).unwrap().unwrap()).unwrap();
     let parsed = manifest::read(bare.manifest()).unwrap();
@@ -64,23 +64,31 @@ fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
         serde_json::to_vec(&seal).unwrap(),
     )
     .unwrap();
-    let package = Package::from_contents(read_folder(folder.path()).unwrap().unwrap()).unwrap();
+    folder
+}
+
+fn looked_at_listed(folder: &Path, cache: &Path) -> (Looked, Option<Judged>) {
     let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
-    let admission = admit(
-        &package,
-        Roots {
+    let at = LookingAt {
+        roots: Roots {
             maker: &maker,
             directory: &directory,
         },
-        &[],
-    )
-    .unwrap();
-    let judged = Judged {
-        admission,
-        package,
-        source: Source::Folder(folder.path().to_path_buf()),
+        expected: None,
+        community: true,
+        cache,
     };
-    (folder, judged)
+    let contents = read_folder(folder).unwrap().unwrap();
+    let mut judged = None;
+    let looked = judged_from(contents, Some(folder), &at, &mut judged);
+    (looked, judged)
+}
+
+fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
+    let folder = sealed(permissions);
+    let cache = tempfile::tempdir().unwrap();
+    let (_, judged) = looked_at_listed(folder.path(), cache.path());
+    (folder, judged.unwrap())
 }
 
 fn grant(id: &str, reach: Reach) -> Grant {

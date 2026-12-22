@@ -546,7 +546,12 @@ describe("Settings > Plugins", () => {
     expect(mine.getByRole("status").textContent).toContain(
       fill("pluginShortWhy", "Read your tasks"),
     );
-    expect(mine.getByRole("switch", { name: "Read your tasks" })).toBeTruthy();
+    const under = (title: string) =>
+      within(mine.getByRole("heading", { name: title }).nextElementSibling as HTMLElement)
+        .getAllByRole("switch")
+        .map((one) => one.getAttribute("aria-label"));
+    expect(under(t("pluginAsksRequired"))).toEqual(["Read your tasks"]);
+    expect(under(t("pluginOffered"))).toEqual(["Read your documents"]);
   });
 
   it("looks at the folder chosen and opens the install dialog for a plugin it can read", async () => {
