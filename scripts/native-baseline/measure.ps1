@@ -14,7 +14,7 @@ function Get-Weight($id) {
   $now = [Probe]::Weigh($id)
   @{ workingSet = $now.WorkingSet; private = $now.Private; main = $now.Main; processes = $now.Processes }
 }
-function Get-Drawn($one) { @{ first = $one.First; done = $one.Done; step = $one.Step; frames = $one.Frames; still = $one.Still; curve = $one.Curve } }
+function Get-Drawn($one) { @{ first = $one.First; done = $one.Done; legible = $one.Legible; step = $one.Step; frames = $one.Frames; still = $one.Still; curve = $one.Curve } }
 
 # The names are looked up in a launch of their own: a window asked for its accessible tree keeps building it, and slower.
 function Get-Places {
@@ -217,9 +217,10 @@ function Measure-Opens {
         Start-Tisty | Out-Null
         Start-Sleep -Seconds 3
         $at = [Probe]::Place($script:window)
-        $box = Get-Region $at
+        # Only the page, as the index beside it comes later and is not the document.
+        $page = $views.page
         if (-not (Search-Doc $at $doc.title)) { continue }
-        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $box.left, $box.top, $box.width, $box.height, 1500, 5000, $true, ($at.Left + $views.aside.x), ($at.Top + $views.aside.y)))
+        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, ($at.Left + $page.left), ($at.Top + $page.top), $page.width, $page.height, 1500, 5000, $true, ($at.Left + $views.aside.x), ($at.Top + $views.aside.y)))
         if ($round -eq $First) { Save-Shot "opens-$($doc.many)" }
         # The first words tell it opened, and the title that it is the one asked for.
         $row.whole = [bool]((Find-Name $views.first 'Text' -Maybe) -and (Find-Name $doc.title 'Text' -Maybe))

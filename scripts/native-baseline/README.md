@@ -20,7 +20,7 @@ kept in the raw lines as round 0 and never counted.
 | Writing | From one key to its letter on the screen, in the same two documents | 480 a size |
 | Saving a document | From one key to the `.md` changed on the disk, in a short document (2 KB) and a large one (200 KB) | 144 a size |
 | Diagrams | The memory of a document with 1, 10 and 40 diagrams: at its most, as it opens and as it is read; at rest, 20 s after it opens and 10 s after it is read; and at its most read with the pointer over them | 12 a document |
-| Opening it | From the click to the same documents drawn, in launches where nothing weighs them | 12 a document |
+| Opening it | From the click to all there is to read on the first screen of the same documents, though a background may still fade behind it, in launches where nothing weighs them | 12 a document |
 | MCP | `tisty mcp` over stdio with the app open: the server up to its first answer, then each tool that touches the diary, Ideas and AGENTS, from the line sent to the line back | 12 servers, 60 calls a tool, 12 for a proposal |
 
 The five views are Settings › Agents, with the assistants' files already brought

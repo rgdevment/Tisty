@@ -8,11 +8,12 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-public class Frame { public double At; public float[] Cells; public float[] Hues; }
+public class Frame { public double At; public float[] Cells; public float[] Hues; public bool[] Ink; }
 
 public class Drawn {
   public double First;    // ms to the first frame that differs from the one before the click
   public double Done;     // ms to the first frame from which 95 % of the change stays on the screen, or 75 % if it never stops
+  public double Legible;  // ms to the first frame from which all there is to read stays, though a background may still fade
   public double Step;     // median ms between frames: the resolution of the two above
   public int Frames;
   public bool Still;      // false when it was still moving at the end, as the turning graph is
@@ -101,7 +102,7 @@ public static class Probe {
       }
       for (int i = 0; i < cells.Length; i++) cells[i] /= Math.Max(1, many[i / 3]);
       for (int i = 0; i < hues.Length; i++) hues[i] /= Math.Max(1, all);
-      return new Frame { At = at, Cells = cells, Hues = hues };
+      return new Frame { At = at, Cells = cells, Hues = hues, Ink = Inked(bytes, w, h) };
     }
     // Every pixel as it is, for a strip small enough to be read whole.
     public byte[] Whole() {
@@ -112,6 +113,31 @@ public static class Probe {
     public void Dispose() {
       SelectObject(memory, was); DeleteObject(picture); DeleteDC(memory); ReleaseDC(IntPtr.Zero, screen);
     }
+  }
+
+  // Where something is written or drawn: what stands well out of the tone most of the picture has. A pale background does not.
+  public static bool[] Inked(byte[] bytes, int w, int h) {
+    int across = (w + Every - 1) / Every, down = (h + Every - 1) / Every;
+    int[] tones = new int[across * down], many = new int[256];
+    for (int y = 0; y < down; y++) for (int x = 0; x < across; x++) {
+      int pixel = (y * Every * w + x * Every) * 4;
+      int tone = (bytes[pixel] + bytes[pixel + 1] * 2 + bytes[pixel + 2]) / 4;
+      tones[y * across + x] = tone; many[tone]++;
+    }
+    int ground = 0;
+    for (int i = 1; i < 256; i++) if (many[i] > many[ground]) ground = i;
+    bool[] ink = new bool[tones.Length];
+    for (int i = 0; i < ink.Length; i++) ink[i] = Math.Abs(tones[i] - ground) > 60;
+    return ink;
+  }
+
+  // Whether all there is to read in the last picture is already in this one, in its place, and nothing else.
+  public static bool Legible(bool[] now, bool[] last) {
+    int all = 0, there = 0, other = 0;
+    for (int i = 0; i < last.Length; i++) {
+      if (last[i]) { all++; if (now[i]) there++; } else if (now[i]) other++;
+    }
+    return all > 0 && there >= all * 0.95 && other <= all * 0.05;
   }
 
   static double Apart(float[] a, float[] b) {
@@ -139,9 +165,10 @@ public static class Probe {
 
   // Looks until nothing moves for `quiet` ms or `most` ms went by. `acted` is when the click or the launch went out.
   static Drawn Told(Frame before, List<Frame> frames, double acted, double quiet) {
-    Drawn told = new Drawn { First = -1, Done = -1, Frames = frames.Count };
+    Drawn told = new Drawn { First = -1, Done = -1, Legible = -1, Frames = frames.Count };
     if (frames.Count < 2) return told;
     Frame last = frames[frames.Count - 1];
+    for (int i = frames.Count - 1; i >= 0 && Legible(frames[i].Ink, last.Ink); i--) told.Legible = frames[i].At - acted;
     List<double> steps = new List<double>();
     double moved = acted;
     for (int i = 0; i < frames.Count; i++) {

@@ -78,7 +78,7 @@ test("a document with diagrams is weighed at its most and at rest, and not told 
 });
 
 test("a document that did not open has no time of opening", () => {
-  const opened = (whole) => ({ "opens.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many: 1, whole, open: { done: 700 + shaken(round, 2), still: true } })) });
+  const opened = (whole) => ({ "opens.jsonl": Array.from({ length: ROUNDS + 1 }, (_, round) => ({ round, many: 1, whole, open: { done: 900, legible: 700 + shaken(round, 2) } })) });
   assert.equal(word(opened(true), opened(true), "opening a document with 1 diagram").word, "same");
   assert.match(word(opened(true), opened(false), "opening a document with 1 diagram").why, /never came/);
 });

@@ -30,12 +30,13 @@ const weights = [
   ["at rest once open", "over.jsonl", (row) => row.settled.private],
   ["at rest once read", "diagrams.jsonl", (row) => row.read.private],
 ];
+// To what there is to read, as a background that goes on fading behind it keeps nobody waiting.
 const opens = (many) => ({
   name: `opening a document with ${withDiagrams(many)}`,
   unit: "ms",
   from: "opens.jsonl",
   only: (row) => row.many === many,
-  value: (row) => (row.whole ? { value: row.open.done, still: row.open.still } : { value: -1 }),
+  value: (row) => ({ value: row.whole ? row.open.legible : -1 }),
   of: middle,
   noise: SCREEN,
 });

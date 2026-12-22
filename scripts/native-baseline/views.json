@@ -3,6 +3,7 @@
   "search": { "x": 168, "y": 59 },
   "found": { "x": 668, "y": 320 },
   "words": { "x": 800, "y": 300 },
+  "page": { "left": 456, "top": 55, "width": 668, "height": 772 },
   "aside": { "x": 1090, "y": 500 },
   "prepare": [
     { "name": "Entendido", "kind": "Button", "maybe": true },
