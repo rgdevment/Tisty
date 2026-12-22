@@ -75,17 +75,20 @@ type Change = Omit<WriteAsked, "kind" | "plugin">;
 
 const movedIn = (asked: Change) => asked.lines.filter((line) => line.side !== "same").length;
 
-function Changes({ asked, tall }: { asked: Change; tall?: boolean }) {
+// `brief` leaves out what the row it sits in already says.
+function Changes({ asked, tall, brief }: { asked: Change; tall?: boolean; brief?: boolean }) {
   if (asked.does === "adopts")
     return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteAdopts")}</p>;
   if (asked.onlyEndings)
     return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
   return (
     <>
-      <p className="mt-3 text-[12.5px] text-soft">
-        {fill("pluginWriteCount", String(movedIn(asked)))}
-        {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
-      </p>
+      {!brief && (
+        <p className="mt-3 text-[12.5px] text-soft">
+          {fill("pluginWriteCount", String(movedIn(asked)))}
+          {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
+        </p>
+      )}
       <ComparedLines
         lines={asked.lines}
         gone={t("pluginWriteNow")}
@@ -93,9 +96,14 @@ function Changes({ asked, tall }: { asked: Change; tall?: boolean }) {
         tall={tall}
         jumps
       />
-      <p className="mt-2 text-[11.5px] text-faint">
-        {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
-      </p>
+      {brief && asked.endings && asked.does !== "takes" && (
+        <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteEndingsToo")}</p>
+      )}
+      {!(brief && asked.does === "makes") && (
+        <p className="mt-2 text-[11.5px] text-faint">
+          {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
+        </p>
+      )}
     </>
   );
 }
@@ -228,14 +236,14 @@ function OneOfSeveral({
 }) {
   const [shown, setShown] = useState(open);
   return (
-    <li className="px-3 py-2">
+    <li className="px-3 py-2.5">
       <label className="flex items-start gap-2">
         <input
           type="checkbox"
           checked={marked}
           disabled={busy}
           onChange={onTurn}
-          className="mt-0.5"
+          className="mt-[3px] size-[13px] shrink-0"
         />
         <span className="min-w-0 text-[12.5px] leading-relaxed text-ink">
           <PathSaid at={one.at} />
@@ -244,15 +252,17 @@ function OneOfSeveral({
           </span>
         </span>
       </label>
-      <button
-        type="button"
-        aria-expanded={shown}
-        className="mt-1 ml-6 text-[11.5px] text-soft underline"
-        onClick={() => setShown(!shown)}
-      >
-        {shown ? t("pluginTogetherHide") : fill("pluginTogetherShow", String(movedIn(one)))}
-      </button>
-      {shown && <Changes asked={one} />}
+      <div className="pl-[21px]">
+        <button
+          type="button"
+          aria-expanded={shown}
+          className="mt-1 text-[11.5px] text-soft underline"
+          onClick={() => setShown(!shown)}
+        >
+          {shown ? t("pluginTogetherHide") : fill("pluginTogetherShow", String(movedIn(one)))}
+        </button>
+        {shown && <Changes asked={one} brief />}
+      </div>
     </li>
   );
 }

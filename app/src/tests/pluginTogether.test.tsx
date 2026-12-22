@@ -134,6 +134,21 @@ describe("a plugin proposes several files in one question", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("promises a copy only for a file that was there", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(together(among(1, { does: "makes" }), among(2)));
+    const answered = propose(wishes(1, 2));
+
+    await screen.findByRole("dialog");
+    const [made, changed] = screen.getAllByRole("listitem");
+    expect(made.textContent).toContain("line of 1");
+    expect(made.textContent).not.toContain(t("pluginWriteKept"));
+    expect(changed.textContent).toContain(t("pluginWriteKept"));
+
+    await answer(noButton());
+    await answered;
+  });
+
   it("writes only the marked files, answers declined for the one left out and does not ask for it again", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(together(among(1), among(2), among(3)));
