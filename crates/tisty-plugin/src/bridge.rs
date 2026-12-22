@@ -48,6 +48,8 @@ pub enum Method {
     DocsUnflag,
     TasksListRecords,
     TasksListNotes,
+    AgentsListSessions,
+    NoticesShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -96,6 +98,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.unflag", Method::DocsUnflag),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
+    ("agents.listSessions", Method::AgentsListSessions),
+    ("notices.show", Method::NoticesShow),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -211,12 +215,14 @@ impl Method {
             | Self::DocsCreate
             | Self::DocsUnflag => "docs.write",
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
+            Self::AgentsListSessions => "agents.sessions",
             Self::AgentsState
             | Self::AgentsRows
             | Self::AgentsWaiting
             | Self::AgentsReaders
             | Self::AgentsPlan
             | Self::AgentsMeters => "agents.read",
+            Self::NoticesShow => "notices.show",
         }
     }
 
