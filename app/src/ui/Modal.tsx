@@ -34,6 +34,7 @@ export default function Modal({
   const heading = useId();
   const top = useRef<HTMLHeadingElement>(null);
   const under = useContext(UnderTitle);
+  const beneath = useId();
 
   const { wrapped, held } = useHeldFocus(box, uncalled ? top : first);
 
@@ -51,6 +52,7 @@ export default function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={heading}
+      aria-describedby={under ? beneath : undefined}
       className="fixed inset-0 z-50 flex items-center justify-center bg-veil p-6"
       onKeyDown={kept}
       onBlur={held}
@@ -81,7 +83,7 @@ export default function Modal({
             </button>
           )}
         </div>
-        {under}
+        {under && <div id={beneath}>{under}</div>}
         {children}
       </div>
     </div>

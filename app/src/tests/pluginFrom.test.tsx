@@ -33,6 +33,9 @@ const shown = async (asked: Asked) => {
   act(() => void askPerson(asked, async () => undefined, gone.signal));
   const dialog = await screen.findByRole("dialog");
   const line = dialog.querySelector("[data-plugin-from]");
+  expect(document.getElementById(dialog.getAttribute("aria-describedby") ?? "")).toBe(
+    line?.parentElement,
+  );
   const [said, amber] = [line?.textContent, line?.classList.contains("text-hue-amber")];
   act(() => gone.abort());
   cleanup();
