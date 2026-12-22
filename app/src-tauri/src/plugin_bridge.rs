@@ -63,9 +63,7 @@ pub use lacks::FolderKept;
 use lacks::{Doors, Lacks, Said};
 #[allow(unused_imports, reason = "Windows brings a press back by an address")]
 pub use notices::pressed as notice_pressed;
-pub use notices::{
-    Pressed as NoticePressed, gone as notices_gone, link as notice_link, told as notices_told,
-};
+pub use notices::{Pressed as NoticePressed, gone as notices_gone, told as notices_told};
 
 pub fn linked_approved(record: &Installed) -> Vec<Approval> {
     linked::with_bases_here(|bases| asked::approved(record, bases))
