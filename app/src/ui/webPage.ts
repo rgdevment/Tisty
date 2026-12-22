@@ -183,6 +183,9 @@ const widgetsOnPaper = (page: Document): OnPaper[] =>
     return [{ figure, drawn, frame }];
   });
 
+const PRINTED_FROM_WEB =
+  "<style>@media print{figure.plugin-block{overflow:visible!important}figure.plugin-block>img{max-width:100%!important}}</style>";
+
 const blocksDrawn = async (page: Document, across: number, highest?: number) => {
   const blocks = Array.from(
     page.querySelectorAll("figure.code > pre > code[class*='language-']"),
@@ -203,13 +206,19 @@ const blocksDrawn = async (page: Document, across: number, highest?: number) => 
       `data:image/svg+xml;charset=utf-8,${encodeURIComponent(picture.svg)}`,
     );
     image.setAttribute("alt", picture.title);
+    const { letters, whole } = picture;
+    const scrolls = highest === undefined && letters !== undefined && !whole;
+    const capped = highest !== undefined && letters === undefined;
+    if (scrolls) drawn.style.overflowX = "auto";
     image.setAttribute(
       "style",
-      `display:block;width:auto;height:auto;max-width:100%;${highest === undefined ? "" : `max-height:${highest}px;`}margin:0 auto`,
+      `display:block;width:${letters === undefined ? "auto" : `${letters}em`};height:auto;max-width:${scrolls ? "none" : "100%"};max-height:${capped ? `${highest}px` : "none"};object-fit:contain;margin:0 auto;padding:0;border:0;border-radius:0;background:none`,
     );
     drawn.append(image);
     figure.replaceWith(drawn);
   }
+  if (highest === undefined && page.querySelector("figure.plugin-block"))
+    page.head.insertAdjacentHTML("beforeend", PRINTED_FROM_WEB);
 };
 
 // The page laid out here at the paper's width, so each widget is measured in the very box it prints in.

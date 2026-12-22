@@ -236,6 +236,8 @@ export interface BlockPictureAsked extends BlockSource {
 // Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
 export interface BlockPicture {
   readonly svg: string;
+  readonly letters?: number;
+  readonly whole?: boolean;
 }
 
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
