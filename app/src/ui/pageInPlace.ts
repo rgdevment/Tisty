@@ -142,11 +142,16 @@ export const inPlaceOn = (
     for (let tries = 0; tries < 2; tries++) {
       const text = hands.text();
       const ready = one.ready;
-      const next =
-        ready && ready.text === text && ready.now === now
-          ? ready.next
-          : await piecePutBack(text, one.held, one.place, one.was, now).catch(() => null);
-      if (next === null || !live) return false;
+      if (ready && ready.text === text && ready.now === now) {
+        rewrite(ready.next);
+        return true;
+      }
+      const next = await piecePutBack(text, one.held, one.place, one.was, now).catch(() => null);
+      if (next === null) return false;
+      if (!live) {
+        hands.late?.(text, next);
+        return hands.late !== undefined;
+      }
       if (hands.text() !== text) continue;
       rewrite(next);
       return true;
@@ -166,7 +171,7 @@ export const inPlaceOn = (
     }
     if (await putBack(one)) return;
     hands.lost?.(t("inPlaceUnwritten"));
-    if (open || !one.block.isConnected) return;
+    if (open || !live || !one.block.isConnected) return;
     open = one;
     one.area.setAttribute("aria-invalid", "true");
     one.block.after(one.box);
@@ -484,7 +489,7 @@ export const inPlaceOn = (
     open = null;
     if (!one) return;
     one.box.remove();
-    if (one.ready && fresh(one, one.ready)) rewrite(one.ready.next);
+    void putBack(one).then((done) => done || hands.lost?.(t("inPlaceUnwritten")));
   };
 
   return {

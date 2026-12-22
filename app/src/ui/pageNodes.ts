@@ -238,6 +238,11 @@ export const onSheet = (page: Document, event: Event) => {
   return Boolean(page.querySelector(".page")?.contains(target));
 };
 
+// A field can open while a key is on its way, so whether the key is loose is asked of what holds the focus now.
+export const keyLoose = (page: Document, event: KeyboardEvent) =>
+  (event.target === page.body || event.target === page.documentElement) &&
+  !page.activeElement?.matches(FIELDS);
+
 // A caret on an empty line measures nothing, so the line's own element stands for it, never the whole sheet.
 // A caret between letters often measures nothing, so a letter beside it tells which line it stands on.
 export const caretBox = (range: Range): DOMRect | null => {

@@ -68,7 +68,7 @@ export function curvesOn(
   const canvas = container.ownerDocument.createElement("canvas");
   Object.assign(canvas.style, LAID);
   container.prepend(canvas);
-  const curves: Curve[] = curvesOf(network.alike ?? []);
+  const curves: Curve[] = curvesOf(network.alike);
   const showing: Omit<Showing, "zoom" | "inView"> = { on: true, picked: null, hidden: [] };
   let amber = palette.hues.amber;
   let placed: Spots | null = null;

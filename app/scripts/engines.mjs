@@ -105,8 +105,8 @@ const ranIn = async (engine, entry, url) => {
         threw = error.message;
       }
       await page.waitForTimeout(SETTLED_MS);
-      // A slow machine draws late: the page is judged once the drawings asked for have landed, or given up on.
-      await page.waitForFunction(() => window.engines?.drawn?.() ?? true, null, { timeout: DRAWN_PATIENCE_MS }).catch(() => {});
+      // A slow machine draws late: the page is judged once what it asked of the core has landed, or been given up on.
+      await page.waitForFunction(() => window.engines?.settled?.() ?? window.engines?.drawn?.() ?? true, null, { timeout: DRAWN_PATIENCE_MS }).catch(() => {});
       if (!(await page.evaluate(() => Boolean(window.engines)).catch(() => false))) {
         results.set(one.name, { was: null, now: null, errors: [], fits: "ok", heard: [], threw: "the window walked back to another page" });
         await opened(page, url);

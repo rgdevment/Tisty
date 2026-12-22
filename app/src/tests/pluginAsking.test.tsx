@@ -136,7 +136,7 @@ describe("a plugin asks for files outside Tisty", () => {
     const answered = ask();
 
     await screen.findByRole("dialog");
-    expect(document.activeElement).toBe(noButton());
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
     await userEvent.keyboard("{Escape}");
     await userEvent.click(noButton());
     await userEvent.click(screen.getByRole("checkbox", { name: at(RULES) }));
@@ -146,6 +146,22 @@ describe("a plugin asks for files outside Tisty", () => {
     await settle();
     expect(yesButton(1).disabled).toBe(false);
     await userEvent.keyboard("{Escape}");
+    await expect(answered).resolves.toEqual({ approved: [] });
+  });
+
+  it("is answered by no key meant for what was there before, however late it comes", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue([told(RULES)]);
+    const answered = ask();
+    await screen.findByRole("dialog");
+    await settle();
+    await userEvent.keyboard("{Enter} a{Enter} ");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("heading"));
+
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(noButton());
+    await userEvent.keyboard("{Enter}");
     await expect(answered).resolves.toEqual({ approved: [] });
   });
 

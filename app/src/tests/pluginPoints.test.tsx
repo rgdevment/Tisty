@@ -136,7 +136,7 @@ describe("PluginHost", () => {
     await waitFor(() => expect(mounted).toHaveLength(2));
     const asked = { command: "both-kinds-cmd", doc: "D" };
     await expect(runCommand("both-kinds", asked)).resolves.toBe("answer of both-kinds");
-    expect(pluginCall).toHaveBeenCalledWith("both-kinds", "docs.read", { id: "D" });
+    expect(pluginCall).toHaveBeenCalledWith("both-kinds", "docs.get", { id: "D" });
     expect(mounted[1]?.call).toHaveBeenCalledWith("command", asked);
     expect(mounted[0]?.call).not.toHaveBeenCalled();
   });

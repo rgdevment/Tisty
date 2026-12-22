@@ -1,8 +1,23 @@
-import type { Shadow } from "tisty-api";
 import type { Wired } from "./core";
 import { fill, type Word } from "./locales";
 
-export type { Shadow, WiredHooks } from "tisty-api";
+export interface Shadow {
+  why: "settings" | "legacy" | "emptied";
+  event: string;
+}
+
+export interface WiredHooks {
+  on: boolean;
+  at: string;
+  plugged?: boolean;
+  pluginUnknown?: boolean;
+  unread?: boolean;
+  apart?: boolean;
+  lacksBefore?: boolean;
+  stray?: { said: string; gone: boolean }[];
+  shadow?: Shadow | null;
+  ran?: string | null;
+}
 
 const SHADOW_SAID: Record<Shadow["why"], Word> = {
   settings: "hooksShadowSettings",

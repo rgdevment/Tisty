@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { indexOf, numbersOf, pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, methodsOf, numbersOf, pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
+import { packageOf } from "./plugin-kit.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const json = (path) => JSON.parse(readFileSync(at(path), "utf8"));
@@ -74,11 +75,20 @@ test("a type this does not know how to write stops it", () => {
 });
 
 test("the types name every method with its arguments and its answer", () => {
+  const methods = methodsOf(contract);
+  for (const one of contract.methods) assert.ok(methods.includes(`  "${one.name}": { args: `), one.name);
+  assert.match(methods, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
   const types = typesOf(contract);
-  for (const one of contract.methods) assert.ok(types.includes(`  "${one.name}": { args: `), one.name);
-  assert.match(types, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
   assert.match(types, /readonly list\?: string;/);
   assert.match(types, /readonly title: string \| null;/);
+});
+
+test("the methods bring every type they name, and no other", () => {
+  const methods = methodsOf(contract);
+  const [brought, maps] = methods.split('} from "./contract";');
+  const names = [...brought.matchAll(/^ {2}(\w+),$/gm)].map(([, name]) => name);
+  const named = [...maps.matchAll(/\{ args: (.*) \};$/gm)].flatMap(([, said]) => said.match(/\b[A-Z]\w+/g));
+  assert.deepEqual([...names].sort(), [...new Set(named)].sort());
 });
 
 test("a page says the permission in the three languages, the errors and an example", () => {
@@ -134,7 +144,7 @@ test("data carried by a word with a dash is typed under it in quotes", () => {
 });
 
 test("what the plugin answers is typed apart from what it calls", () => {
-  const [asked, heard] = typesOf(contract).split("export interface PluginMethods {");
+  const [asked, heard] = methodsOf(contract).split("export interface PluginMethods {");
   assert.match(heard, /"events\.changed": \{ args: EventsChangedArgs; value: null \};/);
   assert.ok(!asked.includes('"events.changed"'));
   assert.ok(!heard.includes('"ui.open"'));
@@ -160,4 +170,22 @@ test("the page of a method the plugin answers shows what Tisty sends, not a call
 
 test("with no data carried by any refusal there is no type for it", () => {
   assert.doesNotMatch(typesOf(broken((it) => (it["x-tisty-error-data"] = {}))), /RefusalData/);
+});
+
+test("arguments with nothing to name are typed as an empty object", () => {
+  assert.match(typesOf(contract), /export type TasksListListsArgs = Record<string, never>;/);
+});
+
+test("the package of the types carries them with the contract, at its version, and nothing to run", () => {
+  const types = readFileSync(at("../templates/plugin/tisty/api.d.ts"), "utf8");
+  const files = packageOf(types, JSON.stringify(contract), "AGPL-3.0-only");
+  const manifest = JSON.parse(files["package.json"]);
+
+  assert.deepEqual(Object.keys(files).sort(), ["README.md", "index.d.ts", "openrpc.json", "package.json"]);
+  assert.equal(manifest.version, contract.info.version);
+  assert.equal(manifest.license, "AGPL-3.0-only");
+  assert.deepEqual(manifest.files, ["index.d.ts", "openrpc.json"]);
+  for (const one of ["main", "bin", "scripts", "dependencies", "private"]) assert.equal(manifest[one], undefined, one);
+  assert.equal(files["index.d.ts"], types);
+  assert.doesNotMatch(types, /^(?:export )?(?:const|let|function|class|enum) /m);
 });
