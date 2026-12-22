@@ -10,6 +10,7 @@ import {
 } from "tisty-editor/read";
 import { t } from "../locales";
 import { addressed, DESIGN, docAimed, TASK } from "../markdown";
+import { blockShot } from "../plugins/blocks";
 import { type DayWent, dayPressed, dayTouched } from "./diaryPaging";
 import type { Choice } from "./Menu";
 import { placeOf } from "./pagePlaces";
@@ -73,9 +74,9 @@ export type Shot = { readonly src: string; readonly kept: string | null; readonl
 
 // What a click leaves alone, and so no picture inside it is one to look at.
 const UNTOUCHED =
-  "summary, figure.widget, figure.plugin-block, .media, .col-grip, .picture-away, .table-input";
+  "summary, figure.widget, figure.plugin-block:not(.drawn), .media, .col-grip, .picture-away, .table-input";
 
-const SHOTS = ".page img[src], .page figure.diagram.drawn";
+const SHOTS = ".page img[src], .page figure.diagram.drawn, .page figure.plugin-block.drawn";
 
 // A formula written inline is drawn whole; one the core could not draw shows its words as code.
 const FORMULAS = ".page [data-src]:has(> math), .page code.math[data-src]";
@@ -111,6 +112,7 @@ export const pictureChoices = (shots: Shot[], nth: number | null, ways: PictureW
 };
 
 const shotOf = (one: Element): Shot => {
+  if (one.matches("figure.plugin-block")) return { src: blockShot(one) ?? "", kept: null, alt: "" };
   if (one.tagName !== "IMG") return { src: diagramShot(one) ?? "", kept: null, alt: "" };
   const img = one as HTMLImageElement;
   return { src: img.currentSrc || img.src, kept: img.dataset.kept ?? null, alt: img.alt };

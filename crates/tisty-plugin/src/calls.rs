@@ -4,6 +4,8 @@ use serde_json::Value;
 
 mod answers;
 mod asked;
+#[cfg(feature = "contract")]
+pub mod blocks;
 pub mod changes;
 #[cfg(feature = "contract")]
 pub mod contract;
@@ -17,6 +19,7 @@ mod lacks;
 pub mod links;
 mod maybe;
 mod refused;
+mod saving;
 pub mod tasks;
 #[cfg(feature = "contract")]
 pub mod ui;
@@ -27,6 +30,7 @@ pub use held::{Day, Few, Id, Mark, Text, WholeDay, plain};
 pub use lacks::{Ask, By, FOLDERS, Lacks, LacksData};
 pub use maybe::{Change, Maybe};
 pub use refused::Refused;
+pub use saving::SaveKind;
 
 pub trait Call: DeserializeOwned {
     const NAME: &'static str;

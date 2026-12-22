@@ -104,6 +104,16 @@ fn taking_what_is_captured_is_risky_takes_no_narrowing_and_is_served_elsewhere()
 }
 
 #[test]
+fn saving_a_file_is_medium_takes_no_narrowing_and_is_served_elsewhere() {
+    let rule = rule_of("ui.save").expect("ui.save is in the table");
+
+    assert_eq!(rule.class, Class::Medium);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(!rule.changes_tisty);
+    assert!(crate::bridge::ELSEWHERE.contains(&"ui.save"));
+}
+
+#[test]
 fn the_journal_is_medium_narrows_to_one_list_and_a_loose_plugin_may_ask_for_it() {
     let rule = rule_of("tasks.journal").expect("tasks.journal is in the table");
 

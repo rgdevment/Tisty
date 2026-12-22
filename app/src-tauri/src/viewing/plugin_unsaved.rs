@@ -1,9 +1,12 @@
+use std::sync::Mutex;
+
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
-use crate::native;
+use super::plugin_window::open_one;
 use crate::plugin_bridge::Approved;
 use crate::viewing::{self, Shown, Views};
+use crate::{Session, native};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Leaving {
@@ -65,10 +68,11 @@ pub(crate) fn asks_first<R: Runtime>(app: &AppHandle<R>, label: &str, leaving: L
         return true;
     }
     let lang = viewing::lang_of(app);
-    let named = app
-        .state::<Approved>()
-        .record(&plugin)
-        .map_or(plugin, |record| record.name);
+    let named = open_one(&app.state::<Mutex<Session>>(), &plugin)
+        .ok()
+        .map(|open| open.named_in(lang).to_owned())
+        .or_else(|| Some(app.state::<Approved>().record(&plugin)?.name))
+        .unwrap_or(plugin);
     let (question, yes) = leaving.words();
     let (app, label) = (app.clone(), label.to_owned());
     window

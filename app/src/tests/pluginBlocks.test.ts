@@ -1,7 +1,12 @@
+import { act, cleanup, renderHook } from "@testing-library/react";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+vi.mock("../api/plugins", () => ({
+  pluginCall: vi.fn().mockResolvedValue({}),
+  pluginSave: vi.fn().mockResolvedValue({ answer: "done" }),
+  pluginCopy: vi.fn().mockResolvedValue(null),
+}));
 const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
@@ -23,7 +28,13 @@ vi.mock("../plugins/frame", async (original) => {
   return {
     ...real,
     mountPlugin: vi.fn(
-      (into: HTMLElement, plugin: { id: string; entry?: string }, wiring: never, look: unknown) => {
+      (
+        into: HTMLElement,
+        plugin: { id: string; entry?: string },
+        given: { methods: Record<string, never> },
+        look: unknown,
+      ) => {
+        const wiring = { ...given, methods: { ...given.methods } };
         const frame = into.ownerDocument.createElement("iframe");
         into.append(frame);
         const stop = vi.fn();
@@ -35,15 +46,26 @@ vi.mock("../plugins/frame", async (original) => {
   };
 });
 
+import { pluginCopy, pluginSave } from "../api/plugins";
 import {
+  BLOCK_DRAWN,
+  blockChanged,
+  blockOpens,
+  blockShot,
   blockSourceOf,
+  blocksAlike,
+  blockWords,
   holdsPluginBlock,
   languageOf,
   pluginBlocks,
   pluginBlocksAgain,
 } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
+import { mountPlugin } from "../plugins/frame";
+import { GESTURE_MS } from "../plugins/gesture";
+import { forgetLacking, useLacking } from "../plugins/lacking";
 import { setOpener } from "../plugins/opening";
+import { DOUBLE_MS, wired } from "../ui/dressing";
 
 const plugin = (id: string, granted: string[], language = "chart"): OpenPlugin => ({
   id,
@@ -108,7 +130,8 @@ describe("pluginBlocks", () => {
     expect(mounts[0].look).toBe(doc.documentElement);
     expect(mounts[0].into).toBe(drawn);
     expect(mounts[0].frame.ownerDocument).toBe(doc);
-    expect(mounts[0].frame.title).toBe("Title charts");
+    expect(mounts[0].frame.getAttribute("aria-label")).toBe("Title charts");
+    expect(mounts[0].frame.hasAttribute("title")).toBe(false);
     expect(mounts[0].frame.style.height).toBe("40px");
   });
 
@@ -132,16 +155,16 @@ describe("pluginBlocks", () => {
     lent[0].shade?.(true as never);
   });
 
-  it("block.read answers language and source, only with its permission", async () => {
+  it("block.get answers language and source, only with its permission", async () => {
     const doc = pageDoc(FENCE("chart"));
     pluginBlocks(doc, [good]);
-    const m = mounts[0].wiring.methods["block.read"];
+    const m = mounts[0].wiring.methods["block.get"];
     expect(m.permission).toBe("ui.blocks");
-    expect(await m.run(undefined)).toEqual({ language: "chart", source: "a < b" });
+    expect(await m.run(undefined)).toEqual({ language: "chart", source: "a < b", opens: false });
   });
 
   // Decided: a block gets the text of its own fence, written for its plugin, with no docs.read and nothing else of the document.
-  it("block.read gives its own fence's text alone, without docs.read, and nothing of the rest of the document", async () => {
+  it("block.get gives its own fence's text alone, without docs.read, and nothing of the rest of the document", async () => {
     const doc = pageDoc(
       `<h1 data-at="0-2">Secret title</h1><p data-at="2-3">Private words</p>${FENCE("chart", "mine")}${FENCE("chart", "other")}`,
     );
@@ -149,30 +172,35 @@ describe("pluginBlocks", () => {
     vi.mocked(pluginCall).mockClear();
     pluginBlocks(doc, [good]);
     expect(good.granted).not.toContain("docs.read");
-    const answer = await mounts[0].wiring.methods["block.read"].run(undefined);
-    expect(answer).toStrictEqual({ language: "chart", source: "mine" });
+    const answer = await mounts[0].wiring.methods["block.get"].run(undefined);
+    expect(answer).toStrictEqual({
+      language: "chart",
+      source: "mine",
+      opens: false,
+    });
     const said = JSON.stringify(answer);
     for (const kept of ["Secret title", "Private words", "other", "3-20"])
       expect(said).not.toContain(kept);
     expect(pluginCall).not.toHaveBeenCalled();
-    expect(await mounts[1].wiring.methods["block.read"].run(undefined)).toStrictEqual({
+    expect(await mounts[1].wiring.methods["block.get"].run(undefined)).toStrictEqual({
       language: "chart",
       source: "other",
+      opens: false,
     });
   });
 
-  it("block.size clamps and refuses invalid", async () => {
+  it("block.resize clamps and refuses invalid", async () => {
     const doc = pageDoc(FENCE("chart"));
     pluginBlocks(doc, [good]);
     const { frame, wiring } = mounts[0];
-    const size = wiring.methods["block.size"];
+    const size = wiring.methods["block.resize"];
     expect(size.permission).toBe("ui.blocks");
     await size.run({ height: 100.2 });
     expect(frame.style.height).toBe("101px");
     await size.run({ height: 5 });
     expect(frame.style.height).toBe("40px");
     await size.run({ height: 99999 });
-    expect(frame.style.height).toBe("2400px");
+    expect(frame.style.height).toBe("12000px");
     for (const bad of [
       undefined,
       null,
@@ -185,13 +213,13 @@ describe("pluginBlocks", () => {
     }
   });
 
-  it("block.size ignores a fourth climb within 250 ms but always allows shrinking", async () => {
+  it("block.resize ignores a fourth climb within 250 ms but always allows shrinking", async () => {
     vi.useFakeTimers();
     try {
       const doc = pageDoc(FENCE("chart"));
       pluginBlocks(doc, [good]);
       const { frame, wiring } = mounts[0];
-      const size = wiring.methods["block.size"];
+      const size = wiring.methods["block.resize"];
       for (const h of [100, 200, 300]) await size.run({ height: h });
       expect(frame.style.height).toBe("300px");
       await size.run({ height: 400 });
@@ -206,6 +234,45 @@ describe("pluginBlocks", () => {
     }
   });
 
+  it("offers save, which asks for the person to have just acted", async () => {
+    pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    const save = mounts[0].wiring.methods["ui.save"];
+
+    expect(save.permission).toBe("ui.save");
+    await expect(save.run({ name: "a", kind: "txt", text: "x" })).rejects.toMatchObject({
+      code: "denied",
+    });
+  });
+
+  it("offers copy, and copies once for each gesture in that block, never for one in another", async () => {
+    vi.mocked(pluginCopy).mockClear();
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const copy = (at: number) => mounts[at].wiring.methods["ui.copy"].run({ text: "x" });
+
+    expect(mounts[0].wiring.methods["ui.copy"].permission).toBe("ui.copy");
+    mounts[1].wiring.onActed?.();
+    await expect(copy(0)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginCopy).not.toHaveBeenCalled();
+    await copy(1);
+    await expect(copy(1)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginCopy).toHaveBeenCalledExactlyOnceWith("charts", { text: "x" });
+    mounts[1].wiring.onActed?.();
+    await copy(1);
+    expect(pluginCopy).toHaveBeenCalledTimes(2);
+  });
+
+  it("is denied a copy once the block is dropped, whatever the person pressed", async () => {
+    vi.mocked(pluginCopy).mockClear();
+    const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    lent.drop();
+    mounts[0].wiring.onActed?.();
+
+    await expect(mounts[0].wiring.methods["ui.copy"].run({ text: "x" })).rejects.toMatchObject({
+      code: "denied",
+    });
+    expect(pluginCopy).not.toHaveBeenCalled();
+  });
+
   it("ui.open works until dropped, then is refused silently", async () => {
     const opened = vi.fn();
     setOpener(() => ({ read: ["docs.get", "d1"], open: opened }));
@@ -217,6 +284,34 @@ describe("pluginBlocks", () => {
     lent[1].drop();
     await open(1);
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("is denied a save once the block is dropped, whatever the person pressed", async () => {
+    const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    lent.drop();
+    mounts[0].wiring.onActed?.();
+
+    await expect(
+      mounts[0].wiring.methods["ui.save"].run({ name: "a", kind: "txt", text: "x" }),
+    ).rejects.toMatchObject({ code: "denied" });
+    expect(pluginSave).not.toHaveBeenCalled();
+  });
+
+  it("saves once for each gesture in that block, and never for one in another", async () => {
+    vi.mocked(pluginSave).mockClear();
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const save = (at: number) =>
+      mounts[at].wiring.methods["ui.save"].run({ name: "a", kind: "txt", text: "x" });
+
+    mounts[1].wiring.onActed?.();
+    await expect(save(0)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginSave).not.toHaveBeenCalled();
+    await save(1);
+    await expect(save(1)).rejects.toMatchObject({ code: "denied" });
+    expect(pluginSave).toHaveBeenCalledTimes(1);
+    mounts[1].wiring.onActed?.();
+    await save(1);
+    expect(pluginSave).toHaveBeenCalledTimes(2);
   });
 
   it("opens the plugin's own settings once for a gesture in that block and in no other", async () => {
@@ -388,5 +483,670 @@ describe("pluginBlocksAgain", () => {
     pluginBlocksAgain(doc, []);
     expect(doc.querySelectorAll("figure.code")).toHaveLength(2);
     expect(doc.querySelector("figure.plugin-block")).toBeNull();
+  });
+});
+
+describe("what a block tells Tisty it shows", () => {
+  const PICTURE =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" width="40" height="20" style="x:y"><rect width="9"/></svg>';
+  const shown = () => mounts[0].wiring.methods["block.setDrawing"];
+  const drawnOf = (doc: Document) => doc.querySelector("figure.plugin-block") as HTMLElement;
+
+  const lookedAt = (drawn: Element) => decodeURIComponent((blockShot(drawn) ?? "").split(",")[1]);
+
+  it("is a method of ui.blocks, and a block shows nothing before it says", () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    expect(shown().permission).toBe("ui.blocks");
+    expect(blockShot(drawnOf(doc))).toBeNull();
+    expect(drawnOf(doc).classList.contains("shows")).toBe(false);
+    expect(drawnOf(doc).classList.contains("drawn")).toBe(false);
+  });
+
+  it("keeps a picture cleaned by Tisty, and marks the block as showing and drawn", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    expect(await shown().run({ svg: PICTURE })).toBeNull();
+
+    const drawn = drawnOf(doc);
+    expect(drawn.classList.contains("shows")).toBe(true);
+    expect(drawn.classList.contains("drawn")).toBe(true);
+    expect(blockShot(drawn)).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
+    expect(lookedAt(drawn)).toContain("<rect");
+    expect(lookedAt(drawn)).not.toContain("style=");
+  });
+
+  it("keeps the last picture it was told", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    await shown().run({ svg: PICTURE });
+
+    await shown().run({ svg: PICTURE.replace("<rect", "<circle r='3'/><rect") });
+
+    expect(lookedAt(drawnOf(doc))).toContain("<circle");
+  });
+
+  it("forgets it for null, but goes on showing: its words are read as code", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    await shown().run({ svg: PICTURE });
+
+    await shown().run({ svg: null });
+
+    expect(blockShot(drawnOf(doc))).toBeNull();
+    expect(drawnOf(doc).classList.contains("shows")).toBe(true);
+    expect(drawnOf(doc).classList.contains("drawn")).toBe(false);
+  });
+
+  it("is refused as invalid when what it says is no SVG, and Tisty keeps no picture of what is not one", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+
+    for (const args of [
+      undefined,
+      null,
+      {},
+      { svg: undefined },
+      { svg: 3 },
+      { svg: "" },
+      { svg: "<html/>" },
+      { svg: "<svg" },
+      { svg: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
+      { svg: `<!DOCTYPE svg [<!ENTITY a 'b'>]>${PICTURE}` },
+      { svg: "x".repeat(900_001) },
+    ]) {
+      await shown().run({ svg: PICTURE });
+      await expect(shown().run(args)).rejects.toMatchObject({ code: "invalid" });
+      expect(blockShot(drawnOf(doc))).toBeNull();
+      expect(drawnOf(doc).classList.contains("drawn")).toBe(false);
+    }
+  });
+
+  it("shows again once a picture that is one follows a refused one", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    await expect(shown().run({ svg: "nope" })).rejects.toMatchObject({ code: "invalid" });
+
+    await shown().run({ svg: PICTURE });
+
+    expect(lookedAt(drawnOf(doc))).toContain("<rect");
+    expect(drawnOf(doc).classList.contains("drawn")).toBe(true);
+  });
+
+  it("is kept for each block apart", async () => {
+    const doc = pageDoc(FENCE("chart") + FENCE("chart", "b"));
+    pluginBlocks(doc, [good]);
+
+    await mounts[1].wiring.methods["block.setDrawing"].run({ svg: PICTURE });
+
+    const [one, other] = Array.from(doc.querySelectorAll<HTMLElement>("figure.plugin-block"));
+    expect(blockShot(one)).toBeNull();
+    expect(blockShot(other)).not.toBeNull();
+  });
+
+  it("is null for an element that is no block of a plugin", () => {
+    expect(blockShot(document.createElement("figure"))).toBeNull();
+  });
+});
+
+describe("a block asking for what its presses open", () => {
+  const pressing = () => mounts[0].wiring.methods["block.open"];
+  class Pressed extends MouseEvent {
+    constructor(type: string, init: MouseEventInit) {
+      super(type, { ...init, view: null });
+    }
+  }
+  const page = () => {
+    document.body.innerHTML = FENCE("chart");
+    vi.spyOn(document, "defaultView", "get").mockReturnValue({ MouseEvent: Pressed } as never);
+    return document;
+  };
+  const figure = () => document.querySelector("figure.plugin-block") as HTMLElement;
+  const press = () => mounts[0].wiring.onActed?.();
+  const heard = () => {
+    const events: [string, number][] = [];
+    for (const name of ["click", "dblclick"])
+      figure().addEventListener(name, (event) => events.push([name, (event as MouseEvent).detail]));
+    return events;
+  };
+  const windowed: OpenPlugin = {
+    ...good,
+    contributes: {
+      ...good.contributes,
+      blocks: [{ ...good.contributes.blocks[0], window: "w.html" }],
+    },
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("is a method of ui.blocks", () => {
+    pluginBlocks(page(), [good]);
+
+    expect(pressing().permission).toBe("ui.blocks");
+  });
+
+  it("falls on the figure as a click with one, and answers nothing", async () => {
+    const open = vi.fn();
+    pluginBlocks(page(), [windowed], { open });
+    press();
+    const events = heard();
+
+    expect(await pressing().run({ clicks: 1 })).toBeNull();
+
+    expect(events).toEqual([["click", 1]]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("falls on it as a click and a double click with two", async () => {
+    pluginBlocks(page(), [good]);
+    press();
+    const events = heard();
+
+    await pressing().run({ clicks: 2 });
+
+    expect(events).toEqual([
+      ["click", 2],
+      ["dblclick", 2],
+    ]);
+  });
+
+  it("bubbles up to the page, as a press of the person does", async () => {
+    pluginBlocks(page(), [good]);
+    press();
+    const onPage = vi.fn();
+    document.body.addEventListener("click", onPage);
+
+    await pressing().run({ clicks: 1 });
+
+    expect(onPage).toHaveBeenCalledTimes(1);
+    expect((onPage.mock.calls[0][0] as MouseEvent).target).toBe(figure());
+    document.body.removeEventListener("click", onPage);
+  });
+
+  it("is refused as invalid for anything but one or two, before any other", async () => {
+    const lent = pluginBlocks(page(), [good]);
+    lent[0].drop();
+
+    for (const args of [
+      { clicks: 0 },
+      { clicks: 3 },
+      { clicks: "1" },
+      { clicks: 1.5 },
+      { clicks: null },
+      { times: 1 },
+      { clicks: 1, more: true },
+      [],
+      "1",
+    ])
+      await expect(pressing().run(args)).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("is denied when the person has not just pressed something, with or without clicks", async () => {
+    const open = vi.fn();
+    pluginBlocks(page(), [windowed], { open });
+    const events = heard();
+
+    for (const args of [undefined, { clicks: 1 }, { clicks: 2 }])
+      await expect(pressing().run(args)).rejects.toMatchObject({ code: "denied" });
+
+    expect(events).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("is refused where no click or key was heard in its frame", async () => {
+    pluginBlocks(page(), [good]);
+    const events = heard();
+
+    await expect(pressing().run({ clicks: 1 })).rejects.toMatchObject({ code: "denied" });
+
+    expect(events).toEqual([]);
+  });
+
+  it("opens once for each gesture in that block, and never for one in another", async () => {
+    document.body.innerHTML = FENCE("chart") + FENCE("chart", "b");
+    const open = vi.fn();
+    pluginBlocks(document, [windowed], { open });
+    const run = (at: number) => mounts[at].wiring.methods["block.open"].run(undefined);
+
+    mounts[1].wiring.onActed?.();
+    await expect(run(0)).rejects.toMatchObject({ code: "denied" });
+    expect(open).not.toHaveBeenCalled();
+    await run(1);
+    await expect(run(1)).rejects.toMatchObject({ code: "denied" });
+    expect(open).toHaveBeenCalledTimes(1);
+    mounts[1].wiring.onActed?.();
+    await run(1);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("is stopped once the block is dropped, before asking about a press", async () => {
+    const lent = pluginBlocks(page(), [good]);
+    const events = heard();
+    lent[0].drop();
+
+    for (const pressed of [false, true]) {
+      if (pressed) press();
+      for (const args of [undefined, { clicks: 1 }])
+        await expect(pressing().run(args)).rejects.toMatchObject({ code: "stopped" });
+    }
+
+    expect(events).toEqual([]);
+  });
+
+  it("is missing with no clicks and no window to open, however it is asked", async () => {
+    pluginBlocks(page(), [good], { open: vi.fn() });
+    press();
+    const events = heard();
+
+    for (const args of [undefined, null, {}])
+      await expect(pressing().run(args)).rejects.toMatchObject({ code: "missing" });
+    pluginBlocks(page(), [windowed]);
+
+    await expect(mounts[1].wiring.methods["block.open"].run({})).rejects.toMatchObject({
+      code: "missing",
+    });
+    expect(events).toEqual([]);
+  });
+
+  it("falls where the middle of the block is", async () => {
+    pluginBlocks(page(), [good]);
+    press();
+    vi.spyOn(figure(), "getBoundingClientRect").mockReturnValue({
+      left: 10,
+      top: 20,
+      width: 100,
+      height: 40,
+    } as DOMRect);
+    let at: [number, number] = [0, 0];
+    figure().addEventListener("click", (event) => {
+      at = [(event as MouseEvent).clientX, (event as MouseEvent).clientY];
+    });
+
+    await pressing().run({ clicks: 1 });
+
+    expect(at).toEqual([60, 40]);
+  });
+});
+
+describe("the clicks of a block, as the page's own handlers take them", () => {
+  const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>';
+  const windowed: OpenPlugin = {
+    ...good,
+    contributes: {
+      ...good.contributes,
+      blocks: [{ ...good.contributes.blocks[0], window: "w.html" }],
+    },
+  };
+  const wiredPage = async () => {
+    const host = document.createElement("iframe");
+    document.body.append(host);
+    const doc = host.contentDocument as Document;
+    doc.body.innerHTML = `<article class="page">${FENCE("chart")}</article>`;
+    const open = vi.fn();
+    const looked = vi.fn();
+    pluginBlocks(doc, [windowed], { open });
+    wired(doc, () => ({ body: "", onDoc: () => {}, onPicture: looked }));
+    await mounts[0].wiring.methods["block.setDrawing"].run({ svg: PICTURE });
+    return { open, looked, run: mounts[0].wiring.methods["block.open"].run };
+  };
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("looks at its drawing large after one click", async () => {
+    const { open, looked, run } = await wiredPage();
+
+    mounts[0].wiring.onActed?.();
+    await run({ clicks: 1 });
+    vi.advanceTimersByTime(DOUBLE_MS);
+
+    expect(looked).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("opens its window after two, and does not look at it", async () => {
+    const { open, looked, run } = await wiredPage();
+
+    mounts[0].wiring.onActed?.();
+    await run({ clicks: 2 });
+    vi.advanceTimersByTime(DOUBLE_MS * 3);
+
+    expect(open).toHaveBeenCalledExactlyOnceWith("charts", "chart", 3, 0, "a < b");
+    expect(looked).not.toHaveBeenCalled();
+  });
+});
+
+describe("the arguments a block on a page takes", () => {
+  it("refuses one it does not know as invalid, and does nothing with the rest", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const { frame, wiring } = mounts[0];
+
+    for (const [method, args] of [
+      ["block.get", { id: 1 }],
+      ["block.resize", { height: 100, width: 1 }],
+      ["block.setDrawing", { svg: null, more: 1 }],
+      ["block.open", { clicks: 1, more: 1 }],
+    ] as const)
+      for (const wrong of [args, [], "x", 3])
+        await expect(wiring.methods[method].run(wrong)).rejects.toMatchObject({ code: "invalid" });
+
+    expect(frame.style.height).toBe("40px");
+    expect(doc.querySelector("figure.plugin-block")?.classList.contains("shows")).toBe(false);
+  });
+
+  it("takes none, null or an empty object where it asks for nothing", async () => {
+    pluginBlocks(pageDoc(FENCE("chart")), [good]);
+
+    for (const args of [undefined, null, {}])
+      await expect(mounts[0].wiring.methods["block.get"].run(args)).resolves.toMatchObject({
+        source: "a < b",
+      });
+  });
+});
+
+describe("what a page lends a block", () => {
+  const withWindow = plugin("charts", ["ui.blocks"]);
+  const windowed: OpenPlugin = {
+    ...withWindow,
+    contributes: {
+      ...withWindow.contributes,
+      blocks: [{ ...withWindow.contributes.blocks[0], window: "w.html" }],
+    },
+  };
+  const drawnOf = (doc: Document) => doc.querySelector("figure.plugin-block") as HTMLElement;
+
+  it("block.get says it opens only where the block has a window and the page lends an opener", async () => {
+    const reads = async (doc: Document, plugins: OpenPlugin[], where?: object) => {
+      const before = mounts.length;
+      pluginBlocks(doc, plugins, where);
+      return mounts[before].wiring.methods["block.get"].run(undefined);
+    };
+    expect(await reads(pageDoc(FENCE("chart")), [windowed], { open: vi.fn() })).toMatchObject({
+      opens: true,
+    });
+    expect(await reads(pageDoc(FENCE("chart")), [windowed])).toMatchObject({ opens: false });
+    expect(await reads(pageDoc(FENCE("chart")), [good], { open: vi.fn() })).toMatchObject({
+      opens: false,
+    });
+  });
+
+  it("lends the means to open its window to a block that has one, and one that lacks it has none", () => {
+    const open = vi.fn();
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("chart", "b"));
+    pluginBlocks(doc, [windowed], { open });
+    const [first, second] = Array.from(doc.querySelectorAll<HTMLElement>("figure.plugin-block"));
+
+    blockOpens(second)?.();
+
+    expect(open).toHaveBeenCalledExactlyOnceWith("charts", "chart", 3, 1, "b");
+    expect(blockOpens(first)).toBeTypeOf("function");
+  });
+
+  it("lends none without a window of the plugin or without a page to open it", () => {
+    const one = pageDoc(FENCE("chart"));
+    pluginBlocks(one, [good], { open: vi.fn() });
+    const other = pageDoc(FENCE("chart"));
+    pluginBlocks(other, [windowed]);
+    const third = pageDoc(FENCE("chart"));
+    pluginBlocks(third, [windowed], {});
+
+    expect(blockOpens(drawnOf(one))).toBeUndefined();
+    expect(blockOpens(drawnOf(other))).toBeUndefined();
+    expect(blockOpens(drawnOf(third))).toBeUndefined();
+    expect(blockOpens(document.createElement("figure"))).toBeUndefined();
+  });
+
+  it("opens with the words of the block as it was drawn", async () => {
+    const open = vi.fn();
+    const doc = pageDoc(FENCE("chart", "mine"));
+    pluginBlocks(doc, [windowed], { open });
+
+    blockOpens(drawnOf(doc))?.();
+
+    expect(open).toHaveBeenCalledWith("charts", "chart", 3, 0, "mine");
+  });
+
+  it("is told the words being written in its place, within five seconds", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const call = mounts[0].bridge as unknown as { call: ReturnType<typeof vi.fn> };
+    call.call.mockResolvedValue(null);
+
+    blockChanged(drawnOf(doc), "new words");
+
+    expect(call.call).toHaveBeenCalledExactlyOnceWith(
+      "block.changed",
+      { source: "new words" },
+      5_000,
+    );
+  });
+
+  it("is not troubled when the block does not answer, and nothing is told to a figure that is no block", async () => {
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good]);
+    const call = mounts[0].bridge as unknown as { call: ReturnType<typeof vi.fn> };
+    call.call.mockRejectedValue(new Error("timeout"));
+
+    blockChanged(drawnOf(doc), "x");
+    blockChanged(document.createElement("figure"), "x");
+    await new Promise((done) => setTimeout(done));
+
+    expect(call.call).toHaveBeenCalledTimes(1);
+  });
+
+  it("finds the blocks of a language, and no others, in the order of the page", () => {
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("other", "b") + FENCE("chart", "c"));
+    pluginBlocks(doc, [good, { ...plugin("others", ["ui.blocks"], "other") }]);
+
+    const alike = blocksAlike(doc, "chart");
+
+    expect(alike.map((one) => blockSourceOf(one)?.source)).toEqual(["a", "c"]);
+    expect(blocksAlike(doc, "other")).toHaveLength(1);
+    expect(blocksAlike(doc, "none")).toEqual([]);
+    expect(blocksAlike(doc, undefined)).toEqual([]);
+  });
+});
+
+describe("the name of a file a block saves", () => {
+  const two: OpenPlugin = {
+    ...plugin("charts", ["ui.blocks"]),
+    contributes: {
+      commands: [],
+      views: [],
+      bars: [],
+      blocks: [
+        { language: "chart", title: "Chart", entry: "ui/block.html" },
+        { language: "plot", title: "Plot", entry: "ui/block.html" },
+      ],
+    },
+  };
+  const saved = vi.mocked(pluginSave);
+  const save = (at: number, name?: string) => {
+    mounts[at].wiring.onActed?.();
+    return mounts[at].wiring.methods["ui.save"].run({
+      ...(name && { name }),
+      kind: "txt",
+      text: "x",
+    });
+  };
+  beforeEach(() => {
+    saved.mockClear();
+  });
+
+  it("is the document's, and which of the plugin's blocks it is, all its languages counted together", async () => {
+    const doc = pageDoc(FENCE("chart") + FENCE("plot") + FENCE("rust") + FENCE("chart"));
+    pluginBlocks(doc, [two], { title: () => "Doc" });
+
+    await save(0);
+    await save(1);
+    await save(2);
+
+    expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Doc", "Doc-2", "Doc-3"]);
+  });
+
+  it("does not count the blocks of another plugin", async () => {
+    const doc = pageDoc(FENCE("other") + FENCE("chart") + FENCE("chart"));
+    pluginBlocks(doc, [good, plugin("others", ["ui.blocks"], "other")], { title: () => "Doc" });
+
+    await save(1);
+    await save(2);
+
+    expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Doc", "Doc-2"]);
+  });
+
+  it("is asked of the page as it stands when saving, not as it was drawn", async () => {
+    let title = "First";
+    const doc = pageDoc(FENCE("chart"));
+    pluginBlocks(doc, [good], { title: () => title });
+    title = "Second";
+
+    await save(0);
+
+    expect(saved.mock.calls[0][1]).toBe("Second");
+  });
+
+  it("is counted as the blocks lie now, after one before it is gone", async () => {
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("chart", "b"));
+    pluginBlocks(doc, [good], { title: () => "Doc" });
+    doc.querySelector("figure.plugin-block")?.remove();
+
+    await save(1);
+
+    expect(saved.mock.calls[0][1]).toBe("Doc");
+  });
+
+  it("names the file the plugin names, and takes the untitled word for one with no name where the page gives no title", async () => {
+    const named = pageDoc(FENCE("chart"));
+    pluginBlocks(named, [good], { title: () => "Doc" });
+    await save(0, "mine");
+    expect(saved.mock.calls[0][1]).toBe("mine");
+
+    pluginBlocks(pageDoc(FENCE("chart")), [good], { open: vi.fn() });
+    await save(1);
+    pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    await save(2);
+    expect(saved.mock.calls.slice(1).map(([, name]) => name)).toEqual(["Untitled", "Untitled"]);
+  });
+
+  it("numbers the blocks of a page that lends no title after the untitled word", async () => {
+    const doc = pageDoc(FENCE("chart", "a") + FENCE("chart", "b"));
+    pluginBlocks(doc, [good]);
+
+    await save(0);
+    await save(1);
+
+    expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Untitled", "Untitled-2"]);
+  });
+});
+
+describe("a block's frame telling what is lacking", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    forgetLacking();
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("counts the person as acting only right after a press, and no more once dropped", () => {
+    let now = 5_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    const acting = () => (mounts[0].wiring as { acting?: () => boolean }).acting?.();
+    const press = () => mounts[0].wiring.onActed?.();
+
+    expect(acting()).toBe(false);
+    press();
+    expect(acting()).toBe(true);
+    now += GESTURE_MS;
+    expect(acting()).toBe(false);
+    press();
+    lent.drop();
+    expect(acting()).toBe(false);
+  });
+
+  it("brings up the notice of a ui.save turned off right after a press, and not without one", async () => {
+    const real = await vi.importActual<typeof import("../plugins/frame")>("../plugins/frame");
+    vi.mocked(mountPlugin).mockImplementationOnce(real.mountPlugin);
+    const ports: MessagePort[] = [];
+    const Channel = MessageChannel;
+    vi.stubGlobal(
+      "MessageChannel",
+      class extends Channel {
+        constructor() {
+          super();
+          ports.push(this.port2);
+        }
+      },
+    );
+    document.body.innerHTML = FENCE("chart");
+    const [lent] = pluginBlocks(document, [{ ...good, off: ["ui.save"] }]);
+    const notice = renderHook(() => useLacking());
+    const port = ports[0];
+    const wiring = vi.mocked(mountPlugin).mock.lastCall?.[2];
+    const saving = (id: number) =>
+      new Promise((done) => {
+        port.onmessage = (event) => {
+          const said = JSON.parse(event.data);
+          if (said.id === id) done(said);
+        };
+        const params = { name: "a", kind: "txt", text: "x" };
+        port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method: "ui.save", params }));
+      });
+
+    await act(async () => {
+      expect(await saving(1)).toMatchObject({ error: { message: "denied" } });
+    });
+    expect(notice.result.current).toEqual([]);
+
+    wiring?.onActed?.();
+    await act(async () => {
+      await saving(2);
+    });
+    expect(notice.result.current).toMatchObject([
+      { plugin: "charts", method: "ui.save", option: "ui.save" },
+    ]);
+    lent.drop();
+    port.close();
+  });
+});
+
+describe("the words of a plugin's block", () => {
+  const drawing = (inside: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20">${inside}</svg>`;
+  const blockOf = (source: string) => {
+    const doc = pageDoc(FENCE("chart", source));
+    pluginBlocks(doc, [good]);
+    const drawn = doc.querySelector("figure.plugin-block") as HTMLElement;
+    const run = (svg: string | null) => mounts[0].wiring.methods["block.setDrawing"].run({ svg });
+    return { doc, drawn, run };
+  };
+
+  it("are those of its fence until it gives a drawing", () => {
+    expect(blockWords(blockOf("uno dos").drawn)).toEqual(["uno dos"]);
+  });
+
+  it("are the labels of the last drawing it gave, in text and foreign parts", async () => {
+    const { drawn, run } = blockOf("fuente");
+    await run(drawing("<text>viejo</text>"));
+    await run(
+      drawing(
+        '<text><tspan>Norte</tspan></text><foreignObject><div xmlns="http://www.w3.org/1999/xhtml">Sur &amp; 50%</div></foreignObject>',
+      ),
+    );
+    expect(blockWords(drawn)).toEqual(["Norte", "Sur & 50%"]);
+  });
+
+  it("are told to the page each time it gives a drawing, even one refused or taken back", async () => {
+    const { doc, drawn, run } = blockOf("uno");
+    const heard = vi.fn();
+    doc.addEventListener(BLOCK_DRAWN, heard);
+    await run(drawing("<text>uno</text>"));
+    await run(null);
+    await expect(run("no")).rejects.toMatchObject({ code: "invalid" });
+    expect(heard).toHaveBeenCalledTimes(3);
+    expect(heard.mock.calls[0][0].target).toBe(drawn);
   });
 });

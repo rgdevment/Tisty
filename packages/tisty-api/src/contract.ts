@@ -1,4 +1,13 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/** What the person said when Tisty asked them. */
+export type Answer = "done" | "declined";
+
+/** How a question to the person ended. */
+export interface Answered {
+  /** Done when they said yes and it was done; declined when they said no, which is no error. */
+  readonly answer: Answer;
+}
+
 /** Whether it can still be given. */
 export type Ask =
   /** Tisty can still ask for it. */
@@ -29,6 +38,84 @@ export type Became =
   | "reopened"
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
+
+export interface BlockChangedArgs {
+  /** What the block would say, not saved yet. */
+  readonly source: string;
+}
+
+export interface BlockDecidedArgs {
+  /** Whether the person accepted the change and it was written. */
+  readonly accepted: boolean;
+  /** What the fence says from now on. */
+  readonly source: string;
+}
+
+export interface BlockDrawArgs {
+  /** Whether it is drawn for a dark page. */
+  readonly dark: boolean;
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /** The room it has across, in pixels. */
+  readonly width: number;
+}
+
+export type BlockGetArgs = Record<string, never>;
+
+export interface BlockHoldArgs {
+  /** What the window holds and has not saved, or null once nothing is left. */
+  readonly source: string | null;
+}
+
+export interface BlockOpenArgs {
+  /**
+   * How many times the person pressed the block, when Tisty is to do what it does with its own
+   * drawings: one looks at it large, or opens its words in place while the document is written; two
+   * open its window. Without it, the window opens.
+   */
+  readonly clicks?: number;
+}
+
+export interface BlockProposeArgs {
+  /** What the fence would say. */
+  readonly source: string;
+}
+
+export interface BlockResizeArgs {
+  /** How tall the block is, in pixels. */
+  readonly height: number;
+}
+
+/** A block, as its document says it. */
+export interface BlockSaid {
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /**
+   * Only in the block's own window: whether the plugin writes nothing here by itself, as in a page
+   * of an agent's document. Then block.update is refused, and block.propose shows the change to the
+   * person.
+   */
+  readonly asks?: boolean | null;
+  /**
+   * Only on a page of a document: whether the block has a window of its own that can be opened from
+   * here.
+   */
+  readonly opens?: boolean | null;
+}
+
+export interface BlockSetDrawingArgs {
+  /** How the block looks now, as an SVG with its size, or null for nothing to look at. */
+  readonly svg: string | null;
+}
+
+export interface BlockUpdateArgs {
+  /** What the fence says from now on. */
+  readonly source: string;
+}
 
 /** Words that may be cut. */
 export interface Body {
@@ -240,6 +327,25 @@ export interface DocsUpdateArgs {
   readonly print: string;
   /** What the whole document is to say, in Markdown. */
   readonly text: string;
+}
+
+/** A block as a drawing, for where no page runs. */
+export interface Drawing {
+  /**
+   * One SVG that says its size in a viewBox or in pixels, with nothing it needs from outside. The
+   * root's own style is dropped.
+   */
+  readonly svg: string;
+  /**
+   * How wide it is in the letters of the page around it, as CSS counts an em, so its words match
+   * the page's on paper and on the web. One that says it may run over several sheets.
+   */
+  readonly letters?: number | null;
+  /**
+   * Whether it is read at once, as a chart is: a web page then fits it to a narrower room, and
+   * scrolls across any other.
+   */
+  readonly whole?: boolean | null;
 }
 
 /** How the days of an open task stand today. */
@@ -807,6 +913,9 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** The kinds of file a plugin may save: none that a system runs. */
+export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
+
 /** A heading and what is under it. */
 export interface Section {
   /** Its first byte, and the one past its last. */
@@ -1074,14 +1183,32 @@ export interface Tongue {
 
 export type UiCopyArgs =
   | {
-      /** The id of the task. */
+      /** The id of a task the plugin reads, to copy its link. */
       readonly task: string;
       readonly doc?: never;
+      readonly text?: never;
+      readonly png?: never;
     }
   | {
-      /** The id of the document, as docs.list or the links give it. */
+      /** The id of a document the plugin reads, to copy its link. */
       readonly doc: string;
       readonly task?: never;
+      readonly text?: never;
+      readonly png?: never;
+    }
+  | {
+      /** Words to copy as plain text, never as HTML and without control characters. */
+      readonly text: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly png?: never;
+    }
+  | {
+      /** One SVG that says its size, which Tisty paints and copies as a PNG image. */
+      readonly png: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly text?: never;
     };
 
 export type UiOpenArgs =
@@ -1136,6 +1263,18 @@ export type UiOpenArgs =
       readonly tag?: never;
     };
 
+export interface UiSaveArgs {
+  /** What kind of file it is, which is also its ending. */
+  readonly kind: SaveKind;
+  /** What the file says. For a png, a jpg or an svg, one SVG that says its size. */
+  readonly text: string;
+  /**
+   * The name the dialog comes up with, without its ending. Without it, the title of the document
+   * the block is in and its order there, or the plugin's own name in a view.
+   */
+  readonly name?: string;
+}
+
 export interface UiSetItemsArgs {
   /** The entries that change, each named once. All of them change, or none. */
   readonly items: readonly ItemChange[];
@@ -1155,158 +1294,4 @@ export interface RefusalData {
   readonly changed: ChangedData;
   readonly denied: LacksData;
   readonly invalid: InvalidData;
-}
-
-export interface TistyMethods {
-  /**
-   * Lists the documents the plugin reaches. Up to 500 at a time, oldest first, without their words.
-   * A locked or archived one comes only with docs.locked. A folder that is not there, or out of its
-   * reach, gives none. Permission `docs.read` (minimal) or `docs.private` (risky). Since 1.0.
-   */
-  "docs.list": { args: DocsListArgs; value: ListOfDocCard };
-  /**
-   * Reads one document the plugin reaches. A locked or archived document is read only with
-   * docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky). Since 1.0.
-   */
-  "docs.get": { args: DocsGetArgs; value: DocRead };
-  /**
-   * Lists the folders the plugin reaches. In the person's order. They come all at once. Permission
-   * `docs.read` (minimal). Since 1.0.
-   */
-  "docs.listFolders": { args: DocsListFoldersArgs; value: ListOfFolderCard };
-  /**
-   * Puts a text in place of all a document says. Only while print names what it says now. Tisty
-   * keeps what it said before in its history, and tells the person unless the entry is their own.
-   * Permission `docs.write` (medium). Since 1.0.
-   */
-  "docs.update": { args: DocsUpdateArgs; value: DocWritten };
-  /**
-   * Adds a text at the end of a document. Tisty keeps what it said before in its history, and tells
-   * the person unless the entry is their own. Permission `docs.write` (medium). Since 1.0.
-   */
-  "docs.append": { args: DocsAppendArgs; value: DocWritten };
-  /**
-   * Adds an entry to a type, the way that type is written. Under today for a type written by days,
-   * or one more for a type written by entries. The type says whose word an entry is: the person's
-   * own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.
-   * Permission `docs.write` (medium). Since 1.0.
-   */
-  "docs.addEntry": { args: DocsAddEntryArgs; value: DocWritten };
-  /**
-   * Creates a document in a folder the plugin reaches, or loose. Tisty tells the person. Permission
-   * `docs.write` (medium). Since 1.0.
-   */
-  "docs.create": { args: DocsCreateArgs; value: DocWritten };
-  /**
-   * Lifts the mark an assistant left on an idea. The words stay as they are. Permission
-   * `docs.write` (medium). Since 1.0.
-   */
-  "docs.unflag": { args: DocsUnflagArgs; value: DocWritten };
-  /**
-   * Moves an entry from a document written by entries, such as the ideas, to a task, another
-   * document or the diary. It is written there first and taken off here next, so it may be in both
-   * places, never in none: removed says which. A task also needs tasks.write. Through an official
-   * plugin it stays the person's own word, and in the diary it always is. Another plugin may take
-   * it only to a document that already has ideas. Permission `docs.write` (medium). Since 1.0.
-   */
-  "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
-  /**
-   * Reads the links between the tasks and the documents the plugin reaches. With the tags and the
-   * files beside them. It is null while Tisty has not read the links yet. Permission `links.read`
-   * (minimal). Since 1.0.
-   */
-  "links.getNetwork": { args: LinksGetNetworkArgs; value: Network | null };
-  /**
-   * Reads what is beside one task or document. It names only what the plugin reaches. It is null
-   * for a tag or a file, and while Tisty has not read the links yet. Permission `links.read`
-   * (minimal). Since 1.0.
-   */
-  "links.getCard": { args: LinksGetCardArgs; value: LinkCard | null };
-  /**
-   * Reads the size of a file beside something the plugin reaches.  Permission `links.read`
-   * (minimal). Since 1.0.
-   */
-  "links.getFile": { args: LinksGetFileArgs; value: FileFacts };
-  /**
-   * Reads a small picture of a file beside something the plugin reaches. It is null for what is no
-   * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
-   */
-  "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
-  /**
-   * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
-   * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
-   * Permission `tasks.read` (minimal). Since 1.0.
-   */
-  "tasks.list": { args: TasksListArgs; value: ListOfTaskCard };
-  /**
-   * Reads one task whole: its description, its steps and its page. An open one or a done one.
-   * Permission `tasks.read` (minimal). Since 1.0.
-   */
-  "tasks.get": { args: TasksGetArgs; value: TaskRead };
-  /**
-   * Lists the lists of tasks the plugin reaches. In the person's order. They come all at once.
-   * Permission `tasks.read` (minimal). Since 1.0.
-   */
-  "tasks.listLists": { args: TasksListListsArgs; value: ListOfListCard };
-  /**
-   * Creates a task in a list the plugin reaches. Tisty writes it as this computer's agent and tells
-   * the person. Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
-  /**
-   * Changes the title, the days or the list of a task an assistant owns. What is left out stays as
-   * it was. Asking for what it already says writes nothing. Tisty writes it as this computer's
-   * agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.update": { args: TasksUpdateArgs; value: TaskWritten };
-  /**
-   * Adds, ticks and unticks the steps of a task an assistant owns. All in one go, or nothing.
-   * Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.updateSteps": { args: TasksUpdateStepsArgs; value: TaskWritten };
-  /**
-   * Leaves a note in a task's journal. Also on a task of the person's. Tisty writes it as this
-   * computer's agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.addNote": { args: TasksAddNoteArgs; value: NoteWritten };
-  /**
-   * Lists the notes in a task's journal. Newest first, each cut past 10,000 characters. A secret
-   * Tisty knows by its shape comes cut out. Permission `tasks.journal` (medium) and `tasks.read`
-   * (minimal). Since 1.0.
-   */
-  "tasks.listNotes": { args: TasksListNotesArgs; value: ListOfTaskNote };
-  /**
-   * Lists the pull requests, issues and pending items filed on a task. They come all at once.
-   * Permission `tasks.journal` (medium) and `tasks.read` (minimal). Since 1.0.
-   */
-  "tasks.listRecords": { args: TasksListRecordsArgs; value: ListOfTaskRecord };
-  /**
-   * Copies the link of a task or a document. It copies once for each click or key in the frame that
-   * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
-   * copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium). Since 1.0.
-   */
-  "ui.copy": { args: UiCopyArgs; value: null };
-  /**
-   * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
-   * same whether or not there is such a thing, so a plugin learns nothing it could not read.
-   * Permission `ui.open` (minimal). Since 1.0.
-   */
-  "ui.open": { args: UiOpenArgs; value: null };
-  /**
-   * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
-   * declares, and never its words: titles and reasons come from the manifest. It lasts while the
-   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
-   * `ui.views` (minimal). Since 1.0.
-   */
-  "ui.setItems": { args: UiSetItemsArgs; value: null };
-}
-
-export interface PluginMethods {
-  /**
-   * Tells the plugin that something changed, here or on another computer. It says how things ended,
-   * not each step, and only while a page of the plugin is open: read once when it opens. While the
-   * page has not answered one, the next ones of its kind are told together. Permission
-   * `events.hear` (minimal). Since 1.0.
-   */
-  "events.changed": { args: EventsChangedArgs; value: null };
 }

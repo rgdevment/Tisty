@@ -1,5 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { BarPlace, Lacks, OpenPlugin, ProcessRan, SettingValue } from "tisty-api";
+import type {
+  Answered,
+  BarPlace,
+  Lacks,
+  OpenPlugin,
+  ProcessRan,
+  SaveKind,
+  SettingValue,
+} from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 
@@ -88,6 +96,20 @@ export const pluginProcessYes = (
   call: string,
 ): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
 
+export const pluginCopy = (
+  id: string,
+  content: { readonly text: string } | { readonly png: readonly number[] },
+): Promise<null> => invoke("plugin_copy", { id, content });
+
+export const pluginSave = (
+  id: string,
+  name: string,
+  kind: SaveKind,
+  bytes: readonly number[],
+): Promise<Answered> => invoke("plugin_save", { id, name, kind, bytes });
+
+export const pluginBlockOrder = (): Promise<number> => invoke("plugin_block_order");
+
 export interface PluginStarted {
   readonly source: string;
   readonly fence: string;
@@ -163,8 +185,9 @@ export type BlockAsked =
       plugin: string;
       language: string;
     }
-  | { kind: "write"; now: string }
-  | { kind: "accept"; now: string }
+  | { kind: "write"; now: string; over?: string }
+  | { kind: "accept"; now: string; over?: string }
   | { kind: "unsaved"; unsaved: boolean };
 
-export const pluginBlock = (asked: BlockAsked): Promise<void> => invoke("plugin_block", { asked });
+export const pluginBlock = (asked: BlockAsked): Promise<string | null> =>
+  invoke("plugin_block", { asked });

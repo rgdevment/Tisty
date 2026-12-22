@@ -97,6 +97,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.save",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
       "not_yet": false
@@ -229,6 +234,9 @@
     "agents.waiting": [
       "agents.read"
     ],
+    "block.get": [
+      "ui.blocks"
+    ],
     "block.hold": [
       "ui.blocks"
     ],
@@ -238,13 +246,13 @@
     "block.propose": [
       "ui.blocks"
     ],
-    "block.read": [
+    "block.resize": [
       "ui.blocks"
     ],
-    "block.size": [
+    "block.setDrawing": [
       "ui.blocks"
     ],
-    "block.write": [
+    "block.update": [
       "blocks.write"
     ],
     "docs.addEntry": [
@@ -389,6 +397,9 @@
     ],
     "ui.open": [
       "ui.open"
+    ],
+    "ui.save": [
+      "ui.save"
     ],
     "ui.setItems": [
       "ui.bars",

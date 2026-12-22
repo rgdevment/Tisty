@@ -557,23 +557,29 @@ export const viewPiece = (
 
 export const pieceSave = (now: string): Promise<void> => invoke("piece_save", { now });
 
-/** A formula or a diagram written in its place on the page, read from and written into the page's own words. */
-export type InPlace = "formula" | "diagram" | "widget";
+export type InPlace = "formula" | "diagram" | "widget" | "block";
+export type InPlaceAt = PiecePlace & { readonly language?: string };
+
+const soughtAs = (held: InPlace, { at, nth, language }: InPlaceAt) => ({
+  held: held === "block" ? "diagram" : held,
+  at,
+  nth,
+  language,
+});
 
 export const pieceInPlace = (
   text: string,
   held: InPlace,
-  place: PiecePlace,
-): Promise<string | null> => invoke("piece_in_place", { text, held, at: place.at, nth: place.nth });
+  place: InPlaceAt,
+): Promise<string | null> => invoke("piece_in_place", { text, ...soughtAs(held, place) });
 
 export const piecePutBack = (
   text: string,
   held: InPlace,
-  place: PiecePlace,
+  place: InPlaceAt,
   was: string,
   now: string,
-): Promise<string | null> =>
-  invoke("piece_put_back", { text, held, at: place.at, nth: place.nth, was, now });
+): Promise<string | null> => invoke("piece_put_back", { text, ...soughtAs(held, place), was, now });
 
 export const formulaDrawn = (source: string): Promise<string | null> =>
   invoke("formula_drawn", { source });

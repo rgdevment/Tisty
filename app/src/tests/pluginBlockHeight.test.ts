@@ -37,7 +37,7 @@ it("hears from its own frame how tall a block wants to be", async () => {
     };
   });
   port.postMessage(
-    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "block.size", params: { height: 260 } }),
+    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "block.resize", params: { height: 260 } }),
   );
 
   expect(await answer).toEqual({ jsonrpc: "2.0", id: 1, result: null });

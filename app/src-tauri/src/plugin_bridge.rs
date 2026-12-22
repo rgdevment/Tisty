@@ -387,13 +387,17 @@ pub(crate) fn kept_from_plugins(
     plugin: &str,
     kept: &Kept,
 ) -> bool {
-    policy::floor(policy::class_unread(state, kept)).plugins != Plugins::Visible
-        || ruled_for(state, plugin, kept).seen != Seen::Visible
+    shut_to_plugins(state, plugin, kept)
         || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
 pub(crate) fn doc_named<'a>(state: &'a State, id: &str) -> Option<&'a Kept> {
     state.papers().find(|kept| kept.file == id)
+}
+
+pub(crate) fn shut_to_plugins(state: &State, plugin: &str, kept: &Kept) -> bool {
+    policy::floor(policy::class_unread(state, kept)).plugins != Plugins::Visible
+        || ruled_for(state, plugin, kept).seen != Seen::Visible
 }
 
 pub(crate) fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> bool {

@@ -1,3 +1,4 @@
+import type { PageKind } from "tisty-api";
 import { modKey } from "../ui/macKeys";
 
 export const KEYS_SAID = "tisty-keys";
@@ -11,6 +12,7 @@ interface Shortcut {
   readonly shift: boolean | null;
   readonly command: boolean;
   readonly keeps: "nowhere" | "rich" | "fields";
+  readonly only?: PageKind;
 }
 
 const letter = (name: string, key: string, more: Partial<Shortcut> = {}): Shortcut => ({
@@ -31,12 +33,16 @@ export const SHORTCUTS: readonly Shortcut[] = [
   letter("fold", "b", { keeps: "fields" }),
   letter("shortcuts", "/", { code: "Slash", shift: null, keeps: "fields" }),
   letter("help", "F1", { code: "F1", shift: null, command: false }),
+  letter("seek", "f", { only: "block" }),
 ];
 
 const ctrlCommands = modKey({ ctrlKey: true, metaKey: false });
 
-export const told = () =>
-  SHORTCUTS.map(({ name, key, code, shift, command, keeps }) => ({
+const heardIn = (kind: PageKind, whole: boolean) =>
+  SHORTCUTS.filter(({ only }) => (only ? only === kind : whole));
+
+export const told = (kind: PageKind = "view", whole = true) =>
+  heardIn(kind, whole).map(({ name, key, code, shift, command, keeps }) => ({
     name,
     lower: key.length === 1 ? key.toLowerCase() : key,
     upper: key.toUpperCase(),
@@ -64,7 +70,11 @@ export const answersKeys = (yes: boolean) => {
   answering = yes;
 };
 
-export function hearsKeys(frame: HTMLIFrameElement, onActed?: () => void): () => void {
+export function hearsKeys(
+  frame: HTMLIFrameElement,
+  kind: PageKind = "view",
+  onActed?: () => void,
+): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
   let port: MessagePort | undefined;
@@ -74,15 +84,14 @@ export function hearsKeys(frame: HTMLIFrameElement, onActed?: () => void): () =>
     if (event.origin !== SEALED_ORIGIN) return;
     if (event.data !== KEYS_SAID || !event.ports[0]) return;
     port = event.ports[0];
-    const keyed = answering;
+    const heard = heardIn(kind, answering);
     port.onmessage = ({ data }) => {
       if (data === ACTED) return onActed?.();
-      if (!keyed) return;
-      const one = SHORTCUTS.find(({ name }) => name === data);
+      const one = heard.find(({ name }) => name === data);
       if (one && page.activeElement === frame && page.hasFocus())
         document.body.dispatchEvent(pressed(one));
     };
-    if (keyed) port.postMessage(told());
+    if (heard.length) port.postMessage(told(kind, answering));
   };
   window?.addEventListener("message", met);
   return () => {

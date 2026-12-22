@@ -22,7 +22,7 @@ import { fill, t } from "../locales";
 import { DOC, taskCard } from "../markdown";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
-import type { BlockOpener } from "../plugins/blocks";
+import type { BlockOpener, BlockReach } from "../plugins/blocks";
 import { named } from "../previews";
 import { settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
@@ -160,6 +160,12 @@ export default function Sheet(props: Readonly<Props>) {
         return pluginBlock({ kind: "open", paper, at, nth, source, plugin, language });
       })
       .catch((e) => said.current.onFail?.(e));
+  const blocks: BlockReach | undefined = PLUGINS
+    ? {
+        open: reading || fixed || !props.wholeable ? undefined : block,
+        title: () => said.current.label,
+      }
+    : undefined;
   const diagramOut = (nth: number, source: string, at: { x: number; y: number }) =>
     setMenu({
       ...at,
@@ -1215,7 +1221,7 @@ export default function Sheet(props: Readonly<Props>) {
           onTaskStep={props.onTaskStep && ((...asked) => said.current.onTaskStep?.(...asked))}
           again={`${arrived}:${redrawn}:${props.again ?? ""}`}
           onDiagram={reading || fixed || !props.wholeable ? undefined : diagram}
-          onBlock={reading || fixed || !props.wholeable || !PLUGINS ? undefined : block}
+          blocks={blocks}
           onDiagramExport={fixed ? undefined : diagramOut}
           onPiece={piece}
           onOutline={(heads) => said.current.onOutline?.(heads)}

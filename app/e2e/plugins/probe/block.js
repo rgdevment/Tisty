@@ -11,8 +11,8 @@ document.getElementById("open").onclick = function () {
   probe.call("block.open", {});
 };
 probe.ready(function () {
-  probe.call("block.read", {}).then(function (block) {
+  probe.call("block.get", {}).then(function (block) {
     document.getElementById("source").textContent = block.language + ": " + block.source;
-    probe.call("block.size", { height: document.documentElement.scrollHeight });
+    probe.call("block.resize", { height: document.documentElement.scrollHeight });
   });
 });

@@ -1,5 +1,5 @@
 // Never shown: it answers with the block as a drawing, one bar for each line of its text.
-probe.answer("block.picture", function (asked) {
+probe.answer("block.draw", function (asked) {
   var lines = asked.source.split("\n").filter(Boolean);
   var wide = Math.min(asked.width, 480);
   var clean = function (text) { return text.replace(/&/g, "&amp;").replace(/</g, "&lt;"); };

@@ -1,5 +1,6 @@
-import type { Body, DocCard, TaskCard, TistyMethods } from "./contract";
+import type { Body, DocCard, TaskCard } from "./contract";
 import type { SettingValue } from "./contributes";
+import type { TistyMethods } from "./methods";
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -139,47 +140,6 @@ export type LinkMethods = Pick<
 >;
 
 export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
-
-export interface BlockSource {
-  readonly language: string;
-  readonly source: string;
-}
-
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window,
-// and opens it once for each click or key in the block, within a second of it, and is "denied" otherwise.
-export interface BlockMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.size": { args: { height: number }; value: null };
-  "block.open": { args: Record<string, never>; value: null };
-}
-
-// What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
-// it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
-export interface BlockWindowMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.write": { args: { source: string }; value: null };
-  "block.propose": { args: { source: string }; value: null };
-  "block.hold": { args: { source: string | null }; value: null };
-}
-
-// Tisty calls the block's window with it: `source` is what the fence says from then on.
-export interface BlockDecided {
-  readonly accepted: boolean;
-  readonly source: string;
-}
-
-export interface BlockPictureAsked extends BlockSource {
-  readonly width: number;
-  readonly dark: boolean;
-}
-
-// What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
-// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
-export interface BlockPicture {
-  readonly svg: string;
-  readonly letters?: number;
-  readonly whole?: boolean;
-}
 
 // The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
 // a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".

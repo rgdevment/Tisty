@@ -110,14 +110,16 @@ pub const METHODS: &[(&str, Method)] = &[
 pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("ui.open", "ui.open"),
     ("ui.copy", "ui.copy"),
+    ("ui.save", "ui.save"),
     ("ui.leave", "ui.views"),
     ("sync.round", "sync.round"),
-    ("block.read", "ui.blocks"),
-    ("block.size", "ui.blocks"),
+    ("block.get", "ui.blocks"),
+    ("block.resize", "ui.blocks"),
     ("block.open", "ui.blocks"),
+    ("block.setDrawing", "ui.blocks"),
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
-    ("block.write", "blocks.write"),
+    ("block.update", "blocks.write"),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
@@ -130,8 +132,9 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("capture", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
+    ("block.changed", Some("ui.blocks")),
     ("block.decided", Some("ui.blocks")),
-    ("block.picture", Some("ui.blocks")),
+    ("block.draw", Some("ui.blocks")),
     ("share.send", Some("share.provider")),
     ("share.renew", Some("share.provider")),
     ("share.stop", Some("share.provider")),
@@ -163,12 +166,13 @@ pub const IN_WINDOW: &[&str] = &[
 ];
 
 // Served outside the bridge too: the window tells a plugin the saves it may hear and asks it to share what the person
-// sends through it, the MCP reads its guide to agents, and a block's own window writes its fence back through a command
-// that judges the grant itself.
+// sends through it, the MCP reads its guide to agents, a block's own window writes its fence back and a frame saves
+// a file, through commands that judge the grant themselves.
 pub const ELSEWHERE: &[&str] = &[
     "events.hear",
     "mcp.guide",
     "blocks.write",
+    "ui.save",
     "share.provider",
     // Judged where the capture hands the words over, before any frame sees them.
     crate::capture::PERMISSION,

@@ -6,6 +6,7 @@ export type * from "./linkedBridge";
 export type * from "./look";
 export type * from "./manifest";
 export type * from "./meters";
+export type * from "./methods";
 export type * from "./notices";
 export type * from "./permissions";
 export type * from "./platform";

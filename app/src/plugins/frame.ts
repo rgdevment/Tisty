@@ -57,7 +57,7 @@ export function mountPlugin(
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("allow", "");
   frame.referrerPolicy = "no-referrer";
-  frame.title = plugin.id;
+  frame.setAttribute("aria-label", plugin.id);
 
   const channel = new MessageChannel();
   let mounted: PluginFrame | undefined;
@@ -133,7 +133,7 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame, wiring.onActed);
+  unkeyed = hearsKeys(frame, plugin.page, wiring.onActed);
   frame.src = address;
   into.append(frame);
   mounted = {

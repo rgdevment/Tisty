@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { granted } from "../plugins/bridge";
 import { mountPlugin, PLUGIN_ORIGIN, pluginAddress } from "../plugins/frame";
+import { answersKeys, KEYS_SAID } from "../plugins/keyed";
 
 const wiring = () => ({ methods: {}, grants: new Map() });
 
@@ -68,6 +69,31 @@ describe("mountPlugin", () => {
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame.src).toBe("http://tisty-plugin.localhost/abc/index.html");
     expect(frame.parentElement).toBe(into);
+  });
+
+  it("hears the page's search from a block's frame and from no other", () => {
+    answersKeys(false);
+    const asked = (["block", "view"] as const).map((page) => {
+      const into = document.createElement("div");
+      document.body.append(into);
+      const { frame } = mountPlugin(into, { id: "abc", page }, wiring());
+      const port = { postMessage: vi.fn(), close: vi.fn() };
+      const event = new MessageEvent("message", { data: KEYS_SAID, origin: "null" });
+      Object.defineProperties(event, {
+        source: { value: frame.contentWindow },
+        ports: { value: [port] },
+      });
+      window.dispatchEvent(event);
+      return port.postMessage.mock.calls.length;
+    });
+    expect(asked).toEqual([1, 0]);
+  });
+
+  it("names the frame for a screen reader and gives it no title to hover over", () => {
+    const into = document.createElement("div");
+    const { frame } = mountPlugin(into, { id: "abc", page: "main" }, wiring());
+    expect(frame.getAttribute("aria-label")).toBe("abc");
+    expect(frame.hasAttribute("title")).toBe(false);
   });
 
   it("uses the entry the plugin names", () => {
