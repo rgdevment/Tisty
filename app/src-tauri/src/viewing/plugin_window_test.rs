@@ -106,21 +106,22 @@ fn told_of(record: Option<&Installed>, accepted: bool) -> Option<(String, String
 
 #[test]
 fn what_an_official_plugin_writes_is_told_to_nobody() {
-    for provenance in [Provenance::Reviewed, Provenance::ReviewedToChangeTisty] {
-        let official = installed("diagrams", provenance);
-        assert_eq!(told_of(Some(&official), false), None);
-        assert_eq!(told_of(Some(&official), true), None);
-    }
+    let official = installed("diagrams", Provenance::ReviewedToChangeTisty);
+    assert_eq!(told_of(Some(&official), false), None);
+    assert_eq!(told_of(Some(&official), true), None);
 }
 
 #[test]
 fn what_a_community_plugin_writes_is_told_with_its_name_and_the_page() {
     let told = Some(("probe".to_owned(), "Page".to_owned()));
     let community = installed("probe", Provenance::Reviewed);
-    let posing = installed("diagrams", Provenance::Listed);
+    let posing = [Provenance::Loose, Provenance::Listed, Provenance::Reviewed]
+        .map(|provenance| installed("diagrams", provenance));
     for accepted in [false, true] {
         assert_eq!(told_of(Some(&community), accepted), told);
-        assert_eq!(told_of(Some(&posing), accepted), told);
+        for one in &posing {
+            assert_eq!(told_of(Some(one), accepted), told);
+        }
         assert_eq!(told_of(None, accepted), told);
     }
 }
