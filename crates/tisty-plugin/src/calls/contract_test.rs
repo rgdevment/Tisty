@@ -75,7 +75,6 @@ const UNDECLARED: &[&str] = &[
     "tasks.search",
     "tasks.steps",
     "tasks.update",
-    "ui.copy",
     "ui.leave",
 ];
 

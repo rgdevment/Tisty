@@ -90,3 +90,50 @@ impl Described for UiOpen {
         ]
     }
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum UiCopy {
+    Task {
+        #[schemars(description = "The id of the task.", length(min = 1, max = LONGEST_ID))]
+        task: String,
+    },
+    Doc {
+        #[schemars(
+            description = "The id of the document, as docs.list or the links give it.",
+            length(min = 1, max = LONGEST_ID)
+        )]
+        doc: String,
+    },
+}
+
+impl Call for UiCopy {
+    const NAME: &'static str = "ui.copy";
+    type Value = ();
+}
+
+impl Described for UiCopy {
+    const TEXT: Text = Text {
+        summary: "Copies the link of a task or a document.",
+        description: "It copies once for each click or key in the frame that asks, within a second of it, and otherwise nothing. It answers the same whether or not it copied, so a plugin learns nothing it could not read.",
+        who: Who::Window,
+        since: "1.0",
+        result: "nothing",
+        refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
+            (
+                Refused::Invalid,
+                "Neither of the two is named, or both are.",
+            ),
+        ],
+        limits: &[],
+    };
+
+    fn examples() -> Vec<Example<()>> {
+        vec![Example {
+            name: "The link of a task",
+            args: json!({ "task": "01JH2Z8Q4W3N7RV5KX0M9TCDEF" }),
+            value: (),
+        }]
+    }
+}

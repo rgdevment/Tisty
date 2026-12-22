@@ -126,7 +126,7 @@
     },
     true,
   )
-  // Heard last, so a plugin with a menu of its own still meets the event as it came.
+  // Heard on its way out, so the page's own parts meet the event before it is cancelled.
   self.addEventListener('contextmenu', (event) => {
     if (!writes(event)) apply(preventDefault, event, [])
   })

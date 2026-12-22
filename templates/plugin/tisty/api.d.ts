@@ -305,6 +305,18 @@ export interface TasksCreateArgs {
   readonly steps?: readonly string[];
 }
 
+export type UiCopyArgs =
+  | {
+      /** The id of the task. */
+      readonly task: string;
+      readonly doc?: never;
+    }
+  | {
+      /** The id of the document, as docs.list or the links give it. */
+      readonly doc: string;
+      readonly task?: never;
+    };
+
 export type UiOpenArgs =
   | {
       /**
@@ -375,6 +387,12 @@ export interface TistyMethods {
    * the person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
+  /**
+   * Copies the link of a task or a document. It copies once for each click or key in the frame that
+   * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
+   * copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium). Since 1.0.
+   */
+  "ui.copy": { args: UiCopyArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
    * same whether or not there is such a thing, so a plugin learns nothing it could not read.
@@ -1091,9 +1109,7 @@ export interface Hello {
 export type OpenAsked = UiOpenArgs;
 
 // The tisty:// link of a task or a document the plugin reads, copied for the person.
-export type CopyAsked =
-  | { readonly task: string; readonly doc?: never }
-  | { readonly doc: string; readonly task?: never };
+export type CopyAsked = UiCopyArgs;
 
 // The licences a plugin and each library it bundles may be under, as SPDX writes them.
 export type PluginLicense =
@@ -1722,7 +1738,8 @@ export interface BlockSource {
   readonly source: string;
 }
 
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window.
+// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window,
+// and opens it once for each click or key in the block, within a second of it, and is "denied" otherwise.
 export interface BlockMethods {
   "block.read": { args: Record<string, never>; value: BlockSource };
   "block.size": { args: { height: number }; value: null };
