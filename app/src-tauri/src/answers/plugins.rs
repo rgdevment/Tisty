@@ -908,7 +908,7 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record last.
+// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record before its package.
 fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = &paths.plugins();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
@@ -918,10 +918,11 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
+    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))?;
     // Installed again later, it starts without the mark that stopped it.
     let _ = crate::plugin_health::cleared(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
-    std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))
+    Ok(())
 }
 
 #[tauri::command]

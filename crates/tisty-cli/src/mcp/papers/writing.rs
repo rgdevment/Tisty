@@ -1003,6 +1003,7 @@ pub(super) fn where_it_lands(
                      it in its body. Ask the person to unlock it first."
                 )));
             }
+            super::super::guards::plugin_kinds::not_shut(paths, state, &up.file)?;
             Some(up.id)
         }
     };

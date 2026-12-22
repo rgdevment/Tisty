@@ -1373,11 +1373,17 @@ the ones that will come, and for Tisty's own.
   them.
 - **What `tisty mcp` reads of a plugin.** When an assistant asks
   `workspace_help` for plugins, `tisty mcp` reads what you approved for each
-  plugin, in `private/plugins/addon-records/` on this computer, and the guide
-  files of the ones you allowed to offer a guide, in
-  `private/plugins/addons/<id>/`. It serves
-  a guide only while its file still matches the print you approved, framed so
-  the assistant knows who wrote it. For now only Tisty's own plugins offer one.
+  plugin, in `private/plugins/addon-records/` on this computer, and the files
+  of the ones you allowed to offer a guide, in `private/plugins/addons/<id>/`.
+  It serves a guide only while every file of its plugin still matches the print
+  you approved and, for one of Tisty's own, the signature it came with, framed
+  so the assistant knows who wrote it. For now only Tisty's own plugins offer
+  one.
+  It reads the same files when an assistant opens or tries to change a document
+  of a type a plugin declares, to hold it to that type and to say that the
+  plugin has a guide: its id, and nothing its author wrote. If those files are
+  not the ones you approved, no assistant writes in its documents until you
+  reinstall the plugin or remove it. You still do.
   Nothing is fetched, and whatever the assistant reads goes wherever that
   assistant goes, as with anything else it reads.
 
