@@ -45,7 +45,7 @@ pub fn call(
         )
     };
     let bytes = state.kept.get(&id).map(|(_, bytes)| *bytes);
-    let sight = sight(&state, record);
+    let sight = sight(&state, record).in_the_brain(&paths.docs(), &state);
     drop(state);
     let bytes = bytes.ok_or(Refused::Denied)?;
     let seen = brainsty::file_seen(&paths, &id, |one| !stopped() && sight.shows(one));

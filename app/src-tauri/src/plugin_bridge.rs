@@ -562,15 +562,26 @@ impl Sight {
         self.shown.contains(id)
             || (!self.known.contains(id) && (id.starts_with('#') || id.contains('/')))
     }
-}
 
-fn counts_in_the_brain(state: &State, kept: &Kept) -> bool {
-    let class = match policy::class_unread(state, kept) {
-        policy::DIARY => return true,
-        policy::DOC if state.of_a_task(kept).is_some() => policy::TISTY,
-        class => class,
-    };
-    policy::marked::held_unread(state, kept, class).counts(Index::Brain)
+    pub fn in_the_brain(mut self, docs: &Path, state: &State) -> Self {
+        let kept_out = |class: &str| !policy::of(state, class).counts(Index::Brain);
+        let mut classes = [policy::DOC, policy::IDEAS]
+            .into_iter()
+            .chain(policy::marked::chosen(state));
+        if !classes.any(kept_out) {
+            return self;
+        }
+        let judged = policy::Classes::read(docs, state);
+        for kept in state.docs.values() {
+            if self.shown.contains(&kept.file)
+                && judged.of(kept) != policy::DIARY
+                && !judged.policy(state, kept).counts(Index::Brain)
+            {
+                self.shown.remove(&kept.file);
+            }
+        }
+        self
+    }
 }
 
 pub fn sight(state: &State, record: &Installed) -> Sight {
@@ -580,7 +591,6 @@ pub fn sight(state: &State, record: &Installed) -> Sight {
         .map(|task| (task.id.to_string(), task_reached(record, task)));
     let docs = state.docs.values().map(|kept| {
         let shown = state.doc_in_sight(kept)
-            && counts_in_the_brain(state, kept)
             && match state.of_a_task(kept) {
                 Some(task) => cards::page_reached(state, record, kept, task),
                 None => doc_reached(state, record, kept),
@@ -634,7 +644,7 @@ pub fn plan(
     args: &Value,
 ) -> Result<Planned, Refused> {
     admitted(record, method)?;
-    plan_until(state, record, method, args, &|| false)
+    plan_until(state, Path::new(""), record, method, args, &|| false)
 }
 
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
@@ -654,12 +664,13 @@ fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
 // Decided on a snapshot of the state, never under the session lock; a stopped call gives up between items.
 pub fn plan_until(
     state: &State,
+    docs: &Path,
     record: &Installed,
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Planned, Refused> {
-    let planned = planned(state, record, method, args, stopped)?;
+    let planned = planned(state, docs, record, method, args, stopped)?;
     if stopped() {
         return Err(Refused::Cancelled);
     }
@@ -668,6 +679,7 @@ pub fn plan_until(
 
 fn planned(
     state: &State,
+    docs: &Path,
     record: &Installed,
     method: Method,
     args: &Value,
@@ -776,7 +788,7 @@ fn planned(
         }
         Method::LinksNetwork => {
             let near = text_arg(args, "near")?.map(str::to_owned);
-            let sight = sight(state, record);
+            let sight = sight(state, record).in_the_brain(docs, state);
             // As the person's own view does, it starts beside what was touched last, among what the plugin sees.
             let unseen: HashSet<String> = sight.known.difference(&sight.shown).cloned().collect();
             let touched = brainsty::touched_last(state, &unseen);
@@ -795,7 +807,7 @@ fn planned(
             {
                 return Err(Refused::Denied);
             }
-            let sight = sight(state, record);
+            let sight = sight(state, record).in_the_brain(docs, state);
             if !sight.shows(&id) {
                 return Err(Refused::Denied);
             }
@@ -1129,7 +1141,7 @@ pub fn call_until(
         let _ = caught_up(session);
         return Ok(said);
     }
-    let planned = plan_until(&state, record, method, args, stopped);
+    let planned = plan_until(&state, &paths.docs(), record, method, args, stopped);
     drop(state);
     finish_until(planned?, &paths, Some(&Words::of(session, record)), stopped)
 }

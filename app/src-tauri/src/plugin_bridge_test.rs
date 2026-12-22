@@ -888,33 +888,55 @@ fn kept_from_the_brain(state: &mut State, kind: &str) {
     ));
 }
 
-#[test]
-fn sight_leaves_out_the_documents_whose_type_the_person_keeps_from_the_brain() {
-    let tmp = room();
-    let mut state = State::default();
-    let common = doc(&mut state, tmp.path(), "common", None);
-    let owner = task(&mut state, "Moving", None);
-    let page = doc_with(&mut state, tmp.path(), "page", None, None, Some(owner));
+fn drawn_for(state: &State, docs: &Path) -> Sight {
     let record = holding(vec![
         grant("links.read", Reach::Everything),
         grant("tasks.read", Reach::Everything),
         grant("docs.read", Reach::Everything),
     ]);
-    assert!(sight(&state, &record).shows(&seen_file(&state, common)));
+    sight(state, &record).in_the_brain(docs, state)
+}
 
-    kept_from_the_brain(&mut state, policy::DOC);
-    let seen = sight(&state, &record);
-
-    assert!(!seen.shows(&seen_file(&state, common)));
-    assert!(
-        seen.shows(&seen_file(&state, page)),
-        "a task's page is Tisty's own, as in its native view"
-    );
-    assert!(doc_reached(&state, &record, &state.docs[&common]));
+fn as_the_native_view(state: &State, docs: &Path) {
+    let seen = drawn_for(state, docs);
+    let out = brainsty::kept_out(docs, state);
+    for kept in state.docs.values() {
+        assert_eq!(
+            seen.shows(&kept.file),
+            !out.contains(&kept.file),
+            "{}",
+            std::fs::read_to_string(docs.join(format!("{}.md", kept.file))).unwrap()
+        );
+    }
 }
 
 #[test]
-fn a_document_of_a_type_kept_from_the_brain_stays_out_wherever_it_sits() {
+fn the_documents_the_person_keeps_from_the_brain_are_the_ones_its_native_view_leaves_out() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let owner = task(&mut state, "Moving", None);
+    let common = doc(&mut state, tmp.path(), "common", None);
+    let words = doc_with(&mut state, tmp.path(), "words", None, None, Some(owner));
+    let hung = doc_with(&mut state, tmp.path(), "hung", None, Some(words), None);
+    let shelved = doc(&mut state, tmp.path(), "shelved", Some(agents));
+    let rule = "---\nagent: rule\n---\n\nbe kind\n";
+    let owned = doc(&mut state, tmp.path(), rule, Some(agents));
+    let all = [common, words, hung, shelved, owned];
+    let shown = |state: &State| {
+        let seen = drawn_for(state, tmp.path());
+        all.map(|id| seen.shows(&seen_file(state, id)))
+    };
+    assert_eq!(shown(&state), [true; 5]);
+
+    kept_from_the_brain(&mut state, policy::DOC);
+
+    assert_eq!(shown(&state), [false, true, true, false, true]);
+    as_the_native_view(&state, tmp.path());
+}
+
+#[test]
+fn a_type_kept_from_the_brain_takes_its_documents_and_none_whose_types_were_never_read() {
     let tmp = room();
     let mut state = State::default();
     let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
@@ -922,18 +944,34 @@ fn a_document_of_a_type_kept_from_the_brain_stays_out_wherever_it_sits() {
     let in_agents = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/board"]));
     state.docs.get_mut(&in_agents).unwrap().folder = Some(agents);
     let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
-    let record = holding(vec![
-        grant("links.read", Reach::Everything),
-        grant("docs.read", Reach::Everything),
-    ]);
-    assert!(sight(&state, &record).shows(&seen_file(&state, in_agents)));
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    let all = [loose, in_agents, plain, unread];
+    let shown = |state: &State| {
+        let seen = drawn_for(state, tmp.path());
+        all.map(|id| seen.shows(&seen_file(state, id)))
+    };
+    assert_eq!(shown(&state), [true; 4]);
 
     kept_from_the_brain(&mut state, "kanban-board/board");
-    let seen = sight(&state, &record);
 
-    assert!(!seen.shows(&seen_file(&state, loose)));
-    assert!(!seen.shows(&seen_file(&state, in_agents)));
-    assert!(seen.shows(&seen_file(&state, plain)));
+    assert_eq!(shown(&state), [false, false, true, true]);
+    as_the_native_view(&state, tmp.path());
+}
+
+#[test]
+fn the_diary_follows_its_own_permission_even_while_something_is_kept_from_the_brain() {
+    let tmp = room();
+    let mut state = State::default();
+    let common = doc(&mut state, tmp.path(), "common", None);
+    let book = diary_book(&mut state, tmp.path(), None);
+    kept_from_the_brain(&mut state, policy::DOC);
+
+    let without = drawn_for(&state, tmp.path());
+    let with = sight(&state, &diary_only()).in_the_brain(tmp.path(), &state);
+
+    assert!(!without.shows(&seen_file(&state, book)));
+    assert!(with.shows(&seen_file(&state, book)));
+    assert!(!with.shows(&seen_file(&state, common)));
 }
 
 #[test]
