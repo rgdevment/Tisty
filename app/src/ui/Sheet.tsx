@@ -1,5 +1,13 @@
 import { save as intoFile } from "@tauri-apps/plugin-dialog";
-import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   BAR_CSS,
   type Editing,
@@ -332,7 +340,7 @@ export default function Sheet(props: Readonly<Props>) {
   const marked = useRef(props.anchor);
   const caretWish = useCaretWish(file, props.left?.caret);
   const onFile = useRef(file);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (file === onFile.current) return;
     pending.current = null;
     // Another document keeps this sheet, so its page stays in view until the next one is drawn.
@@ -356,7 +364,8 @@ export default function Sheet(props: Readonly<Props>) {
   }, [file, value, left]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only new words decide; the view and the file are read as they stand.
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Taken as they are shown: a key heard in between would be weighed as if they had taken it away, and its step lost.
     open.current?.flush?.();
     if (value === latest.current) {
       echoes.current = [];
