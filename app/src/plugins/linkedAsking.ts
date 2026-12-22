@@ -57,6 +57,7 @@ async function askedOnce(
       {
         kind: "targets",
         plugin: plugin.name,
+        from: plugin,
         granted: plugin.granted,
         targets: [...targets].sort(widestFirst),
       },

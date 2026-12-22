@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 use crate::RESERVED_IDS;
 use crate::archive::LIMITS;
 use crate::keys::{self, Keys, NoKey, Roots};
+use crate::languages::coloured;
 use crate::manifest::{id_well_formed, text_well_formed};
+use crate::names::passes_for_tistys;
 use crate::package::is_sha256;
 use crate::permission::rule_of;
 use crate::sealed::{Broken, Key, Sealed, worded};
@@ -228,6 +230,8 @@ fn offered(mut directory: Directory) -> Result<Directory, Fault> {
             .iter()
             .all(|one| rule_of(&one.id).is_some())
             && !RESERVED_IDS.contains(&entry.id.as_str())
+            && !coloured(&entry.id)
+            && !passes_for_tistys(&entry.name)
             && !withdrawn
                 .iter()
                 .any(|one| one.id == entry.id && one.reaches(&entry.version))

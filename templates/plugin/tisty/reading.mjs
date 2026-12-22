@@ -71,6 +71,7 @@ export function read(built) {
   if (names.length > limits.files) refused.push(`the package has ${names.length} files, over the ${limits.files} it may`);
   for (const [name, one] of bytes) if (one.length > limits.file_bytes) refused.push(`${name} is over ${limits.file_bytes} bytes`);
   if (RULES.reserved.includes(said.id)) refused.push(`the id "${said.id}" belongs to a plugin of Tisty`);
+  if (RULES.languages.includes(said.id)) refused.push(`the id "${said.id}" is a code language Tisty colours`);
 
   const asks = new Set(said.permissions.map((one) => one.id));
   const known = new Map(RULES.permissions.map((one) => [one.id, one]));

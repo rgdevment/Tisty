@@ -152,6 +152,8 @@ export interface OpenPlugin {
   // The mark of the installed package: with another one, its frames start again.
   readonly print?: string;
   readonly name: string;
+  // Who answers for it: nobody, Tisty's directory, or Tisty after reviewing it.
+  readonly provenance?: "loose" | "listed" | "reviewed" | "reviewedToChangeTisty";
   readonly contributes: Contributes;
   readonly granted: readonly string[];
   // What it asks for that the person left off and can turn on in Settings.

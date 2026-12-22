@@ -16,7 +16,7 @@ use tisty_plugin::permission::{self, Class};
 use tisty_plugin::runs::Here;
 use tisty_plugin::share::PROVIDER;
 use tisty_plugin::trust::Provenance;
-use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, license, manifest};
+use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, languages, license, manifest};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum From {
@@ -64,6 +64,7 @@ struct Rules {
     refusals: BTreeMap<&'static str, i32>,
     licenses: Vec<String>,
     reserved: &'static [&'static str],
+    languages: Vec<&'static str>,
     limits: Limited,
     /// Sent with each file, and what each ending is served as; any other is under the empty one.
     headers: BTreeMap<&'static str, String>,
@@ -122,6 +123,7 @@ fn rules() -> Rules {
             .collect(),
         licenses: license::all(),
         reserved: RESERVED_IDS,
+        languages: languages::all().collect(),
         limits: Limited {
             packed_bytes: LIMITS.packed_bytes,
             total_bytes: LIMITS.total_bytes,

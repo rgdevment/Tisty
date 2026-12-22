@@ -777,22 +777,37 @@ fn two_that_claim_it_and_nobody_chose_leave_it_to_none() {
 }
 
 #[test]
-fn the_only_claimant_draws_it_when_the_choice_is_not_valid() {
+fn the_only_claimant_never_takes_it_without_the_person_choosing() {
     let tmp = tempfile::tempdir().unwrap();
     install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
-    install(tmp.path(), "kanban-board");
+    for chosen in [None, Some("gone-for-good")] {
+        let mut all = opened_ones(tmp.path());
+
+        let kept = drawn_keeping(tmp.path(), &mut all, chosen);
+
+        assert!(kept.is_empty(), "{chosen:?}");
+        assert!(drawers(&all).is_empty(), "{chosen:?}");
+        assert!(all[0].1.draws_mermaid);
+    }
+}
+
+#[test]
+fn tistys_own_takes_it_the_first_time_beside_another_that_claims_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams", Provenance::ReviewedToChangeTisty);
+    install_drawing(tmp.path(), "another-one", Provenance::Reviewed);
     let mut all = opened_ones(tmp.path());
 
-    let kept = drawn_keeping(tmp.path(), &mut all, Some("gone-for-good"));
+    let kept = drawn_keeping(tmp.path(), &mut all, None);
 
-    assert_eq!(kept, ["diagrams-a"]);
-    assert_eq!(drawers(&all), ["diagrams-a"]);
+    assert_eq!(kept, ["diagrams"]);
+    assert_eq!(drawers(&all), ["diagrams"]);
 }
 
 #[test]
 fn the_first_to_draw_it_leaves_it_as_code_when_it_could_not_be_kept() {
     let tmp = tempfile::tempdir().unwrap();
-    install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
+    install_drawing(tmp.path(), "diagrams", Provenance::ReviewedToChangeTisty);
     let mut all = opened_ones(tmp.path());
 
     drawn_by_one(tmp.path(), &mut all, None, |_| false);
@@ -813,7 +828,7 @@ fn turning_on_a_second_reviewed_plugin_does_not_take_the_fence_from_the_first() 
 }
 
 #[test]
-fn removing_the_drawer_hands_the_fence_to_the_only_one_left() {
+fn removing_the_drawer_hands_the_fence_to_nobody_by_itself() {
     let tmp = tempfile::tempdir().unwrap();
     two_drawing(tmp.path());
     std::fs::remove_file(tmp.path().join(RECORDS).join("diagrams-a.json")).unwrap();
@@ -821,8 +836,8 @@ fn removing_the_drawer_hands_the_fence_to_the_only_one_left() {
 
     let kept = drawn_keeping(tmp.path(), &mut all, Some("diagrams-a"));
 
-    assert_eq!(kept, ["diagrams-b"]);
-    assert_eq!(drawers(&all), ["diagrams-b"]);
+    assert!(kept.is_empty());
+    assert!(drawers(&all).is_empty());
 }
 
 #[test]
@@ -876,6 +891,7 @@ fn a_plugin_that_does_not_draw_it_sends_no_draws_mermaid_field() {
 
     assert!(said[1].get("drawsMermaid").is_none(), "{said:?}");
     assert_eq!(said[0]["drawsMermaid"], true);
+    assert_eq!(said[0]["provenance"], "reviewed");
 }
 
 fn forced(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<String> {

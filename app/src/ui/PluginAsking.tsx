@@ -13,8 +13,9 @@ import {
 } from "../plugins/asking";
 import { canOf, troubleOf } from "../plugins/keeping";
 import ComparedLines from "./ComparedLines";
-import Modal from "./Modal";
+import Modal, { UnderTitle } from "./Modal";
 import PathSaid from "./PathSaid";
+import PluginFrom from "./PluginFrom";
 import { mild, strong } from "./Rows";
 import { useSettled } from "./settled";
 
@@ -326,7 +327,9 @@ export default function PluginAsking() {
   if (!question) return null;
   return createPortal(
     <div data-plugin-asking className="tisty-own">
-      <Asked question={question} />
+      <UnderTitle value={<PluginFrom from={question.asked.from} />}>
+        <Asked question={question} />
+      </UnderTitle>
     </div>,
     document.body,
   );

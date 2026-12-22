@@ -8,6 +8,7 @@ pub use crate::bars::{Bar, BarItem, When};
 use crate::capture::{self, Capture, SaidCapture};
 use crate::create::{self, Create, SaidCreate};
 use crate::fences;
+use crate::languages;
 use crate::manifest::{Permission, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
 
@@ -366,7 +367,7 @@ fn starter(said: String, language: &str) -> Result<String, Refusal> {
 // Named after the plugin, a block never takes over a language Tisty or another plugin draws; the one Tisty
 // hands over is judged by who reviewed the plugin, which a manifest does not say.
 fn language_well_formed(language: &str, plugin: &str) -> bool {
-    if fences::never_handed(language) {
+    if fences::never_handed(language) || languages::coloured(language) {
         return false;
     }
     if language == fences::MERMAID {

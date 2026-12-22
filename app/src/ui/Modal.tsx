@@ -1,7 +1,10 @@
-import { useId, useRef } from "react";
+import { createContext, useContext, useId, useRef } from "react";
 import { t } from "../locales";
 import Glyph from "./Glyph";
 import { useHeldFocus } from "./heldFocus";
+
+/** What goes under the title of every dialog drawn inside, whichever it is. */
+export const UnderTitle = createContext<React.ReactNode>(null);
 
 interface Props {
   title: string;
@@ -30,6 +33,7 @@ export default function Modal({
   const box = useRef<HTMLDivElement>(null);
   const heading = useId();
   const top = useRef<HTMLHeadingElement>(null);
+  const under = useContext(UnderTitle);
 
   const { wrapped, held } = useHeldFocus(box, uncalled ? top : first);
 
@@ -77,6 +81,7 @@ export default function Modal({
             </button>
           )}
         </div>
+        {under}
         {children}
       </div>
     </div>

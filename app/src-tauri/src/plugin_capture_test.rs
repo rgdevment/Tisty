@@ -56,6 +56,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
         id: id.to_owned(),
         print: "abc".to_owned(),
         name: format!("Name of {id}"),
+        provenance: "reviewed",
         contributes: Contributes {
             commands: vec![],
             views: vec![],
