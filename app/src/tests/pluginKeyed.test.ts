@@ -623,7 +623,9 @@ describe("the window that hears a plugin's frame", () => {
   });
 
   const names = (port: { postMessage: ReturnType<typeof vi.fn> }) =>
-    (port.postMessage.mock.calls[0][0] as { name: string }[]).map(({ name }) => name);
+    port.postMessage.mock.calls.flatMap(([list]) =>
+      Array.isArray(list) ? (list as ReturnType<typeof told>).map(({ name }) => name) : [],
+    );
 
   it("asks for the page's search from a block's frame, never from a view's", () => {
     const view = met("view");
