@@ -219,7 +219,7 @@ function Measure-Opens {
         $at = [Probe]::Place($script:window)
         $box = Get-Region $at
         if (-not (Search-Doc $at $doc.title)) { continue }
-        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $box.left, $box.top, $box.width, $box.height, 1500, 8000, $true, ($at.Left + $views.aside.x), ($at.Top + $views.aside.y)))
+        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $box.left, $box.top, $box.width, $box.height, 1500, 5000, $true, ($at.Left + $views.aside.x), ($at.Top + $views.aside.y)))
         if ($round -eq $First) { Save-Shot "opens-$($doc.many)" }
         # The first words tell it opened, and the title that it is the one asked for.
         $row.whole = [bool]((Find-Name $views.first 'Text' -Maybe) -and (Find-Name $doc.title 'Text' -Maybe))
