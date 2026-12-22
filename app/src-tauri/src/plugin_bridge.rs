@@ -6,18 +6,19 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::Paths;
+use tisty_core::api::documents::docs::print_of_text;
 use tisty_core::api::documents::policy::{self, Plugins};
-use tisty_core::api::links::brainsty;
+use tisty_core::api::links::{brainstorm, brainsty};
 use tisty_core::api::tasks::task_docs;
-use tisty_core::model::{FolderId, Kept};
+use tisty_core::model::{FlaggedIdea, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
 };
 use tisty_plugin::calls::Mark;
-use tisty_plugin::calls::docs::DocsRead;
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
+use tisty_plugin::calls::docs::{DocsRead, IdeaMark, MarkedIdea};
 pub use tisty_plugin::calls::{Fault, Listed, MOST_RUNNING_EACH, Refused};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
@@ -52,6 +53,7 @@ mod search;
 mod words;
 
 use words::Words;
+pub use words::{class_kept, own_kinds};
 
 pub use asked::Approval;
 use lacks::{Doors, Lacks};
@@ -356,7 +358,7 @@ pub(crate) fn task_reached(record: &Installed, task: &Task) -> bool {
         )
 }
 
-fn folders_up(state: &State, from: Option<FolderId>) -> Vec<String> {
+pub(crate) fn folders_up(state: &State, from: Option<FolderId>) -> Vec<String> {
     let mut out = Vec::new();
     let mut at = from;
     while let Some(id) = at {
@@ -378,13 +380,17 @@ fn in_diary(state: &State, kept: &Kept) -> bool {
     book.is_some_and(|one| one.diary && one.page_of.is_none())
 }
 
-pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
-    let diary = in_diary(state, kept);
-    let class = match (diary, kept.brainstorm) {
+pub(crate) fn class_of(state: &State, kept: &Kept) -> &'static str {
+    match (in_diary(state, kept), kept.brainstorm) {
         (true, _) => policy::DIARY,
         (false, true) => policy::IDEAS,
         (false, false) => policy::DOC,
-    };
+    }
+}
+
+pub(crate) fn kind_of(state: &State, kept: &Kept) -> Kind {
+    let class = class_of(state, kept);
+    let diary = class == policy::DIARY;
     let seen = match policy::marked::held_unread(state, kept, class).plugins {
         Plugins::Visible => Seen::Visible,
         Plugins::Own => Seen::Own,
@@ -407,6 +413,11 @@ pub(crate) fn kind_for(state: &State, plugin: &str, kept: &Kept) -> Kind {
     }
 }
 
+pub(crate) fn linked_to(paths: &Paths, doc: &str) -> bool {
+    let here = tisty_core::machine::here().unwrap_or_default();
+    led::names(&paths.private(), &here, doc)
+}
+
 // What no plugin may take, whatever it was granted: the diary, an agent's own file in AGENTS (one whose words cannot be
 // read counts as one), and what the person's policy keeps from plugins, a type kept to whoever declares it included. Writing a block in it and sharing it through one
 // are both handing it over.
@@ -422,7 +433,7 @@ pub(crate) fn kept_from_plugins(
         || tisty_core::api::syncing::agents::owns(root, state, kept)
 }
 
-fn doc_named<'a>(state: &'a State, id: &str) -> Option<&'a Kept> {
+pub(crate) fn doc_named<'a>(state: &'a State, id: &str) -> Option<&'a Kept> {
     state.papers().find(|kept| kept.file == id)
 }
 
@@ -430,7 +441,7 @@ pub(crate) fn doc_reached(state: &State, record: &Installed, kept: &Kept) -> boo
     doc_within(state, record, kept, "docs.read")
 }
 
-fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
+pub(crate) fn doc_writable(state: &State, record: &Installed, kept: &Kept) -> bool {
     doc_within(state, record, kept, "docs.write")
 }
 
@@ -439,7 +450,7 @@ fn doc_within(state: &State, record: &Installed, kept: &Kept, permission: &str) 
     doc_judged(state, record, kept, permission, held_back)
 }
 
-fn doc_judged(
+pub(crate) fn doc_judged(
     state: &State,
     record: &Installed,
     kept: &Kept,
@@ -466,11 +477,28 @@ fn own_root(state: &State, kept: &Kept) -> Option<Root> {
     tisty_core::api::syncing::agents::holds(state, kept).then_some(Root::Agents)
 }
 
+fn idea_marked(one: &FlaggedIdea) -> MarkedIdea {
+    MarkedIdea {
+        heading: one.idea.heading.clone(),
+        text: one.idea.text.clone(),
+        mark: IdeaMark {
+            at: one.mark.at.to_string(),
+            said: one.mark.body.clone(),
+            via: one.mark.via.clone(),
+            reason: one.mark.reason.clone(),
+            instead: one.mark.instead.clone(),
+        },
+    }
+}
+
 fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
+    let above = kept.page_of.and_then(|up| state.docs.get(&up));
+    let reached = above.filter(|up| doc_reached(state, record, up));
     DocCard {
         id: kept.file.clone(),
         title: kept.title.clone(),
         folder: kept.folder.map(|folder| folder.to_string()),
+        page_of: reached.map(|up| up.file.clone()),
         kind: cards::kind(state, record, kept),
         tags: kept.tags.iter().map(ToString::to_string).collect(),
         lang: kept.lang.clone(),
@@ -573,9 +601,9 @@ pub struct Drawn {
 pub enum Planned {
     Ready(Value),
     Task(TaskRead, Option<String>),
-    Doc(DocCard, String, usize),
     Search(Box<search::Asked>),
     Blocks(Box<blocks::Asked>),
+    Doc(DocCard, String, usize, Vec<MarkedIdea>),
     Network(Drawn),
     Card(Sight, String),
     Own(String, crate::plugin_own::Asked),
@@ -715,6 +743,7 @@ fn planned(
                 doc_card(state, record, kept),
                 kept.file.clone(),
                 after.0.map_or(0, |after| after.0),
+                kept.ideas_flagged.iter().map(idea_marked).collect(),
             ))
         }
         Method::TasksSearch | Method::DocsSearch => {
@@ -798,6 +827,11 @@ fn planned(
         Method::TasksCreate | Method::TasksUpdate | Method::TasksSteps | Method::TasksNote => {
             Err(Refused::Unknown.into())
         }
+        Method::DocsUpdate
+        | Method::DocsAddEntry
+        | Method::DocsAppend
+        | Method::DocsCreate
+        | Method::DocsUnflag => Err(Refused::Unknown.into()),
     }
 }
 
@@ -850,11 +884,25 @@ fn finished(
             read.page = page.and_then(|file| read_body(docs, &file));
             json(&read)
         }
-        Planned::Doc(card, file, from) => {
+        Planned::Doc(card, file, from, marks) => {
             let whole =
                 tisty_session::reading::doc(docs, &file, || false).map_err(|_| Refused::Denied)?;
             let (body, next) = cut_from(&whole, from);
-            json(&DocRead { card, body, next })
+            let on = match marks.is_empty() {
+                true => Vec::new(),
+                false => brainstorm::ideas_on(&whole),
+            };
+            let still = |one: &MarkedIdea| {
+                on.iter()
+                    .any(|idea| idea.heading == one.heading && idea.text == one.text)
+            };
+            json(&DocRead {
+                card,
+                print: (from == 0 && !body.cut).then(|| print_of_text(&whole)),
+                body,
+                next,
+                ideas_flagged: marks.into_iter().filter(still).collect(),
+            })
         }
         Planned::Search(asked) => search::found(&asked, docs, stopped),
         Planned::Blocks(asked) => {
@@ -997,7 +1045,7 @@ pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, 
 }
 
 // Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
-fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
+pub(crate) fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
     let (stale, paths, writes) = {
         let session = held(session);
         (session.stale(), session.paths.clone(), session.writes())
@@ -1085,12 +1133,18 @@ pub async fn plugin_call(
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        call_until(&session, &record, method, &args, &stopped).map_err(|fault| match fault.why {
+        let ended = |fault: Fault| match fault.why {
             Refused::Cancelled if !ticket.stopped() => {
                 lacks::taken_back(approved.record(&record.id).as_ref(), method).into()
             }
             _ => fault,
-        })
+        };
+        if crate::plugin_docs::answers(method) {
+            let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)
+                .map_err(|why| ended(why.into()))?;
+            return Ok(crate::plugin_docs::said(&app, &record, written));
+        }
+        call_until(&session, &record, method, &args, &stopped).map_err(ended)
     })
     .await
     .map_err(|_| Refused::Failed)?

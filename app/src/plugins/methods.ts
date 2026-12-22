@@ -54,6 +54,14 @@ export const WRITES = {
   "tasks.note": "tasks.write",
 } as const;
 
+export const DRAFTS = {
+  "docs.update": "docs.write",
+  "docs.append": "docs.write",
+  "docs.addEntry": "docs.write",
+  "docs.create": "docs.write",
+  "docs.unflag": "docs.write",
+} as const;
+
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
 
@@ -88,7 +96,7 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES };
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,

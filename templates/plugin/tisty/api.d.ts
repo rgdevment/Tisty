@@ -123,6 +123,8 @@ export interface DocRead {
   readonly folder: string | null;
   /** The id of the document, the same the links and the other calls name it by. */
   readonly id: string;
+  /** The ideas on it an assistant left a mark on, waiting for the person. */
+  readonly ideasFlagged: readonly MarkedIdea[];
   /**
    * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
    * doc.
@@ -136,6 +138,16 @@ export interface DocRead {
   readonly made: string | null;
   /** What to send as after for the words that follow, or null when there are no more. */
   readonly next: string | null;
+  /**
+   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
+   * one.
+   */
+  readonly pageOf: string | null;
+  /**
+   * Names these exact words, for docs.update to change them only while they stand. Null when they
+   * are not the whole document.
+   */
+  readonly print: string | null;
   /** Its tags. */
   readonly tags: readonly string[];
   /** Its title, or null when it has none. */
@@ -171,6 +183,20 @@ export interface EventsChangedArgs {
   readonly more: boolean;
 }
 
+/** Why an assistant left a mark, waiting for the person. */
+export interface IdeaMark {
+  /** When it was left. */
+  readonly at: string;
+  /** What it points to in its place, or null. */
+  readonly instead: string | null;
+  /** Why it asks for a look, or null. */
+  readonly reason: string | null;
+  /** What the assistant said. */
+  readonly said: string;
+  /** The assistant that left it, or null. */
+  readonly via: string | null;
+}
+
 /** What comes with an invalid call. */
 export interface InvalidData {
   /** The argument that is missing, unknown, or not what the method takes. */
@@ -194,6 +220,16 @@ export interface Lacks {
 export interface LacksData {
   /** What it lacks. */
   readonly lacks: Lacks;
+}
+
+/** An idea with a mark on it. */
+export interface MarkedIdea {
+  /** The heading of the idea. */
+  readonly heading: string;
+  /** The mark on it. */
+  readonly mark: IdeaMark;
+  /** What the idea says. */
+  readonly text: string;
 }
 
 /** Why a call was refused. None of them counts against the plugin. */
@@ -1407,7 +1443,37 @@ export interface TaskRead extends TaskCard {
   readonly page: Body | null;
 }
 
-export type DocCard = Omit<DocRead, "body" | "next">;
+// A document without its words.
+export type DocCard = Omit<DocRead, "body" | "next" | "print" | "ideasFlagged">;
+
+export interface DocWritten {
+  readonly id: string;
+  readonly print: string;
+}
+
+// Writes on documents, under docs.write and within its folder, each kept in the document's history and told to the person.
+// "docs.update" puts `text` in place of the whole document, only if `print` still names what it says ("changed" if not).
+// "docs.append" adds it at the end of one. "docs.create" makes one, in a folder or loose. "docs.unflag" lifts the mark an
+// assistant left on an idea.
+// "docs.addEntry" adds an entry to a type within reach, the way that type is written: under today for one written by days,
+// or one more for one written by entries, on a sheet named by `title`, always asked for, if it is not made yet. `note` sticks
+// a note under today. The type says whose word an entry is: the person's own, signed as theirs, or the plugin's, as whatever
+// else it writes. The plugin never chooses.
+// A text is up to 500 KB, and an idea or a note up to 140 characters ("invalid" past them). Refused as "unfit": a document
+// that also lives outside Tisty, as an assistant's or one linked to a file, which changes only by a proposal the person
+// accepts; one an assistant compacted, until the person keeps that or undoes it; one of a type that only takes entries, such
+// as a month of the diary; and a text that turns a document into a diary, a sheet of ideas, an assistant's or another
+// plugin's type, or back.
+export interface DocWriteMethods {
+  "docs.update": { args: { id: string; print: string; text: string }; value: DocWritten };
+  "docs.append": { args: { id: string; text: string }; value: DocWritten };
+  "docs.addEntry": {
+    args: { type: string; text: string; title?: string; note?: boolean };
+    value: DocWritten;
+  };
+  "docs.create": { args: { text: string; folder?: string }; value: DocWritten };
+  "docs.unflag": { args: { id: string; heading: string; text: string }; value: DocWritten };
+}
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
