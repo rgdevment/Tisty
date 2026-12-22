@@ -89,6 +89,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const writing = useRef(false);
 
   const documentTitle = shown.paper.title;
+  const blockTitle = block?.title;
   useEffect(() => {
     if (!room.current) return;
     let here = true;
@@ -182,13 +183,14 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       },
     );
     frame.frame.className = "h-full w-full border-0";
+    if (blockTitle) frame.frame.setAttribute("aria-label", blockTitle);
     mounted.current = frame;
     return () => {
       here = false;
       mounted.current = null;
       frame.stop();
     };
-  }, [shown.window, shown.language, shown.asks, documentTitle, plugin]);
+  }, [shown.window, shown.language, shown.asks, documentTitle, blockTitle, plugin]);
 
   const waits = proposed !== null;
   useEffect(() => {

@@ -70,6 +70,13 @@ describe("mountPlugin", () => {
     expect(frame.parentElement).toBe(into);
   });
 
+  it("names the frame for a screen reader and gives it no title to hover over", () => {
+    const into = document.createElement("div");
+    const { frame } = mountPlugin(into, { id: "abc", page: "main" }, wiring());
+    expect(frame.getAttribute("aria-label")).toBe("abc");
+    expect(frame.hasAttribute("title")).toBe(false);
+  });
+
   it("uses the entry the plugin names", () => {
     const into = document.createElement("div");
     const { frame } = mountPlugin(

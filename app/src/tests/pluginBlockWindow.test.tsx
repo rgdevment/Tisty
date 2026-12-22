@@ -234,6 +234,13 @@ describe("BlockWindow", () => {
     expect([...mounts[0].wiring.grants.keys()]).toEqual(["ui.blocks", "blocks.write"]);
   });
 
+  it("names the plugin's frame after the block, with no title to hover over", () => {
+    const { container } = render(<BlockWindow shown={shown()} />);
+    const frame = container.querySelector("iframe") as HTMLIFrameElement;
+    expect(frame.getAttribute("aria-label")).toBe("Chart");
+    expect(frame.hasAttribute("title")).toBe(false);
+  });
+
   it("block.get answers the language and current source", async () => {
     render(<BlockWindow shown={shown()} />);
     expect(methods()["block.get"].permission).toBe("ui.blocks");

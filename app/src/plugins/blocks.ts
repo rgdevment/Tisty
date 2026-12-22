@@ -208,11 +208,16 @@ export function pluginBlocks(
     const mounted = mountPlugin(
       drawn,
       { id: plugin.id, page: "block", entry: item.entry },
-      { methods, grants: grantsOf(plugin), off: plugin.off },
+      {
+        methods,
+        grants: grantsOf(plugin),
+        off: plugin.off,
+        acting: () => here && justActed(),
+      },
       page.documentElement,
     );
     mounted.frame.className = "plugin-block-frame";
-    mounted.frame.title = item.title;
+    mounted.frame.setAttribute("aria-label", item.title);
     mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;
     const drop = () => {
       here = false;

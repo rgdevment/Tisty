@@ -1,3 +1,4 @@
+import { act, cleanup, renderHook } from "@testing-library/react";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -52,6 +53,8 @@ import {
   pluginBlocksAgain,
 } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
+import { mountPlugin } from "../plugins/frame";
+import { forgetLacking, useLacking } from "../plugins/lacking";
 import { setOpener } from "../plugins/opening";
 import { DOUBLE_MS, wired } from "../ui/dressing";
 
@@ -118,7 +121,8 @@ describe("pluginBlocks", () => {
     expect(mounts[0].look).toBe(doc.documentElement);
     expect(mounts[0].into).toBe(drawn);
     expect(mounts[0].frame.ownerDocument).toBe(doc);
-    expect(mounts[0].frame.title).toBe("Title charts");
+    expect(mounts[0].frame.getAttribute("aria-label")).toBe("Title charts");
+    expect(mounts[0].frame.hasAttribute("title")).toBe(false);
     expect(mounts[0].frame.style.height).toBe("40px");
   });
 
@@ -961,5 +965,78 @@ describe("the name of a file a block saves", () => {
     await save(1);
 
     expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Untitled", "Untitled-2"]);
+  });
+});
+
+describe("a block's frame telling what is lacking", () => {
+  const pressed = (value: boolean) =>
+    Object.defineProperty(navigator, "userActivation", {
+      configurable: true,
+      value: { isActive: value },
+    });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "userActivation");
+    forgetLacking();
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("counts the person as acting only right after a press, and no more once dropped", () => {
+    const [lent] = pluginBlocks(pageDoc(FENCE("chart")), [good]);
+    const acting = () => (mounts[0].wiring as { acting?: () => boolean }).acting?.();
+
+    expect(acting()).toBe(false);
+    pressed(true);
+    expect(acting()).toBe(true);
+    pressed(false);
+    expect(acting()).toBe(false);
+    pressed(true);
+    lent.drop();
+    expect(acting()).toBe(false);
+  });
+
+  it("brings up the notice of a ui.save turned off right after a press, and not without one", async () => {
+    const real = await vi.importActual<typeof import("../plugins/frame")>("../plugins/frame");
+    vi.mocked(mountPlugin).mockImplementationOnce(real.mountPlugin);
+    const ports: MessagePort[] = [];
+    const Channel = MessageChannel;
+    vi.stubGlobal(
+      "MessageChannel",
+      class extends Channel {
+        constructor() {
+          super();
+          ports.push(this.port2);
+        }
+      },
+    );
+    document.body.innerHTML = FENCE("chart");
+    const [lent] = pluginBlocks(document, [{ ...good, off: ["ui.save"] }]);
+    const notice = renderHook(() => useLacking());
+    const port = ports[0];
+    const saving = (id: number) =>
+      new Promise((done) => {
+        port.onmessage = (event) => {
+          const said = JSON.parse(event.data);
+          if (said.id === id) done(said);
+        };
+        const params = { name: "a", kind: "txt", text: "x" };
+        port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method: "ui.save", params }));
+      });
+
+    pressed(false);
+    await act(async () => {
+      expect(await saving(1)).toMatchObject({ error: { message: "denied" } });
+    });
+    expect(notice.result.current).toEqual([]);
+
+    pressed(true);
+    await act(async () => {
+      await saving(2);
+    });
+    expect(notice.result.current).toMatchObject([
+      { plugin: "charts", method: "ui.save", option: "ui.save" },
+    ]);
+    lent.drop();
+    port.close();
   });
 });
