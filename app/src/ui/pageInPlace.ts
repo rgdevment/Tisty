@@ -8,7 +8,7 @@ import {
   piecePutBack,
 } from "../pieceWindow";
 import { DOUBLE_MS } from "./dressing";
-import { modKey } from "./macKeys";
+import { lineKey, modKey } from "./macKeys";
 import type { Caret } from "./pageCaret";
 import type { Choosing } from "./pageChoosing";
 import { charAfter, charBefore, lineEnd, lineStart } from "./pageEdits";
@@ -121,11 +121,16 @@ export const inPlaceOn = (
     for (let tries = 0; tries < 2; tries++) {
       const text = hands.text();
       const ready = one.ready;
-      const next =
-        ready && ready.text === text && ready.now === now
-          ? ready.next
-          : await piecePutBack(text, one.held, one.place, one.was, now).catch(() => null);
-      if (next === null || !live) return false;
+      if (ready && ready.text === text && ready.now === now) {
+        rewrite(ready.next);
+        return true;
+      }
+      const next = await piecePutBack(text, one.held, one.place, one.was, now).catch(() => null);
+      if (next === null) return false;
+      if (!live) {
+        hands.late?.(text, next);
+        return hands.late !== undefined;
+      }
       if (hands.text() !== text) continue;
       rewrite(next);
       return true;
@@ -145,7 +150,7 @@ export const inPlaceOn = (
     }
     if (await putBack(one)) return;
     hands.lost?.(t("inPlaceUnwritten"));
-    if (open || !one.block.isConnected) return;
+    if (open || !live || !one.block.isConnected) return;
     open = one;
     one.area.setAttribute("aria-invalid", "true");
     one.block.after(one.box);
@@ -182,6 +187,13 @@ export const inPlaceOn = (
       return;
     }
     if (modKey(event) && event.key.toLowerCase() === "s") return kept(one);
+    // A Mac only scrolls with Home and End, in a field as on the page.
+    const edge = lineKey(event);
+    if (edge) {
+      event.preventDefault();
+      const way = edge.toStart ? "backward" : "forward";
+      steppedIn({ way, by: "lineboundary", reaching: edge.reaching });
+    }
     if (event.key === "Tab" && !event.shiftKey && !modKey(event)) {
       event.preventDefault();
       one.area.setRangeText("  ", one.area.selectionStart, one.area.selectionEnd, "end");
@@ -455,7 +467,7 @@ export const inPlaceOn = (
     open = null;
     if (!one) return;
     one.box.remove();
-    if (one.ready && fresh(one, one.ready)) rewrite(one.ready.next);
+    void putBack(one).then((done) => done || hands.lost?.(t("inPlaceUnwritten")));
   };
 
   return {

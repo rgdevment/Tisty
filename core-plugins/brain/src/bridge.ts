@@ -4,7 +4,6 @@ const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
 
 type Methods = LinkMethods & StoreMethods;
-type Reply = { kind: "reply"; id: number; ok: boolean; value?: string };
 type Heard = (look: Look) => void;
 
 let asked = 0;
@@ -24,40 +23,39 @@ const isLook = (said: unknown): said is Look =>
   isRecord(said) && isRecord(said.theme) && typeof said.dark === "boolean";
 
 // What Tisty asks of the view: its new look, and whether it still answers.
-function answer(method: unknown, args: string | undefined): boolean {
+function answer(method: string, look: unknown): boolean {
   if (method === "ping") return true;
-  if (method !== "look" || args === undefined) return false;
+  if (method !== "look" || !isLook(look)) return false;
+  for (const one of lookers) one(look);
+  return true;
+}
+
+const send = (port: MessagePort, message: object) =>
+  port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
+
+function read(text: unknown): unknown {
   try {
-    const look: unknown = JSON.parse(args);
-    if (!isLook(look)) return false;
-    for (const one of lookers) one(look);
-    return true;
+    return JSON.parse(String(text));
   } catch {
-    return false;
+    return undefined;
   }
 }
 
 function heard(event: MessageEvent) {
-  const data: unknown = event.data;
-  if (!isRecord(data)) return;
-  if (data.kind === "reply") {
-    const reply = data as Reply;
-    const pending = waiting.get(reply.id);
-    if (!pending) return;
-    waiting.delete(reply.id);
-    if (!reply.ok || typeof reply.value !== "string") return pending.refuse(new Error("refused"));
-    try {
-      pending.done(JSON.parse(reply.value));
-    } catch {
-      pending.refuse(new Error("unreadable"));
-    }
-  } else if (data.kind === "call" && typeof data.id === "number") {
-    const ok = answer(data.method, typeof data.args === "string" ? data.args : undefined);
+  const said = read(event.data);
+  if (!isRecord(said) || typeof said.id !== "number") return;
+  const { id } = said;
+  if (typeof said.method === "string") {
     const port = event.target as MessagePort;
-    port.postMessage(
-      ok ? { kind: "reply", id: data.id, ok, value: "null" } : { kind: "reply", id: data.id, ok },
-    );
+    if (answer(said.method, said.params)) return send(port, { id, result: null });
+    return send(port, { id, error: { code: -32601, message: "unknown" } });
   }
+  const pending = waiting.get(id);
+  if (!pending) return;
+  waiting.delete(id);
+  if ("result" in said) return pending.done(said.result);
+  const why = isRecord(said.error) ? String(said.error.message) : "failed";
+  pending.refuse(new Error(why));
 }
 
 // The host says hello once, on load, with the only port this frame gets: listen before anything else runs.
@@ -98,7 +96,7 @@ function sent(method: string, args: unknown): Promise<unknown> {
           refuse(why);
         },
       });
-      port.postMessage({ kind: "call", id, method, args: JSON.stringify(args) });
+      send(port, { id, method, params: args });
     });
   });
 }

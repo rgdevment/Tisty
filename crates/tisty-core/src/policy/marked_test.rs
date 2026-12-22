@@ -353,7 +353,7 @@ fn what_nobody_read_yet_is_held_as_if_it_carried_every_type_chosen_for() {
 }
 
 #[test]
-fn a_document_stays_to_its_plugin_only_when_every_own_type_it_carries_is_that_plugin_s() {
+fn a_document_is_kept_by_every_type_of_it_the_person_keeps_from_other_plugins() {
     let mut desk = a_desk();
     decide(&mut desk.state, 0, INVOICE, json!({ "plugins": "own" }));
     decide(&mut desk.state, 1, OTHER, json!({ "plugins": "own" }));
@@ -365,20 +365,23 @@ fn a_document_stays_to_its_plugin_only_when_every_own_type_it_carries_is_that_pl
     let unread = desk.add("# Sin leer\n", None, None);
     let page = desk.add("# Página\n", marks(&[]), Some(one));
     let kept = |id: DocId| desk.state.docs[&id].clone();
-    assert!(kept_to(&desk.state, &kept(one), "acme"));
-    assert!(!kept_to(&desk.state, &kept(one), "zeta"));
-    assert!(!kept_to(&desk.state, &kept(both), "acme"));
-    assert!(!kept_to(&desk.state, &kept(both), "zeta"));
-    assert!(!kept_to(&desk.state, &kept(visible), "acme"));
-    assert!(!kept_to(&desk.state, &kept(plain), "acme"));
-    assert!(
-        !kept_to(&desk.state, &kept(unread), "acme"),
-        "two plugins' types"
-    );
-    assert!(
-        kept_to(&desk.state, &kept(page), "acme"),
-        "a page follows its document"
-    );
+    let by = |id: DocId| kept_by(&desk.state, &kept(id), DOC);
+    let of = |id: DocId| types_of(&desk.state, &kept(id), DOC);
+    assert_eq!(by(one), [INVOICE]);
+    let mut two = [INVOICE, OTHER];
+    two.sort_unstable();
+    assert_eq!(by(both), two);
+    assert!(by(visible).is_empty());
+    assert!(by(plain).is_empty());
+    assert_eq!(by(unread), two, "unread, by all of them");
+    assert_eq!(by(page), [INVOICE], "a page follows its document");
+    assert_eq!(kept_by(&desk.state, &kept(plain), DIARY), [DIARY]);
+    assert!(kept_by(&desk.state, &kept(plain), IDEAS).is_empty());
+
+    assert_eq!(of(visible), [NOTE]);
+    assert!(of(unread).is_empty(), "unread, of none it can name");
+    assert_eq!(of(page), [INVOICE]);
+    assert_eq!(types_of(&desk.state, &kept(one), DIARY), [DIARY]);
 }
 
 #[test]

@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, relative } from "node:path";
 import { read } from "./reading.mjs";
+import { RULES } from "./rules.mjs";
 
 export const ANSWER_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
@@ -12,16 +13,15 @@ const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
-  "tasks.listRecords": { items: [], next: null },
-  "tasks.listNotes": { items: [], next: null },
+  "agents.listSessions": { items: [], next: null, lead: null },
   "docs.list": { items: [], next: null },
   "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },
   "docs.search": { found: [], more: false },
   "docs.blocks": { found: [], more: false },
-  "links.network": { nodes: [], edges: [] },
-  "links.card": null,
-  "files.thumb": null,
+  "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
+  "links.getCard": null,
+  "links.getPreview": null,
   "store.get": null,
   "store.set": null,
   "store.delete": false,
@@ -33,14 +33,18 @@ export const ANSWERS = {
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
   "tasks.update": TASK,
-  "tasks.steps": TASK,
-  "tasks.note": TASK,
+  "tasks.updateSteps": TASK,
+  "tasks.addNote": { id: "01K00000000000000000000001" },
+  "tasks.listNotes": { items: [], next: null },
+  "tasks.listRecords": { items: [], next: null },
+  "permissions.check": { lacks: null },
   "docs.update": WRITTEN,
   "docs.append": WRITTEN,
   "docs.addEntry": WRITTEN,
   "docs.create": WRITTEN,
   "docs.unflag": WRITTEN,
-  "permissions.check": { lacks: null },
+  "docs.moveEntry": { id: TASK.id, removed: true, title: null },
+  "permissions.ask": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },
@@ -53,6 +57,7 @@ export const ANSWERS = {
   "agents.readers": { readers: [], short: [] },
   "agents.plan": [],
   "agents.meters": { hooks: [], skills: [], countsSkills: false },
+  "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,
@@ -63,11 +68,24 @@ export const ANSWERS = {
   "block.hold": null,
   "block.write": null,
 };
-export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.read"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
-export const helloIn = (language) => ({ tisty: 1, kind: "hello", look: lookIn(language) });
+export const helloIn = (language, page = "view", permissions = []) => ({
+  tisty: 1,
+  kind: "hello",
+  api: RULES.api.split(".", 2).join("."),
+  page,
+  permissions,
+  look: lookIn(language),
+});
+const pageOf = (entry, { views = [], blocks }) => {
+  if (blocks.some((one) => one.entry === entry)) return "block";
+  if (blocks.some((one) => one.window === entry)) return "block-window";
+  if (blocks.some((one) => one.picture === entry)) return "block-picture";
+  return entry === "index.html" && !views.some((one) => one.entry === entry) ? "main" : "view";
+};
 const lookIn = (language) => ({
   theme: Object.fromEntries(TOKENS.map((one) => [one, "#808080"])),
   hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
@@ -96,10 +114,19 @@ export function held({ address, hello, inDocument }) {
   const { port1, port2 } = new MessageChannel();
   const [answers, asked] = [new Map(), []];
   let [hungry, loads] = [null, 0];
+  const send = (message) => port1.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
+  const heard = (data) => {
+    try {
+      return typeof data === "string" ? JSON.parse(data) : null;
+    } catch {
+      return null;
+    }
+  };
   port1.onmessage = ({ data }) => {
-    if (data?.kind === "reply") return answers.get(data.id)?.({ ok: data.ok === true, value: data.value });
-    if (data?.kind !== "call") return;
-    const call = { id: data.id, method: String(data.method), args: data.args };
+    const said = heard(data);
+    if (said?.jsonrpc !== "2.0") return console.error("sent a message that is not JSON-RPC 2.0, which Tisty refuses");
+    if (said.method === undefined) return answers.get(said.id)?.({ ok: "result" in said, value: said.result ?? null });
+    const call = { id: said.id, method: String(said.method), args: said.params };
     if (!hungry) return asked.push(call);
     hungry(call);
     hungry = null;
@@ -107,12 +134,12 @@ export function held({ address, hello, inDocument }) {
   window.tisty = {
     loads: () => loads,
     next: () => asked.shift() ?? new Promise((done) => (hungry = done)),
-    reply: (id, said) => port1.postMessage({ kind: "reply", id, ...said }),
+    reply: (id, said) => send({ id, ...said }),
     ask: (method, args) =>
       new Promise((done) => {
         const id = answers.size + 1;
         answers.set(id, done);
-        port1.postMessage({ kind: "call", id, method, args: JSON.stringify(args) });
+        send({ id, method, params: args ?? {} });
       }),
     loaded: new Promise((done) => {
       frame.addEventListener("load", () => {
@@ -165,32 +192,30 @@ async function served(built, told) {
   return { origin, own, close };
 }
 
-export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, text, heard = () => {}) => {
+export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}) => {
   const no = (error) => ({ ok: false, error });
   if (!Object.hasOwn(told.methods, method)) return no("unknown");
-  let args = null;
-  try {
-    if (text !== undefined) args = JSON.parse(typeof text === "string" ? text : "");
-  } catch {
-    return no("invalid");
-  }
+  if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
   if (opens.length > 0 && !opens.some((one) => granted.has(one))) {
     const ask = told.permissions.some((one) => one.id === opens[0]) ? "settings" : "never";
-    return { ...no("denied"), lacks: { by: "person", permission: opens[0], ask } };
+    return { ...no("denied"), data: { lacks: { by: "person", permission: opens[0], ask } } };
   }
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
   try {
     const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "" }) : answer;
-    return { ok: true, value: JSON.stringify(value ?? null) };
+    return { ok: true, value: value ?? null };
   } catch (error) {
     if (!(error instanceof Refused)) broken.push(error);
     return no(error instanceof Refused ? error.message : "failed");
   }
 };
+
+export const wired = ({ ok, value, error, data }) =>
+  ok ? { result: value } : { error: { code: RULES.refusals[error], message: error, ...(data && { data }) } };
 
 const within = (ms, doing) => {
   let late;
@@ -217,7 +242,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     calls.push(call);
     const said = await answered(entry, method, args, (read) => (call.args = read));
     if (!said.ok) call.refused = said.error;
-    await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, said]);
+    await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, wired(said)]);
   };
 
   const hearing = async (page, entry) => {
@@ -234,7 +259,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     page.on("pageerror", (one) => said.add(String(one)));
     await page.goto(`${server.origin}/`);
     const inDocument = told.contributes.blocks.some((one) => one.entry === entry);
-    await page.evaluate(held, { address: server.own + entry, hello: helloIn(language), inDocument });
+    await page.evaluate(held, { address: server.own + entry, hello: helloIn(language, pageOf(entry, told.contributes), [...granted]), inDocument });
     hearing(page, entry).catch(() => {});
     const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
     return {
@@ -303,7 +328,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
   const reply = async (one, method, args) => {
     const said = await one.ask(method, args);
     if (!said) throw new Error(`the plugin did not answer ${method} in ${ANSWER_MS / 1000} s`);
-    return { ok: said.ok, value: said.ok && typeof said.value === "string" ? JSON.parse(said.value) : null };
+    return { ok: said.ok, value: said.ok ? said.value : null };
   };
   return {
     calls: mine.calls,

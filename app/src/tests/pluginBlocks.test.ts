@@ -2,11 +2,16 @@ import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+const configure = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 const mounts: {
   into: HTMLElement;
   plugin: { id: string; entry?: string };
-  wiring: { methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }> };
+  wiring: {
+    methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
+    onActed?: () => void;
+  };
   look: unknown;
   frame: HTMLIFrameElement;
   stop: ReturnType<typeof vi.fn>;
@@ -99,7 +104,7 @@ describe("pluginBlocks", () => {
     expect(drawn.getAttribute("data-at")).toBe("3-20");
     expect(drawn.dataset.language).toBe("chart");
     expect(blockSourceOf(drawn)).toEqual({ language: "chart", source: "a < b" });
-    expect(mounts[0].plugin).toEqual({ id: "charts", entry: "ui/block.html" });
+    expect(mounts[0].plugin).toEqual({ id: "charts", page: "block", entry: "ui/block.html" });
     expect(mounts[0].look).toBe(doc.documentElement);
     expect(mounts[0].into).toBe(drawn);
     expect(mounts[0].frame.ownerDocument).toBe(doc);
@@ -203,7 +208,7 @@ describe("pluginBlocks", () => {
 
   it("ui.open works until dropped, then is refused silently", async () => {
     const opened = vi.fn();
-    setOpener(() => ({ read: ["docs.read", "d1"], open: opened }));
+    setOpener(() => ({ read: ["docs.get", "d1"], open: opened }));
     const doc = pageDoc(FENCE("chart") + FENCE("chart"));
     const lent = pluginBlocks(doc, [good]);
     const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ doc: "d1" });
@@ -212,6 +217,18 @@ describe("pluginBlocks", () => {
     lent[1].drop();
     await open(1);
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the plugin's own settings once for a gesture in that block and in no other", async () => {
+    pluginBlocks(pageDoc(FENCE("chart") + FENCE("chart")), [good]);
+    const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ kind: "settings" });
+    await open(0);
+    mounts[1].wiring.onActed?.();
+    await open(0);
+    expect(configure).not.toHaveBeenCalled();
+    await open(1);
+    await open(1);
+    expect(configure).toHaveBeenCalledExactlyOnceWith("charts");
   });
 });
 

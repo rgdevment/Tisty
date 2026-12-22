@@ -3,7 +3,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
-use serde_json::json;
+use serde_json::{Value, json};
 use tisty_core::Paths;
 use tisty_core::event::{DocAdd, Op};
 use tisty_plugin::manifest::Reach;
@@ -57,6 +57,7 @@ fn reading(permissions: &[&str]) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -106,10 +107,10 @@ fn shown_with_a_picture(tmp: &Path) -> Mutex<Session> {
 
 #[test]
 fn only_the_files_methods_are_answered_here() {
-    assert!(answers(Method::FilesFacts));
-    assert!(answers(Method::FilesThumb));
-    assert!(!answers(Method::LinksCard));
-    assert!(!answers(Method::DocsRead));
+    assert!(answers(Method::LinksGetFile));
+    assert!(answers(Method::LinksGetPreview));
+    assert!(!answers(Method::LinksGetCard));
+    assert!(!answers(Method::DocsGet));
 }
 
 #[test]
@@ -158,17 +159,39 @@ fn a_file_the_plugin_sees_beside_a_document_tells_its_size_and_its_picture() {
     let record = reading(&["links.read", "docs.read"]);
     let asked = json!({ "id": PICTURE });
 
-    let facts = call(&session, &record, Method::FilesFacts, &asked, &|| false).unwrap();
-    let picture = call(&session, &record, Method::FilesThumb, &asked, &|| false).unwrap();
+    let facts = call(&session, &record, Method::LinksGetFile, &asked, &|| false).unwrap();
+    let picture = call(&session, &record, Method::LinksGetPreview, &asked, &|| {
+        false
+    })
+    .unwrap();
 
     assert_eq!(facts["bytes"], 4_096);
-    assert!(facts["changed"].as_str().is_some(), "{facts}");
+    assert!(facts["changedAt"].as_str().is_some(), "{facts}");
     assert!(
-        picture
+        picture["image"]
             .as_str()
             .is_some_and(|one| one.starts_with("data:image/jpeg;base64,")),
         "{picture:.60}"
     );
+}
+
+#[test]
+fn a_file_seen_that_is_no_picture_has_a_null_preview() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = shown_with_a_picture(tmp.path());
+    laid(&tmp.path().join("data"), PICTURE, b"plain words");
+    let record = reading(&["links.read", "docs.read"]);
+
+    let preview = call(
+        &session,
+        &record,
+        Method::LinksGetPreview,
+        &json!({ "id": PICTURE }),
+        &|| false,
+    )
+    .unwrap();
+
+    assert_eq!(preview, Value::Null);
 }
 
 #[test]
@@ -177,11 +200,11 @@ fn a_file_beside_nothing_the_plugin_reads_is_denied() {
     let session = shown_with_a_picture(tmp.path());
     let asked = json!({ "id": PICTURE });
 
-    for method in [Method::FilesFacts, Method::FilesThumb] {
+    for method in [Method::LinksGetFile, Method::LinksGetPreview] {
         let got = call(&session, &reading(&["links.read"]), method, &asked, &|| {
             false
         });
-        assert_eq!(got, Err(Refused::Denied));
+        assert_eq!(got.unwrap_err(), Refused::Denied);
     }
 }
 
@@ -191,11 +214,11 @@ fn a_plugin_without_links_read_is_denied_a_file_its_network_shows() {
     let session = shown_with_a_picture(tmp.path());
     let asked = json!({ "id": PICTURE });
 
-    for method in [Method::FilesFacts, Method::FilesThumb] {
+    for method in [Method::LinksGetFile, Method::LinksGetPreview] {
         let got = call(&session, &reading(&["docs.read"]), method, &asked, &|| {
             false
         });
-        assert_eq!(got, Err(Refused::Denied));
+        assert_eq!(got.unwrap_err(), Refused::Denied);
     }
 }
 
@@ -206,11 +229,11 @@ fn an_unknown_file_is_denied_and_an_id_that_is_not_text_is_invalid() {
     let record = reading(&["links.read", "docs.read"]);
     let unknown = json!({ "id": "attachments/gone-1a2b3c4d.png" });
 
-    let got = call(&session, &record, Method::FilesFacts, &unknown, &|| false);
-    assert_eq!(got, Err(Refused::Denied));
+    let got = call(&session, &record, Method::LinksGetFile, &unknown, &|| false);
+    assert_eq!(got.unwrap_err(), Refused::Denied);
     for args in [json!({}), json!({ "id": 7 }), json!({ "id": null })] {
-        let got = call(&session, &record, Method::FilesThumb, &args, &|| false);
-        assert_eq!(got, Err(Refused::Invalid));
+        let got = call(&session, &record, Method::LinksGetPreview, &args, &|| false);
+        assert_eq!(got.unwrap_err(), Refused::Invalid);
     }
 }
 
@@ -223,12 +246,12 @@ fn a_call_stopped_while_it_looks_is_cancelled() {
     let got = call(
         &session,
         &record,
-        Method::FilesFacts,
+        Method::LinksGetFile,
         &json!({ "id": PICTURE }),
         &|| true,
     );
 
-    assert_eq!(got, Err(Refused::Cancelled));
+    assert_eq!(got.unwrap_err(), Refused::Cancelled);
 }
 
 #[test]
@@ -240,7 +263,12 @@ fn a_picture_only_in_a_shared_folder_the_system_shut_is_told_as_kept_out() {
     let _shut = Shut::at(&shared);
 
     let lacks = kept_out(PICTURE, &paths, Some(&shared)).unwrap();
-    assert_eq!(lacks.code(), "barred");
+    assert_eq!(lacks.why(), Refused::Barred);
+    assert_eq!(
+        shared_shut(&paths.private(), Some(&shared)),
+        Some(lacks),
+        "the status says what the call did"
+    );
 
     laid(paths.data(), PICTURE, b"here");
     assert_eq!(kept_out(PICTURE, &paths, Some(&shared)), None);

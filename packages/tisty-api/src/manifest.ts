@@ -1,6 +1,7 @@
 import type {
   PluginBarItem,
   PluginBlock,
+  PluginCapture,
   PluginCommand,
   PluginCreate,
   PluginSetting,
@@ -27,13 +28,16 @@ export interface PluginPermission {
   readonly why: string;
   readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
-  // The name of a folder to suggest: the person picks the real one. "diary" is the diary itself.
+  // The name of a folder to suggest: the person picks the real one. "diary" with `docs.write` is
+  // the diary itself; to read it, `docs.private`.
   readonly folder?: string;
   // A folder Tisty itself knows, in place of `folder` and with nothing to pick: "agents" is the AGENTS folder, on
   // every computer, and never another one someone gives that name.
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly on?: "tasks" | "docs" | "links" | "sync";
+  // Only with `docs.private`, and required there: the one type of document it reads, `diary` or a plugin's `id/name`.
+  readonly type?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.
@@ -66,6 +70,7 @@ export interface PluginManifest {
     readonly bars?: readonly PluginBarItem[];
     readonly blocks?: readonly PluginBlock[];
     readonly settings?: readonly PluginSetting[];
+    readonly captures?: readonly PluginCapture[];
     readonly create?: readonly PluginCreate[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.

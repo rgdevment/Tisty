@@ -1,6 +1,8 @@
 import { type Event, emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { NoticeOpens } from "tisty-api";
 import type { CaptureHanded } from "../plugins/captures";
+import type { Changes } from "../plugins/events";
 import type { Freeing } from "./attachments";
 import type { SealTold } from "./sync";
 import type { Priority } from "./tasks";
@@ -11,6 +13,11 @@ export interface Up {
   part: number;
   sent: number;
   weighs: number;
+}
+
+export interface Saved {
+  kinds: string[];
+  tasks: Record<string, Changes>;
 }
 
 export interface Bringing {
@@ -50,7 +57,10 @@ export interface Told {
   blockWritten: { via: string; title: string };
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
+  pluginTask: { plugin: string; task: string };
   pluginSettings: string;
+  pluginsChanged: { plugin: string | null; taken: string | null };
+  pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;
   carried: string;
   carrying: Afoot;
@@ -72,7 +82,7 @@ export interface Told {
   rung: null;
   brain: null;
   relayed: string;
-  saved: string[];
+  saved: Saved;
   sealing: SealTold | null;
   showdoc: string;
   showtask: null;
@@ -89,6 +99,7 @@ export interface Told {
 // Said by one window to the others, never by the core.
 export interface FromWindow {
   captured: null;
+  capturing: string;
   jotted: null;
   stirred: null;
 }
@@ -105,4 +116,10 @@ export const onToldHere = <W extends keyof Heard>(
   then: (said: Event<Heard[W]>) => void,
 ): Promise<UnlistenFn> => getCurrentWindow().listen<Heard[W]>(word, then);
 
-export const tellWindows = (word: keyof FromWindow): Promise<void> => emit(word);
+// The page's own focus event is not enough: it never comes when the focus lands inside a plugin's frame.
+export const onFocused = (then: () => void): Promise<UnlistenFn> => listen("tauri://focus", then);
+
+export const tellWindows = <W extends keyof FromWindow>(
+  word: W,
+  said?: FromWindow[W],
+): Promise<void> => emit(word, said);

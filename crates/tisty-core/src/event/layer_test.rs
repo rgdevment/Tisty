@@ -11,6 +11,36 @@ fn task_op() -> Op {
     }
 }
 
+fn task_named(id: Ulid) -> Op {
+    Op::TaskAdd {
+        id,
+        d: TaskAdd::new("write the report", "a0"),
+    }
+}
+
+fn tasks_written(ids: &[Ulid]) -> Written {
+    Written {
+        layers: layers(&[Layer::Tasks]),
+        tasks: ids.iter().copied().collect(),
+        unnamed: false,
+    }
+}
+
+fn docs_written() -> Written {
+    Written {
+        layers: layers(&[Layer::Docs]),
+        ..Written::default()
+    }
+}
+
+fn unread() -> Written {
+    Written {
+        layers: layers(&[Layer::Tasks, Layer::Docs]),
+        tasks: BTreeSet::new(),
+        unnamed: true,
+    }
+}
+
 fn doc_op() -> Op {
     Op::DocAdd {
         id: Ulid::generate(),
@@ -65,7 +95,10 @@ fn layers(of: &[Layer]) -> BTreeSet<Layer> {
 
 #[test]
 fn an_unchanged_print_wrote_nothing() {
-    assert!(written_between("a.tisty:3", "a.tisty:3").is_empty());
+    assert_eq!(
+        written_between("a.tisty:3", "a.tisty:3"),
+        Written::default()
+    );
 }
 
 #[test]
@@ -73,7 +106,7 @@ fn an_unchanged_real_store_wrote_nothing() {
     let mut fx = fixture();
     fx.store.append(task_op()).unwrap();
     let print = fingerprint(&fx.root);
-    assert!(written_between(&print, &print).is_empty());
+    assert_eq!(written_between(&print, &print), Written::default());
 }
 
 #[test]
@@ -81,9 +114,10 @@ fn a_task_op_between_two_prints_wrote_the_tasks_layer() {
     let mut fx = fixture();
     fx.store.append(device_op()).unwrap();
     let before = fingerprint(&fx.root);
-    fx.store.append(task_op()).unwrap();
+    let id = Ulid::generate();
+    fx.store.append(task_named(id)).unwrap();
     let now = fingerprint(&fx.root);
-    assert_eq!(written_between(&before, &now), layers(&[Layer::Tasks]));
+    assert_eq!(written_between(&before, &now), tasks_written(&[id]));
 }
 
 #[test]
@@ -93,7 +127,7 @@ fn a_doc_op_between_two_prints_wrote_the_docs_layer() {
     let before = fingerprint(&fx.root);
     fx.store.append(doc_op()).unwrap();
     let now = fingerprint(&fx.root);
-    assert_eq!(written_between(&before, &now), layers(&[Layer::Docs]));
+    assert_eq!(written_between(&before, &now), docs_written());
 }
 
 #[test]
@@ -103,7 +137,7 @@ fn a_folder_op_between_two_prints_wrote_the_docs_layer() {
     let before = fingerprint(&fx.root);
     fx.store.append(folder_op()).unwrap();
     let now = fingerprint(&fx.root);
-    assert_eq!(written_between(&before, &now), layers(&[Layer::Docs]));
+    assert_eq!(written_between(&before, &now), docs_written());
 }
 
 #[test]
@@ -115,7 +149,7 @@ fn a_task_and_a_doc_between_two_prints_wrote_both_layers() {
     fx.store.append(doc_op()).unwrap();
     let now = fingerprint(&fx.root);
     assert_eq!(
-        written_between(&before, &now),
+        written_between(&before, &now).layers,
         layers(&[Layer::Tasks, Layer::Docs])
     );
 }
@@ -129,7 +163,7 @@ fn device_and_sharing_ops_between_two_prints_wrote_no_layer() {
     fx.store.append(sharing_op()).unwrap();
     let now = fingerprint(&fx.root);
     assert_ne!(before, now);
-    assert!(written_between(&before, &now).is_empty());
+    assert_eq!(written_between(&before, &now), Written::default());
 }
 
 #[test]
@@ -139,7 +173,7 @@ fn only_bytes_past_the_old_length_are_read() {
     let first = fingerprint(&fx.root);
     fx.store.append(doc_op()).unwrap();
     let second = fingerprint(&fx.root);
-    assert_eq!(written_between(&first, &second), layers(&[Layer::Docs]));
+    assert_eq!(written_between(&first, &second), docs_written());
 }
 
 #[test]
@@ -152,7 +186,7 @@ fn a_segment_missing_from_the_old_print_is_read_from_its_start() {
     other.append(doc_op()).unwrap();
     let now = fingerprint(&fx.root);
     assert_eq!(
-        written_between(&before, &now),
+        written_between(&before, &now).layers,
         layers(&[Layer::Tasks, Layer::Docs])
     );
 }
@@ -160,14 +194,65 @@ fn a_segment_missing_from_the_old_print_is_read_from_its_start() {
 #[test]
 fn an_empty_old_print_reads_every_segment_from_its_start() {
     let mut fx = fixture();
-    fx.store.append(task_op()).unwrap();
+    let id = Ulid::generate();
+    fx.store.append(task_named(id)).unwrap();
     let now = fingerprint(&fx.root);
-    assert_eq!(written_between("", &now), layers(&[Layer::Tasks]));
+    assert_eq!(written_between("", &now), tasks_written(&[id]));
 }
 
 #[test]
-fn an_unreadable_segment_is_skipped() {
-    assert!(written_between("", "missing-dir/none.tisty:40").is_empty());
+fn an_unreadable_segment_says_both_layers_and_names_no_task() {
+    assert_eq!(written_between("", "missing-dir/none.tisty:40"), unread());
+}
+
+#[test]
+fn a_line_arriving_in_another_devices_segment_names_its_task() {
+    let mut fx = fixture();
+    let mine = Ulid::generate();
+    fx.store.append(task_named(mine)).unwrap();
+    let mut other = Store::open(&fx.root, DeviceId("dev_b".into())).unwrap();
+    other.append(device_op()).unwrap();
+    let before = fingerprint(&fx.root);
+    let theirs = Ulid::generate();
+    other.append(task_named(theirs)).unwrap();
+    let now = fingerprint(&fx.root);
+    assert_eq!(written_between(&before, &now), tasks_written(&[theirs]));
+}
+
+#[test]
+fn a_list_operation_leaves_the_change_unnamed() {
+    let mut fx = fixture();
+    let before = fingerprint(&fx.root);
+    fx.store
+        .append(Op::ListDelete {
+            id: Ulid::generate(),
+        })
+        .unwrap();
+    let now = fingerprint(&fx.root);
+    let written = written_between(&before, &now);
+    assert_eq!(written.layers, layers(&[Layer::Tasks]));
+    assert!(written.tasks.is_empty());
+    assert!(written.unnamed);
+}
+
+#[test]
+fn a_segment_grown_by_half_a_line_says_everything_until_past_that_line() {
+    let mut fx = fixture();
+    fx.store.append(task_op()).unwrap();
+    let before = fingerprint(&fx.root);
+    fx.store.append(task_op()).unwrap();
+    let whole = fingerprint(&fx.root);
+    let (segment, full) = lengths(&whole).pop().unwrap();
+    let (_, had) = lengths(&before).pop().unwrap();
+    let bytes = std::fs::read(&segment).unwrap();
+    let cut = had + (full - had) / 2;
+    std::fs::write(&segment, &bytes[..cut as usize]).unwrap();
+    let half = fingerprint(&fx.root);
+    assert_eq!(written_between(&before, &half), unread());
+
+    std::fs::write(&segment, &bytes).unwrap();
+    let landed = fingerprint(&fx.root);
+    assert_eq!(written_between(&half, &landed), unread());
 }
 
 #[test]
@@ -225,4 +310,22 @@ fn the_diary_and_ideas_are_heard_only_as_the_docs_layer_and_their_door_not_at_al
         assert_eq!(Op::DiaryAgents { open }.layer(), None);
     }
     assert_eq!(Layer::Docs.name(), "docs");
+}
+
+#[test]
+fn the_limit_counts_every_segment_together() {
+    let mut fx = fixture();
+    fx.store.append(task_op()).unwrap();
+    let mut other = Store::open(&fx.root, DeviceId("dev_b".into())).unwrap();
+    other.append(task_op()).unwrap();
+    let grown = |most: u64| {
+        lengths(&fingerprint(&fx.root))
+            .into_iter()
+            .map(|(at, _)| format!("{}:{most}", at.display()))
+            .collect::<Vec<_>>()
+            .join("|")
+    };
+    let half = MOST_READ / 2;
+    assert!(!written_between("", &grown(half)).unnamed);
+    assert!(written_between("", &grown(half + 1)).unnamed);
 }

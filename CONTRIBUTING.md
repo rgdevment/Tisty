@@ -298,7 +298,7 @@ something falls outside it, so no view feels like another application.
 - **Colour** comes from the tokens in `app/src/index.css`. A literal hex is only
   for somebody else's brand.
 - **Type** is the system's: `--font-small` under 12px, `--font-sans` in between,
-  `--font-display` for titles.
+  `--font-display` for titles. Below 12px, code keeps `font-mono`.
 
 A new value joins the scale only when a role appears that none of these covers,
 and it is added here first.
@@ -311,11 +311,14 @@ written, with what it turns off and why. The backend reads it as
 `#[cfg(tisty_flag = "relay")]`; the window, through `app/src/featureFlags.ts`.
 
 `TISTY_FLAGS` changes them for one build or test without editing the file, and a
-`-` before the name turns one off. CI runs both ways, so neither side rots:
+`-` before the name turns one off. CI runs both ways, so neither side rots, and
+`scripts/flags-tested.test.mjs` fails if a test behind a flag is left out:
 
 ```sh
 TISTY_FLAGS=relay,phone,plugins cargo clippy -p tisty-flags -p tisty-core \
   -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+TISTY_FLAGS=relay,phone,plugins cargo nextest run -p tisty-flags \
+  -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
 TISTY_FLAGS=-brainsty_plugin,-agents_plugin cargo nextest run \
   -p tisty-flags -p tisty-core
 ```

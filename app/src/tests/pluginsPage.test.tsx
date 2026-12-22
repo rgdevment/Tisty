@@ -129,7 +129,7 @@ describe("Settings > Plugins", () => {
     expect(screen.getByText(t("pluginsNone"))).toBeTruthy();
   });
 
-  it("lists each plugin with its version and where it comes from", async () => {
+  it("lists each plugin with its name, how it stands and the way to configure it", async () => {
     await mount(
       listing([
         row(),
@@ -137,13 +137,27 @@ describe("Settings > Plugins", () => {
       ]),
     );
 
-    const loose = plugin("acme.tidy");
-    expect(loose.getByText("Tidy Helper")).toBeTruthy();
-    expect(loose.getByText(t("pluginFromLoose"))).toBeTruthy();
-    expect(loose.getByText(/Version 1\.2\.0/)).toBeTruthy();
-    const official = plugin("tisty.mood");
-    expect(official.getByText(/From Tisty/)).toBeTruthy();
-    expect(official.queryByText(t("pluginFromReviewed"))).toBeNull();
+    for (const [id, name] of [
+      ["acme.tidy", "Tidy Helper"],
+      ["tisty.mood", "Mood"],
+    ]) {
+      const one = plugin(id);
+      expect(one.getByText(name)).toBeTruthy();
+      expect(one.getByText(t("pluginStandingReady"))).toBeTruthy();
+      expect(one.getAllByRole("button")).toHaveLength(1);
+      expect(one.queryByRole("switch")).toBeNull();
+    }
+  });
+
+  it("asks for the window of the plugin the person configures", async () => {
+    await mount(listing([row(), row({ id: "acme.other", name: "Other" })]));
+
+    await userEvent.click(
+      plugin("acme.other").getByRole("button", { name: fill("pluginConfigureNamed", "Other") }),
+    );
+
+    await waitFor(() => expect(called("plugin_configure")).toHaveLength(1));
+    expect(called("plugin_configure")[0].args).toEqual({ id: "acme.other" });
   });
 
   it("marks a plugin that failed", async () => {
@@ -153,57 +167,6 @@ describe("Settings > Plugins", () => {
     expect(plugin("acme.tidy").getByRole("status").textContent).toContain(t("pluginFailedWhy"));
   });
 
-  it("offers to turn on again a plugin Tisty stopped", async () => {
-    await mount(listing([row({ stopped: true })]));
-
-    const stopped = plugin("acme.tidy");
-    expect(stopped.getByRole("status").textContent).toContain(t("pluginStopped"));
-    expect(stopped.getByRole("status").textContent).toContain(t("pluginStoppedWhy"));
-    expect(stopped.getByRole("button", { name: t("pluginTurnOn") })).toBeTruthy();
-  });
-
-  it("shows no stopped status or turn on button for a plugin that runs", async () => {
-    await mount(listing([row({ stopped: false })]));
-
-    const running = plugin("acme.tidy");
-    expect(running.queryByText(t("pluginStopped"))).toBeNull();
-    expect(running.queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
-  });
-
-  it("turns a stopped plugin on again, asks for the open list and says so", async () => {
-    const { tell } = await mount(listing([row({ stopped: true })]));
-
-    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginTurnOn") }));
-
-    await waitFor(() => expect(called("plugin_turn_on")).toHaveLength(1));
-    expect(called("plugin_turn_on")[0].args).toEqual({ id: "acme.tidy" });
-    if (PLUGINS) await waitFor(() => expect(called("plugins_open")).toHaveLength(1));
-    await waitFor(() =>
-      expect(tell).toHaveBeenCalledWith({
-        card: "plugins",
-        text: fill("pluginTurnedOn", "Tidy Helper"),
-      }),
-    );
-    const order = ipc.calls.map((one) => one.cmd);
-    if (PLUGINS) {
-      expect(order.indexOf("plugin_turn_on")).toBeLessThan(order.indexOf("plugins_open"));
-    }
-  });
-
-  it("offers no turn on again to a stopped plugin that is kept out for another reason", async () => {
-    await mount(
-      listing([
-        row({ id: "acme.off", name: "Off One", stopped: true, standing: "off" }),
-        row({ id: "acme.old", name: "Old One", stopped: true, standing: "disabled" }),
-      ]),
-    );
-
-    for (const id of ["acme.off", "acme.old"]) {
-      expect(plugin(id).queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
-      expect(plugin(id).queryByText(t("pluginStopped"))).toBeNull();
-    }
-  });
-
   it("says why community plugins were left out, names the suspect and loads them again", async () => {
     const listed = listing([row({ standing: "safe", failed: true })]);
     const { tell } = await mount({ ...listed, safe: { suspect: "Tidy Helper" } });
@@ -211,7 +174,6 @@ describe("Settings > Plugins", () => {
     expect(screen.getByText(t("pluginsSafe"))).toBeTruthy();
     expect(screen.getByText(fill("pluginsSafeSuspect", "Tidy Helper"))).toBeTruthy();
     expect(plugin("acme.tidy").getByText(t("pluginStandingSafe"))).toBeTruthy();
-    expect(plugin("acme.tidy").queryByRole("button", { name: t("pluginTurnOn") })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: t("pluginsResume") }));
 
@@ -227,17 +189,6 @@ describe("Settings > Plugins", () => {
 
     expect(screen.queryByText(t("pluginsSafe"))).toBeNull();
     expect(screen.queryByRole("button", { name: t("pluginsResume") })).toBeNull();
-  });
-
-  it("offers back an official that a failed start left out", async () => {
-    await mount(
-      listing([row({ id: "brain", official: true, provenance: "reviewed", failed: true })]),
-    );
-
-    await userEvent.click(plugin("brain").getByRole("button", { name: t("pluginTurnOn") }));
-
-    await waitFor(() => expect(called("plugins_resume")).toHaveLength(1));
-    expect(called("plugin_turn_on")).toEqual([]);
   });
 
   it("says a stopped plugin is stopped because community plugins are off", async () => {
@@ -264,29 +215,6 @@ describe("Settings > Plugins", () => {
     expect(status.textContent).toBe(
       `${t("pluginPaused")} · ${refusedAs("systemOther", "Windows, macOS")}`,
     );
-  });
-
-  it("shows the why of a permission the plugin left off, as its author's words", async () => {
-    const off = asking("docs.read", { class: "medium", why: "To read <b>notes</b>." });
-    await mount(listing([row({ off: [off], granted: [asking("tasks.read")] })]));
-
-    const whys = document.querySelectorAll("[data-why]");
-    expect(whys).toHaveLength(1);
-    expect(whys[0].textContent).toBe(`${t("pluginWhySaid")} To read <b>notes</b>.`);
-    expect(document.querySelector("[data-why] b")).toBeNull();
-  });
-
-  it("shows the why of the permission in the dialog that allows it", async () => {
-    const off = asking("processes.run", { class: "critical", why: "To run your build." });
-    await mount(listing([row({ off: [off] })]));
-
-    await userEvent.click(
-      plugin("acme.tidy").getByRole("switch", { name: "Run programs on this computer" }),
-    );
-
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("To run your build.").tagName).toBe("Q");
-    expect(within(dialog).getByText(t("pluginWhySaid"), { exact: false })).toBeTruthy();
   });
 
   it("turns community plugins on from the switch", async () => {
@@ -342,193 +270,6 @@ describe("Settings > Plugins", () => {
     expect(openPlugins().map((one) => one.id)).toEqual(PLUGINS ? ["acme.tidy"] : []);
   });
 
-  it("asks before removing and removes on yes", async () => {
-    const { tell } = await mount(listing([row()]));
-
-    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginRemove") }));
-
-    await waitFor(() => expect(called("plugin_remove")).toHaveLength(1));
-    expect(sure).toEqual([fill("pluginRemoveSure", "Tidy Helper")]);
-    expect(called("plugin_remove")[0].args).toEqual({ id: "acme.tidy" });
-    await waitFor(() =>
-      expect(tell).toHaveBeenCalledWith({
-        card: "plugins",
-        text: fill("pluginRemoved", "Tidy Helper"),
-      }),
-    );
-  });
-
-  it("takes a removed plugin out of the window at once and keeps the others", async () => {
-    const contributes = { commands: [], views: [], bars: [], blocks: [] };
-    const opened = (id: string): OpenPlugin => ({ id, name: id, granted: [], contributes });
-    setOpen([opened("acme.tidy"), opened("acme.other")]);
-    await mount(listing([row()]));
-
-    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginRemove") }));
-
-    await waitFor(() => expect(openPlugins().map((one) => one.id)).toEqual(["acme.other"]));
-    expect(called("plugin_remove")).toHaveLength(1);
-  });
-
-  it("removes nothing on no", async () => {
-    yes = false;
-    await mount(listing([row()]));
-
-    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginRemove") }));
-
-    await waitFor(() => expect(sure).toHaveLength(1));
-    expect(called("plugin_remove")).toEqual([]);
-  });
-
-  it("asks for the warning to be read before it allows a risky optional permission of a community plugin", async () => {
-    await mount(listing([row({ off: [asking("processes.run", { class: "critical" })] })]));
-
-    await userEvent.click(
-      plugin("acme.tidy").getByRole("switch", { name: "Run programs on this computer" }),
-    );
-
-    const dialog = await screen.findByRole("dialog");
-    expect(called("plugin_grant")).toEqual([]);
-    expect(within(dialog).getByText(t("pluginWarnTitleCritical"))).toBeTruthy();
-    const allow = within(dialog).getByRole("button", { name: t("pluginAllow") });
-    expect(allow.hasAttribute("disabled")).toBe(true);
-
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: t("pluginWarnRead") }));
-    await userEvent.click(allow);
-
-    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
-    expect(called("plugin_grant")[0].args).toEqual({
-      id: "acme.tidy",
-      permission: 'processes.run "everything"',
-      on: true,
-      warningRead: true,
-      within: null,
-    });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-
-  it("leaves the permission off when the dialog is cancelled", async () => {
-    await mount(listing([row({ off: [asking("processes.run", { class: "critical" })] })]));
-    await userEvent.click(
-      plugin("acme.tidy").getByRole("switch", { name: "Run programs on this computer" }),
-    );
-
-    await userEvent.click(await screen.findByRole("button", { name: t("cancel") }));
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(called("plugin_grant")).toEqual([]);
-  });
-
-  it("allows a mild optional permission without a dialog", async () => {
-    await mount(listing([row({ off: [asking("docs.read", { class: "medium" })] })]));
-
-    await userEvent.click(plugin("acme.tidy").getByRole("switch", { name: "Read your documents" }));
-
-    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(called("plugin_grant")[0].args).toEqual({
-      id: "acme.tidy",
-      permission: 'docs.read "everything"',
-      on: true,
-      warningRead: false,
-      within: null,
-    });
-  });
-
-  it("asks for a place before it allows a permission that works inside a folder", async () => {
-    ipc.places = { lists: [], folders: [{ id: "F1", name: "Notes" }] };
-    await mount(
-      listing([
-        row({
-          off: [
-            asking("docs.write", {
-              class: "medium",
-              chosen: "folder",
-              reach: { folder: "Notes" },
-            }),
-          ],
-        }),
-      ]),
-    );
-    await waitFor(() => expect(called("plugin_places")).toHaveLength(1));
-
-    await userEvent.click(
-      plugin("acme.tidy").getByRole("switch", { name: "Create and change your documents" }),
-    );
-
-    const dialog = await screen.findByRole("dialog");
-    const allow = within(dialog).getByRole("button", { name: t("pluginAllow") });
-    expect(allow.hasAttribute("disabled")).toBe(true);
-    await userEvent.selectOptions(within(dialog).getByRole("combobox"), "F1");
-    await userEvent.click(allow);
-
-    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
-    expect(called("plugin_grant")[0].args).toEqual({
-      id: "acme.tidy",
-      permission: 'docs.write {"folder":"Notes"}',
-      on: true,
-      warningRead: false,
-      within: "F1",
-    });
-  });
-
-  it("takes back a granted optional permission", async () => {
-    await mount(listing([row({ granted: [asking("docs.read", { class: "medium" })] })]));
-    const knob = plugin("acme.tidy").getByRole("switch", { name: "Read your documents" });
-    expect(knob.getAttribute("aria-checked")).toBe("true");
-
-    await userEvent.click(knob);
-
-    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
-    expect(called("plugin_grant")[0].args).toEqual({
-      id: "acme.tidy",
-      permission: 'docs.read "everything"',
-      on: false,
-      warningRead: false,
-      within: null,
-    });
-  });
-
-  it("asks for the open list again after a permission is turned off or on", async () => {
-    await mount(
-      listing([
-        row({
-          granted: [asking("docs.read", { class: "medium" })],
-          off: [asking("tasks.read", { class: "medium" })],
-        }),
-      ]),
-    );
-
-    await userEvent.click(plugin("acme.tidy").getByRole("switch", { name: "Read your documents" }));
-    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
-    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
-
-    await userEvent.click(plugin("acme.tidy").getByRole("switch", { name: "Read your tasks" }));
-    await waitFor(() => expect(called("plugin_grant")).toHaveLength(2));
-    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 2 : 0));
-  });
-
-  it("asks for the open list again after a permission is allowed from the dialog", async () => {
-    await mount(listing([row({ off: [asking("processes.run", { class: "critical" })] })]));
-    await userEvent.click(
-      plugin("acme.tidy").getByRole("switch", { name: "Run programs on this computer" }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("checkbox", { name: t("pluginWarnRead") }));
-    await userEvent.click(within(dialog).getByRole("button", { name: t("pluginAllow") }));
-
-    await waitFor(() => expect(called("plugin_grant")).toHaveLength(1));
-    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
-  });
-
-  it("gives no switch to a permission the plugin needs", async () => {
-    await mount(listing([row({ granted: [asking("tasks.read", { required: true })] })]));
-
-    const mine = plugin("acme.tidy");
-    expect(mine.getByText(t("pluginRequired"))).toBeTruthy();
-    expect(mine.queryByRole("switch", { name: "Read your tasks" })).toBeNull();
-  });
-
   it("looks at the folder chosen and opens the install dialog for a plugin it can read", async () => {
     ipc.folder = "C:/plugins/tidy";
     ipc.looked = {
@@ -543,7 +284,7 @@ describe("Settings > Plugins", () => {
       required: [],
       optional: [],
       withheld: [],
-      warnedAll: null,
+      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],
@@ -571,7 +312,7 @@ describe("Settings > Plugins", () => {
       required: [],
       optional: [],
       withheld: [],
-      warnedAll: null,
+      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],
@@ -611,7 +352,7 @@ describe("Settings > Plugins", () => {
       required: [asking("tasks.read")],
       optional: [],
       withheld: [],
-      warnedAll: null,
+      waiting: [],
       warnedRequired: null,
       linked: [],
       documents: [],
@@ -764,22 +505,5 @@ describe("Settings > Plugins, in the spoken language", () => {
 
     expect(plugin("acme.tidy").getByText("Tidy Helper")).toBeTruthy();
     expect(plugin("acme.tidy").queryByText("Ordenador")).toBeNull();
-  });
-
-  it("asks before removing with the translated name", async () => {
-    adopt("es");
-    setOpen([open]);
-    const { tell } = await mount(listing([row()]));
-
-    await userEvent.click(plugin("acme.tidy").getByRole("button", { name: t("pluginRemove") }));
-
-    await waitFor(() => expect(called("plugin_remove")).toHaveLength(1));
-    expect(sure).toEqual([fill("pluginRemoveSure", "Ordenador")]);
-    await waitFor(() =>
-      expect(tell).toHaveBeenCalledWith({
-        card: "plugins",
-        text: fill("pluginRemoved", "Ordenador"),
-      }),
-    );
   });
 });

@@ -220,6 +220,15 @@ fn locked_docs_cannot_be_required_but_can_be_optional() {
 }
 
 #[test]
+fn agents_sessions_cannot_be_required_but_can_be_optional() {
+    assert_eq!(
+        perms(r#"{"id":"agents.sessions","why":"It needs it.","required":true}"#),
+        Err(Refusal::MustBeOptional("agents.sessions".to_owned()))
+    );
+    assert!(perms(r#"{"id":"agents.sessions","why":"It needs it.","required":false}"#).is_ok());
+}
+
+#[test]
 fn an_id_that_is_not_lowercase_words_and_single_dashes_is_refused() {
     let long = "a".repeat(41);
     for id in [
@@ -444,11 +453,60 @@ fn reach_of(permission: &str) -> Reach {
 }
 
 #[test]
-fn the_folder_named_diary_on_docs_read_reads_as_the_diary_reach() {
+fn a_folder_named_diary_is_the_diary_to_docs_write_and_a_folder_like_any_other_to_docs_read() {
     assert_eq!(
         reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"diary"}"#),
+        Reach::Folder("diary".to_owned())
+    );
+    assert_eq!(
+        reach_of(r#"{"id":"docs.write","why":"It needs it.","required":true,"folder":"diary"}"#),
         Reach::Diary
     );
+}
+
+fn private(kind: &str) -> String {
+    format!(r#"{{"id":"docs.private","why":"It needs it.","required":true,"type":{kind}}}"#)
+}
+
+#[test]
+fn a_private_type_is_named_and_reads_as_said() {
+    for kind in ["diary", "acme-notes/journal"] {
+        assert_eq!(
+            reach_of(&private(&format!("{kind:?}"))),
+            Reach::Type(kind.to_owned())
+        );
+    }
+}
+
+#[test]
+fn a_private_type_is_required_well_formed_and_only_for_docs_private() {
+    let unfitting = |id: &str| {
+        Err(Refusal::Unfitting {
+            id: id.to_owned(),
+            field: "type",
+        })
+    };
+    for kind in [
+        "null",
+        r#""""#,
+        r#""Diary""#,
+        r#""a b""#,
+        r#""x/y""#,
+        r#""acme/""#,
+        r#""acme/a/b""#,
+    ] {
+        assert_eq!(perms(&private(kind)), unfitting("docs.private"), "{kind}");
+    }
+    assert_eq!(
+        perms(r#"{"id":"docs.read","why":"It needs it.","required":true,"type":"diary"}"#),
+        unfitting("docs.read")
+    );
+}
+
+#[test]
+fn two_private_types_are_two_permissions() {
+    let both = format!("{},{}", private(r#""diary""#), private(r#""acme/journal""#));
+    assert_eq!(perms(&both).unwrap().permissions.len(), 2);
 }
 
 #[test]

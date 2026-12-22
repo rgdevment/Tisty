@@ -104,7 +104,7 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
     approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
-fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
+pub(crate) fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
     let (mut manifest, package) = approved::package(cache, record)?;
     let mut locales = locale::read(&manifest, &package).ok()?;
     let granted: Vec<String> = record
@@ -185,7 +185,7 @@ fn drawn_by_one(
     }
 }
 
-fn heard(record: &Installed) -> Vec<String> {
+pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
         .iter()
@@ -290,6 +290,10 @@ pub fn plugins_open(
     };
     let paused = paused_of(&settled);
     crate::plugin_bridge::process::swept(&runs);
+    {
+        let _now = held(&session);
+        crate::answers::plugins::let_go_unserved(&cache);
+    }
     let all = listed(&cache);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let mut now = held(&session);

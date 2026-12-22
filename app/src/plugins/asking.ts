@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Line } from "tisty-api";
+import type { Lacks } from "tisty-api";
+import type { Line } from "../api/linkedFiles";
 import { BridgeRefusal } from "./bridge";
 
 // One file or folder outside Tisty a plugin asks for: the name its manifest gives it, and where that is on this computer.
@@ -45,7 +46,14 @@ export interface ProcessAsked {
   readonly seconds: number;
 }
 
-export type Asked = TargetsAsked | WriteAsked | ProcessAsked;
+export interface PermissionAsked {
+  readonly kind: "permission";
+  readonly plugin: string;
+  readonly lacks: Lacks;
+  readonly folders: readonly string[];
+}
+
+export type Asked = TargetsAsked | WriteAsked | ProcessAsked | PermissionAsked;
 
 // What the person left marked; null when they said no or the plugin went away first.
 export type Answer = readonly string[] | null;
@@ -65,9 +73,7 @@ function put(next: Question | null) {
   for (const one of listeners) one();
 }
 
-// Whether the person pressed something in the window, a plugin's view included, a moment ago. The webview
-// tells it, so a view merely left open cannot bring up a question on its own.
-export const justActed = () => navigator.userActivation?.isActive ?? false;
+export const isAsked = (asked: Asked) => question?.asked === asked;
 
 const covered = () => document.querySelector('[aria-modal="true"]') !== null;
 

@@ -16,6 +16,10 @@ const ipc = vi.hoisted(() => ({
   task: (): Promise<unknown> => Promise.resolve(null),
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: false,
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });

@@ -129,6 +129,14 @@ jobs:
           || github.event_name == 'workflow_dispatch'
         run: node --test scripts/outside-checks.test.mjs
 
+      - name: Every test behind a flag that ships off runs in CI
+        if: >-
+          needs.changes.outputs.workflows == 'true'
+          || needs.changes.outputs.rust == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
+        run: node --test scripts/flags-tested.test.mjs
+
       - name: No action pinned here has a known vulnerability
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:

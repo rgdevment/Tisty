@@ -5,6 +5,7 @@ use tisty_plugin::health::{Failed, Fault, HEALTH, Marks, Ward};
 
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
+use crate::viewing::plugin_setup::{self, Changed};
 use crate::{Answer, Refusal, Session, held};
 
 // What the window does next: keep the plugin, stop its frames, or open them again from the installer's copy.
@@ -120,13 +121,17 @@ pub fn plugin_failed(
 // The person turns on again a plugin Tisty stopped: it starts from no failures and opens at the next list.
 #[tauri::command]
 pub fn plugin_turn_on(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
     warding: tauri::State<'_, Warding>,
     id: String,
 ) -> Answer<()> {
+    plugin_setup::main_or_its_own(&window, &id)?;
     let cache = held(&session).paths.plugins();
     cleared(&cache, &id).map_err(|_| Refusal::of("unwritable"))?;
     forgotten(&warding, &id);
+    plugin_setup::tell(&app, window.label(), Changed::of(&id));
     Ok(())
 }
 

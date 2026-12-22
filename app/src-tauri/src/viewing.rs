@@ -17,6 +17,8 @@ use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
 #[cfg(tisty_flag = "plugins")]
+pub(crate) mod plugin_setup;
+#[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_unsaved;
 #[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_window;
@@ -64,6 +66,11 @@ pub enum Shown {
     Diagram(crate::diagramming::Drawn),
     #[cfg(tisty_flag = "plugins")]
     Block(Fenced),
+    #[cfg(tisty_flag = "plugins")]
+    Plugin {
+        id: String,
+        name: String,
+    },
 }
 
 // A block a plugin draws, opened in a window of its own: the plugin and the language say whose it is.
@@ -93,6 +100,10 @@ pub enum Showing {
     },
     #[cfg(tisty_flag = "plugins")]
     Block(Box<plugin_window::BlockShown>),
+    #[cfg(tisty_flag = "plugins")]
+    Plugin {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,6 +129,8 @@ pub struct Views {
     edits_owed: Mutex<Vec<String>>,
     docs_owed: Mutex<Vec<String>>,
     docs_opening: Mutex<()>,
+    #[cfg(tisty_flag = "plugins")]
+    setups_opening: Mutex<()>,
     links_owed: Mutex<Vec<url::Url>>,
     links_arriving: Mutex<LinksArriving>,
     link_asking: Mutex<Option<LinkAsking>>,
@@ -628,7 +641,11 @@ pub fn heard(app: &AppHandle, argv: &[String], cwd: Option<&Path>) -> bool {
     let found = wanted(argv, cwd);
     let any = !found.is_empty();
     show(app, found);
-    any || tasked || papers
+    #[cfg(tisty_flag = "plugins")]
+    let noticed = crate::plugin_bridge::notices_told(app, argv);
+    #[cfg(not(tisty_flag = "plugins"))]
+    let noticed = false;
+    any || tasked || papers || noticed
 }
 
 fn lang_of<R: tauri::Runtime>(app: &AppHandle<R>) -> &'static str {
@@ -653,6 +670,8 @@ const WIDE: f64 = 1400.0;
 // The sheet and its panels side by side, with their gaps and the scrollbar, and nothing to spare.
 const LIGHT_WIDE: f64 = 1200.0;
 const SIZED: (f64, f64) = (WIDE, 656.0);
+#[cfg(tisty_flag = "plugins")]
+const SETUP_WIDE: f64 = 640.0;
 
 fn scaled(height: f64) -> (f64, f64) {
     (WIDE, (height * 0.8).max(560.0))
@@ -662,6 +681,15 @@ fn scaled(height: f64) -> (f64, f64) {
 struct Look {
     framed: bool,
     clear: bool,
+}
+
+fn wide_of(shown: &Shown, beside: f64) -> f64 {
+    match shown {
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Plugin { .. } => SETUP_WIDE,
+        _ if light(shown) => LIGHT_WIDE,
+        _ => beside,
+    }
 }
 
 fn light(shown: &Shown) -> bool {
@@ -679,6 +707,7 @@ fn look_of(shown: &Shown) -> Look {
 
 pub(crate) fn open(app: &AppHandle, shown: Shown) {
     let views = app.state::<Views>();
+    let lang = lang_of(app);
     let label = format!("view-{}", views.made.fetch_add(1, Ordering::Relaxed));
     let title = match &shown {
         Shown::File(at) => named(at),
@@ -686,11 +715,16 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
         Shown::Diagram(drawn) => drawn.paper.title.clone(),
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => fenced.paper.title.clone(),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Plugin { name, .. } => {
+            crate::native::with(lang, "pluginConfigure", &[("name", name)])
+        }
         Shown::Piece { .. } => "Tisty".into(),
     };
-    let lang = lang_of(app);
     let light = light(&shown);
     let look = look_of(&shown);
+    let sized = beside_main(app);
+    let wide = wide_of(&shown, sized.0);
     let page = if light {
         crate::refusing::light_page(lang)
     } else {
@@ -699,8 +733,6 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
     if let Ok(mut held) = views.shown.lock() {
         held.insert(label.clone(), shown);
     }
-    let sized = beside_main(app);
-    let wide = if light { LIGHT_WIDE } else { sized.0 };
     let made = crate::engine::window(app, &label, tauri::WebviewUrl::App(page.into()))
         .title(title)
         .inner_size(wide, sized.1)
@@ -868,6 +900,8 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
         },
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => Showing::Block(Box::new(plugin_window::showing(&app, fenced)?)),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Plugin { id, .. } => Showing::Plugin { id },
     })
 }
 
@@ -902,6 +936,8 @@ pub fn view_facts(
         Shown::Diagram(drawn) => crate::answers::papers::doc_facts(session, drawn.paper.file),
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => crate::answers::papers::doc_facts(session, fenced.paper.file),
+        #[cfg(tisty_flag = "plugins")]
+        Shown::Plugin { .. } => Err(Refusal::of("notAllowed")),
         Shown::Piece { .. } => Err(Refusal::of("notAllowed")),
     }
 }

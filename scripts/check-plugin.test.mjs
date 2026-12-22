@@ -97,7 +97,7 @@ test("a build or test script that is missing is named", () => {
 const METHODS = {
   "tasks.list": ["tasks.read"],
   "docs.list": ["docs.read"],
-  "links.network": ["links.read"],
+  "links.getNetwork": ["links.read"],
   "linked.status": ["linked.status", "linked.read", "linked.write", "linked.resolve"],
   "linked.ask": ["linked.status", "linked.read", "linked.write", "linked.resolve"],
   "linked.read": ["linked.read"],
@@ -118,10 +118,16 @@ const calling = (...names) => new Set(names);
 
 test("a method is found in any quotes and only when it is one of Tisty's", () => {
   const found = named(
-    [`call("tasks.list"); call('docs.list'); call(\`links.network\`);`, `const a = "not.a.method"; const b = "tasks.list";`],
+    [`call("tasks.list"); call('docs.list'); call(\`links.getNetwork\`);`, `const a = "not.a.method"; const b = "tasks.list";`],
     METHODS,
   );
-  assert.deepEqual([...found].sort(), ["docs.list", "links.network", "tasks.list"]);
+  assert.deepEqual([...found].sort(), ["docs.list", "links.getNetwork", "tasks.list"]);
+});
+
+test("a method named with a capital inside is found, so its permission is not told as asked for nothing", () => {
+  const methods = { "docs.addEntry": ["docs.write"], "platform.wsl.list": ["platform.wsl"] };
+  const found = named([`call("docs.addEntry", {}); call("platform.wsl.list", {});`], methods);
+  assert.deepEqual([...found].sort(), ["docs.addEntry", "platform.wsl.list"]);
 });
 
 test("a name that only contains a method or has mixed quotes is not one", () => {
@@ -176,8 +182,8 @@ test("a call opened by a ui permission is matched by it", () => {
 
 test("tasks.read and docs.read are not spare beside links.read", () => {
   const ids = ["links.read", "tasks.read", "docs.read"];
-  assert.deepEqual(unmatched(told(ids), calling("links.network")), []);
-  const [wrong, ...rest] = unmatched(told(["tasks.read", "links.read"], {}), calling("links.network"));
+  assert.deepEqual(unmatched(told(ids), calling("links.getNetwork")), []);
+  const [wrong, ...rest] = unmatched(told(["tasks.read", "links.read"], {}), calling("links.getNetwork"));
   assert.deepEqual([wrong, rest.length], [undefined, 0]);
 });
 
@@ -227,7 +233,8 @@ const ANSWERS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: true, value: "null" });
+    const said = JSON.parse(data);
+    if (said.method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: said.id, result: null }));
   };
 });
 `;
@@ -264,6 +271,10 @@ const CASES = {
   "a page that goes elsewhere": { ...view(`setTimeout(() => { location.href = "other.html"; }, 200);`), "other.html": "<!doctype html><title>y</title>" },
 };
 
+const sends = (message) => view(`window.addEventListener("message", (event) => event.ports[0]?.postMessage(${message}));`);
+CASES["a message that is no text"] = sends(`{ kind: "call" }`);
+CASES["a message of another protocol"] = sends(`JSON.stringify({ id: 1, method: "tasks.list" })`);
+
 const asked = (name, files, entries, commands = []) => {
   const one = packed(name, files, { commands });
   one.told.entries = entries;
@@ -277,7 +288,8 @@ const PINGS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.method === "ping") port.postMessage({ kind: "reply", id: data.id, ok: true, value: "null" });
+    const said = JSON.parse(data);
+    if (said.method === "ping") port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: said.id, result: null }));
   };
 });`;
 results["a command nobody answers"] = asked(
@@ -304,10 +316,11 @@ const WRITES = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: true, value: "null" });
-    else if (!data.ok) console.error("refused " + data.error);
+    const said = JSON.parse(data);
+    if (said.method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: said.id, result: null }));
+    else if (said.error) console.error("refused " + said.error.message);
   };
-  port.postMessage({ kind: "call", id: 1, method: "tasks.create", args: JSON.stringify({ title: "x" }) });
+  port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tasks.create", params: { title: "x" } }));
 });`;
 const writing = (name, permissions) => {
   const { built, told } = packed(name, { "view.html": page(), "view.js": WRITES });
@@ -341,6 +354,11 @@ for (const [name, text] of [
     assert.ok(wrong.some((one) => text.test(one)), wrong.join("\n"));
   });
 }
+
+test("a page that speaks to Tisty in anything but JSON-RPC text fails with a line saying so", async () => {
+  assert.deepEqual(await results["a message that is no text"], ["view.html: sent a message that is not JSON-RPC 2.0, which Tisty refuses"]);
+  assert.deepEqual(await results["a message of another protocol"], ["view.html: sent a message that is not JSON-RPC 2.0, which Tisty refuses"]);
+});
 
 test("a command nobody answers fails with a line naming the page and the command", async () => {
   assert.deepEqual(await results["a command nobody answers"], ["index.html: did not answer the command add in 5 s"]);
@@ -407,7 +425,6 @@ for (const [name, one, text] of [
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
-  ["a seal of its own", { files: { [RULES.seals[0]]: "{}" } }, /which only Tisty adds/],
   ["a create of a block it does not declare", creating([{ ...CREATE, language: "demo-plugin:other" }]), /a block manifest\.json does not declare/],
   ["a create with nothing to start from", creating([{ ...CREATE, starts: [] }]), /has nothing to start from/],
   ["more creates than it may", creating(Array.from({ length: RULES.limits.creates + 1 }, (_, at) => ({ ...CREATE, id: `c${at}` }))), /contributes 4 create, over the 3/],
@@ -488,26 +505,28 @@ const ASKS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
   port.onmessage = ({ data }) => {
-    if (data.kind === "call") port.postMessage({ kind: "reply", id: data.id, ok: data.method === "block.picture", value: data.args });
-    else document.body.append(\`\${data.ok ? data.value : data.error} \`);
+    const { id, method, params, result, error } = JSON.parse(data);
+    const said = method === "block.picture" ? { result: params } : { error: { code: -32601, message: "unknown" } };
+    if (method) port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, ...said }));
+    else document.body.append(\`\${error ? \`\${error.code}:\${error.message}\` : JSON.stringify(result)} \`);
   };
-  for (const [at, method] of ["tasks.list", "tasks.create", "docs.read", "tasks.burn"].entries()) {
-    port.postMessage({ kind: "call", id: at + 1, method, args: "null" });
+  for (const [at, method] of ["tasks.list", "tasks.create", "docs.get", "tasks.burn"].entries()) {
+    port.postMessage(JSON.stringify({ jsonrpc: "2.0", id: at + 1, method, params: {} }));
   }
 });`;
 
 test("a permission taken away denies its calls, and each other refusal says its own reason", async () => {
   const { built, told } = packed("page-asks", { "view.html": page(), "view.js": ASKS });
   const permissions = ["tasks.read", "tasks.write", "docs.read"].map((id) => ({ id }));
-  const methods = { "tasks.list": ["tasks.read"], "tasks.create": ["tasks.write"], "docs.read": ["docs.read"] };
+  const methods = { "tasks.list": ["tasks.read"], "tasks.create": ["tasks.write"], "docs.get": ["docs.read"] };
   const mine = await simulated({ built, told: { ...told, permissions, methods }, without: ["tasks.write"], answers: { "tasks.list": () => [1] } });
   const { frame, ask } = await mine.open("view.html");
-  await frame.getByText("[1] denied missing unknown").waitFor({ timeout: 5000 });
-  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: '{"width":9}' });
+  await frame.getByText("[1] 1:denied 8:missing -32601:unknown").waitFor({ timeout: 5000 });
+  assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: { width: 9 } });
   assert.equal((await ask("command", {})).ok, false);
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),
-    [["tasks.list", null], ["tasks.create", "denied"], ["docs.read", "missing"], ["tasks.burn", "unknown"]],
+    [["tasks.list", null], ["tasks.create", "denied"], ["docs.get", "missing"], ["tasks.burn", "unknown"]],
   );
   await mine.close();
 });
@@ -515,11 +534,14 @@ test("a permission taken away denies its calls, and each other refusal says its 
 const BESIDE = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;
-  port.onmessage = ({ data }) => data.kind === "reply" && document.body.append(\`\${data.id}:\${data.ok ? data.value : data.error} \`);
-  const call = (id, method, args) => port.postMessage({ kind: "call", id, method, args });
-  call(1, "tasks.list", "null");
-  call(2, "store.get", "{");
-  call(3, "store.get", "null");
+  port.onmessage = ({ data }) => {
+    const { id, method, result, error } = JSON.parse(data);
+    if (!method) document.body.append(\`\${id}:\${error ? error.message : JSON.stringify(result)} \`);
+  };
+  const call = (id, method, params) => port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+  call(1, "tasks.list", {});
+  call(2, "store.get", []);
+  call(3, "store.get", {});
 });`;
 
 test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async () => {

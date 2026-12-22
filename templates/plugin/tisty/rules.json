@@ -22,6 +22,11 @@
       "not_yet": false
     },
     {
+      "id": "docs.private",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "docs.write",
       "class": "medium",
       "not_yet": false
@@ -87,8 +92,18 @@
       "not_yet": false
     },
     {
+      "id": "ui.copy",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "notices.show",
+      "class": "medium",
       "not_yet": false
     },
     {
@@ -104,7 +119,7 @@
     {
       "id": "sync.linked",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "share.folio",
@@ -134,7 +149,7 @@
     {
       "id": "mcp.guard",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "linked.status",
@@ -162,6 +177,11 @@
       "not_yet": false
     },
     {
+      "id": "agents.sessions",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "processes.run",
       "class": "critical",
       "not_yet": false
@@ -174,20 +194,23 @@
     {
       "id": "editor.inside",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "settings.tisty",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     },
     {
       "id": "docs.protect",
       "class": "critical",
-      "not_yet": false
+      "not_yet": true
     }
   ],
   "methods": {
+    "agents.listSessions": [
+      "agents.sessions"
+    ],
     "agents.meters": [
       "agents.read"
     ],
@@ -236,14 +259,17 @@
     "docs.create": [
       "docs.write"
     ],
+    "docs.get": [
+      "docs.read"
+    ],
     "docs.list": [
       "docs.read"
     ],
     "docs.listFolders": [
       "docs.read"
     ],
-    "docs.read": [
-      "docs.read"
+    "docs.moveEntry": [
+      "docs.write"
     ],
     "docs.search": [
       "docs.read"
@@ -253,12 +279,6 @@
     ],
     "docs.update": [
       "docs.write"
-    ],
-    "files.facts": [
-      "links.read"
-    ],
-    "files.thumb": [
-      "links.read"
     ],
     "linked.ask": [
       "linked.status",
@@ -284,15 +304,25 @@
       "linked.write",
       "linked.resolve"
     ],
-    "links.card": [
+    "links.getCard": [
       "links.read"
     ],
-    "links.network": [
+    "links.getFile": [
+      "links.read"
+    ],
+    "links.getNetwork": [
+      "links.read"
+    ],
+    "links.getPreview": [
       "links.read"
     ],
     "network.fetch": [
       "network"
     ],
+    "notices.show": [
+      "notices.show"
+    ],
+    "permissions.ask": [],
     "permissions.check": [],
     "platform.wsl.list": [
       "platform.wsl"
@@ -321,6 +351,9 @@
     "sync.status": [
       "sync.status"
     ],
+    "tasks.addNote": [
+      "tasks.write"
+    ],
     "tasks.create": [
       "tasks.write"
     ],
@@ -339,20 +372,17 @@
     "tasks.listRecords": [
       "tasks.journal"
     ],
-    "tasks.note": [
-      "tasks.write"
-    ],
     "tasks.search": [
       "tasks.read"
-    ],
-    "tasks.steps": [
-      "tasks.write"
     ],
     "tasks.update": [
       "tasks.write"
     ],
+    "tasks.updateSteps": [
+      "tasks.write"
+    ],
     "ui.copy": [
-      "ui.open"
+      "ui.copy"
     ],
     "ui.leave": [
       "ui.views"
@@ -360,6 +390,28 @@
     "ui.open": [
       "ui.open"
     ]
+  },
+  "refusals": {
+    "absent": 15,
+    "barred": 14,
+    "behind": 13,
+    "busy": 2,
+    "changed": 11,
+    "closed": 5,
+    "denied": 1,
+    "failed": -32603,
+    "full": 6,
+    "invalid": -32602,
+    "locked": 12,
+    "malformed": -32600,
+    "missing": 8,
+    "stopped": 4,
+    "timeout": 3,
+    "too-big": 9,
+    "unapproved": 7,
+    "unfit": 10,
+    "unknown": -32601,
+    "unreadable": -32700
   },
   "licenses": [
     "MIT",
@@ -385,10 +437,6 @@
     "diary",
     "ideas",
     "diagrams"
-  ],
-  "seals": [
-    "review.json",
-    "listing.json"
   ],
   "limits": {
     "packed_bytes": 2097152,

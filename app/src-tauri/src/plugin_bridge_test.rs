@@ -4,6 +4,7 @@ use super::*;
 use serde_json::json;
 use tisty_core::Op;
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, ListAdd, TaskAdd};
+use tisty_core::model::TaskId;
 use tisty_platform::{Current, Folders};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
@@ -102,6 +103,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -210,18 +212,16 @@ fn a_task_put_out_of_sight_is_neither_listed_nor_read_nor_shown_and_nor_is_its_p
     let all = ask(&state, tmp.path(), &record, Method::TasksList, json!({})).unwrap();
     assert_eq!(ids(&all), vec![seen.to_string()]);
 
-    let read = |method, id: Ulid| {
-        ask(
-            &state,
-            tmp.path(),
-            &record,
-            method,
-            json!({"id": id.to_string()}),
-        )
-    };
-    assert!(read(Method::TasksGet, seen).is_ok());
-    assert_eq!(read(Method::TasksGet, hidden), Err(Refused::Denied));
-    assert_eq!(read(Method::DocsRead, page), Err(Refused::Denied));
+    let read = |method, id: String| ask(&state, tmp.path(), &record, method, json!({"id": id}));
+    assert!(read(Method::TasksGet, seen.to_string()).is_ok());
+    assert_eq!(
+        read(Method::TasksGet, hidden.to_string()),
+        Err(Refused::Denied)
+    );
+    assert_eq!(
+        read(Method::DocsGet, seen_file(&state, page)),
+        Err(Refused::Denied)
+    );
 
     let sight = sight(&state, &record);
     assert!(!sight.shows(&hidden.to_string()));
@@ -437,7 +437,7 @@ fn docs_list_follows_the_folder_reach_into_subfolders() {
     let found = ask(&state, tmp.path(), &only_top, Method::DocsList, json!({})).unwrap();
     assert_eq!(
         ids(&found),
-        sorted(vec![in_top.to_string(), in_sub.to_string()])
+        sorted(vec![seen_file(&state, in_top), seen_file(&state, in_sub)])
     );
 
     let narrowed = ask(
@@ -448,7 +448,7 @@ fn docs_list_follows_the_folder_reach_into_subfolders() {
         json!({"folder": sub.to_string()}),
     )
     .unwrap();
-    assert_eq!(ids(&narrowed), vec![in_sub.to_string()]);
+    assert_eq!(ids(&narrowed), vec![seen_file(&state, in_sub)]);
 }
 
 #[test]
@@ -469,15 +469,15 @@ fn docs_list_hides_locked_and_archived_docs_without_docs_locked() {
         json!({}),
     )
     .unwrap();
-    assert_eq!(ids(&without), vec![open.to_string()]);
+    assert_eq!(ids(&without), vec![seen_file(&state, open)]);
 
     let with = ask(&state, tmp.path(), &unlocked(), Method::DocsList, json!({})).unwrap();
     assert_eq!(
         ids(&with),
         sorted(vec![
-            open.to_string(),
-            locked.to_string(),
-            archived.to_string()
+            seen_file(&state, open),
+            seen_file(&state, locked),
+            seen_file(&state, archived)
         ])
     );
 }
@@ -489,7 +489,7 @@ fn a_page_of_a_locked_doc_is_hidden_without_docs_locked() {
     let up = doc(&mut state, tmp.path(), "up", None);
     let page = doc_with(&mut state, tmp.path(), "page", None, Some(up), None);
     apply(&mut state, Op::DocLock { id: up });
-    let args = json!({"id": page.to_string()});
+    let args = json!({"id": seen_file(&state, page)});
 
     let listed = ask(
         &state,
@@ -499,18 +499,18 @@ fn a_page_of_a_locked_doc_is_hidden_without_docs_locked() {
         json!({}),
     )
     .unwrap();
-    assert!(!ids(&listed).contains(&page.to_string()));
+    assert!(!ids(&listed).contains(&seen_file(&state, page)));
     assert_eq!(
         ask(
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             args.clone()
         ),
         Err(Refused::Denied)
     );
-    assert!(ask(&state, tmp.path(), &unlocked(), Method::DocsRead, args).is_ok());
+    assert!(ask(&state, tmp.path(), &unlocked(), Method::DocsGet, args).is_ok());
 }
 
 #[test]
@@ -520,7 +520,7 @@ fn a_doc_in_an_archived_folder_is_hidden_without_docs_locked() {
     let shelf = folder(&mut state, None);
     let inside = doc(&mut state, tmp.path(), "inside", Some(shelf));
     apply(&mut state, Op::FolderArchive { id: shelf });
-    let args = json!({"id": inside.to_string()});
+    let args = json!({"id": seen_file(&state, inside)});
 
     let listed = ask(
         &state,
@@ -536,12 +536,12 @@ fn a_doc_in_an_archived_folder_is_hidden_without_docs_locked() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             args.clone()
         ),
         Err(Refused::Denied)
     );
-    let with = ask(&state, tmp.path(), &unlocked(), Method::DocsRead, args).unwrap();
+    let with = ask(&state, tmp.path(), &unlocked(), Method::DocsGet, args).unwrap();
     assert_eq!(with["body"]["text"], "inside");
 }
 
@@ -556,14 +556,45 @@ fn docs_read_returns_the_body_and_the_card() {
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
-        json!({"id": id.to_string()}),
+        Method::DocsGet,
+        json!({"id": seen_file(&state, id)}),
     )
     .unwrap();
-    assert_eq!(got["id"], id.to_string());
+    assert_eq!(got["id"], seen_file(&state, id));
     assert_eq!(got["folder"], top.to_string());
     assert_eq!(got["body"]["text"], "# Hi\n\nthere\n");
     assert_eq!(got["body"]["cut"], false);
+}
+
+#[test]
+fn a_document_is_named_by_one_id_in_the_list_the_read_and_the_links_and_never_by_its_ulid() {
+    let tmp = room();
+    let (paths, state, _, _, plans, _) = lived_in(tmp.path());
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+    ]);
+    let ulid = state.papers().find(|kept| kept.file == plans).unwrap().id;
+    let call = |method, args: Value| answer_in(&state, &paths, &record, method, &args);
+
+    let listed = call(Method::DocsList, json!({})).unwrap();
+    assert_eq!(ids(&listed), vec![plans.clone()]);
+    let found = listed["items"][0]["id"].clone();
+
+    let read = call(Method::DocsGet, json!({"id": found})).unwrap();
+    assert_eq!(read["id"], found);
+    assert_eq!(read["body"]["text"], "# Plans\n");
+
+    let network = call(Method::LinksGetNetwork, json!({})).unwrap();
+    let nodes = network["nodes"].as_array().unwrap();
+    assert!(nodes.iter().any(|one| one["id"] == found), "{network}");
+    let card = call(Method::LinksGetCard, json!({"id": found})).unwrap();
+    assert_eq!(card["id"], found, "{card}");
+
+    assert_eq!(
+        call(Method::DocsGet, json!({"id": ulid.to_string()})),
+        Err(Refused::Denied)
+    );
 }
 
 #[test]
@@ -577,8 +608,8 @@ fn docs_read_cuts_a_body_past_the_longest() {
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
-        json!({"id": exact.to_string()}),
+        Method::DocsGet,
+        json!({"id": seen_file(&state, exact)}),
     )
     .unwrap();
     assert_eq!(whole["body"]["cut"], false);
@@ -587,8 +618,8 @@ fn docs_read_cuts_a_body_past_the_longest() {
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
-        json!({"id": over.to_string()}),
+        Method::DocsGet,
+        json!({"id": seen_file(&state, over)}),
     )
     .unwrap();
     assert_eq!(short["body"]["cut"], true);
@@ -599,7 +630,7 @@ fn docs_read_cuts_a_body_past_the_longest() {
 }
 
 #[test]
-fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_invalid() {
+fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_id_invalid() {
     let tmp = room();
     let mut state = State::default();
     let top = folder(&mut state, None);
@@ -612,8 +643,8 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_inva
             &state,
             tmp.path(),
             &only_top,
-            Method::DocsRead,
-            json!({"id": id.to_string()})
+            Method::DocsGet,
+            json!({"id": seen_file(&state, id)})
         ),
         Err(Refused::Denied)
     );
@@ -622,7 +653,7 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_inva
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": Ulid::generate().to_string()})
         ),
         Err(Refused::Denied)
@@ -632,14 +663,19 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_or_odd_id_inva
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": "nope"})
         ),
         Err(Refused::Denied)
     );
-    for args in [json!({}), json!({"id": 1}), json!({"id": null})] {
+    for args in [
+        json!({}),
+        json!({"id": ""}),
+        json!({"id": 1}),
+        json!({"id": null}),
+    ] {
         assert_eq!(
-            ask(&state, tmp.path(), &everything(), Method::DocsRead, args),
+            ask(&state, tmp.path(), &everything(), Method::DocsGet, args),
             Err(Refused::Invalid)
         );
     }
@@ -691,8 +727,8 @@ fn a_permission_turned_off_is_denied_on_the_very_next_call() {
             &state,
             tmp.path(),
             &held,
-            Method::DocsRead,
-            json!({"id": page.to_string()}),
+            Method::DocsGet,
+            json!({"id": seen_file(&state, page)}),
         )
     };
     assert!(asked().is_ok());
@@ -711,14 +747,33 @@ fn renewing_does_not_open_a_plugin_that_is_not_open() {
 }
 
 #[test]
-fn renewing_ignores_a_record_that_is_not_ready() {
+fn renewing_with_a_record_that_is_not_ready_closes_the_plugin() {
     let approved = Approved::default();
     assert!(approved.open(everything()));
     let mut stale = everything();
     stale.api = "2.0.0".to_owned();
-    stale.linked = vec!["{home}/.claude/skills/**".to_owned()];
     approved.renew(stale);
-    assert_eq!(approved.record("kanban-board"), Some(everything()));
+    assert_eq!(approved.record("kanban-board"), None);
+}
+
+#[test]
+fn taking_back_what_a_plugin_needs_closes_it_and_ends_its_running_call() {
+    let approved = Approved::default();
+    let mut whole = everything();
+    whole.declared[0].required = true;
+    whole.granted[0].required = true;
+    assert!(approved.open(whole.clone()));
+    assert!(approved.stands(&whole, Method::DocsGet));
+
+    let mut short = whole.clone();
+    short.granted.remove(0);
+    approved.renew(short);
+
+    assert!(approved.record("kanban-board").is_none());
+    assert!(
+        !approved.stands(&whole, Method::DocsGet),
+        "a call under another permission ends too"
+    );
 }
 
 #[test]
@@ -885,7 +940,7 @@ fn links_network_with_a_near_that_is_not_text_is_invalid() {
         &state,
         tmp.path(),
         &links_only(),
-        Method::LinksNetwork,
+        Method::LinksGetNetwork,
         json!({"near": 7}),
     );
 
@@ -901,7 +956,7 @@ fn links_network_without_a_brain_index_is_null() {
         &state,
         tmp.path(),
         &links_only(),
-        Method::LinksNetwork,
+        Method::LinksGetNetwork,
         json!({}),
     )
     .unwrap();
@@ -963,7 +1018,7 @@ fn a_real_network_never_shows_a_node_outside_the_reach_and_keeps_the_tag_of_one_
         grant("tasks.read", Reach::List(home.to_string())),
     ]);
 
-    let got = answer_in(&state, &paths, &record, Method::LinksNetwork, &json!({})).unwrap();
+    let got = answer_in(&state, &paths, &record, Method::LinksGetNetwork, &json!({})).unwrap();
 
     let named: Vec<&str> = got["nodes"]
         .as_array()
@@ -986,7 +1041,7 @@ fn a_real_network_starts_beside_what_was_touched_last_among_what_the_plugin_sees
         grant("tasks.read", Reach::List(home.to_string())),
     ]);
 
-    let got = answer_in(&state, &paths, &record, Method::LinksNetwork, &json!({})).unwrap();
+    let got = answer_in(&state, &paths, &record, Method::LinksGetNetwork, &json!({})).unwrap();
 
     let near =
         usize::try_from(got["near"].as_u64().expect("a network starts near a node")).unwrap();
@@ -1104,9 +1159,81 @@ fn card(w: &Walled, id: &str) -> Result<Value, Refused> {
         &w.state,
         &w.paths,
         &w.record,
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": id}),
     )
+}
+
+fn keys_of(said: &Value) -> Vec<&str> {
+    let mut all: Vec<&str> = said
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    all.sort_unstable();
+    all
+}
+
+fn no_key_with_an_underscore(said: &Value) {
+    match said {
+        Value::Object(all) => {
+            for (key, one) in all {
+                assert!(!key.contains('_'), "{key}");
+                no_key_with_an_underscore(one);
+            }
+        }
+        Value::Array(all) => all.iter().for_each(no_key_with_an_underscore),
+        _ => {}
+    }
+}
+
+#[test]
+fn a_real_network_and_a_real_card_say_exactly_what_their_types_declare() {
+    let tmp = room();
+    let (paths, state, _, _, _, home) = lived_in(tmp.path());
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+        grant("tasks.read", Reach::List(home.to_string())),
+    ]);
+    let network = answer_in(&state, &paths, &record, Method::LinksGetNetwork, &json!({})).unwrap();
+    let tmp = room();
+    let w = walled(tmp.path());
+    let said = card(&w, &w.notes).unwrap();
+
+    let empty = tisty_plugin::calls::links::Network {
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        near: None,
+        left_out: None,
+        alike: Vec::new(),
+        groups: Vec::new(),
+    };
+    let bare = tisty_plugin::calls::links::LinkCard::bare(
+        String::new(),
+        tisty_plugin::calls::links::cards::NodeKind::Doc,
+        String::new(),
+        tisty_plugin::calls::links::cards::NodeState::Open,
+    );
+    assert_eq!(
+        keys_of(&network),
+        keys_of(&serde_json::to_value(empty).unwrap())
+    );
+    assert_eq!(
+        keys_of(&said),
+        keys_of(&serde_json::to_value(bare).unwrap())
+    );
+    assert!(!network["nodes"].as_array().unwrap().is_empty());
+    for node in network["nodes"].as_array().unwrap() {
+        assert_eq!(
+            keys_of(node),
+            ["day", "group", "id", "kind", "state", "title"]
+        );
+    }
+    assert!(!said["cites"].as_array().unwrap().is_empty(), "{said}");
+    no_key_with_an_underscore(&network);
+    no_key_with_an_underscore(&said);
 }
 
 #[test]
@@ -1115,7 +1242,13 @@ fn links_card_without_an_id_or_with_one_that_is_not_text_is_invalid() {
     let state = State::default();
 
     for args in [json!({}), json!({"id": 7}), json!({"id": null})] {
-        let got = ask(&state, tmp.path(), &links_only(), Method::LinksCard, args);
+        let got = ask(
+            &state,
+            tmp.path(),
+            &links_only(),
+            Method::LinksGetCard,
+            args,
+        );
         assert!(matches!(got, Err(Refused::Invalid)));
     }
 }
@@ -1155,7 +1288,7 @@ fn links_card_without_a_brain_index_is_null() {
         &state,
         tmp.path(),
         &record,
-        Method::LinksCard,
+        Method::LinksGetCard,
         json!({"id": one.to_string()}),
     )
     .unwrap();
@@ -1251,9 +1384,9 @@ fn the_agents_root_reach_brings_what_is_in_the_agents_folder_and_below_it() {
     assert_eq!(
         ids(&found),
         sorted(vec![
-            in_root.to_string(),
-            in_below.to_string(),
-            page.to_string()
+            seen_file(&state, in_root),
+            seen_file(&state, in_below),
+            seen_file(&state, page)
         ])
     );
 }
@@ -1276,8 +1409,8 @@ fn the_agents_root_reach_reads_what_is_in_the_agents_folder_and_denies_the_rest(
             &state,
             tmp.path(),
             &agents_only(),
-            Method::DocsRead,
-            json!({"id": id.to_string()}),
+            Method::DocsGet,
+            json!({"id": seen_file(&state, id)}),
         )
     };
 
@@ -1337,8 +1470,19 @@ fn diary_book(state: &mut State, docs: &Path, folder: Option<Ulid>) -> Ulid {
     id
 }
 
+fn private(kind: &str) -> Grant {
+    grant("docs.private", Reach::Type(kind.to_owned()))
+}
+
+fn reading_type(kind: &str) -> Installed {
+    Installed {
+        provenance: Provenance::Listed,
+        ..holding(vec![private(kind)])
+    }
+}
+
 fn diary_only() -> Installed {
-    holding(vec![grant("docs.read", Reach::Diary)])
+    reading_type("diary")
 }
 
 #[test]
@@ -1357,15 +1501,15 @@ fn the_diary_is_out_of_docs_read_for_everything_in_list_read_and_sight() {
         json!({}),
     )
     .unwrap();
-    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(ids(&listed), vec![seen_file(&state, ordinary)]);
     for hidden in [book, page] {
         assert_eq!(
             ask(
                 &state,
                 tmp.path(),
                 &everything(),
-                Method::DocsRead,
-                json!({"id": hidden.to_string()})
+                Method::DocsGet,
+                json!({"id": seen_file(&state, hidden)})
             ),
             Err(Refused::Denied)
         );
@@ -1377,7 +1521,7 @@ fn the_diary_is_out_of_docs_read_for_everything_in_list_read_and_sight() {
 }
 
 #[test]
-fn the_diary_reach_brings_only_the_diary_book_and_its_pages() {
+fn the_type_of_the_diary_brings_only_the_diary_book_and_its_pages() {
     let tmp = room();
     let mut state = State::default();
     let ordinary = doc(&mut state, tmp.path(), "plain", None);
@@ -1394,7 +1538,7 @@ fn the_diary_reach_brings_only_the_diary_book_and_its_pages() {
     .unwrap();
     assert_eq!(
         ids(&listed),
-        sorted(vec![book.to_string(), page.to_string()])
+        sorted(vec![seen_file(&state, book), seen_file(&state, page)])
     );
     for shown in [book, page] {
         assert!(
@@ -1402,8 +1546,8 @@ fn the_diary_reach_brings_only_the_diary_book_and_its_pages() {
                 &state,
                 tmp.path(),
                 &diary_only(),
-                Method::DocsRead,
-                json!({"id": shown.to_string()})
+                Method::DocsGet,
+                json!({"id": seen_file(&state, shown)})
             )
             .is_ok()
         );
@@ -1413,8 +1557,8 @@ fn the_diary_reach_brings_only_the_diary_book_and_its_pages() {
             &state,
             tmp.path(),
             &diary_only(),
-            Method::DocsRead,
-            json!({"id": ordinary.to_string()})
+            Method::DocsGet,
+            json!({"id": seen_file(&state, ordinary)})
         ),
         Err(Refused::Denied)
     );
@@ -1442,15 +1586,15 @@ fn a_folder_reach_of_the_folder_holding_the_diary_does_not_see_it() {
     let by_folder = holding(vec![grant("docs.read", Reach::Folder(shelf.to_string()))]);
 
     let listed = ask(&state, tmp.path(), &by_folder, Method::DocsList, json!({})).unwrap();
-    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(ids(&listed), vec![seen_file(&state, ordinary)]);
     for hidden in [book, page] {
         assert_eq!(
             ask(
                 &state,
                 tmp.path(),
                 &by_folder,
-                Method::DocsRead,
-                json!({"id": hidden.to_string()})
+                Method::DocsGet,
+                json!({"id": seen_file(&state, hidden)})
             ),
             Err(Refused::Denied)
         );
@@ -1536,7 +1680,7 @@ fn a_real_card_of_the_diary_book_or_its_page_is_denied_under_a_broad_reach() {
             &d.state,
             &d.paths,
             &broad(),
-            Method::LinksCard,
+            Method::LinksGetCard,
             &json!({"id": id}),
         );
         assert!(matches!(got, Err(Refused::Denied)), "{id}");
@@ -1552,7 +1696,7 @@ fn a_real_card_of_a_document_citing_the_diary_does_not_name_it_under_a_broad_rea
         &d.state,
         &d.paths,
         &broad(),
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": d.notes}),
     )
     .unwrap();
@@ -1568,17 +1712,20 @@ fn a_real_card_of_a_document_citing_the_diary_does_not_name_it_under_a_broad_rea
 fn a_real_card_names_the_diary_page_it_cites_once_the_diary_is_in_reach() {
     let tmp = room();
     let d = diaried(tmp.path());
-    let with_diary = holding(vec![
-        grant("links.read", Reach::Everything),
-        grant("docs.read", Reach::Everything),
-        grant("docs.read", Reach::Diary),
-    ]);
+    let with_diary = Installed {
+        provenance: Provenance::Listed,
+        ..holding(vec![
+            grant("links.read", Reach::Everything),
+            grant("docs.read", Reach::Everything),
+            private("diary"),
+        ])
+    };
 
     let page = answer_in(
         &d.state,
         &d.paths,
         &with_diary,
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": d.page}),
     )
     .unwrap();
@@ -1587,7 +1734,7 @@ fn a_real_card_names_the_diary_page_it_cites_once_the_diary_is_in_reach() {
         &d.state,
         &d.paths,
         &with_diary,
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": d.notes}),
     )
     .unwrap()
@@ -1693,7 +1840,7 @@ fn cancelling_stops_only_that_call_and_its_place_comes_back_when_it_ends() {
             &|| ticket.stopped(),
         )
     };
-    assert_eq!(asked(&stopped), Err(Refused::Cancelled));
+    assert_eq!(asked(&stopped), Err(Refused::Cancelled.into()));
     assert!(asked(&running).is_ok());
     drop((stopped, running));
     assert_eq!(calls.running(), 0);
@@ -1858,14 +2005,14 @@ fn the_ideas_sheet_is_in_docs_read_for_everything_in_list_read_and_sight() {
     .unwrap();
     assert_eq!(
         ids(&listed),
-        sorted(vec![ordinary.to_string(), sheet.to_string()])
+        sorted(vec![seen_file(&state, ordinary), seen_file(&state, sheet)])
     );
     let read = ask(
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
-        json!({"id": sheet.to_string()}),
+        Method::DocsGet,
+        json!({"id": seen_file(&state, sheet)}),
     )
     .unwrap();
     assert!(read.to_string().contains("brainstorm: on"), "{read}");
@@ -1875,8 +2022,8 @@ fn the_ideas_sheet_is_in_docs_read_for_everything_in_list_read_and_sight() {
             &state,
             tmp.path(),
             &diary_only(),
-            Method::DocsRead,
-            json!({"id": sheet.to_string()})
+            Method::DocsGet,
+            json!({"id": seen_file(&state, sheet)})
         )
         .is_err(),
         "the diary's own reach does not hold Ideas"
@@ -1897,8 +2044,8 @@ fn the_diary_opened_to_agents_stays_out_of_a_broad_reach() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
-            json!({"id": book.to_string()})
+            Method::DocsGet,
+            json!({"id": seen_file(&state, book)})
         ),
         Err(Refused::Denied)
     );
@@ -2270,7 +2417,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
         call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
     };
 
-    assert_eq!(ask(&everything()), Err(Refused::Denied));
+    assert_eq!(ask(&everything()), Err(Refused::Denied.into()));
     assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
 
     let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
@@ -2372,21 +2519,19 @@ fn a_write_sees_what_was_written_beside_it_and_the_session_holds_it_after() {
     let said = call_until(
         &session,
         &record,
-        Method::TasksNote,
-        &json!({"id": task.to_string(), "body": "from the board"}),
+        Method::TasksAddNote,
+        &json!({"task": task.to_string(), "text": "from the board"}),
         &|| {
             free.set(session.try_lock().is_ok());
             false
         },
     );
 
-    assert_eq!(said, Ok(json!({"id": task.to_string()})));
     assert!(free.get(), "the session is free while a plugin writes");
     let now = session.lock().unwrap();
-    assert_eq!(
-        now.state.tasks[&task].log.last().unwrap().body,
-        "from the board"
-    );
+    let entry = now.state.tasks[&task].log.last().unwrap();
+    assert_eq!(said, Ok(json!({"id": entry.id.to_string()})));
+    assert_eq!(entry.body, "from the board");
 }
 
 fn told_after_the_cut(state: &mut State, kind: &str, word: Value) {
@@ -2417,14 +2562,14 @@ fn ideas_the_policy_hides_from_plugins_is_out_of_every_reach() {
         json!({}),
     )
     .unwrap();
-    assert_eq!(ids(&listed), vec![ordinary.to_string()]);
+    assert_eq!(ids(&listed), vec![seen_file(&state, ordinary)]);
     assert_eq!(
         ask(
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
-            json!({"id": sheet.to_string()})
+            Method::DocsGet,
+            json!({"id": seen_file(&state, sheet)})
         ),
         Err(Refused::Denied)
     );
@@ -2485,6 +2630,23 @@ fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
 }
 
 #[test]
+fn a_move_under_way_ends_when_the_tasks_are_taken_back() {
+    let record = holding(vec![
+        grant("docs.write", Reach::Everything),
+        grant("tasks.write", Reach::Everything),
+    ]);
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let mut without = record.clone();
+    without.granted.retain(|one| one.id != "tasks.write");
+
+    approved.renew(without);
+
+    assert!(!approved.stands(&record, Method::DocsMoveEntry));
+    assert!(approved.stands(&record, Method::DocsAppend));
+}
+
+#[test]
 fn a_file_taken_back_ends_the_read_under_way_and_one_approved_meanwhile_does_not() {
     let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
     record.provenance = Provenance::Reviewed;
@@ -2538,7 +2700,7 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
     let approved = Approved::default();
     for one in [
         named("zeta-board", Provenance::Loose),
-        named("agents", Provenance::Reviewed),
+        named("agents", Provenance::ReviewedToChangeTisty),
         named("alpha-board", Provenance::Listed),
     ] {
         assert!(approved.open(one));
@@ -2554,10 +2716,10 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
 }
 
 #[test]
-fn a_reserved_id_below_reviewed_counts_as_community_when_closing() {
+fn a_reserved_id_that_is_not_tistys_own_counts_as_community_when_closing() {
     let approved = Approved::default();
     assert!(approved.open(named("agents", Provenance::Loose)));
-    assert!(approved.open(named("brain", Provenance::Reviewed)));
+    assert!(approved.open(named("brain", Provenance::ReviewedToChangeTisty)));
     assert_eq!(approved.close_community(), vec!["agents".to_owned()]);
     assert!(approved.record("agents").is_none());
     assert!(approved.record("brain").is_some());
@@ -2579,23 +2741,19 @@ fn read_by(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<V
         state,
         docs,
         record,
-        Method::DocsRead,
-        json!({"id": id.to_string()}),
+        Method::DocsGet,
+        json!({"id": seen_file(state, id)}),
     )
 }
 
 fn card_of(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<Value, Refused> {
+    let mut linking = record.clone();
+    linking.granted.push(grant("links.read", Reach::Everything));
     ask(
         state,
         docs,
-        &holding(
-            [
-                record.granted.clone(),
-                vec![grant("links.read", Reach::Everything)],
-            ]
-            .concat(),
-        ),
-        Method::LinksCard,
+        &linking,
+        Method::LinksGetCard,
         json!({"id": seen_file(state, id)}),
     )
 }
@@ -2604,7 +2762,7 @@ fn card_of(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<V
 fn reaches(state: &State, docs: &Path, record: &Installed, id: Ulid) -> [bool; 4] {
     let card = card_of(state, docs, record, id);
     [
-        listed_ids(state, docs, record).contains(&id.to_string()),
+        listed_ids(state, docs, record).contains(&seen_file(state, id)),
         read_by(state, docs, record, id).is_ok(),
         !matches!(card, Err(Refused::Denied)),
         sight(state, record).shows(&seen_file(state, id)),
@@ -2626,7 +2784,7 @@ fn a_type_hidden_from_plugins_leaves_every_listing_read_link_and_sight() {
     assert_eq!(reaches(&state, tmp.path(), &everything(), plain), [true; 4]);
     assert_eq!(
         listed_ids(&state, tmp.path(), &everything()),
-        vec![plain.to_string()]
+        vec![seen_file(&state, plain)]
     );
 }
 
@@ -2672,6 +2830,99 @@ fn a_type_kept_to_its_own_plugin_is_reached_by_that_plugin_alone() {
         [false; 4]
     );
     assert_eq!(reaches(&state, tmp.path(), &everything(), both), [false; 4]);
+}
+
+#[test]
+fn a_private_type_of_another_plugin_is_read_by_who_was_given_that_type_alone() {
+    let tmp = room();
+    let mut state = State::default();
+    let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
+    let theirs = marked_doc(&mut state, tmp.path(), Some(&["other-plugin/ticket"]));
+    let both = marked_doc(
+        &mut state,
+        tmp.path(),
+        Some(&["other-plugin/ticket", "third/note"]),
+    );
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    let mine_too = marked_doc(
+        &mut state,
+        tmp.path(),
+        Some(&["kanban-board/card", "other-plugin/ticket"]),
+    );
+    for kind in ["other-plugin/ticket", "third/note", "kanban-board/card"] {
+        told_after_the_cut(&mut state, kind, json!({ "plugins": "own" }));
+    }
+    let given = reading_type("other-plugin/ticket");
+
+    assert_eq!(reaches(&state, tmp.path(), &given, theirs), [true; 4]);
+    assert_eq!(
+        reaches(&state, tmp.path(), &given, mine_too),
+        [true; 4],
+        "its own type keeps nothing from it"
+    );
+    for closed in [plain, both, unread] {
+        assert_eq!(reaches(&state, tmp.path(), &given, closed), [false; 4]);
+    }
+
+    told_after_the_cut(
+        &mut state,
+        "other-plugin/ticket",
+        json!({ "plugins": "hidden" }),
+    );
+    assert_eq!(
+        reaches(&state, tmp.path(), &given, theirs),
+        [false; 4],
+        "the person's policy stands above the permission"
+    );
+}
+
+#[test]
+fn a_type_the_person_opens_to_plugins_is_not_lost_to_who_was_given_it() {
+    let tmp = room();
+    let mut state = State::default();
+    let theirs = marked_doc(&mut state, tmp.path(), Some(&["other-plugin/ticket"]));
+    told_after_the_cut(
+        &mut state,
+        "other-plugin/ticket",
+        json!({ "plugins": "visible" }),
+    );
+
+    let given = reading_type("other-plugin/ticket");
+    assert_eq!(reaches(&state, tmp.path(), &given, theirs), [true; 4]);
+}
+
+#[test]
+fn reading_the_diary_hands_none_of_it_over() {
+    let tmp = room();
+    let mut state = State::default();
+    let book = diary_book(&mut state, tmp.path(), None);
+    let page = doc_with(&mut state, tmp.path(), "month", None, Some(book), None);
+    let plain = doc(&mut state, tmp.path(), "plain", None);
+    let kept = |state: &State, id: Ulid| {
+        kept_from_plugins(tmp.path(), state, "kanban-board", &state.docs[&id])
+    };
+
+    assert!(kept(&state, book) && kept(&state, page));
+    assert!(!kept(&state, plain));
+    told_after_the_cut(&mut state, "diary", json!({ "plugins": "visible" }));
+    assert!(
+        kept(&state, book) && kept(&state, page),
+        "shown to plugins, and still written and shared by none"
+    );
+}
+
+#[test]
+fn a_call_let_in_by_the_private_type_ends_once_that_is_taken_back() {
+    let approved = Approved::default();
+    let whole = diary_only();
+    assert!(approved.open(whole.clone()));
+    assert!(approved.stands(&whole, Method::DocsGet));
+
+    let mut without = whole.clone();
+    without.granted.clear();
+    approved.renew(without);
+
+    assert!(!approved.stands(&whole, Method::DocsGet));
 }
 
 #[test]
@@ -2752,11 +3003,11 @@ fn the_settings_are_read_only_with_settings_own_and_only_with_folders_tisty_know
     }
 }
 
-// Every permission in the table but the one named, each approved whole, for a plugin whose seal allows them all.
-fn all_but(left_out: &str) -> Installed {
+fn all_but(method: Option<Method>) -> Installed {
+    let ways = method.map(|one| [Some(one.permission()), one.beside()]);
     let granted = tisty_plugin::permission::TABLE
         .iter()
-        .filter(|rule| rule.id != left_out)
+        .filter(|rule| !ways.is_some_and(|ways| ways.contains(&Some(rule.id))))
         .map(|rule| grant(rule.id, Reach::Everything))
         .collect();
     let mut record = holding(granted);
@@ -2774,15 +3025,15 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
         // Any linked permission opens it, which its own test holds.
         if *method != Method::LinkedAsk {
             assert_eq!(
-                ask(&all_but(method.permission()), *method),
-                Err(Refused::Denied),
+                ask(&all_but(Some(*method)), *method),
+                Err(Refused::Denied.into()),
                 "{name} answered without {}",
                 method.permission()
             );
         }
         assert_ne!(
-            ask(&all_but("none"), *method),
-            Err(Refused::Denied),
+            ask(&all_but(None), *method),
+            Err(Refused::Denied.into()),
             "{name} is denied with {} approved",
             method.permission()
         );
@@ -2793,7 +3044,7 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
 fn a_permission_the_seal_does_not_allow_admits_no_method() {
     let tmp = room();
     let session = opened_session(tmp.path());
-    let mut record = all_but("none");
+    let mut record = all_but(None);
     record.provenance = Provenance::Loose;
     for (name, method) in tisty_plugin::bridge::METHODS {
         let rule = tisty_plugin::permission::rule_of(method.permission()).unwrap();
@@ -2802,7 +3053,7 @@ fn a_permission_the_seal_does_not_allow_admits_no_method() {
         }
         assert_eq!(
             call_until(&session, &record, *method, &json!({}), &|| false),
-            Err(Refused::Denied),
+            Err(Refused::Denied.into()),
             "{name}"
         );
     }
@@ -2827,12 +3078,16 @@ fn a_list_past_the_limit_says_so_and_goes_on_until_each_came_once() {
     let mut after = Value::Null;
     let mut rounds = 0;
     loop {
+        let args = match after.is_null() {
+            true => json!({}),
+            false => json!({"after": after}),
+        };
         let said = ask(
             &state,
             Path::new("."),
             &everything(),
             Method::TasksList,
-            json!({"after": after}),
+            args,
         )
         .unwrap();
         rounds += 1;
@@ -2888,5 +3143,260 @@ fn a_list_goes_on_from_an_id_that_is_gone_and_refuses_what_is_no_id() {
     );
     for method in [Method::TasksList, Method::DocsList] {
         assert_eq!(go_on(method, "not an id"), Err(Refused::Invalid));
+    }
+    assert_eq!(
+        ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            json!({"after": null}),
+        ),
+        Err(Refused::Invalid)
+    );
+}
+
+fn declared_examples(method: &str) -> Vec<(Value, Value)> {
+    let document: Value = serde_json::from_str(include_str!(
+        "../../../packages/tisty-api/contract/openrpc.json"
+    ))
+    .unwrap();
+    let declared = document["methods"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["name"] == method)
+        .unwrap();
+    declared["examples"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|example| {
+            let args = example["params"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|one| {
+                    (
+                        one["name"].as_str().unwrap().to_owned(),
+                        one["value"].clone(),
+                    )
+                })
+                .collect::<serde_json::Map<_, _>>();
+            (Value::Object(args), example["result"]["value"].clone())
+        })
+        .collect()
+}
+
+const EXAMPLE_TASK: &str = "01JH2Z8Q4W3N7RV5KX0M9TCDEF";
+const EXAMPLE_LIST: &str = "01JH2ZB7E5T8QH3MWK6XVN4D0R";
+
+fn keys(value: &Value) -> Vec<&str> {
+    value
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect()
+}
+
+fn example_state() -> State {
+    let mut state = State::default();
+    let list = EXAMPLE_LIST.parse().unwrap();
+    let d = ListAdd {
+        name: "Home".into(),
+        order: "a0".into(),
+        color: Some("green".into()),
+    };
+    apply(&mut state, Op::ListAdd { id: list, d });
+    let id = EXAMPLE_TASK.parse().unwrap();
+    let mut d = TaskAdd::new("Vaccinate Rina", "a0");
+    d.list = Some(list);
+    apply(&mut state, Op::TaskAdd { id, d });
+    state
+}
+
+#[test]
+fn every_declared_example_of_tasks_list_and_get_is_answered_in_its_declared_shape() {
+    let state = example_state();
+
+    for (args, value) in declared_examples("tasks.list") {
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksList,
+            args.clone(),
+        )
+        .unwrap();
+        assert_eq!(keys(&said), keys(&value), "{args}");
+        for card in said["items"].as_array().unwrap() {
+            assert_eq!(keys(card), keys(&value["items"][0]), "{args}");
+        }
+    }
+    let get = declared_examples("tasks.get");
+    assert!(!get.is_empty());
+    for (args, value) in get {
+        let said = ask(
+            &state,
+            Path::new("."),
+            &everything(),
+            Method::TasksGet,
+            args.clone(),
+        )
+        .unwrap();
+        assert_eq!(keys(&said), keys(&value), "{args}");
+    }
+}
+
+#[test]
+fn a_task_and_its_list_are_told_field_by_field() {
+    let mut state = example_state();
+    let id: TaskId = EXAMPLE_TASK.parse().unwrap();
+    let step = Ulid::generate();
+    let d = tisty_core::event::StepAdd {
+        step,
+        text: "Book the visit".into(),
+        order: "a0".into(),
+    };
+    apply(&mut state, Op::StepAdd { id, d });
+    let card = json!({
+        "id": EXAMPLE_TASK,
+        "title": "Vaccinate Rina",
+        "done": false,
+        "list": EXAMPLE_LIST,
+        "day": null,
+        "deadline": null,
+        "priority": null,
+        "tags": [],
+        "partOf": null,
+        "closedAt": null,
+        "owner": "person",
+    });
+    let told = |method, args| ask(&state, Path::new("."), &everything(), method, args).unwrap();
+
+    assert_eq!(
+        told(Method::TasksList, json!({})),
+        json!({"items": [card], "next": null})
+    );
+    let mut whole = card.clone();
+    whole["description"] = Value::Null;
+    whole["steps"] = json!([{"id": step.to_string(), "text": "Book the visit", "done": false}]);
+    whole["page"] = Value::Null;
+    assert_eq!(told(Method::TasksGet, json!({"id": EXAMPLE_TASK})), whole);
+    assert_eq!(
+        told(Method::TasksListLists, json!({})),
+        json!({
+            "items": [{"id": EXAMPLE_LIST, "name": "Home", "color": "green", "archived": false}],
+            "next": null,
+        })
+    );
+}
+
+#[test]
+fn no_read_of_the_tasks_area_takes_an_argument_it_does_not_know() {
+    let state = example_state();
+    let mut record = everything();
+    record
+        .granted
+        .push(grant("tasks.journal", Reach::Everything));
+    record
+        .declared
+        .push(grant("tasks.journal", Reach::Everything));
+
+    for (method, mut args) in [
+        (Method::TasksList, json!({})),
+        (Method::TasksGet, json!({"id": EXAMPLE_TASK})),
+        (Method::TasksListLists, json!({})),
+        (Method::TasksListNotes, json!({"task": EXAMPLE_TASK})),
+        (Method::TasksListRecords, json!({"task": EXAMPLE_TASK})),
+    ] {
+        assert!(
+            ask(&state, Path::new("."), &record, method, args.clone()).is_ok(),
+            "{method:?}"
+        );
+        args["colour"] = json!("red");
+        assert_eq!(
+            plan_until(&state, &record, method, &args, &|| false).err(),
+            Some(Fault::invalid("colour")),
+            "{method:?}"
+        );
+    }
+}
+
+#[test]
+fn an_added_note_is_answered_with_the_id_that_list_notes_then_gives() {
+    let tmp = room();
+    let session = opened_session(tmp.path());
+    let agent = tisty_core::DeviceId("dev_agent".into());
+    let paths = {
+        let mut now = session.lock().unwrap();
+        now.config.agent_id = Some(agent.clone());
+        now.paths.clone()
+    };
+    let task = Ulid::generate();
+    let mut beside = tisty_core::Store::open(paths.store(), agent.clone()).unwrap();
+    beside
+        .append(Op::DeviceJoin {
+            d: agent.clone(),
+            k: Some(tisty_core::event::DeviceKind::Agent),
+            p: None,
+        })
+        .unwrap();
+    beside
+        .append(Op::TaskAdd {
+            id: task,
+            d: TaskAdd::new("call the vet", "a0"),
+        })
+        .unwrap();
+    let record = holding(vec![
+        grant("tasks.read", Reach::Everything),
+        grant("tasks.write", Reach::Everything),
+        grant("tasks.journal", Reach::Everything),
+    ]);
+    let call = |method, args: Value| call_until(&session, &record, method, &args, &|| false);
+
+    let written = call(
+        Method::TasksAddNote,
+        json!({"task": task.to_string(), "text": "The vet opens at nine."}),
+    )
+    .unwrap();
+    let notes = call(Method::TasksListNotes, json!({"task": task.to_string()})).unwrap();
+
+    assert_ne!(written["id"], task.to_string());
+    let at = notes["items"][0]["at"].clone();
+    assert!(at.is_string());
+    assert_eq!(
+        notes,
+        json!({
+            "items": [{
+                "id": written["id"],
+                "body": {"text": "The vet opens at nine.", "cut": false},
+                "replacedBy": null,
+                "at": at,
+                "by": "plugin",
+                "client": "kanban-board",
+                "step": null,
+            }],
+            "next": null,
+        })
+    );
+}
+
+#[test]
+fn a_range_without_the_closed_status_names_from_or_to() {
+    let state = State::default();
+    let day = "2026-12-01";
+
+    for (args, field) in [
+        (json!({"from": day}), "from"),
+        (json!({"to": day}), "to"),
+        (json!({"status": "open", "to": day}), "to"),
+    ] {
+        assert_eq!(
+            plan_until(&state, &everything(), Method::TasksList, &args, &|| false).err(),
+            Some(Fault::invalid(field)),
+            "{args}"
+        );
     }
 }

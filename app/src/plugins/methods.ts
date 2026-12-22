@@ -1,28 +1,8 @@
-import type { Lacks } from "tisty-api";
+import type { RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
-import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
+import { NUMBERS } from "./api";
+import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
-import { told } from "./wrote";
-
-// Rust's own words: a busy or stopped call is not a failure of the plugin.
-const SAID_BY_TISTY: readonly Refusal[] = [
-  "unknown",
-  "denied",
-  "invalid",
-  "busy",
-  "full",
-  "closed",
-  "unapproved",
-  "missing",
-  "too-big",
-  "unfit",
-  "changed",
-  "locked",
-  "behind",
-  "barred",
-  "absent",
-];
-const STOPPED_IN_RUST = "cancelled";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -30,14 +10,14 @@ export const READS = {
   "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
   "docs.listFolders": "docs.read",
-  "docs.read": "docs.read",
+  "docs.get": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
   "docs.blocks": "docs.read",
-  "links.network": "links.read",
-  "links.card": "links.read",
-  "files.facts": "links.read",
-  "files.thumb": "links.read",
+  "links.getNetwork": "links.read",
+  "links.getCard": "links.read",
+  "links.getFile": "links.read",
+  "links.getPreview": "links.read",
   "platform.wsl.list": "platform.wsl",
   "sync.status": "sync.status",
   "settings.get": "settings.own",
@@ -46,6 +26,7 @@ export const READS = {
   "linked.status": "linked.status",
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
+  "agents.listSessions": "agents.sessions",
   "agents.state": "agents.read",
   "agents.rows": "agents.read",
   "agents.waiting": "agents.read",
@@ -53,6 +34,13 @@ export const READS = {
   "agents.plan": "agents.read",
   "agents.meters": "agents.read",
 } as const;
+
+const BESIDE: Readonly<Record<string, string>> = {
+  "docs.list": "docs.private",
+  "docs.get": "docs.private",
+  "docs.search": "docs.private",
+  "docs.blocks": "docs.private",
+};
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
 export const KEEPS = {
@@ -71,8 +59,8 @@ export const SENDS = {
 export const WRITES = {
   "tasks.create": "tasks.write",
   "tasks.update": "tasks.write",
-  "tasks.steps": "tasks.write",
-  "tasks.note": "tasks.write",
+  "tasks.updateSteps": "tasks.write",
+  "tasks.addNote": "tasks.write",
 } as const;
 
 export const DRAFTS = {
@@ -81,31 +69,42 @@ export const DRAFTS = {
   "docs.addEntry": "docs.write",
   "docs.create": "docs.write",
   "docs.unflag": "docs.write",
+  "docs.moveEntry": "docs.write",
 } as const;
 
-interface Lacking {
-  readonly code: string;
-  readonly lacks?: Lacks;
+const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
+
+const writes = (name: string): boolean =>
+  name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
+
+const isRefusal = (word: unknown): word is Refusal =>
+  typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
+
+type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalData] };
+
+const isSaid = (error: unknown): error is Said =>
+  typeof error === "object" && typeof (error as Said | null)?.code === "number";
+
+export function refusalOf(error: unknown): BridgeRefusal {
+  if (isRefusal(error)) return new BridgeRefusal(error);
+  if (!isSaid(error) || !isRefusal(error.message)) return new BridgeRefusal("failed");
+  return new BridgeRefusal(error.message, { data: error.data });
 }
 
 export function refused(error: unknown): never {
-  if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
-  const said: Lacking =
-    typeof error === "object" && error !== null ? (error as Lacking) : { code: String(error) };
-  const code = SAID_BY_TISTY.find((one) => one === said.code);
-  throw code ? new BridgeRefusal(code, said.lacks) : new BridgeRefusal("failed");
+  throw refusalOf(error);
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {
   const call = callToken();
-  const stop = () => void pluginCancel(plugin, call).catch(() => undefined);
+  const stop = () => {
+    // What was asked to be written before the person left the page is still theirs; Rust ends it if the plugin itself goes.
+    if (signal?.reason === PAGE_GONE && writes(name)) return;
+    void pluginCancel(plugin, call).catch(() => undefined);
+  };
   signal?.addEventListener("abort", stop, { once: true });
   return pluginCall(plugin, name, args, call)
-    .then((value) => {
-      const task = name in WRITES ? (value as { id?: unknown } | null)?.id : undefined;
-      if (typeof task === "string") told(plugin, task);
-      return seen(name, value);
-    }, refused)
+    .then((value) => seen(name, value), refused)
     .finally(() => signal?.removeEventListener("abort", stop));
 }
 
@@ -116,6 +115,7 @@ export function reads(plugin: string): Methods {
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,
+      beside: BESIDE[name],
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }

@@ -132,6 +132,10 @@ fn hidden_from_plugins(state: &mut State, kind: &str) {
     ));
 }
 
+fn file_of(state: &State, id: Ulid) -> String {
+    state.docs[&id].file.clone()
+}
+
 fn grant(id: &str, reach: Reach) -> Grant {
     Grant {
         id: id.to_owned(),
@@ -154,6 +158,7 @@ fn holding(who: &str, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        sealed_by: None,
         stated: tisty_plugin::runs::Stated::default(),
     }
 }
@@ -208,11 +213,6 @@ fn ids(said: &Value) -> Vec<String> {
         .collect();
     out.sort();
     out
-}
-
-fn sorted(mut all: Vec<Ulid>) -> Vec<String> {
-    all.sort();
-    all.iter().map(Ulid::to_string).collect()
 }
 
 fn ids_of(
@@ -423,12 +423,12 @@ fn a_doc_outside_the_folder_is_not_found() {
 
     let said = search_for(&state, tmp.path(), &only_top, Method::DocsSearch, "zephyr");
 
-    assert_eq!(ids(&said), [inside.to_string()]);
+    assert_eq!(ids(&said), [file_of(&state, inside)]);
     assert_eq!(said["found"][0]["line"], "the zephyr line");
 }
 
 #[test]
-fn the_diary_is_found_only_by_a_reach_that_approves_the_diary() {
+fn the_diary_is_found_only_by_the_private_type_that_names_it() {
     let tmp = room();
     let mut state = State::default();
     let book = diary_book(&mut state, tmp.path(), "# Diary\n\nthe zephyr line\n");
@@ -441,7 +441,13 @@ fn the_diary_is_found_only_by_a_reach_that_approves_the_diary() {
             ..DocAdd::default()
         },
     );
-    let only_diary = holding("the-diary", vec![grant("docs.read", Reach::Diary)]);
+    let only_diary = Installed {
+        provenance: Provenance::Listed,
+        ..holding(
+            "the-diary",
+            vec![grant("docs.private", Reach::Type("diary".to_owned()))],
+        )
+    };
 
     let broad = ids_of(
         &state,
@@ -459,7 +465,7 @@ fn the_diary_is_found_only_by_a_reach_that_approves_the_diary() {
     );
 
     assert!(broad.is_empty());
-    assert_eq!(diary, sorted(vec![book, day]));
+    assert_eq!(diary, [file_of(&state, book), file_of(&state, day)]);
 }
 
 #[test]
@@ -487,8 +493,11 @@ fn a_locked_or_archived_doc_is_found_only_with_docs_locked() {
         tmp.path(),
     );
 
-    assert_eq!(without, [plain.to_string()]);
-    assert_eq!(with, sorted(vec![plain, locked, archived]));
+    assert_eq!(without, [file_of(&state, plain)]);
+    assert_eq!(
+        with,
+        [plain, locked, archived].map(|one| file_of(&state, one))
+    );
 }
 
 #[test]
@@ -502,7 +511,7 @@ fn a_doc_the_person_hides_from_plugins_is_not_found() {
     hidden_from_plugins(&mut state, "doc");
     let after = ids_of(&state, &record, Method::DocsSearch, "zephyr", tmp.path());
 
-    assert_eq!(before, [id.to_string()]);
+    assert_eq!(before, [file_of(&state, id)]);
     assert!(after.is_empty());
 }
 
@@ -523,7 +532,7 @@ fn a_tasks_page_never_comes_out_of_docs_search_and_a_stray_file_is_never_found()
         tmp.path(),
     );
 
-    assert_eq!(said, [loose.to_string()]);
+    assert_eq!(said, [file_of(&state, loose)]);
 }
 
 #[test]
@@ -551,7 +560,7 @@ fn a_doc_holding_only_some_of_the_words_is_not_found() {
     );
 
     assert!(some.is_empty());
-    assert_eq!(all, [both.to_string()]);
+    assert_eq!(all, [file_of(&state, both)]);
 }
 
 #[test]
@@ -571,7 +580,7 @@ fn a_call_without_the_permission_is_denied() {
         (&docs_only, Method::TasksSearch),
         (&tasks_only, Method::DocsSearch),
     ] {
-        let said = asked(&state, record, method, &args, &|| false);
+        let said = crate::plugin_bridge::plan(&state, record, method, &args);
         assert_eq!(said.err(), Some(Refused::Denied), "{method:?}");
     }
 }
@@ -870,15 +879,18 @@ fn a_found_page_names_the_document_above_only_where_that_one_is_read_too() {
         kept(&mut state, tmp.path(), "# Page\n\nthe zephyr line\n", add)
     };
     let (told, untold) = (under(near), under(far));
+    let [near, told, untold] = [near, told, untold].map(|id| file_of(&state, id));
     hidden_from_plugins(&mut state, "ideas");
     let record = reader("pages-in-reach");
 
     let said = search_for(&state, tmp.path(), &record, Method::DocsSearch, "zephyr");
 
-    assert_eq!(ids(&said), sorted(vec![told, untold]));
+    let mut both = vec![told.clone(), untold];
+    both.sort();
+    assert_eq!(ids(&said), both);
     for one in said["found"].as_array().unwrap() {
-        let above = match one["id"] == json!(told.to_string()) {
-            true => json!(near.to_string()),
+        let above = match one["id"] == json!(told) {
+            true => json!(near),
             false => Value::Null,
         };
         assert_eq!(one["pageOf"], above);

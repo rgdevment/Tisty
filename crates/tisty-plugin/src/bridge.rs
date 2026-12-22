@@ -1,4 +1,4 @@
-use crate::manifest::{Reach, Root};
+use crate::manifest::{DIARY, Reach, Root};
 use crate::record::{Grant, Installed};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -6,11 +6,11 @@ pub enum Method {
     TasksList,
     TasksGet,
     DocsList,
-    DocsRead,
-    LinksNetwork,
-    LinksCard,
-    FilesFacts,
-    FilesThumb,
+    DocsGet,
+    LinksGetNetwork,
+    LinksGetCard,
+    LinksGetFile,
+    LinksGetPreview,
     StoreGet,
     StoreSet,
     StoreDelete,
@@ -20,8 +20,8 @@ pub enum Method {
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
-    TasksSteps,
-    TasksNote,
+    TasksUpdateSteps,
+    TasksAddNote,
     LinkedList,
     LinkedRead,
     LinkedStatus,
@@ -46,19 +46,22 @@ pub enum Method {
     DocsAddEntry,
     DocsCreate,
     DocsUnflag,
+    DocsMoveEntry,
     TasksListRecords,
     TasksListNotes,
+    AgentsListSessions,
+    NoticesShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
     ("tasks.list", Method::TasksList),
     ("tasks.get", Method::TasksGet),
     ("docs.list", Method::DocsList),
-    ("docs.read", Method::DocsRead),
-    ("links.network", Method::LinksNetwork),
-    ("links.card", Method::LinksCard),
-    ("files.facts", Method::FilesFacts),
-    ("files.thumb", Method::FilesThumb),
+    ("docs.get", Method::DocsGet),
+    ("links.getNetwork", Method::LinksGetNetwork),
+    ("links.getCard", Method::LinksGetCard),
+    ("links.getFile", Method::LinksGetFile),
+    ("links.getPreview", Method::LinksGetPreview),
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
@@ -68,8 +71,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
-    ("tasks.steps", Method::TasksSteps),
-    ("tasks.note", Method::TasksNote),
+    ("tasks.updateSteps", Method::TasksUpdateSteps),
+    ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
     ("linked.read", Method::LinkedRead),
     ("linked.status", Method::LinkedStatus),
@@ -94,14 +97,17 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.addEntry", Method::DocsAddEntry),
     ("docs.create", Method::DocsCreate),
     ("docs.unflag", Method::DocsUnflag),
+    ("docs.moveEntry", Method::DocsMoveEntry),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
+    ("agents.listSessions", Method::AgentsListSessions),
+    ("notices.show", Method::NoticesShow),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
 pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("ui.open", "ui.open"),
-    ("ui.copy", "ui.open"),
+    ("ui.copy", "ui.copy"),
     ("ui.leave", "ui.views"),
     ("sync.round", "sync.round"),
     ("block.read", "ui.blocks"),
@@ -112,7 +118,23 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.write", "blocks.write"),
 ];
 
-pub const FREE: &[&str] = &["permissions.check"];
+pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
+
+pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
+    ("ping", None),
+    ("look", None),
+    ("settings", Some("settings.own")),
+    ("command", Some("ui.commands")),
+    ("capture", Some("ui.capture")),
+    ("events.changed", Some("events.hear")),
+    ("permissions.changed", None),
+    ("block.decided", Some("ui.blocks")),
+    ("block.picture", Some("ui.blocks")),
+    ("share.send", Some("share.provider")),
+    ("share.renew", Some("share.provider")),
+    ("share.stop", Some("share.provider")),
+    ("share.status", Some("share.provider")),
+];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
 pub const LINKED: &[&str] = &[
@@ -122,7 +144,10 @@ pub const LINKED: &[&str] = &[
     "linked.resolve",
 ];
 
+const READ: &str = "docs.read";
+const WRITE: &str = "docs.write";
 pub const LOCKED: &str = "docs.locked";
+pub const PRIVATE: &str = "docs.private";
 
 // Served by the window itself, never as bridge methods.
 // A round a plugin asks for is set out by the window, so it is told and settled as any other.
@@ -132,6 +157,7 @@ pub const IN_WINDOW: &[&str] = &[
     "ui.bars",
     "ui.blocks",
     "ui.open",
+    "ui.copy",
     "sync.round",
 ];
 
@@ -149,7 +175,19 @@ pub const ELSEWHERE: &[&str] = &[
     "libraries.bundled",
 ];
 
-pub const NOT_YET: &[&str] = &["share.folio", "mcp.tools"];
+pub const NOT_YET: &[&str] = &[
+    "docs.protect",
+    "sync.linked",
+    "share.folio",
+    "mcp.tools",
+    "mcp.guard",
+    "editor.inside",
+    "settings.tisty",
+];
+
+pub fn served(permission: &str) -> bool {
+    !NOT_YET.contains(&permission)
+}
 
 impl Method {
     pub fn named(said: &str) -> Option<Self> {
@@ -165,21 +203,22 @@ impl Method {
                 "tasks.read"
             }
             Self::DocsList
-            | Self::DocsRead
+            | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
-            | Self::DocsBlocks => "docs.read",
+            | Self::DocsBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
-            Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
-                "links.read"
-            }
+            Self::LinksGetNetwork
+            | Self::LinksGetCard
+            | Self::LinksGetFile
+            | Self::LinksGetPreview => "links.read",
             Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
                 crate::own::PERMISSION
             }
             Self::WslList => "platform.wsl",
             Self::SyncStatus => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
-            Self::TasksCreate | Self::TasksUpdate | Self::TasksSteps | Self::TasksNote => {
+            Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
             }
             Self::LinkedList | Self::LinkedRead => "linked.read",
@@ -189,19 +228,30 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
-            Self::DocsUpdate
-            | Self::DocsAddEntry
-            | Self::DocsAppend
-            | Self::DocsCreate
-            | Self::DocsUnflag => "docs.write",
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
+            Self::AgentsListSessions => "agents.sessions",
             Self::AgentsState
             | Self::AgentsRows
             | Self::AgentsWaiting
             | Self::AgentsReaders
             | Self::AgentsPlan
             | Self::AgentsMeters => "agents.read",
+            Self::DocsUpdate
+            | Self::DocsAddEntry
+            | Self::DocsAppend
+            | Self::DocsCreate
+            | Self::DocsUnflag
+            | Self::DocsMoveEntry => "docs.write",
+            Self::NoticesShow => "notices.show",
         }
+    }
+
+    pub fn beside(self) -> Option<&'static str> {
+        let reads = matches!(
+            self,
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks
+        );
+        reads.then_some(PRIVATE)
     }
 }
 
@@ -214,19 +264,15 @@ pub enum Seen {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Kind {
-    pub diary: bool,
+pub struct Kind<'a> {
     pub seen: Seen,
+    pub types: &'a [String],
 }
 
-impl Kind {
+impl Kind<'_> {
     pub const DOC: Self = Self {
-        diary: false,
         seen: Seen::Visible,
-    };
-    pub const DIARY: Self = Self {
-        diary: true,
-        seen: Seen::Own,
+        types: &[],
     };
 }
 
@@ -240,36 +286,14 @@ pub enum Target<'a> {
         /// The folder of Tisty's own it is in, wherever the person's folders put it below that one.
         root: Option<Root>,
         held_back: bool,
-        kind: Kind,
+        kind: Kind<'a>,
     },
 }
 
 // Judged on what was loaded, never on what the call said: a task read by id answers for the list it is in.
 // The list or folder the person chose wins over the reach the plugin declared.
 pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool {
-    // A class kept to its own reach, as the diary is, is held by no wider one, the root included, and no place the person chose.
     let covers = |grant: &Grant| match (&grant.within, &grant.reach, target) {
-        (
-            _,
-            _,
-            Target::Doc {
-                kind: Kind {
-                    seen: Seen::Hidden, ..
-                },
-                ..
-            },
-        ) => false,
-        (_, Reach::Diary, Target::Doc { kind, .. }) => kind.diary,
-        (
-            _,
-            _,
-            Target::Doc {
-                kind: Kind {
-                    seen: Seen::Own, ..
-                },
-                ..
-            },
-        ) => false,
         (_, Reach::Root(asked), Target::Doc { root, .. }) => root == Some(*asked),
         (Some(chosen), _, Target::Task { list: Some(at) }) => chosen == at,
         (Some(chosen), _, Target::Doc { folders, .. }) => folders.contains(chosen),
@@ -279,10 +303,25 @@ pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool
         (None, Reach::Folder(folder), Target::Doc { folders, .. }) => folders.contains(folder),
         _ => false,
     };
-    let granted = record
-        .granted
-        .iter()
-        .any(|grant| grant.id == permission && record.within_ceiling(grant) && covers(grant));
+    let covered = || {
+        record
+            .granted
+            .iter()
+            .any(|grant| grant.id == permission && record.within_ceiling(grant) && covers(grant))
+    };
+    let named = |kind: &String| match permission {
+        READ => reads_type(record, kind),
+        WRITE => kind == DIARY && writes_the_diary(record),
+        _ => false,
+    };
+    let granted = match target {
+        Target::Doc { kind, .. } => match kind.seen {
+            Seen::Hidden => false,
+            Seen::Own => !kind.types.is_empty() && kind.types.iter().all(named),
+            Seen::Visible => covered() || kind.types.iter().any(named),
+        },
+        Target::Task { .. } => covered(),
+    };
     let open = match target {
         Target::Doc {
             held_back: true, ..
@@ -290,6 +329,20 @@ pub fn reaches(record: &Installed, permission: &str, target: Target<'_>) -> bool
         _ => true,
     };
     granted && open
+}
+
+fn reads_type(record: &Installed, kind: &str) -> bool {
+    record.granted.iter().any(|grant| {
+        grant.id == PRIVATE
+            && record.within_ceiling(grant)
+            && matches!(&grant.reach, Reach::Type(one) if one == kind)
+    })
+}
+
+fn writes_the_diary(record: &Installed) -> bool {
+    record.granted.iter().any(|grant| {
+        grant.id == WRITE && grant.reach == Reach::Diary && record.within_ceiling(grant)
+    })
 }
 
 // What the window checks is checked again here: a call reaches Rust only from a frame, and Rust trusts no frame.

@@ -15,7 +15,7 @@ afterEach(() => {
 function mounted(near?: string) {
   const into = document.createElement("div");
   document.body.append(into);
-  const plugin = mountPlugin(into, { id: "abc", near }, wiring());
+  const plugin = mountPlugin(into, { id: "abc", page: "view", near }, wiring());
   const post = vi
     .spyOn(plugin.frame.contentWindow as Window, "postMessage")
     .mockImplementation(() => {});

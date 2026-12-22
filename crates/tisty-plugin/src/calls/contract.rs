@@ -1,25 +1,34 @@
-use std::collections::BTreeSet;
-
 use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
-use super::docs::DocsRead;
-use super::tasks::TasksCreate;
-use super::ui::UiOpen;
-use super::{Ask, By, Call, LONGEST_WAIT_MS, Lacks, MOST_RUNNING_EACH, Refused, read};
+use super::docs::{
+    DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
+    DocsUnflag, DocsUpdate,
+};
+use super::events::EventsChanged;
+use super::fault::{ChangedData, InvalidData};
+use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
+use super::tasks::{
+    TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
+    TasksListRecords, TasksUpdate, TasksUpdateSteps,
+};
+use super::ui::{UiCopy, UiOpen};
+use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
-use crate::bridge::{Method, WINDOW_METHODS};
+use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
 use crate::permission::{Narrowing, Rule, rule_of};
 
 const OPENRPC: &str = "1.3.2";
 const SCHEMAS: &str = "/components/schemas";
+const REFUSAL: &str = "Refusal";
 const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Who {
     Tisty,
     Window,
+    Plugin,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -45,78 +54,51 @@ where
     Self::Value: JsonSchema,
 {
     const TEXT: Text;
+    const ALSO: &'static [&'static str] = &[];
 
     fn examples() -> Vec<Example<Self::Value>>;
 }
 
-pub const TIMEOUT: (&str, i32) = ("timeout", 3);
-pub const STOPPED: (&str, i32) = ("stopped", 4);
-
-const ANY_CALL: &[(&str, &str)] = &[
-    ("unknown", "Tisty has no such method."),
-    ("invalid", "The arguments are not what the method takes."),
-    ("denied", "The plugin was not given the permission."),
-    ("busy", "Too many calls of the plugin are running."),
-    ("timeout", "The call took longer than its limit."),
-    ("failed", "Tisty could not do it."),
+const ANY_CALL: &[Refused] = &[
+    Refused::Unknown,
+    Refused::Invalid,
+    Refused::Denied,
+    Refused::Busy,
+    Refused::Cancelled,
+    Refused::Failed,
 ];
 
-impl Refused {
-    pub const TOLD: &[Self] = &[
-        Self::Unknown,
-        Self::Invalid,
-        Self::Failed,
-        Self::Denied,
-        Self::Busy,
-        Self::Closed,
-        Self::Full,
-        Self::Unapproved,
-        Self::Missing,
-        Self::TooBig,
-        Self::Unfit,
-        Self::Changed,
-        Self::Locked,
-        Self::Behind,
-        Self::Lacks(Lacks::system(Ask::Never)),
-        Self::Lacks(Lacks::nowhere("platform.wsl")),
-    ];
+type Schema = fn(&mut SchemaGenerator) -> schemars::Schema;
+const DATA: &[(Refused, Schema)] = &[
+    (
+        Refused::Invalid,
+        SchemaGenerator::subschema_for::<InvalidData>,
+    ),
+    (Refused::Denied, SchemaGenerator::subschema_for::<LacksData>),
+    (
+        Refused::Changed,
+        SchemaGenerator::subschema_for::<ChangedData>,
+    ),
+    (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
+    (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
+];
 
-    pub fn number(self) -> i32 {
-        match self {
-            Self::Unknown => -32601,
-            Self::Invalid => -32602,
-            Self::Failed => -32603,
-            Self::Denied => 1,
-            Self::Busy => 2,
-            Self::Cancelled => TIMEOUT.1,
-            Self::Closed => 5,
-            Self::Full => 6,
-            Self::Unapproved => 7,
-            Self::Missing => 8,
-            Self::TooBig => 9,
-            Self::Unfit => 10,
-            Self::Changed => 11,
-            Self::Locked => 12,
-            Self::Behind => 13,
-            Self::Lacks(lacks) => match lacks.by {
-                By::Person => Self::Denied.number(),
-                By::System => 14,
-                By::Nowhere => 15,
-            },
-        }
-    }
-}
-
-fn permission(name: &str) -> Result<&'static Rule, String> {
+fn permission(name: &str) -> Result<Option<&'static Rule>, String> {
     let id = match Method::named(name) {
-        Some(method) => method.permission(),
+        Some(method) => Some(method.permission()),
         None => WINDOW_METHODS
             .iter()
+            .map(|(one, permission)| (*one, Some(*permission)))
+            .chain(PLUGIN_METHODS.iter().copied())
+            .chain(FREE.iter().map(|one| (*one, None)))
             .find(|(one, _)| *one == name)
-            .map(|(_, permission)| *permission)
+            .map(|(_, permission)| permission)
             .ok_or_else(|| format!("{name} is not a method of Tisty"))?,
     };
-    rule_of(id).ok_or_else(|| format!("{name} asks for {id}, which is not a permission"))
+    id.map(|id| {
+        rule_of(id).ok_or_else(|| format!("{name} asks for {id}, which is not a permission"))
+    })
+    .transpose()
 }
 
 fn reach(rule: &Rule) -> Option<&'static str> {
@@ -126,6 +108,7 @@ fn reach(rule: &Rule) -> Option<&'static str> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
+        Narrowing::RequiredType => Some("type"),
     }
 }
 
@@ -154,17 +137,6 @@ fn told(at: &str, said: &str) -> Result<(), String> {
     }
 }
 
-fn without_null(schema: &mut Map<String, Value>) {
-    schema.remove("default");
-    if let Some(Value::Array(kinds)) = schema.get_mut("type") {
-        kinds.retain(|one| one != "null");
-        if let [only] = kinds.as_slice() {
-            let only = only.clone();
-            schema.insert("type".to_owned(), only);
-        }
-    }
-}
-
 fn shapes(schema: &mut Value) -> Vec<&mut Map<String, Value>> {
     let Some(schema) = schema.as_object_mut() else {
         return Vec::new();
@@ -182,21 +154,12 @@ fn shapes(schema: &mut Value) -> Vec<&mut Map<String, Value>> {
     vec![schema]
 }
 
-fn argument_schema(schema: &mut Value) {
+fn without_default(schema: &mut Value) {
     for shape in shapes(schema) {
-        let required: BTreeSet<String> = shape
-            .get("required")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|one| one.as_str().map(str::to_owned))
-            .collect();
-        let Some(fields) = shape.get_mut("properties").and_then(Value::as_object_mut) else {
-            continue;
-        };
-        for (name, field) in fields {
-            if let (false, Some(field)) = (required.contains(name), field.as_object_mut()) {
-                without_null(field);
+        let fields = shape.get_mut("properties").and_then(Value::as_object_mut);
+        for field in fields.into_iter().flat_map(Map::values_mut) {
+            if let Some(field) = field.as_object_mut() {
+                field.remove("default");
             }
         }
     }
@@ -242,11 +205,23 @@ fn fields_told(name: &str, schema: &Value) -> Result<(), String> {
     Ok(())
 }
 
+fn refusal() -> Value {
+    let words = Refused::ALL
+        .iter()
+        .map(|one| json!({ "const": one.word(), "description": one.when() }))
+        .collect::<Vec<_>>();
+    json!({
+        "description": "Why a call was refused. None of them counts against the plugin.",
+        "oneOf": words,
+    })
+}
+
 struct Made {
     asked: SchemaGenerator,
     given: SchemaGenerator,
     args: Map<String, Value>,
     methods: Vec<Value>,
+    data: Map<String, Value>,
 }
 
 impl Made {
@@ -257,7 +232,13 @@ impl Made {
             given: settings().for_serialize().into_generator(),
             args: Map::new(),
             methods: Vec::new(),
+            data: Map::new(),
         }
+    }
+
+    fn data(&mut self, why: Refused, schema: Schema) {
+        let said = schema(&mut self.given).to_value();
+        self.data.insert(why.word().to_owned(), said);
     }
 
     fn method<C: Described>(&mut self) -> Result<(), String>
@@ -265,7 +246,19 @@ impl Made {
         C::Value: JsonSchema,
     {
         let (name, text) = (C::NAME, C::TEXT);
-        let rule = permission(name)?;
+        let also = C::ALSO.iter().map(|id| {
+            rule_of(id).ok_or_else(|| format!("{name} asks for {id}, which is not a permission"))
+        });
+        let beside = Method::named(name)
+            .and_then(Method::beside)
+            .and_then(rule_of);
+        if beside.is_some() && !C::ALSO.is_empty() {
+            return Err(format!(
+                "{name} asks for all of its permissions and for any of them"
+            ));
+        }
+        let own = permission(name)?.into_iter().map(Ok);
+        let rules = own.chain(also).collect::<Result<Vec<_>, String>>()?;
         told(name, text.summary)?;
         let type_name = C::schema_name();
         self.asked.subschema_for::<C>();
@@ -274,7 +267,7 @@ impl Made {
             .definitions_mut()
             .remove(type_name.as_ref())
             .ok_or_else(|| format!("{name} has no arguments of its own"))?;
-        argument_schema(&mut schema);
+        without_default(&mut schema);
         let params = params(name, &mut schema)?;
         let args = format!("{type_name}Args");
         self.args.insert(args.clone(), schema);
@@ -318,9 +311,13 @@ impl Made {
             "x-implemented-by": [match text.who {
                 Who::Tisty => "tisty",
                 Who::Window => "window",
+                Who::Plugin => "plugin",
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
-            "x-tisty-permissions": { "needs": "all", "of": [asked_for(rule)] },
+            "x-tisty-permissions": {
+                "needs": if beside.is_some() { "any" } else { "all" },
+                "of": rules.into_iter().chain(beside).map(asked_for).collect::<Vec<_>>(),
+            },
             "x-tisty-limits": limits(&text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
@@ -346,25 +343,17 @@ impl Made {
             }
             schemas.insert(name, schema);
         }
-        let errors = Refused::TOLD
-            .iter()
-            .map(|why| (why.word(), why.number()))
-            .chain([TIMEOUT, STOPPED])
-            .map(|(word, number)| {
-                let said = json!({ "code": number, "message": word });
-                (word.to_owned(), said)
-            })
-            .collect::<Map<_, _>>();
-        if let Some((word, _)) = ANY_CALL
-            .iter()
-            .find(|(word, _)| !errors.contains_key(*word))
-        {
-            return Err(format!("{word} has no number"));
+        let mut errors = Map::new();
+        for one in Refused::ALL {
+            told(one.word(), one.when())?;
+            let said = json!({ "code": one.number(), "message": one.word() });
+            errors.insert(one.word().to_owned(), said);
         }
         let any_call = ANY_CALL
             .iter()
-            .map(|(word, when)| ((*word).to_owned(), json!(when)))
+            .map(|one| (one.word().to_owned(), json!(one.when())))
             .collect::<Map<_, _>>();
+        schemas.insert(REFUSAL.to_owned(), refusal());
         let (major, minor) = SERVED[SERVED.len() - 1];
         Ok(json!({
             "openrpc": OPENRPC,
@@ -377,14 +366,40 @@ impl Made {
             "methods": self.methods,
             "components": { "schemas": schemas, "errors": errors },
             "x-tisty-errors": any_call,
+            "x-tisty-error-data": self.data,
         }))
     }
 }
 
 pub fn openrpc() -> Result<Value, String> {
     let mut made = Made::new();
-    made.method::<DocsRead>()?;
+    for (why, schema) in DATA {
+        made.data(*why, *schema);
+    }
+    made.method::<DocsList>()?;
+    made.method::<DocsGet>()?;
+    made.method::<DocsListFolders>()?;
+    made.method::<DocsUpdate>()?;
+    made.method::<DocsAppend>()?;
+    made.method::<DocsAddEntry>()?;
+    made.method::<DocsCreate>()?;
+    made.method::<DocsUnflag>()?;
+    made.method::<DocsMoveEntry>()?;
+    made.method::<EventsChanged>()?;
+    made.method::<LinksGetNetwork>()?;
+    made.method::<LinksGetCard>()?;
+    made.method::<LinksGetFile>()?;
+    made.method::<LinksGetPreview>()?;
+    made.method::<TasksList>()?;
+    made.method::<TasksGet>()?;
+    made.method::<TasksListLists>()?;
     made.method::<TasksCreate>()?;
+    made.method::<TasksUpdate>()?;
+    made.method::<TasksUpdateSteps>()?;
+    made.method::<TasksAddNote>()?;
+    made.method::<TasksListNotes>()?;
+    made.method::<TasksListRecords>()?;
+    made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
     made.whole()
 }

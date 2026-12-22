@@ -14,6 +14,10 @@ const ipc = vi.hoisted(() => ({
 
 const drawn = vi.hoisted(() => ({ sidebar: 0 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: false,
+}));
 vi.mock("../ui/Sidebar", async (real) => {
   const { default: Sidebar } = await real<typeof import("../ui/Sidebar")>();
   return {

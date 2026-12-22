@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { indexOf, pageOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, numbersOf, pageOf, typesOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
@@ -22,6 +22,42 @@ export function typesIn(files, license) {
 
 ${code.join("\n\n")}
 `;
+}
+
+const ABOUT = `# tisty-api-types
+
+What a Tisty plugin may call, and what Tisty answers: types alone, with nothing to run.
+
+- \`index.d.ts\`: the types.
+- \`openrpc.json\`: the contract they come from, in OpenRPC.
+
+\`\`\`ts
+import type { PluginManifest, ReadMethods } from "tisty-api-types";
+\`\`\`
+
+A plugin made from [Tisty's template](https://github.com/rgdevment/Tisty/tree/main/templates/plugin)
+already carries these types, and needs no package.
+`;
+
+/** The package of the types as it would be published, file by file. */
+export function packageOf(types, contract, license) {
+  const manifest = {
+    name: "tisty-api-types",
+    version: JSON.parse(contract).info.version,
+    description: "The types of what a Tisty plugin may call, with nothing to run.",
+    license,
+    homepage: "https://github.com/rgdevment/Tisty/tree/main/templates/plugin",
+    repository: { type: "git", url: "git+https://github.com/rgdevment/Tisty.git", directory: "packages/tisty-api" },
+    types: "./index.d.ts",
+    exports: { ".": { types: "./index.d.ts" }, "./openrpc.json": "./openrpc.json" },
+    files: ["index.d.ts", "openrpc.json"],
+  };
+  return {
+    "README.md": ABOUT,
+    "index.d.ts": types,
+    "openrpc.json": contract,
+    "package.json": `${JSON.stringify(manifest, null, 2)}\n`,
+  };
 }
 
 function told(what) {
@@ -45,6 +81,7 @@ function made() {
   return {
     [join(API, "contract", "openrpc.json")]: said,
     [join(src, "contract.ts")]: contractTypes,
+    [join(ROOT, "app", "src", "plugins", "api.ts")]: numbersOf(contract),
     [join(KIT, "api.d.ts")]: typesIn(files, license),
     [join(KIT, "rules.json")]: told("--rules"),
     [join(KIT, "seal.js")]: readFileSync(join(ROOT, "app/src-tauri/src/plugin_seal.js"), "utf8").replaceAll("\r\n", "\n"),
@@ -62,10 +99,23 @@ function writePages(folder) {
   console.log(`ok ${contract.methods.length} pages of the plugin API written in ${folder}`);
 }
 
+function writePackage(folder) {
+  const kit = made();
+  const { license } = JSON.parse(readFileSync(join(API, "package.json"), "utf8"));
+  const files = packageOf(kit[join(KIT, "api.d.ts")], kit[join(API, "contract", "openrpc.json")], license);
+  mkdirSync(folder, { recursive: true });
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
+  console.log(`ok the package of the types written in ${folder}`);
+}
+
 const pagesAt = process.argv.indexOf("--pages");
+const packageAt = process.argv.indexOf("--package");
 if (process.argv[1] === fileURLToPath(import.meta.url) && pagesAt > 0) {
   if (!process.argv[pagesAt + 1]) throw new Error("name the folder for the pages: node scripts/plugin-kit.mjs --pages <folder>");
   writePages(resolve(process.argv[pagesAt + 1]));
+} else if (process.argv[1] === fileURLToPath(import.meta.url) && packageAt > 0) {
+  if (!process.argv[packageAt + 1]) throw new Error("name the folder for the package: node scripts/plugin-kit.mjs --package <folder>");
+  writePackage(resolve(process.argv[packageAt + 1]));
 } else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = made();
   const behind = Object.entries(wanted).filter(([at, text]) => !existsSync(at) || readFileSync(at, "utf8").replaceAll("\r\n", "\n") !== text);

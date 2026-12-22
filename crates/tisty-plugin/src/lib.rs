@@ -1,10 +1,12 @@
 pub mod api;
 pub mod approved;
 pub mod archive;
+pub mod backing;
 pub mod bridge;
 pub mod bundled;
 pub mod calls;
 pub mod capture;
+pub mod compiled;
 pub mod contributes;
 pub mod create;
 pub mod directory;
@@ -14,6 +16,7 @@ pub mod frame;
 pub mod guide;
 pub mod health;
 pub mod install;
+pub mod keys;
 pub mod libraries;
 pub mod license;
 pub mod locale;
@@ -24,6 +27,10 @@ pub mod permission;
 pub mod record;
 pub mod runs;
 pub mod safe;
+#[cfg(test)]
+#[path = "samples_test.rs"]
+mod samples;
+pub mod sealed;
 pub mod settings;
 pub mod share;
 pub mod targets;
@@ -35,13 +42,12 @@ pub mod update;
 use std::collections::BTreeMap;
 
 use semver::Version;
-use tisty_share_proto::identity::Revocation;
 
 use crate::manifest::{Manifest, Permission};
 use crate::package::Package;
 use crate::permission::Class;
 use crate::runs::{Here, Stated};
-use crate::trust::{Provenance, Roots, SealFault};
+use crate::trust::{Provenance, SealFault, Vouched};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
 pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brain", "diary", "ideas", "diagrams"];
@@ -102,7 +108,7 @@ pub enum Refusal {
         declared: String,
         class: Class,
     },
-    #[error("the id {0:?} belongs to a plugin of Tisty and needs its review to install")]
+    #[error("the id {0:?} belongs to a plugin of Tisty, which comes only in its installer")]
     ReservedId(String),
     #[error("the fence {0} is drawn only by a plugin Tisty reviewed")]
     ReviewedFence(&'static str),
@@ -152,17 +158,16 @@ pub enum Refusal {
         installed: Provenance,
         incoming: Provenance,
     },
-    #[error("{file} does not hold: {fault:?}")]
-    Seal {
-        file: &'static str,
-        fault: SealFault,
-    },
+    #[error("the package's seal does not hold: {0:?}")]
+    Seal(SealFault),
     #[error("{id} is required and {} is above what a {provenance:?} plugin may ask for", class.name())]
     OverCeiling {
         id: String,
         class: Class,
         provenance: Provenance,
     },
+    #[error("{0} is required, and Tisty serves nothing under it yet")]
+    NotYet(String),
     #[error("mcp.guide is asked for and the package has no guide.md")]
     GuideMissing,
     #[error("the package carries a guide and does not ask for mcp.guide")]
@@ -194,11 +199,13 @@ pub enum Refusal {
 pub struct Admission {
     manifest: Manifest,
     provenance: Provenance,
+    sealed_by: Option<String>,
     print: String,
     guides: BTreeMap<String, String>,
     locales: locale::Locales,
     offered: Vec<Permission>,
     withheld: Vec<Permission>,
+    waiting: Vec<Permission>,
 }
 
 impl Admission {
@@ -208,6 +215,10 @@ impl Admission {
 
     pub fn provenance(&self) -> Provenance {
         self.provenance
+    }
+
+    pub fn sealed_by(&self) -> Option<&str> {
+        self.sealed_by.as_deref()
     }
 
     pub fn print(&self) -> &str {
@@ -227,7 +238,7 @@ impl Admission {
     }
 
     pub fn is_official(&self) -> bool {
-        RESERVED_IDS.contains(&self.manifest.id.as_str()) && self.provenance >= Provenance::Reviewed
+        is_official(&self.manifest.id, self.provenance)
     }
 
     pub fn required(&self) -> impl Iterator<Item = &Permission> {
@@ -241,26 +252,29 @@ impl Admission {
     pub fn withheld(&self) -> &[Permission] {
         &self.withheld
     }
+
+    pub fn waiting(&self) -> &[Permission] {
+        &self.waiting
+    }
 }
 
-pub fn admit(
-    package: &Package,
-    roots: Roots<'_>,
-    revoked: &[Revocation],
-) -> Result<Admission, Refusal> {
-    admit_on(package, roots, revoked, &Here::now())
+pub(crate) fn is_official(id: &str, provenance: Provenance) -> bool {
+    RESERVED_IDS.contains(&id) && provenance == Provenance::ReviewedToChangeTisty
+}
+
+pub fn admit(package: &Package, vouched: impl Into<Vouched>) -> Result<Admission, Refusal> {
+    admit_on(package, vouched, &Here::now())
 }
 
 /// As `admit`, for a Tisty and a system other than these: a plugin is checked on one it may not run on.
 pub fn admit_on(
     package: &Package,
-    roots: Roots<'_>,
-    revoked: &[Revocation],
+    vouched: impl Into<Vouched>,
     here: &Here,
 ) -> Result<Admission, Refusal> {
     let manifest = manifest::read(package.manifest())?;
-    let provenance = trust::vouched(&manifest, package, roots, revoked)?;
-    if RESERVED_IDS.contains(&manifest.id.as_str()) && provenance < Provenance::Reviewed {
+    let Vouched { provenance, by } = vouched.into();
+    if RESERVED_IDS.contains(&manifest.id.as_str()) && !is_official(&manifest.id, provenance) {
         return Err(Refusal::ReservedId(manifest.id));
     }
     Stated::of(&manifest).fits(here)?;
@@ -280,27 +294,38 @@ pub fn admit_on(
     }
     let mut offered = Vec::new();
     let mut withheld = Vec::new();
+    let mut waiting = Vec::new();
+    let mut unserved = None;
     for permission in &manifest.permissions {
-        if provenance.allows(permission.rule) {
-            offered.push(permission.clone());
-        } else if permission.required {
-            return Err(Refusal::OverCeiling {
-                id: permission.rule.id.to_owned(),
-                class: permission.rule.class,
-                provenance,
-            });
-        } else {
-            withheld.push(permission.clone());
+        let id = permission.rule.id;
+        let allowed = provenance.allows(permission.rule);
+        match (allowed, bridge::served(id), permission.required) {
+            (true, true, _) => offered.push(permission.clone()),
+            (false, _, true) => {
+                return Err(Refusal::OverCeiling {
+                    id: id.to_owned(),
+                    class: permission.rule.class,
+                    provenance,
+                });
+            }
+            (true, false, true) => unserved = unserved.or(Some(id)),
+            (false, _, false) => withheld.push(permission.clone()),
+            (true, false, false) => waiting.push(permission.clone()),
         }
+    }
+    if let Some(id) = unserved {
+        return Err(Refusal::NotYet(id.to_owned()));
     }
     Ok(Admission {
         manifest,
         provenance,
+        sealed_by: by,
         print: package.print(),
         guides,
         locales,
         offered,
         withheld,
+        waiting,
     })
 }
 

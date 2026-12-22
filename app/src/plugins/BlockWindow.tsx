@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Line } from "tisty-api";
 import type { BlockShowing } from "../api/app";
+import type { Line } from "../api/linkedFiles";
 import { pluginBlock } from "../api/plugins";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -145,7 +145,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
     const frame = mountPlugin(
       room.current,
-      { id: plugin.id, entry: shown.window },
+      { id: plugin.id, page: "block-window", entry: shown.window },
       {
         methods,
         grants: grantsOf(plugin),

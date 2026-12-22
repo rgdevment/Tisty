@@ -37,6 +37,8 @@ import { type Bridge, openBridge } from "../plugins/bridge";
 import type { EventKind } from "../plugins/events";
 import { hearTheCore } from "../plugins/hearing";
 
+type Asked = { id: number; method: string; params: { kind: string } };
+
 const nap = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const open: { close(): void }[] = [];
 
@@ -55,10 +57,11 @@ afterEach(() => {
 
 function plugin(hears: EventKind[]) {
   const channel = new MessageChannel();
-  const seen: Record<string, unknown>[] = [];
+  const seen: Asked[] = [];
   channel.port2.onmessage = (event) => {
-    seen.push(event.data);
-    channel.port2.postMessage({ kind: "reply", id: event.data.id, ok: true, value: "null" });
+    const asked: Asked = JSON.parse(event.data);
+    seen.push(asked);
+    channel.port2.postMessage(JSON.stringify({ jsonrpc: "2.0", id: asked.id, result: null }));
   };
   const bridge: Bridge = openBridge(channel.port1, {
     methods: {},
@@ -70,8 +73,9 @@ function plugin(hears: EventKind[]) {
 }
 
 const told = (word: string, payload?: unknown) => mocks.handlers.get(word)?.({ payload });
-const kindsSeen = (one: { seen: Record<string, unknown>[] }) =>
-  one.seen.map((message) => JSON.parse(String(message.args)).kind);
+const kindsSeen = (one: { seen: Asked[] }) => one.seen.map((message) => message.params.kind);
+const CHANGES = { items: [{ id: "t1", change: "created" }], more: false };
+const saved = (...kinds: unknown[]) => ({ kinds, tasks: { "hearing-plugin": CHANGES } });
 
 describe("hearing the core", () => {
   it("subscribes to nothing until a plugin joins", async () => {
@@ -100,7 +104,7 @@ describe("hearing the core", () => {
     hall.join("docs", docs.listener);
     hall.join("links", links.listener);
     await nap(20);
-    told("saved", ["tasks", "docs"]);
+    told("saved", saved("tasks", "docs"));
     await nap(30);
     expect(kindsSeen(tasks)).toEqual(["tasks"]);
     expect(kindsSeen(docs)).toEqual(["docs"]);
@@ -112,9 +116,32 @@ describe("hearing the core", () => {
     const tasks = plugin(["tasks"]);
     hall.join("tasks", tasks.listener);
     await nap(20);
-    told("saved", ["docs"]);
+    told("saved", saved("docs"));
     await nap(30);
     expect(tasks.seen).toEqual([]);
+  });
+
+  it("hands a plugin the tasks named for it, and docs as more with none named", async () => {
+    const hall = hearTheCore();
+    const one = plugin(["tasks", "docs"]);
+    hall.join("one", one.listener);
+    await nap(20);
+    told("saved", saved("tasks", "docs"));
+    await vi.waitFor(() => expect(one.seen).toHaveLength(2));
+    expect(one.seen.map((message) => message.params)).toEqual([
+      { kind: "tasks", ...CHANGES },
+      { kind: "docs", items: [], more: true },
+    ]);
+  });
+
+  it("tells nothing of tasks to a plugin the save does not name", async () => {
+    const hall = hearTheCore();
+    const one = plugin(["tasks"]);
+    hall.join("one", one.listener);
+    await nap(20);
+    told("saved", { kinds: ["tasks"], tasks: { "another-plugin": CHANGES } });
+    await nap(30);
+    expect(one.seen).toEqual([]);
   });
 
   it("turns brain into links and brought into sync", async () => {
@@ -129,6 +156,10 @@ describe("hearing the core", () => {
     await nap(30);
     expect(kindsSeen(linking)).toEqual(["links"]);
     expect(kindsSeen(syncing)).toEqual(["sync"]);
+    for (const one of [...linking.seen, ...syncing.seen]) {
+      expect(one.method).toBe("events.changed");
+      expect(one.params).toMatchObject({ items: [], more: true });
+    }
   });
 
   it("ignores unknown kinds in a saved payload and keeps the known ones", async () => {
@@ -136,7 +167,7 @@ describe("hearing the core", () => {
     const tasks = plugin(["tasks"]);
     hall.join("tasks", tasks.listener);
     await nap(20);
-    told("saved", ["nope", 7, null, "tasks"]);
+    told("saved", saved("nope", 7, null, "tasks"));
     await nap(30);
     expect(kindsSeen(tasks)).toEqual(["tasks"]);
   });

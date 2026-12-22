@@ -63,11 +63,20 @@ mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_journal;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_keys;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_launch;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_open;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_own;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_rounds;
+#[cfg(all(test, tisty_flag = "plugins"))]
+#[path = "plugin_samples_test.rs"]
+mod plugin_samples;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;
 #[cfg(tisty_flag = "plugins")]
@@ -597,6 +606,8 @@ async fn leave_here(
         runs::ended();
         // This way out raises no exit event, so what a plugin runs is let go here.
         Current.let_go_of_all();
+        #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::notices_gone();
         std::process::exit(0);
     }
     Ok(left)
@@ -952,7 +963,10 @@ pub fn run() {
                 runs::ended();
                 Current.let_go_of_all();
                 #[cfg(tisty_flag = "plugins")]
-                app.state::<plugin_launch::Launch>().left();
+                {
+                    app.state::<plugin_launch::Launch>().left();
+                    plugin_bridge::notices_gone();
+                }
             }
             Current.ran(app, &event)
         });

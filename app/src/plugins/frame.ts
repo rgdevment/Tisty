@@ -1,12 +1,14 @@
-import type { Hello } from "tisty-api";
+import type { Hello, PageKind } from "tisty-api";
 import { platform } from "tisty-platform";
+import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { hearsKeys } from "./keyed";
+import { follows, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
-import { asksStanding } from "./permissions";
+import { asksPermissions } from "./permissions";
 import {
   onSettings,
   SETTINGS_METHOD,
@@ -17,6 +19,8 @@ import {
 export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
 
 const ID = /^[a-z](?:[a-z0-9]|-(?!-))*[a-z0-9]$/;
+export const CHANGED_METHOD = "permissions.changed";
+const CHANGED_TIMEOUT_MS = 2_000;
 const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 export interface PluginFrame {
@@ -38,7 +42,13 @@ let frames = 0;
 
 export function mountPlugin(
   into: HTMLElement,
-  plugin: { id: string; entry?: string; hears?: readonly string[]; near?: string },
+  plugin: {
+    id: string;
+    page: PageKind;
+    entry?: string;
+    hears?: readonly string[];
+    near?: string;
+  },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
 ): PluginFrame {
@@ -57,9 +67,17 @@ export function mountPlugin(
   let deaf = () => {};
   let unsettled = () => {};
   let unkeyed = () => {};
+  let unfollowed = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
-    methods: { ...wiring.methods, ...asksStanding(plugin.id, wiring) },
+    methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
+    onLacking: (method, args, lacks, acting) => {
+      const said = (args as { path?: unknown } | null)?.path;
+      const path = typeof said === "string" ? said : undefined;
+      follows(plugin.id, method, path, lacks);
+      const option = wiring.methods[method]?.permission;
+      if (option && acting) tellsLacking({ plugin: plugin.id, method, option, path, lacks });
+    },
     onStopped: (fault) => {
       unwatch();
       letGo();
@@ -67,6 +85,7 @@ export function mountPlugin(
       deaf();
       unsettled();
       unkeyed();
+      unfollowed();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -85,6 +104,9 @@ export function mountPlugin(
         void bridge.call(SETTINGS_METHOD, {}, SETTINGS_TIMEOUT_MS).catch(() => {});
     });
   }
+  unfollowed = onChange(plugin.id, () => {
+    if (!bridge.stopped) void bridge.call(CHANGED_METHOD, {}, CHANGED_TIMEOUT_MS).catch(() => {});
+  });
   // A plugin that does not answer a change of look keeps the one it had; it is told again at the next.
   unwatch = onLook((look) => {
     if (!bridge.stopped) void bridge.call(LOOK_METHOD, look, LOOK_TIMEOUT_MS).catch(() => {});
@@ -102,13 +124,16 @@ export function mountPlugin(
     const hello: Hello = {
       tisty: BRIDGE_VERSION,
       kind: "hello",
+      api: API_VERSION,
+      page: plugin.page,
+      permissions: [...wiring.grants.keys()],
       look: lookNow(lookFrom),
       ...(plugin.near === undefined ? {} : { near: plugin.near }),
     };
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame);
+  unkeyed = hearsKeys(frame, plugin.page, wiring.onActed);
   frame.src = address;
   into.append(frame);
   mounted = {

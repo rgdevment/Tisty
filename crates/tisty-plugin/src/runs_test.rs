@@ -172,7 +172,10 @@ fn a_why_is_found_by_its_id_and_its_reach() {
         Some("To show tasks.")
     );
     assert_eq!(stated.why(&grant("tasks.read", Reach::Everything)), None);
-    assert_eq!(stated.why(&grant("store.own", Reach::Diary)), None);
+    assert_eq!(
+        stated.why(&grant("store.own", Reach::Folder("A".to_owned()))),
+        None
+    );
     assert_eq!(stated.why(&grant("docs.write", Reach::Everything)), None);
 }
 
@@ -200,6 +203,7 @@ fn a_record_written_before_tisty_kept_it_still_reads_and_is_ready() {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: crate::trust::Provenance::Loose,
+        sealed_by: None,
         declared: Vec::new(),
         granted: Vec::new(),
         guides: std::collections::BTreeMap::new(),

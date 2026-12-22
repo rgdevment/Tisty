@@ -3,11 +3,12 @@ use std::collections::BTreeMap;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
+use crate::bridge::served;
 use crate::manifest::{Permission, Reach};
 use crate::permission::rule_of;
 use crate::runs::{Here, Stated};
 use crate::trust::Provenance;
-use crate::{RESERVED_IDS, Refusal, api};
+use crate::{Refusal, api, is_official};
 
 // In this computer's plugins folder: each package in `addons/<id>/`, and what the person approved apart, in `addon-records/<id>.json`,
 // so a package never brings its own approval.
@@ -52,6 +53,8 @@ pub struct Installed {
     pub api: String,
     pub print: String,
     pub provenance: Provenance,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sealed_by: Option<String>,
     pub declared: Vec<Grant>,
     pub granted: Vec<Grant>,
     #[serde(default)]
@@ -63,15 +66,20 @@ pub struct Installed {
     pub stated: Stated,
 }
 
+fn serves(grant: &Grant) -> bool {
+    served(&grant.id)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Standing {
     Ready,
+    Short(Vec<String>),
     Disabled(Refusal),
 }
 
 impl Installed {
     pub fn is_official(&self) -> bool {
-        RESERVED_IDS.contains(&self.id.as_str()) && self.provenance >= Provenance::Reviewed
+        is_official(&self.id, self.provenance)
     }
 
     pub fn standing(&self, served: &[(u64, u64)]) -> Standing {
@@ -79,14 +87,36 @@ impl Installed {
             return Standing::Disabled(Refusal::ApiUnreadable(self.api.clone()));
         };
         match api::serves(&api, served).and_then(|()| self.stated.fits(&Here::now())) {
-            Ok(()) => Standing::Ready,
+            Ok(()) => match (self.unserved(), self.missing()) {
+                (Some(id), _) => Standing::Disabled(Refusal::NotYet(id)),
+                (None, missing) if missing.is_empty() => Standing::Ready,
+                (None, missing) => Standing::Short(missing),
+            },
             Err(why) => Standing::Disabled(why),
         }
+    }
+
+    fn unserved(&self) -> Option<String> {
+        let mut needed = self.declared.iter().filter(|one| one.required);
+        needed.find(|one| !serves(one)).map(|one| one.id.clone())
+    }
+
+    fn missing(&self) -> Vec<String> {
+        self.declared
+            .iter()
+            .filter(|one| one.required && !self.has_granted(one))
+            .map(|one| one.id.clone())
+            .collect()
     }
 
     /// Served here, and either official or let in by the switch for community plugins.
     pub fn is_let_in(&self, served: &[(u64, u64)], community_on: bool) -> bool {
         self.standing(served) == Standing::Ready && (self.is_official() || community_on)
+    }
+
+    pub fn rules_its_documents(&self, served: &[(u64, u64)], community_on: bool) -> bool {
+        matches!(self.standing(served), Standing::Ready | Standing::Short(_))
+            && (self.is_official() || community_on)
     }
 
     pub fn offers_guide(&self, served: &[(u64, u64)], community_on: bool) -> bool {
@@ -109,8 +139,18 @@ impl Installed {
     pub fn off(&self) -> Vec<&Grant> {
         self.declared
             .iter()
-            .filter(|one| !one.required && !self.has_granted(one) && self.within_ceiling(one))
+            .filter(|one| !self.has_granted(one) && self.within_ceiling(one) && serves(one))
             .collect()
+    }
+
+    pub fn let_go_unserved(&mut self) -> bool {
+        self.let_go(serves)
+    }
+
+    fn let_go(&mut self, serves: impl Fn(&Grant) -> bool) -> bool {
+        let before = self.granted.len();
+        self.granted.retain(serves);
+        self.granted.len() != before
     }
 
     pub fn within_ceiling(&self, grant: &Grant) -> bool {

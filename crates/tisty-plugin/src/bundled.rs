@@ -1,17 +1,48 @@
+use std::io;
+use std::path::Path as Folder;
+
 use semver::Version;
-use tisty_share_proto::identity::Revocation;
 
-use crate::install::{self, Path};
+use crate::approved::laid;
+use crate::install;
 use crate::package::Package;
-use crate::record::Installed;
-use crate::trust::{Roots, SealFault};
+use crate::record::{Grant, Installed};
+use crate::trust::Provenance;
 use crate::update::{self, Update};
-use crate::{Refusal, admit};
+use crate::{Admission, Refusal, admit, manifest};
 
-// The root a dev build or a test accepts beside the maker's, so the official copy installs before Mario signs it.
-// Its seed is public: a release build has no such constant to accept it with.
-#[cfg(any(test, debug_assertions))]
-pub const TEST_ROOT: &str = "n0lDnp2wlbxBEe0l01eV2DG8VaBH9LHX9q7jd3u0EiA";
+pub type Prints<'a> = &'a [(&'a str, &'a str)];
+
+/// The print of each official a build finds ready, for a build script to compile in.
+pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
+    let mut all = Vec::new();
+    for entry in std::fs::read_dir(plugins)? {
+        let home = entry?.path();
+        let ready = home.join("package");
+        let Some(id) = home.file_name().and_then(|one| one.to_str()) else {
+            continue;
+        };
+        if ready.is_dir() {
+            let package = laid(&ready)
+                .ok_or_else(|| io::Error::other(format!("{} is no plugin", ready.display())))?;
+            all.push((id.to_owned(), package.print()));
+        }
+    }
+    all.sort();
+    Ok(all)
+}
+
+// What each official did in 1.60.0, before it was a plugin, without asking: named here one by one, so a new optional is asked for.
+const AS_BEFORE: &[(&str, &[&str])] = &[("agents", &["platform.wsl"]), ("brain", &["docs.locked"])];
+
+/// What this computer knows of an official before its copy is laid down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Before<'a> {
+    Never,
+    Lost,
+    Removed,
+    Installed(&'a Installed),
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Settled {
@@ -23,37 +54,40 @@ pub enum Settled {
     Refused(Refusal),
 }
 
-#[cfg(any(test, debug_assertions))]
-pub fn makers(maker: &str) -> Vec<&str> {
-    vec![maker, TEST_ROOT]
-}
-
-#[cfg(not(any(test, debug_assertions)))]
-pub fn makers(maker: &str) -> Vec<&str> {
-    vec![maker]
+fn answered_for(package: &Package, prints: Prints<'_>) -> Result<Provenance, Refusal> {
+    let (id, print) = (manifest::read(package.manifest())?.id, package.print());
+    let built_with = prints.contains(&(id.as_str(), print.as_str()));
+    Ok(if built_with {
+        Provenance::ReviewedToChangeTisty
+    } else {
+        Provenance::Loose
+    })
 }
 
 // The installer's copy of an official plugin: installed once, brought up to date, never back after the person removed it.
-pub fn settle(
-    package: &Package,
-    current: Option<&Installed>,
-    removed: bool,
-    roots: Roots<'_>,
-    revoked: &[Revocation],
-) -> Settled {
-    if removed {
+pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Settled {
+    if before == Before::Removed {
         return Settled::Declined;
     }
-    let admission = match admit(package, roots, revoked) {
+    let admission = match answered_for(package, prints).and_then(|by| admit(package, by)) {
         Ok(admission) => admission,
         Err(why) => return Settled::Refused(why),
     };
     if !admission.is_official() {
         return Settled::Refused(Refusal::ReservedId(admission.manifest().id.clone()));
     }
-    match current {
-        Some(was) if was.print == admission.print() => Settled::Current,
-        Some(was) => match update::update(was, &admission) {
+    match before {
+        Before::Installed(was) if was.print == admission.print() => {
+            if was.is_official() {
+                return Settled::Current;
+            }
+            Settled::Updated(Installed {
+                provenance: admission.provenance(),
+                sealed_by: None,
+                ..was.clone()
+            })
+        }
+        Before::Installed(was) => match update::update(was, &admission) {
             Ok(Update::Ready(record)) => Settled::Updated(record),
             Ok(Update::Paused(paused)) => Settled::Paused(paused),
             // Other bytes under the same version is a bundle that forgot its bump: said, not kept quiet.
@@ -66,44 +100,30 @@ pub fn settle(
             Err(Refusal::NotNewer(_)) => Settled::Current,
             Err(why) => Settled::Refused(why),
         },
-        None => match install::choose(&admission, Path::RequiredOnly, false, &[]) {
-            Ok(Some(record)) => Settled::Installed(record),
-            Ok(None) => Settled::Declined,
-            Err(why) => Settled::Refused(why),
-        },
+        Before::Never => laid_down(&admission, &as_before(&admission)),
+        Before::Lost => laid_down(&admission, &[]),
+        Before::Removed => Settled::Declined,
     }
 }
 
-// Each root in turn, until one is the one that signed its review.
-pub fn settle_by(
-    package: &Package,
-    current: Option<&Installed>,
-    removed: bool,
-    makers: &[&str],
-    revoked: &[Revocation],
-) -> Settled {
-    let mut last = Settled::Refused(Refusal::Seal {
-        file: crate::package::REVIEW,
-        fault: SealFault::ForeignRoot,
-    });
-    for maker in makers {
-        let roots = Roots {
-            maker,
-            directory: maker,
-        };
-        last = settle(package, current, removed, roots, revoked);
-        let foreign = matches!(
-            last,
-            Settled::Refused(Refusal::Seal {
-                fault: SealFault::ForeignRoot,
-                ..
-            })
-        );
-        if !foreign {
-            return last;
-        }
+pub(crate) fn as_before(admission: &Admission) -> Vec<Grant> {
+    let id = admission.manifest().id.as_str();
+    let named = AS_BEFORE
+        .iter()
+        .find(|(official, _)| *official == id)
+        .map_or(&[][..], |(_, all)| *all);
+    admission
+        .optional()
+        .filter(|one| named.contains(&one.rule.id))
+        .map(Grant::of)
+        .collect()
+}
+
+fn laid_down(admission: &Admission, more: &[Grant]) -> Settled {
+    match install::choose_each(admission, more, &[], &[]) {
+        Ok(record) => Settled::Installed(record),
+        Err(why) => Settled::Refused(why),
     }
-    last
 }
 
 #[cfg(test)]

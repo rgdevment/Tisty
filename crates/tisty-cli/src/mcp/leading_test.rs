@@ -22,8 +22,8 @@ fn a_lead_idles_at_sixty_minutes_and_not_a_second_before() {
         parent: None,
         at: jiff::Timestamp::from_second(1_700_000_000 - minutes * 60 - seconds).unwrap(),
     };
-    assert!(!idle(&lead(59, 59), now));
-    assert!(idle(&lead(60, 0), now));
-    assert!(idle(&lead(61, 0), now));
-    assert!(!idle(&lead(0, 0), now));
+    assert!(!lead(59, 59).idle(now));
+    assert!(lead(60, 0).idle(now));
+    assert!(lead(61, 0).idle(now));
+    assert!(!lead(0, 0).idle(now));
 }

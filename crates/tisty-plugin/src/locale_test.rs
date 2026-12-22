@@ -1,12 +1,8 @@
 use std::collections::BTreeMap;
 
-use jiff::Timestamp;
-use tisty_share_proto::identity::{Root, ShareKey};
-
 use super::*;
 use crate::manifest;
-use crate::package::REVIEW;
-use crate::trust::{Level, Roots, reviewed};
+use crate::trust::Provenance;
 use crate::{Admission, admit};
 
 const MANIFEST: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
@@ -30,14 +26,7 @@ fn contents(locales: &[(&str, &str)]) -> BTreeMap<String, Vec<u8>> {
 
 fn admitted(locales: &[(&str, &str)]) -> Result<Admission, Refusal> {
     let package = Package::from_contents(contents(locales)).unwrap();
-    admit(
-        &package,
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    )
+    admit(&package, Provenance::Loose)
 }
 
 fn refused_why(locales: &[(&str, &str)]) -> &'static str {
@@ -45,6 +34,26 @@ fn refused_why(locales: &[(&str, &str)]) -> &'static str {
         Err(Refusal::BadLocale { why, .. }) => why,
         other => panic!("{other:?}"),
     }
+}
+
+#[test]
+fn a_plugin_is_named_in_the_tongue_asked_for_else_in_english_else_as_its_manifest_says() {
+    let said = |name: Option<&str>| Said {
+        name: name.map(str::to_owned),
+        ..Said::default()
+    };
+    let mut locales = Locales::new();
+    assert_eq!(named(&locales, "Board", "es"), "Board");
+
+    locales.insert("en".to_owned(), said(Some("Kanban")));
+    assert_eq!(named(&locales, "Board", "es"), "Kanban");
+
+    locales.insert("es".to_owned(), said(Some("Tablero")));
+    assert_eq!(named(&locales, "Board", "es"), "Tablero");
+    assert_eq!(named(&locales, "Board", "fr"), "Kanban");
+
+    locales.insert("es".to_owned(), said(None));
+    assert_eq!(named(&locales, "Board", "es"), "Kanban");
 }
 
 #[test]
@@ -148,28 +157,14 @@ fn a_locale_past_its_size_is_refused() {
 }
 
 #[test]
-fn the_words_are_signed_with_the_package() {
-    let share = ShareKey::from_bytes(&[2; 32]);
-    let at = Timestamp::from_second(1_000).unwrap();
-    let certificate = Root::from_bytes(&[1; 32]).certify(&share.public(), at);
-    let signed = contents(&[("locales/es.json", r#"{"name":"Tablero"}"#)]);
-    let bare = Package::from_contents(signed.clone()).unwrap();
-    let parsed = manifest::read(bare.manifest()).unwrap();
-    let seal = reviewed(&share, &certificate, Level::Reviewed, &parsed, &bare).unwrap();
-    let mut changed = contents(&[("locales/es.json", r#"{"name":"Otro"}"#)]);
-    changed.insert(REVIEW.to_owned(), serde_json::to_vec(&seal).unwrap());
-    let maker = Root::from_bytes(&[1; 32]).person().shown();
+fn the_words_are_part_of_what_a_seal_covers() {
+    let print = |said: &str| {
+        Package::from_contents(contents(&[("locales/es.json", said)]))
+            .unwrap()
+            .print()
+    };
 
-    let got = admit(
-        &Package::from_contents(changed).unwrap(),
-        Roots {
-            maker: &maker,
-            directory: &maker,
-        },
-        &[],
-    );
-
-    assert!(matches!(got, Err(Refusal::Seal { .. })), "{got:?}");
+    assert_ne!(print(r#"{"name":"Tablero"}"#), print(r#"{"name":"Otro"}"#));
 }
 
 #[test]
@@ -197,15 +192,7 @@ fn a_bar_title_is_read_for_a_bar_the_manifest_adds() {
     all.insert("manifest.json".to_owned(), WITH_BAR.as_bytes().to_vec());
     let package = Package::from_contents(all).unwrap();
 
-    let admission = admit(
-        &package,
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    )
-    .unwrap();
+    let admission = admit(&package, Provenance::Loose).unwrap();
 
     assert_eq!(admission.locales()["es"].bars["go"], "Ir");
 }
@@ -247,14 +234,7 @@ fn bytes_that_are_not_utf8_are_refused() {
     all.insert("locales/es.json".to_owned(), vec![b'{', 0xff, b'}']);
     let package = Package::from_contents(all).unwrap();
 
-    let got = admit(
-        &package,
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    );
+    let got = admit(&package, Provenance::Loose);
 
     assert!(matches!(got, Err(Refusal::BadLocale { .. })), "{got:?}");
 }
@@ -286,16 +266,9 @@ fn a_package_built_from_parts_cannot_carry_a_locale_it_did_not_read() {
     files.insert("board.html".to_owned(), crate::package::sha256(b"<p>"));
     files.insert("index.html".to_owned(), crate::package::sha256(b"<p>"));
     files.insert("locales/es.json".to_owned(), crate::package::sha256(b"{}"));
-    let package = Package::from_parts(files, MANIFEST.as_bytes().to_vec(), None, None).unwrap();
+    let package = Package::from_parts(files, MANIFEST.as_bytes().to_vec()).unwrap();
 
-    let got = admit(
-        &package,
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    );
+    let got = admit(&package, Provenance::Loose);
 
     assert!(package.locales().is_empty());
     assert!(
@@ -324,15 +297,7 @@ fn a_block_is_titled_by_the_language_its_fences_are_written_in() {
         br#"{"blocks":{"kanban-board:lane":"Carril"}}"#.to_vec(),
     );
     let package = Package::from_contents(all).unwrap();
-    let admission = admit(
-        &package,
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    )
-    .unwrap();
+    let admission = admit(&package, Provenance::Loose).unwrap();
 
     assert_eq!(
         admission.locales()["es"].blocks["kanban-board:lane"],
@@ -458,14 +423,7 @@ fn worded_new(said: &str) -> Result<Admission, Refusal> {
     let mut all = contents(&[("locales/es.json", said)]);
     all.insert("manifest.json".to_owned(), NEW.as_bytes().to_vec());
     all.insert("starts/x.mmd".to_owned(), b"a\n".to_vec());
-    admit(
-        &Package::from_contents(all).unwrap(),
-        Roots {
-            maker: "m",
-            directory: "d",
-        },
-        &[],
-    )
+    admit(&Package::from_contents(all).unwrap(), Provenance::Loose)
 }
 
 fn why_new(said: &str) -> &'static str {

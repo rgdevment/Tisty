@@ -13,6 +13,8 @@
   "capture": "Capture…",
   "due": "Reminder",
   "missed": "{{n}} reminders while you were away",
+  "pluginConfigure": "{{name}} · Configuration",
+  "pluginNotice": "Plugin “{{name}}”",
   "otherVersion": "other version",
   "behindSaid": "A newer Tisty updated your data.\n\nUpdate this one so the two agree again: opening it with this version would lose work.",
   "behindBy": "\n\nThe machine «{{name}}» wrote it.",

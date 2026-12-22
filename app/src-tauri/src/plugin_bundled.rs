@@ -2,10 +2,10 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
-use tisty_core::api::documents::guide_seal::MAKER_ROOT;
 use tisty_plugin::archive::LIMITS;
-use tisty_plugin::bundled::{self, Settled};
+use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
+use tisty_plugin::locale;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::safe::LAUNCHES;
@@ -16,6 +16,8 @@ use crate::{Answer, Refusal};
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
 pub const OFFICIALS: [&str; 1] = ["brain"];
 pub const CARRIED: &str = "plugins";
+
+include!(concat!(env!("OUT_DIR"), "/officials.rs"));
 
 // Two windows, or one effect run twice, must not lay the same copy down at once.
 static SETTLING: Mutex<()> = Mutex::new(());
@@ -93,13 +95,34 @@ struct Weighed {
     settled: Settled,
 }
 
-fn weighed(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Result<Weighed, String> {
+// An official once here whose record is gone or unreadable is not new: what the person turned off is not known.
+fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>, back: bool) -> Before<'a> {
+    if !back && removed_at(cache, id).exists() {
+        return Before::Removed;
+    }
+    let left = [
+        cache.join(RECORDS).join(format!("{id}.json")),
+        cache.join(PACKAGES).join(id),
+    ];
+    match current {
+        Some(was) => Before::Installed(was),
+        None if back || left.iter().any(|one| one.exists()) => Before::Lost,
+        None => Before::Never,
+    }
+}
+
+fn weighed(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+    back: bool,
+) -> Result<Weighed, String> {
     let mut contents = BTreeMap::new();
     read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
     let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
     let current = record_in(cache, id);
-    let removed = cache.join(REMOVED).join(id).exists();
-    let settled = bundled::settle_by(&package, current.as_ref(), removed, makers, &[]);
+    let settled = bundled::settle(&package, prints, before(cache, id, current.as_ref(), back));
     Ok(Weighed {
         contents,
         package,
@@ -113,14 +136,24 @@ pub fn settle_one(
     carried: &Path,
     cache: &Path,
     id: &str,
-    makers: &[&str],
+    prints: Prints<'_>,
+) -> Result<Settled, String> {
+    laid_down(carried, cache, id, prints, false)
+}
+
+fn laid_down(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+    back: bool,
 ) -> Result<Settled, String> {
     let Weighed {
         contents,
         package,
         current,
         settled,
-    } = weighed(carried, cache, id, makers)?;
+    } = weighed(carried, cache, id, prints, back)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
@@ -141,15 +174,14 @@ pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
     let _alone = SETTLING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let makers = bundled::makers(MAKER_ROOT);
     OFFICIALS
         .into_iter()
-        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, &makers))
+        .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, PRINTS))
         .collect()
 }
 
-fn paused_one(carried: &Path, cache: &Path, id: &str, makers: &[&str]) -> Option<Paused> {
-    match weighed(carried, cache, id, makers).ok()?.settled {
+fn paused_one(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Option<Paused> {
+    match weighed(carried, cache, id, prints, false).ok()?.settled {
         Settled::Paused(paused) => Some(paused),
         _ => None,
     }
@@ -170,19 +202,19 @@ pub fn approved(
     if !OFFICIALS.contains(&id) {
         return Err(Refusal::of("notAnUpdate"));
     }
-    let makers = bundled::makers(MAKER_ROOT);
-    approved_one(&resources.join(CARRIED), cache, id, &makers, print, choose)
+    approved_one(&resources.join(CARRIED), cache, id, PRINTS, print, choose)
 }
 
 fn approved_one(
     carried: &Path,
     cache: &Path,
     id: &str,
-    makers: &[&str],
+    prints: Prints<'_>,
     print: &str,
     choose: impl FnOnce(Paused) -> Answer<Installed>,
 ) -> Answer<()> {
-    let found = weighed(carried, cache, id, makers).map_err(|_| Refusal::of("unreadable"))?;
+    let found =
+        weighed(carried, cache, id, prints, false).map_err(|_| Refusal::of("unreadable"))?;
     let Settled::Paused(paused) = found.settled else {
         return Err(Refusal::of("notAnUpdate"));
     };
@@ -289,8 +321,8 @@ pub fn unmark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
     }
 }
 
-/// The officials the person removed that the installer still carries, with the name their copy gives.
-pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
+/// The officials the person removed that the installer still carries, named in their language as their copy says.
+pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, String)> {
     OFFICIALS
         .into_iter()
         .filter(|id| removed_at(cache, id).exists())
@@ -299,12 +331,14 @@ pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
             read(&resources.join(CARRIED).join(id), "", &mut contents)?;
             let package = Package::from_contents(contents).ok()?;
             let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
-            Some((id, manifest.name))
+            let locales = locale::read(&manifest, &package).unwrap_or_default();
+            let named = locale::named(&locales, &manifest.name, tongue).to_owned();
+            Some((id, named))
         })
         .collect()
 }
 
-// The person asked for it back: the mark goes, and the installer's copy is laid down as at a first start.
+// The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.
 pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
     let _alone = SETTLING
         .lock()
@@ -316,8 +350,7 @@ pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, Str
         return Err("the installer carries no copy to lay down".to_owned());
     }
     unmark_removed(cache, id).map_err(|why| why.to_string())?;
-    let makers = bundled::makers(MAKER_ROOT);
-    let settled = settle_one(&resources.join(CARRIED), cache, id, &makers);
+    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true);
     // A copy that would not lay down leaves it as it was: still away, and offered again.
     if !matches!(
         settled,
@@ -336,10 +369,9 @@ pub fn settle_officials(
     let _alone = SETTLING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let makers = bundled::makers(MAKER_ROOT);
     OFFICIALS
         .into_iter()
-        .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, &makers)))
+        .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, PRINTS)))
         .collect()
 }
 

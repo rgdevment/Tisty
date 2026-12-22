@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::permission::{Class, TABLE};
+use crate::permission::TABLE;
 use crate::record::Grant;
 use crate::trust::Provenance;
 
@@ -22,6 +22,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         api: "1.0.0".to_owned(),
         print: "abc".to_owned(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: granted.clone(),
         granted,
         guides: BTreeMap::new(),
@@ -35,6 +36,15 @@ fn folders(names: &[&str]) -> Vec<String> {
 }
 
 #[test]
+fn every_permission_a_plugin_method_names_is_in_the_table() {
+    for (name, permission) in PLUGIN_METHODS {
+        if let Some(id) = permission {
+            assert!(TABLE.iter().any(|rule| rule.id == *id), "{name} {id}");
+        }
+    }
+}
+
+#[test]
 fn every_method_is_found_by_its_name() {
     for (name, method) in METHODS {
         assert_eq!(Method::named(name), Some(*method));
@@ -42,11 +52,15 @@ fn every_method_is_found_by_its_name() {
     assert_eq!(Method::named("tasks.list"), Some(Method::TasksList));
     assert_eq!(Method::named("tasks.get"), Some(Method::TasksGet));
     assert_eq!(Method::named("docs.list"), Some(Method::DocsList));
-    assert_eq!(Method::named("docs.read"), Some(Method::DocsRead));
+    assert_eq!(Method::named("docs.get"), Some(Method::DocsGet));
     assert_eq!(Method::named("tasks.search"), Some(Method::TasksSearch));
     assert_eq!(Method::named("docs.search"), Some(Method::DocsSearch));
-    assert_eq!(Method::named("links.network"), Some(Method::LinksNetwork));
-    assert_eq!(Method::named("links.card"), Some(Method::LinksCard));
+    assert_eq!(
+        Method::named("links.getNetwork"),
+        Some(Method::LinksGetNetwork)
+    );
+    assert_eq!(Method::named("links.getCard"), Some(Method::LinksGetCard));
+    assert_eq!(Method::named("notices.show"), Some(Method::NoticesShow));
 }
 
 #[test]
@@ -61,21 +75,22 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::TasksList.permission(), "tasks.read");
     assert_eq!(Method::TasksGet.permission(), "tasks.read");
     assert_eq!(Method::DocsList.permission(), "docs.read");
-    assert_eq!(Method::DocsRead.permission(), "docs.read");
+    assert_eq!(Method::DocsGet.permission(), "docs.read");
     assert_eq!(Method::TasksSearch.permission(), "tasks.read");
     assert_eq!(Method::DocsSearch.permission(), "docs.read");
     assert_eq!(Method::TasksListLists.permission(), "tasks.read");
     assert_eq!(Method::DocsListFolders.permission(), "docs.read");
     assert_eq!(Method::DocsBlocks.permission(), "docs.read");
-    assert_eq!(Method::LinksNetwork.permission(), "links.read");
-    assert_eq!(Method::LinksCard.permission(), "links.read");
+    assert_eq!(Method::LinksGetNetwork.permission(), "links.read");
+    assert_eq!(Method::LinksGetCard.permission(), "links.read");
+    assert_eq!(Method::NoticesShow.permission(), "notices.show");
 }
 
 #[test]
 fn links_read_is_served_and_no_longer_waiting() {
     assert!(!NOT_YET.contains(&"links.read"));
-    assert!(METHODS.iter().any(|(name, _)| *name == "links.network"));
-    assert!(METHODS.iter().any(|(name, _)| *name == "links.card"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "links.getNetwork"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "links.getCard"));
 }
 
 #[test]
@@ -249,14 +264,14 @@ fn the_locked_grant_does_not_widen_the_reach_of_the_folder() {
 }
 
 #[test]
-fn every_permission_below_critical_has_a_place() {
+fn every_permission_has_a_place() {
     let served: Vec<&str> = METHODS
         .iter()
-        .map(|(_, method)| method.permission())
+        .flat_map(|(_, method)| [Some(method.permission()), method.beside()])
+        .flatten()
         .collect();
     let missing: Vec<&str> = TABLE
         .iter()
-        .filter(|rule| rule.class != Class::Critical)
         .map(|rule| rule.id)
         .filter(|id| {
             !served.contains(id)
@@ -349,12 +364,34 @@ fn chosen(id: &str, within: &str) -> Grant {
     }
 }
 
+fn types(names: &[&str]) -> &'static [String] {
+    Box::leak(folders(names).into_boxed_slice())
+}
+
+fn kept_by(names: &[&str]) -> Kind<'static> {
+    Kind {
+        seen: Seen::Own,
+        types: types(names),
+    }
+}
+
 fn diary_doc(chain: &[String]) -> Target<'_> {
     Target::Doc {
         folders: chain,
         root: None,
         held_back: false,
-        kind: Kind::DIARY,
+        kind: kept_by(&["diary"]),
+    }
+}
+
+fn private(kind: &str) -> Grant {
+    grant(PRIVATE, Reach::Type(kind.to_owned()))
+}
+
+fn listed(granted: Vec<Grant>) -> Installed {
+    Installed {
+        provenance: Provenance::Listed,
+        ..holding(granted)
     }
 }
 
@@ -427,56 +464,80 @@ fn a_grant_for_a_folder_holding_the_diary_does_not_reach_it() {
 }
 
 #[test]
-fn a_grant_for_the_diary_reaches_a_diary_doc_wherever_it_sits() {
-    let one = holding(vec![grant("docs.read", Reach::Diary)]);
+fn a_private_type_is_reached_wherever_its_documents_are() {
+    let one = listed(vec![private("diary")]);
     let chain = folders(&["B", "A"]);
     assert!(reaches(&one, "docs.read", diary_doc(&chain)));
     assert!(reaches(&one, "docs.read", diary_doc(&[])));
+    assert!(
+        !reaches(
+            &holding(vec![private("diary")]),
+            "docs.read",
+            diary_doc(&[])
+        ),
+        "never by a loose plugin"
+    );
 }
 
 #[test]
-fn a_grant_for_the_diary_reaches_no_doc_outside_it_and_no_task() {
-    let one = holding(vec![
-        grant("docs.read", Reach::Diary),
-        grant("tasks.read", Reach::Diary),
-    ]);
-    let chain = folders(&["A"]);
+fn a_private_type_reaches_no_other_document_no_task_and_no_writing() {
+    let one = listed(vec![private("diary")]);
+    assert!(!reaches(&one, "docs.read", doc_of(Kind::DOC)));
     assert!(!reaches(
         &one,
         "docs.read",
-        Target::Doc {
-            folders: &chain,
-            root: None,
-            held_back: false,
-            kind: Kind::DOC
-        }
+        doc_of(kept_by(&["acme/ticket"]))
     ));
+    assert!(!reaches(&one, "docs.write", diary_doc(&[])));
     assert!(!reaches(&one, "tasks.read", Target::Task { list: None }));
+}
+
+#[test]
+fn a_document_kept_by_two_types_needs_both() {
+    let both = kept_by(&["acme/ticket", "zeta/note"]);
     assert!(!reaches(
-        &one,
-        "tasks.read",
-        Target::Task { list: Some("A") }
+        &listed(vec![private("acme/ticket")]),
+        "docs.read",
+        doc_of(both)
+    ));
+    assert!(reaches(
+        &listed(vec![private("acme/ticket"), private("zeta/note")]),
+        "docs.read",
+        doc_of(both)
+    ));
+    let nobody = Kind {
+        seen: Seen::Own,
+        types: &[],
+    };
+    assert!(!reaches(
+        &listed(vec![
+            private("acme/ticket"),
+            grant("docs.read", Reach::Everything)
+        ]),
+        "docs.read",
+        doc_of(nobody)
     ));
 }
 
 #[test]
-fn a_held_back_diary_doc_needs_the_locked_grant_besides_the_diary_reach() {
+fn a_held_back_private_doc_needs_the_locked_grant_too() {
     let held = Target::Doc {
         folders: &[],
         root: None,
         held_back: true,
-        kind: Kind::DIARY,
+        kind: kept_by(&["diary"]),
     };
-    let without = holding(vec![grant("docs.read", Reach::Diary)]);
-    assert!(!reaches(&without, "docs.read", held));
-    let with = holding(vec![
-        grant("docs.read", Reach::Diary),
-        grant(LOCKED, Reach::Everything),
-    ]);
+    assert!(!reaches(&listed(vec![private("diary")]), "docs.read", held));
+    let with = listed(vec![private("diary"), grant(LOCKED, Reach::Everything)]);
     assert!(reaches(&with, "docs.read", held));
 }
 
-fn in_root(root: Option<Root>, chain: &[String], held_back: bool, kind: Kind) -> Target<'_> {
+fn in_root<'a>(
+    root: Option<Root>,
+    chain: &'a [String],
+    held_back: bool,
+    kind: Kind<'a>,
+) -> Target<'a> {
     Target::Doc {
         folders: chain,
         root,
@@ -513,13 +574,10 @@ fn a_grant_for_the_agents_root_reaches_no_task() {
 fn a_hidden_doc_or_one_kept_to_its_own_reach_stays_out_of_the_agents_root() {
     let one = holding(vec![grant("docs.read", Reach::Root(Root::Agents))]);
     let hidden = Kind {
-        diary: false,
         seen: Seen::Hidden,
+        types: &[],
     };
-    let own = Kind {
-        diary: false,
-        seen: Seen::Own,
-    };
+    let own = kept_by(&["acme/ticket"]);
 
     assert!(!reaches(
         &one,
@@ -559,16 +617,35 @@ fn the_root_is_looked_for_only_under_the_permission_granted_with_it() {
 }
 
 #[test]
+fn only_reading_documents_opens_with_the_private_type_alone() {
+    let beside: Vec<Method> = METHODS
+        .iter()
+        .map(|(_, method)| *method)
+        .filter(|method| method.beside().is_some())
+        .collect();
+    assert_eq!(
+        beside,
+        [
+            Method::DocsList,
+            Method::DocsGet,
+            Method::DocsSearch,
+            Method::DocsBlocks
+        ]
+    );
+    assert_eq!(Method::DocsGet.beside(), Some(PRIVATE));
+}
+
+#[test]
 fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
     let all = [
         Method::TasksList,
         Method::TasksGet,
         Method::DocsList,
-        Method::DocsRead,
-        Method::LinksNetwork,
-        Method::LinksCard,
-        Method::FilesFacts,
-        Method::FilesThumb,
+        Method::DocsGet,
+        Method::LinksGetNetwork,
+        Method::LinksGetCard,
+        Method::LinksGetFile,
+        Method::LinksGetPreview,
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,
@@ -578,8 +655,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
-        Method::TasksSteps,
-        Method::TasksNote,
+        Method::TasksUpdateSteps,
+        Method::TasksAddNote,
         Method::LinkedList,
         Method::LinkedRead,
         Method::LinkedStatus,
@@ -604,8 +681,11 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsAppend,
         Method::DocsCreate,
         Method::DocsUnflag,
+        Method::DocsMoveEntry,
         Method::TasksListRecords,
         Method::TasksListNotes,
+        Method::AgentsListSessions,
+        Method::NoticesShow,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -776,7 +856,7 @@ fn linked_ask_is_named_served_and_opened_by_the_least_linked_permission() {
     assert_eq!(Method::LinkedAsk.permission(), "linked.status");
 }
 
-fn doc_of(kind: Kind) -> Target<'static> {
+fn doc_of(kind: Kind<'static>) -> Target<'static> {
     Target::Doc {
         folders: &[],
         root: None,
@@ -787,47 +867,62 @@ fn doc_of(kind: Kind) -> Target<'static> {
 
 #[test]
 fn a_class_the_policy_hides_is_reached_by_no_grant_its_own_included() {
-    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
-    let own = holding(vec![grant("docs.read", Reach::Diary)]);
-    let hidden_diary = Kind {
-        diary: true,
+    let hidden = Kind {
         seen: Seen::Hidden,
+        types: types(&["diary"]),
     };
-    let hidden_doc = Kind {
-        diary: false,
-        seen: Seen::Hidden,
-    };
-    assert!(!reaches(&own, "docs.read", doc_of(hidden_diary)));
-    assert!(!reaches(&broad, "docs.read", doc_of(hidden_diary)));
-    assert!(!reaches(&broad, "docs.read", doc_of(hidden_doc)));
+    let all = listed(vec![
+        grant("docs.read", Reach::Everything),
+        private("diary"),
+    ]);
+    assert!(!reaches(&all, "docs.read", doc_of(hidden)));
 }
 
 #[test]
-fn a_class_kept_to_its_own_reach_is_out_of_a_broad_one() {
-    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
-    let own = holding(vec![grant("docs.read", Reach::Diary)]);
-    let kept_doc = Kind {
-        diary: false,
-        seen: Seen::Own,
+fn the_diary_is_written_only_with_docs_write_on_it_and_that_opens_nothing_else() {
+    let writes = holding(vec![grant("docs.write", Reach::Diary)]);
+    let mine = |seen| Kind {
+        seen,
+        types: types(&["diary"]),
     };
-    assert!(!reaches(&broad, "docs.read", doc_of(kept_doc)));
-    assert!(
-        !reaches(&own, "docs.read", doc_of(kept_doc)),
-        "the diary's reach holds only the diary"
-    );
-    assert!(reaches(&own, "docs.read", doc_of(Kind::DIARY)));
-    assert!(!reaches(&broad, "docs.read", doc_of(Kind::DIARY)));
+
+    assert!(reaches(&writes, "docs.write", doc_of(mine(Seen::Own))));
+    assert!(reaches(&writes, "docs.write", doc_of(mine(Seen::Visible))));
+    assert!(!reaches(&writes, "docs.write", doc_of(mine(Seen::Hidden))));
+    assert!(!reaches(&writes, "docs.read", doc_of(mine(Seen::Own))));
+    assert!(!reaches(&writes, "docs.write", doc_of(Kind::DOC)));
+    let both = kept_by(&["acme/journal", "diary"]);
+    assert!(!reaches(&writes, "docs.write", doc_of(both)));
+
+    let own = doc_of(mine(Seen::Own));
+    for other in [
+        grant("docs.write", Reach::Everything),
+        grant("docs.read", Reach::Diary),
+        private("diary"),
+    ] {
+        assert!(
+            !reaches(&listed(vec![other.clone()]), "docs.write", own),
+            "{other:?}"
+        );
+    }
+    let old = listed(vec![grant("docs.read", Reach::Diary)]);
+    assert!(!reaches(&old, "docs.read", doc_of(mine(Seen::Visible))));
 }
 
 #[test]
-fn a_diary_the_person_shows_to_plugins_is_reached_by_a_broad_grant() {
-    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
+fn a_type_the_person_shows_to_plugins_is_reached_by_a_broad_grant_and_still_by_its_name() {
     let shown = Kind {
-        diary: true,
         seen: Seen::Visible,
+        types: types(&["diary"]),
     };
+    let broad = holding(vec![grant("docs.read", Reach::Everything)]);
     assert!(reaches(&broad, "docs.read", doc_of(shown)));
     assert!(reaches(&broad, "docs.read", doc_of(Kind::DOC)));
+    assert!(reaches(
+        &listed(vec![private("diary")]),
+        "docs.read",
+        doc_of(shown)
+    ));
 }
 
 #[test]
@@ -929,4 +1024,21 @@ fn the_journal_methods_are_named_and_ask_for_tasks_journal_which_waits_for_nothi
     assert!(!NOT_YET.contains(&"tasks.journal"));
     assert!(!ELSEWHERE.contains(&"tasks.journal"));
     assert!(!IN_WINDOW.contains(&"tasks.journal"));
+}
+
+#[test]
+fn the_sessions_method_is_named_and_asks_for_agents_sessions_which_waits_for_nothing() {
+    assert_eq!(
+        Method::named("agents.listSessions"),
+        Some(Method::AgentsListSessions)
+    );
+    assert!(
+        METHODS
+            .iter()
+            .any(|(name, _)| *name == "agents.listSessions")
+    );
+    assert_eq!(Method::AgentsListSessions.permission(), "agents.sessions");
+    assert!(!NOT_YET.contains(&"agents.sessions"));
+    assert!(!ELSEWHERE.contains(&"agents.sessions"));
+    assert!(!IN_WINDOW.contains(&"agents.sessions"));
 }
