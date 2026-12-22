@@ -29,6 +29,8 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     BlockWritten(crate::viewing::plugin_window::BlockWritten),
     #[cfg(tisty_flag = "plugins")]
+    BlockLeaving(u64),
+    #[cfg(tisty_flag = "plugins")]
     PluginCapture(crate::plugin_capture::Handed),
     #[cfg(tisty_flag = "plugins")]
     PluginDoc(crate::plugin_docs::Told),
@@ -93,6 +95,8 @@ impl ToWindow {
             Self::Brought(_) => "brought",
             #[cfg(tisty_flag = "plugins")]
             Self::BlockWritten(_) => "blockWritten",
+            #[cfg(tisty_flag = "plugins")]
+            Self::BlockLeaving(_) => "blockLeaving",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginCapture(_) => "pluginCapture",
             #[cfg(tisty_flag = "plugins")]
