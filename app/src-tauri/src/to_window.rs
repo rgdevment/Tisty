@@ -37,6 +37,8 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     PluginTask(crate::plugin_tasks::Told),
     #[cfg(tisty_flag = "plugins")]
+    PluginRuns(Vec<crate::plugin_bridge::process::going::Going>),
+    #[cfg(tisty_flag = "plugins")]
     PluginSettings(String),
     #[cfg(tisty_flag = "plugins")]
     PluginsChanged(crate::viewing::plugin_setup::Changed),
@@ -105,6 +107,8 @@ impl ToWindow {
             Self::PluginItems => "pluginItems",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginTask(_) => "pluginTask",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginRuns(_) => "pluginRuns",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginSettings(_) => "pluginSettings",
             #[cfg(tisty_flag = "plugins")]

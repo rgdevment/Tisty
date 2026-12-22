@@ -161,9 +161,9 @@ label[for] {
   user-select: none;
 }
 
-[class*="text-[9px]"],
-[class*="text-[10.5px]"],
-[class*="text-[11.5px]"] {
+[class*="text-[9px]"]:where(:not(.font-mono)),
+[class*="text-[10.5px]"]:where(:not(.font-mono)),
+[class*="text-[11.5px]"]:where(:not(.font-mono)) {
   font-family: var(--font-small);
 }
 

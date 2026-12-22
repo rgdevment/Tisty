@@ -1581,7 +1581,8 @@ export interface CommandAsked {
 
 // What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
 // they are kept, so answer once they are written. An error, a refusal or no answer leaves them in the capture, and the
-// person may send them again: the same words can arrive twice, never be lost.
+// person may send them again: the same words can arrive twice, never be lost. With no commands, that page opens when the
+// person chooses the mode and closes a minute after the last answer, so what is not written by then is lost.
 export interface CaptureAsked {
   readonly mode: string;
   readonly text: string;
