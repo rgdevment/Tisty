@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
+use crate::calls::{Ask, By, Lacks};
 
 const UNDECLARED: &[&str] = &[
     "agents.meters",

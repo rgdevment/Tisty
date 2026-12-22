@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::*;
-use crate::plugin_bridge::{Planned, answer, plan, search, sight};
-use serde_json::json;
+use crate::plugin_bridge::{Planned, Refused, answer, plan, search, sight};
+use serde_json::{Value, json};
 use tisty_core::Op;
 use tisty_core::event::{DeviceId, DeviceKind, DocAdd, Event, FolderAdd, ListAdd, Said, TaskAdd};
 use tisty_core::model::{Flagged, Priority, Tag, TaskId};
@@ -579,7 +579,7 @@ fn a_plugin_kept_to_the_agents_folder_is_told_that_one_and_those_below_it() {
 }
 
 #[test]
-fn a_doc_card_tells_its_file_tags_language_dates_and_marks() {
+fn a_doc_card_is_named_by_its_file_and_tells_tags_language_dates_and_marks() {
     let tmp = room();
     let mut state = State::default();
     let made = at("2026-11-01T08:00:00Z");
@@ -607,10 +607,11 @@ fn a_doc_card_tells_its_file_tags_language_dates_and_marks() {
         instead: None,
     });
     let record = unlocked("doc-card");
-    let card = |id: Ulid| read(&state, tmp.path(), &record, &id.to_string()).unwrap();
+    let card = |id: Ulid| read(&state, tmp.path(), &record, &file_of(&state, id)).unwrap();
 
     let said = card(plain);
     assert_eq!(said["id"], file_of(&state, plain));
+    assert!(said.get("file").is_none());
     assert_eq!(said["kind"], "doc");
     assert_eq!(said["tags"], json!(["alpha"]));
     assert_eq!(said["lang"], "es");
@@ -650,7 +651,7 @@ fn a_doc_kind_is_the_diary_ideas_the_plugins_own_type_or_plain_doc() {
     let broad = holding("kanban-board", vec![grant("docs.read", Reach::Everything)]);
     let diarist = holding("kanban-board", vec![grant("docs.read", Reach::Diary)]);
     let kind = |record: &Installed, id: Ulid| {
-        let said = read(&state, tmp.path(), record, &id.to_string());
+        let said = read(&state, tmp.path(), record, &file_of(&state, id));
         said.map(|said| said["kind"].clone())
     };
 
@@ -675,7 +676,7 @@ fn no_card_of_a_document_carries_a_device_id() {
     doc_in(&mut state, tmp.path(), "# In\n", fold);
     let record = unlocked("no-device");
 
-    let one = read(&state, tmp.path(), &record, &id.to_string()).unwrap();
+    let one = read(&state, tmp.path(), &record, &file_of(&state, id)).unwrap();
     let listed = ask(&state, tmp.path(), &record, Method::DocsList, json!({})).unwrap();
     let folders = whole(ask(
         &state,
@@ -690,18 +691,18 @@ fn no_card_of_a_document_carries_a_device_id() {
 }
 
 #[test]
-fn docs_read_by_id_and_by_file_gives_the_same() {
+fn docs_read_takes_the_public_name_of_a_document_and_a_ulid_is_denied() {
     let tmp = room();
     let mut state = State::default();
     let id = doc(&mut state, tmp.path(), "# Same\n\nwords\n");
     let record = reader("read-both");
 
+    let by_file = read(&state, tmp.path(), &record, &file_of(&state, id)).unwrap();
     let by_id = read(&state, tmp.path(), &record, &id.to_string());
-    let by_file = read(&state, tmp.path(), &record, &file_of(&state, id));
 
-    assert!(by_id.is_ok());
-    assert_eq!(by_id, by_file);
-    assert_eq!(by_id.unwrap()["body"]["text"], "# Same\n\nwords\n");
+    assert_eq!(by_file["id"], file_of(&state, id));
+    assert_eq!(by_file["body"]["text"], "# Same\n\nwords\n");
+    assert_eq!(by_id, Err(Refused::Denied));
 }
 
 #[test]
@@ -734,10 +735,14 @@ fn a_long_body_is_walked_with_from_and_next_back_to_exactly_the_whole_text() {
     let record = reader("read-walk");
 
     let mut told = String::new();
-    let mut after = Value::Null;
+    let file = file_of(&state, id);
+    let mut after = None;
     let mut steps = 0;
     loop {
-        let args = json!({"id": id.to_string(), "after": after});
+        let mut args = json!({"id": file});
+        if let Some(after) = &after {
+            args["after"] = json!(after);
+        }
         let said = ask(&state, tmp.path(), &record, Method::DocsRead, args).unwrap();
         let text = said["body"]["text"].as_str().unwrap();
         assert!(text.chars().count() <= 200_000);
@@ -746,7 +751,7 @@ fn a_long_body_is_walked_with_from_and_next_back_to_exactly_the_whole_text() {
         match said["next"].as_str() {
             Some(next) => {
                 assert_eq!(said["body"]["cut"], true);
-                after = json!(next);
+                after = Some(next.to_owned());
             }
             None => {
                 assert_eq!(said["body"]["cut"], false);
@@ -756,7 +761,7 @@ fn a_long_body_is_walked_with_from_and_next_back_to_exactly_the_whole_text() {
     }
     assert_eq!(steps, 2);
     assert_eq!(told, whole);
-    let first = read(&state, tmp.path(), &record, &id.to_string()).unwrap();
+    let first = read(&state, tmp.path(), &record, &file).unwrap();
     assert_eq!(first["next"], "200000");
 }
 
@@ -767,7 +772,7 @@ fn after_the_end_gives_no_text_and_no_next_and_a_bad_after_is_invalid() {
     let id = doc(&mut state, tmp.path(), "short");
     let record = reader("read-past");
     let read_after = |after: Value| {
-        let args = json!({"id": id.to_string(), "after": after});
+        let args = json!({"id": file_of(&state, id), "after": after});
         ask(&state, tmp.path(), &record, Method::DocsRead, args)
     };
 
@@ -778,7 +783,14 @@ fn after_the_end_gives_no_text_and_no_next_and_a_bad_after_is_invalid() {
         assert_eq!(said["next"], Value::Null);
     }
     assert_eq!(read_after(json!("2")).unwrap()["body"]["text"], "ort");
-    for after in [json!(2), json!("-1"), json!("x"), json!(true), json!(["1"])] {
+    for after in [
+        Value::Null,
+        json!(2),
+        json!("-1"),
+        json!("x"),
+        json!(true),
+        json!(["1"]),
+    ] {
         let said = read_after(after.clone());
         assert_eq!(said, Err(Refused::Invalid), "{after}");
     }

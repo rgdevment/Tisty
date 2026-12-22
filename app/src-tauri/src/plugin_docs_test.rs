@@ -852,7 +852,7 @@ fn a_later_page_gives_no_print_and_still_tells_the_marked_ideas() {
     crate::held(&room.session)
         .commit(Op::IdeaFlag {
             id: doc.id,
-            idea,
+            idea: idea.clone(),
             d: Flag::new("Is this still so?"),
         })
         .unwrap();
@@ -868,7 +868,7 @@ fn a_later_page_gives_no_print_and_still_tells_the_marked_ideas() {
     assert_eq!(first["print"], Value::Null);
     assert_eq!(second["next"], Value::Null);
     assert_eq!(second["print"], Value::Null);
-    assert_eq!(second["ideasFlagged"][0]["text"], "An idea");
+    assert_eq!(second["ideasFlagged"][0]["text"], json!(idea.text));
 }
 
 #[test]

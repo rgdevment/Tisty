@@ -326,3 +326,80 @@ fn what_a_plugin_writes_is_signed_by_it_in_the_log_and_the_next_write_is_the_per
         [(Some("plugin:probe-points"), None), (None, Some("Alias"))]
     );
 }
+
+fn lines_under(folder: &std::path::Path) -> Vec<String> {
+    let mut all = Vec::new();
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let at = entry.unwrap().path();
+        match at.is_dir() {
+            true => all.extend(lines_under(&at)),
+            false => {
+                let body = std::fs::read_to_string(&at).unwrap_or_default();
+                all.extend(body.lines().map(str::to_owned));
+            }
+        }
+    }
+    all
+}
+
+fn signed_and_approved() -> Vec<Op> {
+    let said = tisty_core::event::Said {
+        with_task_agreed: true,
+        ..tisty_core::event::Said::of("# Title\n\nbody")
+            .by(Some("Ana".into()))
+            .agreed()
+    };
+    let doc = ulid::Ulid::generate();
+    vec![
+        Op::DocAdd {
+            id: doc,
+            d: tisty_core::event::DocAdd {
+                by: Some("Ana".into()),
+                file: "dev_a-1".into(),
+                order: "a0".into(),
+                said: Some(said.clone()),
+                ..Default::default()
+            },
+        },
+        Op::DocSaid { id: doc, d: said },
+        Op::DocLock { id: doc },
+        Op::TaskAdd {
+            id: ulid::Ulid::generate(),
+            d: TaskAdd::new("comprar pan".to_string(), "a0"),
+        },
+    ]
+}
+
+#[test]
+fn with_no_plugin_writing_each_line_of_the_log_is_the_operation_byte_for_byte() {
+    let kept = tempfile::tempdir().unwrap();
+    let paths = somewhere(&kept);
+    let mut session = Session::at(paths.clone()).unwrap();
+    let (one_by_one, at_once) = (signed_and_approved(), signed_and_approved());
+    let ops: Vec<Op> = one_by_one.iter().chain(&at_once).cloned().collect();
+
+    for op in one_by_one {
+        session.commit(op).unwrap();
+    }
+    session.commit_all(at_once).unwrap();
+
+    let events: Vec<(String, tisty_core::Event)> = lines_under(&paths.store())
+        .into_iter()
+        .filter_map(|line| Some((line.clone(), serde_json::from_str(&line).ok()?)))
+        .collect();
+    let about = |op: &Op| {
+        let same = |one: &&(String, tisty_core::Event)| one.1.op == *op;
+        events.iter().find(same).unwrap()
+    };
+    for op in &ops {
+        let (line, read) = about(op);
+        let whole = tisty_core::Event {
+            op: op.clone(),
+            via: None,
+            ..read.clone()
+        };
+        assert_eq!(*line, serde_json::to_string(&whole).unwrap());
+    }
+    assert_eq!(events.len(), ops.len());
+    assert_eq!(session.store.via(), None);
+}
