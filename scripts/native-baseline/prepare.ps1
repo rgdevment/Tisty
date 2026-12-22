@@ -17,7 +17,20 @@ $bytes = New-Object byte[] 268435456
 Copy-Whole "$room\made\data" "$store\data"
 Copy-Whole "$room\made\config" "$store\config"
 robocopy "$room\made\home" $env:USERPROFILE /E /NFL /NDL /NJH /NJS /NP | Out-Null
-Start-Tisty | Out-Null
+# Written by the app's own server, so each build files them as it does.
+$door = New-Object Door "$app\tisty.exe"
+foreach ($doc in $views.diagrams) {
+  $body = @("# $($doc.title)", '') + @(for ($n = 0; $n -lt $doc.many; $n++) {
+    $kind = $views.drawings[$n % $views.drawings.Count]
+    "Dibujo $($n + 1) de $($doc.many).", '', '```mermaid', ($kind -join "`n").Replace('{n}', "$($n + 1)"), '```', ''
+  }) -join "`n"
+  $asked = @{ name = 'doc_create'; arguments = @{ body = $body; anyway = $true } } | ConvertTo-Json -Compress -Depth 5
+  $door.Ask('tools/call', $asked) | Out-Null
+  if ($door.Said.Contains('"isError":true') -or $door.Said.Contains('"error":')) { throw "the document of $($doc.many) diagrams was not made: $($door.Said)" }
+}
+$door.Close()
+# The first launch after an install also makes the WebView's folder, which on a busy machine takes minutes.
+Start-Tisty -Most 300000 | Out-Null
 # The welcome is answered and the assistants' files are brought into AGENTS as a person does it, by the names in views.json.
 foreach ($step in $views.prepare) { Press-Name $step | Out-Null }
 Start-Sleep -Seconds 10
@@ -26,6 +39,7 @@ Stop-Tisty
 # Opened once more, so what the first start leaves to do is not done inside a measure.
 Start-Tisty | Out-Null
 Start-Sleep -Seconds 15
+foreach ($step in $views.again) { Press-Name $step | Out-Null }
 Save-Shot 'prepared-again'
 Stop-Tisty
 Save-State

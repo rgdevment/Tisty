@@ -4,22 +4,40 @@
   "found": { "x": 668, "y": 320 },
   "words": { "x": 800, "y": 300 },
   "prepare": [
+    { "name": "Entendido", "kind": "Button", "maybe": true },
     { "name": "Español", "kind": "Button" },
     { "name": "*Solo en este equipo*", "kind": "Button" },
     { "name": "Ahora no", "kind": "Button" },
     { "name": "Sí, actívalos", "kind": "Button" },
     { "name": "Empezar", "kind": "Button" },
+    { "name": "Guía", "kind": "Button", "seen": true },
+    { "name": "Tareas", "kind": "Button" },
     { "name": "Agentes*", "kind": "Button" },
     { "name": "Traer y sincronizar", "kind": "Button" },
     { "name": "Listo", "kind": "Button" },
-    { "name": "Ahora no", "kind": "Button" },
-    { "name": "No mostrar más", "kind": "Button" }
+    { "name": "Ahora no", "kind": "Button", "maybe": true },
+    { "name": "No mostrar más", "kind": "Button", "maybe": true }
   ],
+  "again": [{ "name": "No mostrar más", "kind": "Button", "maybe": true }],
   "views": [
     { "id": "agentes", "watched": 8000, "before": [{ "name": "Configuración", "kind": "Button" }], "open": { "name": "Agentes", "kind": "TabItem" } },
     { "id": "diario", "watched": 8000, "before": [], "open": { "name": "Diario", "kind": "Button" } },
     { "id": "ideas", "watched": 8000, "before": [], "open": { "name": "Ideas", "kind": "Button" } },
-    { "id": "cerebro", "watched": 5000, "before": [], "open": { "name": "Brainsty", "kind": "Button" }, "counted": { "name": "* nodos *", "kind": "Text" } }
+    { "id": "cerebro", "watched": 5000, "before": [], "open": { "name": "Brainsty", "kind": "Button" }, "counted": { "name": "* nodos *", "kind": "Text" } },
+    { "id": "agents", "watched": 8000, "before": [], "open": { "name": "Agentes*", "kind": "Button" } }
+  ],
+  "diagrams": [
+    { "many": 1, "title": "Croquis uno" },
+    { "many": 10, "title": "Croquis diez" },
+    { "many": 40, "title": "Croquis cuarenta" }
+  ],
+  "drawings": [
+    ["flowchart LR", "  a{n}[Pedido {n}] --> b{n}{Revisar}", "  b{n} -->|listo| c{n}[Enviar]", "  b{n} -->|falta| d{n}[Corregir]", "  d{n} --> b{n}"],
+    ["sequenceDiagram", "  participant A as Persona {n}", "  participant B as Tisty", "  A->>B: anota {n}", "  B-->>A: listo {n}"],
+    ["classDiagram", "  class Tarea{n} {", "    +titulo", "    +cerrar()", "  }", "  Tarea{n} <|-- Paso{n}"],
+    ["stateDiagram-v2", "  [*] --> Abierta{n}", "  Abierta{n} --> Cerrada{n}", "  Cerrada{n} --> [*]"],
+    ["erDiagram", "  LISTA{n} ||--o{ TAREA{n} : tiene", "  TAREA{n} ||--o{ PASO{n} : tiene"],
+    ["pie title Reparto {n}", "  \"Hechas\" : {n}", "  \"Abiertas\" : 20"]
   ],
   "mcp": [
     { "id": "diary: read the month", "tool": "workspace_read", "arguments": { "doc": "{diary}" } },

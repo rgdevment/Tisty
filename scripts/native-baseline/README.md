@@ -17,12 +17,14 @@ kept in the raw lines as round 0 and never counted.
 | Memory | Working set and private bytes of `tisty-gui.exe` and every process under it, at rest and 5 s after a view opens | 48 at rest, 12 a view |
 | Opening a view | From the click on its entry to the first change in the content, and to its content drawn; the first opening of that launch | 12 a view |
 | CPU | Processor time of all those processes, as a share of one core: 10 s at rest on Tasks, 5 s with a view open | 48 at rest, 12 a view |
+| Writing | From one key to its letter on the screen, in the same two documents | 480 a size |
 | Saving a document | From one key to the `.md` changed on the disk, in a short document (2 KB) and a large one (200 KB) | 144 a size |
+| Diagrams | The memory of a document with 1, 10 and 40 diagrams, as it opens and once read to its end | 12 a document |
 | MCP | `tisty mcp` over stdio with the app open: the server up to its first answer, then each tool that touches the diary, Ideas and AGENTS, from the line sent to the line back | 12 servers, 60 calls a tool, 12 for a proposal |
 
-The four views are Settings › Agents, with the assistants' files already brought
-into AGENTS and kept in step; today's page of the Diary; the Ideas sheet; and the
-brain view. At rest is the window on Tasks, as it opens.
+The five views are Settings › Agents, with the assistants' files already brought
+into AGENTS and kept in step; today's page of the Diary; the Ideas sheet; the
+brain view; and the AGENTS folder. At rest is the window on Tasks, as it opens.
 
 The median and the p95 (nearest rank) are given for each. With 12 runs the p95
 is the worst of them: read the p95 where there are 48 runs or more.
@@ -52,7 +54,7 @@ is the worst of them: read the p95 where there are 48 runs or more.
   report divides the time to drawn, the memory over rest and the CPU by it.
 - **The MCP calls write.** Each round adds to the diary, jots ideas and proposes
   rules, so those grow through the phase, the same in both passes.
-- **Order.** The four views take turns going first. Every launch starts from the
+- **Order.** The views take turns going first. Every launch starts from the
   same kept state of `.tisty` and of the WebView.
 - **The machine.** Before each run the same hashing work is timed as «pulse»: if
   it differs between two passes, the machine did, not Tisty. Before each cold
@@ -109,3 +111,32 @@ and copy it into the VM as `C:\baseline\in`. There, in this order:
 `views.json` says what to click for each view and which tools to call, by the
 names a person reads. If a plugin names its entry another way, change it there;
 `names.ps1` lists what the window shows.
+
+## Several builds, one word each
+
+`compare.ps1` measures any number of builds in the same VM, a round of each in
+turns, so a slow minute of the machine falls on all of them. Each keeps its own
+app and its own state.
+
+1. In `builds/<name>/` beside the scripts, the installer of each: `release` with
+   the published one, `main`, and `officials` with the five official plugins. One
+   that names things another way adds a `views.json` with only the lists that
+   differ.
+2. `setup.ps1` and `purge.ps1`, elevated, as above.
+3. `compare.ps1`. It installs what is not installed yet and takes 13 rounds;
+   `-First` and `-Rounds` split them. Three builds take several hours, with no
+   other work on the computer.
+4. `node compare.mjs <results> [release]`, on any computer. It ends with 1 unless
+   every line is `better` or `same`.
+
+| Word | When |
+| :-- | :-- |
+| better | the whole 99 % interval of the change is below the noise |
+| same | the interval does not go over the noise |
+| worse | the whole interval is over the noise |
+| not measured | anything else, with why: too few rounds, one that never came, or runs that do not settle it |
+
+The noise is the greater of 31 ms, which is the screen of the VM between two
+pictures, and 5 % for what is seen; 10 ms for a save; and the greater of 10 MB
+and 5 % for memory, in private bytes. Writing is held to the screen's noise and
+not to the save's: a letter is only seen when the screen draws again.

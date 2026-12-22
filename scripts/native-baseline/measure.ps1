@@ -1,8 +1,10 @@
 # One phase of the baseline, a line of JSON per run in %TVM_OUT%. Round 0 is the warm-up: written down, never counted.
 param(
-  [Parameter(Mandatory)][ValidateSet('cold', 'warm', 'views', 'saves', 'mcp')][string]$Phase,
+  [Parameter(Mandatory)][ValidateSet('cold', 'warm', 'views', 'saves', 'diagrams', 'mcp')][string]$Phase,
   [int]$First = 0, [int]$Rounds = 13,
-  # Only one view, to look into it: a baseline takes all of them.
+  # Starts vary the most of all, so a round may take several.
+  [int]$Starts = 1,
+  # Only these views, by their id and with commas between them: a baseline takes all of them.
   [string]$Only
 )
 $ErrorActionPreference = 'Stop'
@@ -16,8 +18,9 @@ function Get-Drawn($one) { @{ first = $one.First; done = $one.Done; step = $one.
 
 # The names are looked up in a launch of their own: a window asked for its accessible tree keeps building it, and slower.
 function Get-Places {
-  # Kept under the hash of views.json, so a name changed there is looked up again.
-  $print = (Get-FileHash "$PSScriptRoot\views.json").Hash.Substring(0, 12)
+  # Kept under the hash of the names, so one changed there is looked up again.
+  $names = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes(($views.views | ConvertTo-Json -Depth 6)))
+  $print = (Get-FileHash -InputStream $names).Hash.Substring(0, 12)
   $kept = "$room\places-$print.json"
   if (Test-Path $kept) { return Get-Content $kept -Raw | ConvertFrom-Json }
   $all = @{}
@@ -61,12 +64,12 @@ function Open-View($steps, $most) {
 
 function Measure-Views {
   $places = Get-Places
-  $many = $views.views.Count
+  $wanted = @($views.views | Where-Object { -not $Only -or $_.id -in $Only.Split(',') })
+  $many = $wanted.Count
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
     for ($turn = 0; $turn -lt $many; $turn++) {
       # Each view goes first, second, third and last in turn, so none always follows the same one.
-      $view = $views.views[($round + $turn) % $many]
-      if ($Only -and $view.id -ne $Only) { continue }
+      $view = $wanted[($round + $turn) % $many]
       Restore-State
       $row = [ordered]@{ round = $round; view = $view.id; pulse = [Probe]::Pulse() }
       $one = Start-Tisty
@@ -85,12 +88,52 @@ function Measure-Views {
 
 function Measure-Starts($file, [switch]$Cold) {
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
-    Restore-State
-    $row = [ordered]@{ round = $round; pulse = [Probe]::Pulse() }
-    if ($Cold) { Clear-FileCache; $row.disk = [Probe]::Disk("$room\disk.bin") }
-    $one = Start-Tisty
-    $row.window = $one.Window; $row.start = Get-Drawn $one.Drawn
-    Add-Result $file $row
+    for ($n = 0; $n -lt $Starts; $n++) {
+      Restore-State
+      $row = [ordered]@{ round = $round; pulse = [Probe]::Pulse() }
+      if ($Cold) { Clear-FileCache; $row.disk = [Probe]::Disk("$room\disk.bin") }
+      $one = Start-Tisty
+      $row.window = $one.Window; $row.start = Get-Drawn $one.Drawn
+      Add-Result $file $row
+    }
+  }
+}
+
+# By its title in the search box: its link would open the viewer, which does not write.
+function Search-Doc($at, $title) {
+  [Probe]::Press($at.Left + $views.search.x, $at.Top + $views.search.y)
+  Start-Sleep -Milliseconds 500
+  [Probe]::Chord(0x41)
+  foreach ($one in $title.ToCharArray()) { [Probe]::Type($one); Start-Sleep -Milliseconds 30 }
+  Start-Sleep -Seconds 2
+}
+
+# Each document is weighed as it opens and once more read to its end, as a diagram may be drawn only when it is reached.
+function Measure-Diagrams {
+  $many = $views.diagrams.Count
+  $region = $views.region
+  for ($round = $First; $round -lt $First + $Rounds; $round++) {
+    for ($turn = 0; $turn -lt $many; $turn++) {
+      $doc = $views.diagrams[($round + $turn) % $many]
+      Restore-State
+      $row = [ordered]@{ round = $round; many = $doc.many; pulse = [Probe]::Pulse() }
+      $one = Start-Tisty
+      Start-Sleep -Seconds 10
+      $row.rest = Get-Weight $one.Process
+      $at = [Probe]::Place($script:window)
+      $left = $at.Left + $region.left; $top = $at.Top + $region.top
+      $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
+      Search-Doc $at $doc.title
+      $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000))
+      Start-Sleep -Seconds 5
+      $row.opened = Get-Weight $one.Process
+      if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
+      $row.screens = [Probe]::Read($at.Left + $views.words.x, $top + [int]($height / 2), $left, $top, $width, $height, 200)
+      Start-Sleep -Seconds 5
+      $row.read = Get-Weight $one.Process
+      if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
+      Add-Result 'diagrams.jsonl' $row
+    }
   }
 }
 
@@ -103,12 +146,7 @@ function Measure-Saves {
   $at = [Probe]::Place($script:window)
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
     foreach ($size in @(@('small', $made.smallDoc, 'Documento corto'), @('big', $made.bigDoc, 'Documento grande'))) {
-      # By its title in the search box: its link would open the viewer, which does not write.
-      [Probe]::Press($at.Left + $views.search.x, $at.Top + $views.search.y)
-      Start-Sleep -Milliseconds 500
-      [Probe]::Chord(0x41)
-      foreach ($one in $size[2].ToCharArray()) { [Probe]::Type($one); Start-Sleep -Milliseconds 30 }
-      Start-Sleep -Seconds 2
+      Search-Doc $at $size[2]
       if ($round -eq $First) { Save-Shot "search-$($size[0])" }
       [Probe]::Press($at.Left + $views.found.x, $at.Top + $views.found.y)
       Start-Sleep -Seconds 3
@@ -116,7 +154,19 @@ function Measure-Saves {
       Start-Sleep -Milliseconds 800
       if ($round -eq $First) { Save-Shot "saves-$($size[0])" }
       $file = Get-ChildItem "$store\data\docs" -Filter "$($size[1]).md" | Select-Object -First 1
-      $row = [ordered]@{ round = $round; size = $size[0]; pulse = [Probe]::Pulse(); took = @() }
+      $row = [ordered]@{ round = $round; size = $size[0]; pulse = [Probe]::Pulse(); typed = @(); took = @() }
+      # The line and the two under it, where the letters go as they push the words. Each is a word of its own, spelled
+      # right, so no red line comes late and is taken for the next one.
+      $strip = $at.Left + $views.region.left
+      for ($n = 0; $n -lt 40; $n++) {
+        [Probe]::Type(' ')
+        Start-Sleep -Milliseconds 200
+        $row.typed += [Probe]::Typed('a', $strip, $at.Top + $views.words.y - 14, $at.Right - $strip - $views.region.right, 82, 5000)
+        Start-Sleep -Milliseconds 200
+      }
+      if ($round -eq $First) { Save-Shot "typed-$($size[0])" }
+      # Past the save those keys leave to do.
+      Start-Sleep -Milliseconds 2500
       for ($n = 0; $n -lt 12; $n++) {
         $took = [Probe]::Saved($file.FullName, 'a', 10000)
         if ($took -lt 0 -and $n -eq 0) { Save-Shot 'not-saved'; throw "a key did not reach the $($size[0]) document: see not-saved.png" }
@@ -163,6 +213,7 @@ switch ($Phase) {
   'warm' { Measure-Starts 'warm.jsonl' }
   'views' { Measure-Views }
   'saves' { Measure-Saves }
+  'diagrams' { Measure-Diagrams }
   'mcp' { Measure-Mcp }
 }
 Stop-Tisty

@@ -103,6 +103,12 @@ public static class Probe {
       for (int i = 0; i < hues.Length; i++) hues[i] /= Math.Max(1, all);
       return new Frame { At = at, Cells = cells, Hues = hues };
     }
+    // Every pixel as it is, for a strip small enough to be read whole.
+    public byte[] Whole() {
+      BitBlt(memory, 0, 0, w, h, screen, x, y, 0x00CC0020);
+      Marshal.Copy(bits, bytes, 0, bytes.Length);
+      return (byte[])bytes.Clone();
+    }
     public void Dispose() {
       SelectObject(memory, was); DeleteObject(picture); DeleteDC(memory); ReleaseDC(IntPtr.Zero, screen);
     }
@@ -203,6 +209,52 @@ public static class Probe {
     down.What.Key.Scan = one; down.What.Key.Flags = 4;
     up.What.Key.Scan = one; up.What.Key.Flags = 6;
     SendInput(2, new[] { down, up }, Marshal.SizeOf(typeof(Input)));
+  }
+
+  // One key, and the ms until its letter is on the strip of the screen its line is in; -1 when it never comes.
+  // A caret that blinks changes a column or two of it, and a letter with the words it moves, many.
+  public static double Typed(char one, int left, int top, int width, int height, double most) {
+    using (Eye eye = new Eye(left, top, width, height)) {
+      byte[] before = eye.Whole();
+      double acted = Now();
+      Type(one);
+      while (Now() - acted < most) {
+        byte[] now = eye.Whole();
+        double at = Now() - acted;
+        int columns = 0;
+        for (int x = 0; x < width && columns < 5; x++) {
+          for (int y = 0; y < height; y++) {
+            int pixel = (y * width + x) * 4;
+            if (Math.Abs(now[pixel] - before[pixel]) + Math.Abs(now[pixel + 1] - before[pixel + 1]) + Math.Abs(now[pixel + 2] - before[pixel + 2]) < 60) continue;
+            columns++;
+            break;
+          }
+        }
+        if (columns >= 5) return at;
+        Thread.Sleep(1);
+      }
+    }
+    return -1;
+  }
+
+  // Turns the wheel over a page until it moves no more, stopping at each screenful as a person who reads it: how many it took.
+  public static int Read(int x, int y, int left, int top, int width, int height, int most) {
+    SetCursorPos(x, y);
+    using (Eye eye = new Eye(left, top, width, height)) {
+      Frame was = eye.Look();
+      int still = 0;
+      for (int turn = 1; turn <= most; turn++) {
+        Input down = new Input();
+        down.What.Mouse.Flags = 0x0800; down.What.Mouse.Data = unchecked((uint)(-120 * 4));
+        SendInput(1, new[] { down }, Marshal.SizeOf(typeof(Input)));
+        Thread.Sleep(500);
+        Frame now = eye.Look();
+        still = Apart(now.Cells, was.Cells) > Same ? 0 : still + 1;
+        if (still == 3) return turn - 3;
+        was = now;
+      }
+    }
+    return -1;
   }
 
   // Ctrl and a key, as Ctrl+A.
