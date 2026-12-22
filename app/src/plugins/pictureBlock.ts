@@ -26,8 +26,8 @@ interface Needs {
   readonly language: string;
   readonly source: string;
   readonly by: Pictured;
-  /** Opens its frame, over the words the block has now. */
-  readonly open: (told: Told, source: string) => Live;
+  /** Opens its frame, over the words the block has now. A page only read has none to open. */
+  readonly open?: (told: Told, source: string) => Live;
   /** What stands in the block's place now, or null for its words. */
   readonly shows: (picture: Picture | null) => void;
 }
@@ -194,8 +194,8 @@ export const pictureBlock = ({
     else settling = setTimeout(front, SETTLES_MS);
   };
 
-  const opened = (): Live =>
-    open(
+  const opened = (): Live | undefined =>
+    open?.(
       {
         drawn: () => {
           told = true;
@@ -227,6 +227,7 @@ export const pictureBlock = ({
     } catch {
       return;
     }
+    if (!live) return;
     if (!drawn.style.position) drawn.style.position = "relative";
     live.frame.style.cssText = `${BEHIND}height:${Math.max(40, Math.ceil(boxOf(shown.host).height))}px`;
     live.frame.inert = true;

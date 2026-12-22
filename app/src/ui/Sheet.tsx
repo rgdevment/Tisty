@@ -174,6 +174,7 @@ export default function Sheet(props: Readonly<Props>) {
       .catch((e) => said.current.onFail?.(e));
   const blocks: BlockReach | undefined = PLUGINS
     ? {
+        still: fixed,
         open: reading || fixed || !props.wholeable ? undefined : block,
         title: () => said.current.label,
       }
