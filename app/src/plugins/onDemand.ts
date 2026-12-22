@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OpenPlugin } from "tisty-api";
+import { CALL_TIMEOUT_MS } from "./bridge";
 import { offered } from "./host";
+import { STARTS_WITHIN_MS } from "./starting";
 
 export const IDLE_MS = 60_000;
+// A page that has not talked yet still has to open: the time to start and to answer, short of what Rust waits.
+export const OPENING_MS = STARTS_WITHIN_MS + CALL_TIMEOUT_MS;
 
 export const takesCaptures = (plugin: OpenPlugin): boolean =>
   (offered(plugin).captures ?? []).length > 0;

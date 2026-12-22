@@ -8,6 +8,7 @@ interface Made {
   bridge: { stopped: boolean; stop: ReturnType<typeof vi.fn> };
 }
 const made = vi.hoisted(() => [] as Made[]);
+const page = vi.hoisted(() => ({ heard: true }));
 const calls = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>());
 const heard = vi.hoisted(() => ({
   told: {} as Record<string, (event: { payload: unknown }) => void>,
@@ -36,7 +37,7 @@ vi.mock("../plugins/frame", async (original) => {
       into.append(frame);
       const call = calls.get(plugin.id) ?? vi.fn().mockResolvedValue(null);
       calls.set(plugin.id, call);
-      const bridge = { call, stop: vi.fn(), stopped: false, heard: true };
+      const bridge = { call, stop: vi.fn(), stopped: false, heard: page.heard };
       made.push({ id: plugin.id, call, bridge });
       return { frame, bridge, stop: bridge.stop };
     }),
@@ -44,9 +45,9 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { pluginCaptured, pluginFailed } from "../api/plugins";
-import { BridgeRefusal } from "../plugins/bridge";
+import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
 import { setOpen } from "../plugins/host";
-import { IDLE_MS } from "../plugins/onDemand";
+import { IDLE_MS, OPENING_MS } from "../plugins/onDemand";
 import PluginHost, { inTheBack } from "../plugins/PluginHost";
 
 const note = { id: "note", title: "Note", icon: "pencil", hint: "Say it", to: "the notebook" };
@@ -85,6 +86,7 @@ async function handOver(id: string, mode?: string, text?: string, ticket?: strin
 
 beforeEach(() => {
   made.length = 0;
+  page.heard = true;
   calls.clear();
   said.mockClear();
   vi.mocked(pluginFailed).mockClear();
@@ -135,6 +137,16 @@ describe("a plugin that takes what is captured", () => {
     await handOver("notebook", "note", "hi", "ticket-12");
     expect(made).toHaveLength(1);
     expect(said).toHaveBeenCalledWith("ticket-12", { how: "kept" });
+  });
+
+  it("gives a page that has not talked yet the time to open besides the time to answer", async () => {
+    page.heard = false;
+    await hosting([plugin("notebook")]);
+
+    await handOver("notebook", "note", "hi", "ticket-13");
+
+    expect(callOf("notebook")).toHaveBeenCalledWith("capture", expect.anything(), OPENING_MS);
+    expect(OPENING_MS).toBeGreaterThan(CALL_TIMEOUT_MS);
   });
 
   it("closes the page of a mode that was chosen and left with nothing written", async () => {
@@ -193,10 +205,14 @@ describe("a plugin that takes what is captured", () => {
 
     await handOver("notebook", "note", "hello there", "ticket-1");
 
-    expect(callOf("notebook")).toHaveBeenCalledWith("capture", {
-      mode: "note",
-      text: "hello there",
-    });
+    expect(callOf("notebook")).toHaveBeenCalledWith(
+      "capture",
+      {
+        mode: "note",
+        text: "hello there",
+      },
+      CALL_TIMEOUT_MS,
+    );
     expect(framesOf("other")).toHaveLength(0);
     expect(said).toHaveBeenCalledWith("ticket-1", { how: "kept" });
   });

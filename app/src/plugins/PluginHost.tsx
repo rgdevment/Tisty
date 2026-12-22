@@ -4,7 +4,7 @@ import { onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
-import { BridgeRefusal } from "./bridge";
+import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
@@ -25,7 +25,7 @@ import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
-import { takesCaptures, useOnDemand } from "./onDemand";
+import { OPENING_MS, takesCaptures, useOnDemand } from "./onDemand";
 import { type Found, opens, setOpener, withinReach } from "./opening";
 import PluginWrote from "./PluginWrote";
 import { setToPlugins } from "./permissions";
@@ -176,7 +176,9 @@ export default function PluginHost({
           });
         const frame = running();
         if (!frame || frame.bridge.stopped) return { how: "off" };
-        return endedAs(await tended(plugin, frame.bridge.call(CAPTURE_METHOD, { mode, text })));
+        const within = frame.bridge.heard ? CALL_TIMEOUT_MS : OPENING_MS;
+        const asked = frame.bridge.call(CAPTURE_METHOD, { mode, text }, within);
+        return endedAs(await tended(plugin, asked));
       } finally {
         release();
       }
