@@ -1,0 +1,282 @@
+import { shownIn } from "./blockPicture";
+import { galleryOf } from "./gallery";
+import type { Picture, Pictured } from "./pictures";
+
+/** The block's own frame, opened inside it. */
+export interface Live {
+  readonly frame: HTMLIFrameElement;
+  changed(source: string): void;
+  /** Whether the person did something in it, or scrolled it, that closing it would lose. */
+  used(): boolean;
+  stop(): void;
+}
+
+export interface Told {
+  /** It said what it shows, or that it shows its words. */
+  drawn(): void;
+  resized(height: number): void;
+  /** The Tab key walks inside it. */
+  walked(): void;
+  stopped(): void;
+}
+
+interface Needs {
+  readonly drawn: HTMLElement;
+  readonly language: string;
+  readonly source: string;
+  readonly by: Pictured;
+  readonly open: (told: Told) => Live;
+  /** What stands in the block's place now, or null for its words. */
+  readonly shows: (picture: Picture | null) => void;
+}
+
+export interface PictureBlock {
+  changed(source: string): void;
+  drop(): void;
+}
+
+// A pointer that only crosses the page on its way, or a page that scrolls under it, opens nothing.
+export const DWELLS_MS = 80;
+export const RESTS_MS = 4_000;
+const RESIZED_MS = 250;
+const UNTOLD_MS = 1_500;
+// A plugin may say what it shows before how tall that is.
+const SETTLES_MS = 120;
+const ACROSS = 740;
+
+const FRONT = "display:block;width:100%;border:0;";
+const BEHIND = `${FRONT}position:absolute;left:0;top:0;opacity:0;pointer-events:none;`;
+
+type Reached = { readonly drawn: HTMLElement; readonly wake: () => void };
+const reachable = new WeakMap<Document, Set<Reached>>();
+
+// The next stop of the Tab key is a button inside a block's frame, so the frame is there before the key arrives.
+const wakeBeside = (page: Document, from: Element, back: boolean) => {
+  const way = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+  const inOrder = Array.from(page.querySelectorAll<HTMLElement>("figure.plugin-block"));
+  const ahead =
+    from === page.body
+      ? inOrder
+      : inOrder.filter((one) => !one.contains(from) && from.compareDocumentPosition(one) & way);
+  const next = back ? ahead[ahead.length - 1] : ahead[0];
+  for (const one of reachable.get(page) ?? []) if (one.drawn === next) one.wake();
+};
+
+const reachedOn = (page: Document): Set<Reached> => {
+  const known = reachable.get(page);
+  if (known) return known;
+  const all = new Set<Reached>();
+  reachable.set(page, all);
+  page.defaultView?.addEventListener("keydown", (event) => {
+    const from = page.activeElement;
+    if (event.key === "Tab" && !event.defaultPrevented && from)
+      wakeBeside(page, from, event.shiftKey);
+  });
+  return all;
+};
+
+const nearView = (one: HTMLElement) => {
+  const high = one.ownerDocument.defaultView?.innerHeight ?? 0;
+  const { top, bottom } = one.getBoundingClientRect();
+  return bottom > -high && top < 2 * high;
+};
+
+/** A block shown as the picture its plugin draws, whose frame opens as the person reaches it and rests after. */
+export const pictureBlock = ({
+  drawn,
+  language,
+  source: first,
+  by,
+  open,
+  shows,
+}: Needs): PictureBlock => {
+  const page = drawn.ownerDocument;
+  const View = page.defaultView as (Window & typeof globalThis) | null;
+  const gallery = galleryOf(page);
+  const shown = shownIn(page, by.title);
+  let source = first;
+  let picture: Picture | null | undefined;
+  let fresh = false;
+  let width = 0;
+  let live: Live | undefined;
+  let forth = false;
+  let height: number | undefined;
+  let told = false;
+  let over = false;
+  let edited = false;
+  let inView = !View?.IntersectionObserver;
+  let gone = false;
+  let unwanted = () => {};
+  let dwelling: ReturnType<typeof setTimeout> | undefined;
+  let resting: ReturnType<typeof setTimeout> | undefined;
+  let untold: ReturnType<typeof setTimeout> | undefined;
+  let settling: ReturnType<typeof setTimeout> | undefined;
+  let resizing: ReturnType<typeof setTimeout> | undefined;
+
+  const back = () => {
+    clearTimeout(resting);
+    clearTimeout(untold);
+    clearTimeout(settling);
+    untold = undefined;
+    live = undefined;
+    height = undefined;
+    told = false;
+    if (!forth || gone) return;
+    forth = false;
+    shown.host.style.display = "block";
+    if (picture !== undefined) shows(picture);
+  };
+
+  const inUse = (one: Live) =>
+    over ||
+    edited ||
+    !fresh ||
+    one.used() ||
+    page.activeElement === one.frame ||
+    (picture === null && inView);
+
+  const rest = () => {
+    clearTimeout(resting);
+    resting = setTimeout(() => {
+      if (!live) return;
+      if (inUse(live)) return rest();
+      live.stop();
+      back();
+    }, RESTS_MS);
+  };
+
+  const front = () => {
+    if (!live || forth || height === undefined || !told) return;
+    const { frame } = live;
+    const stood = shown.host.getBoundingClientRect().height;
+    const reached = page.activeElement === shown.host;
+    forth = true;
+    clearTimeout(untold);
+    frame.style.cssText = `${FRONT}height:${Math.ceil(stood) === height ? stood : height}px`;
+    frame.inert = false;
+    shown.host.style.display = "none";
+    if (reached) frame.focus({ preventScroll: true });
+  };
+
+  const settled = () => {
+    clearTimeout(settling);
+    if (Math.ceil(shown.host.getBoundingClientRect().height) === height) front();
+    else settling = setTimeout(front, SETTLES_MS);
+  };
+
+  const opened = (): Live =>
+    open({
+      drawn: () => {
+        told = true;
+        settled();
+      },
+      resized: (now) => {
+        height = now;
+        if (forth) return;
+        untold ??= setTimeout(() => {
+          told = true;
+          front();
+        }, UNTOLD_MS);
+        settled();
+      },
+      walked: () => {
+        wakeBeside(page, drawn, false);
+        wakeBeside(page, drawn, true);
+      },
+      stopped: back,
+    });
+
+  const wake = () => {
+    clearTimeout(dwelling);
+    if (live || gone) return;
+    try {
+      live = opened();
+    } catch {
+      return;
+    }
+    if (!drawn.style.position) drawn.style.position = "relative";
+    live.frame.style.cssText = `${BEHIND}height:${Math.max(40, Math.ceil(shown.host.getBoundingClientRect().height))}px`;
+    live.frame.inert = true;
+    if (edited) live.changed(source);
+    rest();
+  };
+
+  const ask = (writing = false) => {
+    unwanted();
+    const across = Math.round(drawn.getBoundingClientRect().width);
+    fresh = false;
+    if (across <= 0 && View?.ResizeObserver) return;
+    width = across || ACROSS;
+    unwanted = gallery.ask({
+      by,
+      block: { language, source },
+      width,
+      near: () => nearView(drawn),
+      done: (one) => {
+        fresh = true;
+        if (writing && !one) return;
+        picture = one;
+        if (one) void shown.put(one);
+        else shown.code(source);
+        if (!forth) shows(one);
+        if (!one && inView) wake();
+      },
+    });
+  };
+
+  const sizes =
+    View?.ResizeObserver &&
+    new View.ResizeObserver(() => {
+      const now = Math.round(drawn.getBoundingClientRect().width);
+      if (now <= 0 || now === width) return;
+      clearTimeout(resizing);
+      if (width === 0) ask();
+      else resizing = setTimeout(() => ask(), RESIZED_MS);
+    });
+  const sights =
+    View?.IntersectionObserver &&
+    new View.IntersectionObserver((all) => {
+      inView = all[all.length - 1]?.isIntersecting ?? false;
+      if (inView && picture === null) wake();
+    });
+
+  drawn.addEventListener("pointerenter", (event) => {
+    over = true;
+    clearTimeout(dwelling);
+    if (event.pointerType === "mouse") dwelling = setTimeout(wake, DWELLS_MS);
+  });
+  drawn.addEventListener("pointerdown", wake);
+  drawn.addEventListener("pointerleave", () => {
+    over = false;
+    clearTimeout(dwelling);
+  });
+  shown.host.addEventListener("focus", wake);
+
+  const reached: Reached = { drawn, wake };
+  const all = reachedOn(page);
+  all.add(reached);
+  const unwatch = gallery.watch(by.plugin, () => ask());
+  drawn.append(shown.host);
+  sizes?.observe(drawn);
+  sights?.observe(drawn);
+  ask();
+
+  return {
+    changed(now) {
+      edited = now !== first;
+      source = now;
+      live?.changed(now);
+      ask(true);
+    },
+    drop() {
+      gone = true;
+      for (const one of [dwelling, resting, untold, settling, resizing]) clearTimeout(one);
+      unwanted();
+      unwatch();
+      all.delete(reached);
+      sizes?.disconnect();
+      sights?.disconnect();
+      live?.stop();
+    },
+  };
+};

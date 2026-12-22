@@ -3,6 +3,8 @@ import { modKey } from "../ui/macKeys";
 
 export const KEYS_SAID = "tisty-keys";
 export const ACTED = "acted";
+export const STEPPED = "stepped";
+export const MOVED = "moved";
 const SEALED_ORIGIN = "null";
 
 interface Shortcut {
@@ -70,10 +72,17 @@ export const answersKeys = (yes: boolean) => {
   answering = yes;
 };
 
+export interface Heard {
+  /** A press of the person's, and whether it only walks to the next button. */
+  onActed?(walking?: boolean): void;
+  /** They scrolled something in the frame. */
+  onMoved?(): void;
+}
+
 export function hearsKeys(
   frame: HTMLIFrameElement,
   kind: PageKind = "view",
-  onActed?: () => void,
+  { onActed, onMoved }: Heard = {},
 ): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
@@ -86,7 +95,8 @@ export function hearsKeys(
     port = event.ports[0];
     const heard = heardIn(kind, answering);
     port.onmessage = ({ data }) => {
-      if (data === ACTED) return onActed?.();
+      if (data === ACTED || data === STEPPED) return onActed?.(data === STEPPED);
+      if (data === MOVED) return onMoved?.();
       const one = heard.find(({ name }) => name === data);
       if (one && page.activeElement === frame && page.hasFocus())
         document.body.dispatchEvent(pressed(one));

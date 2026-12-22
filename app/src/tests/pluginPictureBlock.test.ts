@@ -1,0 +1,595 @@
+import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
+
+type Method = { run(args: unknown): Promise<unknown> };
+type Mount = {
+  page: string;
+  into: HTMLElement;
+  frame: HTMLIFrameElement;
+  wiring: {
+    methods: Record<string, Method>;
+    onActed?: (walking?: boolean) => void;
+    onMoved?: () => void;
+    onStopped?: () => void;
+  };
+  bridge: { stopped: boolean; call: ReturnType<typeof vi.fn>; stop: () => void };
+};
+let mounts: Mount[] = [];
+let asked: BlockDrawArgs[] = [];
+let draw: (about: BlockDrawArgs) => Promise<unknown>;
+let refusesLive = false;
+
+vi.mock("../plugins/frame", () => ({
+  mountPlugin: (into: HTMLElement, plugin: { page: string }, wiring: Mount["wiring"]) => {
+    if (refusesLive && plugin.page === "block") throw new Error("cannot mount");
+    const frame = into.ownerDocument.createElement("iframe");
+    into.append(frame);
+    const bridge = {
+      stopped: false,
+      call: vi.fn(async (_: string, about: BlockDrawArgs) => {
+        if (plugin.page !== "block-picture") return null;
+        asked.push(about);
+        return draw(about);
+      }),
+      stop: () => {},
+    };
+    const stop = () => {
+      if (bridge.stopped) return;
+      bridge.stopped = true;
+      frame.remove();
+      wiring.onStopped?.();
+    };
+    bridge.stop = stop;
+    mounts.push({ page: plugin.page, into, frame, wiring, bridge });
+    return { frame, bridge, stop };
+  },
+}));
+
+import { BLOCK_DRAWN, blockChanged, blockShot, blockWords, pluginBlocks } from "../plugins/blocks";
+import { BridgeRefusal } from "../plugins/bridge";
+import { forgetPictures, LINGERS_MS } from "../plugins/gallery";
+import { tellsChange } from "../plugins/lacking";
+import { DWELLS_MS, RESTS_MS } from "../plugins/pictureBlock";
+import type { Lending } from "../ui/widgeting";
+
+const svg = (inside = "") =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20">${inside}</svg>`;
+const words = async (about: BlockDrawArgs) => ({ svg: svg(`<text>${about.source}</text>`) });
+
+let serial = 0;
+const plugin = (picture: string | null): OpenPlugin => ({
+  id: `picture-${serial}`,
+  name: "charts",
+  granted: ["ui.blocks"],
+  contributes: {
+    commands: [],
+    views: [],
+    bars: [],
+    blocks: [
+      { language: "chart", title: "Chart", entry: "b.html", ...(picture ? { picture } : {}) },
+    ],
+  },
+});
+
+let pageWide = 600;
+let stands = 100;
+let resizes: { heard: () => void; on: Element[] }[] = [];
+let sights: { heard: (all: { isIntersecting: boolean }[]) => void; on: Element[] }[] = [];
+
+class Sizes {
+  one: (typeof resizes)[number];
+  constructor(heard: () => void) {
+    this.one = { heard, on: [] };
+    resizes.push(this.one);
+  }
+  observe(of: Element) {
+    this.one.on.push(of);
+  }
+  disconnect() {
+    this.one.on.length = 0;
+  }
+}
+class Sights {
+  one: (typeof sights)[number];
+  constructor(heard: (typeof sights)[number]["heard"]) {
+    this.one = { heard, on: [] };
+    sights.push(this.one);
+  }
+  observe(of: Element) {
+    this.one.on.push(of);
+  }
+  disconnect() {
+    this.one.on.length = 0;
+  }
+}
+const observe = (name: string, value: unknown) =>
+  Object.defineProperty(document.defaultView as object, name, {
+    configurable: true,
+    writable: true,
+    value,
+  });
+
+const flush = () => vi.advanceTimersByTimeAsync(0);
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+let lent: Lending[] = [];
+const drawnOn = async (sources: string[] = ["a"], picture: string | null = "p.html") => {
+  document.body.innerHTML = `<button id="before"></button>${sources
+    .map(
+      (source) =>
+        `<figure class="code"><pre><code class="language-chart">${source}</code></pre></figure>`,
+    )
+    .join("")}<button id="after"></button>`;
+  lent = pluginBlocks(document, [plugin(picture)]);
+  await flush();
+  return Array.from(document.querySelectorAll<HTMLElement>("figure.plugin-block"));
+};
+const hostIn = (figure: HTMLElement) =>
+  figure.querySelector(".plugin-block-picture") as HTMLElement;
+const imageIn = (figure: HTMLElement) => hostIn(figure).shadowRoot?.querySelector("img");
+const codeIn = (figure: HTMLElement) => hostIn(figure).shadowRoot?.querySelector("pre");
+const live = () => mounts.filter((one) => one.page === "block");
+const hidden = () => mounts.filter((one) => one.page === "block-picture");
+const liveOf = (figure: HTMLElement) => live().find((one) => one.into === figure) as Mount;
+const reach = (figure: HTMLElement) => figure.dispatchEvent(new MouseEvent("pointerdown"));
+const point = (figure: HTMLElement, type: "pointerenter" | "pointerleave") =>
+  figure.dispatchEvent(Object.assign(new MouseEvent(type), { pointerType: "mouse" }));
+const tells = (one: Mount, inside = "<text>live</text>") =>
+  one.wiring.methods["block.setDrawing"].run({ svg: svg(inside) });
+const sizes = (one: Mount, height: number) => one.wiring.methods["block.resize"].run({ height });
+const relay = async (figure: HTMLElement, height = 100) => {
+  const one = liveOf(figure);
+  await tells(one);
+  await sizes(one, height);
+  return one;
+};
+const opened = async (figure: HTMLElement) => {
+  reach(figure);
+  return relay(figure);
+};
+const isFront = (figure: HTMLElement) => hostIn(figure).style.display === "none";
+const seen = (figure: HTMLElement, isIntersecting: boolean) => {
+  for (const one of sights) if (one.on.includes(figure)) one.heard([{ isIntersecting }]);
+};
+const widen = async (figure: HTMLElement, width: number) => {
+  pageWide = width;
+  for (const one of resizes) if (one.on.includes(figure)) one.heard();
+  await pass(300);
+};
+const tab = (shiftKey = false) =>
+  document.body.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true }),
+  );
+const held = () => {
+  const answers: ((said: unknown) => void)[] = [];
+  draw = () => new Promise((done) => answers.push(done));
+  return answers;
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  serial += 1;
+  forgetPictures(`picture-${serial}`);
+  mounts = [];
+  asked = [];
+  resizes = [];
+  sights = [];
+  refusesLive = false;
+  draw = words;
+  pageWide = 600;
+  stands = 100;
+  observe("ResizeObserver", Sizes);
+  observe("IntersectionObserver", undefined);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const width = this.matches("figure") ? pageWide : 0;
+    const height = this.matches(".plugin-block-picture") ? stands : 0;
+    return { x: 0, y: 0, top: 0, left: 0, right: width, bottom: 10, width, height } as DOMRect;
+  });
+});
+afterEach(async () => {
+  for (const one of lent) one.drop();
+  lent = [];
+  await pass(LINGERS_MS * 2);
+  vi.restoreAllMocks();
+  document.documentElement.className = "";
+  document.documentElement.removeAttribute("style");
+  document.body.innerHTML = "";
+});
+const watchSights = () => observe("IntersectionObserver", Sights);
+
+describe("a block whose plugin draws its picture", () => {
+  it("shows the picture of each with one unseen frame and no live one", async () => {
+    const figures = await drawnOn(["a", "b"]);
+    expect(hidden()).toHaveLength(1);
+    expect(live()).toHaveLength(0);
+    expect(asked.map((one) => one.source)).toEqual(["a", "b"]);
+    expect(figures.map((one) => imageIn(one)?.alt)).toEqual(["a", "b"]);
+    expect(hostIn(figures[0]).getAttribute("aria-label")).toBe("Chart");
+    expect(document.querySelectorAll("img")).toHaveLength(0);
+  });
+
+  it("tells the page it is drawn, with its words and its image, before any live frame", async () => {
+    const heard = vi.fn();
+    document.addEventListener(BLOCK_DRAWN, heard);
+    const [figure] = await drawnOn();
+    expect(figure.classList.contains("shows")).toBe(true);
+    expect(figure.classList.contains("drawn")).toBe(true);
+    expect(blockWords(figure)).toEqual(["a"]);
+    expect(blockShot(figure)).toMatch(/^data:image\/svg\+xml/);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(live()).toHaveLength(0);
+    document.removeEventListener(BLOCK_DRAWN, heard);
+  });
+
+  it("lays the sheet under the image it gives in the dark, not under the one shown", async () => {
+    document.documentElement.classList.add("dark");
+    document.documentElement.style.setProperty("--tisty-sheet", "#101010");
+    const [figure] = await drawnOn();
+    expect(decodeURIComponent(blockShot(figure) ?? "")).toContain('fill="#101010"');
+    expect(imageIn(figure)).not.toBeNull();
+    expect(decodeURIComponent(imageIn(figure)?.src ?? "")).not.toContain("#101010");
+  });
+
+  it("opens the live frame of one whose drawing needs foreign parts", async () => {
+    draw = async () => ({ svg: svg("<foreignObject><div/></foreignObject>") });
+    const [figure] = await drawnOn();
+    expect(imageIn(figure)).toBeNull();
+    expect(codeIn(figure)?.textContent).toBe("a");
+    expect(live()).toHaveLength(1);
+  });
+
+  it("opens as usual the frame of a plugin that draws no pictures", async () => {
+    const [figure] = await drawnOn(["a"], null);
+    expect(hidden()).toHaveLength(0);
+    expect(live()).toHaveLength(1);
+    expect(hostIn(figure)).toBeNull();
+  });
+});
+
+describe("a picture that would be old", () => {
+  it("is asked again when the words change", async () => {
+    const [figure] = await drawnOn();
+    blockChanged(figure, "new");
+    await flush();
+    expect(asked.map((one) => one.source)).toEqual(["a", "new"]);
+    expect(imageIn(figure)?.alt).toBe("new");
+  });
+
+  it("is asked again when the theme turns dark, and for another theme style", async () => {
+    await drawnOn();
+    document.documentElement.classList.add("dark");
+    await flush();
+    document.documentElement.style.setProperty("--tisty-ink", "#123456");
+    await flush();
+    expect(asked.map((one) => one.dark)).toEqual([false, true, true]);
+  });
+
+  it("is asked again when the page's width changes", async () => {
+    const [figure] = await drawnOn();
+    await widen(figure, 480);
+    expect(asked.map((one) => one.width)).toEqual([600, 480]);
+  });
+
+  it("is asked once the block gets a width, having had none", async () => {
+    pageWide = 0;
+    const [figure] = await drawnOn();
+    expect(asked).toHaveLength(0);
+    await widen(figure, 500);
+    expect(asked.map((one) => one.width)).toEqual([500]);
+  });
+
+  it("is asked again when the plugin's data changes", async () => {
+    await drawnOn();
+    tellsChange(`picture-${serial}`);
+    await flush();
+    expect(asked).toHaveLength(2);
+  });
+
+  it("is never the answer that arrives late for words since changed", async () => {
+    const answers = held();
+    const [figure] = await drawnOn();
+    blockChanged(figure, "new");
+    answers[0]({ svg: svg("<text>old</text>") });
+    await flush();
+    expect(imageIn(figure)).toBeNull();
+    answers[1]({ svg: svg("<text>new</text>") });
+    await flush();
+    expect(imageIn(figure)?.alt).toBe("new");
+  });
+});
+
+describe("a plugin that fails to draw a block", () => {
+  beforeEach(() => {
+    draw = async () => {
+      throw new BridgeRefusal("failed");
+    };
+  });
+
+  it("shows the words and opens the live frame at once where sight is not watched", async () => {
+    const [figure] = await drawnOn();
+    expect(codeIn(figure)?.textContent).toBe("a");
+    expect(figure.classList.contains("shows")).toBe(true);
+    expect(figure.classList.contains("drawn")).toBe(false);
+    expect(blockWords(figure)).toEqual(["a"]);
+    expect(live()).toHaveLength(1);
+  });
+
+  it("opens the live frame only once the block is in sight", async () => {
+    watchSights();
+    const [figure] = await drawnOn();
+    expect(codeIn(figure)).not.toBeNull();
+    expect(live()).toHaveLength(0);
+    seen(figure, true);
+    expect(live()).toHaveLength(1);
+    await pass(RESTS_MS * 3);
+    expect(liveOf(figure).bridge.stopped).toBe(false);
+  });
+
+  it("does not break the page when the live frame cannot be mounted either", async () => {
+    refusesLive = true;
+    const rejected: unknown[] = [];
+    const heard = (reason: unknown) => rejected.push(reason);
+    process.on("unhandledRejection", heard);
+    const figures = await drawnOn(["a", "b"]);
+    vi.useRealTimers();
+    await new Promise((done) => setTimeout(done, 20));
+    vi.useFakeTimers();
+    process.off("unhandledRejection", heard);
+    expect(figures.map((one) => codeIn(one)?.textContent)).toEqual(["a", "b"]);
+    expect(rejected).toEqual([]);
+  });
+});
+
+describe("opening the live frame behind the picture", () => {
+  it("opens nothing for a pointer that only crosses", async () => {
+    const [figure] = await drawnOn();
+    point(figure, "pointerenter");
+    await pass(DWELLS_MS - 1);
+    point(figure, "pointerleave");
+    await pass(DWELLS_MS * 3);
+    expect(live()).toHaveLength(0);
+    point(figure, "pointerenter");
+    await pass(DWELLS_MS);
+    expect(live()).toHaveLength(1);
+  });
+
+  it("stays behind, inert and unseen, until it has said its drawing and its height", async () => {
+    const [figure] = await drawnOn();
+    reach(figure);
+    const one = liveOf(figure);
+    expect(one.frame.inert).toBe(true);
+    expect(one.frame.style.opacity).toBe("0");
+    expect(one.frame.style.position).toBe("absolute");
+    await tells(one);
+    expect(isFront(figure)).toBe(false);
+    await sizes(one, 150);
+    await pass(119);
+    expect(isFront(figure)).toBe(false);
+    await pass(1);
+    expect(isFront(figure)).toBe(true);
+    expect(one.frame.inert).toBe(false);
+    expect(one.frame.style.opacity).toBe("");
+    expect(one.frame.style.height).toBe("150px");
+  });
+
+  it("waits for the last height, and takes the place only once", async () => {
+    const [figure] = await drawnOn();
+    hostIn(figure).focus();
+    const one = liveOf(figure);
+    const focused = vi.spyOn(one.frame, "focus");
+    await sizes(one, 32);
+    await tells(one);
+    await pass(60);
+    await sizes(one, 300);
+    await pass(119);
+    expect(isFront(figure)).toBe(false);
+    await pass(2_000);
+    expect(isFront(figure)).toBe(true);
+    expect(one.frame.style.height).toBe("300px");
+    expect(focused).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives a second frame its own wait when the first stopped before saying its drawing", async () => {
+    const [figure] = await drawnOn();
+    reach(figure);
+    await sizes(liveOf(figure), 100);
+    await pass(500);
+    liveOf(figure).bridge.stop();
+    reach(figure);
+    const second = live()[1];
+    await sizes(second, 100);
+    await pass(1_499);
+    expect(isFront(figure)).toBe(false);
+    await pass(1);
+    expect(isFront(figure)).toBe(true);
+  });
+
+  it("leaves the picture in place when the frame cannot be mounted", async () => {
+    const [figure] = await drawnOn();
+    refusesLive = true;
+    reach(figure);
+    expect(live()).toHaveLength(0);
+    expect(imageIn(figure)).not.toBeNull();
+    expect(isFront(figure)).toBe(false);
+    refusesLive = false;
+    reach(figure);
+    expect(live()).toHaveLength(1);
+  });
+
+  it("takes the picture's place after a while when it says its height and no drawing", async () => {
+    const [figure] = await drawnOn();
+    reach(figure);
+    await sizes(liveOf(figure), 100);
+    await pass(1_499);
+    expect(isFront(figure)).toBe(false);
+    await pass(1);
+    expect(isFront(figure)).toBe(true);
+  });
+
+  it("keeps the picture's very height when its own rounds to the same", async () => {
+    stands = 100.4;
+    const [figure] = await drawnOn();
+    reach(figure);
+    const one = await relay(figure, 101);
+    expect(isFront(figure)).toBe(true);
+    expect(one.frame.style.height).toBe("100.4px");
+  });
+
+  it("opens one only, however it is reached", async () => {
+    const [figure] = await drawnOn();
+    reach(figure);
+    reach(figure);
+    hostIn(figure).focus();
+    expect(live()).toHaveLength(1);
+  });
+});
+
+describe("a live frame that rests", () => {
+  const longAfter = async () => {
+    await pass(RESTS_MS * 3);
+  };
+
+  it("closes and gives the picture back when nothing holds it", async () => {
+    const [figure] = await drawnOn();
+    const one = await opened(figure);
+    await pass(RESTS_MS - 1);
+    expect(one.bridge.stopped).toBe(false);
+    await pass(1);
+    expect(one.bridge.stopped).toBe(true);
+    expect(isFront(figure)).toBe(false);
+    expect(hostIn(figure).style.display).toBe("block");
+    expect(decodeURIComponent(blockShot(figure) ?? "")).toContain(">a<");
+  });
+
+  it("closes after a press that was handed to Tisty", async () => {
+    const View = document.defaultView as Window & typeof globalThis;
+    const Real = View.MouseEvent;
+    const [figure] = await drawnOn();
+    const one = await opened(figure);
+    one.wiring.onActed?.();
+    observe(
+      "MouseEvent",
+      class extends Real {
+        constructor(type: string, init: MouseEventInit) {
+          super(type, { ...init, view: null });
+        }
+      },
+    );
+    await one.wiring.methods["block.open"].run({ clicks: 1 });
+    observe("MouseEvent", Real);
+    await longAfter();
+    expect(one.bridge.stopped).toBe(true);
+  });
+
+  it.each([
+    ["the pointer is over it", (figure: HTMLElement) => point(figure, "pointerenter")],
+    ["the person pressed in it", (_: HTMLElement, one: Mount) => one.wiring.onActed?.()],
+    ["the person scrolled it", (_: HTMLElement, one: Mount) => one.wiring.onMoved?.()],
+    ["it has the focus", (_: HTMLElement, one: Mount) => one.frame.focus()],
+    ["its code is being written", (figure: HTMLElement) => blockChanged(figure, "new")],
+  ])("stays while %s", async (_, holds) => {
+    const [figure] = await drawnOn();
+    const one = await opened(figure);
+    holds(figure, one);
+    await longAfter();
+    expect(one.bridge.stopped).toBe(false);
+  });
+
+  it("closes once the words are written back as they were", async () => {
+    const [figure] = await drawnOn();
+    const one = await opened(figure);
+    blockChanged(figure, "new");
+    await flush();
+    blockChanged(figure, "a");
+    await longAfter();
+    expect(one.bridge.stopped).toBe(true);
+  });
+
+  it("stays while the new picture has not arrived", async () => {
+    const [figure] = await drawnOn();
+    const one = await opened(figure);
+    const answers = held();
+    document.documentElement.classList.add("dark");
+    await pass(RESTS_MS * 1.5);
+    expect(one.bridge.stopped).toBe(false);
+    answers[0]({ svg: svg("<text>night</text>") });
+    await longAfter();
+    expect(one.bridge.stopped).toBe(true);
+    expect(imageIn(figure)?.alt).toBe("night");
+  });
+
+  it("closes the unseen frame a while after it has nothing to draw", async () => {
+    await drawnOn();
+    await pass(LINGERS_MS - 1);
+    expect(hidden()[0].bridge.stopped).toBe(false);
+    await pass(1);
+    expect(hidden()[0].bridge.stopped).toBe(true);
+  });
+});
+
+describe("the keyboard among blocks drawn as pictures", () => {
+  it("opens the first from before them, and the next one from a picture", async () => {
+    const [first, second, third] = await drawnOn(["a", "b", "c"]);
+    document.getElementById("before")?.focus();
+    tab();
+    expect(live().map((one) => one.into)).toEqual([first]);
+    hostIn(second).focus();
+    tab();
+    expect(live().map((one) => one.into)).toContain(third);
+  });
+
+  it("opens the one before it with Shift and Tab, never itself again", async () => {
+    const [first, second] = await drawnOn(["a", "b"]);
+    hostIn(second).focus();
+    tab(true);
+    expect(live().map((one) => one.into)).toEqual([second, first]);
+  });
+
+  it("opens the last from after them with Shift and Tab", async () => {
+    const [, last] = await drawnOn(["a", "b"]);
+    document.getElementById("after")?.focus();
+    tab(true);
+    expect(live().map((one) => one.into)).toEqual([last]);
+  });
+
+  it("moves the focus from the picture to the frame that takes its place", async () => {
+    const [figure] = await drawnOn();
+    hostIn(figure).focus();
+    const one = await relay(figure);
+    expect(document.activeElement).toBe(one.frame);
+  });
+
+  it("opens both neighbours while Tab walks inside a frame, which still rests after", async () => {
+    const [first, second, third] = await drawnOn(["a", "b", "c"]);
+    const one = await opened(second);
+    const { acting } = one.wiring as { acting?: () => boolean };
+    expect(acting?.()).toBe(false);
+    one.wiring.onActed?.(true);
+    expect(acting?.()).toBe(true);
+    expect(live().map((each) => each.into)).toEqual([second, third, first]);
+    await pass(RESTS_MS);
+    expect(one.bridge.stopped).toBe(true);
+  });
+});
+
+describe("a picture block let go", () => {
+  it("closes its frames and leaves no timer nor observer", async () => {
+    watchSights();
+    const [figure] = await drawnOn();
+    seen(figure, true);
+    const one = await opened(figure);
+    point(figure, "pointerenter");
+    for (const each of lent) each.drop();
+    expect(one.bridge.stopped).toBe(true);
+    await pass(LINGERS_MS);
+    expect(vi.getTimerCount()).toBe(0);
+    expect([...resizes, ...sights].flatMap((each) => each.on)).toEqual([]);
+    tellsChange(`picture-${serial}`);
+    tab();
+    await flush();
+    expect(asked).toHaveLength(1);
+    expect(live()).toHaveLength(1);
+  });
+});

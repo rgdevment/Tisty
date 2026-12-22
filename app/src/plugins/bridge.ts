@@ -66,7 +66,8 @@ export interface Wiring {
   // Whether the person is at it now, only to tell them what a call of theirs lacks.
   acting?: () => boolean;
   hand?: Hand;
-  onActed?: () => void;
+  onActed?: (walking?: boolean) => void;
+  onMoved?: () => void;
   onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;
   timeoutMs?: number;
   mostPending?: number;

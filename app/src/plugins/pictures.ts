@@ -17,6 +17,7 @@ const LARGEST = 2_000;
 const HIGH = 900;
 const MOST_LETTERS = 2_000;
 const MOST_TIMES_TALLER = 100;
+const MOST_ABOVE = 200;
 
 const COSTLIEST = 200_000;
 
@@ -32,9 +33,10 @@ export interface Picture {
   readonly title: string;
   readonly letters?: number;
   readonly whole?: boolean;
+  readonly above?: number;
 }
 
-type Pictured = {
+export type Pictured = {
   readonly plugin: OpenPlugin;
   readonly page: string;
   readonly title: string;
@@ -119,13 +121,14 @@ const timesTaller = (svg: string): number => {
   return Number(root.getAttribute("height")) / Number(root.getAttribute("width"));
 };
 
-const measuredIn = (said: unknown, svg: string): Pick<Picture, "letters" | "whole"> => {
-  const { letters, whole } = said as { letters?: unknown; whole?: unknown };
-  if (typeof letters !== "number" || !(letters > 0 && letters <= MOST_LETTERS)) return {};
-  return timesTaller(svg) <= MOST_TIMES_TALLER ? { letters, whole: whole === true } : {};
+const measuredIn = (said: unknown, svg: string): Omit<Picture, "svg" | "title"> => {
+  const { letters, whole, above } = said as Record<"letters" | "whole" | "above", unknown>;
+  const room = typeof above === "number" && above > 0 && above <= MOST_ABOVE ? { above } : {};
+  if (typeof letters !== "number" || !(letters > 0 && letters <= MOST_LETTERS)) return room;
+  return timesTaller(svg) <= MOST_TIMES_TALLER ? { letters, whole: whole === true, ...room } : room;
 };
 
-const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
+export const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
   new Map(
     blocksOf(plugins).flatMap(({ plugin, item }) =>
       item.picture
@@ -145,45 +148,72 @@ const roomFor = (width: number, dark: boolean): HTMLElement => {
   return room;
 };
 
-// A plugin that does not answer in time, or stops, leaves the rest of its blocks as their code.
-const drawnBy = async (
+export interface Drawer {
+  // Null for a block its page cannot draw; a page that is silent or stopped throws.
+  draw(about: BlockDrawArgs, withinMs: number): Promise<Picture | null>;
+  stop(): void;
+}
+
+export const drawer = (
   { plugin, page, title }: Pictured,
-  asked: readonly BlockSource[],
   width: number,
   dark: boolean,
-  found: Map<string, Picture>,
-) => {
+  look?: HTMLElement,
+): Drawer => {
   const room = roomFor(width, dark);
-  const until = Date.now() + PICTURES_WITHIN_MS;
-  let stop = () => {};
   try {
     const { frame, bridge } = mountPlugin(
       room,
       { id: plugin.id, page: "block-picture", entry: page },
       { methods: reads(plugin.id), grants: grantsOf(plugin), off: plugin.off },
-      room,
+      look ?? room,
     );
-    stop = () => bridge.stop();
     frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+    return {
+      async draw(about, withinMs) {
+        room.style.width = `${about.width}px`;
+        try {
+          const said = await bridge.call(BLOCK_DRAW, about, withinMs);
+          const svg = pictured(said);
+          return svg ? { svg, title, ...measuredIn(said, svg) } : null;
+        } catch (error) {
+          if ((error as { code?: unknown } | null)?.code === "failed") return null;
+          throw error;
+        }
+      },
+      stop() {
+        bridge.stop();
+        room.remove();
+      },
+    };
+  } catch (error) {
+    room.remove();
+    throw error;
+  }
+};
+
+// A plugin that does not answer in time, or stops, leaves the rest of its blocks as their code.
+const drawnBy = async (
+  by: Pictured,
+  asked: readonly BlockSource[],
+  width: number,
+  dark: boolean,
+  found: Map<string, Picture>,
+) => {
+  const until = Date.now() + PICTURES_WITHIN_MS;
+  let one: Drawer | undefined;
+  try {
+    one = drawer(by, width, dark);
     for (const { language, source } of asked) {
       const left = Math.min(PICTURE_WITHIN_MS, until - Date.now());
       if (left <= 0) return;
-      const about: BlockDrawArgs = { language, source, width, dark };
-      try {
-        const said = await bridge.call(BLOCK_DRAW, about, left);
-        const svg = pictured(said);
-        if (svg)
-          found.set(pictureKey({ language, source }), { svg, title, ...measuredIn(said, svg) });
-      } catch (error) {
-        // A page that says no to one block may still draw the next; one that is silent will not.
-        if ((error as { code?: unknown } | null)?.code !== "failed") return;
-      }
+      const picture = await one.draw({ language, source, width, dark }, left);
+      if (picture) found.set(pictureKey({ language, source }), picture);
     }
   } catch {
     return;
   } finally {
-    stop();
-    room.remove();
+    one?.stop();
   }
 };
 
