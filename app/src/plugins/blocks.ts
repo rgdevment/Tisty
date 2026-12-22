@@ -336,7 +336,7 @@ export function pluginBlocks(
       mark: (now) => {
         spots = now;
         const { shot } = lent;
-        const mine = { reveal: false };
+        const mine = { reveal: !!marking?.reveal && now.some((one) => one.here) };
         marking = undefined;
         const lay = (marks: Marks | null) => {
           if (!marks) outlined(drawn, spots);

@@ -32,6 +32,7 @@ const HIDDEN: Record<string, string> = {
   opacity: "1",
   filter: "none",
   mask: "none",
+  "clip-path": "none",
   "mix-blend-mode": "normal",
   animation: "none",
   transition: "none",

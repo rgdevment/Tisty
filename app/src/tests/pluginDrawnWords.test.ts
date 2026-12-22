@@ -193,7 +193,7 @@ describe("the marks drawn over", () => {
     expect(copies.map((one) => one.getAttribute("data-ink"))).toEqual(["found", "here"]);
     for (const one of copies) expect(one.getAttribute("clip-path")).toMatch(/^url\(#/);
     const rules = root.querySelector(":scope > style")?.textContent;
-    expect(rules).toContain("[data-ink] *{visibility:hidden!important}");
+    expect(rules).toContain("[data-ink] *{visibility:hidden!important;clip-path:none!important}");
     expect(rules).toContain(
       "text,text *,foreignObject,foreignObject *){visibility:visible!important}",
     );
@@ -226,6 +226,7 @@ describe("the drawing painted to find its words", () => {
     for (const one of root.querySelectorAll<SVGElement>("g, rect, text")) {
       expect(one.style.getPropertyValue("visibility")).toBe("hidden");
       expect(one.style.getPropertyPriority("visibility")).toBe("important");
+      expect(one.style.getPropertyValue("clip-path")).toBe("none");
     }
   });
 

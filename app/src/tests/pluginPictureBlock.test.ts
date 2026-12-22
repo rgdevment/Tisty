@@ -1038,6 +1038,21 @@ describe("the words marked over a block's picture", () => {
     expect(block).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["still bring the word into view when they are asked for again meanwhile", SPOT, 1],
+    ["bring nothing into view once the person is at a word elsewhere", undefined, 0],
+  ])("%s", async (_, here, times) => {
+    const [figure] = await drawnOn();
+    const found = held();
+    await seek(figure);
+    blockRevealed(figure);
+    blockMarked(figure, [SPOT], here);
+    const all = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    await found();
+    expect(layerIn(figure)).not.toBeNull();
+    expect(all).toHaveBeenCalledTimes(times);
+  });
+
   it("bring the whole block into view when its word is found nowhere", async () => {
     markedBox = "0 0 99 99";
     const [figure] = await drawnOn();

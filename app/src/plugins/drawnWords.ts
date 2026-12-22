@@ -22,7 +22,7 @@ export const HERE_INK = "#1d1d1f";
 
 const LABELS = ":is(text,text *,foreignObject,foreignObject *)";
 const RULES = [
-  "[data-ink] *{visibility:hidden!important}",
+  "[data-ink] *{visibility:hidden!important;clip-path:none!important}",
   `[data-ink] ${LABELS}{visibility:visible!important}`,
   `[data-ink="here"] ${LABELS}{fill:${HERE_INK}!important;color:${HERE_INK}!important}`,
 ].join("");
