@@ -18,11 +18,18 @@ fn a_known_id_finds_its_rule_and_an_unknown_one_does_not() {
 }
 
 #[test]
-fn locked_docs_can_only_be_optional() {
-    let rule = rule_of("docs.locked").unwrap();
+fn locked_docs_and_notices_can_only_be_optional() {
+    let optional: Vec<&str> = TABLE
+        .iter()
+        .filter(|one| one.optional_only)
+        .map(|one| one.id)
+        .collect();
 
-    assert!(rule.optional_only);
-    assert!(TABLE.iter().filter(|one| one.optional_only).count() == 1);
+    assert_eq!(optional, ["docs.locked", "notices.show"]);
+    assert_eq!(
+        rule_of("notices.show").map(|one| one.class),
+        Some(Class::Medium)
+    );
 }
 
 #[test]

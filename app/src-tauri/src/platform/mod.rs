@@ -16,6 +16,8 @@ pub use contracts::global_shortcut::GlobalShortcut;
 pub use contracts::lifecycle::Lifecycle;
 pub use contracts::links::Links;
 pub use contracts::notices::Notices;
+#[cfg(tisty_flag = "plugins")]
+pub use contracts::notices::{Notice, Shows};
 pub use contracts::pasting::Pasting;
 pub use contracts::pdf::Pdf;
 pub use contracts::pictures::Pictures;

@@ -41,6 +41,7 @@ pub enum Method {
     DocsListFolders,
     DocsSearch,
     DocsBlocks,
+    NoticesShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -82,6 +83,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
+    ("notices.show", Method::NoticesShow),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -181,6 +183,7 @@ impl Method {
             | Self::AgentsReaders
             | Self::AgentsPlan
             | Self::AgentsMeters => "agents.read",
+            Self::NoticesShow => "notices.show",
         }
     }
 }

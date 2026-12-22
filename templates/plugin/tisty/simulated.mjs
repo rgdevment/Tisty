@@ -45,6 +45,7 @@ export const ANSWERS = {
   "agents.readers": { readers: [], short: [] },
   "agents.plan": [],
   "agents.meters": { hooks: [], skills: [], countsSkills: false },
+  "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,

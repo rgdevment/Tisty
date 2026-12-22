@@ -593,6 +593,8 @@ async fn leave_here(
         runs::ended();
         // This way out raises no exit event, so what a plugin runs is let go here.
         Current.let_go_of_all();
+        #[cfg(tisty_flag = "plugins")]
+        plugin_bridge::notices_gone();
         std::process::exit(0);
     }
     Ok(left)
@@ -948,7 +950,10 @@ pub fn run() {
                 runs::ended();
                 Current.let_go_of_all();
                 #[cfg(tisty_flag = "plugins")]
-                app.state::<plugin_launch::Launch>().left();
+                {
+                    app.state::<plugin_launch::Launch>().left();
+                    plugin_bridge::notices_gone();
+                }
             }
             Current.ran(app, &event)
         });
