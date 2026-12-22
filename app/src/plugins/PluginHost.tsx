@@ -9,7 +9,7 @@ import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { answered, failed, faultOf, reopened, worked } from "./health";
+import { reopened, tended } from "./health";
 import {
   COMMAND_METHOD,
   grantsOf,
@@ -60,21 +60,6 @@ interface Kept {
   readonly made: string;
   readonly gesture: Gesture;
 }
-
-// A call answered in time shows the plugin works; silence or garbage counts against it.
-const tended = (plugin: string, asked: Promise<unknown>): Promise<unknown> =>
-  asked.then(
-    (value) => {
-      worked(plugin);
-      return value;
-    },
-    (error: unknown) => {
-      const fault = faultOf(error);
-      if (fault) void failed(plugin, fault);
-      else if (answered(error)) worked(plugin);
-      throw error;
-    },
-  );
 
 // Cut off without an answer: the plugin may have done what it was asked, so nobody says it did not.
 const unanswered = (error: unknown): boolean =>

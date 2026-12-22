@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
+use crate::bars::{self, BarItem};
 use crate::guide::TONGUES;
 use crate::manifest::{Manifest, hidden_or_reordering};
 use crate::package::Package;
@@ -275,6 +276,15 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
         &said.bars,
         adds.bars.iter().map(|one| one.id.as_str()),
     )?;
+    let marked = |one: &BarItem| {
+        let said = said.bars.get(&one.id);
+        said.is_none_or(|title| bars::marked(title, one.at))
+    };
+    if !adds.bars.iter().all(marked) {
+        return Err(bad(
+            "a title in bars has braces that are not {document} in a block's window",
+        ));
+    }
     let with_reason = adds.bars.iter().filter(|one| one.reason.is_some());
     titled(file, &said.reasons, with_reason.map(|one| one.id.as_str()))?;
     titled(

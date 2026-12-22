@@ -2,6 +2,8 @@ const HEAD = "// Written by scripts/plugin-kit.mjs from what crates/tisty-plugin
 const LONGEST_LINE = 100;
 const LONGEST_PROSE = 80;
 
+const byName = (a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1);
+
 const refName = (ref) => ref.split("/").at(-1);
 
 const wrapped = (text, most) => {
@@ -114,7 +116,7 @@ export function methodsOf(contract) {
   const heard = contract.methods.filter(byPlugin);
   const maps = `${mapOf("TistyMethods", asked)}${mapOf("PluginMethods", heard)}`;
   const names = Object.keys(contract.components.schemas).filter((name) => new RegExp(`(?:args|value): [^\\n]*\\b${name}\\b`).test(maps));
-  return `${HEAD}\nimport type {\n${names.sort().map((name) => `  ${name},\n`).join("")}} from "./contract";\n${maps}`;
+  return `${HEAD}\nimport type {\n${names.sort(byName).map((name) => `  ${name},\n`).join("")}} from "./contract";\n${maps}`;
 }
 
 const cell = (text) => String(text).replaceAll("|", "\\|");

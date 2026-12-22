@@ -88,7 +88,7 @@ test("the methods bring every type they name, and no other", () => {
   const [brought, maps] = methods.split('} from "./contract";');
   const names = [...brought.matchAll(/^ {2}(\w+),$/gm)].map(([, name]) => name);
   const named = [...maps.matchAll(/\{ args: (.*) \};$/gm)].flatMap(([, said]) => said.match(/\b[A-Z]\w+/g));
-  assert.deepEqual(names, [...new Set(named)].sort());
+  assert.deepEqual([...names].sort(), [...new Set(named)].sort());
 });
 
 test("a page says the permission in the three languages, the errors and an example", () => {

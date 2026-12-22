@@ -498,9 +498,15 @@ export interface InvalidData {
 export interface ItemChange {
   /** Its id in the manifest. */
   readonly id: string;
-  /** view for its entry in the sidebar, bar for its option in a menu. */
+  /**
+   * view for its entry in the sidebar, bar for its option in a menu or its button in a block's
+   * window.
+   */
   readonly kind: ItemKind;
-  /** Whether the option is marked as on. Only for a bar. */
+  /**
+   * Whether the option is marked as on. Only for a bar. Words with no command show only while they
+   * are.
+   */
   readonly active?: boolean;
   /** The number beside it. 0 or null shows none. */
   readonly count?: number | null;

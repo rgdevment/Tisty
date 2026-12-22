@@ -581,9 +581,15 @@ export interface InvalidData {
 export interface ItemChange {
   /** Its id in the manifest. */
   readonly id: string;
-  /** view for its entry in the sidebar, bar for its option in a menu. */
+  /**
+   * view for its entry in the sidebar, bar for its option in a menu or its button in a block's
+   * window.
+   */
   readonly kind: ItemKind;
-  /** Whether the option is marked as on. Only for a bar. */
+  /**
+   * Whether the option is marked as on. Only for a bar. Words with no command show only while they
+   * are.
+   */
   readonly active?: boolean;
   /** The number beside it. 0 or null shows none. */
   readonly count?: number | null;
@@ -1382,7 +1388,8 @@ export interface RefusalData {
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
 // Where an option goes: the menu of a document, a task, a folder or a list, or that of the plugin's own entry in the
 // sidebar. It goes last there, under the plugin's name, and only where the plugin may read what the menu opened on.
-export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view";
+// "block" is the header of the window of its blocks, which Tisty draws: up to three buttons, the last one the main one.
+export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view" | "block";
 
 // What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
 // or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
@@ -1408,9 +1415,16 @@ export interface PluginView {
 
 export interface PluginBarItem {
   readonly id: string;
+  // In "block", `{document}` stands for the name of the document: Tisty writes it, and the plugin is never told.
   readonly title: string;
   readonly where: BarPlace;
-  readonly command: string;
+  // One of `commands`, told to the main page. In "block" it is not declared there: only the page of that window is told.
+  // Left out, only in "block", the title is no button but words under the name of the window, shown while they are active.
+  readonly command?: string;
+  // Only in "block": the button opens a menu, drawn by the page of the window at its top edge, `left` pixels in. The page
+  // answers the command when the menu closes, with `{ back: true }` for the keys to go back to the button.
+  // It hears the keys on its whole window: on a Mac a page cannot give a row the focus before the person touches it.
+  readonly menu?: boolean;
   // One of the icons a view takes; without it, a puzzle piece.
   readonly icon?: string;
   readonly when?: BarWhen;
@@ -1559,6 +1573,11 @@ export interface CommandAsked {
   readonly folder?: string;
   readonly list?: string;
   readonly view?: string;
+  readonly left?: number;
+}
+
+export interface MenuClosed {
+  readonly back: boolean;
 }
 
 // What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
@@ -2155,8 +2174,9 @@ export interface TistyMethods {
   /**
    * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
    * declares, and never its words: titles and reasons come from the manifest. It lasts while the
-   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
-   * `ui.views` (minimal). Since 1.0.
+   * plugin is on, so a plugin says it again when it starts. What is in a block's window changes
+   * from the page of that window and only there: each window has its own. Permission `ui.bars`
+   * (minimal) or `ui.views` (minimal). Since 1.0.
    */
   "ui.setItems": { args: UiSetItemsArgs; value: null };
 }

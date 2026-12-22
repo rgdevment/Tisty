@@ -47,7 +47,7 @@ export const barChoices = (
     .filter(({ plugin, item }) => holds(item, plugin.id, seen))
     .flatMap(({ plugin, item }): Choice[] => {
       const now = itemOf(plugin.id, "bar", item.id);
-      if (now?.hidden) return [];
+      if (now?.hidden || !item.command) return [];
       const reason = now?.disabled ? item.reason : undefined;
       const asked = { ...context, command: item.command };
       const plain = choice(plugin, item.id, item.title, asked, failWith);
@@ -84,7 +84,7 @@ export const dropWaiting = () => {
 
 /** Opens a menu with what plugins add to it at its end; with nothing to add, at once. */
 export const withBars = (
-  where: Exclude<BarPlace, "view">,
+  where: Exclude<BarPlace, "view" | "block">,
   id: string,
   context: Context,
   failWith: FailWith,

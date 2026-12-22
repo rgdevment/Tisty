@@ -13,7 +13,6 @@ import type {
   BlockSetDrawingArgs,
   BlockUpdateArgs,
   DocRead,
-  DocWritten,
   DocsAddEntryArgs,
   DocsAppendArgs,
   DocsCreateArgs,
@@ -23,6 +22,7 @@ import type {
   DocsMoveEntryArgs,
   DocsUnflagArgs,
   DocsUpdateArgs,
+  DocWritten,
   Drawing,
   EntryMoved,
   EventsChangedArgs,
@@ -42,7 +42,6 @@ import type {
   NoteWritten,
   Preview,
   TaskRead,
-  TaskWritten,
   TasksAddNoteArgs,
   TasksCreateArgs,
   TasksGetArgs,
@@ -52,6 +51,7 @@ import type {
   TasksListRecordsArgs,
   TasksUpdateArgs,
   TasksUpdateStepsArgs,
+  TaskWritten,
   UiCopyArgs,
   UiOpenArgs,
   UiSaveArgs,
@@ -247,8 +247,9 @@ export interface TistyMethods {
   /**
    * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
    * declares, and never its words: titles and reasons come from the manifest. It lasts while the
-   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
-   * `ui.views` (minimal). Since 1.0.
+   * plugin is on, so a plugin says it again when it starts. What is in a block's window changes
+   * from the page of that window and only there: each window has its own. Permission `ui.bars`
+   * (minimal) or `ui.views` (minimal). Since 1.0.
    */
   "ui.setItems": { args: UiSetItemsArgs; value: null };
 }

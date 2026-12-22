@@ -88,6 +88,16 @@ export function handWhile(here: () => boolean, hand: Hand): Hand {
   };
 }
 
+/** A command they ran in this window is their hand while it runs, and otherwise what they press in the frame. */
+export function commanded(running: () => boolean, hand: Hand): Hand {
+  const command = handOf(running);
+  return {
+    ...hand,
+    claim: async () => (await command.claim()) ?? hand.claim(),
+    claimToAsk: async () => (await command.claimToAsk()) ?? hand.claimToAsk(),
+  };
+}
+
 // A command the person ran is their hand for as long as it runs, however many things it asks.
 export function handOf(running: () => boolean): Hand {
   const claim = async () => (running() ? running : undefined);
