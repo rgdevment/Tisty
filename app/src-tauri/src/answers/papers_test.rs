@@ -344,6 +344,7 @@ fn the_person_writes_in_a_document_whose_plugin_is_shut_to_agents_and_takes_its_
         api: "1.0.0".into(),
         print: "the print of a package that is not there".into(),
         provenance: tisty_plugin::trust::Provenance::Listed,
+        sealed_by: None,
         declared: Vec::new(),
         granted: Vec::new(),
         guides: Default::default(),

@@ -2,11 +2,10 @@ use super::*;
 
 #[test]
 fn what_tisty_does_not_serve_yet_is_said_apart_and_never_granted() {
-    let folder = sealed(&[perm("store.own", true), perm("share.folio", false)]);
+    let (_folder, judged) = judged_listed(&[perm("store.own", true), perm("share.folio", false)]);
     let cache = tempfile::tempdir().unwrap();
-    let (looked, judged) = looked_at_listed(folder.path(), cache.path());
 
-    let card = said(&looked);
+    let card = serde_json::to_value(card_of(&judged.admission)).unwrap();
     assert_eq!(card["waiting"][0]["id"], "share.folio");
     assert_eq!(card["optional"].as_array().unwrap().len(), 0);
     assert_eq!(card["withheld"].as_array().unwrap().len(), 0);
@@ -15,14 +14,14 @@ fn what_tisty_does_not_serve_yet_is_said_apart_and_never_granted() {
         ..Marked::default()
     };
     let (state, _, _) = world();
-    let refusal = chosen_record(&judged.unwrap(), &marked, true, cache.path(), &state).unwrap_err();
+    let refusal = chosen_record(&judged, &marked, true, cache.path(), &state).unwrap_err();
     assert_eq!(refusal.code, "notOffered");
 
-    let folder = sealed(&[perm("share.folio", true)]);
-    let (looked, judged) = looked_at_listed(folder.path(), cache.path());
-    assert_eq!(said(&looked)["code"], "notYet");
-    assert_eq!(said(&looked)["about"], "share.folio");
-    assert!(judged.is_none());
+    let folder = loose(&[perm("share.folio", true)]);
+    let package = Package::from_contents(read_folder(folder.path()).unwrap().unwrap()).unwrap();
+    let why = admit(&package, Provenance::Listed).unwrap_err();
+    assert_eq!(said(&refused(&why))["code"], "notYet");
+    assert_eq!(said(&refused(&why))["about"], "share.folio");
 }
 
 #[test]

@@ -65,6 +65,8 @@ mod plugin_items;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_journal;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_keys;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_launch;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_open;
@@ -72,6 +74,9 @@ mod plugin_open;
 mod plugin_own;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_rounds;
+#[cfg(all(test, tisty_flag = "plugins"))]
+#[path = "plugin_samples_test.rs"]
+mod plugin_samples;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]

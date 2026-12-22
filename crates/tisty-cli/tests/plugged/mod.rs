@@ -5,19 +5,17 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 use tisty_plugin::RESERVED_IDS;
-use tisty_plugin::manifest::{self, Reach};
-use tisty_plugin::package::{Package, REVIEW};
+use tisty_plugin::manifest::Reach;
+use tisty_plugin::package::Package;
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS};
-use tisty_plugin::trust::{Level, Provenance, reviewed};
-use tisty_share_proto::identity::{Root, ShareKey};
-
-pub const TEST_ROOT_SEED: [u8; 32] = [0x54; 32];
+use tisty_plugin::trust::Provenance;
 
 pub type Files = BTreeMap<String, Vec<u8>>;
 
 pub struct Plugged {
     pub files: Files,
     pub record: Installed,
+    official: Option<String>,
 }
 
 fn granted(id: &str) -> Grant {
@@ -27,16 +25,6 @@ fn granted(id: &str) -> Grant {
         reach: Reach::Everything,
         within: None,
     }
-}
-
-pub fn review(files: &Files, root: [u8; 32]) -> Vec<u8> {
-    let package = Package::from_contents(files.clone()).unwrap();
-    let manifest = manifest::read(package.manifest()).unwrap();
-    let share = ShareKey::from_bytes(&[2; 32]);
-    let since = jiff::Timestamp::from_second(1_000).unwrap();
-    let certificate = Root::from_bytes(&root).certify(&share.public(), since);
-    let review = reviewed(&share, &certificate, Level::Reviewed, &manifest, &package).unwrap();
-    serde_json::to_vec(&review).unwrap()
 }
 
 impl Plugged {
@@ -67,9 +55,6 @@ impl Plugged {
             "manifest.json".to_owned(),
             manifest.to_string().into_bytes(),
         );
-        if RESERVED_IDS.contains(&id) {
-            files.insert(REVIEW.to_owned(), review(&files, TEST_ROOT_SEED));
-        }
         let mut one = Self {
             files,
             record: Installed {
@@ -79,18 +64,21 @@ impl Plugged {
                 api: "1.0.0".to_owned(),
                 print: String::new(),
                 provenance,
+                sealed_by: None,
                 declared: Vec::new(),
                 granted: Vec::new(),
                 guides: BTreeMap::new(),
                 linked: Vec::new(),
                 stated: tisty_plugin::runs::Stated::default(),
             },
+            official: None,
         };
         if !guides.is_empty() {
             one.record.declared = vec![granted("mcp.guide")];
             one.record.granted = vec![granted("mcp.guide")];
         }
         one.recorded_as_it_is();
+        one.official = RESERVED_IDS.contains(&id).then(|| one.record.print.clone());
         one
     }
 
@@ -108,6 +96,11 @@ impl Plugged {
         self.laid_as(plugins, &self.record.id);
     }
 
+    pub fn unknown_to_the_build(mut self) -> Self {
+        self.official = None;
+        self
+    }
+
     pub fn laid_as(&self, plugins: &Path, stem: &str) {
         let records = plugins.join(RECORDS);
         std::fs::create_dir_all(&records).unwrap();
@@ -122,5 +115,15 @@ impl Plugged {
         for (file, bytes) in &self.files {
             std::fs::write(package.join(file), bytes).unwrap();
         }
+        let built_with: Vec<(&str, &str)> = self
+            .official
+            .iter()
+            .map(|print| (&*self.record.id, &**print))
+            .collect();
+        std::fs::write(
+            plugins.join("officials-of-a-test.json"),
+            serde_json::to_vec(&built_with).unwrap(),
+        )
+        .unwrap();
     }
 }

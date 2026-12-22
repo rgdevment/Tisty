@@ -70,11 +70,10 @@ profile, and never a debug build.
 For the plugin pass that build has to change in two ways:
 
 - `TISTY_FLAGS=plugins`, as `features.toml` ships the flag off.
-- Each official plugin signed with the maker's key, which this pass requires. A
-  release build accepts no other: the test key is only in builds with
-  `debug_assertions` (`crates/tisty-plugin/src/bundled.rs`), so it refuses an
-  official whose `review.json`, such as `core-plugins/brain/review.json`, is
-  signed with that one.
+- Each official plugin signed, which this pass requires: its two signatures in
+  `core-plugins/<id>/seal.json`. A release build refuses one without them; only
+  builds with `debug_assertions` take it unsigned
+  (`app/src-tauri/src/plugin_bundled.rs`).
 
 To tell what the flag costs from what the plugins cost, run the pass once more
 with the flag on and no official installed.

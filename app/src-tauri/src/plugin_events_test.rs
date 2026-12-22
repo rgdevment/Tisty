@@ -118,6 +118,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         guides: Default::default(),
         linked: Vec::new(),
         stated: tisty_plugin::runs::Stated::default(),
+        sealed_by: None,
     }
 }
 

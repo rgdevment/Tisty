@@ -85,6 +85,7 @@ fn installs_titled(
         api: "1.0.0".to_owned(),
         print: Package::from_contents(files.clone()).unwrap().print(),
         provenance: Provenance::Listed,
+        sealed_by: None,
         declared: Vec::new(),
         granted: Vec::new(),
         guides: BTreeMap::new(),
