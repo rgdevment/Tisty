@@ -30,6 +30,17 @@ fn a_redirect_to_a_public_address_is_followed_until_the_cap() {
 }
 
 #[test]
+fn a_client_held_to_https_refuses_any_other_address_before_asking() {
+    let refused = client_over_https(Duration::from_secs(1))
+        .unwrap()
+        .get("http://1.1.1.1/")
+        .send()
+        .unwrap_err();
+
+    assert!(refused.is_builder(), "{refused:?}");
+}
+
+#[test]
 fn a_redirect_past_the_cap_is_not_followed_even_to_a_public_address() {
     for outside in ["https://1.1.1.1/", "https://[2606:4700::1111]/"] {
         assert!(!follows(REDIRECTS, &address(outside)), "{outside}");

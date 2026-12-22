@@ -166,7 +166,7 @@ fn fetched(url: &str, most: u64, patience: Duration) -> Result<Vec<u8>, &'static
     if !served_from(url) {
         return Err("directoryUrl");
     }
-    let client = afar::client(patience).map_err(|_| "offline")?;
+    let client = afar::client_over_https(patience).map_err(|_| "offline")?;
     let answer = client
         .get(url)
         .send()
