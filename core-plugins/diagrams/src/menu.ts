@@ -66,7 +66,8 @@ export const menu = (
   };
   closing = close;
   document.body.append(card);
-  const box = typeof under === "number" ? { left: under, bottom: -4 } : under.getBoundingClientRect();
+  const box =
+    typeof under === "number" ? { left: under, bottom: -4 } : under.getBoundingClientRect();
   card.style.left = `${Math.max(EDGE, Math.min(box.left, innerWidth - card.offsetWidth - EDGE))}px`;
   card.style.top = `${box.bottom + 4 + scrollY}px`;
   window.addEventListener("pointerdown", outside, true);

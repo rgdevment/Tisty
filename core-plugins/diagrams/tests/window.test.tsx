@@ -790,3 +790,144 @@ describe("exporting and copying an image", () => {
     expect(asked.text).toMatch(/CREATE TABLE/i);
   });
 });
+
+describe("a save that failed", () => {
+  const ONE = `${SEQUENCE}  B->>A: one\n`;
+  const TWO = `${SEQUENCE}  B->>A: two\n`;
+  const notSaved = () => screen.queryByText(en.notSaved);
+  const pendingOf = (...methods: string[]) =>
+    bridge.call.mockImplementation((method: string) =>
+      methods.includes(method)
+        ? new Promise((done, fail) => held.push({ done, fail }))
+        : Promise.resolve(null),
+    );
+  const fail = (index: number, code = "failed") =>
+    act(async () => held[index].fail(new bridge.Refused(code)));
+
+  it.each([
+    ["the write", false, "block.update"],
+    ["the proposal", true, "block.propose"],
+  ])(
+    "says %s failed though the person went on writing, until saving again",
+    async (_, asks, method) => {
+      pendingOf(method);
+      await shown(SEQUENCE, false, asks);
+      await typed(ONE);
+      await save();
+      await typed(TWO);
+
+      await fail(0);
+      expect(notSaved()).not.toBeNull();
+      await typed(ONE);
+      expect(notSaved()).not.toBeNull();
+
+      await save();
+      expect(notSaved()).toBeNull();
+    },
+  );
+
+  it("says the document could not be read again though the person went on writing", async () => {
+    pendingOf("block.update", "block.get");
+    await shown();
+    await typed(ONE);
+    await save();
+    await typed(TWO);
+    await fail(0, "changed");
+
+    await fail(1);
+
+    expect(notSaved()).not.toBeNull();
+  });
+
+  it("is said no more once the person takes the document's words", async () => {
+    pendingOf("block.update", "block.get");
+    await shown();
+    await typed(ONE);
+    await save();
+    await fail(0, "changed");
+    await act(async () => held[1].done({ source: `${SEQUENCE}  B->>A: theirs\n` }));
+    await click(screen.getByRole("button", { name: en.keepMine }));
+    await typed(TWO);
+    await fail(2);
+    expect(notSaved()).not.toBeNull();
+
+    await click(screen.getByRole("button", { name: en.takeTheirs }));
+
+    expect(notSaved()).toBeNull();
+  });
+});
+
+describe("what Tisty was too busy to take", () => {
+  const sent = () => called("ui.setItems") as { items: Item[] }[];
+  const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const refusing = (code: string) =>
+    bridge.call.mockImplementation((method: string) =>
+      method === "ui.setItems" ? Promise.reject(new bridge.Refused(code)) : Promise.resolve(null),
+    );
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("is told again a second later, and no sooner", async () => {
+    refusing("busy");
+    await shown();
+
+    await later(999);
+    expect(sent()).toHaveLength(1);
+    await later(1);
+
+    expect(sent()).toHaveLength(2);
+    expect(sent()[1]).toEqual(sent()[0]);
+  });
+
+  it("is not told again when refused for another reason", async () => {
+    refusing("unknown");
+    await shown();
+
+    await later(5_000);
+
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("gives way to newer news, which alone is told again", async () => {
+    refusing("busy");
+    await shown();
+    await typed(`${SEQUENCE}  B->>A: adios\n`);
+    expect(sent()).toHaveLength(2);
+
+    await later(1_000);
+
+    expect(sent()).toHaveLength(3);
+    expect(sent()[2]).toEqual(sent()[1]);
+    expect(sent()[2]).not.toEqual(sent()[0]);
+  });
+
+  it("is told no more once the window goes", async () => {
+    refusing("busy");
+    await shown();
+    await later(1_000);
+    expect(sent()).toHaveLength(2);
+
+    await act(async () => root?.unmount());
+    root = undefined;
+    await later(5_000);
+
+    expect(sent()).toHaveLength(2);
+  });
+});
+
+describe("an export that failed", () => {
+  it("is said no more once the person exports again", async () => {
+    bridge.call.mockImplementation((method: string) =>
+      method === "ui.save" ? Promise.reject(new bridge.Refused("failed")) : Promise.resolve(null),
+    );
+    await shown();
+    await exporting();
+    await click(screen.getByRole("menuitem", { name: en.svg }));
+    expect(screen.getByRole("alert").textContent).toBe(en.notExported);
+
+    await exporting();
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

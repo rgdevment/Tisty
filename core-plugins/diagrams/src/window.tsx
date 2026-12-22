@@ -19,8 +19,10 @@ const LOOKS = { button };
 
 const KINDS = ["mindmap", "erDiagram", "flowchart", "classDiagram", "other"] as const;
 
-const copied = (text: string) => call("ui.copy", { text }).then(() => undefined);
+// Tisty takes so many of these in a while, and refuses the rest.
+const AGAIN_MS = 1_000;
 
+const copied = (text: string) => call("ui.copy", { text }).then(() => undefined);
 
 // `asks` where Tisty shows each change to the person and writes it itself, as in an assistant's file.
 export function DiagramWindow({
@@ -31,27 +33,27 @@ export function DiagramWindow({
   const [text, setText] = useState(source);
   const [kept, setKept] = useState(() => asRead(source));
   const [saving, setSaving] = useState(false);
-  // Tisty says in its header what went well, so only what did not is said here, while the text is the one it was of.
-  const [fault, setFault] = useState<{ said: string; of: string } | null>(null);
+  // Tisty says in its header what went well, so only what did not is said here.
+  const [notSaved, setNotSaved] = useState(false);
+  // What an export said holds only while the text is the one it was made from.
+  const [notExported, setNotExported] = useState<string | null>(null);
   // What the document says now, when the block changed there since this window last knew it.
   const [theirs, setTheirs] = useState<string | null>(null);
   const unsaved = asRead(text) !== kept;
   const held = unsaved ? text : null;
 
-  const failed = (word: "notSaved" | "notExported") => setFault({ said: t(word), of: text });
-
   const written = async () => {
     setSaving(true);
-    setFault(null);
+    setNotSaved(false);
     try {
       await call("block.update", { source: text });
       setTheirs(null);
       setKept(asRead(text));
     } catch (error) {
-      if (!(error instanceof Refused && error.code === "changed")) return failed("notSaved");
+      if (!(error instanceof Refused && error.code === "changed")) return setNotSaved(true);
       await call("block.get", {}).then(
         ({ source: now }) => setTheirs(now),
-        () => failed("notSaved"),
+        () => setNotSaved(true),
       );
     } finally {
       setSaving(false);
@@ -60,12 +62,12 @@ export function DiagramWindow({
 
   const proposed = async () => {
     setSaving(true);
-    setFault(null);
+    setNotSaved(false);
     try {
       await call("block.propose", { source: text });
     } catch {
       setSaving(false);
-      failed("notSaved");
+      setNotSaved(true);
     }
   };
 
@@ -88,6 +90,7 @@ export function DiagramWindow({
     setText(theirs);
     setKept(asRead(theirs));
     setTheirs(null);
+    setNotSaved(false);
   };
 
   // Tisty asks before the window closes over what is not written yet.
@@ -108,11 +111,23 @@ export function DiagramWindow({
       })),
       { kind: "bar" as const, id: "save", disabled: still },
     ];
-    call("ui.setItems", { items }).catch(() => {});
+    let current = true;
+    let again = 0;
+    const told = () =>
+      void call("ui.setItems", { items }).catch((error) => {
+        if (current && error instanceof Refused && error.code === "busy")
+          again = window.setTimeout(told, AGAIN_MS);
+      });
+    told();
+    return () => {
+      current = false;
+      clearTimeout(again);
+    };
   }, [kind, still]);
   const exporting = useRef((_left: number): Promise<unknown> => Promise.resolve());
-  exporting.current = (left) =>
-    new Promise((done) =>
+  exporting.current = (left) => {
+    setNotExported(null);
+    return new Promise((done) =>
       menu(
         left,
         t("export"),
@@ -120,11 +135,12 @@ export function DiagramWindow({
           text,
           dark,
           () => {},
-          () => failed("notExported"),
+          () => setNotExported(text),
         ),
         (back) => done({ back }),
       ),
     );
+  };
   useEffect(() => {
     onCommand(async ({ command, left }) => {
       if (command === "export") return exporting.current(left ?? 0);
@@ -144,9 +160,9 @@ export function DiagramWindow({
 
   return (
     <main className="flex h-full flex-col bg-desk">
-      {fault?.of === text && (
+      {(notSaved || notExported === text) && (
         <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
-          {fault.said}
+          {t(notSaved ? "notSaved" : "notExported")}
         </p>
       )}
       {theirs !== null && (
