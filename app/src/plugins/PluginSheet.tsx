@@ -20,10 +20,11 @@ const sheetPermission = (plugin: string, kind: string): string =>
 
 const lastTall = new Map<string, string>();
 
-const sizedAsLast = (frame: HTMLIFrameElement, page: string): Method["run"] => {
-  const size = sized(frame);
-  frame.style.height = lastTall.get(page) ?? "";
+const sizedAsLast = (framed: () => HTMLIFrameElement, page: string): Method["run"] => {
+  let size: Method["run"] | undefined;
   return async (args) => {
+    const frame = framed();
+    size ??= sized(frame);
     const done = await size(args);
     lastTall.set(page, frame.style.height);
     return done;
@@ -95,6 +96,9 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
             methods,
           );
     if (hold) methods[SHEET_HOLD] = { permission, run: hold.say };
+    const tall = `${owner.id}/${entry}`;
+    if (layout === "days")
+      methods[SHEET_RESIZE] = { permission, run: sizedAsLast(() => mount.frame, tall) };
     const mount = mountPlugin(
       into.current,
       { id: owner.id, entry, hears: owner.hears, sheet: told.current },
@@ -110,8 +114,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     const { frame } = mount;
     frame.title = owner.name;
     frame.className = layout === "own" ? "h-full w-full border-0" : "block w-full border-0";
-    if (layout === "days")
-      methods[SHEET_RESIZE] = { permission, run: sizedAsLast(frame, `${owner.id}/${entry}`) };
+    if (layout === "days") frame.style.height = lastTall.get(tall) ?? "";
     bridge.current = mount.bridge;
     return () => {
       here = false;

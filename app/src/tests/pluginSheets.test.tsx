@@ -50,7 +50,7 @@ vi.mock("../plugins/frame", async (original) => {
         const stop = vi.fn(() => frame.remove());
         made.push({
           plugin,
-          methods: wiring.methods,
+          methods: { ...wiring.methods },
           frame,
           call,
           stop,
