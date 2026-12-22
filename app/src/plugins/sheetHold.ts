@@ -17,7 +17,7 @@ interface Shown {
 
 interface Hold {
   readonly say: Method["run"];
-  readonly close: () => void;
+  readonly close: (lastWords: Promise<unknown>) => void;
 }
 
 const told = (args: unknown): string | null => {
@@ -34,6 +34,8 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
   let print: string | undefined;
   let over: string | undefined;
   let landed: string | undefined;
+  // What the held words were written over, when the page has read newer ones since and not said its own again.
+  let basis: { print: string | undefined } | undefined;
   let writing: Promise<unknown> = Promise.resolve();
   let sent = 0;
   let closed = false;
@@ -45,7 +47,10 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
       const said = (await read.run(args, ...rest)) as DocRead;
       if (said.id === doc) {
         const now = said.print ?? undefined;
-        if (now !== print) landed = undefined;
+        if (now !== print) {
+          landed = undefined;
+          if (text !== null) basis ??= { print };
+        }
         print = now;
       }
       return said;
@@ -73,23 +78,30 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
     },
   };
 
-  const flush = () => {
-    if (text === null) return;
+  const land = async () => {
+    await writing;
     const words = text;
-    text = null;
-    void queued(file, async () => {
-      await writing;
-      if (landed === words) return;
+    if (words === null) return;
+    if (landed !== words) {
+      const on = basis ? basis.print : print;
       try {
-        const said = (await called(plugin, WRITE, { id: doc, print, text: words })) as DocWritten;
+        const said = (await called(plugin, WRITE, {
+          id: doc,
+          print: on,
+          text: words,
+        })) as DocWritten;
         over = print;
         print = said.print;
         landed = words;
       } catch {
-        if (closed) setAside(file, words);
-        else text ??= words;
+        if (!closed) return;
+        setAside(file, words);
       }
-    });
+    }
+    if (text === words) text = null;
+  };
+  const flush = () => {
+    if (text !== null) void queued(file, land);
   };
   const gone = holds(flush, { holding: () => text !== null });
 
@@ -98,12 +110,13 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
       if (!writable()) throw new BridgeRefusal("denied");
       const said = told(args);
       text = said === landed && sent === 0 ? null : said;
+      basis = undefined;
       return null;
     },
-    close: () => {
+    // In line from now, so whoever opens the document next, or closes Tisty, waits for these words too.
+    close: (lastWords) => {
       closed = true;
-      flush();
-      gone();
+      void queued(file, () => lastWords.then(land)).finally(gone);
     },
   };
 }

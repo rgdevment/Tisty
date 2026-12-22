@@ -1,19 +1,24 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Mounted } from "../api/pluginSheets";
 import { fill, t } from "../locales";
+import { queued } from "../saving";
 import { justActed } from "./asking";
 import { sized } from "./blocks";
 import type { Bridge, Method } from "./bridge";
 import { mountPlugin } from "./frame";
+import { PING_METHOD } from "./health";
 import { grantsOf, useHosted } from "./host";
-import { reads } from "./methods";
+import { DRAFTS, reads } from "./methods";
 import { copies, opens } from "./opening";
 import { holdOn } from "./sheetHold";
+import { outOfSight } from "./sheetLeaving";
 
 export const SHEET_CHANGED = "sheet.changed";
 export const SHEET_RESIZE = "sheet.resize";
 export const SHEET_HOLD = "sheet.hold";
 const SHEET_TIMEOUT_MS = 2_000;
+// For what a page already gone had sent.
+const ON_THEIR_WAY_MS = 150;
 
 const sheetPermission = (plugin: string, kind: string): string =>
   kind.startsWith(`${plugin}/`) ? "ui.sheets" : "ui.sheets.others";
@@ -29,6 +34,26 @@ const sizedAsLast = (framed: () => HTMLIFrameElement, page: string): Method["run
     lastTall.set(page, frame.style.height);
     return done;
   };
+};
+
+// The writes of a sheet still under way, so leaving it waits for them instead of taking them back.
+const writesOf = (methods: Record<string, Method>) => {
+  const going = new Set<Promise<unknown>>();
+  for (const name of Object.keys(DRAFTS)) {
+    const method = methods[name];
+    if (!method) continue;
+    methods[name] = {
+      ...method,
+      run: (...asked) => {
+        const work = method.run(...asked);
+        going.add(work);
+        const over = () => going.delete(work);
+        work.then(over, over);
+        return work;
+      },
+    };
+  }
+  return () => Promise.allSettled([...going]);
 };
 
 const useOwner = (id: string) => useHosted().plugins.find((one) => one.id === id);
@@ -75,8 +100,19 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
   const gone = useRef(onFailed);
   gone.current = onFailed;
   const bridge = useRef<Bridge | null>(null);
+  const framed = useRef<HTMLIFrameElement | null>(null);
+  const answers = useRef(false);
   const runs =
     owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.off, owner.hears]);
+
+  // Before the place it stands in goes: a frame taken out of the page drops the keys it had not got to.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with the frame the effect below mounts
+  useLayoutEffect(
+    () => () => {
+      if (framed.current) answers.current = outOfSight(framed.current);
+    },
+    [runs, kind, entry, layout, page],
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another document is another page, though a ref tells it
   useEffect(() => {
@@ -96,6 +132,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
             methods,
           );
     if (hold) methods[SHEET_HOLD] = { permission, run: hold.say };
+    const written = writesOf(methods);
     const tall = `${owner.id}/${entry}`;
     if (layout === "days")
       methods[SHEET_RESIZE] = { permission, run: sizedAsLast(() => mount.frame, tall) };
@@ -117,11 +154,19 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     frame.className = layout === "own" ? "h-full w-full border-0" : "block w-full border-0";
     if (layout === "days") frame.style.height = lastTall.get(tall) ?? "";
     bridge.current = mount.bridge;
+    framed.current = frame;
     return () => {
       here = false;
       bridge.current = null;
-      mount.stop();
-      hold?.close();
+      framed.current = null;
+      // Its answer comes after every key it had waiting and every word it had sent.
+      const lastWords = mount.bridge
+        .call(PING_METHOD, {}, answers.current ? SHEET_TIMEOUT_MS : ON_THEIR_WAY_MS)
+        .catch(() => undefined)
+        .then(written)
+        .finally(() => mount.stop());
+      if (hold) hold.close(lastWords);
+      else void queued(file, () => lastWords);
     };
   }, [runs, kind, entry, layout, page]);
 
