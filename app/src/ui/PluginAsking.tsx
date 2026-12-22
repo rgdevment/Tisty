@@ -92,16 +92,10 @@ function Changes({ asked }: { asked: WriteAsked }) {
 }
 
 function Write({ asked, question }: Asking<WriteAsked>) {
-  const first = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
   const takes = asked.does === "takes";
   return (
-    <Modal
-      title={fill(WRITE_TITLE[asked.does], asked.plugin)}
-      wide="page"
-      first={first}
-      onClose={no}
-    >
+    <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
       <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>
@@ -113,7 +107,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       <Changes asked={asked} />
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
-        <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
+        <button type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginWriteNo")}
         </button>
         <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
@@ -125,10 +119,9 @@ function Write({ asked, question }: Asking<WriteAsked>) {
 }
 
 function Process({ asked, question }: Asking<ProcessAsked>) {
-  const first = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
   return (
-    <Modal title={fill("pluginRunTitle", asked.plugin)} wide="page" first={first} onClose={no}>
+    <Modal title={fill("pluginRunTitle", asked.plugin)} wide="page" uncalled onClose={no}>
       <p className="text-[12.5px] text-soft">{t("pluginRunPowers")}</p>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
         <dt className="text-faint">{t("pluginRunName")}</dt>
@@ -149,7 +142,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
       </pre>
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
-        <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
+        <button type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginRunNo")}
         </button>
         <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
@@ -161,7 +154,6 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
 }
 
 function Permission({ asked, question }: Asking<PermissionAsked>) {
-  const first = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
   const { by, permission, ask } = asked.lacks;
   const system = by === "system";
@@ -173,7 +165,7 @@ function Permission({ asked, question }: Asking<PermissionAsked>) {
   return (
     <Modal
       title={fill(system ? "pluginNeedsFolderTitle" : "pluginNeedsGrantTitle", asked.plugin)}
-      first={first}
+      uncalled
       onClose={no}
     >
       {system ? (
@@ -198,7 +190,7 @@ function Permission({ asked, question }: Asking<PermissionAsked>) {
       </p>
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
-        <button ref={first} type="button" className={mild} disabled={busy} onClick={no}>
+        <button type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginTargetsNo")}
         </button>
         <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
@@ -210,7 +202,6 @@ function Permission({ asked, question }: Asking<PermissionAsked>) {
 }
 
 function Targets({ asked, question }: Asking<TargetsAsked>) {
-  const no = useRef<HTMLButtonElement>(null);
   const { ready, busy, trouble, no: refuse, yes } = useAnswer(question);
   const [marked, setMarked] = useState<ReadonlySet<string>>(() => new Set());
   const given = asked.targets.filter((one) => reached(one, [...marked]));
@@ -224,7 +215,7 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
   const reads = asked.granted.includes("linked.read");
   const writes = asked.granted.includes("linked.write") || asked.granted.includes("linked.resolve");
   return (
-    <Modal title={fill("pluginTargetsTitle", asked.plugin)} wide first={no} onClose={refuse}>
+    <Modal title={fill("pluginTargetsTitle", asked.plugin)} wide uncalled onClose={refuse}>
       <ul className="text-[13px] leading-relaxed text-soft">
         <li>{t("pluginTargetsStatus")}</li>
         {reads && <li>{t("pluginTargetsRead")}</li>}
@@ -266,7 +257,7 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
       <p className="mt-2 text-[11.5px] leading-relaxed text-faint">{t("pluginTargetsHere")}</p>
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
-        <button ref={no} type="button" className={mild} disabled={busy} onClick={refuse}>
+        <button type="button" className={mild} disabled={busy} onClick={refuse}>
           {t("pluginTargetsNo")}
         </button>
         <button

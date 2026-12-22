@@ -1,16 +1,26 @@
 use std::collections::BTreeMap;
 
-use serde_json::json;
+use serde_json::{Value, json};
 use tisty_core::Op;
 use tisty_core::agent::through_plugin;
 use tisty_core::event::{DeviceKind, Event, ListAdd, LogAdd, RecordAdd, StepAdd, TaskAdd};
-use tisty_core::model::{ListId, StepId};
+use tisty_core::model::{ListId, LogId, StepId, TaskId};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
 use super::*;
+use crate::plugin_bridge::Refused;
+
+fn answered(
+    state: &State,
+    record: &Installed,
+    method: Method,
+    args: &Value,
+) -> Result<Value, Refused> {
+    super::answered(state, record, method, args).map_err(|fault| fault.why)
+}
 
 fn agent() -> DeviceId {
     DeviceId("dev_agent".into())
@@ -961,5 +971,27 @@ fn an_assistant_that_has_left_still_signs_its_notes_and_records_as_before() {
         assert_eq!(newest["by"], "plugin");
         assert_eq!(oldest["by"], "agent");
         assert_eq!(oldest["client"], "Claude Code");
+    }
+}
+
+#[test]
+fn an_after_that_is_no_note_of_the_task_names_after() {
+    let mut state = seated();
+    let (mine, _) = task_with_notes(&mut state, 2);
+    let other = task(&mut state, "other", None);
+    let elsewhere = note(&mut state, other, "elsewhere");
+
+    for after in [
+        json!(elsewhere.to_string()),
+        json!(Ulid::generate().to_string()),
+        json!("not-a-ulid"),
+        Value::Null,
+    ] {
+        let args = json!({"task": mine.to_string(), "after": after});
+        assert_eq!(
+            super::answered(&state, &reader(), Method::TasksListNotes, &args),
+            Err(Fault::invalid("after")),
+            "{after}"
+        );
     }
 }

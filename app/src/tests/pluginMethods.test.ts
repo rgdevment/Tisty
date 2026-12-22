@@ -145,7 +145,7 @@ describe("reads", () => {
     async (code) => {
       call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
-        ["docs.read"].run({ id: "x" })
+        ["docs.get"].run({ id: "x" })
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(BridgeRefusal);
       expect((error as BridgeRefusal).code).toBe(code);
@@ -251,25 +251,31 @@ describe("reads", () => {
 
   it("asks for tasks.write on every task write", () => {
     const methods = reads("kanban-board");
-    for (const name of ["tasks.create", "tasks.update", "tasks.steps", "tasks.note"]) {
+    for (const name of ["tasks.create", "tasks.update", "tasks.updateSteps", "tasks.addNote"]) {
       expect(methods[name].permission).toBe("tasks.write");
     }
   });
 
-  it("tells the person of a task a plugin wrote, once the write succeeded", async () => {
-    call.mockResolvedValue({ id: "T1" });
-    await expect(reads("kanban-board")["tasks.create"].run({ title: "x" })).resolves.toEqual({
-      id: "T1",
-    });
-    expect(noticed()).toMatchObject([{ plugin: "kanban-board", tasks: ["T1"] }]);
-  });
+  it.each([
+    ["tasks.create", { title: "x" }],
+    ["tasks.update", { id: "T1", title: "x" }],
+    ["tasks.updateSteps", { task: "T1", tick: ["S1"] }],
+    ["tasks.addNote", { task: "T1", text: "x" }],
+  ])(
+    "leaves telling the person of %s to Rust, which knows if anything was written",
+    async (name, args) => {
+      call.mockResolvedValue({ id: "T1" });
+      await expect(reads("kanban-board")[name].run(args)).resolves.toEqual({ id: "T1" });
+      expect(noticed()).toEqual([]);
+    },
+  );
 
   it("tells nothing of a read, nor of a write that was refused", async () => {
     call.mockResolvedValueOnce([{ id: "T1" }]);
     await reads("kanban-board")["tasks.list"].run({});
     call.mockRejectedValueOnce(refusedByRust("denied"));
     await reads("kanban-board")
-      ["tasks.note"].run({ id: "T1", body: "x" })
+      ["tasks.addNote"].run({ task: "T1", text: "x" })
       .catch(() => undefined);
     expect(noticed()).toEqual([]);
   });
@@ -277,7 +283,7 @@ describe("reads", () => {
   it("passes closed through as Tisty's own word, never as a failure of the plugin", async () => {
     call.mockRejectedValue(refusedByRust("closed"));
     const error = await reads("p")
-      ["tasks.note"].run({ id: "x", body: "y" })
+      ["tasks.addNote"].run({ task: "x", text: "y" })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BridgeRefusal);
     expect((error as BridgeRefusal).code).toBe("closed");
@@ -327,30 +333,30 @@ describe("reads", () => {
     },
   );
 
-  it("carries the groups its nodes stand in on a links.network answer", async () => {
+  it("carries the groups its nodes stand in on a links.getNetwork answer", async () => {
     setGroups(() => [
-      { id: "f1", name: "Work", color: "blue" },
-      { id: "f2", name: "Home" },
+      { id: "f1", name: "Work", color: "blue", agents: false },
+      { id: "f2", name: "Home", color: null, agents: false },
     ]);
     call.mockResolvedValueOnce({ nodes: [{ id: "n", group: "f1" }], edges: [] });
-    const said = await reads("p")["links.network"].run({});
+    const said = await reads("p")["links.getNetwork"].run({});
     setGroups(null);
     expect(said).toEqual({
       nodes: [{ id: "n", group: "f1" }],
       edges: [],
-      groups: [{ id: "f1", name: "Work", color: "blue" }],
+      groups: [{ id: "f1", name: "Work", color: "blue", agents: false }],
     });
   });
 
-  it("carries the address on a links.card answer", async () => {
+  it("carries the address on a links.getCard answer", async () => {
     call.mockResolvedValueOnce({ kind: "task", id: "T1" });
-    expect(await reads("p")["links.card"].run({ id: "T1" })).toEqual({
+    expect(await reads("p")["links.getCard"].run({ id: "T1" })).toEqual({
       kind: "task",
       id: "T1",
       address: "tisty://task?id=T1",
     });
     call.mockResolvedValueOnce({ kind: "doc", id: "d1" });
-    expect(await reads("p")["links.card"].run({ id: "d1" })).toEqual({
+    expect(await reads("p")["links.getCard"].run({ id: "d1" })).toEqual({
       kind: "doc",
       id: "d1",
       address: "tisty://doc?file=d1",

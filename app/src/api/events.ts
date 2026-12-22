@@ -58,6 +58,7 @@ export interface Told {
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
   pluginItems: null;
+  pluginTask: { plugin: string; task: string };
   pluginSettings: string;
   pluginsChanged: { plugin: string | null; taken: string | null };
   pluginNotice: { plugin: string; open: NoticeOpens | null };
@@ -114,5 +115,8 @@ export const onToldHere = <W extends keyof Heard>(
   word: W,
   then: (said: Event<Heard[W]>) => void,
 ): Promise<UnlistenFn> => getCurrentWindow().listen<Heard[W]>(word, then);
+
+// The page's own focus event is not enough: it never comes when the focus lands inside a plugin's frame.
+export const onFocused = (then: () => void): Promise<UnlistenFn> => listen("tauri://focus", then);
 
 export const tellWindows = (word: keyof FromWindow): Promise<void> => emit(word);

@@ -26,25 +26,14 @@ const UNDECLARED: &[&str] = &[
     "block.write",
     "capture",
     "command",
-    "docs.addEntry",
-    "docs.append",
     "docs.blocks",
-    "docs.create",
-    "docs.list",
-    "docs.listFolders",
     "docs.search",
-    "docs.unflag",
-    "docs.update",
-    "files.facts",
-    "files.thumb",
     "linked.ask",
     "linked.list",
     "linked.propose",
     "linked.read",
     "linked.resolve",
     "linked.status",
-    "links.card",
-    "links.network",
     "look",
     "network.fetch",
     "notices.show",
@@ -66,15 +55,7 @@ const UNDECLARED: &[&str] = &[
     "store.set",
     "sync.round",
     "sync.status",
-    "tasks.get",
-    "tasks.list",
-    "tasks.listLists",
-    "tasks.listNotes",
-    "tasks.listRecords",
-    "tasks.note",
     "tasks.search",
-    "tasks.steps",
-    "tasks.update",
     "ui.leave",
 ];
 
@@ -112,7 +93,7 @@ macro_rules! fake {
         }
 
         impl Call for $name {
-            const NAME: &'static str = "docs.read";
+            const NAME: &'static str = "docs.get";
             type Value = String;
         }
 
@@ -171,27 +152,103 @@ fn declared_names(document: &Value) -> BTreeSet<&str> {
         .collect()
 }
 
-#[test]
-fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
-    let document = document();
-    let declared = declared_names(&document);
-    let served: BTreeSet<&str> = METHODS
+fn uncovered<'a>(
+    served: &BTreeSet<&'a str>,
+    declared: &BTreeSet<&str>,
+    listed: &BTreeSet<&'a str>,
+) -> (Vec<&'a str>, Vec<&'a str>) {
+    let missing: BTreeSet<&str> = served
+        .iter()
+        .copied()
+        .filter(|name| !declared.contains(name))
+        .collect();
+    let unlisted = missing.difference(listed).copied().collect();
+    let stale = listed.difference(&missing).copied().collect();
+    (unlisted, stale)
+}
+
+fn served() -> BTreeSet<&'static str> {
+    METHODS
         .iter()
         .map(|(name, _)| *name)
         .chain(WINDOW_METHODS.iter().map(|(name, _)| *name))
         .chain(PLUGIN_METHODS.iter().map(|(name, _)| *name))
         .chain(FREE.iter().copied())
-        .collect();
-    let missing: BTreeSet<&str> = served.difference(&declared).copied().collect();
+        .collect()
+}
+
+#[test]
+fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
+    let document = document();
+    let declared = declared_names(&document);
+    let served = served();
     let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
-    let unlisted: Vec<&str> = missing.difference(&listed).copied().collect();
-    let stale: Vec<&str> = listed.difference(&missing).copied().collect();
+    let (unlisted, stale) = uncovered(&served, &declared, &listed);
     assert!(
         unlisted.is_empty() && stale.is_empty(),
         "{} of {} methods declared.\nNot declared and not listed (declare it, or add it to UNDECLARED): {unlisted:?}\nListed but declared already or not a method (take it off UNDECLARED): {stale:?}",
-        served.intersection(&declared).count(),
+        served
+            .iter()
+            .filter(|name| declared.contains(*name))
+            .count(),
         served.len(),
     );
+}
+
+#[test]
+fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
+    let document = document();
+    let mut declared = declared_names(&document);
+    let served = served();
+    let mut listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
+    declared.remove("tasks.addNote");
+    listed.insert("tasks.create");
+    let (unlisted, stale) = uncovered(&served, &declared, &listed);
+    assert_eq!(unlisted, ["tasks.addNote"]);
+    assert_eq!(stale, ["tasks.create"]);
+}
+
+#[test]
+fn nine_methods_of_the_tasks_area_are_declared() {
+    let document = document();
+    let tasks: BTreeSet<&str> = declared_names(&document)
+        .into_iter()
+        .filter(|name| name.starts_with("tasks."))
+        .collect();
+    let expected = BTreeSet::from([
+        "tasks.addNote",
+        "tasks.create",
+        "tasks.get",
+        "tasks.list",
+        "tasks.listLists",
+        "tasks.listNotes",
+        "tasks.listRecords",
+        "tasks.update",
+        "tasks.updateSteps",
+    ]);
+    assert_eq!(tasks, expected);
+}
+
+#[test]
+fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
+    let document = document();
+    for method in document["methods"].as_array().unwrap() {
+        let name = method["name"].as_str().unwrap();
+        let asked = &method["x-tisty-permissions"];
+        let ids: Vec<&str> = asked["of"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["id"].as_str().unwrap())
+            .collect();
+        match name {
+            "tasks.listNotes" | "tasks.listRecords" => {
+                assert_eq!(ids, ["tasks.journal", "tasks.read"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
+            _ => assert!(ids.len() <= 1 || asked["needs"] == "any", "{name}"),
+        }
+    }
 }
 
 #[test]
@@ -238,7 +295,9 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
         let told = &method["x-tisty-permissions"];
         let beside = Method::named(name).and_then(Method::beside);
         assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
-        assert_eq!(told["of"][1]["id"].as_str(), beside);
+        if beside.is_some() {
+            assert_eq!(told["of"][1]["id"].as_str(), beside);
+        }
         assert_eq!(told["of"][0]["id"], id);
         assert_eq!(told["of"][0]["risk"], rule.class.name());
     }
@@ -348,7 +407,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
     assert_eq!(
         words,
-        BTreeSet::from(["absent", "barred", "denied", "invalid"])
+        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid"])
     );
     let shape = |word: &str| {
         let reference = data[word]["$ref"].as_str().unwrap();
@@ -356,6 +415,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
         &document["components"]["schemas"][name]
     };
     assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
+    assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
     for word in ["absent", "barred", "denied"] {
         assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
     }
@@ -436,7 +496,12 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let params = method["params"].as_array().unwrap();
-        assert!(!params.is_empty());
+        assert_eq!(
+            params.is_empty(),
+            method["name"] == "tasks.listLists" || method["name"] == "docs.listFolders",
+            "{}",
+            method["name"]
+        );
         let mut optional_seen = false;
         for param in params {
             let said = param["description"].as_str().unwrap();
@@ -507,7 +572,7 @@ fn a_well_told_fake_method_is_accepted() {
 #[test]
 fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let document = document();
-    for name in ["docs.read", "tasks.create"] {
+    for name in ["docs.get", "tasks.create"] {
         let limits = &method_of(&document, name)["x-tisty-limits"];
         assert_eq!(limits["timeoutMs"], LONGEST_WAIT_MS);
         assert_eq!(limits["runningAtOnce"], MOST_RUNNING_EACH);

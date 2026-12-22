@@ -158,6 +158,10 @@ test("with no data carried by any refusal there is no type for it", () => {
   assert.doesNotMatch(typesOf(broken((it) => (it["x-tisty-error-data"] = {}))), /RefusalData/);
 });
 
+test("arguments with nothing to name are typed as an empty object", () => {
+  assert.match(typesOf(contract), /export type TasksListListsArgs = Record<string, never>;/);
+});
+
 test("the package of the types carries them with the contract, at its version, and nothing to run", () => {
   const types = readFileSync(at("../templates/plugin/tisty/api.d.ts"), "utf8");
   const files = packageOf(types, JSON.stringify(contract), "AGPL-3.0-only");

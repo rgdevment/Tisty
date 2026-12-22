@@ -10,7 +10,7 @@
   "brainstyCost": "{{name}} ms por cuadro · {{other}} cuadros por segundo",
   "brainstyCounted": "{{name}} nodos · {{other}} conexiones",
   "brainstyDue_ahead": "Por venir",
-  "brainstyDue_due_soon": "Por vencer",
+  "brainstyDue_due-soon": "Por vencer",
   "brainstyDue_late": "Atrasada",
   "brainstyDue_overdue": "Vencida",
   "brainstyDue_today": "Para hoy",
