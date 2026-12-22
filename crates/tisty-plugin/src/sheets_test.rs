@@ -236,7 +236,7 @@ fn a_kind_that_is_not_the_name_of_a_type_is_refused_in_the_permission_and_in_the
 fn the_permission_to_read_a_private_type_asks_for_no_sheet() {
     let private = permission("docs.private", "diary");
 
-    assert!(manifest_with(&[private.clone()], &[], &[]).is_ok());
+    assert!(manifest_with(std::slice::from_ref(&private), &[], &[]).is_ok());
     assert!(manifest_with(&[private, others("diary")], &[sheet("diary")], &[]).is_ok());
 }
 

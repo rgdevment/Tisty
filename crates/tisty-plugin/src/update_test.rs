@@ -24,7 +24,7 @@ fn contents_with(
     extra: &str,
 ) -> BTreeMap<String, Vec<u8>> {
     let kinds: Vec<&str> = permissions
-        .split(r#""kind":""#)
+        .split(r#""type":""#)
         .skip(1)
         .filter_map(|rest| rest.split('"').next())
         .collect();
