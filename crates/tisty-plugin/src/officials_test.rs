@@ -10,7 +10,8 @@ use crate::runs::{Here, Platform};
 use crate::trust::Provenance;
 use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide, install};
 
-const IDS: [&str; 2] = ["agents", "brain"];
+const IDS: [&str; 3] = ["agents", "brain", "diary"];
+const GUIDED: [&str; 2] = ["agents", "brain"];
 const GUIDES: [&str; 3] = ["guide.md", "guide.en.md", "guide.fr.md"];
 const CARRIED: [&str; 9] = [
     "manifest.json",
@@ -103,8 +104,8 @@ fn each_official_manifest_asks_for_an_api_tisty_serves() {
 }
 
 #[test]
-fn each_official_manifest_asks_for_the_guide_permission() {
-    for id in IDS {
+fn each_guided_official_asks_for_the_guide_permission() {
+    for id in GUIDED {
         let asked = manifest_of(id)
             .permissions
             .iter()
@@ -115,8 +116,8 @@ fn each_official_manifest_asks_for_the_guide_permission() {
 }
 
 #[test]
-fn each_official_plugin_carries_a_base_guide_and_every_guide_reads_within_the_limit() {
-    for id in IDS {
+fn each_guided_official_carries_a_base_guide_and_every_guide_reads_within_the_limit() {
+    for id in GUIDED {
         assert!(
             std::path::Path::new(&format!(
                 "{}/../../core-plugins/{id}/guide.md",
@@ -136,8 +137,8 @@ fn each_official_plugin_carries_a_base_guide_and_every_guide_reads_within_the_li
 }
 
 #[test]
-fn each_official_folder_builds_into_a_package_that_keeps_its_guides() {
-    for id in IDS {
+fn each_guided_official_builds_into_a_package_that_keeps_its_guides() {
+    for id in GUIDED {
         let package = Package::from_contents(contents(id)).unwrap();
 
         assert_eq!(package.guides().len(), GUIDES.len(), "{id}");
@@ -295,7 +296,10 @@ fn a_built_package_carries_the_same_files_its_plugin_keeps() {
         if !built.is_dir() {
             continue;
         }
-        for name in CARRIED {
+        for name in CARRIED
+            .into_iter()
+            .filter(|name| GUIDED.contains(&id) || !name.starts_with("guide"))
+        {
             let shipped = std::fs::read(built.join(name)).unwrap();
             assert_eq!(
                 shipped,
@@ -450,4 +454,21 @@ fn the_probe_of_the_end_to_end_checks_is_admitted_under_the_seal_its_permissions
 
     assert!(admission.is_ok(), "{admission:?}");
     assert!(weighed(&probe_contents(), LIMITS).is_ok());
+}
+
+#[test]
+fn the_diary_opens_one_type_and_reads_no_other_document() {
+    let narrowed = |permission: &str| {
+        manifest_of("diary")
+            .permissions
+            .into_iter()
+            .filter(|one| one.rule.id == permission)
+            .map(|one| one.reach)
+            .collect::<Vec<_>>()
+    };
+    let diary = manifest::Reach::Type("diary".to_owned());
+
+    assert_eq!(narrowed("docs.private"), [diary]);
+    assert!(narrowed("docs.read").is_empty());
+    assert_eq!(narrowed("docs.write"), [manifest::Reach::Diary]);
 }
