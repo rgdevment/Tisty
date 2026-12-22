@@ -1,0 +1,22 @@
+{
+  "id": "leaving-words",
+  "name": "Leaving words",
+  "version": "1.0.0",
+  "api": "1.0.0",
+  "description": "Has a field in its block and in its window, for the end-to-end checks of what is typed just before leaving.",
+  "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
+  "repository": "https://github.com/rgdevment/Tisty",
+  "license": "AGPL-3.0-only",
+  "tisty": ">=1.60.0",
+  "platforms": ["windows", "macos", "linux"],
+  "permissions": [
+    { "id": "ui.blocks", "required": true, "why": "Check that a block is drawn." },
+    { "id": "store.own", "required": true, "why": "Check that what is typed in a block is kept." },
+    { "id": "blocks.write", "required": false, "why": "Check that its window writes the block." }
+  ],
+  "contributes": {
+    "blocks": [
+      { "language": "leaving-words:note", "title": "Leaving note", "entry": "block.html", "window": "window.html" }
+    ]
+  }
+}
