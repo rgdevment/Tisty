@@ -9,6 +9,7 @@ use tisty_core::Paths;
 use tisty_core::api::documents::docs::print_of_text;
 use tisty_core::api::documents::policy::{self, Plugins};
 use tisty_core::api::links::{brainstorm, brainsty};
+use tisty_core::api::tasks::seats::standing_here;
 use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FlaggedIdea, FolderId, Kept};
 use tisty_core::{State, Status, Task, TaskId};
@@ -43,6 +44,8 @@ mod linked;
 // What a plugin sends off this computer, kept here so only the bridge can call it.
 #[path = "plugin_bridge_net.rs"]
 mod net;
+#[path = "plugin_bridge_notices.rs"]
+mod notices;
 #[path = "plugin_bridge_process.rs"]
 pub mod process;
 #[path = "plugin_bridge_proposed.rs"]
@@ -58,6 +61,11 @@ pub use words::{class_kept, own_kinds};
 pub use asked::Approval;
 pub use lacks::FolderKept;
 use lacks::{Doors, Lacks, Said};
+#[allow(unused_imports, reason = "Windows brings a press back by an address")]
+pub use notices::pressed as notice_pressed;
+pub use notices::{
+    Pressed as NoticePressed, gone as notices_gone, link as notice_link, told as notices_told,
+};
 
 pub fn linked_approved(record: &Installed) -> Vec<Approval> {
     linked::with_bases_here(|bases| asked::approved(record, bases))
@@ -597,6 +605,7 @@ pub enum Planned {
     Own(String, crate::plugin_own::Asked),
     Settings(Box<Installed>, Vec<String>),
     Distros,
+    Sessions(crate::plugin_sessions::Asked),
     Fetch(net::Asked),
     LinkedList(Vec<String>),
     LinkedRead(Vec<String>, String),
@@ -705,6 +714,9 @@ fn planned(
         Method::TasksListRecords | Method::TasksListNotes => {
             crate::plugin_journal::answered(state, record, method, args).map(Planned::Ready)
         }
+        Method::AgentsListSessions => {
+            crate::plugin_sessions::asked(state, record, args).map(Planned::Sessions)
+        }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;
             let after = after(args)?;
@@ -812,7 +824,9 @@ fn planned(
         Method::WslList => Ok(Planned::Distros),
         Method::NetworkFetch => net::asked(record, args).map(Planned::Fetch),
         // Told from the session's settings and places, which a plan on the state does not hold.
-        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb => Err(Refused::Unknown),
+        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb | Method::NoticesShow => {
+            Err(Refused::Unknown)
+        }
         Method::AgentsState
         | Method::AgentsRows
         | Method::AgentsWaiting
@@ -930,6 +944,12 @@ fn finished(
                 &manifest.contributes.settings,
                 &folders,
             ))
+        }
+        Planned::Sessions(asked) => {
+            let paths = brain.ok_or(Refused::Failed)?;
+            let now = jiff::Timestamp::now();
+            let standing = standing_here(paths, &asked.task(), now);
+            json(&crate::plugin_sessions::told(asked, standing))
         }
         Planned::Distros => json(&crate::plugin_bridge_platform::distros()),
         Planned::Fetch(asked) => net::fetched(asked, stopped).and_then(|said| json(&said)),
@@ -1127,10 +1147,13 @@ pub async fn plugin_call(
         let approved = app.state::<Approved>();
         // Taken back while it runs, a permission ends the call it let in.
         let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        let said = match crate::plugin_docs::answers(method) {
-            true => crate::plugin_docs::call(&session, &record, method, &args, &stopped)
-                .map(|written| crate::plugin_docs::said(&app, &record, written)),
-            false => call_until(&session, &record, method, &args, &stopped),
+        let said = match method {
+            one if notices::answers(one) => notices::call(&app, &record, &args, &stopped),
+            one if crate::plugin_docs::answers(one) => {
+                crate::plugin_docs::call(&session, &record, one, &args, &stopped)
+                    .map(|written| crate::plugin_docs::said(&app, &record, written))
+            }
+            _ => call_until(&session, &record, method, &args, &stopped),
         };
         said.map_err(|why| match why {
             Refused::Cancelled if !ticket.stopped() => {
@@ -1167,6 +1190,7 @@ pub async fn plugin_standing(
         })?;
         Ok::<_, Refused>(said.or_else(|| match method {
             Method::FilesThumb => files::shared_shut(&private, shared.as_deref()),
+            _ if notices::answers(method) => notices::lacking_now(&app),
             _ => None,
         }))
     });

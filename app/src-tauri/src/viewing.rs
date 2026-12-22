@@ -641,7 +641,11 @@ pub fn heard(app: &AppHandle, argv: &[String], cwd: Option<&Path>) -> bool {
     let found = wanted(argv, cwd);
     let any = !found.is_empty();
     show(app, found);
-    any || tasked || papers
+    #[cfg(tisty_flag = "plugins")]
+    let noticed = crate::plugin_bridge::notices_told(app, argv);
+    #[cfg(not(tisty_flag = "plugins"))]
+    let noticed = false;
+    any || tasked || papers || noticed
 }
 
 fn lang_of<R: tauri::Runtime>(app: &AppHandle<R>) -> &'static str {

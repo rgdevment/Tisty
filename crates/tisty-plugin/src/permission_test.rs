@@ -18,11 +18,18 @@ fn a_known_id_finds_its_rule_and_an_unknown_one_does_not() {
 }
 
 #[test]
-fn locked_docs_can_only_be_optional() {
-    let rule = rule_of("docs.locked").unwrap();
+fn locked_docs_notices_and_who_worked_can_only_be_optional() {
+    let optional: Vec<&str> = TABLE
+        .iter()
+        .filter(|one| one.optional_only)
+        .map(|one| one.id)
+        .collect();
 
-    assert!(rule.optional_only);
-    assert!(TABLE.iter().filter(|one| one.optional_only).count() == 1);
+    assert_eq!(optional, ["docs.locked", "notices.show", "agents.sessions"]);
+    assert_eq!(
+        rule_of("notices.show").map(|one| one.class),
+        Some(Class::Medium)
+    );
 }
 
 #[test]
@@ -103,6 +110,17 @@ fn the_journal_is_medium_narrows_to_one_list_and_a_loose_plugin_may_ask_for_it()
     assert_eq!(rule.class, Class::Medium);
     assert_eq!(rule.narrowing, Narrowing::OptionalList);
     assert!(!rule.optional_only);
+    assert!(!rule.changes_tisty);
+    assert!(crate::trust::Provenance::Loose.allows(rule));
+}
+
+#[test]
+fn agents_sessions_is_medium_takes_no_narrowing_and_is_optional_only() {
+    let rule = rule_of("agents.sessions").expect("agents.sessions is in the table");
+
+    assert_eq!(rule.class, Class::Medium);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(rule.optional_only);
     assert!(!rule.changes_tisty);
     assert!(crate::trust::Provenance::Loose.allows(rule));
 }

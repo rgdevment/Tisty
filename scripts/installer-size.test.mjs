@@ -9,7 +9,7 @@ test("5 % over still passes, one byte more fails", () => {
   assert.equal(judged(ceiling + 1).ok, false);
 });
 test("a smaller installer passes and says so", () => {
-  const { ok, said } = judged(BASELINE_BYTES - 1_000_000);
+  const { ok, said } = judged(968_000, 1_000_000);
   assert.equal(ok, true);
   assert.match(said, /-3\.2 %/);
 });

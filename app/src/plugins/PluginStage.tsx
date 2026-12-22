@@ -6,6 +6,7 @@ import { grantsOf, useHosted, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
+import { notices } from "./noticing";
 import { copies, leaves, opens } from "./opening";
 import { runs } from "./processAsking";
 import { rounds } from "./rounds";
@@ -63,6 +64,7 @@ export default function PluginStage({
           ...proposes(owner, () => here && justActed()),
           ...runs(owner, () => here && justActed()),
           ...rounds(owner.id, () => here),
+          ...notices(owner.id),
         },
         grants: grantsOf(owner),
         off: owner.off,

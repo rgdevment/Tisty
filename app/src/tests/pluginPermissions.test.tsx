@@ -42,6 +42,11 @@ const NOW: Lacks = { by: "system", permission: "folders", ask: "now" };
 const SETTINGS: Lacks = { ...NOW, ask: "settings" };
 const SHUT: Lacks = { ...NOW, ask: "never" };
 const GRANT: Lacks = { by: "person", permission: "linked.read", ask: "settings" };
+const SILENCED: readonly Lacks[] = [
+  { by: "person", permission: "notifications", ask: "settings" },
+  { by: "system", permission: "notifications", ask: "settings" },
+  { by: "system", permission: "notifications", ask: "now" },
+];
 
 const ask = async (acting = true, args: unknown = { method: "linked.read" }) => {
   const wired = { methods: {}, grants: new Map(), acting: () => acting };
@@ -56,6 +61,7 @@ const press = async (name: string) => {
 
 beforeEach(() => {
   forgetRequests();
+  configure.mockClear();
   forgetLacking();
   for (const one of [standing, folders, knock, settings]) one.mockReset();
   knock.mockResolvedValue(undefined);
@@ -117,6 +123,15 @@ describe("permissions.ask", () => {
 
     expect(await said).toEqual(GRANT);
     expect(configure).toHaveBeenCalledExactlyOnceWith("acme");
+  });
+
+  it.each(SILENCED)("answers that notices are off, and asks nothing: %j", async (lacks) => {
+    standing.mockResolvedValue(lacks);
+    render(<PluginAsking />);
+
+    expect(await ask(true, { method: "notices.show" })).toEqual(lacks);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    for (const one of [folders, knock, settings, configure]) expect(one).not.toHaveBeenCalled();
   });
 
   it("asks the same thing once, whatever the person said", async () => {
@@ -235,6 +250,12 @@ describe("the notice of what a plugin could not do", () => {
     lacking(SETTINGS);
     expect(screen.getByRole("status")).toBeTruthy();
     act(() => setOpen([]));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it.each(SILENCED)("does not come up for notices the person silenced: %j", (lacks) => {
+    render(<PluginWrote />);
+    lacking(lacks, "notices.show");
     expect(screen.queryByRole("status")).toBeNull();
   });
 

@@ -4,7 +4,8 @@ export interface Lacks {
   // "person": they did not give the plugin this permission. "system": the system does not let Tisty through.
   // "nowhere": this system has no such thing, as WSL on a Mac.
   readonly by: "person" | "system" | "nowhere";
-  // The manifest's id of it or, by the system, "folders": the files outside Tisty it keeps to the person.
+  // The manifest's id of it; by the system, "folders": the files outside Tisty it keeps to the person; and
+  // "notifications": the notices of Tisty's, turned off by the system or, by the person, in Tisty itself.
   readonly permission: string;
   // "now": Tisty can still ask. "settings": it was said no to, and changes only in Settings or in the system's own.
   // "never": nothing the person is asked would give it.
@@ -25,7 +26,7 @@ export interface PermissionMethods {
   // Has Tisty ask the person for what that method lacks, in a dialog of its own, and answers with what is lacking after
   // it, null when nothing. Only right after they pressed something while its view is open, or while one of its commands
   // runs, and "denied" otherwise. Each thing is asked for once until Tisty opens again, and so many in all: past that,
-  // as with "never", it answers what is lacking and asks nothing.
+  // as with "never" and with "notifications", it answers what is lacking and asks nothing.
   "permissions.ask": { args: PermissionAsked; value: { lacks: Lacks | null } };
 }
 
