@@ -19,5 +19,17 @@
         "other": "Other (Mermaid text)"
       }
     }
+  },
+  "bars": {
+    "kind-mindmap": "Mind map",
+    "kind-erdiagram": "Database schema",
+    "kind-flowchart": "Freeform diagram",
+    "kind-classdiagram": "Class diagram",
+    "kind-other": "Mermaid diagram",
+    "export": "Export",
+    "save": "Save to “{document}”"
+  },
+  "reasons": {
+    "save": "There is nothing new to save"
   }
 }

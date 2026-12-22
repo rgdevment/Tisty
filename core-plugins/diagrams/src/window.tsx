@@ -1,30 +1,26 @@
 import "./window.css";
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { call, hello, onDecided, onLook, Refused } from "./bridge";
+import { call, hello, onCommand, onDecided, onLook, Refused } from "./bridge";
 import { drawing } from "./drawing";
 import { exportChoices } from "./exports";
 import { wear } from "./look";
 import { menu } from "./menu";
 import { locale, t } from "./own";
 import { letterOf, modKey } from "./studio/macKeys";
-import { asRead, kindName, kindOf } from "./studio/read";
+import { asRead, kindOf } from "./studio/read";
 import { DiagramStudio } from "./studio/studio";
 
 const button =
   "shrink-0 whitespace-nowrap rounded-md border border-line px-[11px] py-1 text-[12.5px] text-ink hover:bg-hover disabled:opacity-50";
-const tinted =
-  "shrink-0 whitespace-nowrap rounded-md bg-accent-soft px-[11px] py-1 text-[12.5px] font-semibold text-accent hover:brightness-95 disabled:opacity-50";
 
 // One object for the life of the window, so the studio's hands stay the same between renders.
 const LOOKS = { button };
 
+const KINDS = ["mindmap", "erDiagram", "flowchart", "classDiagram", "other"] as const;
+
 const copied = (text: string) => call("ui.copy", { text }).then(() => undefined);
 
-const stateOf = (saving: boolean, unsaved: boolean) => {
-  if (saving) return t("saving");
-  return unsaved ? null : t("saved");
-};
 
 // `asks` where Tisty shows each change to the person and writes it itself, as in an assistant's file.
 export function DiagramWindow({
@@ -35,26 +31,27 @@ export function DiagramWindow({
   const [text, setText] = useState(source);
   const [kept, setKept] = useState(() => asRead(source));
   const [saving, setSaving] = useState(false);
-  // What an export said holds only while the text is the one it was made from.
-  const [told, setTold] = useState<{ said: string; of: string } | null>(null);
-  const [amiss, setAmiss] = useState(false);
+  // Tisty says in its header what went well, so only what did not is said here, while the text is the one it was of.
+  const [fault, setFault] = useState<{ said: string; of: string } | null>(null);
   // What the document says now, when the block changed there since this window last knew it.
   const [theirs, setTheirs] = useState<string | null>(null);
   const unsaved = asRead(text) !== kept;
   const held = unsaved ? text : null;
 
+  const failed = (word: "notSaved" | "notExported") => setFault({ said: t(word), of: text });
+
   const written = async () => {
     setSaving(true);
-    setAmiss(false);
+    setFault(null);
     try {
       await call("block.update", { source: text });
       setTheirs(null);
       setKept(asRead(text));
     } catch (error) {
-      if (!(error instanceof Refused && error.code === "changed")) return setAmiss(true);
+      if (!(error instanceof Refused && error.code === "changed")) return failed("notSaved");
       await call("block.get", {}).then(
         ({ source: now }) => setTheirs(now),
-        () => setAmiss(true),
+        () => failed("notSaved"),
       );
     } finally {
       setSaving(false);
@@ -63,12 +60,12 @@ export function DiagramWindow({
 
   const proposed = async () => {
     setSaving(true);
-    setAmiss(false);
+    setFault(null);
     try {
       await call("block.propose", { source: text });
     } catch {
       setSaving(false);
-      setAmiss(true);
+      failed("notSaved");
     }
   };
 
@@ -100,6 +97,41 @@ export function DiagramWindow({
 
   const latest = useRef(save);
   latest.current = save;
+  const kind = kindOf(text);
+  const still = !unsaved || saving || theirs !== null;
+  useEffect(() => {
+    const items = [
+      ...KINDS.map((one) => ({
+        kind: "bar" as const,
+        id: `kind-${one.toLowerCase()}`,
+        active: one === kind,
+      })),
+      { kind: "bar" as const, id: "save", disabled: still },
+    ];
+    call("ui.setItems", { items }).catch(() => {});
+  }, [kind, still]);
+  const exporting = useRef((_left: number): Promise<unknown> => Promise.resolve());
+  exporting.current = (left) =>
+    new Promise((done) =>
+      menu(
+        left,
+        t("export"),
+        exportChoices(
+          text,
+          dark,
+          () => {},
+          () => failed("notExported"),
+        ),
+        (back) => done({ back }),
+      ),
+    );
+  useEffect(() => {
+    onCommand(async ({ command, left }) => {
+      if (command === "export") return exporting.current(left ?? 0);
+      latest.current();
+      return null;
+    });
+  }, []);
   useEffect(() => {
     const heard = (event: KeyboardEvent) => {
       if (!modKey(event) || letterOf(event) !== "s") return;
@@ -112,40 +144,11 @@ export function DiagramWindow({
 
   return (
     <main className="flex h-full flex-col bg-desk">
-      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-hair bg-panel px-3.5">
-        <span className="min-w-0 flex-1 truncate text-[12.5px] text-soft">
-          {kindName(kindOf(text), locale())}
-        </span>
-        {told?.of === text && <span className="text-[12px] text-accent">{told.said}</span>}
-        {amiss && (
-          <span role="alert" className="text-[12px] text-urgent">
-            {t("notSaved")}
-          </span>
-        )}
-        <output className="text-[12px] text-faint">{stateOf(saving, unsaved)}</output>
-        <button
-          type="button"
-          className={button}
-          aria-haspopup="menu"
-          onClick={(event) =>
-            menu(
-              event.currentTarget,
-              t("export"),
-              exportChoices(text, dark, (said) => setTold({ said, of: text })),
-            )
-          }
-        >
-          {`${t("export")} ▾`}
-        </button>
-        <button
-          type="button"
-          className={tinted}
-          disabled={!unsaved || saving || theirs !== null}
-          onClick={save}
-        >
-          {t("save")}
-        </button>
-      </header>
+      {fault?.of === text && (
+        <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
+          {fault.said}
+        </p>
+      )}
       {theirs !== null && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-1.5">
           <p className="m-0 text-[12.5px] text-urgent" role="alert">

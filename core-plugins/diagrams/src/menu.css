@@ -26,7 +26,7 @@
   line-height: 1.5;
   text-align: left;
 }
-.menu button:focus {
+.menu button.at {
   outline: none;
   background: var(--tisty-hover);
 }
@@ -35,4 +35,8 @@
   margin: 4px 0;
   border: 0;
   background: var(--tisty-hair);
+}
+
+.menu button:focus {
+  outline: none;
 }

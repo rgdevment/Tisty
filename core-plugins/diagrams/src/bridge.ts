@@ -24,6 +24,7 @@ type Heard = (look: Look) => void;
 type Pictured = (asked: BlockDrawArgs) => Promise<Drawing>;
 type Rewritten = (source: string) => void;
 type Decided = (said: BlockDecidedArgs) => void;
+type Commanded = (asked: { command: string; left?: number }) => Promise<unknown>;
 
 /** Why Tisty said no to a call, by its own code. */
 export class Refused extends Error {
@@ -39,6 +40,7 @@ let asked = 0;
 let picturing: Pictured | null = null;
 let rewriting: Rewritten | null = null;
 let deciding: Decided | null = null;
+let commanding: Commanded | null = null;
 const waiting = new Map<number, { done: (value: unknown) => void; refuse: (why: Error) => void }>();
 const lookers = new Set<Heard>();
 
@@ -80,6 +82,8 @@ const answer = async (method: unknown, args: unknown): Promise<unknown> => {
     deciding(args);
     return null;
   }
+  if (method === "command" && commanding && isRecord(args) && typeof args.command === "string")
+    return commanding(args as { command: string; left?: number });
   if (method === "block.draw" && picturing && isPictureAsked(args)) return picturing(args);
   throw new Refused("unknown");
 };
@@ -150,6 +154,10 @@ export const onChanged = (hear: Rewritten) => {
 
 export const onDecided = (hear: Decided) => {
   deciding = hear;
+};
+
+export const onCommand = (hear: Commanded) => {
+  commanding = hear;
 };
 
 export const draws = (how: Pictured) => {

@@ -171,6 +171,28 @@ describe("its words", () => {
   });
 });
 
+describe("the words of its header", () => {
+  const bars: { id: string; title: string; reason?: string }[] = manifest.contributes.bars;
+  const reasoned = bars.filter((one) => one.reason);
+
+  it.each(LANGUAGES)("say every button and reason the manifest declares in %s", (language) => {
+    const said = json("locales", `${language}.json`);
+
+    expect(Object.keys(said.bars)).toEqual(bars.map((one) => one.id));
+    expect(Object.keys(said.reasons)).toEqual(reasoned.map((one) => one.id));
+    for (const word of [...Object.values(said.bars), ...Object.values(said.reasons)])
+      expect(word).toBeTruthy();
+    expect(said.bars.save).toContain("{document}");
+  });
+
+  it("are the manifest's own in English", () => {
+    const en = json("locales", "en.json");
+
+    expect(en.bars).toEqual(Object.fromEntries(bars.map((one) => [one.id, one.title])));
+    expect(en.reasons).toEqual(Object.fromEntries(reasoned.map((one) => [one.id, one.reason])));
+  });
+});
+
 describe("the built package", () => {
   const files = filesOf(PACKAGE).map((name) => name.replaceAll("\\", "/"));
 

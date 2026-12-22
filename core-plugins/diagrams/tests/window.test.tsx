@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { fireEvent, screen } from "@testing-library/dom";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import manifest from "../manifest.json";
 import en from "../src/words/own.en.json";
 
 const bridge = vi.hoisted(() => ({
@@ -11,6 +12,7 @@ const bridge = vi.hoisted(() => ({
   call: vi.fn(),
   onLook: vi.fn(),
   onDecided: vi.fn(),
+  onCommand: vi.fn(),
   Refused: class Refused extends Error {
     readonly code: string;
 
@@ -24,12 +26,10 @@ const drawn = vi.hoisted(() => ({ drawing: vi.fn() }));
 vi.mock("../src/bridge", () => bridge);
 vi.mock("../src/drawing", () => ({ ...drawn, fontNow: () => "Inter" }));
 
-import { kindName, kindOf } from "../src/studio/read";
 import { dictionaryOf, sayIn } from "../src/studio/words";
 import { DiagramWindow } from "../src/window";
 
 const say = sayIn(dictionaryOf("en"));
-const named = (source: string) => kindName(kindOf(source), "en");
 
 // Drawn with the React the window itself loads, which in a checkout with its packages installed is not the app's.
 const reactOf = async <T,>(name: string): Promise<T> => {
@@ -48,6 +48,7 @@ const SVG = '<svg viewBox="0 0 160 50"><text>drawn</text></svg>';
 type Pending = { done: (value: unknown) => void; fail: (why: Error) => void };
 let held: Pending[];
 let decided: ((said: { accepted: boolean; source: string }) => void) | undefined;
+let commanded: (asked: { command: string; left?: number }) => Promise<unknown>;
 
 const called = (method: string) =>
   bridge.call.mock.calls.filter(([name]) => name === method).map(([, args]) => args);
@@ -60,11 +61,15 @@ beforeEach(() => {
     bridge.call,
     bridge.onLook,
     bridge.onDecided,
+    bridge.onCommand,
     ...Object.values(drawn),
   ])
     one.mockReset();
   bridge.onDecided.mockImplementation((hear: typeof decided) => {
     decided = hear;
+  });
+  bridge.onCommand.mockImplementation((hear: typeof commanded) => {
+    commanded = hear;
   });
   bridge.call.mockResolvedValue(null);
   drawn.drawing.mockResolvedValue(SVG);
@@ -73,6 +78,7 @@ beforeEach(() => {
 let root: Root | undefined;
 
 afterEach(async () => {
+  await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
   await act(async () => root?.unmount());
   root = undefined;
   document.body.replaceChildren();
@@ -93,8 +99,17 @@ const shown = async (source = SEQUENCE, dark = false, asks = false) => {
 };
 const click = (one: HTMLElement) => act(async () => void fireEvent.click(one));
 const text = () => screen.getByLabelText<HTMLTextAreaElement>(say("diagramText"));
-const state = () => document.querySelector("header output")?.textContent;
-const saveButton = () => screen.getByRole<HTMLButtonElement>("button", { name: en.save });
+type Item = { kind: string; id: string; active?: boolean; disabled?: boolean };
+const items = () => (called("ui.setItems").at(-1) as { items: Item[] }).items;
+const nothingToSave = () => items().find((one) => one.id === "save")?.disabled;
+const kinds = () => items().flatMap((one) => (one.active ? [one.id] : []));
+const save = () => act(async () => void (await commanded({ command: "save" })));
+const exporting = async (left = 40) => {
+  const closed = vi.fn();
+  await act(async () => void commanded({ command: "export", left }).then(closed));
+  return closed;
+};
+const holds = () => (called("block.hold").at(-1) as { source: string | null }).source;
 const typed = (words: string) =>
   act(async () => void fireEvent.change(text(), { target: { value: words } }));
 const pressed = async (init: KeyboardEventInit) => {
@@ -104,13 +119,15 @@ const pressed = async (init: KeyboardEventInit) => {
 };
 
 describe("the window's words about what is written", () => {
-  it("says it is saved, with nothing to save and the kind of diagram it holds", async () => {
+  it("tells Tisty there is nothing to save and the kind it holds, and draws no header", async () => {
     await shown();
 
-    expect(state()).toBe(en.saved);
-    expect(saveButton().disabled).toBe(true);
+    expect(nothingToSave()).toBe(true);
     expect(text().value).toBe(SEQUENCE);
-    expect(document.querySelector("header")?.textContent).toContain(named(SEQUENCE));
+    expect(kinds()).toEqual(["kind-other"]);
+    expect(document.querySelector("header")).toBeNull();
+    for (const word of [en.saved, en.saving, en.save, en.export])
+      expect(document.body.textContent).not.toContain(word);
     expect(called("block.hold")).toEqual([{ source: null }]);
   });
 
@@ -119,14 +136,13 @@ describe("the window's words about what is written", () => {
     const words = `${SEQUENCE}  B->>A: adios\n`;
 
     await typed(words);
-    expect(state()).toBe("");
-    expect(saveButton().disabled).toBe(false);
+    expect(nothingToSave()).toBe(false);
     await vi.waitFor(() =>
       expect(called("block.hold")).toEqual([{ source: null }, { source: words }]),
     );
 
     await typed(SEQUENCE);
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
     await vi.waitFor(() => expect(called("block.hold").at(-1)).toEqual({ source: null }));
     expect(called("block.hold")).toHaveLength(3);
   });
@@ -136,37 +152,36 @@ describe("the window's words about what is written", () => {
 
     await typed("sequenceDiagram\n  A->>B: hola\n");
 
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
     expect(called("block.hold")).toEqual([{ source: null }]);
   });
 
   it("names the kind it holds as the text goes from one to another", async () => {
     await shown(FLOW);
-    expect(document.querySelector("header")?.textContent).toContain(named(FLOW));
+    expect(kinds()).toEqual(["kind-flowchart"]);
 
     await typed(SEQUENCE);
 
-    expect(document.querySelector("header")?.textContent).not.toContain(named(FLOW));
+    expect(kinds()).toEqual(["kind-other"]);
   });
 });
 
 describe("saving", () => {
-  it("writes the text once, says it is saving meanwhile and is saved after", async () => {
+  it("writes the text once, offers no save meanwhile and is saved after", async () => {
     holding();
     await shown();
     const words = `${SEQUENCE}  B->>A: adios\n`;
     await typed(words);
 
-    await click(saveButton());
-    await click(saveButton());
+    await save();
+    await save();
     expect(called("block.update")).toEqual([{ source: words }]);
-    expect(state()).toBe(en.saving);
-    expect(saveButton().disabled).toBe(true);
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBe(words);
 
     await act(async () => held[0].done(null));
 
-    expect(state()).toBe(en.saved);
-    expect(saveButton().disabled).toBe(true);
+    expect(nothingToSave()).toBe(true);
     expect(called("block.update")).toHaveLength(1);
     await vi.waitFor(() => expect(called("block.hold").at(-1)).toEqual({ source: null }));
   });
@@ -223,19 +238,19 @@ describe("saving", () => {
     const words = `${SEQUENCE}  B->>A: adios\n`;
     await typed(words);
 
-    await click(saveButton());
+    await save();
     await act(async () => held[0].fail(new bridge.Refused("failed")));
 
     expect(screen.getByRole("alert").textContent).toBe(en.notSaved);
-    expect(state()).toBe("");
-    expect(saveButton().disabled).toBe(false);
+    expect(nothingToSave()).toBe(false);
     expect(called("block.hold").at(-1)).toEqual({ source: words });
 
-    await click(saveButton());
+    await save();
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => held[1].done(null));
 
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBeNull();
     expect(called("block.update")).toEqual([{ source: words }, { source: words }]);
   });
 
@@ -244,12 +259,12 @@ describe("saving", () => {
     await shown();
     await typed(`${SEQUENCE}  B->>A: one\n`);
 
-    await click(saveButton());
+    await save();
     await typed(`${SEQUENCE}  B->>A: two\n`);
     await act(async () => held[0].done(null));
 
-    expect(state()).toBe("");
-    expect(saveButton().disabled).toBe(false);
+    expect(nothingToSave()).toBe(false);
+    expect(holds()).toBe(`${SEQUENCE}  B->>A: two\n`);
   });
 });
 
@@ -260,28 +275,27 @@ describe("saving where Tisty asks the person first", () => {
     act(async () => void decided?.({ accepted, source }));
   const proposals = () => called("block.propose");
 
-  it("proposes the text and never writes it, and stays saving until Tisty says what was decided", async () => {
+  it("proposes the text and never writes it, and offers no save until Tisty says what was decided", async () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
 
-    await click(saveButton());
-    await click(saveButton());
+    await save();
+    await save();
 
     expect(proposals()).toEqual([{ source: MINE }]);
     expect(called("block.update")).toEqual([]);
-    expect(state()).toBe(en.saving);
-    expect(saveButton().disabled).toBe(true);
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBe(MINE);
   });
 
   it("is saved once the person accepts", async () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
-    await click(saveButton());
+    await save();
 
     await decide(true, MINE);
 
-    expect(state()).toBe(en.saved);
-    expect(saveButton().disabled).toBe(true);
+    expect(nothingToSave()).toBe(true);
     expect(text().value).toBe(MINE);
     await vi.waitFor(() => expect(called("block.hold").at(-1)).toEqual({ source: null }));
   });
@@ -289,26 +303,26 @@ describe("saving where Tisty asks the person first", () => {
   it("stays unsaved and can propose again once the person refuses over the same words", async () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
-    await click(saveButton());
+    await save();
 
     await decide(false, SEQUENCE);
 
-    expect(state()).toBe("");
-    expect(saveButton().disabled).toBe(false);
+    expect(nothingToSave()).toBe(false);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: en.keepMine })).toBeNull();
-    await click(saveButton());
+    await save();
     expect(proposals()).toEqual([{ source: MINE }, { source: MINE }]);
   });
 
   it("offers the document's words when the refusal says other words", async () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
-    await click(saveButton());
+    await save();
 
     await decide(false, THEIRS);
 
-    expect(state()).toBe("");
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBe(MINE);
     expect(screen.getByRole("alert").textContent).toBe(en.moved);
     expect(text().value).toBe(MINE);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: en.keepMine }).disabled).toBe(
@@ -322,13 +336,14 @@ describe("saving where Tisty asks the person first", () => {
   it("takes the document's words, with nothing left to save and nothing proposed", async () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
-    await click(saveButton());
+    await save();
     await decide(false, THEIRS);
 
     await click(screen.getByRole("button", { name: en.takeTheirs }));
 
     expect(text().value).toBe(THEIRS);
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBeNull();
     expect(screen.queryByRole("button", { name: en.keepMine })).toBeNull();
     expect(proposals()).toHaveLength(1);
   });
@@ -336,16 +351,17 @@ describe("saving where Tisty asks the person first", () => {
   it("proposes its own again when asked to save mine over it, and is saved once accepted", async () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
-    await click(saveButton());
+    await save();
     await decide(false, THEIRS);
 
     await click(screen.getByRole("button", { name: en.keepMine }));
 
     expect(proposals()).toEqual([{ source: MINE }, { source: MINE }]);
     expect(called("block.update")).toEqual([]);
-    expect(state()).toBe(en.saving);
+    expect(holds()).toBe(MINE);
     await decide(true, MINE);
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBeNull();
     expect(screen.queryByText(en.moved)).toBeNull();
     expect(screen.queryByRole("button", { name: en.keepMine })).toBeNull();
   });
@@ -369,22 +385,21 @@ describe("saving where Tisty asks the person first", () => {
     await shown(SEQUENCE, false, true);
     await typed(MINE);
 
-    await click(saveButton());
+    await save();
 
     expect(screen.getByRole("alert").textContent).toBe(en.notSaved);
-    expect(state()).toBe("");
-    expect(saveButton().disabled).toBe(false);
+    expect(nothingToSave()).toBe(false);
   });
 
   it("goes on as before without asks, writing and never proposing", async () => {
     await shown(SEQUENCE, false, false);
     await typed(MINE);
 
-    await click(saveButton());
+    await save();
 
     expect(called("block.update")).toEqual([{ source: MINE }]);
     expect(proposals()).toEqual([]);
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
   });
 });
 
@@ -411,7 +426,7 @@ describe("a block that changed in its document", () => {
     refusing();
     await shown();
     await typed(words);
-    await click(saveButton());
+    await save();
     await moved();
   };
 
@@ -423,7 +438,7 @@ describe("a block that changed in its document", () => {
     expect(keepMine().disabled).toBe(false);
     expect(called("block.get")).toEqual([{}]);
     expect(writes()).toEqual([{ source: MINE }]);
-    expect(state()).toBe("");
+    expect(nothingToSave()).toBe(true);
     expect(text().value).toBe(MINE);
     expect(screen.queryByText(en.notSaved)).toBeNull();
     expect(called("block.hold").at(-1)).toEqual({ source: MINE });
@@ -432,8 +447,8 @@ describe("a block that changed in its document", () => {
   it("sends nothing from Save or Control and S until the person picks", async () => {
     await asked();
 
-    expect(saveButton().disabled).toBe(true);
-    await click(saveButton());
+    expect(nothingToSave()).toBe(true);
+    await save();
     await pressed({ key: "s", code: "KeyS", ctrlKey: true });
 
     expect(writes()).toHaveLength(1);
@@ -454,8 +469,7 @@ describe("a block that changed in its document", () => {
     await click(takeTheirs());
 
     expect(text().value).toBe(THEIRS);
-    expect(state()).toBe(en.saved);
-    expect(saveButton().disabled).toBe(true);
+    expect(nothingToSave()).toBe(true);
     expect(screen.queryByRole("button", { name: en.keepMine })).toBeNull();
     expect(screen.queryByText(en.moved)).toBeNull();
     expect(writes()).toHaveLength(1);
@@ -468,11 +482,12 @@ describe("a block that changed in its document", () => {
     const words = `${THEIRS}  A->>B: more\n`;
     await typed(words);
 
-    await click(saveButton());
+    await save();
     await act(async () => held[1].done(null));
 
     expect(writes()).toEqual([{ source: MINE }, { source: words }]);
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBeNull();
   });
 
   it("sends its own text again when asked to keep mine, and is saved", async () => {
@@ -480,12 +495,12 @@ describe("a block that changed in its document", () => {
 
     await click(keepMine());
     expect(writes()).toEqual([{ source: MINE }, { source: MINE }]);
-    expect(state()).toBe(en.saving);
+    expect(holds()).toBe(MINE);
     expect(keepMine().disabled).toBe(true);
     expect(takeTheirs().disabled).toBe(true);
     await act(async () => held[1].done(null));
 
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
     expect(text().value).toBe(MINE);
     expect(screen.queryByText(en.moved)).toBeNull();
     expect(screen.queryByRole("button", { name: en.keepMine })).toBeNull();
@@ -500,11 +515,12 @@ describe("a block that changed in its document", () => {
     await moved(1);
 
     expect(screen.getByRole("alert").textContent).toBe(en.moved);
-    expect(state()).toBe("");
+    expect(holds()).toBe(MINE);
     expect(called("block.get")).toHaveLength(2);
     await click(takeTheirs());
     expect(text().value).toBe(LATER);
-    expect(state()).toBe(en.saved);
+    expect(nothingToSave()).toBe(true);
+    expect(holds()).toBeNull();
   });
 
   it("says it could not be saved when the document cannot be read after the refusal", async () => {
@@ -516,21 +532,20 @@ describe("a block that changed in its document", () => {
       if (method === "block.update") return new Promise((done, fail) => held.push({ done, fail }));
       return Promise.resolve(null);
     });
-    await click(saveButton());
+    await save();
 
     await moved();
 
     expect(screen.getByRole("alert").textContent).toBe(en.notSaved);
     expect(screen.queryByText(en.moved)).toBeNull();
-    expect(state()).toBe("");
-    expect(saveButton().disabled).toBe(false);
+    expect(nothingToSave()).toBe(false);
   });
 
   it("says it could not be saved, and offers nothing, for another refusal", async () => {
     refusing();
     await shown();
     await typed(MINE);
-    await click(saveButton());
+    await save();
 
     await act(async () => held[0].fail(new bridge.Refused("busy")));
 
@@ -543,7 +558,7 @@ describe("a block that changed in its document", () => {
     refusing();
     await shown();
     await typed(MINE);
-    await click(saveButton());
+    await save();
 
     await act(async () => held[0].fail(Object.assign(new Error("changed"), { code: "changed" })));
 
@@ -552,43 +567,215 @@ describe("a block that changed in its document", () => {
   });
 });
 
+describe("what the window tells Tisty's header", () => {
+  const sent = () => called("ui.setItems").length;
+  const declared = manifest.contributes.bars.map((one) => one.id);
+
+  it("names each kind the manifest declares and whether Save has something to do", async () => {
+    await shown(FLOW);
+
+    expect(items()).toEqual([
+      { kind: "bar", id: "kind-mindmap", active: false },
+      { kind: "bar", id: "kind-erdiagram", active: false },
+      { kind: "bar", id: "kind-flowchart", active: true },
+      { kind: "bar", id: "kind-classdiagram", active: false },
+      { kind: "bar", id: "kind-other", active: false },
+      { kind: "bar", id: "save", disabled: true },
+    ]);
+    for (const one of items()) expect(declared).toContain(one.id);
+  });
+
+  it("tells it again only when what it says changes", async () => {
+    await shown();
+    await typed(`${SEQUENCE}  B->>A: one\n`);
+    const before = sent();
+
+    await typed(`${SEQUENCE}  B->>A: two\n`);
+
+    expect(sent()).toBe(before);
+  });
+
+  it("goes on working when Tisty takes no items", async () => {
+    bridge.call.mockImplementation((method: string) =>
+      method === "ui.setItems"
+        ? Promise.reject(new bridge.Refused("unknown"))
+        : Promise.resolve(null),
+    );
+    await shown();
+    await typed(`${SEQUENCE}  B->>A: adios\n`);
+
+    await save();
+
+    expect(called("block.update")).toHaveLength(1);
+  });
+
+  it("answers Save with nothing, and writes the text typed since it opened", async () => {
+    await shown();
+    const words = `${SEQUENCE}  B->>A: adios\n`;
+    await typed(words);
+    let answer: unknown = "unset";
+
+    await act(async () => {
+      answer = await commanded({ command: "save" });
+    });
+
+    expect(answer).toBeNull();
+    expect(called("block.update")).toEqual([{ source: words }]);
+    expect(bridge.onCommand).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("exporting and copying an image", () => {
   const menu = () => screen.queryByRole("menu");
   const row = (name: string) => screen.getByRole("menuitem", { name });
+  const press = async (on: Element, key: string) => {
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    await act(async () => void on.dispatchEvent(event));
+    return event;
+  };
+  const at = () => document.querySelector('[role="menuitem"].at')?.textContent;
 
-  it("offers every way out under Export, in the look the window has", async () => {
+  it("offers every way out where Tisty says its Export button is", async () => {
     await shown(SEQUENCE, true);
 
-    await click(screen.getByRole("button", { name: `${en.export} ▾` }));
+    await exporting(120);
 
     expect(menu()?.getAttribute("aria-label")).toBe(en.export);
     expect(screen.getAllByRole("menuitem")).toHaveLength(7);
+    expect(menu()?.style.left).toBe("120px");
+    expect(menu()?.style.top).toBe("0px");
   });
 
-  it("saves a file with no name of its own, says so, and stops saying so when the text changes", async () => {
+  it.each([
+    [-30, "8px"],
+    [5_000, `${window.innerWidth - 8}px`],
+  ])("keeps the menu inside the window when asked at %d", async (left, placed) => {
+    await shown();
+
+    await exporting(left);
+
+    expect(menu()?.style.left).toBe(placed);
+  });
+
+  it.each([
+    ["Escape", () => press(document.body, "Escape")],
+    ["Tab", () => press(document.body, "Tab")],
+    ["a choice", () => click(row(en.svg))],
+  ])("gives the keys back to Tisty when %s closes it", async (_, close) => {
+    await shown();
+    const closed = await exporting();
+    expect(closed).not.toHaveBeenCalled();
+
+    await close();
+
+    expect(menu()).toBeNull();
+    expect(closed).toHaveBeenCalledExactlyOnceWith({ back: true });
+  });
+
+  it("keeps one menu when asked again with the first still open", async () => {
+    await shown();
+    const first = await exporting(40);
+    const second = await exporting(40);
+
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+    expect(first).toHaveBeenCalledExactlyOnceWith({ back: false });
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a press outside", () => act(async () => void fireEvent.pointerDown(text()))],
+    ["the window losing the keys", () => act(async () => void fireEvent.blur(window))],
+  ])("leaves the keys where they are when %s closes it", async (_, close) => {
+    await shown();
+    const closed = await exporting();
+
+    await close();
+
+    expect(menu()).toBeNull();
+    expect(closed).toHaveBeenCalledExactlyOnceWith({ back: false });
+  });
+
+  it("is walked with arrows and chosen with Enter heard anywhere in the page", async () => {
+    await shown();
+    await exporting();
+    await act(async () => (document.activeElement as HTMLElement).blur());
+
+    const down = await press(document.body, "ArrowDown");
+    expect(down.defaultPrevented).toBe(true);
+    expect(at()).toBe(en.pngLight);
+    await press(document.body, "End");
+    expect(at()).toBe(en.copyImage);
+    await press(document.body, "Home");
+    expect(at()).toBe(en.pngClear);
+    await act(async () => (document.activeElement as HTMLElement).blur());
+    await press(document.body, "Enter");
+
+    expect(menu()).toBeNull();
+    await vi.waitFor(() => expect(called("ui.save")).toHaveLength(1));
+    expect(called("ui.save")[0]).toMatchObject({ kind: "png" });
+  });
+
+  it("hears no more keys once it is gone", async () => {
+    await shown();
+    await exporting();
+    await press(document.body, "Escape");
+
+    const down = await press(document.body, "ArrowDown");
+
+    expect(down.defaultPrevented).toBe(false);
+  });
+
+  it("saves a file with no name of its own, and leaves saying so to Tisty", async () => {
     await shown();
     bridge.call.mockResolvedValue({ answer: "done" });
-    await click(screen.getByRole("button", { name: `${en.export} ▾` }));
+    await exporting();
 
     await click(row(en.svg));
 
     expect(called("ui.save")).toEqual([{ kind: "svg", text: expect.stringContaining("<svg") }]);
-    expect(screen.getByText(en.exported)).toBeTruthy();
-
-    await typed(`${SEQUENCE}  B->>A: adios\n`);
-    expect(screen.queryByText(en.exported)).toBeNull();
+    expect(document.body.textContent).not.toContain(en.exported);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("copies the picture for the theme it is in, and says it was copied", async () => {
+  it("says an export failed only while the text is the one it was of", async () => {
+    await shown();
+    bridge.call.mockImplementation((method: string) =>
+      method === "ui.save" ? Promise.reject(new bridge.Refused("failed")) : Promise.resolve(null),
+    );
+    await exporting();
+
+    await click(row(en.svg));
+    expect(screen.getByRole("alert").textContent).toBe(en.notExported);
+
+    await typed(`${SEQUENCE}  B->>A: adios\n`);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("copies the picture for the theme it is in, and leaves saying so to Tisty", async () => {
     await shown(SEQUENCE, true);
-    await click(screen.getByRole("button", { name: `${en.export} ▾` }));
+    await exporting();
 
     await click(row(en.copyImage));
 
     const [asked] = called("ui.copy");
     expect(Object.keys(asked)).toEqual(["png"]);
     expect(asked.png).toContain("<svg");
-    expect(screen.getByText(en.copiedImage)).toBeTruthy();
+    expect(document.body.textContent).not.toContain(en.copiedImage);
+  });
+
+  it("exports the text as it stands when asked, not as the window opened", async () => {
+    await shown();
+    drawn.drawing.mockClear();
+    const words = `${SEQUENCE}  B->>A: adios\n`;
+    await typed(words);
+
+    await exporting();
+
+    await vi.waitFor(() =>
+      expect(drawn.drawing.mock.calls.some((one) => JSON.stringify(one).includes("adios"))).toBe(
+        true,
+      ),
+    );
   });
 
   it("copies what the studio asks to copy as the words it is, and nothing else", async () => {

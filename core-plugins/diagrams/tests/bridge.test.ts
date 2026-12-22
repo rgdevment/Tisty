@@ -356,6 +356,45 @@ describe("the words being written in the block's place", () => {
   });
 });
 
+describe("the buttons of Tisty's header", () => {
+  it("are handed on with where they stand, and answered with what the page answers", async () => {
+    await met();
+    const hear = vi.fn(async () => ({ back: true }));
+    bridge.onCommand(hear);
+
+    asked(1, "command", { command: "export", left: 12 });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+
+    expect(hear).toHaveBeenCalledExactlyOnceWith({ command: "export", left: 12 });
+    expect(heard[0]).toMatchObject({ id: 1, result: { back: true } });
+  });
+
+  it("are answered unknown with nobody to hear them", async () => {
+    await met();
+
+    asked(1, "command", { command: "save" });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+
+    expect(heard[0].error).toEqual(UNKNOWN);
+  });
+
+  it("are answered unknown without a command, and failed when the page cannot do it", async () => {
+    await met();
+    const hear = vi.fn(() => Promise.reject(new Error("no")));
+    bridge.onCommand(hear);
+
+    asked(1, "command", {});
+    asked(2, "command", { command: 3 });
+    asked(3, "command", null);
+    asked(4, "command", { command: "save" });
+    await vi.waitFor(() => expect(heard).toHaveLength(4));
+
+    const byId = [...heard].sort((one, other) => one.id - other.id);
+    expect(byId.map((one) => one.error)).toEqual([UNKNOWN, UNKNOWN, UNKNOWN, FAILED]);
+    expect(hear).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the largest message", () => {
   const LARGEST = 1_000_000;
   const lengthOf = (message: object) => JSON.stringify({ jsonrpc: "2.0", ...message }).length;

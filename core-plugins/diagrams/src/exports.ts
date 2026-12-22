@@ -50,8 +50,8 @@ export const exportChoices = (
   source: string,
   dark: boolean,
   said: (words: string) => void,
+  failed: () => void = () => said(t("notExported")),
 ): Choice[] => {
-  const failed = () => said(t("notExported"));
   const look = drawnAhead(source);
   return [
     ...(Object.keys(WAYS) as Way[]).map((way) => ({

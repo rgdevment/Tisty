@@ -19,6 +19,11 @@
       "why": "Draw each Mermaid diagram in its place, on paper, in Word and in what you share."
     },
     {
+      "id": "ui.bars",
+      "required": true,
+      "why": "Put Export and Save in the header of a diagram's window."
+    },
+    {
       "id": "blocks.write",
       "required": true,
       "why": "Write a diagram back to its document when you press Save in its window."
@@ -173,6 +178,21 @@
     }
   ],
   "contributes": {
+    "bars": [
+      { "id": "kind-mindmap", "title": "Mind map", "where": "block" },
+      { "id": "kind-erdiagram", "title": "Database schema", "where": "block" },
+      { "id": "kind-flowchart", "title": "Freeform diagram", "where": "block" },
+      { "id": "kind-classdiagram", "title": "Class diagram", "where": "block" },
+      { "id": "kind-other", "title": "Mermaid diagram", "where": "block" },
+      { "id": "export", "title": "Export", "where": "block", "command": "export", "menu": true },
+      {
+        "id": "save",
+        "title": "Save to “{document}”",
+        "where": "block",
+        "command": "save",
+        "reason": "There is nothing new to save"
+      }
+    ],
     "blocks": [
       {
         "language": "mermaid",

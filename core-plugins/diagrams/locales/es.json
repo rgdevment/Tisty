@@ -19,5 +19,17 @@
         "other": "Otro (texto Mermaid)"
       }
     }
+  },
+  "bars": {
+    "kind-mindmap": "Mapa mental",
+    "kind-erdiagram": "Esquema de base de datos",
+    "kind-flowchart": "Diagrama libre",
+    "kind-classdiagram": "Diagrama de clases",
+    "kind-other": "Diagrama Mermaid",
+    "export": "Exportar",
+    "save": "Guardar en «{document}»"
+  },
+  "reasons": {
+    "save": "No hay nada nuevo que guardar"
   }
 }
