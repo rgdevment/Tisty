@@ -9,7 +9,7 @@ import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { reopened, tended } from "./health";
+import { reopened } from "./health";
 import {
   COMMAND_METHOD,
   grantsOf,
@@ -33,6 +33,7 @@ import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
+import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
 import { told, toldDoc } from "./wrote";
 

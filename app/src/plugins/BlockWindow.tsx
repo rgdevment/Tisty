@@ -14,13 +14,13 @@ import BlockHeader, { type Pressed } from "./BlockHeader";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { commanded, handWhile, oneGesture } from "./gesture";
-import { tended } from "./health";
 import { COMMAND_METHOD, grantsOf, spokenAs } from "./host";
 import { forgetItems, readItems } from "./items";
 import { reads } from "./methods";
 import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
 import { tellsDone } from "./tellsDone";
+import { tended } from "./tended";
 
 export const BLOCK_GET = "block.get";
 export const BLOCK_UPDATE = "block.update";
