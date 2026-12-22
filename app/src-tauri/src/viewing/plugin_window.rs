@@ -16,7 +16,7 @@ use crate::diagramming::brought;
 use crate::plugin_bridge::{Approved, shut_to_plugins};
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
-use crate::viewing::{self, Fenced, Paper, Shown, Views};
+use crate::viewing::{self, Fenced, Paper, Shown, Views, plugin_unsaved};
 use crate::{Answer, Refusal, Session, held};
 
 pub const WRITE: &str = "blocks.write";
@@ -44,6 +44,9 @@ pub enum BlockAsked {
     },
     Unsaved {
         unsaved: bool,
+    },
+    Heard {
+        round: u64,
     },
 }
 
@@ -243,6 +246,11 @@ pub fn plugin_block(
         BlockAsked::Unsaved { unsaved } => {
             fenced_in(&views, &window)?;
             viewing::mark_unsaved(&views, window.label(), unsaved);
+            Ok(None)
+        }
+        BlockAsked::Heard { round } => {
+            fenced_in(&views, &window)?;
+            plugin_unsaved::heard(&app, window.label(), round, true);
             Ok(None)
         }
     }

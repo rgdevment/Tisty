@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Line } from "tisty-api";
 import type { BlockShowing } from "../api/app";
+import { onToldHere } from "../api/events";
 import { pluginBlock, pluginBlockOrder } from "../api/plugins";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -13,6 +14,7 @@ import { argued } from "./argued";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
+import { answered, PING_METHOD } from "./health";
 import { grantsOf, spokenAs } from "./host";
 import { reads } from "./methods";
 import { copies } from "./opening";
@@ -28,6 +30,7 @@ const BLOCKS = "ui.blocks";
 const LONGEST = 200_000;
 const MOST_PAIRS = 1_000_000;
 const ARMED_AFTER_MS = 700;
+const LAST_WORDS_MS = 2_000;
 
 const said = (args: unknown): string => {
   const { source } = argued(args, ["source"]);
@@ -86,6 +89,9 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const [armedFor, setArmedFor] = useState(0);
   const [asking, setAsking] = useState(0);
   const [unsaved, setUnsaved] = useState(false);
+  const [stopped, setStopped] = useState<"pluginBlockStopped" | "pluginBlockStoppedLost" | null>(
+    null,
+  );
   // One write at a time: each is judged against the text the one before it left.
   const writing = useRef(false);
 
@@ -93,6 +99,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const blockTitle = block?.title;
   useEffect(() => {
     if (!room.current) return;
+    setStopped(null);
     let here = true;
     const gesture = oneGesture();
     const hand = handWhile(() => here, gesture);
@@ -157,8 +164,10 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       },
     };
     let holds = false;
+    let words = false;
     let told: Promise<unknown> = Promise.resolve();
     const holding = (now: boolean) => {
+      words = now;
       setUnsaved(now);
       const next = told.then(async () => {
         if (holds === now) return;
@@ -187,14 +196,33 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         acting: () => here && gesture.recent(),
         hand,
         onActed: gesture.made,
-        onStopped: () => void holding(false).catch(() => {}),
+        onStopped: () => {
+          if (here) setStopped(words ? "pluginBlockStoppedLost" : "pluginBlockStopped");
+          void holding(false).catch(() => {});
+        },
       },
     );
     frame.frame.className = "h-full w-full border-0";
     if (blockTitle) frame.frame.setAttribute("aria-label", blockTitle);
     mounted.current = frame;
+    // The answer comes behind whatever the page had already sent, so all it holds is known by then.
+    const saidAll = async () => {
+      const { bridge } = frame;
+      if (bridge.heard && !bridge.stopped)
+        await bridge.call(PING_METHOD, null, LAST_WORDS_MS).catch((error: unknown) => {
+          if (!bridge.stopped && !answered(error)) throw error;
+        });
+      await told;
+    };
+    // A page that stays silent is not told of: Tisty stops waiting by itself, and asks the person.
+    const leaving = onToldHere("blockLeaving", ({ payload: round }) => {
+      saidAll()
+        .then(() => pluginBlock({ kind: "heard", round }))
+        .catch(() => {});
+    });
     return () => {
       here = false;
+      void leaving.then((off) => off());
       mounted.current = null;
       frame.stop();
     };
@@ -254,6 +282,11 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       {note && (
         <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
           {note}
+        </p>
+      )}
+      {stopped && (
+        <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
+          {fill(stopped, plugin.name)}
         </p>
       )}
       <div ref={room} className="min-h-0 flex-1" />

@@ -154,7 +154,8 @@ export type BlockAsked =
     }
   | { kind: "write"; now: string; over?: string }
   | { kind: "accept"; now: string; over?: string }
-  | { kind: "unsaved"; unsaved: boolean };
+  | { kind: "unsaved"; unsaved: boolean }
+  | { kind: "heard"; round: number };
 
 export const pluginBlock = (asked: BlockAsked): Promise<string | null> =>
   invoke("plugin_block", { asked });

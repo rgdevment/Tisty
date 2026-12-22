@@ -201,6 +201,10 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("blockWritten".to_string());
     #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::BlockLeaving(0).name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("blockLeaving".to_string());
+    #[cfg(tisty_flag = "plugins")]
     here.push(ToWindow::PluginSettings(String::new()).name().to_string());
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("pluginSettings".to_string());
@@ -257,7 +261,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 41);
+    assert_eq!(here.len(), 42);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

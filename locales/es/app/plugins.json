@@ -149,6 +149,8 @@
   "pluginBlockProposed": "Propuesto",
   "pluginBlockMoved": "El bloque cambió en el documento mientras tanto. Este es el cambio frente a lo que dice ahora.",
   "pluginBlockRefuse": "Dejarlo como está",
+  "pluginBlockStopped": "{{name}} se detuvo y esta ventana ya no responde.",
+  "pluginBlockStoppedLost": "{{name}} se detuvo y se perdió lo que no habías guardado en esta ventana.",
   "pluginBlockUnsaved": "Sin guardar",
   "pluginBlockAccept": "Aceptar el cambio",
   "pluginBlockWritten": "{{name}} cambió un bloque de «{{other}}». Lo tienes en el historial del documento.",
