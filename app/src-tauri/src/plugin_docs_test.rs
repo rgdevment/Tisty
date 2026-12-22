@@ -1208,9 +1208,14 @@ fn a_locked_diary_book_is_told_locked() {
     };
     room.lock(book);
 
-    let refused = room.diary(&who, "second");
+    let args = json!({"type": "diary", "text": "second"});
+    let fault = room.fault(&who, Method::DocsAddEntry, args);
 
-    assert_eq!(refused.unwrap_err(), Refused::Locked);
+    assert_eq!(fault.why, Refused::Locked);
+    assert!(
+        fault.reason.is_some(),
+        "an official shows Tisty's own words for it"
+    );
     assert!(!room.text_of(&said).contains("second"));
 }
 
